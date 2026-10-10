@@ -29,6 +29,7 @@ SFLOW là nền tảng quản lý quy trình và đơn từ nội bộ, phục v
 | 8 | [`diagram-erd-class.md`](docs/diagram-erd-class.md) | ERD và sơ đồ lớp theo nhóm bảng, sơ đồ lớp của cơ chế đa người thuê | Người làm backend |
 | 9 | [`07-api-specification.md`](docs/07-api-specification.md) | 244 điểm cuối API, quy ước chung, mã lỗi | Người làm backend và frontend |
 | 10 | [`11-project-structure.md`](docs/11-project-structure.md) | Cây thư mục backend, frontend, hạ tầng; bảng *thứ này đặt ở đâu*; quy ước đặt tên — **bản nháp** | Mọi người viết mã — đọc trước khi dựng khung |
+| 11 | [`12-infra-architecture.md`](docs/12-infra-architecture.md) | Kiến trúc và đặc tả triển khai hạ tầng: K3s, CloudNativePG HA, Cloudflare Tunnel, Observability & Alerting | Người phụ trách hạ tầng và backend |
 
 Muốn nắm tổng quan trong 15 phút: đọc `01` §1, `04` §1 và hình tổng thể ở `diagram-erd-class.md` §2.10.
 
