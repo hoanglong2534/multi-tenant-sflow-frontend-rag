@@ -2,6 +2,9 @@
   "brand": {
     "name": "SFLOW"
   },
+  "boot": {
+    "loading": "Loading…"
+  },
   "action": {
     "understood": "Got it",
     "retry": "Try again",

@@ -38,6 +38,14 @@ export const palette = {
   link: '#2563EB',
 } as const;
 
+/** Bóng và nền kính mờ — dùng cho thanh trên khi nội dung cuộn dưới nó (HU-10, motion.css qua biến CSS) */
+export const elevation = {
+  /** Bóng nhẹ hai lớp, màu lấy từ `palette.text` (#0F172A) */
+  raised: '0 1px 2px rgb(15 23 42 / 4%), 0 4px 12px rgb(15 23 42 / 6%)',
+  /** Nền thẻ còn 82% độ đặc để thấy được lớp mờ phía sau */
+  surfaceGlass: `color-mix(in srgb, ${palette.bgContainer} 82%, transparent)`,
+} as const;
+
 /** Màu chủ đạo dùng khi tenant chưa cấu hình, khi chưa đăng nhập, và ở phạm vi nền tảng */
 export const PLATFORM_DEFAULT_PRIMARY: string = palette.brand;
 
@@ -51,6 +59,9 @@ export const layoutSize = {
   mobileBreakpoint: 768,
   /** Ô tìm kiếm trên thanh trên (Figma) */
   topBarSearchWidth: 280,
+  /** Thanh tiến trình của màn chờ khởi động (HU-03) */
+  bootProgressWidth: 160,
+  bootProgressHeight: 3,
 } as const;
 
 const fontFamily =

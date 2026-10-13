@@ -1,0 +1,16 @@
+/**
+ * Ghi token chuyển động thành biến CSS trên <html>, để motion.css không phải viết lại con số nào.
+ * Hệ số `timeScale` chỉ khác 1 ở trang demo (nút "chậm ×5").
+ */
+import { cubicBezier, motionDistance, motionDuration, type MotionSpeed } from '../tokens';
+
+export function applyMotionCssVariables(timeScale = 1): void {
+  const style = document.documentElement.style;
+  for (const speed of Object.keys(motionDuration) as MotionSpeed[]) {
+    style.setProperty(`--motion-${speed}`, `${Math.round(motionDuration[speed] * timeScale * 1000)}ms`);
+  }
+  style.setProperty('--motion-ease-out', cubicBezier('out'));
+  style.setProperty('--motion-ease-in-out', cubicBezier('inOut'));
+  style.setProperty('--motion-distance-enter', `${motionDistance.enter}px`);
+  style.setProperty('--motion-distance-micro', `${motionDistance.micro}px`);
+}

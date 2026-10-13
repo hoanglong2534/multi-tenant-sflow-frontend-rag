@@ -2,7 +2,7 @@
  * Ba trạng thái dùng chung của mọi màn có dữ liệu (02 §13.4 mục f, §15.10): đang tải (khung xương) ·
  * lỗi MSG-50 kèm nút Thử lại và mã tham chiếu · rỗng. Màn hình không tự vẽ lại ba trạng thái này.
  */
-import { Button, Flex, Result, Skeleton, Spin } from 'antd';
+import { Button, Flex, Result, Skeleton } from 'antd';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -37,11 +37,11 @@ export function QueryStateView({ isLoading, error, isEmpty, onRetry, emptyText, 
   return <>{children}</>;
 }
 
-/** Màn chờ toàn trang khi đang kiểm phiên — không hiện menu rỗng rồi mới điền (02 SCR-08 mục f) */
+/**
+ * Chỗ trống toàn trang khi đang kiểm phiên — không hiện menu rỗng rồi mới điền (02 SCR-08 mục f).
+ * Không vẽ vòng quay: khởi động lâu hơn 300 ms thì màn chờ khởi động (HU-03, BootSplash) phủ lên;
+ * nhanh hơn thì người dùng chỉ thấy một khoảng trống rất ngắn thay vì một vòng quay nháy lên rồi tắt.
+ */
 export function FullPageLoading() {
-  return (
-    <Flex align="center" justify="center" style={{ minHeight: '100vh' }}>
-      <Spin size="large" />
-    </Flex>
-  );
+  return <Flex aria-busy="true" style={{ minHeight: '100vh' }} />;
 }

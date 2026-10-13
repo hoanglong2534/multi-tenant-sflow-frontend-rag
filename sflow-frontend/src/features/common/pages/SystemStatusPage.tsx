@@ -18,13 +18,14 @@ import {
 import { Button, Flex, Result, theme } from 'antd';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 
 import { BrandMark } from '@/components/brand/BrandMark';
 import { MessageText } from '@/components/feedback/MessageText';
 import { isMsgCode, type MsgCode } from '@/config/messages';
 import { homePathOf, pathOf, screenOf } from '@/config/screens';
+import { useAppNavigate } from '@/hooks/useAppNavigate';
 import type { StatusPageState } from '@/lib/api/errorHandler';
 import { STATUS_KINDS, type StatusKind } from '@/lib/api/errorMapping';
 import { logout } from '@/lib/store/sessionActions';
@@ -57,7 +58,7 @@ function isStatusKind(value: string | undefined): value is StatusKind {
 export function SystemStatusPage() {
   const { t } = useTranslation(['common']);
   const { token } = theme.useToken();
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   const params = useParams<{ kind: string }>();
   const location = useLocation();
   const session = useSessionStore(useShallow((s) => ({ status: s.status, scope: s.scope, tenantCode: s.tenantCode })));

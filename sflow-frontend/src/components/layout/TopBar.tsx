@@ -5,9 +5,9 @@
 import { BellOutlined, MenuOutlined, SearchOutlined } from '@ant-design/icons';
 import { Breadcrumb, Button, Flex, Grid, Input, theme, Tooltip } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
 
 import { pathOf, screenOf, type MenuGroup, type ScreenCode } from '@/config/screens';
+import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { layoutSize } from '@/lib/theme/tokens';
 
 import { AccountMenu } from './AccountMenu';
@@ -24,7 +24,7 @@ interface TopBarProps {
 export function TopBar({ tree, tenantCode, current, currentGroup, onOpenMenu }: TopBarProps) {
   const { t } = useTranslation();
   const { token } = theme.useToken();
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   const screens = Grid.useBreakpoint();
 
   const crumbs = [

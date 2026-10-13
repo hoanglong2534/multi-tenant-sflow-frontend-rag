@@ -10,6 +10,8 @@ import { Suspense } from 'react';
 import { Navigate, Route, useLocation } from 'react-router-dom';
 
 import { ErrorBoundary } from '@/components/feedback/ErrorBoundary';
+import { PageEnter } from '@/components/motion/PageEnter';
+import { PageMountSignal } from '@/components/motion/PageMountSignal';
 import { PageContainer } from '@/components/page/PageContainer';
 import { pathOf, screenOf, type ScreenCode, type Tree } from '@/config/screens';
 import { useTenantCode } from '@/hooks/useTenantCode';
@@ -27,12 +29,19 @@ function PageFallback() {
   );
 }
 
+/**
+ * Mỗi đường dẫn một ranh giới lỗi riêng. PageEnter cho màn vừa gắn hiệu ứng vào dự phòng (HU-01, motion.css);
+ * PageMountSignal báo "màn đã vẽ xong" cho lần chuyển màn đang chờ và cho màn chờ khởi động.
+ */
 export function LazyScreen({ page: Page }: { page: LazyPage }) {
   const { pathname } = useLocation();
   return (
     <ErrorBoundary key={pathname}>
       <Suspense fallback={<PageFallback />}>
-        <Page />
+        <PageEnter>
+          <Page />
+        </PageEnter>
+        <PageMountSignal />
       </Suspense>
     </ErrorBoundary>
   );

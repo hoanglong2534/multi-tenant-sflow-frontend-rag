@@ -11,6 +11,7 @@ import { sessionApi } from '@/lib/api/sessionApi';
 import { isAppError } from '@/lib/api/envelope';
 import { applyLanguage, readBrowserLanguage } from '@/lib/i18n/languageSync';
 import { DEFAULT_LANGUAGE } from '@/lib/i18n/i18n';
+import { markBootSessionReady } from '@/lib/motion';
 import { queryClient } from '@/lib/query/queryClient';
 import { queryKeys } from '@/lib/query/queryKeys';
 import type { MsgCode } from '@/config/messages';
@@ -88,6 +89,15 @@ export async function startSession(token: string): Promise<void> {
 
 /** Mở trang hoặc tải lại: còn mã hợp lệ thì nạp lại tập quyền, không thì là khách */
 export async function bootstrapSession(): Promise<void> {
+  try {
+    await restoreSession();
+  } finally {
+    // Màn chờ khởi động (HU-03) chuyển sang nấc kế tiếp dù có phiên hay không
+    markBootSessionReady();
+  }
+}
+
+async function restoreSession(): Promise<void> {
   const claims = readTokenClaims();
   if (!claims || isExpired(claims)) {
     clearToken();

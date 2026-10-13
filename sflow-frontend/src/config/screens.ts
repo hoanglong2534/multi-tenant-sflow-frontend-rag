@@ -313,6 +313,33 @@ export function absolutePattern(route: ScreenRoute): string {
 
 type Params = Record<string, string | number>;
 
+/** Biến mẫu `/t/:tenantCode/tickets/:ticketId` thành biểu thức khớp nguyên đường dẫn (mỗi tham số là một đoạn) */
+function patternRegex(pattern: string): RegExp {
+  const escaped = pattern
+    .split('/')
+    .map((segment) => (segment.startsWith(':') ? '[^/]+' : segment.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))
+    .join('/');
+  return new RegExp(`^${escaped}/?$`);
+}
+
+/**
+ * Màn ứng với một đường dẫn — khớp mẫu ÍT tham số nhất trước, để `/t/x/tickets/new` ra SCR-51 chứ không phải
+ * SCR-54 `/t/x/tickets/:ticketId`. `tree` để giới hạn trong một cây; bỏ trống = tìm cả ba cây.
+ */
+export function screenOfPathname(pathname: string, tree?: Tree): ScreenCode | null {
+  let best: { code: ScreenCode; params: number } | null = null;
+  for (const code of SCREEN_CODES) {
+    for (const route of screenOf(code).routes) {
+      if (tree && route.tree !== tree) continue;
+      const pattern = absolutePattern(route);
+      if (!patternRegex(pattern).test(pathname)) continue;
+      const params = paramNames(pattern).length;
+      if (!best || params < best.params) best = { code, params };
+    }
+  }
+  return best?.code ?? null;
+}
+
 function paramNames(pattern: string): string[] {
   return [...pattern.matchAll(/:([A-Za-z]+)/g)].map((m) => m[1] ?? '');
 }

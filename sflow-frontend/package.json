@@ -27,12 +27,18 @@
     "html2canvas": "1.4.1",
     "i18next": "24.2.3",
     "jspdf": "3.0.4",
+    "motion": "13.4.4",
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "react-i18next": "15.7.4",
     "react-router-dom": "6.30.6",
     "recharts": "2.15.4",
     "zustand": "5.0.15"
+  },
+  "overrides": {
+    "framer-motion": "13.4.4",
+    "motion-dom": "13.4.4",
+    "motion-utils": "13.3.0"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

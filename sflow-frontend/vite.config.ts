@@ -24,6 +24,24 @@ function excludeMocks(): Plugin {
   };
 }
 
+/**
+ * Bản dựng thay mọi import `@/dev/*` (trang demo chuyển động) bằng mô-đun rỗng — lớp chặn thứ hai,
+ * ngoài việc routes/index.tsx chỉ gắn tuyến demo dưới `import.meta.env.DEV`.
+ */
+function excludeDevOnly(): Plugin {
+  const EMPTY = '\0sflow-dev-excluded';
+  return {
+    name: 'sflow-exclude-dev-only',
+    enforce: 'pre',
+    resolveId(source) {
+      return source.startsWith('@/dev/') || source.includes('/src/dev/') ? EMPTY : null;
+    },
+    load(id) {
+      return id === EMPTY ? 'export {};' : null;
+    },
+  };
+}
+
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), ['VITE_']);
   // Mặc định: dev chạy mock vì backend chưa có; bản dựng chạy http.
@@ -36,7 +54,11 @@ export default defineConfig(({ command, mode }) => {
   }
 
   return {
-    plugins: [react(), command === 'build' && apiMode === 'http' ? excludeMocks() : null],
+    plugins: [
+      react(),
+      command === 'build' && apiMode === 'http' ? excludeMocks() : null,
+      command === 'build' ? excludeDevOnly() : null,
+    ],
     define: {
       // Giá trị đã chốt ở trên — src/config/env.ts đọc lại đúng giá trị này, không tự đoán lần hai.
       __SFLOW_API_MODE__: JSON.stringify(apiMode),

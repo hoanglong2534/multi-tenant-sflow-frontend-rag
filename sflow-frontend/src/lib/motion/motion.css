@@ -1,0 +1,207 @@
+/*
+ * CSS chuyển động dùng chung — chỉ những gì CSS-in-JS của antd không viết được (pseudo-element, @supports,
+ * ::view-transition-*). KHÔNG viết con số nào ở đây:
+ *   --motion-micro | --motion-ui | --motion-reveal | --motion-page · --motion-ease-out | --motion-ease-in-out ·
+ *   --motion-distance-enter | --motion-distance-micro   ← lib/motion/core/cssVariables.ts (từ lib/motion/tokens.ts)
+ *   --sflow-surface | --sflow-surface-glass | --sflow-shadow-raised | --sflow-layout-bg ← lib/theme/cssVariables.ts
+ * <html data-motion="full|reduce"> do lib/motion/core/preferences.ts ghi — nguồn duy nhất cho giảm chuyển động.
+ * Chỉ animate transform, opacity, clip-path.
+ */
+
+@keyframes sflow-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-distance-enter));
+  }
+}
+
+@keyframes sflow-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sflow-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sflow-show {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sflow-hide {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ─── HU-01 · Chuyển màn ───────────────────────────────────────────────────────────────────────────────
+ * Có View Transitions: cả trang mờ chéo rất nhanh (thanh bên giống hệt nên không thấy đổi); vùng nội dung
+ * có ảnh riêng — màn cũ mờ đi, màn mới trồi lên; thanh trên có ảnh riêng, vẽ trên vùng nội dung và đứng yên.
+ * Nhóm nội dung không nội suy vị trí: nếu không, cuộn dở 2000 px rồi chuyển màn thì nội dung trượt cả 2000 px. */
+.sflow-vt-content {
+  view-transition-name: sflow-content;
+}
+
+.sflow-vt-topbar {
+  view-transition-name: sflow-topbar;
+}
+
+::view-transition-old(root) {
+  animation: sflow-fade-out var(--motion-micro) var(--motion-ease-in-out) both;
+}
+
+::view-transition-new(root) {
+  animation: sflow-fade-in var(--motion-ui) var(--motion-ease-out) both;
+}
+
+::view-transition-group(sflow-content) {
+  animation: none;
+}
+
+::view-transition-old(sflow-content) {
+  animation: sflow-fade-out var(--motion-micro) var(--motion-ease-in-out) both;
+}
+
+::view-transition-new(sflow-content) {
+  animation: sflow-rise-in var(--motion-ui) var(--motion-ease-out) both;
+}
+
+::view-transition-group(sflow-topbar),
+::view-transition-old(sflow-topbar),
+::view-transition-new(sflow-topbar) {
+  animation: none;
+}
+
+/* Không có View Transitions (hoặc màn mới được đưa tới bằng chuyển hướng, nút Quay lại): màn vừa gắn tự trồi lên.
+ * Lớp .sflow-page-enter do components/motion/PageEnter.tsx gắn — không gắn cho màn hiện ra qua View Transition,
+ * và gỡ khi hoạt cảnh xong. KHÔNG điều kiện theo data-vt-active ở đây: gỡ cờ đó sẽ làm hoạt cảnh chạy lại từ đầu.
+ * Hoạt cảnh luôn kết thúc ở trạng thái hiện đủ, nên nội dung không bao giờ bị kẹt ẩn.
+ * `backwards`, KHÔNG `both`: chạy xong thì không để lại transform nào. Để lại (dù là ma trận đơn vị) sẽ biến khối này
+ * thành khối chứa của mọi phần tử position: fixed bên trong màn — nút nổi, thanh nút dính đáy sẽ bị đặt sai chỗ. */
+:root[data-motion='full'] .sflow-page-enter {
+  animation: sflow-rise-in var(--motion-ui) var(--motion-ease-out) backwards;
+}
+
+:root[data-motion='reduce'] .sflow-page-enter {
+  animation: sflow-fade-in var(--motion-micro) linear backwards;
+}
+
+/* Tiêu đề trang nhận focus sau khi chuyển màn — chỉ vẽ vòng focus khi người dùng đi bằng bàn phím */
+[data-page-title]:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ─── HU-10 · Thanh trên phản hồi cuộn ──────────────────────────────────────────────────────────────────
+ * Hai lớp nền: lớp đặc (::before) mờ đi, lớp kính mờ có bóng (::after) hiện lên — chỉ đổi opacity.
+ * Có scroll-driven animations: gắn thẳng vào vị trí cuộn của trang. Chưa có (Firefox bản chính thức):
+ * lib/motion/core/scrollFlag.ts gắn data-scrolled và CSS chuyển bằng transition.
+ * Không phụ thuộc giảm chuyển động: chỉ là đổi độ đậm của nền, không có gì dịch chuyển. */
+/* Phần tử mang .sflow-topbar phải tự có position + z-index (khung SCR-08 và trang demo đều sticky, z-index 10):
+ * nhờ đó hai lớp nền z-index -1 nằm dưới chữ của thanh trên.
+ * Làm mờ đặt trên CHÍNH thanh trên, tĩnh, không animate: đã thử trên Edge 13/10/2026 — backdrop-filter đặt ở lớp
+ * ::after bên trong một phần tử có z-index không nhìn thấy nội dung trang phía sau, chữ không bị mờ.
+ * Lúc chưa cuộn, lớp đặc ::before che kín nên không thấy lớp mờ. */
+.sflow-topbar {
+  backdrop-filter: blur(12px) saturate(1.4);
+}
+
+.sflow-topbar::before,
+.sflow-topbar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.sflow-topbar::before {
+  background: var(--sflow-surface);
+}
+
+.sflow-topbar::after {
+  background: var(--sflow-surface-glass);
+  box-shadow: var(--sflow-shadow-raised);
+  opacity: 0;
+}
+
+/* Người dùng tắt hiệu ứng trong suốt ở hệ điều hành: giữ bóng, bỏ kính */
+@media (prefers-reduced-transparency: reduce) {
+  .sflow-topbar {
+    backdrop-filter: none;
+  }
+
+  .sflow-topbar::after {
+    background: var(--sflow-surface);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .sflow-topbar::before {
+    animation: sflow-hide linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 48px;
+  }
+
+  .sflow-topbar::after {
+    animation: sflow-show linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 48px;
+  }
+}
+
+@supports not (animation-timeline: scroll()) {
+  .sflow-topbar::before,
+  .sflow-topbar::after {
+    transition: opacity var(--motion-ui) var(--motion-ease-out);
+  }
+
+  .sflow-topbar[data-scrolled='true']::before {
+    opacity: 0;
+  }
+
+  .sflow-topbar[data-scrolled='true']::after {
+    opacity: 1;
+  }
+}
+
+/* ─── HU-03 · Màn chờ khởi động ─────────────────────────────────────────────────────────────────────────
+ * Lớp phủ hiện NGAY (không mờ dần vào): màn chờ có thể là thứ đầu tiên có chữ trên trang — cho nó đi lên từ
+ * opacity 0 thì trình duyệt không ghi nhận lần vẽ có nội dung (xem PageEnter.tsx). Rời đi thì mờ dần.
+ * Chữ thương hiệu trồi lên; dòng "Đang tải…" và thanh tiến trình đứng yên. */
+.sflow-boot {
+  transition: opacity var(--motion-ui) var(--motion-ease-out);
+}
+
+.sflow-boot[data-leaving='true'] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+:root[data-motion='full'] .sflow-boot-brand {
+  animation: sflow-rise-in var(--motion-reveal) var(--motion-ease-out) backwards;
+}
+
+:root[data-motion='reduce'] .sflow-boot-brand {
+  animation: sflow-fade-in var(--motion-micro) linear backwards;
+}
+
+/* Thanh tiến trình đổi bằng transform: scaleX — không đổi bề rộng */
+.sflow-boot-progress {
+  transform-origin: left center;
+  transition: transform var(--motion-ui) var(--motion-ease-out);
+}
+
+:root[data-motion='reduce'] .sflow-boot-progress {
+  transition: none;
+}

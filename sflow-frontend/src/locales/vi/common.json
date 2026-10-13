@@ -2,6 +2,9 @@
   "brand": {
     "name": "SFLOW"
   },
+  "boot": {
+    "loading": "Đang tải…"
+  },
   "action": {
     "understood": "Đã hiểu",
     "retry": "Thử lại",

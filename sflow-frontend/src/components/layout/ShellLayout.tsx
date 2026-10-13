@@ -2,11 +2,16 @@
  * Khung chung của HAI cây (SCR-08): thanh bên 240 px · thanh trên 72 px · vùng nội dung (mẫu Figma).
  * Dưới 768 px menu bên thu thành ngăn kéo phủ lên nội dung; chuông và menu tài khoản luôn nhìn thấy (02 SCR-08 mục c).
  * AdminLayout và TenantLayout chỉ khác nhau phần nhận diện và nguồn menu — không lặp lại khung này.
+ *
+ * Chuyển động (lib/motion/motion.css): vùng nội dung mang tên `sflow-content` cho chuyển màn (HU-01), thanh trên mang
+ * tên riêng để đứng yên và luôn vẽ trên nội dung; thanh trên đổi sang nền kính mờ khi nội dung cuộn dưới nó (HU-10).
+ * Thanh trên KHÔNG ẩn khi cuộn — 02 SCR-08 mục c yêu cầu chuông và menu tài khoản luôn nhìn thấy.
  */
 import { Drawer, Flex, Grid, Layout, theme } from 'antd';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { Outlet } from 'react-router-dom';
 
+import { useScrolledFlag } from '@/lib/motion';
 import { useUiStore } from '@/lib/store/uiStore';
 import { layoutSize } from '@/lib/theme/tokens';
 
@@ -14,6 +19,7 @@ import type { MenuEntry } from './menu/menuTypes';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
 import { useCurrentScreen } from './useCurrentScreen';
+import { useRouteFocus } from './useRouteFocus';
 
 interface ShellLayoutProps {
   tree: 'admin' | 'tenant';
@@ -29,6 +35,10 @@ export function ShellLayout({ tree, brand, menu, tenantCode }: ShellLayoutProps)
   const { mobileMenuOpen, setMobileMenuOpen } = useUiStore();
   const current = useCurrentScreen(tree);
   const currentGroup = menu.find((entry) => entry.code === current)?.group ?? null;
+  const headerRef = useRef<HTMLElement>(null);
+  const contentRef = useRef<HTMLElement>(null);
+  useScrolledFlag(headerRef);
+  useRouteFocus(contentRef);
 
   const sidebar = (
     <Flex vertical style={{ height: '100%' }}>
@@ -67,12 +77,16 @@ export function ShellLayout({ tree, brand, menu, tenantCode }: ShellLayoutProps)
       )}
       <Layout>
         <Layout.Header
+          ref={headerRef}
+          className="sflow-topbar sflow-vt-topbar"
           style={{
             borderBottom: `${token.lineWidth}px ${token.lineType} ${token.colorBorder}`,
             paddingInline: isDesktop ? token.paddingXL : token.padding,
             position: 'sticky',
             top: 0,
             zIndex: 10,
+            // Nền do hai lớp ::before/::after của .sflow-topbar vẽ (đặc → kính mờ khi cuộn)
+            background: 'transparent',
           }}
         >
           <TopBar
@@ -83,7 +97,7 @@ export function ShellLayout({ tree, brand, menu, tenantCode }: ShellLayoutProps)
             onOpenMenu={() => setMobileMenuOpen(true)}
           />
         </Layout.Header>
-        <Layout.Content>
+        <Layout.Content ref={contentRef} className="sflow-vt-content">
           <Outlet />
         </Layout.Content>
       </Layout>

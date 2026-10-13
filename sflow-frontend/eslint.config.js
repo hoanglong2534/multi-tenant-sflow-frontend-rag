@@ -33,7 +33,47 @@ const SHARED = [
   './src/testing',
 ];
 
+// Chuyển màn chỉ đi một đường (HU-01): useAppNavigate() hoặc <TransitionLink>. Ba chỗ được dùng thẳng React Router
+// liệt kê ở NAVIGATION_OWNERS; <Navigate> (chuyển hướng khai báo) vẫn dùng được ở mọi nơi.
+const ROUTER_NAVIGATION_RULE = {
+  name: 'react-router-dom',
+  importNames: ['useNavigate', 'Link', 'NavLink'],
+  message:
+    'Chuyển màn qua useAppNavigate() (src/hooks/useAppNavigate.ts) hoặc <TransitionLink> (src/components/motion) — để có hiệu ứng HU-01 và cùng một nhịp.',
+};
+// Thư viện Motion chỉ được dùng trong src/components/motion (bọc bằng MotionScope) và lib/motion/core/features.ts —
+// để nó không vào gói tải đầu. Màn và feature dùng thành phần dựng sẵn ở components/motion.
+const MOTION_LIBRARY_MESSAGE =
+  'Chỉ src/components/motion được dùng thư viện Motion — màn và feature dùng thành phần dựng sẵn ở đó (Reveal, CountUp, AnimatedList…).';
+const MOTION_LIBRARY_RULES = ['motion/react', 'motion', 'framer-motion'].map((name) => ({ name, message: MOTION_LIBRARY_MESSAGE }));
+// Trong components/motion: dùng `m.div` qua LazyMotion, không dùng `motion.div` (kéo cả thư viện vào gói)
+const MOTION_COMPONENT_RULE = {
+  name: 'motion/react',
+  importNames: ['motion'],
+  message: 'Dùng `m` (m.div, m.span…) thay cho `motion` — tính năng hoạt cảnh tải lười qua LazyMotion (MotionScope).',
+};
+const NAVIGATION_OWNERS = ['src/hooks/useAppNavigate.ts', 'src/components/motion/TransitionLink.tsx', 'src/routes/**/*.{ts,tsx}'];
+const AXIOS_RULE = { name: 'axios', message: 'Chỉ src/lib/api được dùng axios; gọi API qua cổng xxxApi của feature.' };
+const TESTING_PATTERN = {
+  group: ['@/testing/*', '@/testing/**'],
+  message: 'Chỉ bộ điều hợp mock (*MockApi.ts) được dùng dữ liệu mock.',
+};
+const PAGE_PATHS = [
+  { name: 'axios', message: 'Trang không gọi HTTP trực tiếp.' },
+  { name: '@/config/env', message: 'Trang không đọc biến môi trường chọn bộ điều hợp.' },
+];
+const PAGE_PATTERNS = [
+  { group: ['@/testing/*', '@/testing/**'], message: 'Trang không import dữ liệu mock.' },
+  { group: ['**/*HttpApi', '**/*MockApi'], message: 'Trang gọi qua hook của xxxQueries.ts, không gọi bộ điều hợp.' },
+];
+
 const dependencyZones = [
+  // Trang demo chuyển động (src/dev) chỉ có khi dev — không phần nào của sản phẩm được import nó
+  ...[...SHARED, './src/features'].map((target) => ({
+    target,
+    from: './src/dev',
+    message: 'src/dev chỉ có khi dev (trang demo) — sản phẩm không được import nó.',
+  })),
   // Phần dùng chung không biết feature và tuyến
   ...SHARED.map((target) => ({
     target,
@@ -105,15 +145,7 @@ export default tseslint.config(
         { property: 'outerHTML', message: 'Cấm chèn HTML thô (NFR-19).' },
         { object: 'document', property: 'write', message: 'Cấm chèn HTML thô (NFR-19).' },
       ],
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: [{ name: 'axios', message: 'Chỉ src/lib/api được dùng axios; gọi API qua cổng xxxApi của feature.' }],
-          patterns: [
-            { group: ['@/testing/*', '@/testing/**'], message: 'Chỉ bộ điều hợp mock (*MockApi.ts) được dùng dữ liệu mock.' },
-          ],
-        },
-      ],
+      'no-restricted-imports': ['error', { paths: [AXIOS_RULE, ROUTER_NAVIGATION_RULE, ...MOTION_LIBRARY_RULES], patterns: [TESTING_PATTERN] }],
 
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
@@ -124,14 +156,7 @@ export default tseslint.config(
   {
     files: ['src/lib/api/**/*.ts'],
     rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            { group: ['@/testing/*', '@/testing/**'], message: 'Chỉ bộ điều hợp mock (*MockApi.ts) được dùng dữ liệu mock.' },
-          ],
-        },
-      ],
+      'no-restricted-imports': ['error', { paths: [ROUTER_NAVIGATION_RULE, ...MOTION_LIBRARY_RULES], patterns: [TESTING_PATTERN] }],
     },
   },
   // Bộ điều hợp mock và chính dữ liệu mock: được dùng testing/
@@ -140,7 +165,7 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': [
         'error',
-        { paths: [{ name: 'axios', message: 'Bộ điều hợp mock không gọi mạng.' }] },
+        { paths: [{ name: 'axios', message: 'Bộ điều hợp mock không gọi mạng.' }, ROUTER_NAVIGATION_RULE, ...MOTION_LIBRARY_RULES] },
       ],
     },
   },
@@ -148,19 +173,38 @@ export default tseslint.config(
   {
     files: ['src/features/*/pages/**/*.tsx', 'src/features/*/components/**/*.tsx', 'src/components/**/*.tsx'],
     rules: {
+      'no-restricted-imports': ['error', { paths: [...PAGE_PATHS, ROUTER_NAVIGATION_RULE, ...MOTION_LIBRARY_RULES], patterns: PAGE_PATTERNS }],
+    },
+  },
+  // Ba chỗ sở hữu việc chuyển màn: được dùng thẳng useNavigate/Link của React Router
+  {
+    files: NAVIGATION_OWNERS,
+    ignores: ['src/components/**'],
+    rules: {
+      'no-restricted-imports': ['error', { paths: [AXIOS_RULE, ...MOTION_LIBRARY_RULES], patterns: [TESTING_PATTERN] }],
+    },
+  },
+  // Thành phần chuyển động dùng chung: được dùng thư viện Motion, nhưng chỉ qua `m`
+  {
+    files: ['src/components/motion/**/*.tsx'],
+    rules: {
       'no-restricted-imports': [
         'error',
-        {
-          paths: [
-            { name: 'axios', message: 'Trang không gọi HTTP trực tiếp.' },
-            { name: '@/config/env', message: 'Trang không đọc biến môi trường chọn bộ điều hợp.' },
-          ],
-          patterns: [
-            { group: ['@/testing/*', '@/testing/**'], message: 'Trang không import dữ liệu mock.' },
-            { group: ['**/*HttpApi', '**/*MockApi'], message: 'Trang gọi qua hook của xxxQueries.ts, không gọi bộ điều hợp.' },
-          ],
-        },
+        { paths: [...PAGE_PATHS, ROUTER_NAVIGATION_RULE, MOTION_COMPONENT_RULE], patterns: PAGE_PATTERNS },
       ],
+    },
+  },
+  // Bộ tính năng tải lười của Motion
+  {
+    files: ['src/lib/motion/core/features.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { paths: [AXIOS_RULE, ROUTER_NAVIGATION_RULE], patterns: [TESTING_PATTERN] }],
+    },
+  },
+  {
+    files: ['src/components/motion/TransitionLink.tsx'],
+    rules: {
+      'no-restricted-imports': ['error', { paths: [...PAGE_PATHS, MOTION_COMPONENT_RULE], patterns: PAGE_PATTERNS }],
     },
   },
   prettier,

@@ -1,0 +1,125 @@
+/**
+ * Danh mục 12 hiệu ứng HU-01 → HU-12 cho trang demo. Nguồn đối chiếu: kế hoạch FE §2.0 (.claude/plans/fe-modules-plan.md).
+ * `ready` = đã dựng và có thể bấm thử; còn lại hiện "dựng ở tầng n".
+ */
+export type MotionLayer = 1 | 2 | 3 | 4 | 5;
+
+export interface MotionEffect {
+  code: string;
+  name: string;
+  layer: MotionLayer;
+  /** Chỗ dùng trong sản phẩm */
+  usedAt: string;
+  /** Cách dùng cho người viết mã */
+  usage: string;
+  ready: boolean;
+}
+
+export const LAYER_NAMES: Record<MotionLayer, string> = {
+  1: 'Nền',
+  2: 'Chữ',
+  3: 'Hình',
+  4: 'Bố cục',
+  5: 'Micro-interaction',
+};
+
+export const MOTION_EFFECTS: readonly MotionEffect[] = [
+  {
+    code: 'HU-01',
+    name: 'Chuyển màn — vùng nội dung mờ dần và trồi lên, thanh bên và thanh trên đứng yên',
+    layer: 1,
+    usedAt: 'Mọi màn trong khung SCR-08 (hai cây) và các màn công khai',
+    usage:
+      'Tự có: điều hướng bằng useAppNavigate() hoặc <TransitionLink to={pathOf(...)}>. ESLint chặn useNavigate/Link của React Router. Đi bằng nút Quay lại hoặc chuyển hướng thì màn mới vẫn trồi lên nhờ lớp .sflow-page-enter.',
+    ready: true,
+  },
+  {
+    code: 'HU-02',
+    name: 'Phần tử chung danh sách → chi tiết',
+    layer: 4,
+    usedAt: 'SCR-13→15 · 40→41 · 51→52 · 53→54 · 61→67',
+    usage: 'Dựng ở tầng 4 — TransitionLink nhận thêm tên phần tử chung.',
+    ready: false,
+  },
+  {
+    code: 'HU-03',
+    name: 'Màn chờ khởi động có thanh tiến trình theo bước thật',
+    layer: 1,
+    usedAt: 'Lần tải đầu và F5 — chỉ hiện nếu khởi động quá 300 ms',
+    usage: 'Tự có (BootSplash ở App.tsx). Hai mốc: bootstrapSession xong · màn đầu tiên gắn xong.',
+    ready: true,
+  },
+  {
+    code: 'HU-04',
+    name: 'Tiêu đề trượt lên từ mặt nạ, tách theo từ',
+    layer: 2,
+    usedAt: 'Khẩu hiệu SCR-01/02 · SCR-09 · lời chào SCR-10/29',
+    usage: 'Dựng ở tầng 2 — data-split="words" hoặc <SplitHeading>.',
+    ready: false,
+  },
+  {
+    code: 'HU-05',
+    name: 'Số đếm tăng khi vào khung nhìn',
+    layer: 2,
+    usedAt: 'Ô số liệu SCR-10, 21, 26, 27, 29, 59, 60, 69',
+    usage: 'Dựng ở tầng 2 — data-counter="248" hoặc <CountUp value={248} />.',
+    ready: false,
+  },
+  {
+    code: 'HU-06',
+    name: 'Hiện lệch nhịp cho ô, thẻ, hàng',
+    layer: 4,
+    usedAt: 'Ô dashboard · lưới thẻ SCR-11, 51, 61 · hàng bảng lần nạp đầu',
+    usage: 'Dựng ở tầng 4 — data-stagger trên phần tử cha.',
+    ready: false,
+  },
+  {
+    code: 'HU-07',
+    name: 'Tự sắp xếp mượt khi lọc, thêm, bớt',
+    layer: 4,
+    usedAt: 'SCR-07, chuông · SCR-46 · SCR-51 · SCR-61 · SCR-64',
+    usage: 'Dựng ở tầng 4 — <AnimatedList>.',
+    ready: false,
+  },
+  {
+    code: 'HU-08',
+    name: 'Vẽ nét SVG',
+    layer: 3,
+    usedAt: 'Minh hoạ màn đăng nhập · dấu tích thành công · trạng thái rỗng · SCR-31, 49, 54',
+    usage: 'Dựng ở tầng 3 — data-draw trên <path> hoặc <DrawPath>.',
+    ready: false,
+  },
+  {
+    code: 'HU-09',
+    name: 'Hé lộ bằng clip-path, phóng 1.2 → 1, trôi nhẹ một lượt',
+    layer: 3,
+    usedAt: 'Khối minh hoạ SCR-01/02 · xem trước logo SCR-37',
+    usage: 'Dựng ở tầng 3 — data-reveal="clip".',
+    ready: false,
+  },
+  {
+    code: 'HU-10',
+    name: 'Thanh trên đổi sang nền kính mờ có bóng khi nội dung cuộn dưới nó',
+    layer: 1,
+    usedAt: 'Thanh trên SCR-08 (hai cây) — không ẩn khi cuộn (02 SCR-08 mục c)',
+    usage:
+      'Tự có ở khung. Phần tử khác muốn dùng: thêm lớp .sflow-topbar và gọi useScrolledFlag(ref) (chỉ gắn khi trình duyệt chưa có CSS scroll-driven).',
+    ready: true,
+  },
+  {
+    code: 'HU-11',
+    name: 'Hoạt cảnh trình diễn cô lập theo bước',
+    layer: 4,
+    usedAt: 'SCR-28 (L04)',
+    usage: 'Dựng khung ở tầng 4 — timeline nhiều đoạn, bấm Bước tiếp.',
+    ready: false,
+  },
+  {
+    code: 'HU-12',
+    name: 'Micro-interaction: thẻ hover, nút có mũi tên, gạch chân, lỗi/thành công, vòng focus',
+    layer: 5,
+    usedAt: 'Mọi màn',
+    usage: 'Dựng ở tầng 5 — lớp CSS dùng token.',
+    ready: false,
+  },
+];

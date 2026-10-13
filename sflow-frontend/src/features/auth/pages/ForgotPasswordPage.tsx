@@ -5,10 +5,11 @@
 import { Alert, Button, Flex, Form, Input, theme } from 'antd';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 
 import { MessageText } from '@/components/feedback/MessageText';
 import { RateLimitCountdown, useRateLimitCountdown } from '@/components/feedback/RateLimitCountdown';
+import { TransitionLink } from '@/components/motion/TransitionLink';
 import { pathOf } from '@/config/screens';
 import { useTenantCode } from '@/hooks/useTenantCode';
 import { isAppError } from '@/lib/api/envelope';
@@ -84,7 +85,7 @@ export function ForgotPasswordPage() {
           {t('forgot.submit')}
         </Button>
       </Form>
-      <Link to={loginPath}>{t('common.backToLogin')}</Link>
+      <TransitionLink to={loginPath}>{t('common.backToLogin')}</TransitionLink>
     </AuthShell>
   );
 }

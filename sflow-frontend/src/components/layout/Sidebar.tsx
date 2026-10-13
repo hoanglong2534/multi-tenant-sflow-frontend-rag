@@ -20,9 +20,9 @@ import { Menu } from 'antd';
 import type { MenuProps } from 'antd';
 import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
 
 import { pathOf, screenOf, type MenuGroup } from '@/config/screens';
+import { useAppNavigate } from '@/hooks/useAppNavigate';
 
 import type { MenuEntry } from './menu/menuTypes';
 
@@ -52,7 +52,7 @@ interface SidebarProps {
 
 export function Sidebar({ tree, entries, tenantCode, selected, onNavigate }: SidebarProps) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
 
   const items = useMemo<MenuProps['items']>(() => {
     const label = (entry: MenuEntry) => {

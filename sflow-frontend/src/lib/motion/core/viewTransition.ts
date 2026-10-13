@@ -1,0 +1,122 @@
+/**
+ * HU-01 · Chuyển màn bằng View Transitions API, có đường dự phòng.
+ *
+ * React Router 6 chỉ hỗ trợ `viewTransition` với data router; SFLOW dùng BrowserRouter khai báo (03 §3.1),
+ * nên tự gọi `document.startViewTransition`. Trình tự một lần chuyển:
+ *   1. Nạp trước mã của màn đích (tối đa PRELOAD_WAIT_MS) — ảnh chụp màn mới không phải khung xương.
+ *   2. startViewTransition: trình duyệt chụp màn cũ → gọi `go()` → chờ màn mới gắn xong (tối đa PAGE_WAIT_MS).
+ *   3. Trình duyệt chạy hiệu ứng theo motion.css (vùng nội dung mờ dần và trồi lên; thanh bên, thanh trên đứng yên).
+ * Không chuyển bằng View Transitions khi: trình duyệt không hỗ trợ · người xem bật giảm chuyển động · tab đang ẩn ·
+ * chỉ đổi tham số trên cùng một màn. Khi đó trang mới vẫn có hiệu ứng vào bằng CSS (`.sflow-page-enter`).
+ */
+import { getMotionPreferences } from './preferences';
+
+const PRELOAD_WAIT_MS = 400;
+const PAGE_WAIT_MS = 400;
+
+type RoutePreloader = (pathname: string) => Promise<unknown> | undefined;
+
+let preloader: RoutePreloader | null = null;
+let pageWaiters: Array<() => void> = [];
+
+/** routes/ đăng ký hàm nạp trước mã màn theo đường dẫn (lib không được import routes — 11 §1.3) */
+export function registerRoutePreloader(fn: RoutePreloader | null): void {
+  preloader = fn;
+}
+
+/** Gọi khi một màn vừa gắn xong (từ LazyScreen) — đánh thức lần chuyển màn đang chờ */
+export function notifyPageMounted(): void {
+  const waiters = pageWaiters;
+  pageWaiters = [];
+  waiters.forEach((resolve) => resolve());
+}
+
+function waitForNextPageMount(timeoutMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(done, timeoutMs);
+    function done() {
+      clearTimeout(timer);
+      pageWaiters = pageWaiters.filter((waiter) => waiter !== done);
+      resolve();
+    }
+    pageWaiters.push(done);
+  });
+}
+
+function withTimeout(promise: Promise<unknown> | undefined, timeoutMs: number): Promise<void> {
+  if (!promise) return Promise.resolve();
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, timeoutMs);
+    promise.then(
+      () => {
+        clearTimeout(timer);
+        resolve();
+      },
+      () => {
+        clearTimeout(timer);
+        resolve();
+      },
+    );
+  });
+}
+
+/** Đang có View Transition chạy (cờ do runViewTransition gắn lên <html>) */
+export function isViewTransitionRunning(): boolean {
+  return typeof document !== 'undefined' && document.documentElement.hasAttribute('data-vt-active');
+}
+
+export function supportsViewTransitions(): boolean {
+  return typeof document !== 'undefined' && typeof document.startViewTransition === 'function';
+}
+
+/** Có dùng View Transitions cho lần cập nhật này không */
+export function canUseViewTransition(): boolean {
+  return (
+    supportsViewTransitions() && !getMotionPreferences().reduced && document.visibilityState === 'visible'
+  );
+}
+
+/**
+ * Chạy một lần cập nhật giao diện trong View Transition (nếu được), không thì chạy thẳng.
+ * Trong lúc chạy, <html> mang `data-vt-active`: màn nào gắn lúc đó thì PageEnter không gắn hiệu ứng vào dự phòng
+ * — tránh hai hiệu ứng chồng nhau.
+ */
+export async function runViewTransition(update: () => void | Promise<void>): Promise<void> {
+  if (!canUseViewTransition()) {
+    await update();
+    return;
+  }
+  const root = document.documentElement;
+  root.dataset.vtActive = 'true';
+  try {
+    const transition = document.startViewTransition(update);
+    await transition.updateCallbackDone;
+    await transition.finished.catch(() => undefined);
+  } finally {
+    delete root.dataset.vtActive;
+  }
+}
+
+function targetPath(to: string): { pathname: string; search: string } {
+  const url = new URL(to, window.location.href);
+  return { pathname: url.pathname, search: url.search };
+}
+
+/**
+ * Chuyển màn có hiệu ứng. `go` là lời gọi điều hướng thật (navigate của React Router); `to` là đường dẫn đích
+ * dạng chuỗi tuyệt đối — mọi đường dẫn trong SFLOW dựng bằng `pathOf()` nên luôn là chuỗi.
+ */
+export async function navigateWithTransition(go: () => void, to: string): Promise<void> {
+  const target = targetPath(to);
+  const samePage = target.pathname === window.location.pathname;
+  if (samePage || !canUseViewTransition()) {
+    go();
+    return;
+  }
+  await withTimeout(preloader?.(target.pathname), PRELOAD_WAIT_MS);
+  await runViewTransition(async () => {
+    const mounted = waitForNextPageMount(PAGE_WAIT_MS);
+    go();
+    await mounted;
+  });
+}

@@ -7,7 +7,7 @@
  */
 import { Alert, Button, Form, Input, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 
 import { TenantLogo } from '@/components/brand/TenantLogo';
@@ -18,6 +18,7 @@ import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
 import { SectionCard } from '@/components/page/SectionCard';
 import { FORCED_CHANGE_PASSWORD_PATH, homePathOf } from '@/config/screens';
+import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { isAppError } from '@/lib/api/envelope';
 import { displayCodeOf } from '@/lib/api/errorMapping';
 import { refreshSession } from '@/lib/store/sessionActions';
@@ -32,7 +33,7 @@ import type { ChangePasswordRequest } from '../types/auth';
 export function ChangePasswordPage() {
   const { t } = useTranslation('b_auth');
   const { token } = theme.useToken();
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   const { pathname } = useLocation();
   const redirect = usePostLoginRedirect();
   const session = useSessionStore(

@@ -2,8 +2,12 @@
  * Nhận diện theo tenant ở phía trình duyệt (FR-27, ADR-06, 04 §5.6).
  * `ConfigProvider.theme.token.colorPrimary` CHÍNH LÀ cơ chế đổi màu theo tenant — màu đi từ
  * `tenant_settings.primary_color` (EP-04-08 trước đăng nhập, EP-04-15 sau đăng nhập) vào đây dưới dạng tham số.
+ * Token chuyển động của antd lấy từ lib/motion/tokens.ts để modal, dropdown cùng nhịp với hiệu ứng tự viết;
+ * người xem bật giảm chuyển động thì tắt hẳn chuyển động của antd (`motion: false`).
  */
 import type { ThemeConfig } from 'antd';
+
+import { antdMotionTokens } from '@/lib/motion/tokens';
 
 import { baseTheme, palette, PLATFORM_DEFAULT_PRIMARY } from './tokens';
 
@@ -22,11 +26,17 @@ export function resolvePrimaryColor(primaryColor: string | null | undefined): st
   return primaryColor && HEX_COLOR.test(primaryColor) ? primaryColor : PLATFORM_DEFAULT_PRIMARY;
 }
 
-export function buildTheme(branding?: Pick<Branding, 'primaryColor'> | null): ThemeConfig {
-  const colorPrimary = resolvePrimaryColor(branding?.primaryColor);
+interface ThemeOptions {
+  primaryColor?: string | null;
+  /** true = người xem bật giảm chuyển động */
+  reducedMotion?: boolean;
+}
+
+export function buildTheme(options: ThemeOptions = {}): ThemeConfig {
+  const colorPrimary = resolvePrimaryColor(options.primaryColor);
   return {
     ...baseTheme,
-    token: { ...baseTheme.token, colorPrimary },
+    token: { ...baseTheme.token, ...antdMotionTokens, motion: !options.reducedMotion, colorPrimary },
     components: {
       ...baseTheme.components,
       // Mục menu đang chọn: nền màu chủ đạo, chữ trắng — đúng mẫu Figma, đổi theo tenant

@@ -3,17 +3,17 @@ import { KeyOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons';
 import { Avatar, Button, Dropdown, Flex, Grid, theme, Typography } from 'antd';
 import type { MenuProps } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
 
 import { pathOf } from '@/config/screens';
+import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { logout } from '@/lib/store/sessionActions';
 import { useSessionStore } from '@/lib/store/sessionStore';
 
 export function AccountMenu({ tree }: { tree: 'admin' | 'tenant' }) {
   const { t } = useTranslation('common');
   const { token } = theme.useToken();
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   const screens = Grid.useBreakpoint();
   const { user, tenantCode } = useSessionStore(useShallow((s) => ({ user: s.user, tenantCode: s.tenantCode })));
   const params = { tenantCode: tenantCode ?? '' };

@@ -5,15 +5,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import { MOCK_PASSWORD, PLATFORM_ADMIN, TENANTS, USERS } from '../fixtures/accounts';
-
-async function login(page: Page, path: string, username: string, password = MOCK_PASSWORD) {
-  await page.goto(path);
-  await page.getByLabel('Tên đăng nhập').fill(username);
-  await page.getByLabel('Mật khẩu').fill(password);
-  await page.getByRole('button', { name: 'Đăng nhập' }).click();
-}
-
-const tenantLogin = (code: string) => `/t/${code}/login`;
+import { login, tenantLogin } from '../fixtures/session';
 
 /** Hình dạng đầu dò src/testing/mocks/debugProbe.ts — e2e không import mã ứng dụng */
 interface DebugProbe {

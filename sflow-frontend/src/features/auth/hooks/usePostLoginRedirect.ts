@@ -3,14 +3,14 @@
  * trang chặn NFR-47 · không thì màn đang dở (returnTo đã kiểm, chống chuyển hướng mở) hoặc trang chủ SCR-10 / SCR-29.
  */
 import { useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
 
 import { firstLoginPathOf, homePathOf } from '@/config/screens';
+import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { safeReturnTo } from '@/utils/url';
 
 export function usePostLoginRedirect() {
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   return useCallback(
     (returnTo: string | null) => {
       const { scope, tenantCode, mustChangePassword, privacyNoticeRequired } = useSessionStore.getState();

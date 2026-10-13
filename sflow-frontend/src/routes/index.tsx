@@ -7,11 +7,14 @@ import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-route
 import { useShallow } from 'zustand/react/shallow';
 
 import { FullPageLoading } from '@/components/feedback/QueryStateView';
-import { homePathOf, pathOf } from '@/config/screens';
+import { homePathOf, pathOf, screenOfPathname } from '@/config/screens';
 import { registerNavigator } from '@/lib/api/navigation';
+import { registerRoutePreloader } from '@/lib/motion';
 import { useSessionStore } from '@/lib/store/sessionStore';
 
 import { adminRoutes } from './adminRoutes';
+import { devRoutes } from './devRoutes';
+import { PAGES } from './pageRegistry';
 import { publicRoutes } from './publicRoutes';
 import { NotFoundRedirect } from './screenRoutes';
 import { tenantRoutes } from './tenantRoutes';
@@ -25,6 +28,12 @@ function NavigatorBridge() {
   }, [navigate]);
   return null;
 }
+
+/** Chuyển màn có hiệu ứng (HU-01) nạp trước mã của màn đích theo đường dẫn — lib/motion không được biết sổ trang */
+registerRoutePreloader((pathname) => {
+  const code = screenOfPathname(pathname);
+  return code && code !== 'SCR-08' ? PAGES[code].preload() : undefined;
+});
 
 /** `/` — có phiên thì về trang chủ của phiên; không thì về đăng nhập nền tảng (không biết tenant nào) */
 function RootRedirect() {
@@ -45,6 +54,7 @@ export function AppRouter() {
         {publicRoutes()}
         {adminRoutes()}
         {tenantRoutes()}
+        {import.meta.env.DEV ? devRoutes() : null}
         <Route path="*" element={<NotFoundRedirect tree="public" />} />
       </Routes>
     </BrowserRouter>

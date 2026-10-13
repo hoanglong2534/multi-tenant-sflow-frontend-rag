@@ -5,10 +5,10 @@
 import { Alert, Button, Flex, Form, Input, theme } from 'antd';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
 
 import { MessageText } from '@/components/feedback/MessageText';
 import { RateLimitCountdown } from '@/components/feedback/RateLimitCountdown';
+import { TransitionLink } from '@/components/motion/TransitionLink';
 import { messageKindOf, type MsgCode } from '@/config/messages';
 import { displayCodeOf } from '@/lib/api/errorMapping';
 import type { AppError } from '@/lib/api/envelope';
@@ -105,7 +105,7 @@ export function LoginForm({ onSubmit, loading, error, notice, countdown, forgotP
         {t('login.submit')}
       </Button>
       <Flex justify="flex-end" style={{ marginTop: token.marginSM }}>
-        <Link to={forgotPath}>{t('login.forgot')}</Link>
+        <TransitionLink to={forgotPath}>{t('login.forgot')}</TransitionLink>
       </Flex>
     </Form>
   );

@@ -6,12 +6,14 @@
 import { Alert, Button, Flex, Form, Input, Result, Skeleton, theme } from 'antd';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useParams } from 'react-router-dom';
 
 import { MessageText } from '@/components/feedback/MessageText';
 import { RateLimitCountdown, useRateLimitCountdown } from '@/components/feedback/RateLimitCountdown';
 import { useServerFieldErrors } from '@/components/form/useServerFieldErrors';
+import { TransitionLink } from '@/components/motion/TransitionLink';
 import { pathOf } from '@/config/screens';
+import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { useTenantCode } from '@/hooks/useTenantCode';
 import { isAppError } from '@/lib/api/envelope';
 import { displayCodeOf } from '@/lib/api/errorMapping';
@@ -30,7 +32,7 @@ type FormValues = Omit<ResetPasswordRequest, 'token'>;
 export function ResetPasswordPage() {
   const { t } = useTranslation('b_auth');
   const { token: designToken } = theme.useToken();
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   const { token = '' } = useParams<{ token: string }>();
   const tenantCode = useTenantCode();
   const isTenant = tenantCode !== null;
@@ -82,9 +84,9 @@ export function ResetPasswordPage() {
           status="warning"
           title={<MessageText code={code} />}
           extra={
-            <Link to={forgotPath}>
+            <TransitionLink to={forgotPath}>
               <Button type="primary">{t('reset.requestNewLink')}</Button>
-            </Link>
+            </TransitionLink>
           }
         />
       </AuthShell>
@@ -150,7 +152,7 @@ export function ResetPasswordPage() {
           </Button>
         </Form>
       )}
-      <Link to={loginPath}>{t('common.backToLogin')}</Link>
+      <TransitionLink to={loginPath}>{t('common.backToLogin')}</TransitionLink>
     </AuthShell>
   );
 }

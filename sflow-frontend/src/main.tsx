@@ -3,17 +3,24 @@
  * rồi gắn React. Chế độ mock thêm đầu dò gỡ lỗi — bị loại khỏi bản dựng http.
  */
 import '@/lib/i18n/i18n';
+import '@/lib/motion/motion.css';
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 
 import { env } from '@/config/env';
 import { handleGlobalError } from '@/lib/api/errorHandler';
+import { initMotionPreferences } from '@/lib/motion';
 import { registerGlobalErrorHandler } from '@/lib/query/queryClient';
 import { bootstrapSession } from '@/lib/store/sessionActions';
 import { onTokenChangedElsewhere } from '@/lib/store/token';
+import { applyThemeCssVariables } from '@/lib/theme/cssVariables';
 
 import { App } from './App';
+
+// Biến CSS của token và cờ giảm chuyển động phải có trước khung hình đầu tiên (motion.css đọc chúng)
+applyThemeCssVariables();
+initMotionPreferences();
 
 registerGlobalErrorHandler(handleGlobalError);
 

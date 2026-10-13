@@ -3,11 +3,12 @@
  * điều hướng. Lỗi hiển thị TẠI CHỖ; MSG-17 chuyển sang đếm ngược; mã tenant không tồn tại chuyển SCR-09.
  */
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 
 import { useRateLimitCountdown } from '@/components/feedback/RateLimitCountdown';
 import type { MsgCode } from '@/config/messages';
 import { pathOf } from '@/config/screens';
+import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { AppError, isAppError, NETWORK_ERROR_STATUS } from '@/lib/api/envelope';
 import { LOGIN_REASONS, startSession, type LoginReason } from '@/lib/store/sessionActions';
 
@@ -18,7 +19,7 @@ import { usePostLoginRedirect } from './usePostLoginRedirect';
 
 export function useLoginFlow(target: AuthTarget) {
   const [params] = useSearchParams();
-  const navigate = useNavigate();
+  const navigate = useAppNavigate();
   const redirect = usePostLoginRedirect();
   const countdown = useRateLimitCountdown();
   const [error, setError] = useState<AppError | null>(null);
