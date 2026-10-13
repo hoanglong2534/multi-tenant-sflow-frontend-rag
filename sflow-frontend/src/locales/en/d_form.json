@@ -1,0 +1,10 @@
+{
+  "screens": {
+    "SCR-39": "Form categories",
+    "SCR-40": "Form templates",
+    "SCR-41": "Form template details",
+    "SCR-42": "Form layout builder",
+    "SCR-43": "Form preview",
+    "SCR-44": "Form version history"
+  }
+}

@@ -1,0 +1,124 @@
+/**
+ * TỆP TOKEN TẬP TRUNG — nơi DUY NHẤT trong mã nguồn được viết mã màu, cỡ chữ, kích thước khung.
+ *
+ * Giá trị rút từ tệp Figma mẫu `DATN` (13/10/2026, mục "Giao diện mẫu Figma" của tài liệu dự án):
+ * Figma là nguồn chân lý về THỊ GIÁC; nội dung và hành vi theo `02-specification.md`.
+ *
+ * Màu chủ đạo ở đây chỉ là MẶC ĐỊNH CỦA NỀN TẢNG. Tenant đổi được ở SCR-37 (FR-27); giá trị
+ * `tenant_settings.primary_color` đi vào ConfigProvider qua `buildTheme()` ở tenantTheme.ts (ADR-06).
+ * Thành phần KHÔNG được đọc `palette` để tô màu chủ đạo — dùng token của antd (`theme.useToken()`).
+ */
+import type { ThemeConfig } from 'antd';
+
+export const palette = {
+  /** Màu chủ đạo mặc định của nền tảng — tenant ghi đè (FR-27) */
+  brand: '#C8102E',
+  brandSoft: '#FEE2E2',
+  /** Chữ trên nền màu chủ đạo */
+  onBrand: '#FFFFFF',
+
+  // Thang xám Slate — chữ các cấp, viền, nền
+  text: '#0F172A',
+  textSecondary: '#475569',
+  textTertiary: '#64748B',
+  textQuaternary: '#94A3B8',
+  border: '#E2E8F0',
+  borderStrong: '#CBD5E1',
+  bgLayout: '#F8FAFC',
+  bgContainer: '#FFFFFF',
+  bgSubtle: '#F1F5F9',
+
+  // Màu trạng thái
+  success: '#10B981',
+  successSoft: '#D1FAE5',
+  warning: '#F59E0B',
+  warningSoft: '#FEF3C7',
+  error: '#C8102E',
+  errorSoft: '#FEE2E2',
+  link: '#2563EB',
+} as const;
+
+/** Màu chủ đạo dùng khi tenant chưa cấu hình, khi chưa đăng nhập, và ở phạm vi nền tảng */
+export const PLATFORM_DEFAULT_PRIMARY: string = palette.brand;
+
+/** Kích thước khung đo từ Figma (màn 1920×1080) */
+export const layoutSize = {
+  siderWidth: 240,
+  headerHeight: 72,
+  /** Bề rộng tối đa của thẻ đăng nhập — 02 SCR-01 mục c */
+  authCardMaxWidth: 420,
+  /** Bề rộng vào chế độ ngăn kéo cho menu bên — 02 SCR-08 mục c */
+  mobileBreakpoint: 768,
+  /** Ô tìm kiếm trên thanh trên (Figma) */
+  topBarSearchWidth: 280,
+} as const;
+
+const fontFamily =
+  "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+
+/** Theme gốc của nền tảng. Không dùng trực tiếp — luôn đi qua buildTheme() để nhận màu của tenant. */
+export const baseTheme: ThemeConfig = {
+  token: {
+    colorPrimary: palette.brand,
+    colorSuccess: palette.success,
+    colorWarning: palette.warning,
+    colorError: palette.error,
+    colorInfo: palette.link,
+    colorLink: palette.link,
+
+    colorText: palette.text,
+    colorTextSecondary: palette.textSecondary,
+    colorTextTertiary: palette.textTertiary,
+    colorTextQuaternary: palette.textQuaternary,
+    colorBorder: palette.border,
+    colorBorderSecondary: palette.border,
+    colorBgLayout: palette.bgLayout,
+    colorBgContainer: palette.bgContainer,
+    colorFillAlter: palette.bgSubtle,
+
+    fontFamily,
+    fontSize: 14,
+    fontSizeSM: 12,
+    fontSizeLG: 16,
+    fontSizeHeading1: 32,
+    fontSizeHeading2: 28,
+    fontSizeHeading3: 26,
+    fontSizeHeading4: 20,
+    fontSizeHeading5: 16,
+
+    borderRadius: 8,
+    borderRadiusSM: 6,
+    borderRadiusLG: 12,
+
+    // Vùng chạm đủ lớn cho màn dùng trên điện thoại (NFR-30: ≥ 44 px ở nút chính)
+    controlHeight: 40,
+    controlHeightLG: 48,
+    controlHeightSM: 32,
+
+    wireframe: false,
+  },
+  components: {
+    Layout: {
+      siderBg: palette.bgContainer,
+      headerBg: palette.bgContainer,
+      headerHeight: layoutSize.headerHeight,
+      headerPadding: '0 32px',
+      bodyBg: palette.bgLayout,
+    },
+    Menu: {
+      itemHeight: 44,
+      itemBorderRadius: 8,
+      itemMarginInline: 16,
+      itemColor: palette.textSecondary,
+      itemSelectedColor: palette.onBrand,
+      itemBg: palette.bgContainer,
+    },
+    Card: {
+      borderRadiusLG: 12,
+    },
+    Table: {
+      headerBg: palette.bgSubtle,
+      headerColor: palette.textSecondary,
+    },
+  },
+};

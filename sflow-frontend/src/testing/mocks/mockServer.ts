@@ -1,0 +1,77 @@
+/**
+ * Hành vi chung của "máy chủ mock": độ trễ giả lập, lỗi đúng hình dạng AppError, giới hạn tần suất 07 §1.8,
+ * và kiểm mã thông báo như TenantFilter. Mọi bộ điều hợp mock dùng các hàm này, không tự viết lại.
+ */
+import { env } from '@/config/env';
+import { AppError, type EndpointCode } from '@/lib/api/envelope';
+import { isExpired } from '@/lib/store/token';
+import type { MessageParams } from '@/types/common';
+
+import { currentMockClaims } from './mockToken';
+
+/** Độ trễ ±30% quanh VITE_MOCK_LATENCY_MS */
+export function delay(): Promise<void> {
+  const base = env.mockLatencyMs;
+  const ms = Math.round(base * (0.7 + Math.random() * 0.6));
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+interface FailOptions {
+  params?: MessageParams;
+  fields?: { key: string; message: string }[];
+  retryAfterSec?: number;
+  reference?: string;
+}
+
+export function fail(endpoint: EndpointCode, status: number, code: string, options: FailOptions = {}): never {
+  throw new AppError({
+    status,
+    code,
+    endpoint,
+    params: options.params,
+    fields: options.fields,
+    retryAfterSec: options.retryAfterSec,
+    reference: options.reference,
+  });
+}
+
+// ─── Giới hạn tần suất theo "địa chỉ IP" — ở trình duyệt là cả phiên trang (07 §1.8) ───
+type RateGroup = 'login' | 'forgot';
+const RATE_RULES: Record<RateGroup, { limit: number; windowMs: number }> = {
+  login: { limit: 10, windowMs: 60_000 },
+  forgot: { limit: 5, windowMs: 15 * 60_000 },
+};
+const hits: Record<RateGroup, number[]> = { login: [], forgot: [] };
+
+export function enforceRateLimit(endpoint: EndpointCode, group: RateGroup): void {
+  const { limit, windowMs } = RATE_RULES[group];
+  const now = Date.now();
+  hits[group] = hits[group].filter((at) => now - at < windowMs);
+  if (hits[group].length >= limit) {
+    const oldest = hits[group][0] ?? now;
+    const retryAfterSec = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
+    fail(endpoint, 429, 'MSG-17', { retryAfterSec, params: { n: retryAfterSec } });
+  }
+  hits[group].push(now);
+}
+
+/** Như TenantFilter: thiếu mã, sai dạng, quá hạn → 401 MSG-16 */
+export function requireClaims(endpoint: EndpointCode, scope: 'PLATFORM' | 'TENANT') {
+  const claims = currentMockClaims();
+  if (!claims || isExpired(claims)) fail(endpoint, 401, 'MSG-16');
+  const tokenScope = claims.tenant ? 'TENANT' : 'PLATFORM';
+  // Dùng mã thông báo sai phạm vi → 403 MSG-30 (07 §1.2, BR-13)
+  if (tokenScope !== scope) fail(endpoint, 403, 'MSG-30');
+  return claims;
+}
+
+/** yyyy-MM-dd của hôm nay */
+export function today(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/** yyyy-MM-dd → dd/MM/yyyy để điền vào câu thông báo */
+export function displayDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split('-');
+  return `${day}/${month}/${year}`;
+}

@@ -1,0 +1,93 @@
+/**
+ * Vẽ cây menu ĐÃ LỌC (11 §7.1). Mục cấp một: bảng điều khiển; còn lại gom theo nhóm của sitemap 02 §12.2, §12.3.
+ * Nhãn lấy từ tên màn ở tệp dịch — không viết cứng.
+ */
+import {
+  AppstoreOutlined,
+  ApartmentOutlined,
+  BarChartOutlined,
+  BranchesOutlined,
+  CloudServerOutlined,
+  DashboardOutlined,
+  DollarOutlined,
+  FileTextOutlined,
+  FormOutlined,
+  RobotOutlined,
+  SettingOutlined,
+  ShopOutlined,
+} from '@ant-design/icons';
+import { Menu } from 'antd';
+import type { MenuProps } from 'antd';
+import { useMemo, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useNavigate } from 'react-router-dom';
+
+import { pathOf, screenOf, type MenuGroup } from '@/config/screens';
+
+import type { MenuEntry } from './menu/menuTypes';
+
+const GROUP_ICONS: Record<MenuGroup, ReactNode> = {
+  packages: <AppstoreOutlined />,
+  tenants: <ShopOutlined />,
+  finance: <DollarOutlined />,
+  operations: <CloudServerOutlined />,
+  platformReports: <BarChartOutlined />,
+  platformSystem: <SettingOutlined />,
+  organization: <ApartmentOutlined />,
+  forms: <FormOutlined />,
+  workflows: <BranchesOutlined />,
+  tickets: <FileTextOutlined />,
+  reports: <BarChartOutlined />,
+  assistant: <RobotOutlined />,
+  system: <SettingOutlined />,
+};
+
+interface SidebarProps {
+  tree: 'admin' | 'tenant';
+  entries: readonly MenuEntry[];
+  tenantCode: string | null;
+  selected: string | null;
+  onNavigate?: () => void;
+}
+
+export function Sidebar({ tree, entries, tenantCode, selected, onNavigate }: SidebarProps) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+
+  const items = useMemo<MenuProps['items']>(() => {
+    const label = (entry: MenuEntry) => {
+      const { ns } = screenOf(entry.code);
+      return t(`${ns}:screens.${entry.code}`);
+    };
+    const top = entries
+      .filter((entry) => entry.group === null)
+      .map((entry) => ({ key: entry.code, icon: <DashboardOutlined />, label: label(entry) }));
+    const groups = [...new Set(entries.flatMap((entry) => (entry.group ? [entry.group] : [])))];
+    return [
+      ...top,
+      ...groups.map((group) => ({
+        key: `group:${group}`,
+        icon: GROUP_ICONS[group],
+        label: t(`common:menu.group.${group}`),
+        children: entries.filter((entry) => entry.group === group).map((entry) => ({ key: entry.code, label: label(entry) })),
+      })),
+    ];
+  }, [entries, t]);
+
+  const openGroup = entries.find((entry) => entry.code === selected)?.group;
+
+  return (
+    <Menu
+      mode="inline"
+      items={items}
+      selectedKeys={selected ? [selected] : []}
+      defaultOpenKeys={openGroup ? [`group:${openGroup}`] : []}
+      style={{ borderInlineEnd: 'none' }}
+      onClick={({ key }) => {
+        const code = key as MenuEntry['code'];
+        navigate(pathOf(code, { tenantCode: tenantCode ?? '' }, tree));
+        onNavigate?.();
+      }}
+    />
+  );
+}

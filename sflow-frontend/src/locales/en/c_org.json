@@ -1,0 +1,13 @@
+{
+  "screens": {
+    "SCR-30": "Organization levels",
+    "SCR-31": "Organization chart",
+    "SCR-32": "Job titles",
+    "SCR-33": "Roles",
+    "SCR-34": "Role and permission settings",
+    "SCR-35": "Employees",
+    "SCR-36": "Employee profile",
+    "SCR-37": "Company branding",
+    "SCR-65": "Bulk employee import"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "screens": {
+    "SCR-11": "Danh sách gói dịch vụ",
+    "SCR-12": "Tạo và sửa gói dịch vụ",
+    "SCR-13": "Danh sách doanh nghiệp",
+    "SCR-14": "Khởi tạo doanh nghiệp",
+    "SCR-15": "Chi tiết doanh nghiệp",
+    "SCR-16": "Hợp đồng, gia hạn và đổi gói",
+    "SCR-17": "Danh sách hoá đơn",
+    "SCR-18": "Chi tiết hoá đơn và giao dịch",
+    "SCR-19": "Trang thanh toán hoá đơn",
+    "SCR-20": "Kết quả thanh toán",
+    "SCR-21": "Giám sát tài nguyên theo tenant",
+    "SCR-22": "Nâng cấp cấu trúc dữ liệu",
+    "SCR-23": "Sao lưu và phục hồi",
+    "SCR-24": "Nhật ký nền tảng",
+    "SCR-25": "Tài khoản quản trị nền tảng",
+    "SCR-66": "Hợp đồng và hoá đơn của doanh nghiệp"
+  }
+}

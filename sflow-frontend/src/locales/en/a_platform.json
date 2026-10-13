@@ -1,0 +1,20 @@
+{
+  "screens": {
+    "SCR-11": "Service packages",
+    "SCR-12": "Create and edit service package",
+    "SCR-13": "Tenants",
+    "SCR-14": "Provision a tenant",
+    "SCR-15": "Tenant details",
+    "SCR-16": "Contract, renewal and plan change",
+    "SCR-17": "Invoices",
+    "SCR-18": "Invoice and transaction details",
+    "SCR-19": "Invoice payment",
+    "SCR-20": "Payment result",
+    "SCR-21": "Resource monitoring by tenant",
+    "SCR-22": "Schema upgrades",
+    "SCR-23": "Backup and restore",
+    "SCR-24": "Platform audit log",
+    "SCR-25": "Platform admin accounts",
+    "SCR-66": "Company contracts and invoices"
+  }
+}

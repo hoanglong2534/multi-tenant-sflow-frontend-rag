@@ -1,0 +1,12 @@
+{
+  "screens": {
+    "SCR-51": "Choose a form",
+    "SCR-52": "Compose and edit draft",
+    "SCR-53": "Requests",
+    "SCR-54": "Request details and timeline",
+    "SCR-55": "Revise and resubmit",
+    "SCR-56": "Requests awaiting my decision",
+    "SCR-57": "Approval delegation",
+    "SCR-58": "Shared work queue"
+  }
+}

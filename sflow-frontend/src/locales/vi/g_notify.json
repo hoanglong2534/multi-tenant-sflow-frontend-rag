@@ -1,0 +1,72 @@
+{
+  "screens": {
+    "SCR-07": "Trung tâm thông báo"
+  },
+  "noti": {
+    "TICKET_ASSIGNED": {
+      "code": "NOTI-01",
+      "title": "Bạn được giao xử lý đơn {{maDon}}",
+      "content": "{{tenMauDon}} của {{hoTenNguoiGui}} · bước {{k}}/{{n}} {{tenBuoc}} · hạn {{thoiDiem}}"
+    },
+    "TICKET_APPROVED": {
+      "code": "NOTI-02",
+      "title": "Đơn {{maDon}} đã được duyệt",
+      "content": "{{hoTen}} đã duyệt ở bước {{tenBuoc}}"
+    },
+    "TICKET_REJECTED": {
+      "code": "NOTI-03",
+      "title": "Đơn {{maDon}} bị từ chối",
+      "content": "{{hoTen}} từ chối ở bước {{tenBuoc}}. Lý do: {{trich100KyTuDau}}"
+    },
+    "TICKET_REVISION": {
+      "code": "NOTI-04",
+      "title": "Đơn {{maDon}} cần hiệu chỉnh",
+      "content": "{{hoTen}} yêu cầu sửa: {{trich100KyTuDau}} · còn {{soLanConLai}} lần"
+    },
+    "DELEGATION_RECEIVED": {
+      "code": "NOTI-05",
+      "title": "{{hoTen}} uỷ quyền phê duyệt cho bạn",
+      "content": "Từ {{ngay}} đến {{ngay}}. Trong khoảng này, đơn lẽ ra giao cho {{hoTen}} sẽ chuyển sang bạn."
+    },
+    "TICKET_OVERDUE": {
+      "code": "NOTI-06",
+      "title": "Đơn {{maDon}} {{sapDa}} quá hạn",
+      "content": "Bước {{tenBuoc}} · hạn {{thoiDiem}} · {{conNGioQuaHanNNgay}}"
+    },
+    "ACCOUNT_CREATED": {
+      "code": "NOTI-07",
+      "title": "Tài khoản của bạn đã sẵn sàng",
+      "content": "Chào mừng bạn tới {{tenDoanhNghiep}}. Hãy đổi mật khẩu trong lần đăng nhập đầu tiên."
+    },
+    "INVOICE_CREATED": {
+      "code": "NOTI-08",
+      "title": "Hoá đơn {{soHoaDon}} — hạn thanh toán {{ngay}}",
+      "content": "Gói {{tenGoi}} · {{soTien}} VND · kỳ {{tuNgay}} – {{denNgay}}"
+    },
+    "TRANSFER_REQUESTED": {
+      "code": "NOTI-09",
+      "title": "{{hoTen}} xin chuyển việc đơn {{maDon}}",
+      "content": "Bước {{tenBuoc}} · đề xuất giao cho {{hoTenNguoiDuocDeXuatDeBanChon}} · Lý do: {{trich100KyTuDau}}"
+    },
+    "CANCEL_REQUESTED": {
+      "code": "NOTI-10",
+      "title": "{{hoTen}} đề nghị huỷ đơn {{maDon}}",
+      "content": "Đơn đã qua {{n}} bước. Lý do: {{trich100KyTuDau}}. Trong lúc chờ bạn quyết định, đơn vẫn chạy bình thường."
+    },
+    "REQUEST_DECIDED": {
+      "code": "NOTI-11",
+      "title": "Đề nghị {{chuyenViecHuy}} đơn {{maDon}} đã được {{chapThuanTuChoi}}",
+      "content": "{{hoTen}} đã giao việc này cho {{hoTenNguoiNhan}}."
+    },
+    "CONFIG_WARNING": {
+      "code": "NOTI-12",
+      "title": "Cảnh báo cấu hình — đơn {{maDon}} cần bạn xử lý",
+      "content": "Bước {{tenBuoc}} của quy trình {{tenQuyTrinh}} không tìm được người xử lý hợp lệ nên được giao cho bạn. Hãy kiểm tra người duyệt và người nhận dự phòng của bước."
+    },
+    "TICKET_CANCELLED": {
+      "code": "NOTI-13",
+      "title": "Đơn {{maDon}} đã bị người gửi huỷ",
+      "content": "{{hoTenNguoiGui}} huỷ đơn thay vì sửa theo yêu cầu hiệu chỉnh của bạn lúc {{thoiDiem}}."
+    }
+  }
+}

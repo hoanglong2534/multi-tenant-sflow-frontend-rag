@@ -1,0 +1,29 @@
+# Bí mật — KHÔNG BAO GIỜ đưa lên Git (NFR-15, 11 §2.2). Dòng này phải có trước lần ghi nhận đầu tiên.
+.env
+.env.*
+!.env.example
+*.local
+
+# Node / frontend
+node_modules/
+dist/
+dist-ssr/
+*.tsbuildinfo
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# Maven / backend
+target/
+
+# Tệp tải lên cục bộ khi phát triển
+uploads/
+
+# Rác của công cụ và hệ điều hành
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/*
+!.vscode/extensions.json

@@ -1,0 +1,143 @@
+/**
+ * Hành trình khói của XÁC THỰC và CÔ LẬP PHÍA TRÌNH DUYỆT — chạy trên dữ liệu mock.
+ * Mã thông báo hiển thị được kiểm qua thuộc tính `data-msg-code` của MessageText, không phụ thuộc câu chữ.
+ */
+import { expect, test, type Page } from '@playwright/test';
+
+import { MOCK_PASSWORD, PLATFORM_ADMIN, TENANTS, USERS } from '../fixtures/accounts';
+
+async function login(page: Page, path: string, username: string, password = MOCK_PASSWORD) {
+  await page.goto(path);
+  await page.getByLabel('Tên đăng nhập').fill(username);
+  await page.getByLabel('Mật khẩu').fill(password);
+  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+}
+
+const tenantLogin = (code: string) => `/t/${code}/login`;
+
+/** Hình dạng đầu dò src/testing/mocks/debugProbe.ts — e2e không import mã ứng dụng */
+interface DebugProbe {
+  session(): { status: string; scope: string | null; tenantCode: string | null };
+  cachedData(): unknown[];
+  queryKeys(): unknown[];
+}
+
+/** Đọc trạng thái phía trình duyệt qua đầu dò chỉ có ở chế độ mock */
+async function probe(page: Page) {
+  // Đầu dò được nạp lười sau mỗi lần tải trang — chờ nó gắn xong
+  await page.waitForFunction(() => Boolean((window as unknown as { __sflowDebug?: unknown }).__sflowDebug));
+  return page.evaluate(() => {
+    const debug = (window as unknown as { __sflowDebug?: DebugProbe }).__sflowDebug;
+    return {
+      token: window.localStorage.getItem('sflow.token'),
+      session: debug?.session(),
+      cached: JSON.stringify(debug?.cachedData() ?? []),
+      keys: debug?.queryKeys().length ?? -1,
+    };
+  });
+}
+
+test('đăng nhập đúng vào tenant, vào SCR-29, menu theo quyền', async ({ page }) => {
+  await login(page, tenantLogin(TENANTS.bcphong.code), USERS.admin);
+  await expect(page).toHaveURL(/\/t\/bcphong$/);
+  await expect(page.getByText('SCR-29').first()).toBeVisible();
+  // Gói Cơ bản không bật trợ lý ảo → không có nhóm menu đó (FR-75)
+  await expect(page.getByRole('menuitem', { name: 'Tổ chức' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Tri thức và trợ lý ảo' })).toHaveCount(0);
+});
+
+test('đăng nhập sai báo MSG-10; trạng thái doanh nghiệp chỉ nói sau khi mật khẩu đúng (BR-11)', async ({ page }) => {
+  await login(page, tenantLogin(TENANTS.bcphong.code), USERS.admin, 'SaiMatKhau1');
+  await expect(page.locator('[data-msg-code="MSG-10"]')).toBeVisible();
+  await expect(page).toHaveURL(/\/t\/bcphong\/login/);
+
+  await login(page, tenantLogin('tamkhoa'), USERS.admin, 'SaiMatKhau1');
+  await expect(page.locator('[data-msg-code="MSG-10"]')).toBeVisible();
+  await login(page, tenantLogin('tamkhoa'), USERS.admin);
+  await expect(page.locator('[data-msg-code="MSG-13"]')).toBeVisible();
+});
+
+test('chặn tuyến khi thiếu quyền (MSG-30) và khi mô-đun ngoài gói (MSG-31)', async ({ page }) => {
+  await login(page, tenantLogin(TENANTS.hoanglong.code), USERS.staff);
+  await expect(page).toHaveURL(/\/t\/hoanglong$/);
+  await page.goto('/t/hoanglong/roles');
+  await expect(page).toHaveURL(/\/t\/hoanglong\/status\/forbidden/);
+  await expect(page.locator('[data-msg-code="MSG-30"]')).toBeVisible();
+
+  await login(page, tenantLogin(TENANTS.bcphong.code), USERS.admin);
+  await expect(page).toHaveURL(/\/t\/bcphong$/);
+  await page.goto('/t/bcphong/assistant');
+  await expect(page).toHaveURL(/\/t\/bcphong\/status\/module/);
+  await expect(page.locator('[data-msg-code="MSG-31"]')).toBeVisible();
+});
+
+test('đăng xuất dọn sạch phiên; nút Quay lại không vào lại được', async ({ page }) => {
+  await login(page, '/login', PLATFORM_ADMIN);
+  await expect(page).toHaveURL(/\/admin$/);
+  expect((await probe(page)).token).not.toBeNull();
+
+  await page.getByRole('button', { name: 'Tài khoản' }).click();
+  await page.getByRole('menuitem', { name: 'Đăng xuất' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+
+  // Đăng xuất tải lại trang: không còn mã, không còn phiên, bộ đệm truy vấn rỗng
+  const after = await probe(page);
+  expect(after.token).toBeNull();
+  expect(after.session?.status).toBe('anonymous');
+  expect(after.cached).not.toContain('sysadmin');
+
+  // Lịch sử đã bị thay: Quay lại không đưa về trang cần đăng nhập (FR-14)
+  await page.goBack();
+  await expect(page).not.toHaveURL(/\/admin/);
+});
+
+test('đăng nhập tenant A rồi tenant B — bộ đệm không còn dữ liệu của A', async ({ page }) => {
+  await login(page, tenantLogin(TENANTS.bcphong.code), USERS.admin);
+  await expect(page).toHaveURL(/\/t\/bcphong$/);
+  expect((await probe(page)).cached).toContain('"bcphong"');
+
+  await login(page, tenantLogin(TENANTS.hoanglong.code), USERS.admin);
+  await expect(page).toHaveURL(/\/t\/hoanglong$/);
+  const state = await probe(page);
+  expect(state.session?.tenantCode).toBe('hoanglong');
+  expect(state.cached).toContain('"hoanglong"');
+  expect(state.cached).not.toContain('bcphong');
+  expect(state.cached).not.toContain('BC Phong');
+});
+
+test('lần đăng nhập đầu: đổi mật khẩu bắt buộc → thông báo xử lý dữ liệu cá nhân → SCR-29', async ({ page }) => {
+  await login(page, tenantLogin(TENANTS.congphong.code), USERS.firstLogin);
+  await expect(page).toHaveURL(/\/t\/congphong\/first-login\/change-password/);
+  // Đi đâu cũng bị đưa về (02 SCR-05)
+  await page.goto('/t/congphong/tickets');
+  await expect(page).toHaveURL(/first-login\/change-password/);
+
+  await page.getByLabel('Mật khẩu hiện tại').fill(MOCK_PASSWORD);
+  await page.getByLabel('Mật khẩu mới', { exact: true }).fill('MatKhauMoi123');
+  await page.getByLabel('Xác nhận mật khẩu mới').fill('MatKhauMoi123');
+  await page.getByRole('button', { name: 'Đổi mật khẩu' }).click();
+
+  await expect(page).toHaveURL(/\/t\/congphong\/first-login\/privacy-notice/);
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Xác nhận và tiếp tục' }).click();
+  await expect(page).toHaveURL(/\/t\/congphong$/);
+
+  await page.reload();
+  await expect(page).toHaveURL(/\/t\/congphong$/);
+});
+
+test('mã tenant không tồn tại → SCR-09 MSG-32', async ({ page }) => {
+  await page.goto(tenantLogin('khongco'));
+  await expect(page).toHaveURL(/\/status\/not-found/);
+  await expect(page.locator('[data-msg-code="MSG-32"]')).toBeVisible();
+});
+
+test('SCR-02 dùng được ở bề rộng 360 px, không cuộn ngang (NFR-30)', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto(tenantLogin(TENANTS.bcphong.code));
+  await expect(page.getByRole('button', { name: 'Đăng nhập' })).toBeVisible();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+  const box = await page.getByRole('button', { name: 'Đăng nhập' }).boundingBox();
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+});

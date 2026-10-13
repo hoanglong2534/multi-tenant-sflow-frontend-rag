@@ -1,0 +1,9 @@
+{
+  "screens": {
+    "SCR-45": "Danh sách quy trình",
+    "SCR-46": "Cấu hình quy trình — danh sách bước",
+    "SCR-47": "Cấu hình chi tiết bước",
+    "SCR-48": "Cấu hình điều kiện áp dụng bước",
+    "SCR-49": "Sơ đồ quy trình"
+  }
+}

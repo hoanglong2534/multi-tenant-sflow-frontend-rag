@@ -1,0 +1,13 @@
+{
+  "screens": {
+    "SCR-30": "Cấu hình cấp tổ chức",
+    "SCR-31": "Sơ đồ tổ chức",
+    "SCR-32": "Danh mục chức danh",
+    "SCR-33": "Danh sách vai trò",
+    "SCR-34": "Cấu hình vai trò và quyền",
+    "SCR-35": "Danh sách nhân viên",
+    "SCR-36": "Hồ sơ nhân viên",
+    "SCR-37": "Nhận diện doanh nghiệp",
+    "SCR-65": "Nhập nhân viên hàng loạt"
+  }
+}

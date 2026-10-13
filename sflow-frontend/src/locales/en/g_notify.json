@@ -1,0 +1,72 @@
+{
+  "screens": {
+    "SCR-07": "Notification center"
+  },
+  "noti": {
+    "TICKET_ASSIGNED": {
+      "code": "NOTI-01",
+      "title": "You have been assigned request {{maDon}}",
+      "content": "{{tenMauDon}} from {{hoTenNguoiGui}} · step {{k}}/{{n}} {{tenBuoc}} · due {{thoiDiem}}"
+    },
+    "TICKET_APPROVED": {
+      "code": "NOTI-02",
+      "title": "Request {{maDon}} was approved",
+      "content": "{{hoTen}} approved it at step {{tenBuoc}}"
+    },
+    "TICKET_REJECTED": {
+      "code": "NOTI-03",
+      "title": "Request {{maDon}} was rejected",
+      "content": "{{hoTen}} rejected it at step {{tenBuoc}}. Reason: {{trich100KyTuDau}}"
+    },
+    "TICKET_REVISION": {
+      "code": "NOTI-04",
+      "title": "Request {{maDon}} needs revision",
+      "content": "{{hoTen}} asked for changes: {{trich100KyTuDau}} · {{soLanConLai}} attempts left"
+    },
+    "DELEGATION_RECEIVED": {
+      "code": "NOTI-05",
+      "title": "{{hoTen}} delegated approvals to you",
+      "content": "From {{ngay}} to {{ngay}}. During this period, requests that would go to {{hoTen}} will come to you."
+    },
+    "TICKET_OVERDUE": {
+      "code": "NOTI-06",
+      "title": "Request {{maDon}} {{sapDa}} overdue",
+      "content": "Step {{tenBuoc}} · due {{thoiDiem}} · {{conNGioQuaHanNNgay}}"
+    },
+    "ACCOUNT_CREATED": {
+      "code": "NOTI-07",
+      "title": "Your account is ready",
+      "content": "Welcome to {{tenDoanhNghiep}}. Please change your password the first time you sign in."
+    },
+    "INVOICE_CREATED": {
+      "code": "NOTI-08",
+      "title": "Invoice {{soHoaDon}} — due {{ngay}}",
+      "content": "Package {{tenGoi}} · {{soTien}} VND · period {{tuNgay}} – {{denNgay}}"
+    },
+    "TRANSFER_REQUESTED": {
+      "code": "NOTI-09",
+      "title": "{{hoTen}} asks to transfer request {{maDon}}",
+      "content": "Step {{tenBuoc}} · proposed handler {{hoTenNguoiDuocDeXuatDeBanChon}} · Reason: {{trich100KyTuDau}}"
+    },
+    "CANCEL_REQUESTED": {
+      "code": "NOTI-10",
+      "title": "{{hoTen}} asks to cancel request {{maDon}}",
+      "content": "The request has passed {{n}} steps. Reason: {{trich100KyTuDau}}. While you decide, the request keeps running normally."
+    },
+    "REQUEST_DECIDED": {
+      "code": "NOTI-11",
+      "title": "Your {{chuyenViecHuy}} request for {{maDon}} was {{chapThuanTuChoi}}",
+      "content": "{{hoTen}} assigned this task to {{hoTenNguoiNhan}}."
+    },
+    "CONFIG_WARNING": {
+      "code": "NOTI-12",
+      "title": "Configuration warning — request {{maDon}} needs your attention",
+      "content": "Step {{tenBuoc}} of workflow {{tenQuyTrinh}} found no valid handler, so it was assigned to you. Check the step's approvers and fallback handler."
+    },
+    "TICKET_CANCELLED": {
+      "code": "NOTI-13",
+      "title": "Request {{maDon}} was cancelled by its submitter",
+      "content": "{{hoTenNguoiGui}} cancelled the request instead of revising it as you asked at {{thoiDiem}}."
+    }
+  }
+}

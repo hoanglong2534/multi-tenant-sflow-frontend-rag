@@ -1,0 +1,61 @@
+/**
+ * Khung toàn màn của các màn trước đăng nhập và hai trang chặn lần đăng nhập đầu (SCR-01 → 05 bắt buộc, quyền riêng tư).
+ * Bố cục theo Figma: dải giới thiệu bên trái (ẩn trên điện thoại) · thẻ nội dung bên phải rộng tối đa 420 px (02 SCR-01 mục c).
+ * Không có thanh điều hướng SCR-08 (02 SCR-08 mục b).
+ */
+import { Card, Col, Flex, Grid, Row, theme, Typography } from 'antd';
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { BrandMark } from '@/components/brand/BrandMark';
+import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
+import { layoutSize } from '@/lib/theme/tokens';
+
+interface AuthShellProps {
+  /** Phần đầu thẻ: logo + tên doanh nghiệp, hoặc tiêu đề phạm vi nền tảng */
+  header: ReactNode;
+  children: ReactNode;
+  /** Bề rộng thẻ lớn hơn cho trang đọc nhiều chữ (thông báo quyền riêng tư) */
+  wide?: boolean;
+  showLanguage?: boolean;
+}
+
+export function AuthShell({ header, children, wide = false, showLanguage = true }: AuthShellProps) {
+  const { token } = theme.useToken();
+  const { t } = useTranslation('b_auth');
+  const screens = Grid.useBreakpoint();
+  return (
+    <Row style={{ minHeight: '100vh', background: token.colorBgLayout }}>
+      {screens.lg && !wide ? (
+        <Col lg={12} style={{ background: token.colorBgContainer }}>
+          <Flex vertical justify="center" align="center" gap={token.margin} style={{ height: '100%', padding: token.paddingXL }}>
+            <BrandMark size="lg" />
+            <Typography.Title level={3} style={{ margin: 0, textAlign: 'center' }}>
+              {t('shell.tagline')}
+            </Typography.Title>
+            <Typography.Text type="secondary" style={{ maxWidth: layoutSize.authCardMaxWidth, textAlign: 'center' }}>
+              {t('shell.subtitle')}
+            </Typography.Text>
+          </Flex>
+        </Col>
+      ) : null}
+      <Col xs={24} lg={wide ? 24 : 12}>
+        <Flex justify="center" align="center" style={{ minHeight: '100vh', padding: token.padding }}>
+          <Card style={{ width: '100%', maxWidth: wide ? layoutSize.authCardMaxWidth * 2 : layoutSize.authCardMaxWidth }}>
+            <Flex vertical gap={token.marginLG}>
+              <Flex vertical align="center" gap={token.marginXS}>
+                {header}
+              </Flex>
+              {children}
+              {showLanguage ? (
+                <Flex justify="flex-start">
+                  <LanguageSwitcher />
+                </Flex>
+              ) : null}
+            </Flex>
+          </Card>
+        </Flex>
+      </Col>
+    </Row>
+  );
+}
