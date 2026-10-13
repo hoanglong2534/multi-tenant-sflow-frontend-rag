@@ -10,7 +10,7 @@ SFLOW là nền tảng quản lý quy trình và đơn từ nội bộ, phục v
 
 | Hạng mục | Trạng thái |
 |---|---|
-| Bộ tài liệu phân tích và thiết kế | ✅ Phiên bản 1.0 — 9 tài liệu trong thư mục `docs/`; tài liệu cấu trúc dự án `11` đang ở bản nháp |
+| Bộ tài liệu phân tích và thiết kế | ✅ Phiên bản 1.0 — 9 tài liệu trong thư mục `docs/`; tài liệu cấu trúc dự án `11` và tài liệu quyết định kiến trúc RAG `rag-decisions.md` đang ở bản nháp |
 | Mã nguồn ứng dụng | ⏳ Chưa bắt đầu. Việc đầu tiên: thử nghiệm tạo cơ sở dữ liệu lúc chạy (`03` §5.1) |
 | Nhóm thực hiện | 2 thành viên fullstack |
 | Ngân sách hạ tầng | **0đ** — chỉ dùng thư viện và dịch vụ miễn phí (`RB-03`) |
@@ -29,6 +29,7 @@ SFLOW là nền tảng quản lý quy trình và đơn từ nội bộ, phục v
 | 8 | [`diagram-erd-class.md`](docs/diagram-erd-class.md) | ERD và sơ đồ lớp theo nhóm bảng, sơ đồ lớp của cơ chế đa người thuê | Người làm backend |
 | 9 | [`07-api-specification.md`](docs/07-api-specification.md) | 244 điểm cuối API, quy ước chung, mã lỗi | Người làm backend và frontend |
 | 10 | [`11-project-structure.md`](docs/11-project-structure.md) | Cây thư mục backend, frontend, hạ tầng; bảng *thứ này đặt ở đâu*; quy ước đặt tên — **bản nháp** | Mọi người viết mã — đọc trước khi dựng khung |
+| 11 | [`rag-decisions.md`](docs/rag-decisions.md) | 14 quyết định kiến trúc cho phần RAG của trợ lý ảo: phạm vi, cô lập tầng véc-tơ, mô hình, pipeline đánh chỉ mục, phân quyền truy xuất, chống prompt injection, hạn mức, đánh giá chất lượng — **bản nháp**. Ở phần RAG, tài liệu này được ưu tiên hơn `01` → `07` cho tới khi các tệp đó được cập nhật | Mọi người làm trợ lý ảo |
 
 Muốn nắm tổng quan trong 15 phút: đọc `01` §1, `04` §1 và hình tổng thể ở `diagram-erd-class.md` §2.10.
 
@@ -154,6 +155,7 @@ Nhóm không dựng môi trường staging riêng: với 2 người và một m�
 docs/
 ├── 01-requirements.md … 07-api-specification.md   bảy tài liệu chính
 ├── diagram-erd-class.md · diagram-use-case.md      hai tài liệu sơ đồ
+├── 11-project-structure.md · rag-decisions.md      cấu trúc dự án và quyết định RAG — bản nháp
 └── diagrams/          ảnh SVG và PNG của mọi sơ đồ, dùng để chèn vào báo cáo in
 ```
 
@@ -165,6 +167,7 @@ Mọi mã được cấp tuần tự và **không tái sử dụng**; mã đã l
 |---|---|---|
 | `FR-xx` · `BR-xx` · `NFR-xx` | Yêu cầu chức năng · quy tắc nghiệp vụ · yêu cầu phi chức năng | `01` §5, §6, §7 |
 | `UC-Xnn` | Use case, `X` là phân hệ A → I | `01` §10.1 |
+| `RAD-xx` | Quyết định kiến trúc RAG | `rag-decisions.md` §4 |
 | `CH-xx` | Quyết định thiết kế | `01` §11 |
 | `SCR-xx` · `SCR-xx-Mn` | Màn hình · popup | `02` §13 |
 | `MSG-xx` · `MAIL-xx` · `NOTI-xx` | Thông báo · mẫu thư · thông báo trong ứng dụng | `02` §15, §16 |

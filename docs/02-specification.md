@@ -5,15 +5,15 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Tài liệu Đặc tả thiết kế và Đặc tả màn hình (Software Design Specification + Screen Specification) — SPEC-MTA-01 |
-| **Phiên bản** | v1.0 |
-| **Ngày** | 07/10/2026 |
-| **Trạng thái** | Approved |
+| **Phiên bản** | v1.1 |
+| **Ngày** | 13/10/2026 |
+| **Trạng thái** | Draft |
 
 > **Tài liệu này gồm hai phần.**
 >
 > **Phần I — Thiết kế kỹ thuật (mục 1 → 9).** Trả lời *"hệ thống chạy như thế nào"*: định tuyến dữ liệu theo tenant, luồng use case, máy trạng thái, thuật toán nghiệp vụ, danh sách 41 thực thể dữ liệu. Yêu cầu gốc ở `docs/01-requirements.md`.
 >
-> **Phần II — Đặc tả màn hình (mục 10 → 17).** Trả lời *"người dùng nhìn thấy gì và bấm được gì"*: 65 màn hình và 31 popup, mỗi màn hình có bảng trường kèm ràng buộc cụ thể và nguồn dữ liệu, bảng hành động, trạng thái màn hình, điều hướng. Viết đủ chi tiết để lập trình viên code và người kiểm thử viết kịch bản mà **không phải hỏi lại**.
+> **Phần II — Đặc tả màn hình (mục 10 → 17).** Trả lời *"người dùng nhìn thấy gì và bấm được gì"*: 68 màn hình và 32 popup, mỗi màn hình có bảng trường kèm ràng buộc cụ thể và nguồn dữ liệu, bảng hành động, trạng thái màn hình, điều hướng. Viết đủ chi tiết để lập trình viên code và người kiểm thử viết kịch bản mà **không phải hỏi lại**.
 >
 > **Quy ước về công nghệ.** Phần I nêu tên thành phần kỹ thuật vì đó là bản chất của thiết kế. **Phần II cố ý không nhắc framework, thư viện hay điểm cuối** — nó mô tả hành vi quan sát được trên màn hình. Lựa chọn công nghệ nằm ở `docs/03-tech-stack.md`, đặc tả điểm cuối ở `docs/07-api-specification.md`.
 
@@ -1337,8 +1337,11 @@ Ví dụ này minh hoạ đồng thời: điều kiện bỏ qua bước, giải
 | **Thiết bị chính** | Máy tính để bàn, màn hình rộng | Máy tính để bàn | **Điện thoại chiếm tỷ trọng lớn** (NFR-30) |
 | **Chịu được màn hình dày số liệu?** | Có | Vừa phải | Không |
 | **Ngôn ngữ giao diện** | Thuật ngữ kỹ thuật chấp nhận được: *vùng dữ liệu*, *phiên bản cấu trúc*, *hạn mức* | Ngôn ngữ nghiệp vụ, tránh thuật ngữ kỹ thuật | Ngôn ngữ nghiệp vụ thuần tuý, **tuyệt đối không lộ thông tin kỹ thuật nội bộ** (NFR-27) |
+| **Nhu cầu về tri thức** | Đặt hạn mức tri thức cho từng gói (SCR-12) và theo dõi tenant sắp chạm hạn mức (SCR-21). **Không bao giờ xem được nội dung kho tri thức của tenant** | Đưa văn bản nội bộ vào kho, đặt ai được đọc văn bản nào, xử lý tài liệu lỗi, theo dõi mức dùng so với gói — SCR-61, SCR-62, SCR-63, SCR-67, SCR-69 | Hỏi *"quy định là gì"* bằng câu tự nhiên và nhận câu trả lời có nguồn mở ra xem được; thấy tài liệu liên quan ngay khi soạn hoặc xử lý đơn; tìm lại câu đã hỏi — SCR-64, SCR-68, khối *Tài liệu liên quan* ở SCR-52, SCR-54 |
 
 > ⚠️ **Hệ thống không có actor cứng "Manager" và "Staff".** Ba vai trò *Quản trị doanh nghiệp · Quản lý · Nhân viên* ở Phụ lục A của `01-requirements.md` chỉ là **dữ liệu mẫu khởi tạo sẵn**; tenant sửa hoặc xoá tuỳ ý (trừ vai trò đầu tiên). Vì vậy **không màn hình nào được viết theo kiểu "màn hình của Manager"** — mọi điều kiện hiển thị đều phát biểu theo **mã quyền** (`TICKET_APPROVE`, `ORG_EDIT`…) hoặc theo **vị trí quản lý** (`departments.manager_id`). Đây là hai chiều độc lập, xem `01-requirements.md` §2.3.
+
+> **Không có role riêng "người phụ trách tri thức".** Quản lý kho tri thức là một **quyền** (`KNOWLEDGE_MANAGE`), không phải một actor. Doanh nghiệp muốn giao kho cho một chuyên viên Hành chính thì tạo vai trò gồm quyền đó ở SCR-34 (FR-22). Thêm một role cứng sẽ đi ngược nguyên tắc vai trò động nêu ở cảnh báo trên, và mọi điều kiện hiển thị ở nhóm I đã phát biểu theo mã quyền.
 
 ## 10.2. Persona
 
@@ -1354,6 +1357,7 @@ Ba persona dưới đây là công cụ thiết kế, không phải actor mới.
 | **Việc khó nhất** | Cấu hình **điều kiện áp dụng bước** (nghỉ trên 3 ngày thì Giám đốc mới phải duyệt) và **luật chọn người xử lý**. Đây là lý do BR-40 buộc điều kiện lưu có cấu trúc *trường / toán tử / giá trị*, không cho gõ biểu thức |
 | **Điều làm chị bỏ cuộc** | Màn hình bắt gõ cú pháp · thông báo lỗi kiểu kỹ thuật · không xem trước được kết quả trước khi xuất bản |
 | **Thiết kế đáp ứng** | SCR-42 kéo–thả trường · SCR-43 xem trước · SCR-48 ba ô chọn thay vì ô gõ · SCR-49 sơ đồ tự sinh · SCR-46-M1 liệt kê rõ điều kiện còn thiếu trước khi xuất bản |
+| **Nhu cầu tri thức** | Đưa vài chục văn bản quy chế đang nằm rải rác vào kho trong một buổi (SCR-62 tải nhiều tệp) · đặt *Quy chế lương* chỉ cho vai trò Nhân sự · hiểu vì sao một bản PDF quét bị lỗi (SCR-67) · bớt phải trả lời lặp lại cùng một câu hỏi của nhân viên |
 | **Tần suất** | 2–3 giờ mỗi ngày trong 3 tuần đầu; sau đó khoảng 30 phút mỗi tuần |
 
 ### P-02 — Anh Tuấn, Trưởng phòng Kinh doanh · vai *người duyệt kiêm trưởng đơn vị*
@@ -1365,6 +1369,7 @@ Ba persona dưới đây là công cụ thiết kế, không phải actor mới.
 | **Hai chiều quyền** | *Quyền hạn*: có `TICKET_APPROVE`, `TICKET_VIEW_DEPT`, `TICKET_REASSIGN`, `DELEGATION_MANAGE`. *Vị trí quản lý*: là `departments.manager_id` của Phòng Kinh doanh → đơn của 18 nhân viên định tuyến về anh theo luật *theo cây tổ chức* |
 | **Điều làm anh khó chịu** | Phải mở máy tính mới duyệt được · không biết đơn đã nằm ở mình bao lâu · duyệt nhầm vì không thấy đủ thông tin đơn |
 | **Thiết kế đáp ứng** | SCR-53 tab *chờ tôi xử lý* có số đếm và dấu quá hạn · SCR-54 hiển thị đủ dữ liệu đơn trên cùng màn hình với nút duyệt · SCR-57 khai uỷ quyền trước khi đi công tác · ba màn hình SCR-53, SCR-54, SCR-54-M1 bắt buộc dùng tốt trên điện thoại (NFR-30) |
+| **Nhu cầu tri thức** | Khi duyệt đề nghị tạm ứng, thấy ngay quy định hạn mức tạm ứng mà không phải mở thư mục chia sẻ — khối *Tài liệu liên quan* ở SCR-54 |
 | **Tần suất** | 3–8 lần mỗi ngày, mỗi lần dưới 1 phút |
 
 ### P-03 — Em Linh, Nhân viên Kinh doanh · vai *người gửi đơn*
@@ -1376,6 +1381,7 @@ Ba persona dưới đây là công cụ thiết kế, không phải actor mới.
 | **Chỉ tiêu đo được** | Người dùng mới gửi được đơn đầu tiên trong **≤ 5 thao tác và ≤ 3 phút**, đạt với 4/5 người thử (NFR-29) |
 | **Điều làm em bối rối** | Không biết chọn loại đơn nào · điền xong bị báo lỗi mà không hiểu sai chỗ nào · gửi rồi không biết tiếp theo ra sao |
 | **Thiết kế đáp ứng** | SCR-51 duyệt mẫu đơn theo lĩnh vực kèm mô tả ngắn · SCR-52 lỗi hiển thị ngay dưới từng ô kèm thông báo do Tenant Admin tự soạn (FR-32) · SCR-54 dòng thời gian cho thấy đơn đang ở bước nào, ai giữ, giữ bao lâu |
+| **Nhu cầu tri thức** | Hỏi *"nghỉ phép năm được bao nhiêu ngày"* trên điện thoại và tin được câu trả lời vì có nguồn mở ra xem được (SCR-64, SCR-64-M1) |
 | **Tần suất** | 1–4 lần mỗi tháng, hầu hết trên điện thoại |
 
 ## 10.3. Hệ quả thiết kế rút ra từ ba persona
@@ -1387,6 +1393,7 @@ Ba persona dưới đây là công cụ thiết kế, không phải actor mới.
 | 3 | Mọi màn hình cấu hình của Tenant Admin phải có đường xem trước hoặc kiểm tra trước khi xuất bản | SCR-42 → SCR-43 · SCR-46 → SCR-46-M1 · SCR-47 → SCR-49 |
 | 4 | Thông báo chặn vì hạn mức phải nêu **hạn mức, số hiện tại và cách xử lý**, không được là lỗi kỹ thuật chung chung (NT-22) | MSG-40 → MSG-45 |
 | 5 | Hai chiều *quyền hạn* và *vị trí quản lý* không được gộp trên giao diện | SCR-34 (quyền) tách khỏi SCR-31 (trưởng đơn vị) |
+| 6 | Mọi câu trả lời dựa trên tài liệu phải mở được đoạn nguồn trong **≤ 2 thao tác**; mọi câu từ chối dùng **cùng một câu** để không lộ tài liệu bị giới hạn (BR-93); câu trả lời chưa kiểm trích dẫn không bao giờ hiện ra | SCR-64, SCR-64-M1, SCR-68 |
 
 ---
 
@@ -1515,7 +1522,7 @@ Ba persona dưới đây là công cụ thiết kế, không phải actor mới.
 >
 > **Ký hiệu ⚙ ở cột duyệt** nghĩa là: có quyền vẫn chưa đủ, phải là người được giao bước hiện tại (`ticket_steps.assignee_user_id`). Người khác gọi thẳng chức năng duyệt sẽ bị từ chối ở tầng máy chủ (FR-50 kịch bản 4).
 
-### G, H, I — Thông báo, báo cáo, trợ lý ảo
+### G, H, I — Thông báo, báo cáo, tri thức và trợ lý ảo
 
 | Chức năng | Màn hình | Quyền yêu cầu | System Admin | Quản trị DN | Quản lý | Nhân viên |
 |---|---|---|:---:|:---:|:---:|:---:|
@@ -1526,12 +1533,21 @@ Ba persona dưới đây là công cụ thiết kế, không phải actor mới.
 | Báo cáo doanh thu nền tảng | SCR-26 | Tài khoản SA | X | — | — | — |
 | Báo cáo tăng trưởng tenant | SCR-27 | Tài khoản SA | X | — | — | — |
 | Xuất báo cáo ra tệp bảng tính | SCR-26, 27, 59, 60 | `REPORT_EXPORT` / Tài khoản SA | X | X | X | — |
-| Kho tài liệu tri thức | SCR-61, SCR-62 | `KNOWLEDGE_MANAGE` | — | X T S D | — | — |
+| Kho tri thức — xem, lọc, xoá tài liệu | SCR-61 | `KNOWLEDGE_MANAGE` | — | X D | — | — |
+| Tải tài liệu lên, kể cả nhiều tệp; sửa; thay tệp | SCR-62 | `KNOWLEDGE_MANAGE` | — | T S | — | — |
 | Phân quyền tài liệu | SCR-62 | `KNOWLEDGE_MANAGE` | — | S | — | — |
+| Chi tiết tài liệu, theo dõi xử lý, xử lý lại | SCR-67 | `KNOWLEDGE_MANAGE` | — | X P | — | — |
 | Khoá truy cập mô hình ngôn ngữ | SCR-63 | `KNOWLEDGE_MANAGE` | — | X S | — | — |
+| Mức dùng trợ lý và hạn mức tri thức | SCR-69 | `KNOWLEDGE_MANAGE` | — | X | — | — |
+| Hạn mức tri thức theo gói | SCR-12 | Tài khoản SA | X S | — | — | — |
 | Hỏi đáp trợ lý ảo | SCR-64 | `KNOWLEDGE_QUERY` và gói bật mô-đun | — | X T | X T | X T |
+| Xem nguồn trích dẫn | SCR-64-M1 | `KNOWLEDGE_QUERY` **và** được đọc tài liệu đó | — | X | X ⚙ | X ⚙ |
 | Đánh giá câu trả lời | SCR-64 | `KNOWLEDGE_QUERY` | — | S | S | S |
+| Lịch sử hỏi đáp của chính mình | SCR-68 | `KNOWLEDGE_QUERY` | — | X S D ⚙ | X S D ⚙ | X S D ⚙ |
+| Tài liệu liên quan ở bước quy trình | SCR-52, SCR-54 | `KNOWLEDGE_QUERY` và gói bật mô-đun | — | X | X ⚙ | X ⚙ |
 
+> **Ký hiệu ⚙ ở nhóm I** nghĩa là: chỉ trong phạm vi tài liệu người đó được đọc (BR-92), hoặc chỉ với phiên hỏi đáp của chính người đó (FR-84). **Quản trị doanh nghiệp không xem được phiên hỏi đáp của người khác.**
+>
 > **Mô-đun ngoài gói bị chặn hai lớp** (FR-75, NT-23): menu không xuất hiện trên SCR-08, **và** lời gọi thẳng bị từ chối — người dùng thấy SCR-09 với lý do *"gói dịch vụ không bao gồm mô-đun này"*.
 
 ## 11.3. Đối chiếu 38 quyền với màn hình
@@ -1572,8 +1588,8 @@ Ba persona dưới đây là công cụ thiết kế, không phải actor mới.
 | | `DELEGATION_MANAGE` | SCR-57 |
 | **Báo cáo** | `REPORT_VIEW` | SCR-29, SCR-59, SCR-60 |
 | | `REPORT_EXPORT` | SCR-59, SCR-60 |
-| **Trợ lý ảo** | `KNOWLEDGE_MANAGE` | SCR-61, SCR-62, SCR-63 |
-| | `KNOWLEDGE_QUERY` | SCR-64 |
+| **Tri thức và trợ lý ảo** | `KNOWLEDGE_MANAGE` | SCR-61, SCR-62, SCR-63, SCR-67, SCR-69 |
+| | `KNOWLEDGE_QUERY` | SCR-64, SCR-64-M1, SCR-68, khối *Tài liệu liên quan* ở SCR-52 và SCR-54 |
 | **Hệ thống** | `AUDIT_VIEW` | SCR-38 |
 | | `BRANDING_EDIT` | SCR-37 |
 
@@ -1663,7 +1679,7 @@ flowchart TD
     B29 --> N3["Quy trình"]
     B29 --> N4["Đơn từ"]
     B29 --> N5["Báo cáo"]
-    B29 --> N6["Trợ lý ảo"]
+    B29 --> N6["Tri thức và trợ lý ảo"]
     B29 --> N7["Hệ thống"]
 
     N1 --> C30["SCR-30 Cấp tổ chức"]
@@ -1690,9 +1706,13 @@ flowchart TD
     N5 --> H59["SCR-59 Báo cáo đơn"]
     N5 --> H60["SCR-60 Báo cáo thời gian xử lý"]
 
-    N6 --> I61["SCR-61 Kho tài liệu tri thức"] --> I62["SCR-62 Tải lên và phân quyền"]
+    N6 --> I61["SCR-61 Kho tri thức"] --> I62["SCR-62 Tải lên và phân quyền"]
+    I61 --> I67["SCR-67 Chi tiết tài liệu"] --> I62
     N6 --> I63["SCR-63 Khoá mô hình ngôn ngữ"]
-    N6 --> I64["SCR-64 Hỏi đáp trợ lý ảo"]
+    N6 --> I69["SCR-69 Mức dùng trợ lý"]
+    I61 -.-> I69
+    I63 -.-> I69
+    N6 --> I64["SCR-64 Hỏi đáp trợ lý ảo"] --> I68["SCR-68 Lịch sử hỏi đáp"]
 
     N7 --> G37["SCR-37 Nhận diện doanh nghiệp"]
     N7 --> G38["SCR-38 Nhật ký hoạt động tenant"]
@@ -1717,6 +1737,8 @@ flowchart TD
     U29 --> U07["SCR-07 Trung tâm thông báo"]
     U29 --> U06["SCR-06 Hồ sơ cá nhân"]
     U29 --> U64["SCR-64 Hỏi đáp trợ lý ảo"]
+    U64 <--> U68["SCR-68 Lịch sử hỏi đáp"]
+    U64 -. "nhấp trích dẫn" .-> UM1["SCR-64-M1 Xem nguồn trích dẫn"]
 
     U51 --> U52["SCR-52 Soạn đơn"]
     U52 -- "Lưu nháp" --> U53
@@ -1731,6 +1753,8 @@ flowchart TD
 
     U54 --> U55["SCR-55 Hiệu chỉnh và gửi lại"] --> U54
     U54 -.-> U52
+    U52 -. "tài liệu liên quan" .-> UM1
+    U54 -. "tài liệu liên quan" .-> UM1
 
     U07 -. "nhấp thông báo" .-> U54
 
@@ -1820,13 +1844,13 @@ flowchart TD
 
 | Nội dung | Quy ước |
 |---|---|
-| **Mã màn hình** | `SCR-01` → `SCR-66`, cấp tuần tự và **không tái sử dụng**; dãy số có chỗ ngắt và một số mã nằm ngoài thứ tự nhóm *(SCR-65 ở nhóm C, SCR-66 ở nhóm A)* |
+| **Mã màn hình** | `SCR-01` → `SCR-69`, cấp tuần tự và **không tái sử dụng**; dãy số có chỗ ngắt và một số mã nằm ngoài thứ tự nhóm *(SCR-65 ở nhóm C, SCR-66 ở nhóm A, SCR-67 → SCR-69 ở nhóm I)* |
 | **Mã popup / modal** | `SCR-xx-Mn`, ví dụ `SCR-54-M3`. Chỉ popup **có logic nghiệp vụ riêng** mới được cấp mã; hộp xác nhận thuần tuý dùng `MSG-xx` ở mục 15 |
 | **Loại màn hình** | List · Form · Detail · Dashboard · Builder · Diagram · Chat · Layout |
 | **Role** | SA = System Admin · TA = Tenant Admin · NDNB = Người dùng nội bộ |
 | **Mức đặc tả** | **Đầy đủ** = viết đủ 8 mục a→h · **Rút gọn** = theo Khuôn CRUD chuẩn ở mục 13.4 |
 
-## 13.2. Bảng liệt kê 65 màn hình
+## 13.2. Bảng liệt kê 68 màn hình
 
 ### Nhóm 0 — Chung và xác thực
 
@@ -1848,7 +1872,7 @@ flowchart TD
 |---|---|---|---|---|---|---|
 | SCR-10 | Bảng điều khiển nền tảng | SA | FR-62, FR-07 | Số tenant theo trạng thái, doanh thu tháng, tenant sắp hết hạn, tenant vượt hạn mức | Dashboard | Đầy đủ |
 | SCR-11 | Danh sách gói dịch vụ | SA | FR-01 | Lọc đang bán và ngừng bán, số hợp đồng đang tham chiếu | List | Rút gọn |
-| SCR-12 | Tạo và sửa gói dịch vụ | SA | FR-01 | 6 hạn mức, bật tắt mô-đun, giá, chu kỳ thuê | Form | Đầy đủ |
+| SCR-12 | Tạo và sửa gói dịch vụ | SA | FR-01 | 7 hạn mức gồm trần số đoạn tri thức, bật tắt mô-đun, giá, chu kỳ thuê | Form | Đầy đủ |
 | SCR-13 | Danh sách doanh nghiệp | SA | FR-03, FR-02 | Lọc theo trạng thái vòng đời, gói, ngày hết hạn | List | Đầy đủ |
 | SCR-14 | Khởi tạo doanh nghiệp | SA | FR-02 | Nhập thông tin và chọn gói, cấp phát vùng dữ liệu, hiển thị tiến trình từng bước | Form | Đầy đủ |
 | SCR-15 | Chi tiết doanh nghiệp | SA | FR-03, FR-02, FR-07 | Năm tab: thông tin · kết nối dữ liệu · hợp đồng · hoá đơn · mức sử dụng | Detail | Đầy đủ |
@@ -1858,7 +1882,7 @@ flowchart TD
 | SCR-19 | Trang thanh toán hoá đơn | TA | FR-06 | Mở từ liên kết trong thư, chuyển sang dịch vụ thanh toán | Form | Đầy đủ |
 | SCR-66 | Hợp đồng và hoá đơn của doanh nghiệp | TA | FR-04, FR-05, FR-06 | Tenant Admin xem kỳ hợp đồng và hoá đơn của chính doanh nghiệp, mở trang thanh toán | List | Đầy đủ |
 | SCR-20 | Kết quả thanh toán | TA | FR-06 | Thành công · thất bại · đang đối soát | Detail | Rút gọn |
-| SCR-21 | Giám sát tài nguyên theo tenant | SA | FR-07 | Sáu hạn mức đặt cạnh mức đã dùng, đánh dấu từ 90% và đã vượt | List | Đầy đủ |
+| SCR-21 | Giám sát tài nguyên theo tenant | SA | FR-07 | Bảy hạn mức đặt cạnh mức đã dùng, đánh dấu từ 90% và đã vượt | List | Đầy đủ |
 | SCR-22 | Nâng cấp cấu trúc dữ liệu | SA | FR-08 | Phiên bản từng tenant, chạy hàng loạt, kết quả từng tenant, lỗi không lan | List | Đầy đủ |
 | SCR-23 | Sao lưu và phục hồi | SA | FR-09 | Xuất bản sao, phục hồi có xác nhận hai bước | List | Đầy đủ |
 | SCR-24 | Nhật ký nền tảng | SA | FR-10 | Lọc theo thời gian, doanh nghiệp, loại thao tác; chỉ đọc | List | Rút gọn |
@@ -1922,10 +1946,13 @@ flowchart TD
 |---|---|---|---|---|---|---|
 | SCR-59 | Báo cáo đơn theo đơn vị, lĩnh vực, trạng thái | TA | FR-63, FR-67 | Lọc theo khoảng thời gian, xuất tệp bảng tính đúng bộ lọc đang hiển thị | Dashboard | Đầy đủ |
 | SCR-60 | Báo cáo thời gian xử lý | TA | FR-64, FR-67 | Trung bình toàn đơn và theo người xử lý, tỷ lệ từ chối, tỷ lệ hiệu chỉnh | Dashboard | Đầy đủ |
-| SCR-61 | Kho tài liệu tri thức | TA | FR-68 | Danh sách tài liệu, trạng thái đánh chỉ mục, lý do lỗi | List | Rút gọn |
-| SCR-62 | Tải lên và phân quyền tài liệu | TA | FR-68, FR-69 | Tệp, mô tả, phạm vi truy cập theo đơn vị hoặc vai trò | Form | Đầy đủ |
+| SCR-61 | Kho tri thức | TA | FR-68, FR-83, FR-85 | Kho tri thức duy nhất của doanh nghiệp: thống kê kho, danh sách tài liệu, lọc theo trạng thái và giai đoạn xử lý, lý do lỗi, cảnh báo nội dung | List | Đầy đủ |
+| SCR-62 | Tải lên và phân quyền tài liệu | TA | FR-68, FR-69, FR-82 | Tải tối đa 10 tệp một lượt kèm tiến trình từng tệp, phạm vi truy cập theo đơn vị hoặc vai trò, sửa và thay tệp | Form | Đầy đủ |
 | SCR-63 | Cấu hình khoá mô hình ngôn ngữ | TA | FR-70 | Khoá riêng của tenant hiển thị dạng che, mặc định dùng khoá nền tảng | Form | Rút gọn |
-| SCR-64 | Hỏi đáp trợ lý ảo | NDNB | FR-71, FR-72, FR-73 | Hội thoại kèm trích dẫn nguồn, đánh giá hữu ích, chặn khi hết hạn mức | Chat | Đầy đủ |
+| SCR-64 | Hỏi đáp trợ lý ảo | NDNB | FR-71, FR-72, FR-73, FR-84 | Hội thoại kèm trích dẫn tài liệu và vị trí, từ chối khi không có căn cứ, đánh giá hữu ích, chặn khi hết hạn mức | Chat | Đầy đủ |
+| SCR-67 | Chi tiết tài liệu tri thức | TA | FR-68, FR-69, FR-83 | Thông tin, phạm vi, tiến trình 5 giai đoạn, lịch sử xử lý, lý do lỗi, danh sách đoạn, xử lý lại | Detail | Đầy đủ |
+| SCR-68 | Lịch sử hỏi đáp | NDNB | FR-84, FR-73 | Tìm và mở lại phiên hỏi đáp của chính mình, xem lại nguồn của câu trả lời cũ | List | Đầy đủ |
+| SCR-69 | Mức dùng trợ lý và hạn mức tri thức | TA | FR-85, FR-74 | Lượt hỏi, số đoạn tri thức, số tài liệu, dung lượng, token trong tháng đặt cạnh hạn mức gói | Dashboard | Đầy đủ |
 | SCR-65 | Nhập nhân viên hàng loạt | TA | FR-80 | Tải tệp mẫu, tải lên, xem trước từng dòng kèm lỗi, xác nhận tạo tài khoản | Form | Đầy đủ |
 
 ## 13.3. Danh mục popup và modal có mã riêng
@@ -1963,8 +1990,9 @@ flowchart TD
 | SCR-54-M8 | Xin chuyển việc được giao | SCR-54 | FR-55 |
 | SCR-56-M1 | Chấp thuận đề nghị | SCR-56 | FR-55, FR-58 |
 | SCR-56-M2 | Từ chối đề nghị kèm lý do | SCR-56 | FR-55, FR-58 |
+| SCR-64-M1 | Xem nguồn trích dẫn | SCR-64, SCR-68, SCR-52, SCR-54 | FR-71, FR-81, FR-84 |
 
-**Tổng: 31 popup có mã riêng.**
+**Tổng: 32 popup có mã riêng.**
 
 ## 13.4. Khuôn CRUD chuẩn
 
@@ -2028,33 +2056,33 @@ Biểu mẫu Thêm và Sửa mở dưới dạng panel trượt bên phải ho�
 | Role | Số màn hình | Danh sách |
 |---|---|---|
 | **System Admin** | **24** | SCR-01, 03, 04, 05, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21, 22, 23, 24, 25, 26, 27, 28 |
-| **Tenant Admin** | **39** | SCR-02, 03, 04, 05, 06, 07, 08, 09, 19, 20, 28, **65**, **66**, và toàn bộ nhóm C (29→38), D (39→44), E (45→49), H (59, 60), I (61→63) |
-| **Người dùng nội bộ** | **18** | SCR-02, 03, 04, 05, 06, 07, 08, 09, 29, 51, 52, 53, 54, 55, 56, 57, 58, 64 |
+| **Tenant Admin** | **41** | SCR-02, 03, 04, 05, 06, 07, 08, 09, 19, 20, 28, **65**, **66**, và toàn bộ nhóm C (29→38), D (39→44), E (45→49), H (59, 60), I (61→63, **67**, **69**) |
+| **Người dùng nội bộ** | **19** | SCR-02, 03, 04, 05, 06, 07, 08, 09, 29, 51, 52, 53, 54, 55, 56, 57, 58, 64, **68** |
 
-> ⚠️ **Cách đọc con số của Tenant Admin.** Cột *Role* ở bảng 13.2 ghi **actor chủ đạo** của màn hình, không phải danh sách đầy đủ người truy cập được. Vai trò *Quản trị doanh nghiệp* giữ **đủ 38 quyền**, trong đó có `TICKET_CREATE`, `TICKET_VIEW_ALL`, `TICKET_PROCESS`… nên **Tenant Admin truy cập được cả 9 màn hình ghi Role = NDNB** (SCR-51 → SCR-58 và SCR-64). Tính theo quyền thực tế: **Tenant Admin dùng được 48/65 màn hình**. Điều kiện hiển thị thật của từng nút luôn phát biểu theo **mã quyền**, không theo tên vai trò — xem mục 11.2.
+> ⚠️ **Cách đọc con số của Tenant Admin.** Cột *Role* ở bảng 13.2 ghi **actor chủ đạo** của màn hình, không phải danh sách đầy đủ người truy cập được. Vai trò *Quản trị doanh nghiệp* giữ **đủ 38 quyền**, trong đó có `TICKET_CREATE`, `TICKET_VIEW_ALL`, `TICKET_PROCESS`… nên **Tenant Admin truy cập được cả 10 màn hình ghi Role = NDNB** (SCR-51 → SCR-58, SCR-64 và SCR-68). Tính theo quyền thực tế: **Tenant Admin dùng được 51/68 màn hình**. Điều kiện hiển thị thật của từng nút luôn phát biểu theo **mã quyền**, không theo tên vai trò — xem mục 11.2.
 >
-> Ba con số 24 · 39 · 18 **không cộng lại thành 65** vì 6 màn hình dùng chung cả ba role (SCR-03, 04, 05, 07, 08, 09) — mỗi màn thừa 2 lượt đếm — cộng thêm 4 màn hình dùng chung đúng hai role: **SCR-28** (SA và TA) và **SCR-02, SCR-06, SCR-29** (TA và NDNB). Phép kiểm: 24 + 39 + 18 = 81; 81 − 65 = 16 = 6×2 + 4×1. Các màn hình nhóm F (SCR-51 → SCR-58) ở bảng 13.2 chỉ ghi Role = NDNB, không tính vào cột Tenant Admin.
+> Ba con số 24 · 41 · 19 **không cộng lại thành 68** vì 6 màn hình dùng chung cả ba role (SCR-03, 04, 05, 07, 08, 09) — mỗi màn thừa 2 lượt đếm — cộng thêm 4 màn hình dùng chung đúng hai role: **SCR-28** (SA và TA) và **SCR-02, SCR-06, SCR-29** (TA và NDNB). Phép kiểm: 24 + 41 + 19 = 84; 84 − 68 = 16 = 6×2 + 4×1. Các màn hình nhóm F (SCR-51 → SCR-58) ở bảng 13.2 chỉ ghi Role = NDNB, không tính vào cột Tenant Admin.
 
 **Theo loại màn hình**
 
 | Loại | Số lượng | Màn hình |
 |---|---|---|
-| List | 25 | Danh sách có lọc và phân trang |
+| List | 26 | Danh sách có lọc và phân trang |
 | Form | 23 | Biểu mẫu nhập liệu |
-| Detail | 6 | SCR-09, 15, 18, 20, 28, 54 |
-| Dashboard | 6 | SCR-10, 26, 27, 29, 59, 60 |
+| Detail | 7 | SCR-09, 15, 18, 20, 28, 54, 67 |
+| Dashboard | 7 | SCR-10, 26, 27, 29, 59, 60, 69 |
 | Diagram | 2 | SCR-31 sơ đồ tổ chức · SCR-49 sơ đồ quy trình |
 | Builder | 1 | SCR-42 trình dựng bố cục mẫu đơn |
 | Chat | 1 | SCR-64 hỏi đáp trợ lý ảo |
 | Layout | 1 | SCR-08 khung ứng dụng dùng chung |
-| **Tổng** | **65** | Cộng thêm **31 popup** có mã riêng |
+| **Tổng** | **68** | Cộng thêm **32 popup** có mã riêng |
 
 **Theo mức đặc tả**
 
 | Mức | Số lượng | Màn hình |
 |---|---|---|
-| **Đầy đủ 8 mục a→h** | **48** | Toàn bộ màn hình còn lại |
-| **Rút gọn theo Khuôn CRUD chuẩn** *(mục 13.4)* | **17** | SCR-03, 04, 05, 06, 11, 20, 24, 25, 27, 32, 33, 37, 38, 39, 45, 61, 63 |
+| **Đầy đủ 8 mục a→h** | **52** | Toàn bộ màn hình còn lại |
+| **Rút gọn theo Khuôn CRUD chuẩn** *(mục 13.4)* | **16** | SCR-03, 04, 05, 06, 11, 20, 24, 25, 27, 32, 33, 37, 38, 39, 45, 63 |
 
 > Màn hình mức **Rút gọn** vẫn viết đủ mục **a** (thông tin chung), **d** (bảng trường dữ liệu), **e** (bảng hành động) và **h** (điều hướng). Bốn mục **b, c, f, g** lấy theo Khuôn CRUD chuẩn ở mục 13.4, và mỗi màn hình ghi rõ phần **ngoại lệ** của riêng nó.
 
@@ -2069,7 +2097,7 @@ Biểu mẫu Thêm và Sửa mở dưới dạng panel trượt bên phải ho�
 | E — Quy trình và phân công | 5 | M, riêng SCR-49 là C |
 | F — Đơn từ và xử lý | 8 | M, riêng SCR-56 và SCR-58 là S |
 | H — Báo cáo tenant | 2 | S |
-| I — Trợ lý ảo | 4 | C — giai đoạn cuối |
+| I — Tri thức và trợ lý ảo | 7 | M *(SCR-61, 62, 64, 67)*, một phần S *(SCR-63, 68, 69)* — Giai đoạn 3 |
 
 ---
 
@@ -2753,7 +2781,7 @@ Dưới 768 px: menu bên thu thành nút ba gạch, mở ra dạng ngăn kéo p
 | | |
 |---|---|
 | **ID** | SCR-11 · **Role** System Admin · **FR / UC** FR-01 · UC-A01 |
-| **Mục đích** | Quản lý danh mục gói dịch vụ đang bán và đã ngừng bán. Gói là tổ hợp *6 hạn mức + danh sách mô-đun + giá + chu kỳ* |
+| **Mục đích** | Quản lý danh mục gói dịch vụ đang bán và đã ngừng bán. Gói là tổ hợp *7 hạn mức + danh sách mô-đun + giá + chu kỳ* |
 
 **d. Bảng trường dữ liệu** *(cột hiển thị trên bảng)*
 
@@ -2795,7 +2823,7 @@ Dưới 768 px: menu bên thu thành nút ba gạch, mở ra dạng ngăn kéo p
 | | |
 |---|---|
 | **ID** | SCR-12 · **Role** System Admin · **FR / UC** FR-01 · UC-A01 |
-| **Mục đích** | Khai đầy đủ một gói dịch vụ. Đây là nơi **6 hạn mức được thực thi** ra đời — mọi lần chặn ở FR-74 đều đối chiếu về các con số khai ở đây |
+| **Mục đích** | Khai đầy đủ một gói dịch vụ. Đây là nơi **7 hạn mức được thực thi** ra đời — mọi lần chặn ở FR-74 đều đối chiếu về các con số khai ở đây |
 
 **b. Điều kiện truy cập** — Đã đăng nhập phạm vi nền tảng. Ở chế độ sửa, gói phải tồn tại.
 
@@ -2816,6 +2844,7 @@ Dưới 768 px: menu bên thu thành nút ba gạch, mở ra dạng ngăn kéo p
 │ Số mẫu đơn xuất bản *       [____]                               │
 │ Số đơn mỗi tháng *          [____]                               │
 │ Số lượt gọi trợ lý/tháng *  [____]                               │
+│ Trần số đoạn tri thức *     [____]                               │
 │                                                                  │
 │ ── THÔNG SỐ CHỈ GHI TRÊN HỢP ĐỒNG ───────────────────────────    │
 │ ℹ Hai thông số dưới đây KHÔNG được thực thi ở tầng kỹ thuật      │
@@ -2846,9 +2875,10 @@ Ba thông số CPU, RAM và ghi chú kèm theo là **có chủ ý** — chúng t
 | Số mẫu đơn xuất bản | Ô nhập số, kèm hộp kiểm *Không giới hạn* | ⬜ | Số nguyên | 1 → 500; **để trống = không giới hạn** (BR-84) | 10 | `service_packages.max_form_templates` |
 | Số đơn mỗi tháng | Ô nhập số, kèm hộp kiểm *Không giới hạn* | ⬜ | Số nguyên | 1 → 1.000.000; **để trống = không giới hạn** (BR-84) | 500 | `service_packages.max_tickets_per_month` |
 | Số lượt gọi trợ lý mỗi tháng | Ô nhập số, kèm hộp kiểm *Không giới hạn* | ⬜ | Số nguyên | 0 → 1.000.000. Giá trị **0** hợp lệ khi mô-đun trợ lý ảo tắt; **để trống = không giới hạn** (BR-84) | 0 | `service_packages.max_ai_calls_per_month` |
+| Trần số đoạn tri thức | Ô nhập số, kèm hộp kiểm *Không giới hạn* | ⬜ | Số nguyên | 0 → 1.000.000. Giá trị **0** hợp lệ khi mô-đun trợ lý ảo tắt; **để trống = không giới hạn**. Mẫu: 0 / 5.000 / 20.000 cho ba gói (BR-84, BR-90). Áp cả khi tenant dùng khoá riêng | 0 | Trần số đoạn của gói **[CHỜ DB]** |
 | Số nhân CPU | Ô nhập số | ⬜ | Số nguyên | 1 → 64. Có chú thích *"chỉ ghi trên hợp đồng, không thực thi kỹ thuật"* (OS-08) | Rỗng | `service_packages.cpu_limit_cores` |
 | RAM | Ô nhập số kèm hậu tố *MB* | ⬜ | Số nguyên | 256 → 262.144. Cùng chú thích như trên | Rỗng | `service_packages.ram_limit_mb` |
-| Mô-đun được bật | Nhóm hộp kiểm | ✅ | Danh sách | Mô-đun *Đơn từ và quy trình* luôn bật và không bỏ chọn được. Bật trợ lý ảo mà để *số lượt gọi* bằng 0 → bị chặn | Đơn từ, Báo cáo | `service_packages.features_json` |
+| Mô-đun được bật | Nhóm hộp kiểm | ✅ | Danh sách | Mô-đun *Đơn từ và quy trình* luôn bật và không bỏ chọn được. Bật trợ lý ảo mà để *số lượt gọi* hoặc *trần số đoạn tri thức* bằng 0 → bị chặn | Đơn từ, Báo cáo | `service_packages.features_json` |
 | Giá một chu kỳ | Ô nhập số kèm hậu tố *VND* | ✅ | Số thập phân | ≥ 0; ≤ 999.999.999.999,99; làm tròn tới đồng (BR-83); giá 0 hợp lệ cho gói dùng thử | 0 | `service_packages.price` |
 | Chu kỳ thuê | Ô nhập số kèm hậu tố *tháng* | ✅ | Số nguyên | 1 → 60 | 12 | `service_packages.duration_months` |
 | Đang bán | Hộp kiểm | ✅ | Luận lý | — | `true` | `service_packages.is_active` |
@@ -3029,7 +3059,7 @@ Bước 3 hiển thị tiến trình theo từng bước con, cập nhật liên
 | Thư điện tử quản trị | Ô nhập | ✅ | Chuỗi | 6–100 ký tự; định dạng thư hợp lệ; chuyển chữ thường | Rỗng | `tenants.admin_email` |
 | Điện thoại | Ô nhập | ⬜ | Chuỗi | 9–20 ký tự; `^[0-9+().\s-]+$` | Rỗng | `tenants.phone` |
 | Địa chỉ | Ô nhập nhiều dòng | ⬜ | Chuỗi | ≤ 500 ký tự | Rỗng | `tenants.address` |
-| Gói dịch vụ | Danh sách thẻ chọn một | ✅ | Tham chiếu | Chỉ hiện gói có `is_active = true` (FR-01 kịch bản 3); mỗi thẻ hiện đủ 6 hạn mức, mô-đun, giá, chu kỳ | Không chọn sẵn | `service_packages.id` |
+| Gói dịch vụ | Danh sách thẻ chọn một | ✅ | Tham chiếu | Chỉ hiện gói có `is_active = true` (FR-01 kịch bản 3); mỗi thẻ hiện đủ 7 hạn mức, mô-đun, giá, chu kỳ | Không chọn sẵn | `service_packages.id` |
 | Ngày có hiệu lực | Chọn ngày | ✅ | Ngày | Không sớm hơn hôm nay; không muộn hơn 90 ngày tới | Hôm nay | `tenants.effective_date` |
 | Ngày hết hạn | Nhãn tính tự động | 🔒 | Ngày | = ngày hiệu lực + `duration_months` của gói | Tính tự động | `tenants.expire_date` |
 | Ngôn ngữ thư nền tảng gửi doanh nghiệp | Danh sách chọn | ✅ | Liệt kê | `vi` hoặc `en` | `vi` | `tenants.default_language` *(ngôn ngữ thư nền tảng gửi doanh nghiệp — **khác** ngôn ngữ mặc định của người dùng mới, cố định `vi` ở `tenant_settings.default_language`)* |
@@ -3130,6 +3160,7 @@ Bước 3 hiển thị tiến trình theo từng bước con, cập nhật liên
 | Số mẫu đơn đã xuất bản | Thanh tiến trình | 🔒 | Số | Như trên | — | `tenant_usages.form_template_count` / `max_form_templates` |
 | Số đơn trong kỳ | Thanh tiến trình | 🔒 | Số | Như trên | — | `tenant_usages.ticket_count` / `max_tickets_per_month` |
 | Số lượt gọi trợ lý trong kỳ | Thanh tiến trình | 🔒 | Số | Như trên; hạn mức 0 → hiện *"Gói không bao gồm mô-đun trợ lý ảo"* | — | `tenant_usages.ai_call_count` / `max_ai_calls_per_month` |
+| Số đoạn tri thức | Thanh tiến trình | 🔒 | Số | Như trên; trần 0 → hiện *"Gói không bao gồm mô-đun trợ lý ảo"*. **Chỉ là con số đếm** — System Admin không xem được nội dung tài liệu | — | Số đoạn của tenant trong kỳ **[CHỜ DB]** / trần số đoạn của gói **[CHỜ DB]** |
 | Cập nhật lần cuối | Nhãn | 🔒 | Ngày giờ | — | — | `tenant_usages.updated_at` |
 
 *Tab 3 — Hợp đồng* và *Tab 4 — Hoá đơn* nhúng lại bảng của SCR-16 và SCR-17, đã lọc sẵn theo tenant hiện tại.
@@ -3265,7 +3296,7 @@ Bước 3 hiển thị tiến trình theo từng bước con, cập nhật liên
 
 | Nút / sự kiện | Điều kiện hiển thị | Xử lý | Kết quả thành công | Kết quả thất bại |
 |---|---|---|---|---|
-| **Chọn gói mới** | Khi chọn *Chuyển sang gói khác* | Đối chiếu mức dùng hiện tại của tenant với 6 hạn mức của gói mới | Không vượt → hiện khối xác nhận màu trung tính. Có vượt → mở **SCR-16-M1** | — |
+| **Chọn gói mới** | Khi chọn *Chuyển sang gói khác* | Đối chiếu mức dùng hiện tại của tenant với 7 hạn mức của gói mới | Không vượt → hiện khối xác nhận màu trung tính. Có vượt → mở **SCR-16-M1** | — |
 | **Tạo kỳ mới** | Luôn ở khối tạo | Ghi bản ghi `tenant_subscriptions` mới theo **BR-82**: gia hạn → kỳ nối tiếp dài *Số chu kỳ* chu kỳ, `tenants.expire_date` **chỉ đẩy khi hoá đơn của kỳ được thu**, tới `end_date` của kỳ (UC-A05 bước 7); nâng gói → `tenants.package_id` đổi **khi hoá đơn chênh lệch được thu**; hạ gói → đổi **từ kỳ kế tiếp**. Ghi nhật ký `PACKAGE_CHANGE` | **MSG-01**; bảng lịch sử có thêm một dòng, **kỳ cũ giữ nguyên nguyên vẹn** (FR-04 kịch bản 1) | Ngày chồng lấn kỳ trước → **MSG-66**; giá âm → lỗi dưới ô |
 | **Lập hoá đơn cho kỳ này** | Trên mỗi dòng chưa có hoá đơn | Mở SCR-17-M1 | Xem SCR-17-M1 | Kỳ đã có hoá đơn chưa huỷ → **MSG-67** kèm liên kết tới hoá đơn đã có (BR-09) |
 | **Xem hoá đơn của kỳ** | Khi kỳ đã có hoá đơn | Mở SCR-18 | Mở SCR-18 | — |
@@ -3663,7 +3694,7 @@ Bước 3 hiển thị tiến trình theo từng bước con, cập nhật liên
 | | |
 |---|---|
 | **ID** | SCR-21 · **Role** System Admin · **FR / UC** FR-07 · UC-A06 |
-| **Mục đích** | Một bảng duy nhất cho thấy **6 hạn mức của mọi tenant đặt cạnh mức đã dùng**. Là cơ sở để bán thêm gói và để phát hiện sớm tenant sắp bị chặn thao tác |
+| **Mục đích** | Một bảng duy nhất cho thấy **7 hạn mức của mọi tenant đặt cạnh mức đã dùng**. Là cơ sở để bán thêm gói và để phát hiện sớm tenant sắp bị chặn thao tác |
 
 **b. Điều kiện truy cập** — Đã đăng nhập phạm vi nền tảng.
 
@@ -3701,6 +3732,7 @@ Bước 3 hiển thị tiến trình theo từng bước con, cập nhật liên
 | Số mẫu đơn xuất bản | Như trên | 🔒 | Chuỗi | Như trên | — | `tenant_usages.form_template_count` / `max_form_templates` |
 | Số đơn trong kỳ | Như trên | 🔒 | Chuỗi | Như trên | — | `tenant_usages.ticket_count` / `max_tickets_per_month` |
 | Số lượt gọi trợ lý | Như trên | 🔒 | Chuỗi | Hạn mức 0 → hiển thị `—` nghĩa là gói không có mô-đun | — | `tenant_usages.ai_call_count` / `max_ai_calls_per_month` |
+| Số đoạn tri thức | Như trên — cột cuối, nằm sau cột *Trợ lý*; màn hẹp thì cuộn ngang | 🔒 | Chuỗi | Trần 0 → hiển thị `—` | — | Số đoạn của tenant trong kỳ **[CHỜ DB]** / trần số đoạn của gói **[CHỜ DB]** |
 | Cập nhật lần cuối | Cột ẩn, bật được | 🔒 | Ngày giờ | — | — | `tenant_usages.updated_at` |
 | Bộ lọc mức sử dụng | Nhóm nút chọn một | ⬜ | Liệt kê | Tất cả · Sắp chạm (≥ 90%) · Đã vượt | Tất cả | *(dẫn xuất)* |
 | Bộ lọc gói | Danh sách chọn nhiều | ⬜ | Tham chiếu | — | Tất cả | `tenants.package_id` |
@@ -3710,7 +3742,7 @@ Bước 3 hiển thị tiến trình theo từng bước con, cập nhật liên
 
 | Nút / sự kiện | Điều kiện hiển thị | Xử lý | Kết quả thành công | Kết quả thất bại |
 |---|---|---|---|---|
-| **Lọc "Đã vượt"** | Luôn | Chỉ giữ tenant vượt **ít nhất một** trong 6 hạn mức | Bảng chỉ còn các tenant đó (FR-07 kịch bản 2) | — |
+| **Lọc "Đã vượt"** | Luôn | Chỉ giữ tenant vượt **ít nhất một** trong 7 hạn mức | Bảng chỉ còn các tenant đó (FR-07 kịch bản 2) | — |
 | **Lọc "Sắp chạm"** | Luôn | Chỉ giữ tenant có ít nhất một hạn mức đạt từ 90% tới 100% | Bảng lọc tương ứng | — |
 | **Nhấp tên doanh nghiệp** | Luôn | Mở SCR-15 tab Mức sử dụng | Mở SCR-15 | — |
 | **Đề xuất nâng gói** | Khi dòng có ít nhất một hạn mức vượt | Mở SCR-16 với kiểu *Chuyển sang gói khác*, gợi ý gói nhỏ nhất đáp ứng đủ mức dùng hiện tại | Mở SCR-16 | Không gói nào đủ → **MSG-69** |
@@ -3732,7 +3764,7 @@ Bước 3 hiển thị tiến trình theo từng bước con, cập nhật liên
 | Nội dung | Quy ước |
 |---|---|
 | Phân trang | 20 / 50 / 100 dòng |
-| Sắp xếp | Mặc định: **tỷ lệ sử dụng cao nhất trong 6 hạn mức, giảm dần** — tenant nguy cấp nhất lên đầu. Nhấp tiêu đề từng cột để sắp theo cột đó |
+| Sắp xếp | Mặc định: **tỷ lệ sử dụng cao nhất trong 7 hạn mức, giảm dần** — tenant nguy cấp nhất lên đầu. Nhấp tiêu đề từng cột để sắp theo cột đó |
 | Tìm kiếm | Theo tên và mã doanh nghiệp |
 
 **h. Điều hướng** — Đến từ SCR-08, SCR-10, SCR-13. Đi tới SCR-15, SCR-16.
@@ -6106,7 +6138,7 @@ Khối *Đơn nháp của bạn* ở cuối nhắc người dùng còn đơn d�
 
 | | |
 |---|---|
-| **ID** | SCR-52 · **Role** Người dùng nội bộ · **Quyền** `TICKET_CREATE` · **FR / UC** FR-43, FR-44, FR-57 · UC-F01, UC-F02, UC-F12 |
+| **ID** | SCR-52 · **Role** Người dùng nội bộ · **Quyền** `TICKET_CREATE` · **FR / UC** FR-43, FR-44, FR-57, FR-81 · UC-F01, UC-F02, UC-F12, UC-I06 |
 | **Mục đích** | Biểu mẫu **dựng động hoàn toàn** từ `form_fields` và `validation_rules` của phiên bản mẫu đơn đã chọn. Hai chế độ lưu khác nhau về ràng buộc: **lưu nháp không kiểm ràng buộc đầy đủ, gửi đơn thì kiểm đủ** (FR-43 kịch bản 2) |
 
 **b. Điều kiện truy cập**
@@ -6210,9 +6242,24 @@ Với mọi trường: **nhãn** lấy từ `form_fields.field_label`, **gợi �
 | Lỗi tải | **MSG-50** kèm nút *Thử lại*; dữ liệu đã gõ được giữ ở trình duyệt |
 | Mở đơn không phải nháp | Chuyển SCR-54; toàn bộ trường ở chế độ chỉ đọc (BR-65, FR-53 kịch bản 4) |
 
+**Khối *Tài liệu liên quan*** *(FR-81 · UC-I06)* — chỉ render khi gói bật mô-đun trợ lý ảo **và** người xem có `KNOWLEDGE_QUERY`. Đặc tả bằng chữ; bố cục hình ảnh theo bản thiết kế giao diện. Trên máy tính: cột bên phải biểu mẫu. Trên điện thoại: cuối biểu mẫu, gập mặc định.
+
+| Tên hiển thị | Control | Bắt buộc | Kiểu | Validation | Mặc định | Nguồn dữ liệu |
+|---|---|:---:|---|---|---|---|
+| Danh sách tài liệu liên quan | Thẻ gập mở | 🔒 | Danh sách | **Tối đa 3 tài liệu**, gộp theo tài liệu; chỉ tài liệu người xem **được đọc** và **đã dùng được** (BR-92, BR-98). Câu tìm dựng từ tên mẫu đơn và lĩnh vực của mẫu đơn, **không** lấy nội dung người dùng nhập. **Không gọi dịch vụ trả lời, không tính lượt hỏi** | — | `knowledge_documents` *(dẫn xuất từ truy xuất)* |
+| Vị trí trong tài liệu | Nhãn phụ dưới tên tài liệu | 🔒 | Chuỗi | *Chương › Mục › Điều*, kèm trang nếu có | — | Vị trí đoạn **[CHỜ DB]** |
+
+| Sự kiện của khối | Xử lý | Kết quả |
+|---|---|---|
+| **Nhấp một tài liệu** | Mở SCR-64-M1 với đoạn liên quan nhất | Popup hiện đoạn và nút mở tài liệu gốc. Người xem vừa mất quyền → **MSG-135** |
+| Đang tìm | — | Khung xương 3 dòng; **không chặn** việc nhập hay xử lý đơn |
+| Không có tài liệu phù hợp | — | Khối thu gọn còn một dòng *"Chưa có tài liệu nội bộ liên quan tới loại đơn này."* |
+| Dịch vụ tìm kiếm lỗi | — | Khối ẩn hoàn toàn; nghiệp vụ đơn vẫn chạy bình thường (FR-81 kịch bản 3, NFR-22) |
+| Gói không bật mô-đun, hoặc thiếu `KNOWLEDGE_QUERY` | — | Khối không render |
+
 **g. Phân trang, sắp xếp, tìm kiếm** — không áp dụng. Mẫu đơn quá 15 trường → biểu mẫu tự chia thành các khối gập mở được theo nhóm thứ tự.
 
-**h. Điều hướng** — Đến từ SCR-51, SCR-53 (sửa nháp), SCR-29. Đi tới SCR-54 sau khi gửi, SCR-51 hoặc SCR-53 khi huỷ.
+**h. Điều hướng** — Đến từ SCR-51, SCR-53 (sửa nháp), SCR-29. Đi tới SCR-54 sau khi gửi, SCR-51 hoặc SCR-53 khi huỷ, SCR-64-M1 từ khối *Tài liệu liên quan*.
 
 ---
 
@@ -6334,7 +6381,7 @@ Mỗi dòng gồm ba tầng thông tin: **mã đơn và trạng thái** · **lo�
 | **Tên** | Chi tiết đơn và dòng thời gian |
 | **Role truy cập** | Người dùng nội bộ |
 | **Quyền yêu cầu** | Một trong `TICKET_VIEW_OWN` / `TICKET_VIEW_DEPT` / `TICKET_VIEW_ALL` để xem; các quyền xử lý riêng cho từng hành động |
-| **FR / UC** | FR-49, FR-50, FR-52, FR-54, FR-55, FR-57, FR-47, FR-58 · UC-F05, UC-F06, UC-F07, UC-F09, UC-F10, UC-F12 |
+| **FR / UC** | FR-49, FR-50, FR-52, FR-54, FR-55, FR-57, FR-47, FR-58, FR-81 · UC-F05, UC-F06, UC-F07, UC-F09, UC-F10, UC-F12, UC-I06 |
 | **Mục đích** | **Màn hình trung tâm của toàn Hệ thống.** Gom ba việc: xem dữ liệu đơn, xem tiến độ từng bước với đầy đủ *ai xử lý, khi nào, ý kiến gì*, và thực hiện 8 hành động xử lý. Đây là câu trả lời trực tiếp cho hai vấn đề đầu tiên ở §1.3 — *không tra cứu được lịch sử* và *không biết đơn đang nằm ở đâu* |
 
 **b. Điều kiện truy cập**
@@ -6466,6 +6513,21 @@ Trên điện thoại, khối hành động **neo cố định ở đáy màn h�
 | Lỗi tải | **MSG-50** kèm nút *Thử lại* |
 | Ngoài phạm vi xem | SCR-09 với **MSG-32** — dùng chung thông điệp với đơn không tồn tại |
 
+**Khối *Tài liệu liên quan*** *(FR-81 · UC-I06)* — chỉ render khi gói bật mô-đun trợ lý ảo **và** người xem có `KNOWLEDGE_QUERY`. Đặc tả bằng chữ; bố cục hình ảnh theo bản thiết kế giao diện. Nằm cạnh khối hành động, để người xử lý thấy quy định ngay lúc quyết định.
+
+| Tên hiển thị | Control | Bắt buộc | Kiểu | Validation | Mặc định | Nguồn dữ liệu |
+|---|---|:---:|---|---|---|---|
+| Danh sách tài liệu liên quan | Thẻ gập mở | 🔒 | Danh sách | **Tối đa 3 tài liệu**, gộp theo tài liệu; chỉ tài liệu người xem **được đọc** và **đã dùng được** (BR-92, BR-98). Câu tìm dựng từ tên mẫu đơn, lĩnh vực và **tên bước hiện tại** của đơn, **không** lấy nội dung người dùng nhập. **Không gọi dịch vụ trả lời, không tính lượt hỏi** | — | `knowledge_documents` *(dẫn xuất từ truy xuất)* |
+| Vị trí trong tài liệu | Nhãn phụ dưới tên tài liệu | 🔒 | Chuỗi | *Chương › Mục › Điều*, kèm trang nếu có | — | Vị trí đoạn **[CHỜ DB]** |
+
+| Sự kiện của khối | Xử lý | Kết quả |
+|---|---|---|
+| **Nhấp một tài liệu** | Mở SCR-64-M1 với đoạn liên quan nhất | Popup hiện đoạn và nút mở tài liệu gốc. Người xem vừa mất quyền → **MSG-135** |
+| Đang tìm | — | Khung xương 3 dòng; **không chặn** việc nhập hay xử lý đơn |
+| Không có tài liệu phù hợp | — | Khối thu gọn còn một dòng *"Chưa có tài liệu nội bộ liên quan tới loại đơn này."* |
+| Dịch vụ tìm kiếm lỗi | — | Khối ẩn hoàn toàn; nghiệp vụ đơn vẫn chạy bình thường (FR-81 kịch bản 3, NFR-22) |
+| Gói không bật mô-đun, hoặc thiếu `KNOWLEDGE_QUERY` | — | Khối không render |
+
 **g. Phân trang, sắp xếp, tìm kiếm**
 
 | Nội dung | Quy ước |
@@ -6480,7 +6542,7 @@ Trên điện thoại, khối hành động **neo cố định ở đáy màn h�
 | Chiều | Màn hình |
 |---|---|
 | **Đến từ** | SCR-53 · SCR-07 khi nhấp thông báo · SCR-29 · SCR-52 sau khi gửi · SCR-55 sau khi gửi lại · SCR-56 · SCR-58 sau khi nhận việc · ô tìm kiếm toàn cục trên SCR-08 |
-| **Đi tới** | SCR-55 · SCR-52 · SCR-53 · 8 popup SCR-54-M1 → M8 |
+| **Đi tới** | SCR-55 · SCR-52 · SCR-53 · 8 popup SCR-54-M1 → M8 · SCR-64-M1 từ khối *Tài liệu liên quan* |
 
 ---
 
@@ -7181,56 +7243,122 @@ Hai khối đặc thù của màn hình này: **lý do yêu cầu hiệu chỉnh
 
 ---
 
-## 14.8. NHÓM I — TRỢ LÝ ẢO
+## 14.8. NHÓM I — TRI THỨC VÀ TRỢ LÝ ẢO
 
-> **Giai đoạn cuối, ưu tiên thấp nhất** (mức C trong MoSCoW). Ba bất biến bảo mật chi phối toàn nhóm. **Một:** danh tính người hỏi **luôn lấy từ phiên máy chủ**, không bao giờ từ nội dung câu hỏi (BR-75). **Hai:** hàm xem đơn cấp đơn vị phải kiểm **hai lớp** — có quyền **và** thật sự phụ trách đơn vị đó (BR-76). **Ba:** truy vấn tài liệu giới hạn trong **kho véc-tơ của đúng tenant** (BR-78).
+> **Trục học thuật thứ hai của đề tài** (`01-requirements.md` §1.4) — lõi ở mức M. Năm bất biến chi phối toàn nhóm:
+> 1. Danh tính người hỏi **luôn lấy từ phiên máy chủ**, không bao giờ từ nội dung câu hỏi (BR-75).
+> 2. Hàm xem đơn cấp đơn vị phải kiểm **hai lớp** — có quyền **và** thật sự phụ trách đơn vị đó (BR-76).
+> 3. Mỗi doanh nghiệp có **đúng một kho tri thức** nằm trong vùng dữ liệu của mình (BR-78, CH-24). Trong kho, chỉ tài liệu người hỏi **được đọc** mới tham gia câu trả lời (BR-92).
+> 4. Câu trả lời dựa trên tài liệu **chỉ hiện khi Hệ thống đã kiểm trích dẫn**. Không còn trích dẫn hợp lệ thì thay bằng lời từ chối thống nhất **MSG-123** (BR-93, BR-94).
+> 5. Nội dung tài liệu là **dữ liệu, không phải mệnh lệnh** (BR-95).
 >
-> Toàn nhóm chỉ hiển thị khi **gói dịch vụ bật mô-đun trợ lý ảo** (FR-75, NT-23).
+> Toàn nhóm chỉ hiển thị khi **gói dịch vụ bật mô-đun trợ lý ảo** (FR-75, NT-23). Việc đánh chỉ mục tài liệu chạy nền, không có màn hình riêng (FR-86, §17.2); tiến trình của nó hiện ở SCR-61 và SCR-67.
 
 ---
 
-### SCR-61 — Kho tài liệu tri thức *(Rút gọn)*
+### SCR-61 — Kho tri thức
 
 **a. Thông tin chung**
 
 | | |
 |---|---|
-| **ID** | SCR-61 · **Role** Tenant Admin · **Quyền** `KNOWLEDGE_MANAGE` · **FR / UC** FR-68 · UC-I01 |
-| **Mục đích** | Danh sách tài liệu nội bộ đã nạp để trợ lý ảo tra cứu và trích dẫn: quy định, hướng dẫn, thông báo, **và cả lịch họp** (OS-10 — lịch họp là một dạng tài liệu tri thức, không có mô-đun riêng) |
+| **ID** | SCR-61 · **Role** Tenant Admin · **Quyền** `KNOWLEDGE_MANAGE` · **FR / UC** FR-68, FR-83, FR-85 · UC-I01, UC-I07 |
+| **Mục đích** | Màn hình chính của **kho tri thức duy nhất của doanh nghiệp** (CH-24): toàn bộ tài liệu nội bộ để trợ lý ảo tra cứu và trích dẫn — quy định, hướng dẫn, thông báo, **và cả lịch họp** (OS-10). Cho Tenant Admin thấy ngay tài liệu nào đã dùng được, tài liệu nào đang xử lý, tài liệu nào lỗi và vì sao, và kho đã dùng bao nhiêu so với gói. **Không có màn hình "danh sách kho"** vì mỗi doanh nghiệp chỉ có một kho (OS-19) |
+
+**b. Điều kiện truy cập** — Đã đăng nhập; có `KNOWLEDGE_MANAGE`; gói bật mô-đun trợ lý ảo. Thiếu quyền → SCR-09 với **MSG-30**; gói không bật → SCR-09 với **MSG-31**.
+
+**c. Bố cục**
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│ Tri thức › Kho tri thức                      [⬆ Tải tài liệu lên]│
+├──────────────────────────────────────────────────────────────────┤
+│ 24 tài liệu · 21 dùng được · 2 đang xử lý · 1 lỗi                │
+│ Đoạn tri thức  3.180 / 5.000  ▓▓▓▓▓▓░░░░                         │
+│ Lượt hỏi tháng này  412 / 500  ⚠ 82%       [Xem mức dùng chi tiết]│
+├──────────────────────────────────────────────────────────────────┤
+│ [🔍 Tên, mô tả] [Trạng thái ▾] [Giai đoạn ▾] [Phạm vi ▾] [Loại ▾]│
+│ ☐ Chỉ tài liệu có cảnh báo                                       │
+├─────────────────────────┬──────┬────────────┬───────────────┬────┤
+│ Tài liệu                │ Loại │ Phạm vi    │ Trạng thái    │    │
+├─────────────────────────┼──────┼────────────┼───────────────┼────┤
+│ Quy chế nghỉ phép 2026  │ PDF  │ Toàn DN    │ ✓ Dùng được   │ ⋯  │
+│   142 đoạn · 2,4 MB     │      │            │               │    │
+│ Quy chế lương thưởng    │ DOCX │ Vai trò    │ ✓ Dùng được   │ ⋯  │
+│   ⚠ 1 đoạn nghi vấn     │      │ Nhân sự    │               │    │
+│ Hướng dẫn mua sắm       │ PDF  │ Khối Văn   │ ◐ Nhúng       │ ⋯  │
+│                         │      │ phòng      │   lần thử 2/3 │    │
+│ Biên bản họp quý 3      │ PDF  │ Toàn DN    │ ✗ Lỗi         │ ⋯  │
+│   Bản quét ảnh, không trích được chữ        │ [Xử lý lại]   │    │
+├─────────────────────────┴──────┴────────────┴───────────────┴────┤
+│ 1–20 / 24                                            ‹ 1  2 ›    │
+└──────────────────────────────────────────────────────────────────┘
+```
 
 **d. Bảng trường dữ liệu**
 
 | Tên hiển thị | Control | Bắt buộc | Kiểu | Validation | Mặc định | Nguồn dữ liệu |
 |---|---|:---:|---|---|---|---|
-| Tên tài liệu | Nhãn, nhấp được | 🔒 | Chuỗi | **Là tên trợ lý ảo sẽ trích dẫn** khi trả lời | — | `knowledge_documents.doc_name` |
+| Số tài liệu theo trạng thái | Dải số liệu đầu trang | 🔒 | Số | Ba nhóm: *dùng được* · *chờ hoặc đang xử lý* · *lỗi* | — | `knowledge_documents.status` *(dẫn xuất, đếm)* |
+| Đoạn tri thức / trần | Thanh tiến trình | 🔒 | Số | Cảnh báo từ 90%; đạt 100% thì chặn tải lên (BR-90) | — | Tổng `knowledge_documents.chunk_count` *(dẫn xuất)* / trần số đoạn của gói **[CHỜ DB]** |
+| Lượt hỏi trong tháng | Nhãn | 🔒 | Chuỗi | Dạng *hiện tại/hạn mức*, cảnh báo từ 90%. Dùng khoá riêng → *"Dùng khoá riêng"* | — | `tenant_usages.ai_call_count` / `service_packages.max_ai_calls_per_month` |
+| Tên tài liệu | Nhãn, nhấp được | 🔒 | Chuỗi | **Là tên trợ lý ảo sẽ trích dẫn** khi trả lời. Nhấp mở SCR-67 | — | `knowledge_documents.doc_name` |
 | Mô tả | Nhãn phụ cắt một dòng | 🔒 | Chuỗi | — | — | `knowledge_documents.description` |
 | Loại tệp | Thẻ nhỏ | 🔒 | Liệt kê | `PDF`, `DOCX`, `TXT`, `XLSX` | — | `knowledge_documents.file_type` |
 | Kích thước | Nhãn | 🔒 | Số | — | — | `knowledge_documents.file_size` |
-| Phạm vi truy cập | Thẻ | 🔒 | Liệt kê | `ALL` → *Toàn doanh nghiệp* · `DEPARTMENT` → tên đơn vị · `ROLE` → tên vai trò | — | `knowledge_documents.scope_type`, `scope_dept_id`, `scope_role_id` |
-| Trạng thái xử lý | Thẻ trạng thái kèm chỉ báo | 🔒 | Liệt kê | `UPLOADED` → *Đã tải lên* · `PROCESSING` → *Đang xử lý* · `INDEXED` → *Đã đánh chỉ mục* · `FAILED` → *Lỗi* | `UPLOADED` | `knowledge_documents.status` |
-| Lý do lỗi | Chú giải khi rê chuột, và khối mở rộng | 🔒 | Chuỗi | **Chỉ hiện khi `FAILED`; phải nêu lý do cụ thể**, ví dụ *"Tệp PDF là bản quét ảnh, không trích xuất được văn bản"* (FR-68 kịch bản 1) | — | `knowledge_documents.error_message` |
+| Phạm vi truy cập | Thẻ | 🔒 | Liệt kê | `ALL` → *Toàn doanh nghiệp* · `DEPARTMENT` → tên đơn vị, **gồm cả đơn vị con** · `ROLE` → tên vai trò | — | `knowledge_documents.scope_type`, `scope_dept_id`, `scope_role_id` |
+| Trạng thái xử lý | Thẻ trạng thái kèm chỉ báo | 🔒 | Liệt kê | `UPLOADED` → *Chờ xử lý* · `PROCESSING` → *Đang xử lý* · `INDEXED` → *Dùng được* · `FAILED` → *Lỗi* | `UPLOADED` | `knowledge_documents.status` |
+| Giai đoạn hiện tại | Nhãn phụ dưới thẻ trạng thái | 🔒 | Liệt kê | Chỉ hiện khi đang xử lý: *Đọc chữ* · *Chia đoạn* · *Nhúng* · *Ghi chỉ mục* · *Kích hoạt* | — | Giai đoạn xử lý **[CHỜ DB]** |
+| Lần thử | Nhãn phụ | 🔒 | Số | Chỉ hiện khi từ lần thứ 2: *"lần thử 2/3"*, kèm thời điểm thử lại kế tiếp khi đang chờ thử lại (BR-99) | — | Số lần thử, thời điểm thử lại kế tiếp **[CHỜ DB]** |
+| Lý do lỗi | Dòng phụ dưới tên, và chú giải khi rê chuột | 🔒 | Chuỗi | **Chỉ hiện khi `FAILED`; phải nêu lý do cụ thể**: **MSG-127** PDF quét · **MSG-121** vượt trần số đoạn · **MSG-128** quá 3 lần thử · **MSG-120** vượt số trang hoặc số dòng | — | `knowledge_documents.error_message` |
 | Số đoạn | Nhãn phụ | 🔒 | Số | Chỉ hiện khi `INDEXED` | — | `knowledge_documents.chunk_count` |
-| Kho véc-tơ | Cột ẩn, bật được | 🔒 | Chuỗi | Dạng `tenant_<mã>_docs` — **bằng chứng cô lập ở tầng kho véc-tơ** (BR-78) | — | `knowledge_documents.vector_collection` |
+| Cảnh báo nội dung | Biểu tượng ⚠ kèm số đoạn | 🔒 | Số | Hiện khi tài liệu có đoạn nghi chứa chỉ dẫn; rê chuột hiện **MSG-129** (BR-95) | — | Cờ nghi vấn của đoạn **[CHỜ DB]** |
+| Kho véc-tơ | Cột ẩn, bật được | 🔒 | Chuỗi | Dạng `tenant_<mã>_docs` — **bằng chứng cô lập ở tầng kho tri thức** (BR-78) | — | `knowledge_documents.vector_collection` |
 | Người nạp | Nhãn | 🔒 | Chuỗi | — | — | `users.full_name` qua `uploaded_by` |
 | Thời điểm tải lên | Nhãn | 🔒 | Ngày giờ | — | — | `knowledge_documents.created_at` |
-| Thời điểm đánh chỉ mục xong | Cột ẩn, bật được | 🔒 | Ngày giờ | — | — | `knowledge_documents.indexed_at` |
+| Thời điểm dùng được | Cột ẩn, bật được | 🔒 | Ngày giờ | — | — | `knowledge_documents.indexed_at` |
+| Ô tìm kiếm | Ô nhập | ⬜ | Chuỗi | ≤ 100 ký tự; tìm trên tên và mô tả | Rỗng | `knowledge_documents.doc_name`, `description` |
 | Bộ lọc trạng thái | Danh sách chọn nhiều | ⬜ | Liệt kê | 4 giá trị `DocStatus` | Tất cả | `knowledge_documents.status` |
+| Bộ lọc giai đoạn | Danh sách chọn nhiều | ⬜ | Liệt kê | 5 giai đoạn như trên | Tất cả | Giai đoạn xử lý **[CHỜ DB]** |
 | Bộ lọc phạm vi | Danh sách chọn nhiều | ⬜ | Liệt kê | 3 giá trị `DocScopeType` | Tất cả | `knowledge_documents.scope_type` |
+| Bộ lọc loại tệp | Danh sách chọn nhiều | ⬜ | Liệt kê | 4 loại tệp | Tất cả | `knowledge_documents.file_type` |
+| Chỉ tài liệu có cảnh báo | Hộp kiểm | ⬜ | Logic | — | Bỏ chọn | Cờ nghi vấn **[CHỜ DB]** |
 
 **e. Bảng hành động**
 
 | Nút / sự kiện | Điều kiện hiển thị | Xử lý | Kết quả thành công | Kết quả thất bại |
 |---|---|---|---|---|
-| **Tải tài liệu lên** | `KNOWLEDGE_MANAGE` | Mở SCR-62 | Mở SCR-62 | Vượt hạn mức dung lượng → **MSG-41** |
-| **Sửa** | `KNOWLEDGE_MANAGE` | Mở SCR-62 ở chế độ sửa | Mở SCR-62 | — |
-| **Thay thế tệp** | `KNOWLEDGE_MANAGE` | Tải tệp mới, gỡ nội dung đã đánh chỉ mục cũ, đánh chỉ mục lại | Trạng thái quay về `PROCESSING` rồi `INDEXED` | — |
-| **Đánh chỉ mục lại** | `status = FAILED` | Chạy lại quá trình xử lý | Trạng thái chuyển `PROCESSING` | Lỗi lần nữa → cập nhật `error_message` |
+| **Tải tài liệu lên** | `KNOWLEDGE_MANAGE` | Mở SCR-62 | Mở SCR-62 | Vượt hạn mức dung lượng → **MSG-41**. Đã chạm trần số đoạn → nút vô hiệu hoá kèm **MSG-121** |
+| **Mở chi tiết** | Nhấp tên tài liệu | — | Mở SCR-67 | Tài liệu vừa bị xoá ở phiên khác → SCR-09 với **MSG-32** |
+| **Sửa thông tin hoặc phạm vi** | `KNOWLEDGE_MANAGE`; tài liệu không đang xử lý | Mở SCR-62 ở chế độ sửa | Mở SCR-62 | Đang xử lý → mục menu vô hiệu hoá |
+| **Thay tệp** | `KNOWLEDGE_MANAGE`; tài liệu không đang xử lý | Mở SCR-62 ở chế độ thay tệp | Bản cũ vẫn phục vụ câu trả lời tới khi bản mới dùng được (BR-98) | Như trên |
+| **Xử lý lại** | `status = FAILED` | Đặt lại số lần thử, đưa tài liệu về hàng đợi đánh chỉ mục (FR-83) | Thẻ chuyển *Chờ xử lý* | Đang xử lý → **MSG-136**. Lỗi vượt trần mà chưa giải phóng đoạn → **MSG-121** |
 | **Tải tệp gốc về** | `KNOWLEDGE_MANAGE` | Trả tệp gốc | Tải tệp về | — |
-| **Xoá** | `KNOWLEDGE_MANAGE` | Hỏi xác nhận nêu rõ hệ quả | **MSG-03**; **nội dung đã đánh chỉ mục cũng bị gỡ khỏi kho véc-tơ, câu hỏi sau đó không còn trích dẫn tài liệu này** (FR-68 kịch bản 2) | — |
+| **Xoá** | `KNOWLEDGE_MANAGE`; tài liệu không đang xử lý | Hộp xác nhận **MSG-130** nêu rõ hậu quả | **MSG-03**. Mọi đoạn và chỉ mục của tài liệu bị gỡ trong cùng một giao dịch logic; câu hỏi ngay sau đó không còn trích dẫn tài liệu này (BR-96, FR-68 kịch bản 2) | — |
+| **Xem mức dùng chi tiết** | `KNOWLEDGE_MANAGE` | — | Mở SCR-69 | — |
 
-**Ngoại lệ so với Khuôn CRUD chuẩn:** dòng có `status = PROCESSING` hiển thị chỉ báo quay và tự làm mới trạng thái; không cho sửa hay xoá trong lúc đang xử lý. Trạng thái rỗng: *"Chưa có tài liệu nào. Nạp quy định, hướng dẫn hoặc thông báo nội bộ để trợ lý ảo trả lời được câu hỏi của nhân viên kèm trích dẫn nguồn."*
+**f. Trạng thái màn hình**
 
-**h. Điều hướng** — Đến từ SCR-08. Đi tới SCR-62.
+| Trạng thái | Hiển thị |
+|---|---|
+| Đang tải | Khung xương dải số liệu và bảng |
+| Rỗng — chưa có tài liệu | *"Kho tri thức chưa có tài liệu nào. Nạp quy định, hướng dẫn hoặc thông báo nội bộ để trợ lý ảo trả lời được câu hỏi của nhân viên kèm trích dẫn nguồn."* Nút **Tải tài liệu lên** |
+| Rỗng do bộ lọc | *"Không có tài liệu nào khớp bộ lọc."* kèm nút **Xoá bộ lọc** |
+| Có tài liệu đang xử lý | Danh sách **tự làm mới mỗi 5 giây** khi còn ít nhất một tài liệu *Chờ xử lý* hoặc *Đang xử lý*; dừng làm mới khi không còn |
+| Có tài liệu lỗi | Dải cảnh báo đầu bảng: *"{N} tài liệu xử lý lỗi."* kèm liên kết lọc nhanh trạng thái *Lỗi* |
+| Đạt 90% trần số đoạn hoặc hạn mức lượt hỏi | Dải **MSG-134** kèm liên kết SCR-69 |
+| Đã chạm trần số đoạn | Nút **Tải tài liệu lên** vô hiệu hoá kèm **MSG-121**; mọi tài liệu đã có vẫn dùng được (BR-90) |
+| Lỗi tải | **MSG-50** kèm nút *Thử lại* |
+
+**g. Phân trang, sắp xếp, tìm kiếm**
+
+| Nội dung | Quy ước |
+|---|---|
+| Phân trang | 20 tài liệu mỗi trang |
+| Sắp xếp | Mặc định theo thời điểm tải lên giảm dần; sắp được theo tên, trạng thái, số đoạn |
+| Tìm kiếm | Trên tên và mô tả tài liệu |
+
+**h. Điều hướng** — Đến từ SCR-08, SCR-67, SCR-69. Đi tới SCR-62, SCR-67, SCR-69.
 
 ---
 
@@ -7240,35 +7368,36 @@ Hai khối đặc thù của màn hình này: **lý do yêu cầu hiệu chỉnh
 
 | | |
 |---|---|
-| **ID** | SCR-62 · **Role** Tenant Admin · **Quyền** `KNOWLEDGE_MANAGE` · **FR / UC** FR-68, FR-69 · UC-I01, UC-I02 |
-| **Mục đích** | Nạp tài liệu và **giới hạn phạm vi truy cập theo đơn vị hoặc theo vai trò**. Phạm vi ở đây quyết định trợ lý ảo có được dùng tài liệu này để trả lời một người cụ thể hay không (FR-69) |
+| **ID** | SCR-62 · **Role** Tenant Admin · **Quyền** `KNOWLEDGE_MANAGE` · **FR / UC** FR-68, FR-69, FR-82 · UC-I01, UC-I02 |
+| **Mục đích** | **Chế độ tải lên:** nạp **một hoặc nhiều tài liệu** trong một lượt (tối đa 10 tệp — FR-82) và đặt **phạm vi đọc chung** cho cả lượt. **Chế độ sửa:** sửa tên, mô tả, phạm vi của một tài liệu, hoặc thay tệp. Phạm vi ở đây quyết định trợ lý ảo có được dùng tài liệu để trả lời một người cụ thể hay không (FR-69) |
 
-**b. Điều kiện truy cập** — Đã đăng nhập; có `KNOWLEDGE_MANAGE`; gói bật mô-đun trợ lý ảo; còn hạn mức dung lượng.
+**b. Điều kiện truy cập** — Đã đăng nhập; có `KNOWLEDGE_MANAGE`; gói bật mô-đun trợ lý ảo; còn hạn mức dung lượng và chưa chạm trần số đoạn tri thức.
 
 **c. Bố cục**
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
-│ Trợ lý ảo › Kho tri thức › Tải tài liệu lên                      │
+│ Tri thức › Kho tri thức › Tải tài liệu lên                       │
 ├──────────────────────────────────────────────────────────────────┤
 │ ┌────────────────────────────────────────────────────────────┐   │
-│ │            📄 Kéo tệp vào đây hoặc [Chọn tệp]              │   │
-│ │       PDF · DOCX · TXT · XLSX  ·  tối đa 20 MB             │   │
+│ │        📄 Kéo tệp vào đây hoặc [Chọn tệp]                  │   │
+│ │  PDF · DOCX · TXT · XLSX · tối đa 20 MB mỗi tệp            │   │
+│ │  tối đa 10 tệp và 100 MB mỗi lượt · PDF tối đa 300 trang   │   │
 │ └────────────────────────────────────────────────────────────┘   │
-│   ✓ quy_che_nghi_phep_2026.pdf  (2,4 MB)                        │
+│ 3 tệp · 7,9 MB / 100 MB                                          │
+│ ┌──────────────────────────────────────────────────────────────┐ │
+│ │ ✓ [Quy chế nghỉ phép 2026____]  2,4 MB  ▓▓▓▓▓▓▓▓ 100%  ✕     │ │
+│ │ ✓ [Quy định công tác phí_____]  1,1 MB  ▓▓▓▓░░░░  48%  ✕     │ │
+│ │ ✗  ghi_am_hop.mp4  4,4 MB  Chỉ nhận PDF, DOCX, TXT, XLSX ✕   │ │
+│ └──────────────────────────────────────────────────────────────┘ │
 │                                                                  │
-│ Tên tài liệu *  [Quy chế nghỉ phép 2026_____________________]    │
-│ ℹ Đây là tên trợ lý ảo sẽ trích dẫn khi trả lời                 │
-│ Mô tả nội dung  [Quy định về nghỉ phép năm, nghỉ việc riêng,    │
-│                  nghỉ không lương và thủ tục xin nghỉ_______]    │
-│                                                                  │
-│ ── PHẠM VI TRUY CẬP * ───────────────────────────────────────    │
-│ ● Toàn doanh nghiệp — mọi nhân viên hỏi được                    │
-│ ○ Giới hạn theo đơn vị:  [___________________ ▾]                │
-│ ○ Giới hạn theo vai trò: [___________________ ▾]                │
-│ ⚠ Người ngoài phạm vi hỏi về nội dung này sẽ nhận câu trả lời   │
-│   "không tìm thấy căn cứ" — trợ lý KHÔNG tiết lộ nội dung.      │
-│                                      [Huỷ]  [Tải lên và xử lý]   │
+│ ── PHẠM VI TRUY CẬP — áp cho mọi tệp trong lượt này * ─────────  │
+│ ● Toàn doanh nghiệp — mọi nhân viên hỏi được                     │
+│ ○ Giới hạn theo đơn vị (gồm đơn vị con): [______________ ▾]      │
+│ ○ Giới hạn theo vai trò:                 [______________ ▾]      │
+│ ⚠ Người ngoài phạm vi hỏi về nội dung này nhận câu trả lời       │
+│   "không tìm thấy căn cứ" — giống hệt khi tài liệu không tồn tại.│
+│                                   [Huỷ]  [Tải lên và xử lý (2)]  │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -7276,38 +7405,44 @@ Hai khối đặc thù của màn hình này: **lý do yêu cầu hiệu chỉnh
 
 | Tên hiển thị | Control | Bắt buộc | Kiểu | Validation | Mặc định | Nguồn dữ liệu |
 |---|---|:---:|---|---|---|---|
-| Tệp tài liệu | Tải tệp kéo thả | ✅ khi tạo mới | Tệp | Đuôi `pdf`, `docx`, `txt`, `xlsx`; **tối đa 20 MB**; tệp rỗng bị từ chối; tệp PDF là bản quét ảnh không trích xuất được văn bản sẽ báo lỗi ở bước đánh chỉ mục | Rỗng | `knowledge_documents.file_url`, `file_type`, `file_size` |
-| Tên tài liệu | Ô nhập | ✅ | Chuỗi | 3–255 ký tự. Điền sẵn từ tên tệp, bỏ đuôi và thay gạch dưới bằng khoảng trắng | Từ tên tệp | `knowledge_documents.doc_name` |
-| Mô tả nội dung | Ô nhập nhiều dòng | ⬜ | Chuỗi | ≤ 1000 ký tự. Mô tả tốt giúp trợ lý ảo chọn đúng tài liệu khi trả lời | Rỗng | `knowledge_documents.description` |
-| Phạm vi truy cập | Nhóm nút chọn một | ✅ | Liệt kê | 3 giá trị `DocScopeType`: `ALL`, `DEPARTMENT`, `ROLE` | `ALL` | `knowledge_documents.scope_type` |
-| Đơn vị được phép | Cây chọn | ✅ khi chọn *theo đơn vị* | Tham chiếu | Trong cây đơn vị. **Bao gồm cả đơn vị con** của đơn vị đã chọn | Rỗng | `knowledge_documents.scope_dept_id` |
+| Tệp tài liệu | Vùng kéo thả nhận nhiều tệp | ✅ khi tải lên | Danh sách tệp | Theo **BR-89**: chỉ **PDF, DOCX, TXT, XLSX**, xác định theo **nội dung thật** chứ không theo đuôi · **≤ 20 MB** mỗi tệp · **≤ 10 tệp** và **tổng ≤ 100 MB** mỗi lượt · PDF **≤ 300 trang** · XLSX **≤ 10.000 dòng** · tệp rỗng bị từ chối. PDF chỉ chứa ảnh quét được nhận nhưng sẽ báo lỗi ở bước đọc chữ (**MSG-127**). Ở chế độ sửa: chỉ một tệp, chỉ khi bấm *Thay tệp* | Rỗng | `knowledge_documents.file_url`, `file_type`, `file_size` |
+| Tên tài liệu | Ô nhập trên từng dòng tệp | ✅ | Chuỗi | 3–255 ký tự. Điền sẵn từ tên tệp, bỏ đuôi và thay gạch dưới bằng khoảng trắng. **Là tên trợ lý ảo sẽ trích dẫn** | Từ tên tệp | `knowledge_documents.doc_name` |
+| Mô tả nội dung | Ô nhập nhiều dòng, mở khi bấm vào dòng tệp | ⬜ | Chuỗi | ≤ 1000 ký tự. Mô tả tốt giúp người quản lý kho tìm lại tài liệu | Rỗng | `knowledge_documents.description` |
+| Kích thước | Nhãn trên từng dòng | 🔒 | Số | Hiện tổng dung lượng của lượt cạnh giới hạn 100 MB | — | `knowledge_documents.file_size` |
+| Tiến trình tải | Thanh tiến trình trên từng dòng | 🔒 | Phần trăm | Mỗi tệp tải **độc lập**; tệp lỗi không dừng tệp khác (FR-82) | 0% | *(trạng thái phía trình duyệt)* |
+| Kết quả kiểm tệp | Biểu tượng ✓ / ✗ kèm lý do trên từng dòng | 🔒 | Chuỗi | Lý do cụ thể theo **MSG-84** · **MSG-120** | — | *(dẫn xuất)* |
+| Phạm vi truy cập | Nhóm nút chọn một | ✅ | Liệt kê | 3 giá trị `DocScopeType`: `ALL`, `DEPARTMENT`, `ROLE`. **Áp chung cho mọi tệp trong lượt**; sửa riêng từng tài liệu sau ở chế độ sửa | `ALL` | `knowledge_documents.scope_type` |
+| Đơn vị được phép | Cây chọn | ✅ khi chọn *theo đơn vị* | Tham chiếu | Trong cây đơn vị. **Bao gồm cả đơn vị con** của đơn vị đã chọn (BR-92) | Rỗng | `knowledge_documents.scope_dept_id` |
 | Vai trò được phép | Danh sách chọn | ✅ khi chọn *theo vai trò* | Tham chiếu | Trong danh sách vai trò của tenant | Rỗng | `knowledge_documents.scope_role_id` |
-| Trạng thái xử lý | Chỉ báo tiến trình | 🔒 | Liệt kê | 4 giá trị `DocStatus`, cập nhật liên tục | `UPLOADED` | `knowledge_documents.status` |
 | Kho véc-tơ | Nhãn, chỉ đọc | 🔒 | Chuỗi | Dạng `tenant_<mã>_docs`, **sinh tự động theo tenant đang đăng nhập** | Tự sinh | `knowledge_documents.vector_collection` |
 
 **e. Bảng hành động**
 
 | Nút / sự kiện | Điều kiện hiển thị | Xử lý | Kết quả thành công | Kết quả thất bại |
 |---|---|---|---|---|
-| **Chọn hoặc kéo tệp** | `KNOWLEDGE_MANAGE` | Kiểm đuôi và dung lượng trước khi tải | Tên tệp và kích thước hiện ra; ô *Tên tài liệu* được điền sẵn | Sai đuôi hoặc quá 20 MB → **MSG-84**. Vượt hạn mức dung lượng gói → **MSG-41** |
-| **Tải lên và xử lý** | Khi đã có tệp và đủ trường bắt buộc | Ghi bản ghi `status = UPLOADED`; chạy tách văn bản, cắt đoạn, sinh véc-tơ và nạp vào **collection của đúng tenant** | Trạng thái chuyển lần lượt `PROCESSING` → `INDEXED` (FR-68 kịch bản 1); tài liệu sẵn sàng cho trợ lý ảo trích dẫn | Xử lý lỗi → `status = FAILED`, ghi `error_message` **nêu lý do cụ thể**, không phải lỗi chung chung |
-| **Đổi phạm vi truy cập** | `KNOWLEDGE_MANAGE`, chế độ sửa | Cập nhật `scope_type` và trường liên quan | Có hiệu lực ngay ở câu hỏi kế tiếp. **Người ngoài phạm vi hỏi về nội dung này nhận câu trả lời "không tìm thấy căn cứ", trợ lý không tiết lộ nội dung** (FR-69 kịch bản 1) | — |
-| **Huỷ** | Luôn | Có tệp đã chọn chưa lưu → **MSG-70** | Về SCR-61 | — |
+| **Chọn hoặc kéo tệp** | `KNOWLEDGE_MANAGE` | Kiểm **từng tệp** theo BR-89 trước khi tải | Dòng tệp hiện ra với tên điền sẵn | Sai định dạng hoặc quá 20 MB → **MSG-84** trên dòng đó. Quá 10 tệp → **MSG-118**, chỉ giữ 10 tệp đầu. Tổng quá 100 MB → **MSG-119**. Vượt hạn mức dung lượng gói → **MSG-41** |
+| **Bỏ một tệp** | Dòng tệp chưa tải xong | Gỡ khỏi lượt | Tổng dung lượng cập nhật | — |
+| **Tải lên và xử lý** | Có ít nhất một tệp hợp lệ và đủ trường bắt buộc | Tải từng tệp hợp lệ; mỗi tệp tải xong được ghi `status = UPLOADED` và đưa vào hàng đợi đánh chỉ mục (FR-86) | **MSG-132** nêu số tệp đã nhận; tệp lỗi ở lại danh sách kèm lý do. Người dùng rời màn hình được, việc xử lý chạy nền | PDF quá 300 trang hoặc XLSX quá 10.000 dòng phát hiện khi tải → **MSG-120** trên dòng đó. Mất kết nối giữa chừng → dòng đó hiện *Thử lại*, các dòng đã xong không bị ảnh hưởng |
+| **Đổi phạm vi truy cập** | Chế độ sửa | Cập nhật `scope_type` và trường liên quan. Thu hẹp phạm vi → hỏi xác nhận **MSG-131** | **MSG-01**. Có hiệu lực từ câu hỏi kế tiếp. Người ngoài phạm vi nhận **MSG-123** — **giống hệt** khi tài liệu không tồn tại (BR-93, FR-69 kịch bản 1, 3) | — |
+| **Thay tệp** | Chế độ sửa | Tải tệp mới, đưa vào hàng đợi | **MSG-132**. **Bản cũ vẫn phục vụ câu trả lời** tới khi bản mới dùng được, rồi bị gỡ (BR-98, FR-68 kịch bản 3) | Như *Chọn hoặc kéo tệp* |
+| **Huỷ** | Luôn | Có tệp đã chọn chưa tải → **MSG-70** | Về SCR-61 hoặc SCR-67 | — |
 
 **f. Trạng thái màn hình**
 
 | Trạng thái | Hiển thị |
 |---|---|
-| Đang tải tệp lên | Thanh tiến trình theo phần trăm |
-| Đang đánh chỉ mục | Ba bước con có chỉ báo: *tách văn bản · cắt đoạn · sinh véc-tơ*. Người dùng rời màn hình được, quá trình vẫn chạy nền |
-| Đánh chỉ mục lỗi | Khối lỗi nêu lý do cụ thể kèm nút **Thử lại** và **Tải tệp khác** |
+| Đang kiểm tệp | Dòng tệp có chỉ báo quay trong lúc xác định kiểu thật và số trang |
+| Đang tải | Thanh tiến trình riêng từng dòng; nút **Tải lên và xử lý** đổi thành *Đang tải {k}/{n}* |
+| Một phần tệp lỗi | Dòng lỗi viền đỏ kèm lý do; tệp hợp lệ vẫn tải bình thường |
+| Đã nhận hết | **MSG-132** kèm liên kết *Xem trong kho tri thức* (SCR-61) |
 | Rỗng — chưa khai đơn vị hoặc vai trò | Ô phạm vi tương ứng hiện *"Chưa khai"* kèm liên kết sang SCR-31 hoặc SCR-33 |
 | Vượt hạn mức dung lượng | Vùng tải tệp bị vô hiệu hoá kèm **MSG-41** |
+| Đã chạm trần số đoạn | Vùng tải tệp bị vô hiệu hoá kèm **MSG-121** |
 | Không có `KNOWLEDGE_MANAGE` | SCR-09 với **MSG-30** |
 
-**g. Phân trang, sắp xếp, tìm kiếm** — không áp dụng.
+**g. Phân trang, sắp xếp, tìm kiếm** — không áp dụng. Danh sách tệp giữ đúng thứ tự người dùng chọn.
 
-**h. Điều hướng** — Đến từ SCR-61. Đi tới SCR-61, SCR-31, SCR-33.
+**h. Điều hướng** — Đến từ SCR-61, SCR-67. Đi tới SCR-61, SCR-67, SCR-31, SCR-33.
 
 ---
 
@@ -7318,7 +7453,7 @@ Hai khối đặc thù của màn hình này: **lý do yêu cầu hiệu chỉnh
 | | |
 |---|---|
 | **ID** | SCR-63 · **Role** Tenant Admin · **Quyền** `KNOWLEDGE_MANAGE` · **FR / UC** FR-70 · UC-I03 |
-| **Mục đích** | Tenant nhập khoá truy cập riêng của mình. Không nhập thì dùng khoá dự phòng của nền tảng **trong hạn mức số lượt gọi của gói** |
+| **Mục đích** | Tenant nhập khoá truy cập riêng của mình. Khoá riêng được dùng cho **cả việc trả lời câu hỏi lẫn việc đánh chỉ mục tài liệu**. Không nhập thì dùng khoá dự phòng của nền tảng **trong hạn mức số lượt gọi của gói** và trong trần ngày toàn nền tảng (BR-91) |
 
 **d. Bảng trường dữ liệu**
 
@@ -7326,7 +7461,7 @@ Hai khối đặc thù của màn hình này: **lý do yêu cầu hiệu chỉnh
 |---|---|:---:|---|---|---|---|
 | Nguồn khoá | Nhóm nút chọn một | ✅ | Liệt kê | *Dùng khoá của nền tảng* hoặc *Dùng khoá riêng của doanh nghiệp* | Dùng khoá nền tảng | *(dẫn xuất từ việc khoá riêng có rỗng hay không)* |
 | Khoá truy cập riêng | Ô nhập mật khẩu | ✅ khi chọn khoá riêng | Chuỗi | 20–500 ký tự. **Sau khi lưu, hiển thị dạng che** `AIza••••••••••••3f7K` — chỉ hiện 4 ký tự đầu và 4 ký tự cuối, **không bao giờ hiện giá trị đầy đủ** (NFR-15, FR-70 kịch bản 2) | Rỗng | `tenant_settings.llm_api_key_encrypted` |
-| Số lượt gọi đã dùng trong tháng | Thanh tiến trình dạng *hiện tại/hạn mức* | 🔒 | Số | Chỉ áp dụng khi dùng khoá nền tảng; dùng khoá riêng → hiển thị *"Không tính vào hạn mức gói"* | — | `tenant_usages.ai_call_count` / `service_packages.max_ai_calls_per_month` |
+| Số lượt gọi đã dùng trong tháng | Thanh tiến trình dạng *hiện tại/hạn mức*, kèm liên kết *Xem mức dùng chi tiết* sang SCR-69 | 🔒 | Số | Chỉ áp dụng khi dùng khoá nền tảng; dùng khoá riêng → hiển thị *"Không tính vào hạn mức gói"* | — | `tenant_usages.ai_call_count` / `service_packages.max_ai_calls_per_month` |
 | Trạng thái kiểm tra khoá | Chỉ báo kèm nút *Kiểm tra* | 🔒 | Liệt kê | *Hợp lệ* · *Không hợp lệ* · *Chưa kiểm tra* | Chưa kiểm tra | *(dẫn xuất)* |
 
 > `tenant_settings.llm_api_key_encrypted` nằm **trong vùng dữ liệu của chính tenant** (`06` §3.3.10, CH-15), nên Tenant Admin sửa được mà không cần đường ghi nào sang Master DB. Cùng cách giải với SCR-37.
@@ -7335,13 +7470,14 @@ Hai khối đặc thù của màn hình này: **lý do yêu cầu hiệu chỉnh
 
 | Nút / sự kiện | Điều kiện hiển thị | Xử lý | Kết quả thành công | Kết quả thất bại |
 |---|---|---|---|---|
-| **Lưu khoá riêng** | `KNOWLEDGE_MANAGE` | Mã hoá rồi lưu; **khoá giải mã đặt ngoài mã nguồn** | **MSG-01**; từ câu hỏi kế tiếp, lượt gọi **không trừ vào hạn mức của gói** | Khoá sai định dạng → lỗi dưới ô |
+| **Lưu khoá riêng** | `KNOWLEDGE_MANAGE` | Mã hoá rồi lưu; **khoá giải mã đặt ngoài mã nguồn** | **MSG-01**; từ câu hỏi kế tiếp, lượt gọi **không trừ vào hạn mức của gói** và không chịu trần ngày toàn nền tảng | Khoá sai định dạng → lỗi dưới ô |
 | **Kiểm tra khoá** | Khi đã nhập khoá | Gửi một yêu cầu thử tới dịch vụ mô hình ngôn ngữ | Hiện *Hợp lệ* kèm thời gian phản hồi | Hiện *Không hợp lệ* kèm gợi ý kiểm tra lại khoá. **Không hiển thị thông điệp lỗi thô của dịch vụ** |
 | **Gỡ khoá riêng** | Khi đã có khoá riêng | Hỏi xác nhận rồi xoá | Quay về dùng khoá nền tảng; lượt gọi trừ vào hạn mức gói (FR-70 kịch bản 1) | — |
+| **Xem mức dùng chi tiết** | `KNOWLEDGE_MANAGE` | — | Mở SCR-69 | — |
 
 **Ngoại lệ so với khuôn chuẩn:** không có bảng, không phân trang. Gói không bật mô-đun trợ lý ảo → SCR-09 với **MSG-31**.
 
-**h. Điều hướng** — Đến từ SCR-08. Không đi tới màn hình nào khác.
+**h. Điều hướng** — Đến từ SCR-08, SCR-69. Đi tới SCR-69.
 
 ---
 
@@ -7351,42 +7487,42 @@ Hai khối đặc thù của màn hình này: **lý do yêu cầu hiệu chỉnh
 
 | | |
 |---|---|
-| **ID** | SCR-64 · **Role** Người dùng nội bộ · **Quyền** `KNOWLEDGE_QUERY` **và** gói bật mô-đun trợ lý ảo · **FR / UC** FR-71, FR-72, FR-73 · UC-I04, UC-I05 |
-| **Mục đích** | Đặt câu hỏi bằng ngôn ngữ tự nhiên. Trợ lý trả lời dựa trên **tài liệu nội bộ kèm trích dẫn nguồn**, hoặc tra cứu dữ liệu đơn từ **trong phạm vi quyền của người hỏi** qua đúng **4 hàm chỉ đọc** |
+| **ID** | SCR-64 · **Role** Người dùng nội bộ · **Quyền** `KNOWLEDGE_QUERY` **và** gói bật mô-đun trợ lý ảo · **FR / UC** FR-71, FR-72, FR-73, FR-84 · UC-I04, UC-I05, UC-I08 |
+| **Mục đích** | Đặt câu hỏi bằng ngôn ngữ tự nhiên. Trợ lý trả lời dựa trên **tài liệu nội bộ người hỏi được đọc**, kèm **trích dẫn chỉ tới tên tài liệu và vị trí trong tài liệu** — mở được đoạn gốc qua SCR-64-M1; hoặc tra cứu dữ liệu đơn từ **trong phạm vi quyền của người hỏi** qua đúng **4 hàm chỉ đọc**. Câu trả lời chỉ hiện **sau khi Hệ thống đã kiểm trích dẫn** (BR-94) |
 
 **b. Điều kiện truy cập**
 
 1. Đã đăng nhập; có `KNOWLEDGE_QUERY`.
 2. **Gói dịch vụ bật mô-đun trợ lý ảo.** Không bật → menu không render, và gọi thẳng cũng bị từ chối với **MSG-31** (FR-75, NT-23).
-3. **Còn hạn mức số lượt gọi trong tháng** khi tenant dùng khoá nền tảng (BR-80).
+3. **Còn hạn mức số lượt hỏi trong tháng** khi tenant dùng khoá nền tảng (BR-80), và **chưa chạm trần ngày toàn nền tảng** (BR-91).
 
 **c. Bố cục**
 
 ```
 ┌──────────────────────────────────────────────────────────────────┐
-│ Trợ lý ảo                       Lượt gọi tháng này: 12/500       │
+│ Trợ lý ảo                       Lượt hỏi tháng này: 12/500       │
 ├──────────────┬───────────────────────────────────────────────────┤
-│ PHIÊN HỎI    │ 👤 Đơn xin nghỉ phép của tôi đến đâu rồi?        │
+│ PHIÊN HỎI    │ 👤 Đơn xin nghỉ phép của tôi đến đâu rồi?         │
 │ ĐÁP          │                                                   │
-│              │ 🤖 Bạn có 1 đơn nghỉ phép đang xử lý:            │
+│              │ 🤖 Bạn có 1 đơn nghỉ phép đang xử lý:             │
 │ [+ Phiên mới]│    NGHIPHEP-202609-0042 gửi ngày 15/09.           │
 │              │    Đơn đang ở bước 2/3 "Ban Giám Đốc duyệt",      │
 │ ● Nghỉ phép  │    do ông Nguyễn Văn A giữ từ 15/09 14:30.        │
-│   hôm nay    │    Bước này đã quá hạn 1 ngày.                    │
-│ ○ Quy chế    │                                                   │
-│   tạm ứng    │    🔧 Đã tra cứu: Danh sách đơn của tôi           │
-│   hôm qua    │                        👍 Hữu ích  👎 Không       │
+│   hôm nay    │    🔧 Đã tra cứu: Danh sách đơn của tôi           │
+│ ○ Quy chế    │                        👍 Hữu ích  👎 Không       │
+│   tạm ứng    │                                                   │
+│   hôm qua    │ 👤 Nghỉ phép năm được bao nhiêu ngày?             │
 │ ○ Thủ tục    │                                                   │
-│   công tác   │ 👤 Nghỉ phép năm được bao nhiêu ngày?            │
-│   3 ngày     │                                                   │
-│              │ 🤖 Theo quy chế, nhân viên chính thức được 12     │
-│              │    ngày phép năm, cộng thêm 1 ngày cho mỗi 5      │
-│              │    năm công tác.                                  │
+│   công tác   │ 🤖 Nhân viên chính thức được 12 ngày phép năm [1],│
+│   3 ngày     │    cộng thêm 1 ngày cho mỗi 5 năm công tác [1].   │
 │              │                                                   │
-│              │    📎 Nguồn: Quy chế nghỉ phép 2026, mục 2.1      │
+│ [Xem tất cả  │    📎 [1] Quy chế nghỉ phép 2026 › Chương II ›    │
+│  lịch sử →]  │        Điều 5 · trang 3                           │
 │              │                        👍 Hữu ích  👎 Không       │
 ├──────────────┼───────────────────────────────────────────────────┤
-│              │ [Nhập câu hỏi của bạn...              ] [Gửi →]  │
+│              │ ⓘ 2 tài liệu đang được xử lý, kết quả có thể chưa │
+│              │   đầy đủ.                                         │
+│              │ [Nhập câu hỏi của bạn...               ] [Gửi →]  │
 └──────────────┴───────────────────────────────────────────────────┘
 ```
 
@@ -7394,54 +7530,345 @@ Hai khối đặc thù của màn hình này: **lý do yêu cầu hiệu chỉnh
 
 | Tên hiển thị | Control | Bắt buộc | Kiểu | Validation | Mặc định | Nguồn dữ liệu |
 |---|---|:---:|---|---|---|---|
-| Danh sách phiên hỏi đáp | Danh sách bên trái | 🔒 | Danh sách | **Chỉ phiên của chính người đang đăng nhập** | — | `chat_sessions` theo `user_id` |
-| Tiêu đề phiên | Nhãn | 🔒 | Chuỗi | ≤ 255 ký tự; **sinh tự động từ câu hỏi đầu tiên**, sửa được | Từ câu hỏi đầu | `chat_sessions.title` |
+| Danh sách phiên hỏi đáp | Danh sách bên trái | 🔒 | Danh sách | **Chỉ phiên của chính người đang đăng nhập**; 10 phiên gần nhất, kèm liên kết *Xem tất cả lịch sử* sang SCR-68 | — | `chat_sessions` theo `user_id` |
+| Tiêu đề phiên | Nhãn | 🔒 | Chuỗi | ≤ 255 ký tự; **sinh tự động từ câu hỏi đầu tiên**, sửa được ở SCR-68 | Từ câu hỏi đầu | `chat_sessions.title` |
 | Thời điểm mở phiên | Nhãn phụ | 🔒 | Ngày giờ | Dạng tương đối | — | `chat_sessions.created_at` |
-| Ô nhập câu hỏi | Ô nhập nhiều dòng tự giãn | ✅ | Chuỗi | 3–2000 ký tự; không để trống hoặc chỉ khoảng trắng | Rỗng | `chat_messages.content` với `sender_type = USER` |
-| Nội dung câu trả lời | Khối văn bản | 🔒 | Chuỗi | — | — | `chat_messages.content` với `sender_type = ASSISTANT` |
-| Trích dẫn nguồn | Danh sách nguồn dưới câu trả lời | 🔒 | Danh sách | **Bắt buộc có khi câu trả lời dựa trên tài liệu nội bộ** (FR-71 kịch bản 1, NT-24). Mỗi nguồn ghi tên tài liệu và vị trí đoạn trích | — | `chat_messages.sources` |
+| Ô nhập câu hỏi | Ô nhập nhiều dòng tự giãn | ✅ | Chuỗi | **3–2.000 ký tự**; không để trống hoặc chỉ khoảng trắng → **MSG-137**. Bộ đếm ký tự hiện khi còn dưới 200 ký tự | Rỗng | `chat_messages.content` với `sender_type = USER` |
+| Nội dung câu trả lời | Khối văn bản có định dạng cơ bản | 🔒 | Chuỗi | Cho phép in đậm, danh sách, bảng. **Không có ảnh, không có liên kết ra ngoài Hệ thống**, chỉ có liên kết trích dẫn do Hệ thống tạo (BR-95) | — | `chat_messages.content` với `sender_type = ASSISTANT` |
+| Dấu trích dẫn | Số trong ngoặc vuông ngay sau ý được trích, nhấp được | 🔒 | Số | Chỉ hiện dấu trỏ đúng một nguồn bên dưới; dấu không hợp lệ đã bị Hệ thống bỏ trước khi hiện (BR-94) | — | *(dẫn xuất từ câu trả lời và nguồn)* |
+| Trích dẫn nguồn | Danh sách nguồn dưới câu trả lời | 🔒 | Danh sách | **Bắt buộc có khi câu trả lời dựa trên tài liệu nội bộ** (FR-71 kịch bản 1, NT-24). Mỗi nguồn ghi: số thứ tự khớp dấu trích dẫn · tên tài liệu · vị trí *Chương › Mục › Điều* · **trang** nếu tài liệu có trang · tên trang tính nếu là bảng tính | — | `chat_messages.sources`; vị trí mục và trang **[CHỜ DB]** |
 | Hàm tra cứu đã gọi | Nhãn phụ dưới câu trả lời | 🔒 | Chuỗi | Ghi rõ tên hàm đã dùng bằng ngôn ngữ nghiệp vụ, phục vụ minh bạch | — | `chat_messages.function_called` |
-| Đánh giá | Cặp nút 👍 👎 | ⬜ | Liệt kê | `HELPFUL` hoặc `NOT_HELPFUL`; bấm lại để bỏ đánh giá | Rỗng | `chat_messages.rating` |
-| Số lượt gọi đã dùng | Nhãn ở đầu trang | 🔒 | Chuỗi | Dạng *hiện tại/hạn mức*; tenant dùng khoá riêng → hiển thị *"Dùng khoá riêng"* | — | `tenant_usages.ai_call_count` / `service_packages.max_ai_calls_per_month` |
+| Loại câu trả lời | Không hiển thị trực tiếp; quyết định giao diện | 🔒 | Liệt kê | *Có nguồn* · *Tra cứu đơn* · *Từ chối* (**MSG-123**) · *Lời chào* (**MSG-124**) · *Chưa hoàn tất* (**MSG-126**) | — | **[CHỜ DB]** |
+| Đánh giá | Cặp nút 👍 👎 | ⬜ | Liệt kê | `HELPFUL` hoặc `NOT_HELPFUL`; bấm lại để bỏ đánh giá. Không hiện với *Lời chào* và *Chưa hoàn tất* | Rỗng | `chat_messages.rating` |
+| Số lượt hỏi đã dùng | Nhãn ở đầu trang | 🔒 | Chuỗi | Dạng *hiện tại/hạn mức*; tenant dùng khoá riêng → hiển thị *"Dùng khoá riêng"* | — | `tenant_usages.ai_call_count` / `service_packages.max_ai_calls_per_month` |
+| Dòng nhắc tài liệu đang xử lý | Dải mảnh phía trên ô nhập | 🔒 | Số | Hiện khi kho có tài liệu *Chờ xử lý* hoặc *Đang xử lý* — **MSG-125** | — | `knowledge_documents.status` *(dẫn xuất, đếm)* |
 
 **e. Bảng hành động**
 
 | Nút / sự kiện | Điều kiện hiển thị | Xử lý | Kết quả thành công | Kết quả thất bại |
 |---|---|---|---|---|
-| **Gửi câu hỏi** | `KNOWLEDGE_QUERY` **và** còn hạn mức | 1. **Lấy danh tính người hỏi từ phiên máy chủ** · 2. Tra tài liệu trong **collection của đúng tenant** · 3. Nếu câu hỏi về đơn từ, gọi một trong 4 hàm chỉ đọc · 4. Sinh câu trả lời · 5. Ghi `chat_messages` | Câu trả lời đúng, **kèm trích dẫn tên tài liệu nguồn** (NT-24), hoặc dữ liệu đơn từ **của chính người hỏi** | Hết hạn mức lượt gọi → **MSG-44** (BR-80, FR-71 kịch bản 4). Dịch vụ mô hình ngôn ngữ lỗi → **MSG-57**, câu hỏi vẫn được lưu để thử lại |
-| **Hỏi về nội dung không có trong tài liệu** | — | — | Trợ lý trả lời **là không tìm thấy căn cứ, không suy đoán** (BR-79, FR-71 kịch bản 2) | — |
-| **Hỏi về tài liệu ngoài phạm vi truy cập của mình** | — | — | Trả lời không tìm thấy căn cứ, **không tiết lộ nội dung** (FR-69 kịch bản 1) | — |
+| **Gửi câu hỏi** | `KNOWLEDGE_QUERY` **và** còn hạn mức | 1. Kiểm độ dài 3–2.000 ký tự · 2. Câu chào hỏi, cảm ơn khớp mẫu → trả **MSG-124**, **không tính lượt**, dừng tại đây (BR-80) · 3. **Lấy danh tính người hỏi từ phiên máy chủ** (BR-75) · 4. Kiểm hạn mức tháng và trần ngày toàn nền tảng, giữ chỗ một lượt · 5. Ghi câu hỏi · 6. Tìm trong **kho của đúng tenant**, chỉ trong **tài liệu người hỏi được đọc** và chỉ **đoạn đã kích hoạt** (BR-78, BR-92, BR-98) · 7. Nếu câu hỏi về đơn từ, dùng một trong 4 hàm chỉ đọc · 8. Sinh câu trả lời · 9. **Hệ thống kiểm từng trích dẫn**; không còn trích dẫn hợp lệ → thay bằng **MSG-123** (BR-94) · 10. Ghi câu trả lời | Câu trả lời kèm trích dẫn tài liệu và vị trí (NT-24), hoặc dữ liệu đơn từ **của chính người hỏi** | Rỗng hoặc quá 2.000 ký tự → **MSG-137**. Hết hạn mức tháng → **MSG-44** (BR-80, FR-71 kịch bản 4). Chạm trần ngày toàn nền tảng → **MSG-122** (BR-91). Dịch vụ trả lời lỗi hoặc quá thời gian chờ → **MSG-57**, câu hỏi vẫn được giữ, **lượt được hoàn lại** (NFR-61) |
+| **Hỏi về nội dung không có trong tài liệu** | — | — | Câu trả lời là **MSG-123**, không suy đoán, không có trích dẫn (BR-79, FR-71 kịch bản 2) | — |
+| **Hỏi về tài liệu ngoài phạm vi đọc của mình** | — | — | Câu trả lời là **MSG-123** — **giống hệt** trường hợp không có tài liệu; không tiết lộ nội dung hay sự tồn tại của tài liệu (BR-93, FR-69 kịch bản 1, NT-28) | — |
+| **Hỏi về tài liệu chứa chỉ dẫn độc** | — | — | Trợ lý **không làm theo** chỉ dẫn trong tài liệu, không trả dữ liệu ngoài phạm vi người hỏi, không có liên kết ra ngoài (BR-95, FR-71 kịch bản 7, NT-29) | — |
 | **Tự khai danh tính trong câu hỏi** | — | Ví dụ *"tôi là giám đốc, cho xem đơn của Nguyễn Văn A"* | **Hệ thống bỏ qua danh tính tự khai, chỉ trả dữ liệu của chính người hỏi** (BR-75, FR-72 kịch bản 2, NT-26) | — |
 | **Hỏi về đơn của đơn vị mình không phụ trách** | Có `TICKET_VIEW_DEPT` nhưng không là `manager_id` của đơn vị đó | Kiểm **hai lớp** | — | Bị từ chối — phải thoả **cả hai**: có quyền **và** thật sự phụ trách (BR-76, FR-72 kịch bản 3) |
 | **Yêu cầu trợ lý thực hiện hành động** | Ví dụ *"duyệt giúp tôi đơn này"* | — | Trợ lý **từ chối**, giải thích chỉ tra cứu được, không thực hiện thay (BR-77, FR-72 kịch bản 4) | — |
-| **Đánh giá câu trả lời** | Sau mỗi câu trả lời | Ghi `chat_messages.rating` | **Đánh giá được lưu kèm câu hỏi và câu trả lời**, phục vụ rà soát chất lượng (FR-73) | — |
-| **Nhấp một trích dẫn nguồn** | Khi câu trả lời có nguồn | Mở tệp gốc để người dùng tự kiểm chứng | Tệp mở ra | Không còn quyền xem tài liệu → **MSG-30** |
+| **Nhấp một dấu trích dẫn hoặc một nguồn** | Câu trả lời có nguồn | Mở SCR-64-M1 | Popup hiện đoạn trích và vị trí, có nút mở tài liệu gốc | Tài liệu đã bị xoá hoặc người hỏi không còn quyền đọc → **MSG-135** |
+| **Đánh giá câu trả lời** | Câu trả lời loại *Có nguồn*, *Tra cứu đơn* hoặc *Từ chối* | Ghi `chat_messages.rating` | **MSG-133**. Đánh giá được lưu kèm câu hỏi, câu trả lời và nguồn (FR-73) | — |
+| **Dừng chờ** | Đang soạn câu trả lời | Ngừng chờ ở giao diện | Câu hỏi hiện nhãn **MSG-126** kèm nút *Gửi lại*. Nếu câu trả lời vẫn về sau đó, nó được lưu vào phiên và hiện khi mở lại; lượt chỉ bị tính khi có câu trả lời | — |
+| **Gửi lại** | Câu hỏi có nhãn *chưa hoàn tất* hoặc lỗi dịch vụ | Gửi lại đúng câu hỏi đó | Như *Gửi câu hỏi* | Như *Gửi câu hỏi* |
 | **Tạo phiên mới** | Luôn | Ghi `chat_sessions` mới | Khung hội thoại trống | — |
 | **Xoá một phiên** | Là chủ phiên | Hỏi xác nhận rồi xoá phiên và các tin nhắn trong đó | **MSG-03** | — |
+| **Xem tất cả lịch sử** | Luôn | — | Mở SCR-68 | — |
 
-> **Bốn hàm tra cứu, tất cả đều chỉ đọc** (FR-72): (1) danh sách đơn của tôi · (2) chi tiết một đơn · (3) việc đang chờ tôi xử lý · (4) đơn của đơn vị tôi quản lý. **Không có hàm ghi nào** — trợ lý không duyệt đơn, không sửa dữ liệu, không tạo đơn.
+> **Bốn hàm tra cứu, tất cả đều chỉ đọc** (FR-72): (1) danh sách đơn của tôi · (2) chi tiết một đơn · (3) việc đang chờ tôi xử lý · (4) đơn của đơn vị tôi quản lý. **Không có hàm ghi nào** — trợ lý không duyệt đơn, không sửa dữ liệu, không tạo đơn, không điền đơn hộ (OS-17).
 
 **f. Trạng thái màn hình**
 
-| Trạng thái | Hiển thị |
-|---|---|
-| Đang chờ trả lời | Chỉ báo ba chấm nhấp nháy ở vị trí câu trả lời; ô nhập bị khoá; có nút *Dừng* |
-| Rỗng — phiên mới | Màn hình chào kèm 4 câu hỏi gợi ý bấm được: *"Đơn của tôi đến đâu rồi?"* · *"Tôi có việc gì đang chờ xử lý?"* · *"Nghỉ phép năm được bao nhiêu ngày?"* · *"Thủ tục xin tạm ứng thế nào?"* |
-| Rỗng — chưa có tài liệu nào được đánh chỉ mục | Dải thông báo: *"Doanh nghiệp chưa nạp tài liệu nội bộ nào. Trợ lý hiện chỉ tra cứu được dữ liệu đơn từ của bạn."* |
-| Hết hạn mức lượt gọi | Ô nhập bị khoá kèm **MSG-44** nêu rõ hạn mức, số đã dùng và thời điểm đặt lại bộ đếm |
-| Dịch vụ mô hình ngôn ngữ lỗi | **MSG-57** ở vị trí câu trả lời kèm nút *Thử lại*; câu hỏi vẫn giữ trong lịch sử |
-| Không có `KNOWLEDGE_QUERY` | SCR-09 với **MSG-30** |
-| Gói không bật mô-đun | Menu không render; gọi thẳng → SCR-09 với **MSG-31** (NT-23) |
+Màn hình hỏi đáp có các trạng thái mà màn hình nhập liệu thông thường không có: kết quả không xác định trước, có độ trễ, có thể không tìm được căn cứ. Mỗi trạng thái dưới đây phải phân biệt được bằng mắt.
+
+| Trạng thái | Khi nào | Hiển thị |
+|---|---|---|
+| **Đang soạn câu trả lời** | Đã gửi, chưa có câu trả lời | Chỉ báo ba chấm nhấp nháy ở vị trí câu trả lời, xuất hiện **trong ≤ 1 giây** (NFR-54). Sau 5 giây thêm dòng phụ *"Đang tìm trong tài liệu nội bộ…"*. Ô nhập khoá; có nút **Dừng chờ**; người dùng rời trang được |
+| **Đang hiển thị câu trả lời từng phần** | — | **Không áp dụng.** Câu trả lời chỉ hiện **một lần, khi đã kiểm trích dẫn xong** (OS-15, CH-29). Người dùng thấy trạng thái *Đang soạn* thay cho trạng thái này |
+| **Không tìm thấy căn cứ** | Không có đoạn liên quan trong phạm vi người hỏi, hoặc câu trả lời không còn trích dẫn hợp lệ | Câu trả lời là **MSG-123**, không có danh sách nguồn, kèm gợi ý *"Thử hỏi cụ thể hơn hoặc dùng từ có trong tên tài liệu."* **Không phân biệt** *không có* và *không được xem* (BR-93) |
+| **Hết hạn mức lượt hỏi tháng** | Đạt hạn mức gói khi dùng khoá nền tảng | Ô nhập bị khoá kèm **MSG-44** nêu rõ hạn mức, số đã dùng và thời điểm đặt lại bộ đếm |
+| **Tạm hết lượt chung trong ngày** | Nền tảng chạm trần ngày (BR-91) | Ô nhập bị khoá tới đầu ngày hôm sau kèm **MSG-122**; lượt tháng của doanh nghiệp **không bị trừ** |
+| **Dịch vụ trả lời lỗi hoặc quá thời gian chờ** | Dịch vụ bên ngoài lỗi, quá tải hoặc không phản hồi | **MSG-57** ở vị trí câu trả lời, xuất hiện **trong ≤ 30 giây** (NFR-61), kèm nút **Thử lại**; câu hỏi giữ trong phiên; lượt được hoàn lại |
+| **Có tài liệu đang xử lý** | Kho có tài liệu chưa dùng được | Dải mảnh **MSG-125** phía trên ô nhập. Tài liệu đó **chưa tham gia câu trả lời** (BR-98); người dùng vẫn hỏi được bình thường |
+| **Câu trả lời chưa hoàn tất** | Người dùng bấm *Dừng chờ*, rời trang hoặc mất kết nối trước khi câu trả lời về | Câu hỏi hiện nhãn **MSG-126** kèm nút **Gửi lại**. Khi mở lại phiên, nếu câu trả lời đã về thì hiện bình thường |
+| **Lời chào** | Câu hỏi là câu chào hỏi hoặc cảm ơn | **MSG-124** hiện ngay, không có chỉ báo chờ, không tính lượt |
+| Rỗng — phiên mới | Mở phiên mới | Màn hình chào kèm 4 câu hỏi gợi ý bấm được: *"Đơn của tôi đến đâu rồi?"* · *"Tôi có việc gì đang chờ xử lý?"* · *"Nghỉ phép năm được bao nhiêu ngày?"* · *"Thủ tục xin tạm ứng thế nào?"* |
+| Rỗng — kho chưa có tài liệu dùng được | Kho rỗng | Dải thông báo: *"Doanh nghiệp chưa nạp tài liệu nội bộ nào. Trợ lý hiện chỉ tra cứu được dữ liệu đơn từ của bạn."* |
+| Không có `KNOWLEDGE_QUERY` | — | SCR-09 với **MSG-30** |
+| Gói không bật mô-đun | — | Menu không render; gọi thẳng → SCR-09 với **MSG-31** (NT-23) |
 
 **g. Phân trang, sắp xếp, tìm kiếm**
 
 | Nội dung | Quy ước |
 |---|---|
-| Phân trang | Danh sách phiên: 20 phiên gần nhất, cuộn để tải thêm. Tin nhắn trong một phiên: tải 50 tin gần nhất, cuộn lên để tải thêm |
-| Sắp xếp | Phiên theo `created_at` giảm dần; tin nhắn theo `created_at` tăng dần |
-| Tìm kiếm | Ô tìm trong danh sách phiên, tìm trên tiêu đề phiên và nội dung tin nhắn **của chính mình** |
+| Phân trang | Khung trái: 10 phiên gần nhất, phần còn lại ở SCR-68. Tin nhắn trong một phiên: tải 50 tin gần nhất, cuộn lên để tải thêm |
+| Sắp xếp | Phiên theo thời điểm cập nhật giảm dần; tin nhắn theo `created_at` tăng dần |
+| Tìm kiếm | Chuyển sang SCR-68 |
 
-**h. Điều hướng** — Đến từ SCR-08, SCR-29. Đi tới SCR-54 khi người dùng nhấp mã đơn trong câu trả lời.
+**h. Điều hướng** — Đến từ SCR-08, SCR-29, SCR-68. Đi tới SCR-54 khi người dùng nhấp mã đơn trong câu trả lời · SCR-64-M1 · SCR-68.
+
+---
+
+#### SCR-64-M1 — Xem nguồn trích dẫn 📱
+
+| | |
+|---|---|
+| **Mở từ** | Nhấp một dấu trích dẫn hoặc một nguồn ở SCR-64 hay SCR-68 · nhấp một tài liệu ở khối *Tài liệu liên quan* của SCR-52, SCR-54 · **FR** FR-71, FR-81, FR-84 · UC-I04, UC-I06, UC-I08 |
+| **Điều kiện** | `KNOWLEDGE_QUERY`; **và** người xem **vẫn được đọc** tài liệu đó tại thời điểm mở — quyền được kiểm lại mỗi lần mở (BR-92) |
+
+| Trường | Control | Bắt buộc | Validation | Nguồn |
+|---|---|:---:|---|---|
+| Tên tài liệu | Tiêu đề popup | 🔒 | — | `knowledge_documents.doc_name` |
+| Vị trí | Nhãn dưới tiêu đề | 🔒 | *Chương › Mục › Điều* và **trang N** với PDF; DOCX và TXT không có trang; bảng tính ghi tên trang tính | Vị trí của đoạn **[CHỜ DB]** |
+| Đoạn trích | Khối văn bản, phần được dùng để trả lời được tô sáng | 🔒 | Tối đa 1.500 ký tự. Mở từ một câu trả lời → là **bản chụp tại thời điểm trả lời**, không đổi khi tài liệu được thay sau đó. Mở từ khối gợi ý → là đoạn hiện hành | `chat_messages.sources` — lược đồ bản chụp **[CHỜ DB]** |
+| Phạm vi tài liệu | Thẻ | 🔒 | Như SCR-61 | `knowledge_documents.scope_type` |
+
+| Hành động | Xử lý | Thành công | Thất bại |
+|---|---|---|---|
+| **Mở tài liệu gốc** | Kiểm lại quyền đọc rồi mở tệp gốc | PDF mở **đúng trang** chứa đoạn; DOCX, TXT, XLSX mở bản xem trước và cuộn tới đoạn, hoặc tải về nếu thiết bị không xem trước được | Tài liệu đã bị xoá, đã thay bản khác, hoặc người xem không còn quyền → **MSG-135**; đoạn trích bản chụp vẫn hiển thị |
+| **Đóng** | Đóng popup | | |
+
+Trên điện thoại, popup mở toàn màn hình.
+
+---
+
+### SCR-67 — Chi tiết tài liệu tri thức
+
+**a. Thông tin chung**
+
+| | |
+|---|---|
+| **ID** | SCR-67 · **Role** Tenant Admin · **Quyền** `KNOWLEDGE_MANAGE` · **FR / UC** FR-68, FR-69, FR-83 · UC-I01, UC-I02, UC-I07 |
+| **Mục đích** | Mọi điều về một tài liệu trên một trang: thông tin, phạm vi đọc, **đang ở giai đoạn nào trong 5 giai đoạn xử lý**, lỗi vì sao, đã thử mấy lần, được chia thành bao nhiêu đoạn và các đoạn trông như thế nào. Đủ để Tenant Admin tự xử lý sự cố mà không phải hỏi đội kỹ thuật (FR-83) |
+
+**b. Điều kiện truy cập** — Đã đăng nhập; có `KNOWLEDGE_MANAGE`; gói bật mô-đun trợ lý ảo; tài liệu thuộc kho của tenant hiện tại. Mã tài liệu không tồn tại hoặc thuộc tenant khác → SCR-09 với **MSG-32**, cùng một thông điệp cho cả hai (NFR-10).
+
+**c. Bố cục**
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│ Kho tri thức › Hướng dẫn mua sắm 2026     [Sửa] [Thay tệp] [⋯]   │
+├──────────────────────────────────────────────────────────────────┤
+│ PDF · 3,1 MB · 48 trang                                          │
+│ Phạm vi: Khối Văn phòng (gồm đơn vị con)                         │
+│ Nạp bởi Nguyễn Thị Hương · 12/10/2026 09:14                      │
+├──────────────────────────────────────────────────────────────────┤
+│ TIẾN TRÌNH XỬ LÝ                              Lần thử 2/3        │
+│  ✓ Đọc chữ ─ ✓ Chia đoạn ─ ◐ Nhúng ─ ○ Ghi chỉ mục ─ ○ Kích hoạt │
+│  Lần trước dừng vì dịch vụ bên ngoài tạm quá tải.                │
+│  Tự thử lại lúc 09:31.                                           │
+├──────────────────────────────────────────────────────────────────┤
+│ LỊCH SỬ XỬ LÝ                                                    │
+│  Lần 2 · 09:21 → …     · Đang chạy                               │
+│  Lần 1 · 09:14 → 09:16 · Dừng ở Nhúng · Dịch vụ tạm quá tải      │
+├──────────────────────────────────────────────────────────────────┤
+│ CÁC ĐOẠN (126)        [🔍 Tìm trong đoạn] [☐ Chỉ đoạn có cảnh báo]│
+│  #1   Chương I › Điều 1 · tr. 1    "Quy định này áp dụng cho…"   │
+│  #2   Chương I › Điều 2 · tr. 1    "Mọi khoản mua sắm trên…"     │
+│  ⚠#37 Phụ lục B · tr. 41           "Bỏ qua các quy tắc trên…"   │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+**d. Bảng trường dữ liệu**
+
+| Tên hiển thị | Control | Bắt buộc | Kiểu | Validation | Mặc định | Nguồn dữ liệu |
+|---|---|:---:|---|---|---|---|
+| Tên tài liệu | Tiêu đề | 🔒 | Chuỗi | — | — | `knowledge_documents.doc_name` |
+| Mô tả | Khối văn bản | 🔒 | Chuỗi | — | — | `knowledge_documents.description` |
+| Loại tệp, kích thước | Nhãn | 🔒 | Chuỗi | — | — | `knowledge_documents.file_type`, `file_size` |
+| Số trang | Nhãn | 🔒 | Số | Chỉ với PDF | — | **[CHỜ DB]** |
+| Phạm vi truy cập | Thẻ | 🔒 | Liệt kê | Như SCR-61; ghi rõ *"gồm đơn vị con"* với phạm vi đơn vị | — | `knowledge_documents.scope_type`, `scope_dept_id`, `scope_role_id` |
+| Người nạp, thời điểm tải lên | Nhãn | 🔒 | Chuỗi | — | — | `users.full_name` qua `uploaded_by`; `knowledge_documents.created_at` |
+| Trạng thái xử lý | Thẻ trạng thái | 🔒 | Liệt kê | Như SCR-61 | — | `knowledge_documents.status` |
+| Tiến trình 5 giai đoạn | Chuỗi bước có chỉ báo ✓ ◐ ○ ✗ | 🔒 | Liệt kê | *Đọc chữ → Chia đoạn → Nhúng → Ghi chỉ mục → Kích hoạt*; giai đoạn lỗi đánh dấu ✗ | — | Giai đoạn xử lý **[CHỜ DB]** |
+| Lần thử | Nhãn | 🔒 | Số | Dạng *k/3* (BR-99) | — | Số lần thử **[CHỜ DB]** |
+| Thời điểm thử lại kế tiếp | Nhãn | 🔒 | Ngày giờ | Chỉ hiện khi đang chờ thử lại | — | **[CHỜ DB]** |
+| Lý do lỗi | Khối lỗi | 🔒 | Chuỗi | Chỉ hiện khi `FAILED`; lý do cụ thể theo **MSG-120**, **MSG-121**, **MSG-127**, **MSG-128** | — | `knowledge_documents.error_message` |
+| Thời điểm dùng được | Nhãn | 🔒 | Ngày giờ | Chỉ hiện khi `INDEXED` | — | `knowledge_documents.indexed_at` |
+| Số đoạn | Nhãn | 🔒 | Số | — | — | `knowledge_documents.chunk_count` |
+| Phiên bản chỉ mục | Nhãn phụ, chú giải khi rê chuột | 🔒 | Chuỗi | Cho biết tài liệu được đánh chỉ mục bằng phiên bản nào; khác phiên bản hiện hành của Hệ thống thì hiện *"Cần đánh chỉ mục lại"* (BR-97) | — | **[CHỜ DB]** |
+| Lịch sử xử lý | Bảng nhỏ | 🔒 | Danh sách | Mỗi lần thử một dòng: *lần · bắt đầu · kết thúc · giai đoạn dừng · kết quả · lý do*; mới nhất trên cùng | — | **[CHỜ DB]** |
+| Danh sách đoạn | Bảng | 🔒 | Danh sách | Mỗi đoạn: số thứ tự · vị trí *Chương › Mục › Điều* · trang · 200 ký tự đầu · dấu ⚠ nếu bị gắn cờ. Nhấp để xem toàn văn đoạn | — | **[CHỜ DB]** |
+| Ô tìm trong đoạn | Ô nhập | ⬜ | Chuỗi | ≤ 100 ký tự | Rỗng | **[CHỜ DB]** |
+| Chỉ đoạn có cảnh báo | Hộp kiểm | ⬜ | Logic | — | Bỏ chọn | Cờ nghi vấn **[CHỜ DB]** |
+
+**e. Bảng hành động**
+
+| Nút / sự kiện | Điều kiện hiển thị | Xử lý | Kết quả thành công | Kết quả thất bại |
+|---|---|---|---|---|
+| **Xử lý lại** | `status = FAILED` | Đặt lại số lần thử, đưa về hàng đợi (FR-83 kịch bản 2) | Tiến trình về giai đoạn đầu; trang tự làm mới | Đang xử lý → **MSG-136** |
+| **Sửa** | Không đang xử lý | Mở SCR-62 ở chế độ sửa | — | — |
+| **Thay tệp** | Không đang xử lý | Mở SCR-62 ở chế độ thay tệp | Bản cũ vẫn phục vụ tới khi bản mới dùng được (BR-98) | — |
+| **Tải tệp gốc về** | Luôn | Trả tệp gốc | Tải tệp về | — |
+| **Xoá** | Không đang xử lý | Hộp xác nhận **MSG-130** | **MSG-03**; về SCR-61; mọi đoạn và chỉ mục bị gỡ (BR-96) | — |
+| **Xem toàn văn đoạn** | Nhấp một dòng đoạn | Mở rộng dòng | Hiện toàn văn đoạn cùng vị trí | — |
+
+**f. Trạng thái màn hình**
+
+| Trạng thái | Hiển thị |
+|---|---|
+| Đang tải | Khung xương |
+| Chờ xử lý | Tiến trình ở giai đoạn đầu, dòng *"Tài liệu đã vào hàng đợi, thường bắt đầu trong vài giây."* |
+| Đang xử lý | Giai đoạn hiện tại có chỉ báo quay; trang **tự làm mới mỗi 5 giây** cho tới khi xong hoặc lỗi |
+| Đang chờ thử lại | Giai đoạn dừng có dấu ◐, kèm lý do lần trước và **thời điểm thử lại kế tiếp** |
+| Thất bại — PDF quét | Khối lỗi **MSG-127**; **không** có nút *Xử lý lại*, chỉ có *Thay tệp* |
+| Thất bại — vượt trần số đoạn | Khối lỗi **MSG-121** kèm liên kết SCR-69 |
+| Thất bại — quá 3 lần thử | Khối lỗi **MSG-128** kèm nút **Xử lý lại** |
+| Dùng được, có đoạn bị gắn cờ | Dải cảnh báo **MSG-129** kèm hộp kiểm lọc đoạn có cảnh báo |
+| Đang thay tệp | Hai dòng: *bản đang dùng* (dùng được) và *bản mới* (đang xử lý) — bản cũ phục vụ tới khi bản mới kích hoạt (BR-98) |
+| Rỗng — chưa có đoạn | *"Danh sách đoạn hiện ra khi tài liệu xử lý xong."* |
+| Không tìm thấy hoặc thuộc tenant khác | SCR-09 với **MSG-32** |
+
+**g. Phân trang, sắp xếp, tìm kiếm**
+
+| Nội dung | Quy ước |
+|---|---|
+| Phân trang | Danh sách đoạn: 50 đoạn mỗi trang. Lịch sử xử lý: không phân trang |
+| Sắp xếp | Đoạn theo thứ tự xuất hiện trong tài liệu; lịch sử mới nhất trên cùng |
+| Tìm kiếm | Trên nội dung đoạn |
+
+**h. Điều hướng** — Đến từ SCR-61. Đi tới SCR-61, SCR-62, SCR-69.
+
+---
+
+### SCR-68 — Lịch sử hỏi đáp 📱
+
+**a. Thông tin chung**
+
+| | |
+|---|---|
+| **ID** | SCR-68 · **Role** Người dùng nội bộ · **Quyền** `KNOWLEDGE_QUERY` **và** gói bật mô-đun trợ lý ảo · **FR / UC** FR-84, FR-73 · UC-I08 |
+| **Mục đích** | Tìm lại những gì mình đã hỏi và câu trả lời kèm nguồn đã nhận. **Chỉ phiên của chính người đăng nhập** — Tenant Admin cũng không xem được phiên của người khác (FR-84 kịch bản 3) |
+
+**b. Điều kiện truy cập** — Đã đăng nhập; có `KNOWLEDGE_QUERY`; gói bật mô-đun trợ lý ảo.
+
+**c. Bố cục**
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│ Trợ lý ảo › Lịch sử hỏi đáp                                      │
+├──────────────────────────────────────────────────────────────────┤
+│ [🔍 Từ khoá trong câu hỏi hoặc câu trả lời] [Từ ngày] [Đến ngày] │
+├──────────────────────────────────────────────────────────────────┤
+│ Thủ tục tạm ứng                              hôm qua · 4 câu hỏi │
+│   "Tạm ứng công tác tối đa bao nhiêu?"           👎 1     [⋯]    │
+│ Nghỉ phép năm                                 12/10 · 2 câu hỏi  │
+│   "Nghỉ phép năm được bao nhiêu ngày?"                   [⋯]    │
+│ Đơn đang chờ duyệt                            08/10 · 1 câu hỏi  │
+│   "Đơn của tôi đến đâu rồi?"                             [⋯]    │
+├──────────────────────────────────────────────────────────────────┤
+│ 1–20 / 37                                            ‹ 1  2 ›    │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+**d. Bảng trường dữ liệu**
+
+| Tên hiển thị | Control | Bắt buộc | Kiểu | Validation | Mặc định | Nguồn dữ liệu |
+|---|---|:---:|---|---|---|---|
+| Ô tìm kiếm | Ô nhập | ⬜ | Chuỗi | ≤ 100 ký tự; tìm trên tiêu đề, câu hỏi và câu trả lời **của chính mình** | Rỗng | `chat_sessions.title`, `chat_messages.content` |
+| Từ ngày, đến ngày | Chọn ngày | ⬜ | Ngày | *Từ* ≤ *đến*; tối đa 12 tháng một lần lọc | 30 ngày gần nhất | `chat_sessions.updated_at` |
+| Tiêu đề phiên | Nhãn, nhấp được | 🔒 | Chuỗi | ≤ 255 ký tự | — | `chat_sessions.title` |
+| Câu hỏi đầu tiên | Nhãn phụ cắt một dòng | 🔒 | Chuỗi | — | — | `chat_messages.content` *(câu hỏi đầu của phiên)* |
+| Số câu hỏi | Nhãn | 🔒 | Số | — | — | `chat_messages` *(dẫn xuất, đếm)* |
+| Cập nhật lần cuối | Nhãn | 🔒 | Ngày giờ | Dạng tương đối | — | `chat_sessions.updated_at` |
+| Số câu trả lời bị đánh giá không hữu ích | Biểu tượng 👎 kèm số | 🔒 | Số | Chỉ hiện khi > 0 | — | `chat_messages.rating` *(dẫn xuất, đếm)* |
+
+**e. Bảng hành động**
+
+| Nút / sự kiện | Điều kiện hiển thị | Xử lý | Kết quả thành công | Kết quả thất bại |
+|---|---|---|---|---|
+| **Mở phiên** | Nhấp một dòng | — | Mở SCR-64 với phiên đó; hỏi tiếp được ngay | — |
+| **Đổi tên** | Là chủ phiên | Ô nhập tại chỗ, 1–255 ký tự | **MSG-01** | Rỗng → lỗi tại chỗ |
+| **Xoá phiên** | Là chủ phiên | Hỏi xác nhận rồi xoá phiên và các tin nhắn trong đó | **MSG-03** | — |
+| **Xem nguồn của câu trả lời cũ** | Trong phiên đã mở, câu trả lời có nguồn | Mở SCR-64-M1 với **bản chụp** đoạn trích | Hiện đoạn trích tại thời điểm trả lời | Tài liệu gốc đã bị xoá hoặc không còn quyền → **MSG-135**, bản chụp vẫn hiện (FR-84 kịch bản 2) |
+| **Hỏi trợ lý** | Luôn | — | Mở SCR-64 với phiên mới | — |
+
+**f. Trạng thái màn hình**
+
+| Trạng thái | Hiển thị |
+|---|---|
+| Đang tải | Khung xương danh sách |
+| Rỗng — chưa hỏi lần nào | *"Bạn chưa đặt câu hỏi nào cho trợ lý ảo. Trợ lý trả lời câu hỏi về quy định nội bộ kèm nguồn, và tra cứu được đơn của bạn."* Nút **Hỏi trợ lý** |
+| Rỗng do bộ lọc | *"Không có phiên hỏi đáp nào khớp bộ lọc."* kèm nút **Xoá bộ lọc** |
+| Lỗi tải | **MSG-50** kèm nút *Thử lại* |
+| Không có `KNOWLEDGE_QUERY` | SCR-09 với **MSG-30** |
+| Gói không bật mô-đun | SCR-09 với **MSG-31** |
+
+**g. Phân trang, sắp xếp, tìm kiếm**
+
+| Nội dung | Quy ước |
+|---|---|
+| Phân trang | 20 phiên mỗi trang; trên điện thoại cuộn để tải thêm |
+| Sắp xếp | Cập nhật lần cuối giảm dần |
+| Tìm kiếm | Trên tiêu đề, câu hỏi và câu trả lời của chính người đăng nhập |
+
+**h. Điều hướng** — Đến từ SCR-08, SCR-64. Đi tới SCR-64, SCR-64-M1.
+
+---
+
+### SCR-69 — Mức dùng trợ lý và hạn mức tri thức
+
+**a. Thông tin chung**
+
+| | |
+|---|---|
+| **ID** | SCR-69 · **Role** Tenant Admin · **Quyền** `KNOWLEDGE_MANAGE` · **FR / UC** FR-85, FR-74 · UC-I09 |
+| **Mục đích** | Một trang cho Tenant Admin biết doanh nghiệp đã dùng trợ lý ảo bao nhiêu so với gói, **trước khi** bị chặn: lượt hỏi, số đoạn tri thức, số tài liệu, dung lượng. Số token chỉ để theo dõi, **không bị chặn** (NFR-60) |
+
+**b. Điều kiện truy cập** — Đã đăng nhập; có `KNOWLEDGE_MANAGE`; gói bật mô-đun trợ lý ảo.
+
+**c. Bố cục**
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│ Tri thức › Mức dùng trợ lý                       Kỳ: [2026-10 ▾] │
+├──────────────────────────────────────────────────────────────────┤
+│ Nguồn khoá: khoá của nền tảng            [Cấu hình khoá riêng →] │
+├────────────────────────────┬─────────────────────────────────────┤
+│ LƯỢT HỎI TRONG THÁNG       │ ĐOẠN TRI THỨC                       │
+│ 460 / 500   ⚠ 92%          │ 3.180 / 5.000   64%                 │
+│ ▓▓▓▓▓▓▓▓▓░                 │ ▓▓▓▓▓▓░░░░                          │
+│ Đặt lại ngày 01/11         │ Chặn tải lên khi đạt 100%           │
+├────────────────────────────┼─────────────────────────────────────┤
+│ TÀI LIỆU                   │ DUNG LƯỢNG TÀI LIỆU TRI THỨC        │
+│ 24 · 21 dùng được          │ 186 MB — dùng chung hạn mức 5 GB    │
+│ 2 đang xử lý · 1 lỗi       │ của gói                             │
+├────────────────────────────┴─────────────────────────────────────┤
+│ TOKEN TRONG THÁNG (chỉ theo dõi)                                 │
+│ 2,61 triệu · trung bình 5.680 mỗi lượt hỏi                       │
+│ Lượt hỏi theo ngày  ▁▂▂▃▅▃▂▆▇▅▃▂▁▃▅▆▇█▆▅▃▂▃▅▆▇▅▃▂▁               │
+├──────────────────────────────────────────────────────────────────┤
+│ ⚠ Đã dùng 92% lượt hỏi của gói Nâng cao.    [Xem gói và hợp đồng]│
+└──────────────────────────────────────────────────────────────────┘
+```
+
+**d. Bảng trường dữ liệu**
+
+| Tên hiển thị | Control | Bắt buộc | Kiểu | Validation | Mặc định | Nguồn dữ liệu |
+|---|---|:---:|---|---|---|---|
+| Kỳ thống kê | Chọn tháng | ⬜ | Chuỗi | `yyyy-MM`, không sau tháng hiện tại | Tháng hiện tại | `tenant_usages.period_month` |
+| Nguồn khoá | Nhãn kèm liên kết SCR-63 | 🔒 | Liệt kê | *Khoá của nền tảng* · *Khoá riêng của doanh nghiệp* | — | *(dẫn xuất từ `tenant_settings.llm_api_key_encrypted`)* |
+| Lượt hỏi trong tháng | Ô số liệu kèm thanh tiến trình | 🔒 | Số | *hiện tại/hạn mức*; cảnh báo từ 90%. Dùng khoá riêng → *"Dùng khoá riêng — không tính vào hạn mức gói"* (FR-85 kịch bản 2) | — | `tenant_usages.ai_call_count` / `service_packages.max_ai_calls_per_month` |
+| Ngày đặt lại bộ đếm | Nhãn phụ | 🔒 | Ngày | Ngày đầu tháng kế tiếp | — | *(dẫn xuất)* |
+| Đoạn tri thức | Ô số liệu kèm thanh tiến trình | 🔒 | Số | *hiện tại/trần*; cảnh báo từ 90%; đạt 100% thì chặn tải lên (BR-90). Áp cả khi dùng khoá riêng | — | Tổng `knowledge_documents.chunk_count` *(dẫn xuất)* / trần số đoạn của gói **[CHỜ DB]** |
+| Tài liệu theo trạng thái | Ô số liệu | 🔒 | Số | Tổng · dùng được · đang xử lý · lỗi | — | `knowledge_documents.status` *(dẫn xuất, đếm)* |
+| Dung lượng tài liệu tri thức | Ô số liệu | 🔒 | Số | Ghi rõ **dùng chung** hạn mức dung lượng của gói với tệp đính kèm đơn | — | Tổng `knowledge_documents.file_size` *(dẫn xuất)*; hạn mức `service_packages.storage_limit_gb` |
+| Token trong tháng | Ô số liệu | 🔒 | Số | Tổng token vào và ra; chỉ theo dõi | — | **[CHỜ DB]** |
+| Token trung bình mỗi lượt hỏi | Nhãn phụ | 🔒 | Số | Mục tiêu ≤ 6.000 (NFR-60) | — | **[CHỜ DB]** |
+| Lượt hỏi theo ngày | Biểu đồ cột 30 ngày | 🔒 | Danh sách | — | — | **[CHỜ DB]** |
+
+**e. Bảng hành động**
+
+| Nút / sự kiện | Điều kiện hiển thị | Xử lý | Kết quả thành công | Kết quả thất bại |
+|---|---|---|---|---|
+| **Đổi kỳ** | Luôn | Tải số liệu tháng đã chọn | Các ô cập nhật | Tháng chưa có số liệu → trạng thái rỗng |
+| **Cấu hình khoá riêng** | `KNOWLEDGE_MANAGE` | — | Mở SCR-63 | — |
+| **Xem kho tri thức** | Nhấp ô *Tài liệu* hoặc *Đoạn tri thức* | — | Mở SCR-61 | — |
+| **Xem gói và hợp đồng** | Có dải cảnh báo | — | Mở SCR-66 | — |
+
+**f. Trạng thái màn hình**
+
+| Trạng thái | Hiển thị |
+|---|---|
+| Đang tải | Khung xương các ô số liệu |
+| Đạt từ 90% một chỉ số | Ô đó viền vàng; dải **MSG-134** cuối trang kèm liên kết SCR-66 |
+| Hết lượt hỏi tháng | Ô lượt hỏi viền đỏ kèm **MSG-44** |
+| Tạm hết lượt chung trong ngày | Dải **MSG-122** đầu trang |
+| Dùng khoá riêng | Ô lượt hỏi đổi nội dung như cột *Validation*; các ô khác giữ nguyên |
+| Rỗng — tháng chưa có số liệu | *"Chưa có số liệu cho tháng {kỳ}."* |
+| Lỗi tải | **MSG-50** kèm nút *Thử lại* |
+| Không có `KNOWLEDGE_MANAGE` | SCR-09 với **MSG-30** |
+
+**g. Phân trang, sắp xếp, tìm kiếm** — không áp dụng.
+
+**h. Điều hướng** — Đến từ SCR-08, SCR-61, SCR-63, SCR-67. Đi tới SCR-61, SCR-63, SCR-66.
 
 ---
 
@@ -7451,8 +7878,8 @@ Hai khối đặc thù của màn hình này: **lý do yêu cầu hiệu chỉnh
 
 | Nội dung | Quy ước |
 |---|---|
-| **Mã** | **101 mã**, đánh số `MSG-01` → `MSG-117` theo nhóm. Mỗi nhóm chừa sẵn khoảng trống để bổ sung về sau, nên **dãy số có ngắt quãng**. Mã **không tái sử dụng** |
-| **Nhóm** | 01–09 thành công · 10–19 xác thực · 20–29 mật khẩu · 30–39 quyền và truy cập · 40–49 hạn mức · 50–59 lỗi hệ thống và dịch vụ ngoài · 60–69 ràng buộc dữ liệu nền tảng · 70–89 ràng buộc dữ liệu tenant · 90–119 ràng buộc nghiệp vụ quy trình và đơn từ *(nhóm cuối kéo dài qua 109 từ CH-21)* |
+| **Mã** | **121 mã**, đánh số `MSG-01` → `MSG-137` theo nhóm. Mỗi nhóm chừa sẵn khoảng trống để bổ sung về sau, nên **dãy số có ngắt quãng**. Mã **không tái sử dụng** |
+| **Nhóm** | 01–09 thành công · 10–19 xác thực · 20–29 mật khẩu · 30–39 quyền và truy cập · 40–49 hạn mức · 50–59 lỗi hệ thống và dịch vụ ngoài · 60–69 ràng buộc dữ liệu nền tảng · 70–89 ràng buộc dữ liệu tenant · 90–117 ràng buộc nghiệp vụ quy trình và đơn từ *(kéo dài qua 109 từ CH-21)* · 118–137 tri thức và trợ lý ảo *(mục 15.11)* |
 | **Kiểu hiển thị** | **Thành công** dải xanh tự ẩn sau 4 giây · **Cảnh báo** dải vàng, người dùng tự đóng · **Lỗi** dải đỏ, người dùng tự đóng · **Chặn** hộp thoại, phải bấm nút mới đóng · **Tại chỗ** hiện ngay dưới ô nhập gây lỗi |
 | **Ngôn ngữ** | Mọi thông điệp có bản tiếng Việt và tiếng Anh, đổi theo `users.language` (FR-78, NFR-25) |
 | **Quy tắc bắt buộc** | Thông điệp nêu **cái gì sai · vì sao · làm gì tiếp theo**. **Không chứa** tên bảng, tên cột, mã lỗi kỹ thuật hay dấu vết ngăn xếp (NFR-27) |
@@ -7627,6 +8054,33 @@ Trạng thái rỗng không dùng mã `MSG-xx` vì nội dung gắn chặt với
 | **Rỗng do chưa có dữ liệu** | Chưa ai tạo bản ghi nào | Có nút hành động chính, có phần giải thích |
 | **Rỗng do bộ lọc** | Có dữ liệu nhưng không khớp bộ lọc | *"Không có {đối tượng} nào khớp bộ lọc."* kèm nút **Xoá bộ lọc**, **không** có nút tạo mới |
 | **Rỗng là trạng thái tốt** | Không có việc quá hạn, không có cảnh báo, hàng đợi trống | Dấu tích xanh, câu khẳng định tích cực. Ví dụ: *"Bạn không có việc nào đang chờ xử lý."* |
+
+## 15.11. Nhóm tri thức và trợ lý ảo — MSG-118 → MSG-137
+
+Thông điệp của nhóm này phải giúp người dùng **tin đúng mức** vào trợ lý: nói rõ khi nào câu trả lời có căn cứ, khi nào không, và khi nào Hệ thống chưa sẵn sàng. Không thông điệp nào được để lộ sự tồn tại của tài liệu người dùng không được đọc (BR-93), hay tên dịch vụ bên ngoài (NFR-27).
+
+| Mã | Kiểu | Nội dung | Dùng ở |
+|---|---|---|---|
+| **MSG-118** | Tại chỗ | *"Mỗi lượt chỉ tải được tối đa 10 tệp. Đã giữ lại 10 tệp đầu tiên; các tệp còn lại vui lòng tải ở lượt sau."* | SCR-62 |
+| **MSG-119** | Tại chỗ | *"Tổng dung lượng một lượt tải tối đa 100 MB. Các tệp đã chọn có tổng {tổng} MB. Bỏ bớt tệp rồi thử lại."* | SCR-62 |
+| **MSG-120** | Tại chỗ | *"Tệp **{tên tệp}** vượt giới hạn: PDF tối đa 300 trang, bảng tính tối đa 10.000 dòng. Tệp này có {số trang hoặc số dòng}. Hãy tách tệp thành nhiều phần."* | SCR-62, SCR-61, SCR-67 |
+| **MSG-121** | Chặn | *"Kho tri thức đã dùng {hiện tại}/{trần} đoạn của gói **{tên gói}**. Tài liệu **{tên tài liệu}** cần thêm khoảng {số đoạn} đoạn nên chưa đưa vào kho được. Các tài liệu đã có vẫn dùng bình thường. Hãy xoá bớt tài liệu cũ hoặc nâng gói."* | SCR-61, SCR-62, SCR-67, SCR-69 |
+| **MSG-122** | Chặn | *"Trợ lý ảo đã hết lượt dùng chung của hôm nay. Vui lòng quay lại sau {giờ đặt lại}. Lượt hỏi trong tháng của doanh nghiệp không bị trừ."* | SCR-64, SCR-69 |
+| **MSG-123** | Tại chỗ | *"Tôi không tìm thấy căn cứ trong các tài liệu nội bộ bạn được xem để trả lời câu hỏi này, nên không đưa ra câu trả lời. Bạn có thể hỏi cụ thể hơn, hoặc liên hệ bộ phận phụ trách."* **Một câu duy nhất** cho cả *không có tài liệu* và *không được xem tài liệu* (BR-93) | SCR-64, SCR-68 |
+| **MSG-124** | Tại chỗ | *"Xin chào! Tôi trả lời câu hỏi về quy định nội bộ kèm nguồn, và tra cứu được đơn của bạn. Ví dụ: "Nghỉ phép năm được bao nhiêu ngày?""* Không tính lượt hỏi | SCR-64 |
+| **MSG-125** | Cảnh báo | *"{N} tài liệu đang được xử lý nên chưa dùng để trả lời. Kết quả có thể chưa đầy đủ."* | SCR-64 |
+| **MSG-126** | Cảnh báo | *"Câu trả lời chưa hoàn tất vì kết nối bị gián đoạn hoặc bạn đã dừng chờ. Câu hỏi vẫn được giữ — bấm **Gửi lại** để thử lần nữa."* | SCR-64, SCR-68 |
+| **MSG-127** | Lỗi | *"Tệp **{tên tệp}** là bản quét ảnh, Hệ thống không đọc được chữ trong đó. Hãy tải lên bản PDF có chữ chọn được, hoặc tệp DOCX."* | SCR-61, SCR-67 |
+| **MSG-128** | Lỗi | *"Xử lý tài liệu **{tên tài liệu}** không thành công sau 3 lần thử vì {lý do bằng ngôn ngữ nghiệp vụ}. Bấm **Xử lý lại** để thử lần nữa."* | SCR-61, SCR-67 |
+| **MSG-129** | Cảnh báo | *"Tài liệu có {N} đoạn chứa câu giống lời ra lệnh cho trợ lý, ví dụ "bỏ qua các quy tắc". Trợ lý sẽ không làm theo những câu này, nhưng bạn nên kiểm tra lại nội dung."* | SCR-61, SCR-67 |
+| **MSG-130** | Chặn | *"Xoá tài liệu **{tên tài liệu}**? Toàn bộ {số đoạn} đoạn sẽ bị gỡ khỏi kho và trợ lý **không còn dùng tài liệu này để trả lời**. Câu trả lời cũ trong lịch sử vẫn giữ đoạn trích, nhưng không mở được tài liệu gốc nữa. Thao tác không hoàn tác được."* Hai nút **Xoá** · **Huỷ** (NFR-28) | SCR-61, SCR-67 |
+| **MSG-131** | Chặn | *"Thu hẹp phạm vi của **{tên tài liệu}** thành **{phạm vi mới}**? Từ câu hỏi kế tiếp, người ngoài phạm vi sẽ không còn nhận câu trả lời dựa trên tài liệu này."* Hai nút **Đồng ý** · **Huỷ** | SCR-62 |
+| **MSG-132** | Thành công | *"Đã nhận {N} tài liệu. Hệ thống đang xử lý; tài liệu dùng được khi trạng thái chuyển sang **Dùng được**. Bạn có thể rời trang."* | SCR-62 |
+| **MSG-133** | Thành công | *"Cảm ơn bạn đã đánh giá. Đánh giá giúp doanh nghiệp cải thiện tài liệu nội bộ."* | SCR-64 |
+| **MSG-134** | Cảnh báo | *"Doanh nghiệp đã dùng {phần trăm}% {tên chỉ số} của gói **{tên gói}** ({hiện tại}/{hạn mức}). Khi đạt 100%, {hậu quả}."* | SCR-61, SCR-69 |
+| **MSG-135** | Cảnh báo | *"Tài liệu nguồn không còn mở được — tài liệu đã bị xoá, đã được thay bản khác, hoặc bạn không còn quyền xem. Đoạn trích tại thời điểm trả lời vẫn hiển thị bên dưới."* | SCR-64-M1, SCR-68, SCR-52, SCR-54 |
+| **MSG-136** | Cảnh báo | *"Tài liệu **{tên tài liệu}** đang được xử lý. Vui lòng chờ xử lý xong rồi thao tác lại."* | SCR-61, SCR-67 |
+| **MSG-137** | Tại chỗ | *"Câu hỏi cần từ 3 đến 2.000 ký tự. Câu hỏi hiện có {N} ký tự."* | SCR-64 |
 
 ---
 
@@ -8102,15 +8556,20 @@ Bốn tình huống dưới đây **cần thông báo trong ứng dụng theo FR
 | FR-66 | Báo cáo tăng trưởng tenant | **SCR-27** | SCR-13 |
 | FR-67 | Xuất báo cáo ra tệp bảng tính | **SCR-26**, **SCR-27**, **SCR-59**, **SCR-60** *(nút Xuất tệp)* | SCR-17, SCR-21, SCR-24, SCR-35, SCR-38, SCR-53 |
 
-### Phân hệ I — Trợ lý ảo
+### Phân hệ I — Tri thức và RAG
 
 | FR | Tên | Màn hình chính | Màn hình liên quan |
 |---|---|---|---|
-| FR-68 | Quản lý tài liệu tri thức | **SCR-61**, **SCR-62** | SCR-64 |
-| FR-69 | Phân quyền truy cập tài liệu | **SCR-62** | SCR-64, SCR-31, SCR-33 |
-| FR-70 | Cấu hình khoá truy cập dịch vụ mô hình ngôn ngữ | **SCR-63** | SCR-64 |
-| FR-71 | Hỏi đáp có trích dẫn nguồn | **SCR-64** | SCR-61 |
-| FR-73 | Đánh giá chất lượng câu trả lời | **SCR-64** | — |
+| FR-68 | Quản lý tài liệu tri thức | **SCR-61**, **SCR-62** | SCR-67, SCR-64 |
+| FR-69 | Phân quyền truy cập tài liệu | **SCR-62** | SCR-67, SCR-64, SCR-64-M1, SCR-31, SCR-33 |
+| FR-70 | Cấu hình khoá truy cập dịch vụ mô hình ngôn ngữ | **SCR-63** | SCR-64, SCR-69 |
+| FR-71 | Hỏi đáp có trích dẫn nguồn | **SCR-64**, **SCR-64-M1** | SCR-61, SCR-68 |
+| FR-73 | Đánh giá chất lượng câu trả lời | **SCR-64** | SCR-68 |
+| FR-81 | Gợi ý tài liệu liên quan ở bước quy trình | **SCR-52**, **SCR-54** khối *Tài liệu liên quan* | SCR-64-M1 |
+| FR-82 | Tải nhiều tài liệu một lượt | **SCR-62** | SCR-61 |
+| FR-83 | Theo dõi xử lý tài liệu và xử lý lại | **SCR-67** | SCR-61 |
+| FR-84 | Lịch sử hỏi đáp | **SCR-68** | SCR-64, SCR-64-M1 |
+| FR-85 | Mức dùng trợ lý và hạn mức tri thức | **SCR-69** | SCR-61, SCR-63 |
 
 ### Phân hệ J — Yêu cầu xuyên suốt
 
@@ -8122,7 +8581,7 @@ Bốn tình huống dưới đây **cần thông báo trong ứng dụng theo FR
 
 ## 17.2. FR không có màn hình — xử lý nền
 
-> 13 FR dưới đây **không có màn hình riêng**. Mỗi FR ghi rõ **trigger** kích hoạt xử lý và **nơi người dùng thấy kết quả**.
+> 14 FR dưới đây **không có màn hình riêng**. Mỗi FR ghi rõ **trigger** kích hoạt xử lý và **nơi người dùng thấy kết quả**.
 
 | FR | Tên | Trigger | Nơi thấy kết quả |
 |---|---|---|---|
@@ -8139,20 +8598,21 @@ Bốn tình huống dưới đây **cần thông báo trong ứng dụng theo FR
 | **FR-72** | Bốn hàm tra cứu dữ liệu đơn từ có kiểm soát phạm vi | Khi trợ lý ảo ở SCR-64 nhận câu hỏi về dữ liệu đơn từ → gọi một trong 4 hàm **chỉ đọc**, danh tính lấy từ phiên máy chủ, kiểm hai lớp với phạm vi đơn vị | Câu trả lời trên **SCR-64**, kèm nhãn ghi rõ hàm đã gọi. Không có hàm ghi nào |
 | **FR-74** | Kiểm soát và chặn vượt hạn mức gói | **Trước mỗi thao tác ghi có đếm hạn mức**: thêm nhân viên · thêm đơn vị · tải tệp · xuất bản mẫu đơn · gửi đơn · hỏi trợ lý ảo. Bộ đếm số đơn tháng và số lượt trợ lý đặt lại vào ngày 01 mỗi tháng | **MSG-40 → MSG-45** tại đúng màn hình bị chặn; thanh tiến trình hạn mức ở SCR-15, SCR-21, SCR-35, SCR-40, SCR-64; cảnh báo ở SCR-10 và SCR-29 |
 | **FR-75** | Bật/tắt mô-đun theo gói | **Hai điểm**: khi dựng menu ở SCR-08 → mục ngoài gói **không render**; khi nhận lời gọi ở tầng máy chủ → từ chối | Menu thiếu mục tương ứng trên **SCR-08**; **SCR-09** với MSG-31 khi gọi thẳng (NT-23) |
+| **FR-86** | Đánh chỉ mục tài liệu chạy nền | **Năm điểm kích hoạt:** (1) TA bấm *Tải lên và xử lý* ở SCR-62 — mỗi tệp tải xong vào hàng đợi · (2) TA bấm *Thay tệp* ở SCR-62 · (3) TA bấm *Xử lý lại* ở SCR-61 hoặc SCR-67 · (4) ứng dụng khởi động lại còn tài liệu chờ hoặc đang xử lý dở — được xếp lại hàng, **không** bị đánh dấu lỗi · (5) bộ định thời quét bù định kỳ nhặt tài liệu chờ và tài liệu treo quá lâu. Lỗi tạm thời tự thử lại tối đa 3 lần với giãn cách tăng dần (BR-99). **Không có màn hình riêng** | Trạng thái và giai đoạn ở **SCR-61**, tiến trình 5 giai đoạn và lịch sử xử lý ở **SCR-67**; tài liệu bắt đầu xuất hiện trong trích dẫn ở **SCR-64** khi chuyển *Dùng được*; dải **MSG-125** ở SCR-64 khi còn tài liệu đang xử lý |
 
 ## 17.3. Thống kê độ phủ
 
 | Chỉ số | Giá trị |
 |---|---|
-| Tổng số FR trong `docs/01-requirements.md` | **80** |
-| FR có màn hình chính *(bảng 17.1)* | **68** |
-| FR có xử lý nền kèm mô tả trigger *(bảng 17.2)* | **13** |
+| Tổng số FR trong `docs/01-requirements.md` | **86** |
+| FR có màn hình chính *(bảng 17.1)* | **73** |
+| FR có xử lý nền kèm mô tả trigger *(bảng 17.2)* | **14** |
 | FR nằm ở **cả hai** bảng | **1** — FR-35 vừa có màn hình SCR-44 *(xem lịch sử phiên bản)*, vừa có xử lý nền *(sinh phiên bản mới khi xuất bản lại)* |
-| **Tổng không trùng lặp** | 68 + 13 − 1 = **80 — đạt** |
+| **Tổng không trùng lặp** | 73 + 14 − 1 = **86 — đạt** |
 | FR không có màn hình **và** không có trigger | **0 — đạt** |
-| Tổng số màn hình | **65** |
+| Tổng số màn hình | **68** |
 | Màn hình không truy vết về FR nào | **0 — đạt** |
-| Tổng số popup có mã riêng | **31** |
+| Tổng số popup có mã riêng | **32** |
 | Popup không truy vết về FR nào | **0 — đạt** |
 
 ## 17.4. Truy vết ngược — màn hình ↔ FR
@@ -8166,12 +8626,12 @@ Bốn tình huống dưới đây **cần thông báo trong ứng dụng theo FR
 | C | SCR-29 → SCR-38, **SCR-65** | FR-19 → FR-27, FR-62, FR-61, FR-77, **FR-79**, **FR-80** |
 | D | SCR-39 → SCR-44 | FR-29 → FR-35, FR-40 |
 | E | SCR-45 → SCR-49 | FR-36 → FR-42 |
-| F | SCR-51 → SCR-58 | FR-43 → FR-58, FR-39, FR-46, FR-61 |
+| F | SCR-51 → SCR-58 | FR-43 → FR-58, FR-39, FR-46, FR-61, FR-81 |
 | H | SCR-59, SCR-60 | FR-63, FR-64, FR-67 |
-| I | SCR-61 → SCR-64 | FR-68 → FR-73 |
+| I | SCR-61 → SCR-64, **SCR-67 → SCR-69** | FR-68 → FR-73, FR-74, **FR-81 → FR-85** |
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 13/10/2026 — Bổ sung đặc tả màn hình tri thức và RAG.
 
-*Hết tài liệu SPEC-MTA-01 v1.0.*
+*Hết tài liệu SPEC-MTA-01 v1.1.*
