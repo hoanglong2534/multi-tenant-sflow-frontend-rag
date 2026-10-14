@@ -13,7 +13,9 @@
     "back": "Quay lại",
     "home": "Về trang chủ",
     "loginAgain": "Đăng nhập lại",
-    "toNotifications": "Về danh sách thông báo"
+    "toNotifications": "Về danh sách thông báo",
+    "clearFilters": "Xoá bộ lọc",
+    "export": "Xuất tệp"
   },
   "language": {
     "label": "Ngôn ngữ",
@@ -243,5 +245,59 @@
     "SCR-09": "Trang trạng thái hệ thống",
     "SCR-28": "Kiểm chứng cô lập dữ liệu",
     "SCR-38": "Nhật ký hoạt động tenant"
+  },
+  "table": {
+    "total": "Tổng {{n}} bản ghi",
+    "filtering": "Đang lọc",
+    "emptyFiltered": "Không có bản ghi nào khớp bộ lọc hiện tại."
+  },
+  "audit": {
+    "description": "Tra cứu thao tác nhạy cảm trong doanh nghiệp — căn cứ đối chứng nội bộ khi có tranh chấp. Nhật ký chỉ ghi thêm, không sửa, không xoá.",
+    "filterRange": "Khoảng thời gian",
+    "filterActor": "Người thực hiện",
+    "filterActorPlaceholder": "Tất cả mọi người",
+    "filterAction": "Loại thao tác",
+    "filterActionPlaceholder": "Tất cả thao tác",
+    "rangeChip": "Từ {{from}} đến {{to}}",
+    "rangeInvalid": "Khoảng thời gian chưa hợp lệ: ngày đầu phải trước hoặc bằng ngày cuối, và khoảng tối đa 12 tháng — bằng thời hạn lưu nhật ký. Chọn lại khoảng ngắn hơn.",
+    "empty": "Không có thao tác nhạy cảm nào trong khoảng thời gian này.",
+    "showIp": "Hiện địa chỉ truy cập",
+    "system": "Hệ thống",
+    "deletedTarget": "Đối tượng đã bị xoá",
+    "column": {
+      "time": "Thời điểm",
+      "actor": "Người thực hiện",
+      "action": "Loại thao tác",
+      "target": "Đối tượng bị tác động",
+      "ip": "Địa chỉ truy cập",
+      "detail": "Nội dung thay đổi"
+    },
+    "targetType": {
+      "USER": "Người dùng",
+      "ROLE": "Vai trò",
+      "DEPARTMENT": "Đơn vị",
+      "FORM": "Mẫu đơn",
+      "WORKFLOW": "Quy trình",
+      "TENANT_SETTINGS": "Cấu hình doanh nghiệp"
+    },
+    "action": {
+      "LOGIN": "Đăng nhập",
+      "LOGOUT": "Đăng xuất",
+      "USER_CREATE": "Tạo tài khoản",
+      "USER_IMPORT": "Nhập nhân viên hàng loạt",
+      "USER_LOCK": "Khoá tài khoản",
+      "USER_RESET_PASSWORD": "Đặt lại mật khẩu",
+      "USER_EXPORT_DATA": "Xuất dữ liệu cá nhân",
+      "USER_ANONYMIZE": "Ẩn danh hoá hồ sơ",
+      "ROLE_CHANGE": "Đổi vai trò",
+      "PERMISSION_CHANGE": "Đổi quyền của vai trò",
+      "ORG_CHANGE": "Đổi cơ cấu tổ chức",
+      "FORM_PUBLISH": "Xuất bản mẫu đơn",
+      "WORKFLOW_CHANGE": "Đổi quy trình",
+      "BRANDING_CHANGE": "Đổi nhận diện doanh nghiệp",
+      "LLM_KEY_CHANGE": "Đổi khoá mô hình ngôn ngữ",
+      "LLM_KEY_INVALID": "Khoá mô hình ngôn ngữ không hợp lệ",
+      "LOG_PURGE": "Dọn nhật ký quá hạn"
+    }
   }
 }

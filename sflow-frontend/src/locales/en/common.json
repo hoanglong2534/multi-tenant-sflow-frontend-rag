@@ -13,7 +13,9 @@
     "back": "Go back",
     "home": "Go to home",
     "loginAgain": "Sign in again",
-    "toNotifications": "Back to notifications"
+    "toNotifications": "Back to notifications",
+    "clearFilters": "Clear filters",
+    "export": "Export"
   },
   "language": {
     "label": "Language",
@@ -243,5 +245,59 @@
     "SCR-09": "System status page",
     "SCR-28": "Data isolation check",
     "SCR-38": "Tenant activity log"
+  },
+  "table": {
+    "total": "{{n}} records in total",
+    "filtering": "Filtering",
+    "emptyFiltered": "No records match the current filters."
+  },
+  "audit": {
+    "description": "Look up sensitive actions within your organization — the internal record of evidence in case of disputes. The log is append-only: nothing can be edited or deleted.",
+    "filterRange": "Time range",
+    "filterActor": "Performed by",
+    "filterActorPlaceholder": "Everyone",
+    "filterAction": "Action type",
+    "filterActionPlaceholder": "All actions",
+    "rangeChip": "From {{from}} to {{to}}",
+    "rangeInvalid": "The time range is not valid: the start date must be on or before the end date, and the range can be at most 12 months — the log retention period. Choose a shorter range.",
+    "empty": "No sensitive actions in this time range.",
+    "showIp": "Show access address",
+    "system": "System",
+    "deletedTarget": "Object has been deleted",
+    "column": {
+      "time": "Time",
+      "actor": "Performed by",
+      "action": "Action type",
+      "target": "Affected object",
+      "ip": "Access address",
+      "detail": "Change"
+    },
+    "targetType": {
+      "USER": "User",
+      "ROLE": "Role",
+      "DEPARTMENT": "Unit",
+      "FORM": "Form template",
+      "WORKFLOW": "Workflow",
+      "TENANT_SETTINGS": "Organization settings"
+    },
+    "action": {
+      "LOGIN": "Sign in",
+      "LOGOUT": "Sign out",
+      "USER_CREATE": "Create account",
+      "USER_IMPORT": "Bulk import employees",
+      "USER_LOCK": "Lock account",
+      "USER_RESET_PASSWORD": "Reset password",
+      "USER_EXPORT_DATA": "Export personal data",
+      "USER_ANONYMIZE": "Anonymize profile",
+      "ROLE_CHANGE": "Change roles",
+      "PERMISSION_CHANGE": "Change role permissions",
+      "ORG_CHANGE": "Change organization structure",
+      "FORM_PUBLISH": "Publish form template",
+      "WORKFLOW_CHANGE": "Change workflow",
+      "BRANDING_CHANGE": "Change branding",
+      "LLM_KEY_CHANGE": "Change language model key",
+      "LLM_KEY_INVALID": "Language model key rejected",
+      "LOG_PURGE": "Purge expired logs"
+    }
   }
 }

@@ -17,6 +17,23 @@ function isEnvelope(body: unknown): body is ApiResponse<unknown> {
   return typeof body === 'object' && body !== null && 'success' in body && 'error' in body;
 }
 
+/**
+ * Lấy thân phản hồi lỗi ở dạng đọc được. Điểm cuối tải tệp gọi với `responseType: 'blob'`, nên envelope lỗi JSON của nó
+ * nằm trong một Blob (07 §1.10) — đọc Blob ra thành đối tượng; các trường hợp khác trả nguyên.
+ */
+async function readBody(data: unknown): Promise<unknown> {
+  const isJsonBlob = typeof Blob !== 'undefined' && data instanceof Blob && data.type.includes('json');
+  if (!isJsonBlob) {
+    return data;
+  }
+  try {
+    return JSON.parse(await data.text()) as unknown;
+  } catch {
+    // JSON hỏng thì coi như không có envelope — bên dưới dùng mã lỗi chung, không lộ nội dung thô (NFR-27)
+    return null;
+  }
+}
+
 function parseRetryAfter(raw: unknown): number | null {
   const seconds = Number.parseInt(String(raw ?? ''), 10);
   return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
@@ -25,7 +42,7 @@ function parseRetryAfter(raw: unknown): number | null {
 export function attachResponseInterceptor(client: AxiosInstance): void {
   client.interceptors.response.use(
     (response) => response,
-    (error: unknown) => {
+    async (error: unknown) => {
       if (!isAxiosError(error)) return Promise.reject(error);
       const endpoint = error.config?.sflowEndpoint ?? null;
 
@@ -34,7 +51,8 @@ export function attachResponseInterceptor(client: AxiosInstance): void {
         return Promise.reject(new AppError({ status: NETWORK_ERROR_STATUS, code: 'MSG-50', endpoint }));
       }
 
-      const { status, data, headers } = error.response;
+      const { status, headers } = error.response;
+      const data = await readBody(error.response.data);
       const body = isEnvelope(data) ? data.error : null;
       return Promise.reject(
         new AppError({

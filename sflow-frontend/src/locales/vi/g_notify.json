@@ -2,6 +2,62 @@
   "screens": {
     "SCR-07": "Trung tâm thông báo"
   },
+  "type": {
+    "TICKET_ASSIGNED": "Được giao xử lý",
+    "TICKET_APPROVED": "Đơn được duyệt",
+    "TICKET_REJECTED": "Đơn bị từ chối",
+    "TICKET_REVISION": "Yêu cầu hiệu chỉnh",
+    "DELEGATION_RECEIVED": "Nhận uỷ quyền",
+    "TICKET_OVERDUE": "Sắp hoặc đã quá hạn",
+    "ACCOUNT_CREATED": "Tài khoản mới",
+    "INVOICE_CREATED": "Hoá đơn mới",
+    "TRANSFER_REQUESTED": "Xin chuyển việc",
+    "CANCEL_REQUESTED": "Đề nghị huỷ đơn",
+    "REQUEST_DECIDED": "Đề nghị đã có kết quả",
+    "CONFIG_WARNING": "Cảnh báo cấu hình",
+    "TICKET_CANCELLED": "Đơn bị huỷ"
+  },
+  "alertType": {
+    "TENANT_PROVISION_FAILED": "Khởi tạo doanh nghiệp lỗi",
+    "PAYMENT_SUSPICIOUS": "Giao dịch đáng ngờ",
+    "SECURITY_ALERT": "Cảnh báo an ninh",
+    "SCHEMA_UPGRADE_FAILED": "Nâng cấp cấu trúc lỗi",
+    "BACKUP_FAILED": "Sao lưu lỗi"
+  },
+  "alertTitle": {
+    "TENANT_PROVISION_FAILED": "Khởi tạo vùng dữ liệu cho {{doiTuong}} thất bại",
+    "PAYMENT_SUSPICIOUS": "Giao dịch của hoá đơn {{doiTuong}} lệch số tiền — cần kiểm tra",
+    "SECURITY_ALERT": "Cảnh báo an ninh ở tenant {{doiTuong}}",
+    "SCHEMA_UPGRADE_FAILED": "Nâng cấp cấu trúc {{doiTuong}} lỗi ở một số tenant",
+    "BACKUP_FAILED": "Sao lưu vùng dữ liệu {{doiTuong}} thất bại"
+  },
+  "center": {
+    "description": "Mọi việc liên quan tới bạn — thông báo mới nhất luôn ở trên.",
+    "platformDescription": "Cảnh báo nền tảng tính từ dữ liệu vận hành — không có trạng thái đã đọc.",
+    "filterType": "Loại thông báo",
+    "filterTypePlaceholder": "Tất cả loại",
+    "filterRead": "Trạng thái đọc",
+    "readAll": "Tất cả",
+    "readUnread": "Chưa đọc",
+    "readRead": "Đã đọc",
+    "filterDays": "Khoảng thời gian",
+    "lastDays": "{{n}} ngày gần nhất",
+    "markAllRead": "Đánh dấu tất cả đã đọc",
+    "markRead": "Đánh dấu đã đọc",
+    "unread": "Chưa đọc",
+    "empty": "Chưa có thông báo nào. Khi có đơn cần bạn xử lý, thông báo sẽ hiện ở đây.",
+    "emptyFiltered": "Không có thông báo nào khớp bộ lọc.",
+    "alertEmpty": "Không có cảnh báo nền tảng nào trong khoảng thời gian này.",
+    "total": "Tổng {{n}} thông báo"
+  },
+  "bell": {
+    "title": "Thông báo",
+    "alertsTitle": "Cảnh báo nền tảng",
+    "viewAll": "Xem tất cả thông báo",
+    "ariaUnread": "Thông báo — {{n}} chưa đọc",
+    "empty": "Chưa có thông báo nào.",
+    "alertEmpty": "Không có cảnh báo trong 7 ngày gần nhất."
+  },
   "noti": {
     "TICKET_ASSIGNED": {
       "code": "NOTI-01",
@@ -11,7 +67,8 @@
     "TICKET_APPROVED": {
       "code": "NOTI-02",
       "title": "Đơn {{maDon}} đã được duyệt",
-      "content": "{{hoTen}} đã duyệt ở bước {{tenBuoc}}"
+      "content": "{{hoTen}} đã duyệt ở bước {{tenBuoc}}",
+      "contentCompleted": "Đơn đã hoàn tất sau {{n}} ngày"
     },
     "TICKET_REJECTED": {
       "code": "NOTI-03",
@@ -26,12 +83,14 @@
     "DELEGATION_RECEIVED": {
       "code": "NOTI-05",
       "title": "{{hoTen}} uỷ quyền phê duyệt cho bạn",
-      "content": "Từ {{ngay}} đến {{ngay}}. Trong khoảng này, đơn lẽ ra giao cho {{hoTen}} sẽ chuyển sang bạn."
+      "content": "Từ {{tuNgay}} đến {{denNgay}}. Trong khoảng này, đơn lẽ ra giao cho {{hoTen}} sẽ chuyển sang bạn."
     },
     "TICKET_OVERDUE": {
       "code": "NOTI-06",
-      "title": "Đơn {{maDon}} {{sapDa}} quá hạn",
-      "content": "Bước {{tenBuoc}} · hạn {{thoiDiem}} · {{conNGioQuaHanNNgay}}"
+      "titleSoon": "Đơn {{maDon}} sắp quá hạn",
+      "titleLate": "Đơn {{maDon}} đã quá hạn",
+      "contentSoon": "Bước {{tenBuoc}} · hạn {{thoiDiem}} · còn {{n}} giờ",
+      "contentLate": "Bước {{tenBuoc}} · hạn {{thoiDiem}} · quá hạn {{n}} ngày"
     },
     "ACCOUNT_CREATED": {
       "code": "NOTI-07",
@@ -46,7 +105,7 @@
     "TRANSFER_REQUESTED": {
       "code": "NOTI-09",
       "title": "{{hoTen}} xin chuyển việc đơn {{maDon}}",
-      "content": "Bước {{tenBuoc}} · đề xuất giao cho {{hoTenNguoiDuocDeXuatDeBanChon}} · Lý do: {{trich100KyTuDau}}"
+      "content": "Bước {{tenBuoc}} · đề xuất giao cho {{nguoiDeXuat}} · Lý do: {{trich100KyTuDau}}"
     },
     "CANCEL_REQUESTED": {
       "code": "NOTI-10",
@@ -55,13 +114,16 @@
     },
     "REQUEST_DECIDED": {
       "code": "NOTI-11",
-      "title": "Đề nghị {{chuyenViecHuy}} đơn {{maDon}} đã được {{chapThuanTuChoi}}",
-      "content": "{{hoTen}} đã giao việc này cho {{hoTenNguoiNhan}}."
+      "title": "Đề nghị {{loaiDeNghi}} đơn {{maDon}} đã được {{ketQua}}",
+      "contentTransferApproved": "{{hoTen}} đã giao việc này cho {{hoTenNguoiNhan}}.",
+      "contentCancelApproved": "Đơn đã được huỷ.",
+      "contentRejected": "{{hoTen}} từ chối. Lý do: {{trich100KyTuDau}}"
     },
     "CONFIG_WARNING": {
       "code": "NOTI-12",
       "title": "Cảnh báo cấu hình — đơn {{maDon}} cần bạn xử lý",
-      "content": "Bước {{tenBuoc}} của quy trình {{tenQuyTrinh}} không tìm được người xử lý hợp lệ nên được giao cho bạn. Hãy kiểm tra người duyệt và người nhận dự phòng của bước."
+      "content": "Bước {{tenBuoc}} của quy trình {{tenQuyTrinh}} không tìm được người xử lý hợp lệ nên được giao cho bạn. Hãy kiểm tra người duyệt và người nhận dự phòng của bước.",
+      "contentStepLimit": "Đơn đã chạm giới hạn 7 bước nên dừng lại chờ bạn can thiệp."
     },
     "TICKET_CANCELLED": {
       "code": "NOTI-13",

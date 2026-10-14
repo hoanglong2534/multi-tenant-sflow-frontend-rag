@@ -7,9 +7,11 @@
  * Tên đăng nhập `qua.nhanh` luôn nhận 429 MSG-17 để thử đếm ngược.
  */
 import type { EndpointCode } from '@/lib/api/envelope';
+import { recordAudit } from '@/testing/mocks/audit';
 import { getDb, saveDb, type MockAccountState } from '@/testing/mocks/db';
 import { issueMockToken } from '@/testing/mocks/mockToken';
 import { delay, displayDate, enforceRateLimit, fail, requireClaims, today } from '@/testing/mocks/mockServer';
+import { masterTenantOf, tenantDbOf, tenantDisplayName } from '@/testing/mocks/tenantContext';
 
 import type { AuthTarget, ChangePasswordRequest, ResetPasswordRequest } from '../types/auth';
 
@@ -79,7 +81,7 @@ export const authMockApi: AuthApi = {
     const ep = 'EP-04-01';
     if (body.username === RATE_LIMIT_PROBE) fail(ep, 429, 'MSG-17', { retryAfterSec: 5, params: { n: 5 } });
     enforceRateLimit(ep, 'login');
-    const admin = getDb().systemAdmins.find((a) => a.username === body.username.trim());
+    const admin = getDb().master.systemAdmins.find((a) => a.username === body.username.trim());
     checkPassword(ep, admin, body.password);
     if (admin!.status !== 'ACTIVE') fail(ep, 403, 'MSG-12');
     saveDb();
@@ -92,17 +94,17 @@ export const authMockApi: AuthApi = {
     const ep = 'EP-04-09';
     if (body.username === RATE_LIMIT_PROBE) fail(ep, 429, 'MSG-17', { retryAfterSec: 5, params: { n: 5 } });
     enforceRateLimit(ep, 'login');
-    const db = getDb();
-    // 1. Tra tenant. Chưa sẵn sàng được đối xử như không tồn tại (07 §9.3)
-    const tenant = db.tenants.find((t) => t.code === tenantCode);
-    if (!tenant || NOT_READY.includes(tenant.status)) fail(ep, 404, 'MSG-32');
+    // 1. Tra tenant ở Master. Chưa sẵn sàng được đối xử như không tồn tại (07 §9.3)
+    const tenant = masterTenantOf(tenantCode);
+    const db = tenantDbOf(tenantCode);
+    if (!tenant || !db || NOT_READY.includes(tenant.status)) fail(ep, 404, 'MSG-32');
     // 2. Kết nối vùng dữ liệu — không lộ tên máy chủ hay tên CSDL (NFR-27)
     if (tenant.unreachable) fail(ep, 503, 'MSG-51');
     // 3–4. Tra tài khoản TRONG vùng dữ liệu đó, khoá tạm, đối chiếu mật khẩu
-    const user = db.users.find((u) => u.tenantCode === tenantCode && u.username === body.username.trim());
+    const user = db.users.find((u) => u.username === body.username.trim());
     checkPassword(ep, user, body.password);
     // 5. CHỈ KHI mật khẩu đúng mới nói trạng thái doanh nghiệp (BR-11)
-    const name = tenant.displayName ?? tenant.name;
+    const name = tenantDisplayName(tenant);
     if (tenant.status === 'ACTIVE' && tenant.expireDate < today()) tenant.status = 'EXPIRED'; // BR-85
     saveDb();
     if (tenant.status === 'SUSPENDED') fail(ep, 403, 'MSG-13', { params: { ten: name } });
@@ -111,7 +113,10 @@ export const authMockApi: AuthApi = {
     if (tenant.effectiveDate > today()) fail(ep, 403, 'MSG-18', { params: { ten: name, ngay: displayDate(tenant.effectiveDate) } });
     // 6. Trạng thái tài khoản
     if (user!.status !== 'ACTIVE') fail(ep, 403, 'MSG-12');
-    // 7. Mã thông báo { sub, tenant, iat, exp } — KHÔNG kèm tập quyền (CH-13)
+    // 7. Ghi LOGIN vào nhật ký của chính tenant (02 SCR-02 mục e, FR-77)
+    recordAudit(db, { actorUserId: user!.id, action: 'LOGIN' });
+    saveDb();
+    // 8. Mã thông báo { sub, tenant, iat, exp } — KHÔNG kèm tập quyền (CH-13)
     const { token, expiresAt } = issueMockToken(user!.id, tenant.code);
     return {
       token,
@@ -148,11 +153,10 @@ export const authMockApi: AuthApi = {
     await delay();
     const ep: EndpointCode = scope === 'PLATFORM' ? 'EP-04-06' : 'EP-04-14';
     const claims = requireClaims(ep, scope);
-    const db = getDb();
     const account =
       scope === 'PLATFORM'
-        ? db.systemAdmins.find((a) => String(a.id) === claims.sub)
-        : db.users.find((u) => String(u.id) === claims.sub && u.tenantCode === claims.tenant);
+        ? getDb().master.systemAdmins.find((a) => String(a.id) === claims.sub)
+        : tenantDbOf(claims.tenant ?? '')?.users.find((u) => String(u.id) === claims.sub);
     if (!account) fail(ep, 401, 'MSG-16');
     // Sai mật khẩu hiện tại → MSG-27, không tiết lộ mật khẩu đúng
     if (account.password !== body.currentPassword) {

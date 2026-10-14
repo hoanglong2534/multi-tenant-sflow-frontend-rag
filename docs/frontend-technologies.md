@@ -11,9 +11,9 @@
 
 > **Phạm vi.** Mỗi công nghệ mà mã `sflow-frontend/` thật sự dùng — thư viện, API của trình duyệt, tính năng CSS, công cụ kiểm thử — được ghi một mục gồm: **tên · công dụng · cách dùng trong dự án** (tệp nào, gọi API nào, quy tắc gì). Lý do *chọn* công nghệ vẫn thuộc `03-tech-stack.md`; tài liệu này trả lời *đang dùng nó ở đâu và như thế nào*.
 >
-> **Hiện có.** Nhóm 1 — Chuyển động (§2 → §4). Nhóm khác được thêm khi lô màn hình đưa công nghệ đó vào mã (§5).
+> **Hiện có.** Nhóm 1 — Chuyển động (§2 → §4). Nhóm 2 — Dữ liệu, định dạng và tệp (§5), từ lô L01. Nhóm khác được thêm khi lô màn hình đưa công nghệ đó vào mã (§6).
 >
-> **Cách đọc.** Tra nhanh ở bảng tổng hợp §1. Chi tiết từng công nghệ ở §2 → §4. Hiệu ứng `HU-xx` được nói tới ở đây đặc tả trong `motion-language.md`.
+> **Cách đọc.** Tra nhanh ở bảng tổng hợp §1. Chi tiết từng công nghệ ở §2 → §5. Hiệu ứng `HU-xx` được nói tới ở đây đặc tả trong `motion-language.md`.
 
 ---
 
@@ -23,7 +23,8 @@
 2. [Chuyển động — thư viện và API đang dùng](#2-chuyển-động--thư-viện-và-api-đang-dùng)
 3. [Chuyển động — công cụ kiểm thử](#3-chuyển-động--công-cụ-kiểm-thử)
 4. [Chuyển động — đã xét, không dùng](#4-chuyển-động--đã-xét-không-dùng)
-5. [Cách thêm một công nghệ vào danh mục](#5-cách-thêm-một-công-nghệ-vào-danh-mục)
+5. [Dữ liệu, định dạng và tệp](#5-dữ-liệu-định-dạng-và-tệp)
+6. [Cách thêm một công nghệ vào danh mục](#6-cách-thêm-một-công-nghệ-vào-danh-mục)
 
 ---
 
@@ -47,6 +48,12 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã cài, ch
 | 12 | GSAP | Thư viện JavaScript | — | Không dùng |
 | 13 | Lenis | Thư viện JavaScript | — | Không dùng |
 | 14 | Three.js / OGL (WebGL) | Thư viện JavaScript | — | Không dùng |
+| 15 | Hỏi vòng bằng TanStack Query | Cấu hình thư viện | Cập nhật số thông báo chưa đọc mỗi 60 giây, không kênh thời gian thực | Đang dùng — chuông SCR-08 |
+| 16 | Thành phần dữ liệu của Ant Design | Thư viện React | Bảng phân trang ở máy chủ, chọn khoảng ngày, bảng thả xuống, huy hiệu số | Đang dùng — SCR-07, SCR-38, chuông |
+| 17 | Day.js (`dayjs`) | Thư viện JavaScript | Kiểu ngày của ô chọn ngày antd, tính khoảng 12 tháng | Đang dùng — SCR-38 |
+| 18 | `Intl` — định dạng ngày, giờ, số | API trình duyệt | Giờ Việt Nam, "5 phút trước", số và tiền theo ngôn ngữ giao diện | Đang dùng |
+| 19 | Blob và `URL.createObjectURL` | API trình duyệt | Lưu tệp xuất từ máy chủ về máy người dùng | Đang dùng — xuất tệp SCR-38 |
+| 20 | CSS `color-mix()` | CSS | Pha loãng màu chủ đạo của tenant làm nền nhạt | Đang dùng — dòng thông báo chưa đọc |
 
 ---
 
@@ -188,7 +195,74 @@ Chi tiết lý do ở `motion-language.md` §2.
 
 ---
 
-# 5. Cách thêm một công nghệ vào danh mục
+# 5. Dữ liệu, định dạng và tệp
+
+Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nhật ký tenant (SCR-38). Đường dẫn tính từ `sflow-frontend/src/`.
+
+## 5.1. Hỏi vòng bằng TanStack Query
+
+| | |
+|---|---|
+| **Tên gói** | `@tanstack/react-query` 5.104.0 — đã có từ bản nền; mục này ghi cách dùng mới. MIT |
+| **Công dụng** | Gọi lại một truy vấn theo chu kỳ (`refetchInterval`); giữ dữ liệu trang cũ trên màn trong lúc tải trang mới (`placeholderData: keepPreviousData`) |
+| **Cách dùng trong dự án** | `lib/notification/notificationQueries.ts`: `useUnreadCount()` hỏi EP-09-02 mỗi `UNREAD_POLL_MS` = 60 000 ms — đúng một dòng cấu hình như `04` §5.3, không WebSocket, không SSE (ADR-11). Lỗi tải để `errorMode: 'silent'`: chuông giữ số cũ (`02` SCR-07 mục f). `useNotificationList()`, `useAuditLogs()` dùng `keepPreviousData` để chuyển trang không nháy khung xương |
+| **Lưu ý** | TanStack Query mặc định ngừng hỏi vòng khi tab bị ẩn và hỏi lại khi tab hiện — giữ nguyên mặc định đó |
+| **Tài liệu** | https://tanstack.com/query/v5/docs/framework/react/reference/useQuery |
+
+## 5.2. Thành phần dữ liệu của Ant Design
+
+| | |
+|---|---|
+| **Tên gói** | `antd` 5.29.3 — đã có từ bản nền; L01 bắt đầu dùng `Table`, `DatePicker.RangePicker`, `Popover`, `Badge`, `Select` chọn nhiều, `Pagination`. MIT |
+| **Công dụng** | Bảng có phân trang và dòng mở rộng · chọn khoảng ngày · bảng nổi gắn vào một nút · huy hiệu số trên biểu tượng · ô chọn nhiều giá trị |
+| **Cách dùng trong dự án** | `Table` chỉ dùng qua `components/data-table/ServerTable.tsx` (phân trang ở máy chủ, chân bảng 20 · 50 · 100, hai câu rỗng tách bạch); trang và bộ lọc nằm trên địa chỉ qua `components/data-table/useTableParams.ts`. `Badge` với `overflowCount={99}` cho ra `99+` (`02` SCR-08 mục d) và `Popover` mở bảng thả xuống — cả hai ở `components/layout/NotificationBell.tsx`. `RangePicker` ở `features/common/pages/AuditLogPage.tsx` chặn chọn khoảng quá 12 tháng bằng `disabledDate` |
+| **Lưu ý** | **Không gom antd thành một khối riêng** ở `vite.config.ts`: gom thì mọi thành phần của mọi màn (bảng, lịch) vào gói tải đầu — đo 14/10/2026 khi thêm SCR-38, gói tải đầu tăng 385 → 499 kB gzip; bỏ gom còn 369 kB, phần bảng và lịch chỉ tải khi mở SCR-38. Bản trợ năng của `Select` chỉ dựng vài `role="option"` đầu, nên kiểm thử chọn mục theo thuộc tính `title` |
+| **Tài liệu** | https://ant.design/components/table · https://ant.design/components/date-picker |
+
+## 5.3. Day.js
+
+| | |
+|---|---|
+| **Tên gói** | `dayjs` 1.11.23 — trước là phụ thuộc gián tiếp của antd, nay ghi thẳng vào `package.json` vì mã gọi trực tiếp. MIT |
+| **Công dụng** | Kiểu ngày mà ô chọn ngày của antd 5 nhận và trả; cộng trừ ngày tháng |
+| **Cách dùng trong dự án** | `features/common/pages/AuditLogPage.tsx`: đổi giá trị `yyyy-MM-dd` trên địa chỉ thành giá trị của `RangePicker`, kiểm khoảng ≤ 12 tháng (`NFR-42`). `lib/i18n/antdLocale.ts` nạp `dayjs/locale/vi` và đổi ngôn ngữ của dayjs cùng lúc với antd — tên tháng, thứ trong lịch theo ngôn ngữ giao diện |
+| **Lưu ý** | Định dạng ngày giờ để hiển thị KHÔNG dùng dayjs mà dùng `utils/format/` (§5.4). Chưa có trong `03` §3.1 — nợ |
+| **Tài liệu** | https://day.js.org/docs/en/installation/installation |
+
+## 5.4. `Intl` — định dạng ngày, giờ, số
+
+| | |
+|---|---|
+| **Loại** | API của trình duyệt (`Intl.DateTimeFormat`, `Intl.RelativeTimeFormat`, `Intl.NumberFormat`), không cần cài |
+| **Công dụng** | Định dạng theo vùng: ngày giờ theo múi giờ chỉ định, thời gian tương đối ("5 phút trước", "hôm qua"), số và tiền tệ |
+| **Cách dùng trong dự án** | Chỉ qua `utils/format/`: `dateTime.ts` — `formatDateTime` (dạng cố định `dd/MM/yyyy HH:mm[:ss]`, múi giờ `Asia/Ho_Chi_Minh` vì máy chủ trả UTC — `07` §1.6), `formatRelativeTime` (tương đối dưới 7 ngày rồi chuyển sang ngày giờ cụ thể — `02` SCR-07 mục d), `toApiDate` (ngày gửi máy chủ theo giờ Việt Nam); `number.ts` — `formatNumber`, `formatVnd`, `formatBytes`; `locale.ts` — ngôn ngữ giao diện → mã vùng (`vi-VN`, tiếng Anh dùng `en-GB` để vẫn viết ngày trước tháng) |
+| **Lưu ý** | Màn hình không tự gọi `toLocaleString` hay `Intl` — luôn qua `utils/format/` để cả hệ thống một dạng |
+| **Tài liệu** | https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl |
+
+## 5.5. Blob và `URL.createObjectURL`
+
+| | |
+|---|---|
+| **Loại** | API của trình duyệt, không cần cài |
+| **Công dụng** | Giữ nội dung tệp nhận về trong bộ nhớ và cho trình duyệt lưu nó thành tệp, không mở tab mới |
+| **Cách dùng trong dự án** | `lib/api/http.ts` → `http.download()` gọi điểm cuối tệp với `responseType: 'blob'`, lấy tên tệp từ `Content-Disposition` (ưu tiên `filename*` UTF-8 — `07` §1.10). `lib/api/download.ts` → `saveFile()` tạo liên kết tạm, bấm, rồi thu hồi địa chỉ sau 1 giây. Lỗi của điểm cuối tệp là envelope JSON nằm trong Blob — `lib/api/responseInterceptor.ts` đọc ra để vẫn có `MSG-*` đúng. Nút dùng chung: `components/data-table/ExportButton.tsx` |
+| **Lưu ý** | Mock xuất CSV (UTF-8 có BOM để Excel đọc đúng dấu tiếng Việt); máy chủ thật trả xlsx (`07` EP-02-02). Kiểm thử phải chờ tệp tải xong rồi mới đóng trang — Edge đóng cả trình duyệt nếu ngữ cảnh đóng khi tệp còn đang tải |
+| **Tài liệu** | https://developer.mozilla.org/docs/Web/API/URL/createObjectURL_static |
+
+## 5.6. CSS `color-mix()`
+
+| | |
+|---|---|
+| **Loại** | Hàm màu của CSS, không cần cài |
+| **Hỗ trợ** | Chrome/Edge 111+, Firefox 113+, Safari 16.2+ |
+| **Công dụng** | Trộn hai màu theo tỉ lệ ngay trong trình duyệt |
+| **Cách dùng trong dự án** | `components/notification/NotificationRow.tsx`: nền dòng thông báo chưa đọc = `color-mix(in srgb, colorPrimaryBg 45%, colorBgContainer)` — nền nhạt theo màu của từng tenant (`02` SCR-07 mục c), nhạt hơn ô biểu tượng để ô vẫn nổi |
+| **Lưu ý** | Trình duyệt không hỗ trợ thì bỏ nền — dòng chưa đọc vẫn nhận ra nhờ chấm tròn đặc và chữ đậm. Chưa có trong `03` §3.1 — nợ |
+| **Tài liệu** | https://developer.mozilla.org/docs/Web/CSS/color_value/color-mix |
+
+---
+
+# 6. Cách thêm một công nghệ vào danh mục
 
 Khi một lô màn hình đưa vào mã một thư viện, API trình duyệt, tính năng CSS hay công cụ chưa có ở đây:
 
@@ -208,6 +282,6 @@ Khi một lô màn hình đưa vào mã một thư viện, API trình duyệt, t
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động.
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01).
 
 *Hết tài liệu TEC-MTA-01 v1.0.*

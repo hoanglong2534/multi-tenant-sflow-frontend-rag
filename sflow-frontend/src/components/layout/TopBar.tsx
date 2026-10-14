@@ -1,17 +1,17 @@
 /**
  * Thanh trên của SCR-08 (mẫu Figma): nút menu (điện thoại) · đường dẫn phân cấp · ô tìm mã đơn · chuông · ngôn ngữ · tài khoản.
- * Ô tìm mã đơn (02 SCR-08 mục g) và số chưa đọc trên chuông (EP-09-02, hỏi vòng 60 giây) là GIỮ CHỖ — lô MOD-08, MOD-09.
+ * Ô tìm mã đơn (02 SCR-08 mục g) là GIỮ CHỖ — lô L09. Chuông: NotificationBell (số chưa đọc hỏi vòng 60 giây, bảng thả xuống).
  */
-import { BellOutlined, MenuOutlined, SearchOutlined } from '@ant-design/icons';
+import { MenuOutlined, SearchOutlined } from '@ant-design/icons';
 import { Breadcrumb, Button, Flex, Grid, Input, theme, Tooltip } from 'antd';
 import { useTranslation } from 'react-i18next';
 
-import { pathOf, screenOf, type MenuGroup, type ScreenCode } from '@/config/screens';
-import { useAppNavigate } from '@/hooks/useAppNavigate';
+import { screenOf, type MenuGroup, type ScreenCode } from '@/config/screens';
 import { layoutSize } from '@/lib/theme/tokens';
 
 import { AccountMenu } from './AccountMenu';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { NotificationBell } from './NotificationBell';
 
 interface TopBarProps {
   tree: 'admin' | 'tenant';
@@ -24,7 +24,6 @@ interface TopBarProps {
 export function TopBar({ tree, tenantCode, current, currentGroup, onOpenMenu }: TopBarProps) {
   const { t } = useTranslation();
   const { token } = theme.useToken();
-  const navigate = useAppNavigate();
   const screens = Grid.useBreakpoint();
 
   const crumbs = [
@@ -50,13 +49,7 @@ export function TopBar({ tree, tenantCode, current, currentGroup, onOpenMenu }: 
             />
           </Tooltip>
         ) : null}
-        <Button
-          type="text"
-          shape="circle"
-          icon={<BellOutlined />}
-          aria-label={t('common:layout.notifications')}
-          onClick={() => navigate(pathOf('SCR-07', { tenantCode: tenantCode ?? '' }, tree))}
-        />
+        <NotificationBell tree={tree} tenantCode={tenantCode} />
         <LanguageSwitcher compact />
         <AccountMenu tree={tree} />
       </Flex>

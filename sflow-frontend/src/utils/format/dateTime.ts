@@ -1,0 +1,89 @@
+/**
+ * Định dạng ngày giờ dùng chung. Máy chủ trả thời điểm dạng ISO 8601 theo UTC (07 §1.6); giao diện luôn hiện giờ Việt Nam
+ * với dạng cố định `dd/MM/yyyy HH:mm[:ss]` ở cả hai ngôn ngữ, để cột bảng không đổi bề rộng khi đổi ngôn ngữ.
+ */
+import type { Language } from '@/types/enums';
+
+import { DISPLAY_TIME_ZONE, intlLocale } from './locale';
+
+const MINUTE_MS = 60_000;
+const DAY_MS = 86_400_000;
+/** Từ mốc này trở đi không hiện "x ngày trước" nữa mà hiện ngày giờ cụ thể (02 SCR-07 mục d). */
+const RELATIVE_LIMIT_DAYS = 7;
+
+/** Tách một thời điểm thành ngày, tháng, năm, giờ, phút, giây theo giờ Việt Nam. */
+function toVietnamParts(iso: string, withTime: boolean, withSeconds: boolean): Record<string, string> {
+  const options: Intl.DateTimeFormatOptions = {
+    timeZone: DISPLAY_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  };
+  if (withTime) {
+    options.hour = '2-digit';
+    options.minute = '2-digit';
+    options.hourCycle = 'h23';
+  }
+  if (withTime && withSeconds) {
+    options.second = '2-digit';
+  }
+  // Dùng en-GB chỉ để lấy từng phần số; thứ tự ghép do hàm gọi quyết định
+  const parts = new Intl.DateTimeFormat('en-GB', options).formatToParts(new Date(iso));
+  return Object.fromEntries(parts.map((part) => [part.type, part.value]));
+}
+
+/**
+ * Hiện một thời điểm thành `14/10/2026 09:15` theo giờ Việt Nam.
+ * @param options.seconds hiện thêm giây — nhật ký cần "hiển thị tới giây" (02 SCR-38).
+ */
+export function formatDateTime(iso: string, options: { seconds?: boolean } = {}): string {
+  const withSeconds = options.seconds ?? false;
+  const p = toVietnamParts(iso, true, withSeconds);
+  const time = withSeconds ? `${p.hour}:${p.minute}:${p.second}` : `${p.hour}:${p.minute}`;
+  return `${p.day}/${p.month}/${p.year} ${time}`;
+}
+
+/** Hiện một ngày thành `14/10/2026`. Nhận cả chuỗi `yyyy-MM-dd` lẫn thời điểm ISO đầy đủ. */
+export function formatDate(value: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const [year, month, day] = value.split('-');
+    return `${day}/${month}/${year}`;
+  }
+  const p = toVietnamParts(value, false, false);
+  return `${p.day}/${p.month}/${p.year}`;
+}
+
+/**
+ * Hiện thời điểm dạng tương đối khi còn dưới 7 ngày ("5 phút trước", "hôm qua"); cũ hơn thì hiện ngày giờ cụ thể
+ * (02 SCR-07 mục d).
+ * @param now mốc "bây giờ" tính bằng mili giây — truyền vào khi cần kết quả cố định để kiểm thử.
+ */
+export function formatRelativeTime(iso: string, language: Language, now = Date.now()): string {
+  const diffMs = new Date(iso).getTime() - now;
+  const isTooOld = -diffMs >= RELATIVE_LIMIT_DAYS * DAY_MS;
+  // Thời điểm ở tương lai quá một phút (đồng hồ máy lệch) cũng hiện ngày giờ cụ thể cho khỏi khó hiểu
+  const isInFuture = diffMs > MINUTE_MS;
+  if (isTooOld || isInFuture) {
+    return formatDateTime(iso);
+  }
+
+  const relative = new Intl.RelativeTimeFormat(intlLocale(language), { numeric: 'auto' });
+  const minutes = Math.round(diffMs / MINUTE_MS);
+  if (Math.abs(minutes) < 1) {
+    return relative.format(0, 'second');
+  }
+  if (Math.abs(minutes) < 60) {
+    return relative.format(minutes, 'minute');
+  }
+  const hours = Math.round(minutes / 60);
+  if (Math.abs(hours) < 24) {
+    return relative.format(hours, 'hour');
+  }
+  return relative.format(Math.round(hours / 24), 'day');
+}
+
+/** Đổi một thời điểm thành chuỗi `yyyy-MM-dd` theo giờ Việt Nam — dạng ngày mà máy chủ nhận (07 §1.6). */
+export function toApiDate(date: Date): string {
+  const p = toVietnamParts(date.toISOString(), false, false);
+  return `${p.year}-${p.month}-${p.day}`;
+}

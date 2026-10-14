@@ -26,3 +26,62 @@ export type TenantStatus =
 
 /** 02 §9.1 UserStatus */
 export type UserStatus = 'ACTIVE' | 'INACTIVE' | 'LOCKED';
+
+/** Các loại thông báo trong ứng dụng — 13 giá trị, mỗi giá trị ứng với một mẫu NOTI-01 → 13 (02 §9.1, §16.3). */
+export const NOTIFICATION_TYPES = [
+  'TICKET_ASSIGNED',
+  'TICKET_APPROVED',
+  'TICKET_REJECTED',
+  'TICKET_REVISION',
+  'DELEGATION_RECEIVED',
+  'TICKET_OVERDUE',
+  'ACCOUNT_CREATED',
+  'INVOICE_CREATED',
+  'TRANSFER_REQUESTED',
+  'CANCEL_REQUESTED',
+  'REQUEST_DECIDED',
+  'CONFIG_WARNING',
+  'TICKET_CANCELLED',
+] as const;
+/** Một loại thông báo, lấy từ `NOTIFICATION_TYPES`. */
+export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+/**
+ * Các loại thao tác nhạy cảm được ghi vào nhật ký tenant — 17 giá trị (06 §5.12).
+ * 02 SCR-38 chỉ liệt 16, thiếu `LLM_KEY_INVALID`; theo 06 vì 06 là nguồn của kiểu dữ liệu.
+ */
+export const AUDIT_ACTIONS = [
+  'LOGIN',
+  'LOGOUT',
+  'USER_CREATE',
+  'USER_IMPORT',
+  'USER_LOCK',
+  'USER_RESET_PASSWORD',
+  'USER_EXPORT_DATA',
+  'USER_ANONYMIZE',
+  'ROLE_CHANGE',
+  'PERMISSION_CHANGE',
+  'ORG_CHANGE',
+  'FORM_PUBLISH',
+  'WORKFLOW_CHANGE',
+  'BRANDING_CHANGE',
+  'LLM_KEY_CHANGE',
+  'LLM_KEY_INVALID',
+  'LOG_PURGE',
+] as const;
+/** Một loại thao tác của nhật ký tenant, lấy từ `AUDIT_ACTIONS`. */
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+
+/**
+ * Các loại cảnh báo nền tảng hiện cho System Admin (07 EP-03-49).
+ * 07 chỉ kể năm nguồn cảnh báo, không đặt tên giá trị — tên dưới đây do tầng giao diện tự đặt (nợ thiết kế L01).
+ */
+export const PLATFORM_ALERT_TYPES = [
+  'TENANT_PROVISION_FAILED',
+  'PAYMENT_SUSPICIOUS',
+  'SECURITY_ALERT',
+  'SCHEMA_UPGRADE_FAILED',
+  'BACKUP_FAILED',
+] as const;
+/** Một loại cảnh báo nền tảng, lấy từ `PLATFORM_ALERT_TYPES`. */
+export type PlatformAlertType = (typeof PLATFORM_ALERT_TYPES)[number];

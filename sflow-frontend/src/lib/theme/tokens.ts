@@ -62,6 +62,11 @@ export const layoutSize = {
   /** Thanh tiến trình của màn chờ khởi động (HU-03) */
   bootProgressWidth: 160,
   bootProgressHeight: 3,
+  /** Bảng thả xuống của chuông — 10 thông báo mới nhất (02 SCR-07 mục c) */
+  bellPanelWidth: 400,
+  bellPanelMaxHeight: 560,
+  /** Ô lọc chọn nhiều giá trị trên thanh lọc của màn danh sách */
+  filterSelectWidth: 280,
 } as const;
 
 const fontFamily =

@@ -77,18 +77,19 @@ export default defineConfig(({ command, mode }) => {
     preview: { port: 4173, strictPort: true },
     build: {
       sourcemap: false,
-      // Tách thư viện ra khỏi mã ứng dụng để trình duyệt giữ bộ đệm lâu giữa các lần phát hành
+      // Tách thư viện ra khỏi mã ứng dụng để trình duyệt giữ bộ đệm lâu giữa các lần phát hành.
+      // antd KHÔNG gom thành một khối: gom thì mọi thành phần antd của mọi màn (bảng, lịch chọn ngày…) đều vào gói tải
+      // đầu — đo 14/10/2026 khi thêm SCR-38: gói tải đầu 385 → 499 kB gzip. Để Rollup tự tách theo chỗ dùng.
       rollupOptions: {
         output: {
           manualChunks: {
             react: ['react', 'react-dom', 'react-router-dom'],
-            antd: ['antd', '@ant-design/icons'],
             data: ['@tanstack/react-query', 'axios', 'zustand', 'i18next', 'react-i18next'],
           },
         },
       },
-      // antd 5 gộp sẵn mọi thành phần trong một gói ~900 kB — chấp nhận, đã tách khỏi mã ứng dụng
-      chunkSizeWarningLimit: 1200,
+      // Khối chính chứa phần lõi antd dùng ở khung SCR-08 và màn đăng nhập (~830 kB, 265 kB gzip) — chấp nhận
+      chunkSizeWarningLimit: 900,
     },
   };
 });
