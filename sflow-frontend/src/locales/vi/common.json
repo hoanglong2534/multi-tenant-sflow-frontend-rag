@@ -15,7 +15,11 @@
     "loginAgain": "Đăng nhập lại",
     "toNotifications": "Về danh sách thông báo",
     "clearFilters": "Xoá bộ lọc",
-    "export": "Xuất tệp"
+    "export": "Xuất tệp",
+    "continue": "Tiếp tục",
+    "edit": "Sửa",
+    "delete": "Xoá",
+    "close": "Đóng"
   },
   "language": {
     "label": "Ngôn ngữ",
@@ -299,5 +303,17 @@
       "LLM_KEY_INVALID": "Khoá mô hình ngôn ngữ không hợp lệ",
       "LOG_PURGE": "Dọn nhật ký quá hạn"
     }
+  },
+  "reasonModal": {
+    "reason": "Lý do",
+    "reasonRequired": "Nhập lý do.",
+    "reasonLength": "Lý do dài {{min}}–{{max}} ký tự.",
+    "retypeCode": "Gõ lại mã \"{{code}}\" để xác nhận"
+  },
+  "unsaved": {
+    "title": "Thay đổi chưa lưu",
+    "stay": "Ở lại",
+    "leave": "Rời đi không lưu",
+    "saveAndLeave": "Lưu và rời đi"
   }
 }

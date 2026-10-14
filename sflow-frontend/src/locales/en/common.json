@@ -15,7 +15,11 @@
     "loginAgain": "Sign in again",
     "toNotifications": "Back to notifications",
     "clearFilters": "Clear filters",
-    "export": "Export"
+    "export": "Export",
+    "continue": "Continue",
+    "edit": "Edit",
+    "delete": "Delete",
+    "close": "Close"
   },
   "language": {
     "label": "Language",
@@ -299,5 +303,17 @@
       "LLM_KEY_INVALID": "Language model key rejected",
       "LOG_PURGE": "Purge expired logs"
     }
+  },
+  "reasonModal": {
+    "reason": "Reason",
+    "reasonRequired": "Enter a reason.",
+    "reasonLength": "The reason must be {{min}}–{{max}} characters.",
+    "retypeCode": "Type \"{{code}}\" to confirm"
+  },
+  "unsaved": {
+    "title": "Unsaved changes",
+    "stay": "Stay",
+    "leave": "Leave without saving",
+    "saveAndLeave": "Save and leave"
   }
 }

@@ -75,11 +75,19 @@ const dependencyZones = [
     message: 'src/dev chỉ có khi dev (trang demo) — sản phẩm không được import nó.',
   })),
   // Phần dùng chung không biết feature và tuyến
-  ...SHARED.map((target) => ({
+  ...SHARED.filter((target) => target !== './src/testing').map((target) => ({
     target,
     from: './src/features',
     message: 'Phần dùng chung không được import feature (11 §1.3).',
   })),
+  // Ngoại lệ: mọi bộ điều hợp mock (*MockApi.ts) nằm ở testing/mocks, nên được đọc giao diện cổng (api/) và kiểu (types/)
+  // của feature mà nó giả lập — nhưng không đụng trang, thành phần, hook của feature.
+  {
+    target: './src/testing',
+    from: './src/features',
+    except: FEATURES.flatMap((feature) => [`./${feature}/api`, `./${feature}/types`]),
+    message: 'testing/mocks chỉ được đọc api/ và types/ của feature (giao diện cổng và kiểu dữ liệu).',
+  },
   ...SHARED.map((target) => ({
     target,
     from: './src/routes',
@@ -161,7 +169,7 @@ export default tseslint.config(
   },
   // Bộ điều hợp mock và chính dữ liệu mock: được dùng testing/
   {
-    files: ['src/**/*MockApi.ts', 'src/testing/**/*.ts'],
+    files: ['src/testing/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',

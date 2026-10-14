@@ -7,15 +7,21 @@
  */
 import type { ModuleFlags } from '@/config/modules';
 import { PERMISSIONS, type PermissionCode } from '@/config/permissions';
-import type { AuditAction, Language, NotificationType, PlatformAlertType, TenantStatus, UserStatus } from '@/types/enums';
+import type {
+  AuditAction,
+  Language,
+  NotificationType,
+  PlatformAlertType,
+  SubscriptionStatus,
+  TenantStatus,
+  UserStatus,
+} from '@/types/enums';
 
 /** Mật khẩu chung của mọi tài khoản mẫu — chỉ đúng ở chế độ mock. */
 export const MOCK_PASSWORD = 'Sflow@2026';
 
 /** Ba vai trò mẫu seed sẵn cho mỗi tenant (06 §9.2). */
 export type RoleCode = 'TENANT_ADMIN' | 'MANAGER' | 'STAFF';
-/** Ba gói dịch vụ mẫu (06 §9.3). */
-export type PackageCode = 'BASIC' | 'ADVANCED' | 'ENTERPRISE';
 
 /** Tập quyền của từng vai trò mẫu — đúng 06 §9.2 `V2__seed_catalog.sql`. */
 export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
@@ -40,33 +46,135 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
   STAFF: ['ORG_VIEW', 'FORM_VIEW', 'TICKET_CREATE', 'TICKET_VIEW_OWN', 'TICKET_PROCESS', 'KNOWLEDGE_QUERY'],
 };
 
-/** Mô-đun được bật theo từng gói — 06 §9.3 `features_json`. */
-export const PACKAGE_MODULES: Record<PackageCode, ModuleFlags> = {
-  BASIC: { tickets: true, report: true, ai: false },
-  ADVANCED: { tickets: true, report: true, ai: true },
-  ENTERPRISE: { tickets: true, report: true, ai: true },
-};
-
 // ─── Master DB ────────────────────────────────────────────────────────────────────────────────────────
 
-/** Một dòng Master `tenants`: tên pháp lý, trạng thái, hợp đồng, gói. Nhận diện tự quản nằm ở vùng tenant (CH-15). */
+/**
+ * Bảy hạn mức của một gói (02 SCR-12). `null` = không giới hạn (BR-84).
+ * `06`/`07` mới có 6 cột — trần số đoạn tri thức đang [CHỜ DB] (nợ thiết kế L02).
+ */
+export interface MockPackageQuotas {
+  /** Số người dùng tối đa. */
+  maxUsers: number | null;
+  /** Số đơn vị tổ chức tối đa. */
+  maxDepartments: number | null;
+  /** Dung lượng lưu trữ tối đa, đơn vị GB. */
+  storageLimitGb: number | null;
+  /** Số mẫu đơn được xuất bản tối đa. */
+  maxFormTemplates: number | null;
+  /** Số đơn mỗi tháng tối đa. */
+  maxTicketsPerMonth: number | null;
+  /** Số lượt gọi trợ lý ảo mỗi tháng; 0 = gói không có trợ lý ảo. */
+  maxAiCallsPerMonth: number | null;
+  /** Trần số đoạn tri thức (BR-90); 0 = gói không có kho tri thức. */
+  maxKnowledgeChunks: number | null;
+}
+
+/** Một dòng Master `service_packages` (06 §3.2.2). */
+export interface MockPackage extends MockPackageQuotas {
+  /** Khoá gói. */
+  id: number;
+  /** Mã gói, chữ hoa — không sửa sau lần lưu đầu. */
+  packageCode: string;
+  /** Tên gói. */
+  packageName: string;
+  /** Mô tả ngắn; `null` khi bỏ trống. */
+  description: string | null;
+  /** Mô-đun được bật (`features_json`). */
+  features: ModuleFlags;
+  /** Số nhân CPU — chỉ ghi trên hợp đồng, không thực thi (OS-08). */
+  cpuLimitCores: number | null;
+  /** RAM, đơn vị MB — chỉ ghi trên hợp đồng (OS-08). */
+  ramLimitMb: number | null;
+  /** Giá một chu kỳ, VND, số nguyên (BR-83). */
+  price: number;
+  /** Độ dài một chu kỳ, đơn vị tháng. */
+  durationMonths: number;
+  /** `true` = đang bán, `false` = ngừng bán. */
+  isActive: boolean;
+  /** Thời điểm tạo, chuỗi ISO 8601. */
+  createdAt: string;
+}
+
+/** Sáu bước con của lần khởi tạo tenant (07 EP-03-10). */
+export type ProvisionStepName = 'CREATE_DATABASE' | 'CREATE_DB_USER' | 'MIGRATE' | 'SEED_CATALOG' | 'CREATE_ADMIN' | 'ACTIVATE';
+
+/** Trạng thái một bước con. */
+export type ProvisionStepState = 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED';
+
+/** Một bước con đã lưu của lần khởi tạo. */
+export interface MockProvisionStep {
+  /** Tên bước. */
+  name: ProvisionStepName;
+  /** Trạng thái hiện tại. */
+  state: ProvisionStepState;
+  /** Thời gian chạy, mili giây; `null` khi chưa chạy xong. */
+  durationMs: number | null;
+}
+
+/** Tiến trình khởi tạo đang lưu của một tenant — giả lập máy trạng thái chạy tiếp được (UC-A02). */
+export interface MockProvisionRun {
+  /** Lúc lần chạy hiện tại bắt đầu, mili giây. */
+  startedAt: number;
+  /** Chạy từ bước thứ mấy (đếm từ 0) — chạy lại từ bước lỗi thì bỏ qua các bước đã xong. */
+  startIndex: number;
+  /** Sáu bước con. */
+  steps: MockProvisionStep[];
+  /** Bước sẽ hỏng ở lần chạy này (đầu dò thử nhánh lỗi); `null` = chạy trơn. */
+  failAt: ProvisionStepName | null;
+  /** Tên đăng nhập của quản trị đầu tiên sẽ tạo. */
+  adminUsername: string;
+  /** Họ tên quản trị đầu tiên. */
+  adminFullName: string;
+}
+
+/** Một dòng Master `tenants` (06 §3.2.3). Nhận diện tự quản nằm ở vùng tenant (CH-15). */
 export interface MockTenant {
-  /** Mã tenant trên đường dẫn đăng nhập, ví dụ `bcphong`. */
+  /** Khoá tenant — dùng trên đường dẫn SCR-15 `/admin/tenants/:tenantId`. */
+  id: number;
+  /** Mã tenant trên đường dẫn đăng nhập, ví dụ `bcphong` — không sửa sau khi kích hoạt (BR-01). */
   code: string;
   /** Tên pháp lý (`tenants.tenant_name`). */
   name: string;
-  /** Trạng thái vòng đời của tenant. */
+  /** Mã số thuế; `null` khi bỏ trống. */
+  taxCode: string | null;
+  /** Thư điện tử nhận MAIL-01. */
+  adminEmail: string;
+  /** Điện thoại; `null` khi bỏ trống. */
+  phone: string | null;
+  /** Địa chỉ; `null` khi bỏ trống. */
+  address: string | null;
+  /** Ngôn ngữ thư nền tảng gửi doanh nghiệp. */
+  defaultLanguage: Language;
+  /** Trạng thái vòng đời. */
   status: TenantStatus;
+  /** Gói đang áp dụng. */
+  packageId: number;
   /** Ngày hợp đồng bắt đầu hiệu lực, dạng `yyyy-MM-dd`. */
   effectiveDate: string;
   /** Ngày hợp đồng hết hạn, dạng `yyyy-MM-dd`. */
   expireDate: string;
-  /** Gói dịch vụ đang dùng. */
-  packageCode: PackageCode;
-  /** Mô-đun được bật theo gói. */
-  modules: ModuleFlags;
+  /** Máy chủ cơ sở dữ liệu. */
+  dbHost: string;
+  /** Cổng cơ sở dữ liệu. */
+  dbPort: number;
+  /** Tên vùng dữ liệu, dạng `tenant_<mã>`. */
+  dbName: string;
+  /** Tài khoản truy cập vùng dữ liệu. Mật khẩu không bao giờ lộ ra ngoài (NFR-15) nên mock không lưu. */
+  dbUser: string;
+  /** Phiên bản cấu trúc; `null` khi khởi tạo chưa xong. */
+  schemaVersion: string | null;
+  /** Lý do khởi tạo lỗi, nêu bước lỗi; `null` khi không lỗi. */
+  provisionError: string | null;
+  /** Tiến trình khởi tạo gần nhất; `null` với tenant seed sẵn. */
+  provision: MockProvisionRun | null;
+  /** Lúc chấm dứt, chuỗi ISO 8601; `null` khi chưa chấm dứt. */
+  terminatedAt: string | null;
+  /** Lúc vùng dữ liệu bị xoá sau chấm dứt; `null` khi còn dữ liệu. */
+  dataDeletedAt: string | null;
   /** `true` để giả lập vùng dữ liệu không kết nối được → 503 MSG-51. */
   unreachable: boolean;
+  /** Thời điểm tạo, chuỗi ISO 8601. */
+  createdAt: string;
 }
 
 /** Trạng thái đăng nhập của một tài khoản — dùng chung cho người dùng tenant và System Admin. */
@@ -110,14 +218,114 @@ export interface MockPlatformEvent {
   link: string | null;
 }
 
+/** Một dòng Master `tenant_subscriptions` — kỳ hợp đồng (06 §3.2.4). Mỗi lần gia hạn, đổi gói tạo dòng mới. */
+export interface MockSubscription {
+  /** Khoá kỳ hợp đồng. */
+  id: number;
+  /** Tenant của kỳ. */
+  tenantId: number;
+  /** Gói của kỳ. */
+  packageId: number;
+  /** Ngày bắt đầu, dạng `yyyy-MM-dd`. */
+  startDate: string;
+  /** Ngày kết thúc, dạng `yyyy-MM-dd`. */
+  endDate: string;
+  /** Giá chốt lúc ký, VND — không đổi khi bảng giá đổi. */
+  price: number;
+  /** Trạng thái kỳ. */
+  status: SubscriptionStatus;
+  /** Ghi chú; `null` khi bỏ trống. */
+  note: string | null;
+  /** Thời điểm tạo, chuỗi ISO 8601 — thứ tự kỳ đếm theo cột này. */
+  createdAt: string;
+}
+
+/** Một dòng Master `tenant_usages` — mức sử dụng của tenant trong một tháng (06 §3.2.7). */
+export interface MockUsage {
+  /** Tenant. */
+  tenantId: number;
+  /** Tháng thống kê, dạng `yyyy-MM`. */
+  periodMonth: string;
+  /** Số người dùng. */
+  userCount: number;
+  /** Số đơn vị tổ chức. */
+  departmentCount: number;
+  /** Dung lượng đã dùng, đơn vị MB (hạn mức tính bằng GB). */
+  storageUsedMb: number;
+  /** Số mẫu đơn đã xuất bản. */
+  formTemplateCount: number;
+  /** Số đơn trong tháng. */
+  ticketCount: number;
+  /** Số lượt gọi trợ lý ảo trong tháng. */
+  aiCallCount: number;
+  /** Số đoạn tri thức đang lưu. */
+  knowledgeChunkCount: number;
+  /** Lần cập nhật cuối, chuỗi ISO 8601. */
+  updatedAt: string;
+}
+
+/** Một thư đã "gửi" — mock không gửi thư thật, chỉ lưu lại để kiểm. */
+export interface MockMail {
+  /** Mã mẫu thư, ví dụ `MAIL-01`. */
+  template: string;
+  /** Người nhận. */
+  to: string;
+  /** Tiêu đề. */
+  subject: string;
+  /** Lúc gửi, chuỗi ISO 8601. */
+  sentAt: string;
+}
+
+/** Một dòng `system_audit_logs` — nhật ký nền tảng, chỉ ghi thêm (BR-52). L04 dựng màn xem. */
+export interface MockPlatformAuditLog {
+  /** Khoá dòng nhật ký. */
+  id: number;
+  /** System Admin thực hiện; `null` khi do hệ thống tự chạy. */
+  actorAdminId: number | null;
+  /** Loại thao tác, ví dụ `TENANT_SUSPEND`, `PACKAGE_CHANGE` (06 §5.12). */
+  action: string;
+  /** Loại đối tượng, ví dụ `TENANT`, `PACKAGE`. */
+  targetType: string;
+  /** Mã đối tượng. */
+  targetId: string;
+  /** Nội dung, ví dụ lý do tạm khoá. */
+  detail: string | null;
+  /** Lúc ghi, chuỗi ISO 8601. */
+  createdAt: string;
+}
+
+/** Bộ đếm khoá chính của Master DB. */
+export interface MasterSequences {
+  /** Khoá gói cấp gần nhất. */
+  package: number;
+  /** Khoá tenant cấp gần nhất. */
+  tenant: number;
+  /** Khoá kỳ hợp đồng cấp gần nhất. */
+  subscription: number;
+  /** Khoá dòng nhật ký nền tảng cấp gần nhất. */
+  platformAuditLog: number;
+}
+
 /** Toàn bộ Master DB. */
 export interface MasterDb {
   /** Tài khoản System Admin. */
   systemAdmins: MockSystemAdmin[];
+  /** Gói dịch vụ. */
+  packages: MockPackage[];
   /** Danh sách tenant. */
   tenants: MockTenant[];
+  /** Kỳ hợp đồng của mọi tenant. */
+  subscriptions: MockSubscription[];
+  /** Mức sử dụng theo tháng của mọi tenant. */
+  usages: MockUsage[];
   /** Sự kiện vận hành để tính cảnh báo nền tảng. */
   platformEvents: MockPlatformEvent[];
+  /** Thư đã gửi (giả lập). */
+  mailOutbox: MockMail[];
+  /** Nhật ký nền tảng. */
+  platformAuditLogs: MockPlatformAuditLog[];
+  /** Bộ đếm khoá chính. */
+  seq: MasterSequences;
 }
 
 // ─── Tenant DB ────────────────────────────────────────────────────────────────────────────────────────

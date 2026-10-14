@@ -48,8 +48,8 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã cài, ch
 | 12 | GSAP | Thư viện JavaScript | — | Không dùng |
 | 13 | Lenis | Thư viện JavaScript | — | Không dùng |
 | 14 | Three.js / OGL (WebGL) | Thư viện JavaScript | — | Không dùng |
-| 15 | Hỏi vòng bằng TanStack Query | Cấu hình thư viện | Cập nhật số thông báo chưa đọc mỗi 60 giây, không kênh thời gian thực | Đang dùng — chuông SCR-08 |
-| 16 | Thành phần dữ liệu của Ant Design | Thư viện React | Bảng phân trang ở máy chủ, chọn khoảng ngày, bảng thả xuống, huy hiệu số | Đang dùng — SCR-07, SCR-38, chuông |
+| 15 | Hỏi vòng bằng TanStack Query | Cấu hình thư viện | Cập nhật số thông báo chưa đọc mỗi 60 giây, tiến trình khởi tạo doanh nghiệp mỗi giây, không kênh thời gian thực | Đang dùng — chuông SCR-08, SCR-14, SCR-15-M2 |
+| 16 | Thành phần dữ liệu của Ant Design | Thư viện React | Bảng phân trang ở máy chủ, chọn ngày và tháng, bảng thả xuống, huy hiệu số, bước, thẻ tab, thanh tiến độ, ô nhập số tiền | Đang dùng — SCR-07, SCR-38, chuông, SCR-11 → 16 |
 | 17 | Day.js (`dayjs`) | Thư viện JavaScript | Kiểu ngày của ô chọn ngày antd, tính khoảng 12 tháng | Đang dùng — SCR-38 |
 | 18 | `Intl` — định dạng ngày, giờ, số | API trình duyệt | Giờ Việt Nam, "5 phút trước", số và tiền theo ngôn ngữ giao diện | Đang dùng |
 | 19 | Blob và `URL.createObjectURL` | API trình duyệt | Lưu tệp xuất từ máy chủ về máy người dùng | Đang dùng — xuất tệp SCR-38 |
@@ -197,7 +197,7 @@ Chi tiết lý do ở `motion-language.md` §2.
 
 # 5. Dữ liệu, định dạng và tệp
 
-Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nhật ký tenant (SCR-38). Đường dẫn tính từ `sflow-frontend/src/`.
+Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nhật ký tenant (SCR-38); lô L02 — gói dịch vụ và vòng đời doanh nghiệp (SCR-11 → 16) — dùng thêm. Đường dẫn tính từ `sflow-frontend/src/`.
 
 ## 5.1. Hỏi vòng bằng TanStack Query
 
@@ -205,7 +205,7 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 |---|---|
 | **Tên gói** | `@tanstack/react-query` 5.104.0 — đã có từ bản nền; mục này ghi cách dùng mới. MIT |
 | **Công dụng** | Gọi lại một truy vấn theo chu kỳ (`refetchInterval`); giữ dữ liệu trang cũ trên màn trong lúc tải trang mới (`placeholderData: keepPreviousData`) |
-| **Cách dùng trong dự án** | `lib/notification/notificationQueries.ts`: `useUnreadCount()` hỏi EP-09-02 mỗi `UNREAD_POLL_MS` = 60 000 ms — đúng một dòng cấu hình như `04` §5.3, không WebSocket, không SSE (ADR-11). Lỗi tải để `errorMode: 'silent'`: chuông giữ số cũ (`02` SCR-07 mục f). `useNotificationList()`, `useAuditLogs()` dùng `keepPreviousData` để chuyển trang không nháy khung xương |
+| **Cách dùng trong dự án** | `lib/notification/notificationQueries.ts`: `useUnreadCount()` hỏi EP-09-02 mỗi `UNREAD_POLL_MS` = 60 000 ms — đúng một dòng cấu hình như `04` §5.3, không WebSocket, không SSE (ADR-11). Lỗi tải để `errorMode: 'silent'`: chuông giữ số cũ (`02` SCR-07 mục f). `useNotificationList()`, `useAuditLogs()` dùng `keepPreviousData` để chuyển trang không nháy khung xương. `features/platform/api/platformQueries.ts`: `useProvisioning()` hỏi EP-03-13 mỗi `PROVISION_POLL_MS` = 1 000 ms bằng `refetchInterval` dạng hàm — chỉ hỏi khi tiến trình còn `PENDING`/`PROVISIONING`, xong hoặc lỗi thì tự dừng (`02` SCR-14 bước 3, SCR-15-M2) |
 | **Lưu ý** | TanStack Query mặc định ngừng hỏi vòng khi tab bị ẩn và hỏi lại khi tab hiện — giữ nguyên mặc định đó |
 | **Tài liệu** | https://tanstack.com/query/v5/docs/framework/react/reference/useQuery |
 
@@ -213,10 +213,10 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 
 | | |
 |---|---|
-| **Tên gói** | `antd` 5.29.3 — đã có từ bản nền; L01 bắt đầu dùng `Table`, `DatePicker.RangePicker`, `Popover`, `Badge`, `Select` chọn nhiều, `Pagination`. MIT |
+| **Tên gói** | `antd` 5.29.3 — đã có từ bản nền; L01 bắt đầu dùng `Table`, `DatePicker.RangePicker`, `Popover`, `Badge`, `Select` chọn nhiều, `Pagination`; L02 thêm `Steps`, `Tabs`, `Progress`, `DatePicker` (chọn ngày, chọn tháng), `InputNumber` có `formatter`/`parser`, `Segmented`, `Descriptions`, cột bảng ghim (`fixed`). MIT |
 | **Công dụng** | Bảng có phân trang và dòng mở rộng · chọn khoảng ngày · bảng nổi gắn vào một nút · huy hiệu số trên biểu tượng · ô chọn nhiều giá trị |
-| **Cách dùng trong dự án** | `Table` chỉ dùng qua `components/data-table/ServerTable.tsx` (phân trang ở máy chủ, chân bảng 20 · 50 · 100, hai câu rỗng tách bạch); trang và bộ lọc nằm trên địa chỉ qua `components/data-table/useTableParams.ts`. `Badge` với `overflowCount={99}` cho ra `99+` (`02` SCR-08 mục d) và `Popover` mở bảng thả xuống — cả hai ở `components/layout/NotificationBell.tsx`. `RangePicker` ở `features/common/pages/AuditLogPage.tsx` chặn chọn khoảng quá 12 tháng bằng `disabledDate` |
-| **Lưu ý** | **Không gom antd thành một khối riêng** ở `vite.config.ts`: gom thì mọi thành phần của mọi màn (bảng, lịch) vào gói tải đầu — đo 14/10/2026 khi thêm SCR-38, gói tải đầu tăng 385 → 499 kB gzip; bỏ gom còn 369 kB, phần bảng và lịch chỉ tải khi mở SCR-38. Bản trợ năng của `Select` chỉ dựng vài `role="option"` đầu, nên kiểm thử chọn mục theo thuộc tính `title` |
+| **Cách dùng trong dự án** | `Table` chỉ dùng qua `components/data-table/ServerTable.tsx` (phân trang ở máy chủ, chân bảng 20 · 50 · 100, hai câu rỗng tách bạch); trang và bộ lọc nằm trên địa chỉ qua `components/data-table/useTableParams.ts`. `Badge` với `overflowCount={99}` cho ra `99+` (`02` SCR-08 mục d) và `Popover` mở bảng thả xuống — cả hai ở `components/layout/NotificationBell.tsx`. `RangePicker` ở `features/common/pages/AuditLogPage.tsx` chặn chọn khoảng quá 12 tháng bằng `disabledDate`. Lô L02: `Steps` cho ba bước của SCR-14; `Tabs` cho năm tab của SCR-15; `Progress` chỉ dùng qua `components/status/UsageBar.tsx` (từ 90 % đổi màu cảnh báo, quá 100 % báo vượt; màu bình thường là `colorInfo`, không dùng màu chủ đạo đỏ dễ nhầm với "vượt"); `DatePicker` chọn ngày hiệu lực ở SCR-14 (từ hôm nay tới 90 ngày sau, `disabledDate`) và `picker="month"` chọn kỳ thống kê ở SCR-15; `InputNumber` chỉ dùng qua `components/form/MoneyInput.tsx` (số nguyên, dấu phân cách hàng nghìn theo ngôn ngữ giao diện, hậu tố VND) và `features/platform/components/QuotaInput.tsx`; bảng nhiều cột SCR-11, SCR-13 ghim cột thao tác bên phải với `scroll={{ x: 'max-content' }}` |
+| **Lưu ý** | **Không gom antd thành một khối riêng** ở `vite.config.ts`: gom thì mọi thành phần của mọi màn (bảng, lịch) vào gói tải đầu — đo 14/10/2026 khi thêm SCR-38, gói tải đầu tăng 385 → 499 kB gzip; bỏ gom còn 369 kB, phần bảng và lịch chỉ tải khi mở SCR-38. Bản trợ năng của `Select` chỉ dựng vài `role="option"` đầu, nên kiểm thử chọn mục theo thuộc tính `title`. Không đặt giá trị cho ô của `Form` bằng `form.setFieldValue` trong `useEffect` khi ô đó phụ thuộc giá trị khác: ở chế độ phát triển `rc-field-form` báo nhầm *"There may be circular references"* (`rc-util` `isEqual` gặp lại cùng một mảng rỗng). Giá chốt ở SCR-16 vì vậy giữ ngoài `Form` và tính ra từ điều khoản. `addonAfter` của `InputNumber` đã lỗi thời — dùng `suffix` |
 | **Tài liệu** | https://ant.design/components/table · https://ant.design/components/date-picker |
 
 ## 5.3. Day.js
@@ -282,6 +282,6 @@ Khi một lô màn hình đưa vào mã một thư viện, API trình duyệt, t
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01).
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01), bổ sung cách dùng ở lô L02 (§5.1, §5.2).
 
 *Hết tài liệu TEC-MTA-01 v1.0.*

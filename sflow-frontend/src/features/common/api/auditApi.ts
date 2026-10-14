@@ -16,4 +16,4 @@ export interface AuditApi {
 }
 
 /** Cổng nhật ký tenant — tự chọn bộ điều hợp mock hay HTTP theo `VITE_API_MODE`. */
-export const auditApi = selectAdapter<AuditApi>(auditHttpApi, () => import('./auditMockApi').then((m) => m.auditMockApi));
+export const auditApi = selectAdapter<AuditApi>(auditHttpApi, () => import('@/testing/mocks/auditMockApi').then((m) => m.auditMockApi));

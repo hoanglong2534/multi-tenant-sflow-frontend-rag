@@ -3,10 +3,11 @@
  * KHÔNG từ đường dẫn (BR-16), rồi mở đúng vùng dữ liệu của tenant đó. Mọi bộ mock phạm vi tenant đi qua `tenantSession()`
  * và chỉ đọc/ghi `db` nó trả về — không bộ mock nào duyệt qua vùng dữ liệu của tenant khác.
  */
+import type { ModuleFlags } from '@/config/modules';
 import type { EndpointCode } from '@/lib/api/envelope';
 
 import { getDb } from './db';
-import type { MockTenant, MockUser, TenantDb } from './model';
+import type { MockPackage, MockTenant, MockUser, TenantDb } from './model';
 import { displayDate, fail, requireClaims } from './mockServer';
 
 /** Kết quả kiểm phiên tenant của một lời gọi. */
@@ -27,6 +28,20 @@ export function tenantDbOf(code: string): TenantDb | undefined {
 /** Lấy dòng Master của một tenant theo mã. */
 export function masterTenantOf(code: string): MockTenant | undefined {
   return getDb().master.tenants.find((tenant) => tenant.code === code);
+}
+
+/** Gói đang áp dụng của tenant. Gói luôn tồn tại vì khoá ngoại `RESTRICT` không cho xoá gói đang dùng (BR-03). */
+export function packageOf(tenant: MockTenant): MockPackage {
+  const found = getDb().master.packages.find((item) => item.id === tenant.packageId);
+  if (!found) {
+    throw new Error(`Dữ liệu mock hỏng: tenant ${tenant.code} trỏ tới gói ${tenant.packageId} không tồn tại`);
+  }
+  return found;
+}
+
+/** Mô-đun được bật của tenant — lấy từ gói đang áp dụng (FR-75). */
+export function tenantModules(tenant: MockTenant): ModuleFlags {
+  return packageOf(tenant).features;
 }
 
 /** Tên hiển thị của tenant: `display_name` ở vùng tenant, bỏ trống thì dùng tên pháp lý ở Master (07 EP-04-08). */

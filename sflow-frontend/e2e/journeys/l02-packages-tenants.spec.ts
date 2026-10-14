@@ -1,0 +1,250 @@
+/**
+ * Lô L02 — Gói dịch vụ và vòng đời tenant (MOD-03a: SCR-11 → 16, popup SCR-12-M1, SCR-15-M1 → M3, SCR-16-M1). Chạy trên dữ liệu mock.
+ * Dữ liệu mẫu (testing/mocks/seed/master.ts): 3 gói đang bán Cơ bản · Nâng cao · Doanh nghiệp + gói ngừng bán DUNGTHU;
+ * 10 tenant — id 2 hoanglong (Nâng cao), id 3 congphong (Doanh nghiệp, 640 đơn tháng này), id 6 chamdut (chấm dứt 10 ngày trước),
+ * id 8 matketnoi (không kết nối được), id 9 minhkhang (khởi tạo lỗi), id 10 dachamdut (chấm dứt 100 ngày trước).
+ * Mỗi ca chạy trong ngữ cảnh trình duyệt mới nên dữ liệu mock luôn bắt đầu từ bản seed.
+ */
+import { expect, test, type Page } from '@playwright/test';
+
+import { MOCK_PASSWORD, PLATFORM_ADMIN, TENANTS, USERS } from '../fixtures/accounts';
+import { login, tenantLogin } from '../fixtures/session';
+
+/** Mục trong danh sách thả xuống của antd Select — bản a11y của antd chỉ dựng vài `role=option` đầu, nên chọn theo `title` */
+const selectOption = (page: Page, label: string) => page.locator(`.ant-select-item-option[title="${label}"]`);
+const msg = (page: Page, code: string) => page.locator(`[data-msg-code="${code}"]`);
+const tableRows = (page: Page) => page.locator('.ant-table-tbody tr.ant-table-row');
+const rowOf = (page: Page, text: string) => tableRows(page).filter({ hasText: text });
+
+async function loginPlatform(page: Page) {
+  await login(page, '/login', PLATFORM_ADMIN);
+  await expect(page).toHaveURL(/\/admin$/);
+}
+
+/** Điền bước 1 của SCR-14 và sang bước 2 (mã được kiểm khi rời ô). */
+async function fillProvisionInfo(page: Page, code: string, name: string) {
+  await page.goto('/admin/tenants/new');
+  await page.getByLabel('Mã doanh nghiệp').fill(code);
+  await page.getByLabel('Tên doanh nghiệp').click();
+  await page.getByLabel('Tên doanh nghiệp').fill(name);
+  await page.getByLabel('Thư điện tử quản trị').fill(`admin@${code}.vn`);
+}
+
+/** Bước 2 của SCR-14: chọn gói, điền quản trị đầu tiên, tích điều khoản, xác nhận. */
+async function confirmProvision(page: Page, packageName: string) {
+  await page.getByRole('radio', { name: new RegExp(packageName) }).click();
+  await page.getByLabel('Họ tên quản trị đầu tiên').fill('Lê Thành Đạt');
+  await page.getByText('Doanh nghiệp đã đồng ý điều khoản').click();
+  await page.getByRole('button', { name: 'Xác nhận khởi tạo' }).click();
+}
+
+test('tạo gói mới → hiện ở SCR-11 và chọn được khi khởi tạo doanh nghiệp; mã trùng → MSG-61 (FR-01)', async ({ page }) => {
+  await loginPlatform(page);
+  await page.goto('/admin/packages/new');
+  await page.getByLabel('Mã gói').fill('basic');
+  await page.getByLabel('Tên gói').fill('Gói trùng mã');
+  await page.getByRole('button', { name: 'Lưu gói' }).click();
+  // Lỗi gắn dưới ô mã (useServerFieldErrors) là chữ thường của MSG-61, không phải khối MessageText
+  await expect(page.getByText('Giá trị BASIC đã tồn tại. Vui lòng nhập giá trị khác.')).toBeVisible();
+
+  await page.getByLabel('Mã gói').fill('TIEUCHUAN');
+  await page.getByLabel('Tên gói').fill('Tiêu chuẩn');
+  await page.getByRole('button', { name: 'Lưu gói' }).click();
+  await expect(page).toHaveURL(/\/admin\/packages$/);
+  await expect(rowOf(page, 'TIEUCHUAN')).toContainText('Tiêu chuẩn');
+
+  await fillProvisionInfo(page, 'thanhdat', 'Công ty TNHH Thành Đạt');
+  await page.getByRole('button', { name: 'Tiếp tục' }).click();
+  await expect(page.getByRole('radio', { name: /Tiêu chuẩn/ })).toBeVisible();
+});
+
+test('gói còn hợp đồng không có nút Xoá; ngừng bán qua SCR-12-M1 → không chọn được ở SCR-14; bán lại → MSG-01', async ({ page }) => {
+  await loginPlatform(page);
+  await page.goto('/admin/packages');
+  const basic = rowOf(page, 'BASIC');
+  await expect(basic).toBeVisible();
+  await expect(basic.getByRole('button', { name: /Xoá gói/ })).toHaveCount(0);
+
+  await basic.getByRole('button', { name: 'Ngừng bán' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Ngừng bán gói dịch vụ' });
+  await expect(dialog).toContainText('doanh nghiệp');
+  await dialog.getByRole('button', { name: 'Ngừng bán' }).click();
+  await expect(rowOf(page, 'BASIC')).toHaveCount(0);
+
+  await fillProvisionInfo(page, 'thanhdat', 'Công ty TNHH Thành Đạt');
+  await page.getByRole('button', { name: 'Tiếp tục' }).click();
+  await expect(page.getByRole('radio', { name: /Nâng cao/ })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /Cơ bản/ })).toHaveCount(0);
+
+  await page.goto('/admin/packages?sale=inactive');
+  // Gói ngừng bán chưa từng có hợp đồng thì xoá được
+  await expect(rowOf(page, 'DUNGTHU').getByRole('button', { name: /Xoá gói/ })).toBeVisible();
+  await rowOf(page, 'BASIC').getByRole('button', { name: 'Bán lại' }).click();
+  await expect(msg(page, 'MSG-01')).toBeVisible();
+});
+
+test('giảm hạn mức gói đang dùng → danh sách doanh nghiệp sẽ vượt, phải tích xác nhận mới lưu được', async ({ page }) => {
+  await loginPlatform(page);
+  await page.goto('/admin/packages/2/edit');
+  await expect(page.getByLabel('Tên gói')).toHaveValue('Nâng cao');
+  await page.getByLabel('Số người dùng tối đa').fill('1');
+  await page.getByRole('button', { name: 'Lưu gói' }).click();
+
+  await expect(page.getByText(/doanh nghiệp đang dùng gói sẽ vượt hạn mức mới/)).toBeVisible();
+  await expect(page.getByText(/\(hoanglong\)/)).toBeVisible();
+  const save = page.getByRole('button', { name: 'Lưu gói' });
+  await expect(save).toBeDisabled();
+
+  await page.getByText('Tôi đã xem danh sách và vẫn muốn giảm hạn mức').click();
+  await expect(save).toBeEnabled();
+  await save.click();
+  await expect(page).toHaveURL(/\/admin\/packages$/);
+});
+
+test('khởi tạo doanh nghiệp mới: 6 bước chạy xong → quản trị đầu tiên đăng nhập được và bị ép đổi mật khẩu (FR-02)', async ({ page }) => {
+  await loginPlatform(page);
+  await fillProvisionInfo(page, 'thanhdat', 'Công ty TNHH Thành Đạt');
+  await expect(page.getByLabel('Mã hợp lệ và chưa dùng')).toBeVisible();
+  await page.getByRole('button', { name: 'Tiếp tục' }).click();
+  await confirmProvision(page, 'Nâng cao');
+
+  const steps = page.getByRole('list', { name: 'Các bước khởi tạo' });
+  await expect(steps).toBeVisible();
+  await expect(page.getByText('Doanh nghiệp đã sẵn sàng')).toBeVisible({ timeout: 15_000 });
+  await expect(steps.getByText('đã xong')).toHaveCount(6);
+
+  await page.getByRole('button', { name: 'Tài khoản' }).click();
+  await page.getByRole('menuitem', { name: 'Đăng xuất' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+
+  await login(page, tenantLogin('thanhdat'), 'admin');
+  await expect(page).toHaveURL(/\/t\/thanhdat\/first-login\/change-password/);
+});
+
+test('mã trùng → MSG-63, không sang bước 2; mã "loi-…" hỏng ở bước nạp dữ liệu nền → MSG-64 → chạy lại → hoạt động', async ({ page }) => {
+  await loginPlatform(page);
+  await fillProvisionInfo(page, TENANTS.hoanglong.code, 'Công ty trùng mã');
+  await expect(msg(page, 'MSG-63')).toBeVisible();
+  await page.getByRole('button', { name: 'Tiếp tục' }).click();
+  await expect(page.getByLabel('Mã doanh nghiệp')).toBeVisible();
+  await expect(page.getByRole('radio', { name: /Nâng cao/ })).toHaveCount(0);
+
+  await fillProvisionInfo(page, 'loi-thu', 'Công ty TNHH Thử Lỗi');
+  await expect(page.getByLabel('Mã hợp lệ và chưa dùng')).toBeVisible();
+  await page.getByRole('button', { name: 'Tiếp tục' }).click();
+  await confirmProvision(page, 'Cơ bản');
+
+  await expect(msg(page, 'MSG-64')).toBeVisible({ timeout: 15_000 });
+  await expect(msg(page, 'MSG-64')).toContainText('Nạp dữ liệu nền');
+  await page.getByRole('button', { name: 'Chạy lại khởi tạo' }).click();
+  const retry = page.getByRole('dialog');
+  await retry.getByRole('button', { name: 'Chạy lại từ bước lỗi' }).click();
+  await expect(retry.getByText('Khởi tạo thành công')).toBeVisible({ timeout: 15_000 });
+});
+
+test('tạm khoá hoanglong → người dùng đăng nhập báo MSG-13 → mở khoá → đăng nhập lại được (FR-03)', async ({ page }) => {
+  await loginPlatform(page);
+  await page.goto('/admin/tenants');
+  await rowOf(page, TENANTS.hoanglong.code).getByRole('button', { name: 'Tạm khoá' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Tạm khoá doanh nghiệp' });
+  await dialog.getByLabel('Lý do').fill('Chậm thanh toán hoá đơn quý 3');
+  await dialog.getByRole('button', { name: 'Tạm khoá' }).click();
+  await expect(rowOf(page, TENANTS.hoanglong.code)).toContainText('Tạm khoá');
+
+  await page.getByRole('button', { name: 'Tài khoản' }).click();
+  await page.getByRole('menuitem', { name: 'Đăng xuất' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await login(page, tenantLogin(TENANTS.hoanglong.code), USERS.admin);
+  await expect(msg(page, 'MSG-13')).toBeVisible();
+
+  await loginPlatform(page);
+  await page.goto('/admin/tenants');
+  await rowOf(page, TENANTS.hoanglong.code).getByRole('button', { name: 'Mở khoá' }).click();
+  await page.getByRole('dialog', { name: 'Mở khoá doanh nghiệp' }).getByRole('button', { name: 'Mở khoá' }).click();
+  await expect(rowOf(page, TENANTS.hoanglong.code)).toContainText('Đang hoạt động');
+
+  await page.getByRole('button', { name: 'Tài khoản' }).click();
+  await page.getByRole('menuitem', { name: 'Đăng xuất' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await login(page, tenantLogin(TENANTS.hoanglong.code), USERS.admin);
+  await expect(page).toHaveURL(/\/t\/hoanglong$/);
+});
+
+test('chấm dứt phải gõ đúng mã; chưa đủ 90 ngày thì nút xoá dữ liệu khoá; đủ 90 ngày thì xoá qua hai bước (FR-03, BR-06)', async ({ page }) => {
+  await loginPlatform(page);
+  await page.goto('/admin/tenants/2');
+  await page.getByRole('button', { name: 'Chấm dứt' }).click();
+  const terminate = page.getByRole('dialog', { name: 'Chấm dứt doanh nghiệp' });
+  await terminate.getByLabel('Lý do').fill('Doanh nghiệp không gia hạn hợp đồng');
+  const confirmTerminate = terminate.getByRole('button', { name: 'Chấm dứt' });
+  await terminate.getByLabel(/Gõ lại mã/).fill('hoanglon');
+  await expect(confirmTerminate).toBeDisabled();
+  await terminate.getByLabel(/Gõ lại mã/).fill(TENANTS.hoanglong.code);
+  await confirmTerminate.click();
+  await expect(terminate).toBeHidden();
+  await expect(page.getByRole('main')).toContainText('Đã chấm dứt');
+
+  await page.goto('/admin/tenants/6');
+  await expect(page.getByRole('button', { name: 'Xoá dữ liệu' })).toBeDisabled();
+
+  await page.goto('/admin/tenants/10');
+  await page.getByRole('button', { name: 'Xoá dữ liệu' }).click();
+  const deletion = page.getByRole('dialog', { name: 'Xoá dữ liệu doanh nghiệp' });
+  await expect(deletion).toContainText('Sẽ mất:');
+  await deletion.getByRole('button', { name: 'Tiếp tục' }).click();
+  await deletion.getByLabel('Lý do').fill('Hết thời hạn lưu giữ 90 ngày');
+  await deletion.getByLabel(/Gõ lại mã/).fill('dachamdut');
+  await deletion.getByRole('button', { name: 'Xoá vĩnh viễn' }).click();
+  await expect(msg(page, 'MSG-03')).toBeVisible();
+});
+
+test('SCR-16: gia hạn 2 chu kỳ thêm một kỳ, kỳ cũ giữ nguyên; đổi sang gói nhỏ hơn mức đang dùng → SCR-16-M1 (FR-04, BR-08)', async ({ page }) => {
+  await loginPlatform(page);
+  await page.goto('/admin/tenants/3/subscriptions');
+  await expect(tableRows(page).first()).toBeVisible();
+  const before = await tableRows(page).count();
+
+  await page.getByLabel('Số chu kỳ').click({ force: true });
+  await selectOption(page, '2 chu kỳ (24 tháng)').click();
+  await expect(page.getByLabel('Giá chốt')).toHaveValue('48.000.000');
+  await page.getByRole('button', { name: 'Tạo kỳ mới' }).click();
+  await expect(tableRows(page)).toHaveCount(before + 1);
+
+  await page.getByText('Chuyển sang gói khác').click();
+  await page.getByLabel('Gói mới').click({ force: true });
+  await selectOption(page, 'Cơ bản').click();
+  const overLimit = page.getByRole('dialog', { name: /có hạn mức thấp hơn mức đang dùng/ });
+  await expect(overLimit).toBeVisible();
+  const confirm = overLimit.getByRole('button', { name: 'Vẫn đổi gói' });
+  await expect(confirm).toBeDisabled();
+  await overLimit.getByText('Tôi hiểu và vẫn muốn đổi gói').click();
+  await confirm.click();
+  await expect(page.getByText('Đã xác nhận đổi sang gói có hạn mức thấp hơn mức đang dùng.')).toBeVisible();
+});
+
+test('SCR-13: thứ tự mặc định đưa doanh nghiệp khởi tạo lỗi lên đầu; lọc theo trạng thái Khởi tạo lỗi', async ({ page }) => {
+  await loginPlatform(page);
+  await page.goto('/admin/tenants');
+  await expect(tableRows(page).first()).toContainText('minhkhang');
+
+  // Bấm vào khung bao của Select (div mang aria-label) — Firefox không mở danh sách khi bấm cưỡng bức vào ô nhập ẩn bên trong
+  await page.locator('.ant-select[aria-label="Trạng thái"]').click();
+  await selectOption(page, 'Khởi tạo lỗi').click();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/status=PROVISION_FAILED/);
+  await expect(tableRows(page)).toHaveCount(1);
+  await expect(tableRows(page).first()).toContainText('Khởi tạo lỗi');
+});
+
+test('tab Kết nối dữ liệu: mật khẩu luôn che; kiểm tra tenant mất kết nối → MSG-51, không lộ lỗi thô', async ({ page }) => {
+  await loginPlatform(page);
+  await page.goto('/admin/tenants/8');
+  await page.getByRole('tab', { name: 'Kết nối dữ liệu' }).click();
+  const panel = page.getByRole('tabpanel');
+  await expect(panel).toContainText('••••••••');
+  await expect(panel).not.toContainText(MOCK_PASSWORD);
+
+  await panel.getByRole('button', { name: 'Kiểm tra kết nối' }).click();
+  await expect(msg(page, 'MSG-51')).toBeVisible();
+  await expect(panel).not.toContainText(/Exception|ECONN|SQLSTATE|Communications link/i);
+});

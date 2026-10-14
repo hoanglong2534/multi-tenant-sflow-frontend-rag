@@ -4,7 +4,7 @@
  */
 import type { AuditAction } from '@/types/enums';
 
-import type { MockAuditLog, TenantDb } from './model';
+import type { MasterDb, MockAuditLog, MockPlatformAuditLog, TenantDb } from './model';
 
 /** Địa chỉ IP giả của trình duyệt đang chạy mock. */
 export const MOCK_CLIENT_IP = '10.0.0.24';
@@ -50,5 +50,35 @@ export function recordAudit(db: TenantDb, input: AuditInput): MockAuditLog {
     createdAt: input.createdAt ?? new Date().toISOString(),
   };
   db.auditLogs.push(row);
+  return row;
+}
+
+/** Dữ liệu cần để ghi một dòng nhật ký nền tảng. */
+export interface PlatformAuditInput {
+  /** System Admin thực hiện; `null` khi do hệ thống tự chạy. */
+  actorAdminId: number | null;
+  /** Loại thao tác, ví dụ `TENANT_SUSPEND` (06 §5.12). */
+  action: string;
+  /** Loại đối tượng, ví dụ `TENANT`, `PACKAGE`. */
+  targetType: string;
+  /** Mã đối tượng. */
+  targetId: string;
+  /** Nội dung, ví dụ lý do. */
+  detail?: string | null;
+}
+
+/** Ghi thêm một dòng vào nhật ký nền tảng (`system_audit_logs`) — chỉ ghi thêm, không sửa, không xoá (BR-52). */
+export function recordPlatformAudit(master: MasterDb, input: PlatformAuditInput): MockPlatformAuditLog {
+  master.seq.platformAuditLog += 1;
+  const row: MockPlatformAuditLog = {
+    id: master.seq.platformAuditLog,
+    actorAdminId: input.actorAdminId,
+    action: input.action,
+    targetType: input.targetType,
+    targetId: input.targetId,
+    detail: input.detail ?? null,
+    createdAt: new Date().toISOString(),
+  };
+  master.platformAuditLogs.push(row);
   return row;
 }

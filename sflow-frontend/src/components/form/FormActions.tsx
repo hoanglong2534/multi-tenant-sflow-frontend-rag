@@ -2,10 +2,20 @@
 import { Flex, theme } from 'antd';
 import type { ReactNode } from 'react';
 
-export function FormActions({ children, align = 'end' }: { children: ReactNode; align?: 'end' | 'stretch' }) {
+/** Props của `FormActions`. */
+interface FormActionsProps {
+  /** Các nút. */
+  children: ReactNode;
+  /** `end` = một hàng canh phải (mặc định); `stretch` = xếp dọc, giãn hết bề rộng (thẻ hẹp như màn đăng nhập). */
+  align?: 'end' | 'stretch';
+}
+
+/** Hàng nút cuối biểu mẫu. */
+export function FormActions({ children, align = 'end' }: FormActionsProps) {
   const { token } = theme.useToken();
+  const isStretch = align === 'stretch';
   return (
-    <Flex justify={align === 'end' ? 'flex-end' : 'stretch'} vertical={align === 'stretch'} gap={token.marginSM}>
+    <Flex justify={isStretch ? 'stretch' : 'flex-end'} vertical={isStretch} gap={token.marginSM}>
       {children}
     </Flex>
   );

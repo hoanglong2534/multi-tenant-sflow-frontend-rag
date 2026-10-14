@@ -35,5 +35,5 @@ export interface AuthApi {
 }
 
 export const authApi = selectAdapter<AuthApi>(authHttpApi, () =>
-  import('./authMockApi').then((m) => m.authMockApi),
+  import('@/testing/mocks/authMockApi').then((m) => m.authMockApi),
 );

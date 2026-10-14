@@ -85,3 +85,19 @@ export const PLATFORM_ALERT_TYPES = [
 ] as const;
 /** Một loại cảnh báo nền tảng, lấy từ `PLATFORM_ALERT_TYPES`. */
 export type PlatformAlertType = (typeof PLATFORM_ALERT_TYPES)[number];
+
+/** Trạng thái một kỳ hợp đồng của tenant (02 §9.1 SubscriptionStatus, 06 §5.2). */
+export const SUBSCRIPTION_STATUSES = ['PENDING', 'ACTIVE', 'EXPIRED', 'CANCELLED'] as const;
+/** Một trạng thái kỳ hợp đồng, lấy từ `SUBSCRIPTION_STATUSES`. */
+export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
+
+/** Bảy trạng thái vòng đời tenant theo thứ tự hiển thị (02 §4.1, §9.1). */
+export const TENANT_STATUSES = [
+  'PENDING',
+  'PROVISIONING',
+  'PROVISION_FAILED',
+  'ACTIVE',
+  'SUSPENDED',
+  'EXPIRED',
+  'TERMINATED',
+] as const satisfies readonly TenantStatus[];

@@ -305,7 +305,7 @@ Hàm `waitForMotionSettled` (`e2e/fixtures/session.ts`) chờ mọi hoạt cản
 
 - **Chưa kiểm:** Safari (máy phát triển là Windows); chưa đo khung hình mỗi giây (60 fps).
 - **Giao diện điện thoại để sau.** `NFR-30` (4 màn dùng được trên điện thoại) và dấu 📱 ở `02` chưa làm. Lighthouse khổ điện thoại của SCR-02: bản nền 75 điểm, sau tầng 1 dao động 74–76 — điểm thấp do gói antd 284 kB gzip, không do chuyển động. Nghi cấu hình `manualChunks` gom cả antd và mọi biểu tượng vào một gói. Ngày 14/10/2026 (lô L01) đã bỏ gom antd: gói tải đầu còn 369 kB gzip, so với 385 kB trước đó, đo bằng cùng một cách. Chưa đo lại điểm khổ điện thoại.
-- **Lô màn hình đã dựng nhưng chưa gắn hiệu ứng:** L01 — danh sách thông báo SCR-07 và bảng thả xuống của chuông chưa có HU-07 (tự sắp xếp mượt khi đánh dấu đã đọc, khi có thông báo mới). Lý do: nhóm chọn làm các lô màn hình trước, tầng 2 → 5 làm xen sau. HU-07 được gắn khi dựng tầng 4.
+- **Lô màn hình đã dựng nhưng chưa gắn hiệu ứng:** L01 — danh sách thông báo SCR-07 và bảng thả xuống của chuông chưa có HU-07 (tự sắp xếp mượt khi đánh dấu đã đọc, khi có thông báo mới). Lý do: nhóm chọn làm các lô màn hình trước, tầng 2 → 5 làm xen sau. HU-07 được gắn khi dựng tầng 4. L02 — SCR-13 → SCR-15 chưa có HU-02 (phần tử chung danh sách → chi tiết), bảng gói SCR-11 chưa có HU-06 (lệch nhịp). Tiến trình khởi tạo SCR-14 bước 3 chỉ dùng biểu tượng xoay sẵn có của antd, không thêm hoạt cảnh riêng. Cả ba gắn khi dựng tầng 4.
 - **Tài liệu chưa cập nhật:** `03` §3.1 chưa ghi thư viện Motion; `11` §7.1 chưa có `lib/motion/`, `components/motion/`, `src/dev/` và tệp CSS đầu tiên của dự án (`lib/motion/motion.css`).
 - **Chờ nhóm quyết:** chuyển màn thường dùng nhịp `ui` (0,35 s) thay cho `page` (0,6 s) — chọn tạm, chờ nhóm bấm thử.
 - **Màn đăng nhập thiếu `<main>`** (Lighthouse `landmark-one-main`) — có từ bản nền, dự kiến sửa ở tầng 5.
@@ -325,6 +325,6 @@ Hiệu ứng nào dựng xong thì cập nhật §3 (trạng thái), §5 (cách 
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: quyết định, token, tầng 1 (HU-01, HU-03, HU-10); 14/10/2026 bổ sung nợ ở §10 (HU-07 chưa gắn ở lô L01, bỏ gom antd).
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: quyết định, token, tầng 1 (HU-01, HU-03, HU-10); 14/10/2026 bổ sung nợ ở §10 (HU-07 chưa gắn ở lô L01, bỏ gom antd; HU-02, HU-06 chưa gắn ở lô L02).
 
 *Hết tài liệu MOT-MTA-01 v1.0.*

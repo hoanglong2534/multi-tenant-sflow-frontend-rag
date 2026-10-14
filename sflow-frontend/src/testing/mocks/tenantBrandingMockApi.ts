@@ -1,8 +1,8 @@
 /** Bộ điều hợp MOCK của cổng nhận diện — EP-04-08. Không có trạng thái tenant trong phản hồi (BR-11). */
-import { delay, fail } from '@/testing/mocks/mockServer';
-import { masterTenantOf, tenantDbOf, tenantDisplayName } from '@/testing/mocks/tenantContext';
+import type { TenantBrandingApi } from '@/features/auth/api/tenantBrandingApi';
 
-import type { TenantBrandingApi } from './tenantBrandingApi';
+import { delay, fail } from './mockServer';
+import { masterTenantOf, tenantDbOf, tenantDisplayName } from './tenantContext';
 
 const NOT_READY = ['PENDING', 'PROVISIONING', 'PROVISION_FAILED'];
 

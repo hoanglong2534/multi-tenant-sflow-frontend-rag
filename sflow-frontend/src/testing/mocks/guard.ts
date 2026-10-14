@@ -10,10 +10,11 @@ import type { EndpointCode } from '@/lib/api/envelope';
 import { permissionsOf } from './db';
 import type { MockTenant, MockUser } from './model';
 import { fail } from './mockServer';
+import { tenantModules } from './tenantContext';
 
 /** Chặn bằng 403 MSG-31 khi gói dịch vụ của tenant không bật mô-đun này. */
 export function requireModule(endpoint: EndpointCode, tenant: MockTenant, module: ModuleCode): void {
-  if (!tenant.modules[module]) {
+  if (!tenantModules(tenant)[module]) {
     fail(endpoint, 403, 'MSG-31');
   }
 }

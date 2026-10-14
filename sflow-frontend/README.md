@@ -159,7 +159,7 @@ sflow-frontend/
     ├── hooks/                useTenantCode · usePermission · useModuleEnabled
     ├── types/                kiểu dùng chung (phiên, enum)
     ├── utils/                tiện ích không phụ thuộc nghiệp vụ
-    ├── testing/mocks/        dữ liệu mock dùng chung — không có trong bản dựng production
+    ├── testing/mocks/        MỌI bộ điều hợp mock (xxxMockApi.ts) + dữ liệu giả — không có trong bản dựng production
     └── locales/              vi/ + en/ — 10 tệp mỗi ngôn ngữ
 ```
 
@@ -171,6 +171,8 @@ Hướng phụ thuộc được phép:
 | `features/<f>/` | ✅              | ❌           | ✅               | ❌        |
 | `routes/`       | ✅              | chỉ `pages/` | —                | ✅        |
 
+Ngoại lệ duy nhất: `testing/mocks/` được đọc `api/` (giao diện cổng) và `types/` của feature mà bộ mock giả lập.
+
 ---
 
 ## 7. Kiến trúc
@@ -180,7 +182,7 @@ Hướng phụ thuộc được phép:
 ```text
 Trang ──► hook (xxxQueries.ts) ──► cổng dịch vụ (xxxApi.ts)
                                      ├─ HTTP: xxxHttpApi.ts ──► lib/api/http ──► Axios ──► 2 bộ chặn
-                                     └─ Mock: xxxMockApi.ts ──► testing/mocks
+                                     └─ Mock: testing/mocks/xxxMockApi.ts ──► dữ liệu giả cùng thư mục
 ```
 
 - Mỗi **cổng dịch vụ** khai một giao diện TypeScript và có **hai bộ điều hợp** cùng giao diện.
@@ -381,7 +383,7 @@ Ví dụ: dựng thật màn **SCR-53 Danh sách đơn**.
 
 1. **Danh mục:** kiểm `src/config/screens.ts`, nơi SCR-53 đã có đường dẫn, quyền và mục menu. Màn hoàn toàn mới thì thêm một mục ở đây.
 2. **Kiểu dữ liệu:** `features/ticket/types/ticket.ts`.
-3. **Cổng dịch vụ:** `features/ticket/api/ticketApi.ts` (giao diện + `selectAdapter`), `ticketHttpApi.ts`, `ticketMockApi.ts`. Dữ liệu mock dùng chung để ở `src/testing/mocks/`.
+3. **Cổng dịch vụ:** `features/ticket/api/ticketApi.ts` (giao diện + `selectAdapter`) và `ticketHttpApi.ts` cùng thư mục. Bộ mock `ticketMockApi.ts` đặt ở `src/testing/mocks/`, cạnh dữ liệu giả; cổng nạp nó bằng `import('@/testing/mocks/ticketMockApi')`.
 4. **Hook:** `features/ticket/api/ticketQueries.ts`, dùng `useQuery` và `useAppMutation`.
 5. **Trang:** thay nội dung giữ chỗ trong `features/ticket/pages/TicketListPage.tsx`. Dùng `PageContainer`, `PageHeader`, `QueryStateView`.
 6. **Chữ:** thêm khoá vào `src/locales/vi/f_ticket.json` và `en/f_ticket.json`.

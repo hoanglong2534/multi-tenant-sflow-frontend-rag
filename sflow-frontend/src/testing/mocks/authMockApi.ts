@@ -6,16 +6,15 @@
  * `mock-used-token` MSG-23 · mọi giá trị khác MSG-21.
  * Tên đăng nhập `qua.nhanh` luôn nhận 429 MSG-17 để thử đếm ngược.
  */
+import type { AuthApi } from '@/features/auth/api/authApi';
+import type { AuthTarget, ChangePasswordRequest, ResetPasswordRequest } from '@/features/auth/types/auth';
 import type { EndpointCode } from '@/lib/api/envelope';
-import { recordAudit } from '@/testing/mocks/audit';
-import { getDb, saveDb, type MockAccountState } from '@/testing/mocks/db';
-import { issueMockToken } from '@/testing/mocks/mockToken';
-import { delay, displayDate, enforceRateLimit, fail, requireClaims, today } from '@/testing/mocks/mockServer';
-import { masterTenantOf, tenantDbOf, tenantDisplayName } from '@/testing/mocks/tenantContext';
 
-import type { AuthTarget, ChangePasswordRequest, ResetPasswordRequest } from '../types/auth';
-
-import type { AuthApi } from './authApi';
+import { recordAudit } from './audit';
+import { getDb, saveDb, type MockAccountState } from './db';
+import { delay, displayDate, enforceRateLimit, fail, requireClaims, today } from './mockServer';
+import { issueMockToken } from './mockToken';
+import { masterTenantOf, tenantDbOf, tenantDisplayName } from './tenantContext';
 
 const MAX_FAILED = 5;
 const LOCK_MS = 15 * 60_000;

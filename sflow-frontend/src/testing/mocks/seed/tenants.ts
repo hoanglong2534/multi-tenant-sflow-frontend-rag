@@ -9,8 +9,8 @@ import { account } from './master';
 
 const ACK = '2026-09-01T02:00:00Z';
 
-/** Vùng dữ liệu tenant mới, chưa có người dùng, thông báo hay nhật ký. */
-function emptyTenantDb(settings: Partial<MockTenantSettings>, orgLevels: string[], departments: MockDepartment[]): TenantDb {
+/** Vùng dữ liệu tenant mới, chưa có người dùng, thông báo hay nhật ký. Khởi tạo tenant (provisioning.ts) dùng lại. */
+export function emptyTenantDb(settings: Partial<MockTenantSettings>, orgLevels: string[], departments: MockDepartment[]): TenantDb {
   return {
     settings: { displayName: null, primaryColor: null, logoUrl: null, defaultLanguage: 'vi', ...settings },
     orgLevels,
@@ -22,8 +22,8 @@ function emptyTenantDb(settings: Partial<MockTenantSettings>, orgLevels: string[
   };
 }
 
-/** Thêm một người dùng đang hoạt động vào vùng dữ liệu; `extra` ghi đè từng trường. */
-function addUser(db: TenantDb, tenantCode: string, username: string, fullName: string, roles: RoleCode[], extra: Partial<MockUser> = {}) {
+/** Thêm một người dùng đang hoạt động vào vùng dữ liệu; `extra` ghi đè từng trường. Khởi tạo tenant dùng lại. */
+export function addUser(db: TenantDb, tenantCode: string, username: string, fullName: string, roles: RoleCode[], extra: Partial<MockUser> = {}) {
   db.seq.user += 1;
   const user: MockUser = {
     ...account(),
@@ -43,7 +43,7 @@ function addUser(db: TenantDb, tenantCode: string, username: string, fullName: s
 }
 
 /** Đơn vị gốc cấp 1 mang tên doanh nghiệp — tenant nào cũng có (06 §9). */
-const root = (name: string): MockDepartment => ({ id: 1, code: 'ROOT', name, levelOrder: 1, parentId: null });
+export const root = (name: string): MockDepartment => ({ id: 1, code: 'ROOT', name, levelOrder: 1, parentId: null });
 
 /** Sáu người mỗi tenant demo, theo thứ tự: admin · quanly · nhanvien · moi.vaolam · chua.xacnhan · bi.khoa */
 const PEOPLE: Record<string, [string, string, string, string, string, string]> = {
@@ -75,7 +75,7 @@ function seedDemoUsers(db: TenantDb, code: string): void {
   });
 }
 
-/** Dựng vùng dữ liệu mẫu cho cả 8 tenant: cấu hình, cây tổ chức, người dùng. */
+/** Dựng vùng dữ liệu mẫu cho các tenant đã khởi tạo xong: cấu hình, cây tổ chức, người dùng. */
 export function seedTenantDbs(): Record<string, TenantDb> {
   const dbs: Record<string, TenantDb> = {
     // 3 cấp; CHƯA cấu hình màu → dùng mặc định nền tảng
@@ -111,6 +111,7 @@ export function seedTenantDbs(): Record<string, TenantDb> {
     chamdut: emptyTenantDb({}, ['Công ty'], [root('Công ty TNHH Chấm Dứt')]),
     sapmo: emptyTenantDb({}, ['Công ty'], [root('Công ty TNHH Sắp Mở')]),
     matketnoi: emptyTenantDb({}, ['Công ty'], [root('Công ty TNHH Mất Kết Nối')]),
+    dachamdut: emptyTenantDb({}, ['Công ty'], [root('Công ty TNHH Đã Chấm Dứt')]),
   };
 
   for (const [code, db] of Object.entries(dbs)) {

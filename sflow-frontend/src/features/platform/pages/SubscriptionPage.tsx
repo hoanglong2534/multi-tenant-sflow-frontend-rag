@@ -1,6 +1,265 @@
-/** SCR-16 · Hợp đồng, gia hạn và đổi gói · FR-04 — [GIỮ CHỖ] chưa dựng; lô MOD-03 (02 §14) */
-import { ScreenPlaceholder } from '@/components/feedback/ScreenPlaceholder';
+/**
+ * SCR-16 · Hợp đồng, gia hạn và đổi gói · FR-04 · EP-03-11, 20, 21, 22, 01
+ *
+ * Lịch sử kỳ hợp đồng (mới nhất trước, không phân trang) và khối tạo kỳ mới. Nguyên tắc: mỗi lần gia hạn hay đổi gói tạo một
+ * dòng mới, KHÔNG ghi đè kỳ cũ (FR-04 kịch bản 1). Hai kiểu: *Gia hạn gói hiện tại* (chọn 1–5 chu kỳ) · *Chuyển sang gói
+ * khác* (chỉ gói đang bán, khác gói hiện tại). Ngày, giá điền sẵn theo BR-82; giá sửa được. Chọn gói mới thì đối chiếu mức đang
+ * dùng (EP-03-22): vừa → khối xác nhận trung tính; vượt → SCR-16-M1, phải xác nhận có chủ đích (BR-08). Chồng kỳ → MSG-66.
+ * Chỉ mở được khi tenant `ACTIVE`, `SUSPENDED` hoặc `EXPIRED`. Không còn gói đang bán → khối đổi gói bị khoá kèm chú giải.
+ */
+import { Alert, Button, Col, Descriptions, Flex, Form, Input, Radio, Result, Row, Select, theme } from 'antd';
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useParams } from 'react-router-dom';
 
+import { MessageText } from '@/components/feedback/MessageText';
+import { QueryStateView } from '@/components/feedback/QueryStateView';
+import { FormActions } from '@/components/form/FormActions';
+import { MoneyInput } from '@/components/form/MoneyInput';
+import { PageContainer } from '@/components/page/PageContainer';
+import { PageHeader } from '@/components/page/PageHeader';
+import { SectionCard } from '@/components/page/SectionCard';
+import { isMsgCode } from '@/config/messages';
+import { pathOf } from '@/config/screens';
+import { useAppNavigate } from '@/hooks/useAppNavigate';
+import { isAppError } from '@/lib/api/envelope';
+import type { TenantStatus } from '@/types/enums';
+import { formatDate } from '@/utils/format/dateTime';
+
+import { useActivePackages, useCreateSubscription, usePackage, usePackageFit, useSubscriptions, useTenant } from '../api/platformQueries';
+import { PackageOverLimitModal } from '../components/PackageOverLimitModal';
+import { computeTerms, latestPeriodOf } from '../components/subscriptionTerms';
+import { SubscriptionTable } from '../components/SubscriptionTable';
+import type { SubscriptionKind } from '../types/tenant';
+
+/** Trạng thái tenant cho phép tạo kỳ hợp đồng mới (02 SCR-16 mục b). */
+const ALLOWED_STATUSES: readonly TenantStatus[] = ['ACTIVE', 'SUSPENDED', 'EXPIRED'];
+const CYCLE_OPTIONS = [1, 2, 3, 4, 5] as const;
+const NOTE_MAX = 500;
+/** Bề rộng ô chọn gói mới. */
+const PACKAGE_SELECT_WIDTH = 280;
+
+/** Giá trị khối tạo kỳ mới. */
+interface SubscriptionFormValues {
+  /** Gia hạn gói hiện tại hay chuyển sang gói khác. */
+  kind: SubscriptionKind;
+  /** Gói mới — chỉ khi đổi gói. */
+  packageId?: number;
+  /** Số chu kỳ gia hạn, 1–5 — chỉ khi gia hạn. */
+  cycles: number;
+  /** Ghi chú của kỳ, tối đa 500 ký tự. */
+  note?: string;
+}
+
+const INITIAL_VALUES: SubscriptionFormValues = { kind: 'RENEW', cycles: 1 };
+/** `id` của ô giá chốt, để nhãn trỏ đúng ô. */
+const PRICE_INPUT_ID = 'subscription-price';
+
+/** Giá người dùng tự sửa, gắn với bộ điều khoản lúc sửa — điều khoản đổi thì giá quay về giá đề xuất. */
+interface PriceOverride {
+  /** Bộ điều khoản lúc người dùng sửa giá. */
+  terms: ReturnType<typeof computeTerms> | null;
+  /** Giá đã sửa; `null` khi người dùng xoá trắng ô. */
+  value: number | null;
+}
+
+/** Màn SCR-16: lịch sử và tạo kỳ hợp đồng mới cho một tenant. */
 export function SubscriptionPage() {
-  return <ScreenPlaceholder code="SCR-16" />;
+  const { t } = useTranslation('a_platform');
+  const { token } = theme.useToken();
+  const navigate = useAppNavigate();
+  const tenantId = Number(useParams<{ tenantId: string }>().tenantId);
+  const tenant = useTenant(tenantId);
+  const subscriptions = useSubscriptions(tenantId);
+  const activePackages = useActivePackages();
+  const currentPackage = usePackage(tenant.data?.info.package.id);
+  const createSubscription = useCreateSubscription(tenantId);
+
+  const [form] = Form.useForm<SubscriptionFormValues>();
+  const kind = Form.useWatch('kind', form) ?? 'RENEW';
+  const packageId = Form.useWatch('packageId', form);
+  const cycles = Form.useWatch('cycles', form) ?? 1;
+  const [acknowledged, setAcknowledged] = useState(false);
+  const [overLimitOpen, setOverLimitOpen] = useState(false);
+  const [priceOverride, setPriceOverride] = useState<PriceOverride | null>(null);
+  const [triedSubmit, setTriedSubmit] = useState(false);
+  const fit = usePackageFit(tenantId, kind === 'CHANGE_PACKAGE' ? packageId : undefined);
+
+  const info = tenant.data?.info;
+  const current = currentPackage.data;
+  const otherPackages = (activePackages.data?.items ?? []).filter((item) => item.id !== current?.id);
+  const target = kind === 'RENEW' ? current : otherPackages.find((item) => item.id === packageId);
+  const latest = latestPeriodOf(subscriptions.data ?? []);
+  const terms = useMemo(
+    () => (current && target ? computeTerms(kind, current, target, latest, cycles) : null),
+    [current, target, kind, latest, cycles],
+  );
+
+  // Giá giữ ngoài antd Form và tính ra từ điều khoản: đặt giá vào Form bằng mã trong effect làm rc-field-form báo nhầm
+  // "circular references" ở chế độ dev. Đổi kiểu, gói, số chu kỳ thì giá tự quay về giá đề xuất; người dùng vẫn sửa được.
+  const price = priceOverride && priceOverride.terms === terms ? priceOverride.value : (terms?.price ?? null);
+  const showPriceError = triedSubmit && price === null;
+
+  // Gói mới làm vượt hạn mức đang dùng → mở SCR-16-M1 (BR-08)
+  useEffect(() => {
+    setAcknowledged(false);
+    if (fit.data && !fit.data.fits) setOverLimitOpen(true);
+  }, [fit.data]);
+
+  const saveError = isAppError(createSubscription.error) ? createSubscription.error : null;
+  const resetBlock = () => {
+    form.resetFields();
+    setAcknowledged(false);
+    setPriceOverride(null);
+    setTriedSubmit(false);
+  };
+
+  const submit = (values: SubscriptionFormValues) => {
+    setTriedSubmit(true);
+    if (price === null) return;
+    createSubscription.mutate(
+      {
+        kind: values.kind,
+        packageId: values.kind === 'CHANGE_PACKAGE' ? values.packageId : undefined,
+        cycles: values.kind === 'RENEW' ? values.cycles : undefined,
+        price,
+        note: values.note?.trim() || undefined,
+        acknowledgeOverLimit: acknowledged || undefined,
+      },
+      { onSuccess: resetBlock },
+    );
+  };
+
+  const cycleOptions = CYCLE_OPTIONS.map((value) => ({
+    value,
+    label: t('subscriptions.cycleOption', { n: value, months: value * (current?.durationMonths ?? 0) }),
+  }));
+  const fitBlocked = kind === 'CHANGE_PACKAGE' && fit.data !== undefined && !fit.data.fits && !acknowledged;
+  const allowed = info ? ALLOWED_STATUSES.includes(info.status) : true;
+
+  return (
+    <PageContainer>
+      <PageHeader
+        title={t('subscriptions.title', { ten: info?.tenantName ?? '' })}
+        description={t('subscriptions.description')}
+        breadcrumb={[{ title: t('screens.SCR-13') }, { title: info?.tenantName ?? '' }, { title: t('screens.SCR-16') }]}
+        extra={<Button onClick={() => navigate(pathOf('SCR-15', { tenantId }))}>{t('subscriptions.backToTenant')}</Button>}
+      />
+      <QueryStateView isLoading={tenant.isLoading || subscriptions.isLoading} error={tenant.error ?? subscriptions.error} onRetry={() => void tenant.refetch()}>
+        <Flex vertical gap={token.marginLG}>
+          <SectionCard title={t('subscriptions.history')}>
+            <SubscriptionTable subscriptions={subscriptions.data ?? []} loading={subscriptions.isFetching} />
+          </SectionCard>
+
+          {!allowed && info ? (
+            <Result status="warning" title={t('subscriptions.notAllowed', { trangThai: t(`tenantStatus.${info.status}`) })} />
+          ) : (
+            <SectionCard title={t('subscriptions.createTitle')}>
+              <Form<SubscriptionFormValues>
+                form={form}
+                layout="vertical"
+                initialValues={INITIAL_VALUES}
+                onFinish={submit}
+                onFinishFailed={() => setTriedSubmit(true)}
+                disabled={createSubscription.isPending}
+              >
+                <Form.Item name="kind" label={t('subscriptions.kind')}>
+                  <Radio.Group
+                    options={[
+                      { value: 'RENEW', label: t('subscriptions.kindRenew', { ten: current?.packageName ?? '' }) },
+                      { value: 'CHANGE_PACKAGE', label: t('subscriptions.kindChange'), disabled: otherPackages.length === 0 },
+                    ]}
+                    onChange={() => form.setFieldValue('packageId', undefined)}
+                  />
+                </Form.Item>
+                {otherPackages.length === 0 ? <Alert type="info" showIcon message={t('subscriptions.noOtherPackage')} style={{ marginBottom: token.margin }} /> : null}
+
+                <Row gutter={token.marginLG}>
+                  {kind === 'CHANGE_PACKAGE' ? (
+                    <Col xs={24} md={8}>
+                      <Form.Item name="packageId" label={t('subscriptions.newPackage')} rules={[{ required: true, message: t('subscriptions.newPackageRequired') }]}>
+                        <Select
+                          placeholder={t('subscriptions.newPackagePlaceholder')}
+                          options={otherPackages.map((item) => ({ value: item.id, label: item.packageName }))}
+                          style={{ minWidth: PACKAGE_SELECT_WIDTH }}
+                        />
+                      </Form.Item>
+                    </Col>
+                  ) : (
+                    <Col xs={24} md={8}>
+                      <Form.Item name="cycles" label={t('subscriptions.cycles')}>
+                        <Select options={cycleOptions} />
+                      </Form.Item>
+                    </Col>
+                  )}
+                  <Col xs={24} md={16}>
+                    <Descriptions
+                      size="small"
+                      column={2}
+                      items={[
+                        { key: 'start', label: t('subscriptions.column.start'), children: terms ? formatDate(terms.startDate) : '—' },
+                        { key: 'end', label: t('subscriptions.column.end'), children: terms ? formatDate(terms.endDate) : '—' },
+                      ]}
+                    />
+                    {terms?.isUpgrade ? <Alert type="info" showIcon message={t('subscriptions.upgradeHint')} /> : null}
+                  </Col>
+                </Row>
+
+                {kind === 'CHANGE_PACKAGE' && fit.data?.fits ? (
+                  <Alert type="success" showIcon message={t('subscriptions.fitOk', { ten: target?.packageName ?? '' })} style={{ marginBottom: token.margin }} />
+                ) : null}
+                {kind === 'CHANGE_PACKAGE' && fit.data && !fit.data.fits && acknowledged ? (
+                  <Alert type="warning" showIcon message={t('subscriptions.fitAcknowledged')} style={{ marginBottom: token.margin }} />
+                ) : null}
+
+                <Row gutter={token.marginLG}>
+                  <Col xs={24} md={8}>
+                    <Form.Item
+                      label={t('subscriptions.price')}
+                      htmlFor={PRICE_INPUT_ID}
+                      required
+                      extra={t('subscriptions.priceHint')}
+                      validateStatus={showPriceError ? 'error' : undefined}
+                      help={showPriceError ? t('subscriptions.priceRequired') : undefined}
+                    >
+                      <MoneyInput id={PRICE_INPUT_ID} value={price} onChange={(value) => setPriceOverride({ terms, value })} />
+                    </Form.Item>
+                  </Col>
+                  <Col xs={24} md={16}>
+                    <Form.Item name="note" label={t('subscriptions.note')} rules={[{ max: NOTE_MAX }]}>
+                      <Input maxLength={NOTE_MAX} />
+                    </Form.Item>
+                  </Col>
+                </Row>
+
+                {saveError?.code && isMsgCode(saveError.code) ? (
+                  <Alert type="error" showIcon message={<MessageText code={saveError.code} params={saveError.params} />} style={{ marginBottom: token.margin }} />
+                ) : null}
+                <FormActions>
+                  <Button onClick={resetBlock}>{t('common:action.cancel')}</Button>
+                  <Button type="primary" htmlType="submit" loading={createSubscription.isPending} disabled={fitBlocked || !terms}>
+                    {t('subscriptions.create')}
+                  </Button>
+                </FormActions>
+              </Form>
+            </SectionCard>
+          )}
+        </Flex>
+      </QueryStateView>
+
+      <PackageOverLimitModal
+        open={overLimitOpen}
+        packageName={target?.packageName ?? ''}
+        exceeded={fit.data?.exceeded ?? []}
+        onConfirm={() => {
+          setAcknowledged(true);
+          setOverLimitOpen(false);
+        }}
+        onChooseAnother={() => {
+          setOverLimitOpen(false);
+          form.setFieldValue('packageId', undefined);
+        }}
+      />
+    </PageContainer>
+  );
 }

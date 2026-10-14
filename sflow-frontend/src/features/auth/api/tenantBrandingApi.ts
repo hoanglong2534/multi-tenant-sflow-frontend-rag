@@ -14,5 +14,5 @@ export interface TenantBrandingApi {
 }
 
 export const tenantBrandingApi = selectAdapter<TenantBrandingApi>(tenantBrandingHttpApi, () =>
-  import('./tenantBrandingMockApi').then((m) => m.tenantBrandingMockApi),
+  import('@/testing/mocks/tenantBrandingMockApi').then((m) => m.tenantBrandingMockApi),
 );

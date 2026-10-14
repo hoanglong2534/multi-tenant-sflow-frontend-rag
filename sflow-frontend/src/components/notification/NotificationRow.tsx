@@ -8,22 +8,14 @@ import { CheckOutlined } from '@ant-design/icons';
 import { Button, Flex, theme, Tooltip, Typography, type GlobalToken } from 'antd';
 import { useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react';
 
+import { VisuallyHidden } from '@/components/a11y/VisuallyHidden';
+
 import type { NotificationTone } from './notificationVisual';
 
 /** Bao nhiêu phần trăm màu nền chủ đạo pha vào nền dòng chưa đọc — nhạt hơn ô biểu tượng để ô vẫn nổi. */
 const UNREAD_TINT_PERCENT = 45;
 /** Số dòng nội dung tối đa ở bảng thả xuống của chuông. */
 const COMPACT_CONTENT_LINES = 2;
-
-/** Kiểu cho phần tử chỉ trình đọc màn hình nghe thấy — báo "chưa đọc" thay cho chấm tròn màu. */
-const VISUALLY_HIDDEN: CSSProperties = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
-  whiteSpace: 'nowrap',
-};
 
 /** Props của `NotificationRow`. */
 interface NotificationRowProps {
@@ -138,7 +130,7 @@ export function NotificationRow(props: NotificationRowProps) {
       <ToneIcon icon={icon} tone={tone} />
       <Flex vertical gap={token.marginXXS} style={{ minWidth: 0, flex: 1 }}>
         <Typography.Text strong={unread !== false} style={{ fontSize: compact ? token.fontSizeSM + 1 : token.fontSize }}>
-          {unread ? <span style={VISUALLY_HIDDEN}>{unreadLabel} · </span> : null}
+          {unread ? <VisuallyHidden>{unreadLabel} · </VisuallyHidden> : null}
           {title}
         </Typography.Text>
         {content ? (

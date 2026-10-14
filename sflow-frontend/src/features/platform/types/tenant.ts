@@ -1,0 +1,308 @@
+/** Hợp đồng dữ liệu của VÒNG ĐỜI TENANT và KỲ HỢP ĐỒNG (MOD-03) — viết tay từ 07 §7.2, §7.3 (EP-03-08 → 22). */
+import type { PageQuery } from '@/lib/api/pagination';
+import type { Language, SubscriptionStatus, TenantStatus } from '@/types/enums';
+
+import type { QuotaKey } from './package';
+
+/** Gói rút gọn đi kèm tenant, kỳ hợp đồng. */
+export interface PackageRef {
+  /** Khoá gói. */
+  id: number;
+  /** Tên gói. */
+  packageName: string;
+}
+
+/** Một dòng danh sách doanh nghiệp (EP-03-08). */
+export interface TenantListItem {
+  /** Khoá tenant. */
+  id: number;
+  /** Mã tenant. */
+  tenantCode: string;
+  /** Tên pháp lý. */
+  tenantName: string;
+  /** Trạng thái vòng đời. */
+  status: TenantStatus;
+  /** Gói đang dùng. */
+  package: PackageRef;
+  /** Ngày hiệu lực, `yyyy-MM-dd`. */
+  effectiveDate: string;
+  /** Ngày hết hạn, `yyyy-MM-dd`. */
+  expireDate: string;
+  /** Phiên bản cấu trúc; `null` khi khởi tạo chưa xong. */
+  schemaVersion: string | null;
+  /** Lý do khởi tạo lỗi; `null` khi không lỗi. Thêm so với 07 vì SCR-13 hiện khi rê chuột. */
+  provisionError: string | null;
+  /** Số người dùng hiện tại; `null` khi chưa có số liệu. Thêm so với 07 cho cột "người dùng / hạn mức" của SCR-13. */
+  userCount: number | null;
+  /** Hạn mức người dùng của gói; `null` = không giới hạn. */
+  maxUsers: number | null;
+}
+
+/** Khoảng hết hạn của bộ lọc SCR-13. */
+export type ExpireFilter = 'within7' | 'within30' | 'expired';
+
+/** Bộ lọc danh sách doanh nghiệp (EP-03-08). */
+export interface TenantListQuery extends PageQuery {
+  /** Chỉ các trạng thái này; rỗng = tất cả. */
+  status?: TenantStatus[];
+  /** Chỉ các gói này; rỗng = tất cả. */
+  packageId?: number[];
+  /** Hết hạn trước ngày này (`yyyy-MM-dd`, không tính ngày đó). */
+  expireBefore?: string;
+}
+
+/** Kết quả kiểm mã tenant (EP-03-09) — không phải lỗi, giao diện tự hiện MSG-63. */
+export interface CodeAvailability {
+  /** Mã đã kiểm. */
+  code: string;
+  /** `true` khi dùng được. */
+  available: boolean;
+  /** Lý do không dùng được: đã có, là từ khoá dành riêng, hoặc sai định dạng; `null` khi dùng được. */
+  reason: 'TAKEN' | 'RESERVED' | 'INVALID_FORMAT' | null;
+}
+
+/** Thông tin doanh nghiệp sửa được ở SCR-15 tab Thông tin (EP-03-12). Mã tenant không sửa được (BR-01). */
+export interface TenantEditableInfo {
+  /** Tên pháp lý. */
+  tenantName: string;
+  /** Mã số thuế; `null` khi bỏ trống. */
+  taxCode: string | null;
+  /** Thư điện tử quản trị. */
+  adminEmail: string;
+  /** Điện thoại; `null` khi bỏ trống. */
+  phone: string | null;
+  /** Địa chỉ; `null` khi bỏ trống. */
+  address: string | null;
+  /** Ngôn ngữ thư nền tảng gửi doanh nghiệp. */
+  defaultLanguage: Language;
+}
+
+/** Thân yêu cầu khởi tạo tenant (EP-03-10). Ngày hết hạn do máy chủ tính. */
+export interface TenantCreateInput extends TenantEditableInfo {
+  /** Mã tenant, 3–30 ký tự `a-z 0-9 -`. */
+  tenantCode: string;
+  /** Gói đang bán được chọn. */
+  packageId: number;
+  /** Ngày hiệu lực, `yyyy-MM-dd`, từ hôm nay tới 90 ngày sau. */
+  effectiveDate: string;
+  /** Tên đăng nhập quản trị đầu tiên. */
+  adminUsername: string;
+  /** Họ tên quản trị đầu tiên. */
+  adminFullName: string;
+}
+
+/** Kết quả nhận yêu cầu khởi tạo (202). */
+export interface TenantCreateResult {
+  /** Khoá tenant vừa tạo — dùng để hỏi tiến trình. */
+  id: number;
+  /** Mã tenant. */
+  tenantCode: string;
+  /** Trạng thái lúc nhận yêu cầu. */
+  status: TenantStatus;
+}
+
+/** Tên sáu bước con của khởi tạo. */
+export type ProvisionStepName = 'CREATE_DATABASE' | 'CREATE_DB_USER' | 'MIGRATE' | 'SEED_CATALOG' | 'CREATE_ADMIN' | 'ACTIVATE';
+
+/** Một bước con trong tiến trình khởi tạo. */
+export interface ProvisionStep {
+  /** Thứ tự bước, đếm từ 1. */
+  no: number;
+  /** Tên bước. */
+  name: ProvisionStepName;
+  /** Trạng thái bước. */
+  state: 'PENDING' | 'RUNNING' | 'DONE' | 'FAILED';
+  /** Thời gian chạy, mili giây; `null` khi chưa xong. */
+  durationMs: number | null;
+}
+
+/** Tiến trình khởi tạo (EP-03-13). */
+export interface ProvisionProgress {
+  /** Trạng thái tenant. */
+  status: TenantStatus;
+  /** Sáu bước con. */
+  steps: ProvisionStep[];
+  /** Lý do lỗi kèm tên bước; `null` khi không lỗi. */
+  error: string | null;
+}
+
+/** Khối thông tin chung của tenant (EP-03-11 `info`). */
+export interface TenantInfo extends TenantEditableInfo {
+  /** Khoá tenant. */
+  id: number;
+  /** Mã tenant. */
+  tenantCode: string;
+  /** Trạng thái vòng đời. */
+  status: TenantStatus;
+  /** Lý do khởi tạo lỗi; `null` khi không lỗi. */
+  provisionError: string | null;
+  /** Gói đang dùng. */
+  package: PackageRef;
+  /** Thời điểm tạo, ISO 8601. */
+  createdAt: string;
+  /** Ngày hiệu lực, `yyyy-MM-dd`. */
+  effectiveDate: string;
+  /** Ngày hết hạn, `yyyy-MM-dd`. */
+  expireDate: string;
+  /** Lúc chấm dứt, ISO 8601; `null` khi chưa chấm dứt. */
+  terminatedAt: string | null;
+}
+
+/** Thông số kết nối vùng dữ liệu (EP-03-11 `connection`) — KHÔNG BAO GIỜ có mật khẩu (NFR-15). */
+export interface TenantConnection {
+  /** Máy chủ dữ liệu. */
+  host: string;
+  /** Cổng. */
+  port: number;
+  /** Tên vùng dữ liệu. */
+  dbName: string;
+  /** Tài khoản truy cập. */
+  dbUser: string;
+  /** Phiên bản cấu trúc đang có; `null` khi khởi tạo chưa xong. */
+  schemaVersion: string | null;
+  /** Phiên bản cấu trúc mới nhất của nền tảng — khác thì đánh dấu và mời sang SCR-22. */
+  latestSchemaVersion: string;
+}
+
+/** Hoá đơn rút gọn của một kỳ. */
+export interface InvoiceRef {
+  /** Khoá hoá đơn. */
+  id: number;
+  /** Số hoá đơn. */
+  invoiceNo: string;
+  /** Trạng thái hoá đơn. */
+  status: string;
+}
+
+/** Một kỳ hợp đồng (EP-03-20). */
+export interface Subscription {
+  /** Khoá kỳ. */
+  id: number;
+  /** Số thứ tự kỳ, đếm theo thời điểm tạo. */
+  no: number;
+  /** Gói của kỳ. */
+  package: PackageRef;
+  /** Ngày bắt đầu, `yyyy-MM-dd`. */
+  startDate: string;
+  /** Ngày kết thúc, `yyyy-MM-dd`. */
+  endDate: string;
+  /** Giá chốt, VND. */
+  price: number;
+  /** Trạng thái kỳ. */
+  status: SubscriptionStatus;
+  /** Ghi chú; `null` khi bỏ trống. */
+  note: string | null;
+  /** Hoá đơn của kỳ; `null` khi chưa lập. */
+  invoice: InvoiceRef | null;
+}
+
+/** Một hạn mức trong bảng mức sử dụng. */
+export interface UsageMetric {
+  /** Hạn mức của gói; `null` = không giới hạn. */
+  limit: number | null;
+  /** Mức đang dùng. Dung lượng tính bằng GB (đã đổi từ MB). */
+  used: number;
+  /** Phần trăm đã dùng; `null` khi không giới hạn. Từ 90 % là cảnh báo. */
+  percent: number | null;
+}
+
+/** Mức sử dụng của tenant trong một tháng (EP-03-19); `null` ở `metrics` khi chưa có số liệu tháng đó. */
+export interface TenantUsage {
+  /** Tháng thống kê, `yyyy-MM`. */
+  periodMonth: string;
+  /** Lần cập nhật cuối, ISO 8601; `null` khi chưa có số liệu. */
+  updatedAt: string | null;
+  /** Bảy hạn mức; `null` khi chưa có số liệu cho tháng đã chọn. */
+  metrics: Record<QuotaKey, UsageMetric> | null;
+}
+
+/** Số liệu cho bước 1 của SCR-15-M3 — tạm thêm vào EP-03-11, `07` chưa có (nợ thiết kế L02). */
+export interface TenantDataSummary {
+  /** Số người dùng. */
+  userCount: number;
+  /** Số đơn. */
+  ticketCount: number;
+  /** Số tài liệu tri thức. */
+  documentCount: number;
+}
+
+/** Chi tiết doanh nghiệp, năm khối ứng với năm tab của SCR-15 (EP-03-11). */
+export interface TenantDetail {
+  /** Tab Thông tin. */
+  info: TenantInfo;
+  /** Tab Kết nối dữ liệu. */
+  connection: TenantConnection;
+  /** Tab Hợp đồng — 5 kỳ gần nhất. */
+  subscriptions: Subscription[];
+  /** Tab Hoá đơn — 5 hoá đơn gần nhất. */
+  invoices: InvoiceRef[];
+  /** Tab Mức sử dụng — tháng hiện tại. */
+  usage: TenantUsage;
+  /** Số liệu cho popup xoá dữ liệu. */
+  dataSummary: TenantDataSummary;
+}
+
+/** Thân yêu cầu đổi trạng thái vòng đời (EP-03-16). */
+export interface TenantStatusChange {
+  /** Trạng thái đích. */
+  targetStatus: 'SUSPENDED' | 'ACTIVE' | 'TERMINATED';
+  /** Lý do 5–500 ký tự; bắt buộc trừ khi mở khoá. */
+  reason?: string;
+  /** Gõ lại mã tenant — bắt buộc khi chấm dứt. */
+  confirmCode?: string;
+}
+
+/** Thân yêu cầu xoá vùng dữ liệu (EP-03-17). */
+export interface TenantDataDeletion {
+  /** Gõ lại mã tenant. */
+  confirmCode: string;
+  /** Lý do 5–500 ký tự. */
+  reason: string;
+}
+
+/** Kết quả thử kết nối vùng dữ liệu (EP-03-18) — không bao giờ có lỗi thô của hệ quản trị dữ liệu (NFR-27). */
+export interface ConnectionTestResult {
+  /** `true` khi kết nối được. */
+  reachable: boolean;
+  /** Thời gian phản hồi, mili giây, khi kết nối được. */
+  latencyMs?: number;
+  /** Gợi ý kiểm tra khi không kết nối được. */
+  hint?: string;
+}
+
+/** Kiểu tạo kỳ mới: gia hạn gói hiện tại hoặc đổi gói. */
+export type SubscriptionKind = 'RENEW' | 'CHANGE_PACKAGE';
+
+/** Thân yêu cầu tạo kỳ hợp đồng (EP-03-21). */
+export interface SubscriptionCreateInput {
+  /** Gia hạn hay đổi gói. */
+  kind: SubscriptionKind;
+  /** Gói mới — bắt buộc khi đổi gói. */
+  packageId?: number;
+  /** Số chu kỳ 1–5 — chỉ khi gia hạn. */
+  cycles?: number;
+  /** Giá chốt; bỏ trống thì máy chủ tự tính theo BR-82. */
+  price?: number;
+  /** Ghi chú ≤ 500 ký tự. */
+  note?: string;
+  /** `true` khi đã xác nhận việc đổi sang gói có hạn mức thấp hơn mức đang dùng (BR-08). */
+  acknowledgeOverLimit?: boolean;
+}
+
+/** Một hạn mức bị vượt khi đổi gói (EP-03-22). */
+export interface ExceededQuota {
+  /** Hạn mức bị vượt. */
+  limit: QuotaKey;
+  /** Mức đang dùng. */
+  used: number;
+  /** Hạn mức của gói mới. */
+  newLimit: number;
+}
+
+/** Kết quả đối chiếu mức đang dùng với gói định chuyển (EP-03-22). */
+export interface PackageFit {
+  /** `true` khi không hạn mức nào bị vượt. */
+  fits: boolean;
+  /** Các hạn mức bị vượt. */
+  exceeded: ExceededQuota[];
+}

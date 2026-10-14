@@ -1,0 +1,264 @@
+/** Hook dữ liệu của gói dịch vụ và vòng đời tenant — SCR-11 → 16. */
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { queryKeys } from '@/lib/query/queryKeys';
+import { useAppMutation } from '@/lib/query/useAppMutation';
+
+import type { PackageInput, PackageListQuery, PackageQuotas } from '../types/package';
+import type {
+  ProvisionProgress,
+  SubscriptionCreateInput,
+  TenantCreateInput,
+  TenantDataDeletion,
+  TenantEditableInfo,
+  TenantListQuery,
+  TenantStatusChange,
+} from '../types/tenant';
+
+import { packageApi } from './packageApi';
+import { tenantApi } from './tenantApi';
+
+/** Chu kỳ hỏi tiến trình khởi tạo khi còn bước đang chạy (07 EP-03-13: "giao diện hỏi mỗi giây"). */
+const PROVISION_POLL_MS = 1_000;
+/** Cỡ trang đủ lấy hết gói đang bán cho danh sách chọn gói ở SCR-14, SCR-16. */
+const ALL_PACKAGES_SIZE = 100;
+
+// ─── Gói dịch vụ ──────────────────────────────────────────────────────────────────────────────────────
+
+/** Tải một trang gói dịch vụ theo bộ lọc. */
+export function usePackages(query: PackageListQuery) {
+  return useQuery({
+    queryKey: queryKeys.packages.list(query),
+    queryFn: () => packageApi.listPackages(query),
+    placeholderData: keepPreviousData,
+    meta: { errorMode: 'inline' },
+  });
+}
+
+/** Tải mọi gói đang bán — cho danh sách chọn gói khi khởi tạo tenant và khi đổi gói. */
+export function useActivePackages() {
+  const query: PackageListQuery = { active: true, page: 0, size: ALL_PACKAGES_SIZE, sort: ['price,asc'] };
+  return useQuery({
+    queryKey: queryKeys.packages.list(query),
+    queryFn: () => packageApi.listPackages(query),
+    meta: { errorMode: 'inline' },
+  });
+}
+
+/** Tải chi tiết một gói; `id` rỗng (chế độ tạo) thì không tải. */
+export function usePackage(id: number | undefined) {
+  return useQuery({
+    queryKey: queryKeys.packages.detail(id ?? 0),
+    queryFn: () => packageApi.getPackage(id ?? 0),
+    enabled: id !== undefined,
+    meta: { errorMode: 'inline' },
+  });
+}
+
+/** Tạo gói mới. Lỗi hiện tại chỗ trên biểu mẫu (mã trùng MSG-61, ô sai). */
+export function useCreatePackage() {
+  return useAppMutation({
+    mutationFn: (input: PackageInput) => packageApi.createPackage(input),
+    successCode: 'MSG-01',
+    invalidate: [queryKeys.packages.all],
+    errorMode: 'inline',
+  });
+}
+
+/** Sửa một gói. Lỗi hiện tại chỗ trên biểu mẫu. */
+export function useUpdatePackage(id: number) {
+  return useAppMutation({
+    mutationFn: (input: PackageInput) => packageApi.updatePackage(id, input),
+    successCode: 'MSG-01',
+    invalidate: [queryKeys.packages.all],
+    errorMode: 'inline',
+  });
+}
+
+/** Ngừng bán hoặc bán lại một gói. */
+export function useSetPackageActive() {
+  return useAppMutation({
+    mutationFn: ({ id, isActive }: { id: number; isActive: boolean }) => packageApi.setPackageActive(id, isActive),
+    successCode: 'MSG-01',
+    invalidate: [queryKeys.packages.all],
+  });
+}
+
+/** Xoá một gói chưa có hợp đồng tham chiếu. */
+export function useDeletePackage() {
+  return useAppMutation({
+    mutationFn: (id: number) => packageApi.deletePackage(id),
+    invalidate: [queryKeys.packages.all],
+  });
+}
+
+/** Xem trước tenant sẽ vượt nếu gói đổi sang các hạn mức mới — gọi ngay trước khi lưu ở chế độ sửa. */
+export function usePreviewLimitImpact(id: number) {
+  return useAppMutation({
+    mutationFn: (quotas: PackageQuotas) => packageApi.previewLimitImpact(id, quotas),
+  });
+}
+
+// ─── Doanh nghiệp ─────────────────────────────────────────────────────────────────────────────────────
+
+/** Tải một trang doanh nghiệp theo bộ lọc. */
+export function useTenants(query: TenantListQuery) {
+  return useQuery({
+    queryKey: queryKeys.tenants.list(query),
+    queryFn: () => tenantApi.listTenants(query),
+    placeholderData: keepPreviousData,
+    meta: { errorMode: 'inline' },
+  });
+}
+
+/** Kiểm mã tenant còn dùng được không; `code` rỗng thì không kiểm. */
+export function useTenantCodeAvailability(code: string) {
+  return useQuery({ ...codeAvailabilityOptions(code), enabled: code.length > 0 });
+}
+
+/** Tuỳ chọn truy vấn kiểm mã tenant, dùng chung cho hook theo dõi và lệnh chờ kết quả. */
+function codeAvailabilityOptions(code: string) {
+  return {
+    queryKey: queryKeys.tenants.codeAvailability(code),
+    queryFn: () => tenantApi.checkTenantCode(code),
+    staleTime: 0,
+    meta: { errorMode: 'silent' as const },
+  };
+}
+
+/**
+ * Trả hàm chờ kết quả kiểm mã tenant (EP-03-09) — dùng khi bấm *Tiếp tục* ở SCR-14 lúc lượt kiểm khi rời ô chưa xong.
+ * Cùng khoá truy vấn với `useTenantCodeAvailability` nên kết quả hiện luôn dưới ô mã.
+ */
+export function useEnsureTenantCodeAvailability() {
+  const queryClient = useQueryClient();
+  return (code: string) => queryClient.fetchQuery(codeAvailabilityOptions(code));
+}
+
+/** Khởi tạo tenant — nhận ngay, sáu bước chạy nền. Lỗi hiện tại chỗ trên biểu mẫu (mã trùng MSG-63). */
+export function useCreateTenant() {
+  return useAppMutation({
+    mutationFn: (input: TenantCreateInput) => tenantApi.createTenant(input),
+    invalidate: [queryKeys.tenants.all],
+    errorMode: 'inline',
+  });
+}
+
+/** Tải chi tiết tenant (năm tab). */
+export function useTenant(id: number) {
+  return useQuery({
+    queryKey: queryKeys.tenants.detail(id),
+    queryFn: () => tenantApi.getTenant(id),
+    meta: { errorMode: 'inline' },
+  });
+}
+
+/** `true` khi tiến trình còn bước chưa kết thúc — cần hỏi tiếp. */
+function isProvisionRunning(progress: ProvisionProgress | undefined): boolean {
+  return progress?.status === 'PROVISIONING' || progress?.status === 'PENDING';
+}
+
+/** Theo dõi tiến trình khởi tạo, tự hỏi lại mỗi giây tới khi xong hoặc lỗi. */
+export function useProvisioning(id: number | undefined) {
+  return useQuery({
+    queryKey: queryKeys.tenants.provisioning(id ?? 0),
+    queryFn: () => tenantApi.getProvisioning(id ?? 0),
+    enabled: id !== undefined,
+    staleTime: 0,
+    refetchInterval: (query) => (isProvisionRunning(query.state.data) ? PROVISION_POLL_MS : false),
+    meta: { errorMode: 'inline' },
+  });
+}
+
+/** Sửa thông tin tenant (tab Thông tin). Lỗi hiện tại chỗ. */
+export function useUpdateTenant(id: number) {
+  return useAppMutation({
+    mutationFn: (input: TenantEditableInfo) => tenantApi.updateTenant(id, input),
+    successCode: 'MSG-01',
+    invalidate: [queryKeys.tenants.all],
+    errorMode: 'inline',
+  });
+}
+
+/** Chạy lại khởi tạo từ bước lỗi. */
+export function useRetryProvision(id: number) {
+  return useAppMutation({
+    mutationFn: () => tenantApi.retryProvision(id),
+    invalidate: [queryKeys.tenants.all],
+  });
+}
+
+/** Xoá dấu vết khởi tạo dở rồi chạy lại từ đầu. Lỗi (gõ sai mã) hiện tại chỗ trong popup. */
+export function useResetProvision(id: number) {
+  return useAppMutation({
+    mutationFn: (confirmCode: string) => tenantApi.resetProvision(id, confirmCode),
+    invalidate: [queryKeys.tenants.all],
+    errorMode: 'inline',
+  });
+}
+
+/** Tạm khoá, mở khoá, chấm dứt. Lỗi hiện tại chỗ trong popup. */
+export function useChangeTenantStatus(id: number) {
+  return useAppMutation({
+    mutationFn: (change: TenantStatusChange) => tenantApi.changeTenantStatus(id, change),
+    successCode: 'MSG-01',
+    invalidate: [queryKeys.tenants.all],
+    errorMode: 'inline',
+  });
+}
+
+/** Xoá vùng dữ liệu của tenant đã chấm dứt đủ 90 ngày. Lỗi hiện tại chỗ trong popup. */
+export function useDeleteTenantData(id: number) {
+  return useAppMutation({
+    mutationFn: (input: TenantDataDeletion) => tenantApi.deleteTenantData(id, input),
+    invalidate: [queryKeys.tenants.all],
+    errorMode: 'inline',
+  });
+}
+
+/** Thử kết nối tới vùng dữ liệu (tab Kết nối dữ liệu). */
+export function useTestConnection(id: number) {
+  return useAppMutation({
+    mutationFn: () => tenantApi.testConnection(id),
+  });
+}
+
+/** Tải mức sử dụng của một tháng `yyyy-MM`. */
+export function useTenantUsage(id: number, month: string) {
+  return useQuery({
+    queryKey: queryKeys.tenants.usage(id, month),
+    queryFn: () => tenantApi.getTenantUsage(id, month),
+    placeholderData: keepPreviousData,
+    meta: { errorMode: 'inline' },
+  });
+}
+
+/** Tải toàn bộ lịch sử kỳ hợp đồng. */
+export function useSubscriptions(id: number) {
+  return useQuery({
+    queryKey: queryKeys.tenants.subscriptions(id),
+    queryFn: () => tenantApi.listSubscriptions(id),
+    meta: { errorMode: 'inline' },
+  });
+}
+
+/** Tạo kỳ hợp đồng mới. Lỗi hiện tại chỗ trên biểu mẫu (chồng kỳ MSG-66). */
+export function useCreateSubscription(id: number) {
+  return useAppMutation({
+    mutationFn: (input: SubscriptionCreateInput) => tenantApi.createSubscription(id, input),
+    successCode: 'MSG-01',
+    invalidate: [queryKeys.tenants.all],
+    errorMode: 'inline',
+  });
+}
+
+/** Đối chiếu mức đang dùng với gói định chuyển; `packageId` rỗng thì không đối chiếu. */
+export function usePackageFit(id: number, packageId: number | undefined) {
+  return useQuery({
+    queryKey: queryKeys.tenants.packageFit(id, packageId ?? 0),
+    queryFn: () => tenantApi.checkPackageFit(id, packageId ?? 0),
+    enabled: packageId !== undefined,
+    staleTime: 0,
+    meta: { errorMode: 'inline' },
+  });
+}

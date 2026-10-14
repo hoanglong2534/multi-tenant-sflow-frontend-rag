@@ -16,5 +16,342 @@
     "SCR-24": "Nhật ký nền tảng",
     "SCR-25": "Tài khoản quản trị nền tảng",
     "SCR-66": "Hợp đồng và hoá đơn của doanh nghiệp"
+  },
+  "tenantStatus": {
+    "PENDING": "Chờ khởi tạo",
+    "PROVISIONING": "Đang khởi tạo",
+    "PROVISION_FAILED": "Khởi tạo lỗi",
+    "ACTIVE": "Đang hoạt động",
+    "SUSPENDED": "Tạm khoá",
+    "EXPIRED": "Hết hạn",
+    "TERMINATED": "Đã chấm dứt"
+  },
+  "subscriptionStatus": {
+    "PENDING": "Chờ hiệu lực",
+    "ACTIVE": "Hiệu lực",
+    "EXPIRED": "Hết hạn",
+    "CANCELLED": "Đã huỷ"
+  },
+  "quota": {
+    "unlimited": "Không giới hạn",
+    "label": {
+      "maxUsers": "Số người dùng tối đa",
+      "maxDepartments": "Số đơn vị tối đa",
+      "storageLimitGb": "Dung lượng lưu trữ",
+      "maxFormTemplates": "Số mẫu đơn xuất bản",
+      "maxTicketsPerMonth": "Số đơn mỗi tháng",
+      "maxAiCallsPerMonth": "Số lượt gọi trợ lý mỗi tháng",
+      "maxKnowledgeChunks": "Trần số đoạn tri thức"
+    },
+    "short": {
+      "maxUsers": "Người dùng",
+      "maxDepartments": "Đơn vị",
+      "storageLimitGb": "Dung lượng",
+      "maxFormTemplates": "Mẫu đơn",
+      "maxTicketsPerMonth": "Đơn/tháng",
+      "maxAiCallsPerMonth": "Lượt trợ lý/tháng",
+      "maxKnowledgeChunks": "Đoạn tri thức"
+    }
+  },
+  "packages": {
+    "description": "Danh mục gói đang bán và đã ngừng bán. Gói là tổ hợp 7 hạn mức, mô-đun, giá và chu kỳ thuê.",
+    "create": "Tạo gói mới",
+    "searchPlaceholder": "Tìm theo mã hoặc tên gói",
+    "sale": {
+      "active": "Đang bán",
+      "inactive": "Ngừng bán",
+      "all": "Tất cả"
+    },
+    "column": {
+      "code": "Mã gói",
+      "name": "Tên gói",
+      "price": "Giá",
+      "cycle": "Chu kỳ",
+      "modules": "Mô-đun được bật",
+      "tenants": "Doanh nghiệp đang dùng",
+      "contracts": "Hợp đồng tham chiếu",
+      "status": "Trạng thái",
+      "actions": "Thao tác"
+    },
+    "months": "{{n}} tháng",
+    "onSale": "Đang bán",
+    "offSale": "Ngừng bán",
+    "stopSelling": "Ngừng bán",
+    "resume": "Bán lại",
+    "editAria": "Sửa gói {{ten}}",
+    "deleteAria": "Xoá gói {{ten}}",
+    "deleteTitle": "Xoá gói dịch vụ?",
+    "deleteBody": "Gói \"{{ten}}\" chưa có hợp đồng nào tham chiếu nên xoá được. Thao tác này không hoàn tác được.",
+    "empty": "Chưa có gói dịch vụ nào. Tạo gói đầu tiên để bắt đầu khởi tạo doanh nghiệp."
+  },
+  "stopSelling": {
+    "title": "Ngừng bán gói dịch vụ",
+    "body": "Ngừng bán gói <b>{{ten}}</b>? Gói sẽ không còn xuất hiện khi khởi tạo doanh nghiệp mới hoặc đổi gói. <b>{{n}} doanh nghiệp</b> đang dùng gói này vẫn hoạt động bình thường và không bị ảnh hưởng.",
+    "confirm": "Ngừng bán"
+  },
+  "packageForm": {
+    "createTitle": "Tạo gói mới",
+    "editTitle": "Sửa gói {{ten}}",
+    "section": {
+      "general": "Thông tin chung",
+      "quotas": "Hạn mức được thực thi",
+      "contractOnly": "Thông số chỉ ghi trên hợp đồng",
+      "modules": "Mô-đun được bật",
+      "price": "Giá và chu kỳ"
+    },
+    "code": "Mã gói",
+    "codeHint": "2–30 ký tự chữ hoa, số, gạch dưới. Không sửa được sau khi lưu.",
+    "codeLocked": "Mã gói không sửa được sau lần lưu đầu.",
+    "codeRequired": "Nhập mã gói.",
+    "codePattern": "Mã gói gồm 2–30 ký tự A–Z, 0–9 hoặc gạch dưới.",
+    "name": "Tên gói",
+    "nameRule": "Tên gói dài 3–100 ký tự.",
+    "description": "Mô tả",
+    "quotaRequired": "Nhập con số hoặc tích \"Không giới hạn\".",
+    "aiQuotaHint": "Để 0 khi gói không có trợ lý ảo.",
+    "aiNeedsQuota": "Gói bật trợ lý ảo thì hạn mức này phải lớn hơn 0.",
+    "aiOnHint": "Trợ lý ảo bật thì số lượt gọi mỗi tháng và trần số đoạn tri thức phải lớn hơn 0.",
+    "contractOnlyNote": "Hai thông số dưới đây KHÔNG được thực thi ở tầng kỹ thuật — chỉ ghi trên hợp đồng.",
+    "cpu": "Số nhân CPU",
+    "ram": "RAM",
+    "price": "Giá một chu kỳ",
+    "priceRequired": "Nhập giá (0 cho gói dùng thử).",
+    "duration": "Chu kỳ thuê",
+    "durationRequired": "Nhập số tháng của một chu kỳ.",
+    "monthUnit": "tháng",
+    "onSale": "Đang bán",
+    "impactTitle": "{{n}} doanh nghiệp đang dùng gói sẽ vượt hạn mức mới",
+    "impactTenant": "Doanh nghiệp",
+    "impactQuota": "Hạn mức",
+    "impactCurrent": "Đang dùng",
+    "impactNew": "Hạn mức mới",
+    "impactAcknowledge": "Tôi đã xem danh sách và vẫn muốn giảm hạn mức",
+    "save": "Lưu gói"
+  },
+  "tenants": {
+    "description": "Trạng thái vòng đời của từng doanh nghiệp — doanh nghiệp cần can thiệp được đưa lên trước.",
+    "create": "Khởi tạo mới",
+    "createPackage": "Tạo gói dịch vụ",
+    "searchPlaceholder": "Mã hoặc tên doanh nghiệp",
+    "filter": {
+      "status": "Trạng thái",
+      "package": "Gói",
+      "expire": "Hết hạn"
+    },
+    "expireOption": {
+      "within7": "Trong 7 ngày",
+      "within30": "Trong 30 ngày",
+      "expired": "Đã hết hạn"
+    },
+    "column": {
+      "code": "Mã",
+      "name": "Tên doanh nghiệp",
+      "package": "Gói",
+      "users": "Người dùng",
+      "expire": "Hết hạn",
+      "status": "Trạng thái",
+      "schema": "Phiên bản cấu trúc",
+      "actions": "Thao tác"
+    },
+    "daysLeft": "còn {{n}} ngày",
+    "expired": "Đã hết hạn",
+    "showSchema": "Hiện phiên bản cấu trúc",
+    "empty": "Chưa có doanh nghiệp nào trên nền tảng. Khởi tạo doanh nghiệp đầu tiên để bắt đầu."
+  },
+  "tenantActions": {
+    "suspend": "Tạm khoá",
+    "resume": "Mở khoá",
+    "retry": "Chạy lại khởi tạo",
+    "renew": "Gia hạn",
+    "terminate": "Chấm dứt",
+    "deleteData": "Xoá dữ liệu"
+  },
+  "statusModal": {
+    "suspend": {
+      "title": "Tạm khoá doanh nghiệp",
+      "body": "Tạm khoá <b>{{ten}}</b>? Người dùng của doanh nghiệp sẽ không đăng nhập được. <b>Dữ liệu giữ nguyên, không mất gì.</b> Có thể mở khoá bất cứ lúc nào.",
+      "confirm": "Tạm khoá"
+    },
+    "resume": {
+      "title": "Mở khoá doanh nghiệp",
+      "body": "Mở khoá <b>{{ten}}</b>? Người dùng sẽ đăng nhập lại được ngay.",
+      "confirm": "Mở khoá"
+    },
+    "terminate": {
+      "title": "Chấm dứt doanh nghiệp",
+      "body": "Chấm dứt <b>{{ten}}</b>? Người dùng mất quyền truy cập vĩnh viễn. Dữ liệu được giữ <b>tối thiểu 90 ngày</b> kể từ hôm nay, sau đó mới có thể xoá thủ công. Gõ lại mã doanh nghiệp để xác nhận.",
+      "confirm": "Chấm dứt"
+    }
+  },
+  "retryModal": {
+    "title": "Khởi tạo lại — {{ten}}",
+    "retry": "Chạy lại từ bước lỗi",
+    "resetStart": "Xoá dấu vết và bắt đầu lại",
+    "resetConfirm": "Xoá dấu vết và chạy lại",
+    "resetWarning": "Mọi tài nguyên dở dang (vùng dữ liệu, tài khoản truy cập) sẽ bị xoá rồi chạy lại từ bước 1.",
+    "running": "Đang khởi tạo — tiến trình cập nhật mỗi giây.",
+    "done": "Khởi tạo thành công",
+    "doneHint": "Doanh nghiệp đã hoạt động và thư kích hoạt đã được gửi."
+  },
+  "deleteData": {
+    "title": "Xoá dữ liệu doanh nghiệp",
+    "body": "Xoá toàn bộ vùng dữ liệu của <b>{{ten}}</b>? Thao tác này <b>không hoàn tác được</b>.",
+    "loss": "Sẽ mất: {{users}} người dùng · {{tickets}} đơn · {{documents}} tài liệu · toàn bộ nhật ký phê duyệt",
+    "confirm": "Xoá vĩnh viễn",
+    "objectName": "dữ liệu của {{ten}}"
+  },
+  "provision": {
+    "description": "Cấp phát vùng dữ liệu riêng, dựng cấu trúc, nạp dữ liệu nền, tạo tài khoản quản trị đầu tiên và gửi thư kích hoạt.",
+    "stepInfo": "Thông tin",
+    "stepPackage": "Gói dịch vụ",
+    "stepRun": "Khởi tạo",
+    "code": "Mã doanh nghiệp",
+    "codeHint": "Mã là khoá định tuyến tới vùng dữ liệu riêng và KHÔNG SỬA ĐƯỢC sau khi kích hoạt.",
+    "codeRequired": "Nhập mã doanh nghiệp.",
+    "codePattern": "Mã gồm 3–30 ký tự a–z, 0–9, gạch nối, bắt đầu bằng chữ hoặc số.",
+    "codeFree": "Mã hợp lệ và chưa dùng",
+    "name": "Tên doanh nghiệp",
+    "nameRule": "Tên doanh nghiệp dài 3–200 ký tự.",
+    "taxCode": "Mã số thuế",
+    "taxCodePattern": "Mã số thuế gồm 10 chữ số, hoặc 10 chữ số + gạch nối + 3 chữ số.",
+    "adminEmail": "Thư điện tử quản trị",
+    "adminEmailHint": "Tài khoản Tenant Admin đầu tiên sẽ gửi tới địa chỉ này.",
+    "adminEmailRequired": "Nhập thư điện tử quản trị.",
+    "adminEmailRule": "Thư điện tử chưa đúng định dạng (6–100 ký tự).",
+    "phone": "Điện thoại",
+    "phoneRule": "Điện thoại dài 9–20 ký tự, chỉ gồm số và + ( ) . -",
+    "address": "Địa chỉ",
+    "packageLabel": "Chọn gói dịch vụ",
+    "packageRequired": "Chọn một gói dịch vụ.",
+    "effectiveDate": "Ngày có hiệu lực",
+    "effectiveDateRequired": "Chọn ngày có hiệu lực.",
+    "expireDate": "Ngày hết hạn (tự tính)",
+    "mailLanguage": "Ngôn ngữ thư nền tảng gửi doanh nghiệp",
+    "adminUsername": "Tên đăng nhập quản trị đầu tiên",
+    "adminUsernameRequired": "Nhập tên đăng nhập.",
+    "adminUsernamePattern": "Tên đăng nhập dài 3–50 ký tự: chữ, số, dấu chấm, gạch dưới, gạch nối.",
+    "adminFullName": "Họ tên quản trị đầu tiên",
+    "adminFullNameRule": "Họ tên dài 3–100 ký tự.",
+    "termsTitle": "Điều khoản xử lý dữ liệu cá nhân",
+    "termsBody": "Doanh nghiệp là bên kiểm soát dữ liệu cá nhân của người lao động của mình; nhà vận hành nền tảng là bên xử lý dữ liệu theo uỷ quyền (Nghị định 13/2023/NĐ-CP).",
+    "termsAccept": "Doanh nghiệp đã đồng ý điều khoản này trong hợp đồng dịch vụ",
+    "termsRequired": "Phải xác nhận điều khoản trước khi khởi tạo.",
+    "confirm": "Xác nhận khởi tạo",
+    "starting": "Đang gửi yêu cầu khởi tạo…",
+    "stepsLabel": "Các bước khởi tạo",
+    "seconds": "{{n}} giây",
+    "step": {
+      "CREATE_DATABASE": "Cấp phát vùng dữ liệu riêng",
+      "CREATE_DB_USER": "Tạo tài khoản truy cập vùng dữ liệu",
+      "MIGRATE": "Dựng cấu trúc — 31 bảng",
+      "SEED_CATALOG": "Nạp dữ liệu nền — 38 quyền, 3 vai trò",
+      "CREATE_ADMIN": "Tạo tài khoản quản trị đầu tiên",
+      "ACTIVATE": "Kích hoạt và gửi thư kích hoạt"
+    },
+    "state": {
+      "PENDING": "chưa tới",
+      "RUNNING": "đang chạy",
+      "DONE": "đã xong",
+      "FAILED": "lỗi"
+    },
+    "doneTitle": "Doanh nghiệp đã sẵn sàng",
+    "doneHint": "Vùng dữ liệu riêng, dữ liệu nền và tài khoản quản trị đầu tiên đã được tạo; thư kích hoạt đã gửi.",
+    "viewTenant": "Xem doanh nghiệp"
+  },
+  "detail": {
+    "packageLabel": "Gói {{ten}}",
+    "expireLabel": "Hết hạn {{ngay}} (còn {{n}} ngày)",
+    "tab": {
+      "info": "Thông tin",
+      "connection": "Kết nối dữ liệu",
+      "subscriptions": "Hợp đồng",
+      "invoices": "Hoá đơn",
+      "usage": "Mức sử dụng"
+    },
+    "notProvisioned": "Khởi tạo chưa xong nên chưa có thông tin này.",
+    "allSubscriptions": "Quản lý hợp đồng",
+    "invoicesEmpty": "Chưa lập hoá đơn cho kỳ hợp đồng nào.",
+    "info": {
+      "code": "Mã doanh nghiệp",
+      "status": "Trạng thái",
+      "createdAt": "Ngày tạo",
+      "effectiveDate": "Ngày có hiệu lực",
+      "expireDate": "Ngày hết hạn",
+      "terminatedAt": "Mốc chấm dứt",
+      "deletableFrom": "được phép xoá dữ liệu từ ngày {{ngay}}",
+      "codeLocked": "Mã doanh nghiệp không sửa được sau khi kích hoạt.",
+      "save": "Lưu thông tin"
+    },
+    "connection": {
+      "host": "Máy chủ dữ liệu",
+      "port": "Cổng",
+      "dbName": "Tên vùng dữ liệu",
+      "dbUser": "Tài khoản truy cập",
+      "password": "Mật khẩu truy cập",
+      "passwordHidden": "Mật khẩu được che, không bao giờ hiển thị",
+      "schema": "Phiên bản cấu trúc",
+      "outdated": "Cũ hơn bản mới nhất V{{latest}}",
+      "toUpgrades": "Nâng cấp cấu trúc",
+      "test": "Kiểm tra kết nối",
+      "backupNow": "Sao lưu ngay",
+      "reachable": "Kết nối được · {{ms}} ms"
+    },
+    "usage": {
+      "month": "Kỳ thống kê",
+      "updatedAt": "Cập nhật lần cuối {{at}}",
+      "empty": "Chưa có số liệu cho kỳ đã chọn.",
+      "noAi": "Gói không bao gồm mô-đun trợ lý ảo",
+      "over": "Vượt hạn mức"
+    }
+  },
+  "subscriptions": {
+    "title": "Hợp đồng — {{ten}}",
+    "description": "Mỗi lần gia hạn hoặc đổi gói tạo một kỳ mới; kỳ cũ giữ nguyên.",
+    "backToTenant": "Về chi tiết doanh nghiệp",
+    "history": "Lịch sử kỳ hợp đồng",
+    "createTitle": "Tạo kỳ mới",
+    "kind": "Kiểu tạo kỳ",
+    "kindRenew": "Gia hạn gói hiện tại ({{ten}})",
+    "kindChange": "Chuyển sang gói khác",
+    "noOtherPackage": "Không còn gói đang bán nào khác gói hiện tại — chỉ gia hạn được.",
+    "newPackage": "Gói mới",
+    "newPackagePlaceholder": "Chọn gói",
+    "newPackageRequired": "Chọn gói mới.",
+    "cycles": "Số chu kỳ",
+    "cycleOption": "{{n}} chu kỳ ({{months}} tháng)",
+    "upgradeHint": "Nâng gói giữa kỳ: kỳ mới chạy từ hôm nay tới hết kỳ hiện tại, giá là phần chênh lệch theo số ngày còn lại.",
+    "fitOk": "Mức đang dùng của doanh nghiệp nằm trong hạn mức của gói {{ten}} — không vấn đề.",
+    "fitAcknowledged": "Đã xác nhận đổi sang gói có hạn mức thấp hơn mức đang dùng.",
+    "price": "Giá chốt",
+    "priceHint": "Điền sẵn theo bảng giá, sửa được. Giá chốt không đổi khi bảng giá thay đổi.",
+    "priceRequired": "Nhập giá chốt.",
+    "note": "Ghi chú",
+    "create": "Tạo kỳ mới",
+    "notAllowed": "Doanh nghiệp đang ở trạng thái {{trangThai}} nên không tạo được kỳ hợp đồng mới.",
+    "createInvoice": "Lập hoá đơn",
+    "empty": "Chưa có kỳ hợp đồng nào.",
+    "column": {
+      "no": "Kỳ",
+      "package": "Gói",
+      "start": "Từ ngày",
+      "end": "Đến ngày",
+      "price": "Giá",
+      "status": "Trạng thái",
+      "note": "Ghi chú",
+      "invoice": "Hoá đơn"
+    }
+  },
+  "overLimit": {
+    "title": "Gói {{ten}} có hạn mức thấp hơn mức đang dùng",
+    "column": {
+      "quota": "Hạn mức",
+      "used": "Đang dùng",
+      "allowed": "Gói mới cho phép"
+    },
+    "over": "vượt {{n}}",
+    "consequence": "Sau khi đổi gói, doanh nghiệp sẽ không thêm được người dùng mới cho tới khi giảm xuống dưới hạn mức. Dữ liệu hiện có không bị xoá.",
+    "understand": "Tôi hiểu và vẫn muốn đổi gói",
+    "confirm": "Vẫn đổi gói",
+    "chooseAnother": "Chọn gói khác"
   }
 }

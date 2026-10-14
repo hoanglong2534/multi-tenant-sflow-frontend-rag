@@ -16,5 +16,342 @@
     "SCR-24": "Platform audit log",
     "SCR-25": "Platform admin accounts",
     "SCR-66": "Company contracts and invoices"
+  },
+  "tenantStatus": {
+    "PENDING": "Pending",
+    "PROVISIONING": "Provisioning",
+    "PROVISION_FAILED": "Provisioning failed",
+    "ACTIVE": "Active",
+    "SUSPENDED": "Suspended",
+    "EXPIRED": "Expired",
+    "TERMINATED": "Terminated"
+  },
+  "subscriptionStatus": {
+    "PENDING": "Pending",
+    "ACTIVE": "In effect",
+    "EXPIRED": "Expired",
+    "CANCELLED": "Cancelled"
+  },
+  "quota": {
+    "unlimited": "Unlimited",
+    "label": {
+      "maxUsers": "Maximum users",
+      "maxDepartments": "Maximum units",
+      "storageLimitGb": "Storage",
+      "maxFormTemplates": "Published form templates",
+      "maxTicketsPerMonth": "Requests per month",
+      "maxAiCallsPerMonth": "Assistant calls per month",
+      "maxKnowledgeChunks": "Knowledge chunk ceiling"
+    },
+    "short": {
+      "maxUsers": "Users",
+      "maxDepartments": "Units",
+      "storageLimitGb": "Storage",
+      "maxFormTemplates": "Form templates",
+      "maxTicketsPerMonth": "Requests/month",
+      "maxAiCallsPerMonth": "Assistant calls/month",
+      "maxKnowledgeChunks": "Knowledge chunks"
+    }
+  },
+  "packages": {
+    "description": "Packages on sale and discontinued. A package combines 7 quotas, modules, a price and a billing cycle.",
+    "create": "New package",
+    "searchPlaceholder": "Search by package code or name",
+    "sale": {
+      "active": "On sale",
+      "inactive": "Discontinued",
+      "all": "All"
+    },
+    "column": {
+      "code": "Code",
+      "name": "Name",
+      "price": "Price",
+      "cycle": "Cycle",
+      "modules": "Enabled modules",
+      "tenants": "Tenants using it",
+      "contracts": "Referencing contracts",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "months": "{{n}} months",
+    "onSale": "On sale",
+    "offSale": "Discontinued",
+    "stopSelling": "Stop selling",
+    "resume": "Sell again",
+    "editAria": "Edit package {{ten}}",
+    "deleteAria": "Delete package {{ten}}",
+    "deleteTitle": "Delete this package?",
+    "deleteBody": "No contract references \"{{ten}}\", so it can be deleted. This cannot be undone.",
+    "empty": "No packages yet. Create the first package before provisioning tenants."
+  },
+  "stopSelling": {
+    "title": "Stop selling a package",
+    "body": "Stop selling <b>{{ten}}</b>? It will no longer appear when provisioning a new tenant or changing packages. The <b>{{n}} tenants</b> using it keep working normally and are not affected.",
+    "confirm": "Stop selling"
+  },
+  "packageForm": {
+    "createTitle": "New package",
+    "editTitle": "Edit package {{ten}}",
+    "section": {
+      "general": "General",
+      "quotas": "Enforced quotas",
+      "contractOnly": "Contract-only figures",
+      "modules": "Enabled modules",
+      "price": "Price and cycle"
+    },
+    "code": "Package code",
+    "codeHint": "2–30 uppercase letters, digits or underscores. Cannot be changed after saving.",
+    "codeLocked": "The package code cannot be changed after the first save.",
+    "codeRequired": "Enter a package code.",
+    "codePattern": "The code has 2–30 characters A–Z, 0–9 or underscore.",
+    "name": "Package name",
+    "nameRule": "The name must be 3–100 characters.",
+    "description": "Description",
+    "quotaRequired": "Enter a number or tick \"Unlimited\".",
+    "aiQuotaHint": "Leave 0 when the package has no assistant.",
+    "aiNeedsQuota": "With the assistant enabled, this quota must be greater than 0.",
+    "aiOnHint": "With the assistant enabled, monthly calls and the knowledge chunk ceiling must be greater than 0.",
+    "contractOnlyNote": "The two figures below are NOT enforced technically — they only appear on the contract.",
+    "cpu": "CPU cores",
+    "ram": "RAM",
+    "price": "Price per cycle",
+    "priceRequired": "Enter a price (0 for a trial package).",
+    "duration": "Billing cycle",
+    "durationRequired": "Enter the number of months in a cycle.",
+    "monthUnit": "months",
+    "onSale": "On sale",
+    "impactTitle": "{{n}} tenants using this package would exceed the new quotas",
+    "impactTenant": "Tenant",
+    "impactQuota": "Quota",
+    "impactCurrent": "In use",
+    "impactNew": "New quota",
+    "impactAcknowledge": "I have reviewed the list and still want to lower the quotas",
+    "save": "Save package"
+  },
+  "tenants": {
+    "description": "Lifecycle status of every tenant — those needing attention are listed first.",
+    "create": "Provision tenant",
+    "createPackage": "Create a package",
+    "searchPlaceholder": "Tenant code or name",
+    "filter": {
+      "status": "Status",
+      "package": "Package",
+      "expire": "Expiry"
+    },
+    "expireOption": {
+      "within7": "Within 7 days",
+      "within30": "Within 30 days",
+      "expired": "Expired"
+    },
+    "column": {
+      "code": "Code",
+      "name": "Tenant name",
+      "package": "Package",
+      "users": "Users",
+      "expire": "Expires",
+      "status": "Status",
+      "schema": "Schema version",
+      "actions": "Actions"
+    },
+    "daysLeft": "{{n}} days left",
+    "expired": "Expired",
+    "showSchema": "Show schema version",
+    "empty": "No tenants on the platform yet. Provision the first tenant to get started."
+  },
+  "tenantActions": {
+    "suspend": "Suspend",
+    "resume": "Resume",
+    "retry": "Retry provisioning",
+    "renew": "Renew",
+    "terminate": "Terminate",
+    "deleteData": "Delete data"
+  },
+  "statusModal": {
+    "suspend": {
+      "title": "Suspend tenant",
+      "body": "Suspend <b>{{ten}}</b>? Its users will not be able to sign in. <b>Data stays as is — nothing is lost.</b> You can resume it at any time.",
+      "confirm": "Suspend"
+    },
+    "resume": {
+      "title": "Resume tenant",
+      "body": "Resume <b>{{ten}}</b>? Users will be able to sign in again right away.",
+      "confirm": "Resume"
+    },
+    "terminate": {
+      "title": "Terminate tenant",
+      "body": "Terminate <b>{{ten}}</b>? Users lose access permanently. Data is kept for <b>at least 90 days</b> from today before it can be deleted manually. Type the tenant code to confirm.",
+      "confirm": "Terminate"
+    }
+  },
+  "retryModal": {
+    "title": "Re-provision — {{ten}}",
+    "retry": "Retry from the failed step",
+    "resetStart": "Clean up and start over",
+    "resetConfirm": "Clean up and rerun",
+    "resetWarning": "All partial resources (data store, access account) will be removed, then provisioning restarts from step 1.",
+    "running": "Provisioning — progress updates every second.",
+    "done": "Provisioning succeeded",
+    "doneHint": "The tenant is active and the activation email has been sent."
+  },
+  "deleteData": {
+    "title": "Delete tenant data",
+    "body": "Delete the entire data store of <b>{{ten}}</b>? This <b>cannot be undone</b>.",
+    "loss": "You will lose: {{users}} users · {{tickets}} requests · {{documents}} documents · the whole approval log",
+    "confirm": "Delete permanently",
+    "objectName": "the data of {{ten}}"
+  },
+  "provision": {
+    "description": "Allocate a dedicated data store, build the schema, load base data, create the first admin account and send the activation email.",
+    "stepInfo": "Details",
+    "stepPackage": "Package",
+    "stepRun": "Provision",
+    "code": "Tenant code",
+    "codeHint": "The code routes to the dedicated data store and CANNOT BE CHANGED after activation.",
+    "codeRequired": "Enter a tenant code.",
+    "codePattern": "The code has 3–30 characters a–z, 0–9 or hyphen, starting with a letter or digit.",
+    "codeFree": "Code is valid and available",
+    "name": "Tenant name",
+    "nameRule": "The tenant name must be 3–200 characters.",
+    "taxCode": "Tax code",
+    "taxCodePattern": "The tax code has 10 digits, or 10 digits + hyphen + 3 digits.",
+    "adminEmail": "Admin email",
+    "adminEmailHint": "The first Tenant Admin account will be sent to this address.",
+    "adminEmailRequired": "Enter the admin email.",
+    "adminEmailRule": "The email address is not valid (6–100 characters).",
+    "phone": "Phone",
+    "phoneRule": "Phone must be 9–20 characters: digits and + ( ) . -",
+    "address": "Address",
+    "packageLabel": "Choose a package",
+    "packageRequired": "Choose a package.",
+    "effectiveDate": "Effective date",
+    "effectiveDateRequired": "Choose an effective date.",
+    "expireDate": "Expiry date (calculated)",
+    "mailLanguage": "Language of platform emails to the tenant",
+    "adminUsername": "First admin username",
+    "adminUsernameRequired": "Enter a username.",
+    "adminUsernamePattern": "The username must be 3–50 characters: letters, digits, dot, underscore, hyphen.",
+    "adminFullName": "First admin full name",
+    "adminFullNameRule": "The full name must be 3–100 characters.",
+    "termsTitle": "Personal data processing terms",
+    "termsBody": "The tenant is the controller of its employees' personal data; the platform operator is the processor acting on its behalf (Decree 13/2023/ND-CP).",
+    "termsAccept": "The tenant has agreed to these terms in the service contract",
+    "termsRequired": "You must confirm the terms before provisioning.",
+    "confirm": "Confirm provisioning",
+    "starting": "Sending the provisioning request…",
+    "stepsLabel": "Provisioning steps",
+    "seconds": "{{n}} s",
+    "step": {
+      "CREATE_DATABASE": "Allocate a dedicated data store",
+      "CREATE_DB_USER": "Create the data store access account",
+      "MIGRATE": "Build the schema — 31 tables",
+      "SEED_CATALOG": "Load base data — 38 permissions, 3 roles",
+      "CREATE_ADMIN": "Create the first admin account",
+      "ACTIVATE": "Activate and send the activation email"
+    },
+    "state": {
+      "PENDING": "not started",
+      "RUNNING": "running",
+      "DONE": "done",
+      "FAILED": "failed"
+    },
+    "doneTitle": "The tenant is ready",
+    "doneHint": "The dedicated data store, base data and first admin account were created; the activation email was sent.",
+    "viewTenant": "View tenant"
+  },
+  "detail": {
+    "packageLabel": "Package {{ten}}",
+    "expireLabel": "Expires {{ngay}} ({{n}} days left)",
+    "tab": {
+      "info": "Details",
+      "connection": "Data connection",
+      "subscriptions": "Contracts",
+      "invoices": "Invoices",
+      "usage": "Usage"
+    },
+    "notProvisioned": "Provisioning has not finished, so this information is not available yet.",
+    "allSubscriptions": "Manage contracts",
+    "invoicesEmpty": "No invoice has been issued for any contract period yet.",
+    "info": {
+      "code": "Tenant code",
+      "status": "Status",
+      "createdAt": "Created",
+      "effectiveDate": "Effective date",
+      "expireDate": "Expiry date",
+      "terminatedAt": "Terminated at",
+      "deletableFrom": "data may be deleted from {{ngay}}",
+      "codeLocked": "The tenant code cannot be changed after activation.",
+      "save": "Save details"
+    },
+    "connection": {
+      "host": "Database host",
+      "port": "Port",
+      "dbName": "Data store name",
+      "dbUser": "Access account",
+      "password": "Access password",
+      "passwordHidden": "Password is masked and never shown",
+      "schema": "Schema version",
+      "outdated": "Older than the latest V{{latest}}",
+      "toUpgrades": "Schema upgrades",
+      "test": "Test connection",
+      "backupNow": "Back up now",
+      "reachable": "Reachable · {{ms}} ms"
+    },
+    "usage": {
+      "month": "Period",
+      "updatedAt": "Last updated {{at}}",
+      "empty": "No figures for the selected period yet.",
+      "noAi": "The package does not include the assistant module",
+      "over": "Over quota"
+    }
+  },
+  "subscriptions": {
+    "title": "Contracts — {{ten}}",
+    "description": "Every renewal or package change creates a new period; earlier periods stay intact.",
+    "backToTenant": "Back to tenant details",
+    "history": "Contract periods",
+    "createTitle": "New period",
+    "kind": "Type",
+    "kindRenew": "Renew the current package ({{ten}})",
+    "kindChange": "Switch to another package",
+    "noOtherPackage": "No other package is on sale — only renewal is possible.",
+    "newPackage": "New package",
+    "newPackagePlaceholder": "Choose a package",
+    "newPackageRequired": "Choose the new package.",
+    "cycles": "Cycles",
+    "cycleOption": "{{n}} cycles ({{months}} months)",
+    "upgradeHint": "Mid-period upgrade: the new period runs from today to the end of the current one, priced at the prorated difference.",
+    "fitOk": "The tenant's current usage fits within package {{ten}} — no problem.",
+    "fitAcknowledged": "Confirmed switching to a package with quotas below current usage.",
+    "price": "Agreed price",
+    "priceHint": "Prefilled from the price list and editable. The agreed price does not change when the price list changes.",
+    "priceRequired": "Enter the agreed price.",
+    "note": "Note",
+    "create": "Create period",
+    "notAllowed": "The tenant is {{trangThai}}, so no new contract period can be created.",
+    "createInvoice": "Issue invoice",
+    "empty": "No contract periods yet.",
+    "column": {
+      "no": "Period",
+      "package": "Package",
+      "start": "From",
+      "end": "To",
+      "price": "Price",
+      "status": "Status",
+      "note": "Note",
+      "invoice": "Invoice"
+    }
+  },
+  "overLimit": {
+    "title": "Package {{ten}} has quotas below current usage",
+    "column": {
+      "quota": "Quota",
+      "used": "In use",
+      "allowed": "New package allows"
+    },
+    "over": "{{n}} over",
+    "consequence": "After the change, the tenant cannot add new users until usage drops below the quota. Existing data is not deleted.",
+    "understand": "I understand and still want to change the package",
+    "confirm": "Change anyway",
+    "chooseAnother": "Choose another package"
   }
 }

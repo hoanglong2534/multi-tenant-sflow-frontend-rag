@@ -5,7 +5,7 @@ import type { PlatformMeResponse, TenantMeResponse } from '@/types/session';
 import { recordAudit } from './audit';
 import { getDb, permissionsOf, saveDb } from './db';
 import { delay, fail, requireClaims } from './mockServer';
-import { tenantDisplayName, tenantSession } from './tenantContext';
+import { tenantDisplayName, tenantModules, tenantSession } from './tenantContext';
 
 export const sessionMockApi: SessionApi = {
   async getPlatformMe() {
@@ -48,7 +48,7 @@ export const sessionMockApi: SessionApi = {
       permissions,
       isTenantAdmin: user.roles.includes('TENANT_ADMIN'),
       managedDepartmentIds: user.roles.includes('MANAGER') && user.departmentId ? [user.departmentId] : [],
-      modules: tenant.modules,
+      modules: tenantModules(tenant),
       mustChangePassword: user.mustChangePassword,
       privacyNoticeRequired: user.privacyAckAt === null,
     };

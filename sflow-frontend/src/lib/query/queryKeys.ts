@@ -19,6 +19,23 @@ export const queryKeys = {
   directory: {
     users: (query: object) => ['directory', 'users', query] as const,
   },
+  // Gói dịch vụ (SCR-11, 12) — làm mới cả nhóm bằng `packages.all`
+  packages: {
+    all: ['packages'] as const,
+    list: (query: object) => ['packages', 'list', query] as const,
+    detail: (id: number) => ['packages', 'detail', id] as const,
+  },
+  // Doanh nghiệp, khởi tạo, kỳ hợp đồng (SCR-13 → 16) — làm mới cả nhóm bằng `tenants.all`
+  tenants: {
+    all: ['tenants'] as const,
+    list: (query: object) => ['tenants', 'list', query] as const,
+    detail: (id: number) => ['tenants', 'detail', id] as const,
+    provisioning: (id: number) => ['tenants', 'provisioning', id] as const,
+    usage: (id: number, month: string) => ['tenants', 'usage', id, month] as const,
+    subscriptions: (id: number) => ['tenants', 'subscriptions', id] as const,
+    codeAvailability: (code: string) => ['tenants', 'code-availability', code] as const,
+    packageFit: (id: number, packageId: number) => ['tenants', 'package-fit', id, packageId] as const,
+  },
   // Nhật ký tenant (SCR-38)
   audit: {
     all: ['audit'] as const,
