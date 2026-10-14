@@ -32,6 +32,19 @@
     "EXPIRED": "Expired",
     "CANCELLED": "Cancelled"
   },
+  "invoiceStatus": {
+    "PENDING": "Awaiting payment",
+    "PROCESSING": "Processing",
+    "PAID": "Paid",
+    "FAILED": "Payment failed",
+    "CANCELLED": "Cancelled"
+  },
+  "paymentStatus": {
+    "INITIATED": "Initiated",
+    "SUCCESS": "Succeeded",
+    "FAILED": "Failed",
+    "SUSPICIOUS": "Suspicious"
+  },
   "quota": {
     "unlimited": "Unlimited",
     "label": {
@@ -302,7 +315,8 @@
       "empty": "No figures for the selected period yet.",
       "noAi": "The package does not include the assistant module",
       "over": "Over quota"
-    }
+    },
+    "allInvoices": "View all invoices"
   },
   "subscriptions": {
     "title": "Contracts — {{ten}}",
@@ -353,5 +367,151 @@
     "understand": "I understand and still want to change the package",
     "confirm": "Change anyway",
     "chooseAnother": "Choose another package"
+  },
+  "invoices": {
+    "description": "Track receivables: paid, unpaid and overdue invoices, and issue invoices for contract periods that have none.",
+    "create": "Issue invoice",
+    "searchPlaceholder": "Invoice number or company name",
+    "empty": "No invoices yet. Issue an invoice for a contract period to start collecting payments.",
+    "overdueDays": "Overdue by {{n}} days",
+    "resendMail": "Resend payment email",
+    "resendMailAria": "Resend payment email for invoice {{soHoaDon}}",
+    "markPaid": "Mark as paid",
+    "markPaidAria": "Mark invoice {{soHoaDon}} as paid",
+    "cancel": "Cancel invoice",
+    "cancelAria": "Cancel invoice {{soHoaDon}}",
+    "card": {
+      "paid": "Collected in period",
+      "unpaid": "Outstanding",
+      "overdue": "Overdue",
+      "failed": "Failed",
+      "invoiceUnit": "invoices"
+    },
+    "filter": {
+      "status": "Status",
+      "tenant": "Company",
+      "tenantChip": "One company",
+      "range": "Issue date",
+      "overdueOnly": "Overdue only"
+    },
+    "column": {
+      "invoiceNo": "Invoice no.",
+      "tenant": "Company",
+      "period": "Contract period",
+      "amount": "Amount",
+      "issueDate": "Issue date",
+      "dueDate": "Due date",
+      "status": "Status",
+      "paidAt": "Paid at",
+      "actions": "Actions"
+    }
+  },
+  "invoiceAction": {
+    "cancel": {
+      "title": "Cancel invoice",
+      "body": "Cancel invoice <b>{{soHoaDon}}</b>? The payment link in the email will stop working, and the contract period can be invoiced again. This action <b>cannot be undone</b>.",
+      "confirm": "Cancel invoice"
+    },
+    "markPaid": {
+      "title": "Mark as paid manually",
+      "body": "Confirm that <b>{{soTien}} VND</b> was received for invoice <b>{{soHoaDon}}</b> outside the payment gateway? The company's service will be extended to the end of the invoiced period. This cannot be undone.",
+      "confirm": "Mark as paid",
+      "noteLabel": "Reconciliation note"
+    }
+  },
+  "createInvoice": {
+    "title": "Issue invoice for a contract period",
+    "tenant": "Company",
+    "tenantPlaceholder": "Type a company code or name",
+    "noEligible": "This company has no contract period left without an invoice.",
+    "period": "Contract period",
+    "periodOption": "Period {{n}} · {{goi}} · {{tuNgay}} – {{denNgay}}",
+    "periodRequired": "Select a contract period.",
+    "amount": "Amount",
+    "amountHint": "Pre-filled with the period price; editable to offset a mid-period plan change.",
+    "amountRequired": "Enter an amount (0 or more).",
+    "issueDate": "Issue date",
+    "issueDateRequired": "Select the issue date.",
+    "dueDate": "Due date",
+    "dueDateRequired": "Select the due date.",
+    "dueAfterIssue": "The due date must be after the issue date.",
+    "viewExisting": "View invoice {{soHoaDon}}",
+    "submit": "Issue invoice"
+  },
+  "invoiceDetail": {
+    "infoTitle": "Invoice details",
+    "taxCode": "Tax code",
+    "package": "Service plan",
+    "vatNote": "Excluding VAT",
+    "copyLink": "Copy payment link",
+    "copyFallback": "The browser blocked automatic copying — copy the link below",
+    "suspiciousTitle": "There are {{n}} invalid callbacks for this invoice. The invoice status was not changed.",
+    "suspiciousHint": "Suspicious transactions are kept as evidence. Verify with the payment gateway; if the money has arrived, use \"Mark as paid\".",
+    "txnTitle": "Payment attempts",
+    "txnEmpty": "No payment attempts yet. The company has not opened the payment link.",
+    "rawResponse": "Raw gateway response",
+    "txn": {
+      "txnRef": "System transaction ref.",
+      "gatewayTxnNo": "Gateway transaction no.",
+      "amount": "Amount",
+      "bank": "Bank",
+      "responseCode": "Response code",
+      "status": "Status",
+      "payDate": "Gateway time",
+      "createdAt": "Created at"
+    }
+  },
+  "invoicePrint": {
+    "title": "Service invoice",
+    "invoiceNo": "Invoice no.",
+    "tenant": "Company",
+    "taxCode": "Tax code",
+    "package": "Service plan",
+    "period": "Contract period",
+    "issueDate": "Issue date",
+    "dueDate": "Due date",
+    "status": "Status",
+    "paidAt": "Paid at",
+    "amount": "Amount due",
+    "vatNote": "(Excluding VAT)",
+    "download": "Download PDF invoice",
+    "failed": "Could not create the PDF file, please try again."
+  },
+  "billing": {
+    "description": "The company's contract periods and invoices with the service provider. New invoices are also sent to the admin email.",
+    "currentPackage": "Current plan",
+    "expireDate": "Valid until",
+    "tabSubscriptions": "Contracts",
+    "tabInvoices": "Invoices",
+    "tabInvoicesUnpaid": "Invoices ({{n}} unpaid)",
+    "invoicesEmpty": "No invoices yet. New invoices will be sent to the admin email and shown here.",
+    "pay": "Pay",
+    "paidAt": "Paid on",
+    "invoiceWord": "Invoice"
+  },
+  "payment": {
+    "title": "Pay service invoice",
+    "packageCycle": "{{goi}} · {{n}} months",
+    "daysLeft": "{{n}} days left",
+    "amountLabel": "Amount due",
+    "bank": "Choose a bank",
+    "bankAny": "All domestic banks — choose at the gateway",
+    "pay": "Proceed to payment",
+    "redirecting": "Redirecting to the payment gateway, please do not close this page.",
+    "processingHint": "This invoice has a transaction awaiting its result. Please try again in a few minutes.",
+    "secureNote": "You will be redirected to the payment gateway. We do not store your card details."
+  },
+  "paymentResult": {
+    "title": "Payment result",
+    "successTitle": "Payment successful. The company's service has been extended to {{ngay}}.",
+    "failedTitle": "The transaction did not go through. No money was taken from your account. You can try again.",
+    "failedHint": "Result code from the payment gateway: {{ma}}",
+    "pendingTitle": "We are confirming the transaction with the bank. The result will be updated within minutes and emailed to you.",
+    "paidBeforeTitle": "This invoice has already been paid.",
+    "paidBeforeHint": "Paid at: {{thoiDiem}}",
+    "time": "Time",
+    "home": "Back to administration",
+    "retry": "Try again",
+    "reload": "Reload page"
   }
 }

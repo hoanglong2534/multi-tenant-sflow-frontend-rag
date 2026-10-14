@@ -54,6 +54,8 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã cài, ch
 | 18 | `Intl` — định dạng ngày, giờ, số | API trình duyệt | Giờ Việt Nam, "5 phút trước", số và tiền theo ngôn ngữ giao diện | Đang dùng |
 | 19 | Blob và `URL.createObjectURL` | API trình duyệt | Lưu tệp xuất từ máy chủ về máy người dùng | Đang dùng — xuất tệp SCR-38 |
 | 20 | CSS `color-mix()` | CSS | Pha loãng màu chủ đạo của tenant làm nền nhạt | Đang dùng — dòng thông báo chưa đọc |
+| 21 | jsPDF (`jspdf`) + html2canvas | Thư viện JavaScript | Sinh tệp PDF ngay ở trình duyệt từ một khối giao diện | Đang dùng — tải hoá đơn PDF ở SCR-19, 20, 66 |
+| 22 | Clipboard API (`navigator.clipboard`) | API trình duyệt | Ghi một chuỗi vào bộ nhớ tạm của hệ điều hành | Đang dùng — sao chép liên kết thanh toán ở SCR-18 |
 
 ---
 
@@ -197,7 +199,7 @@ Chi tiết lý do ở `motion-language.md` §2.
 
 # 5. Dữ liệu, định dạng và tệp
 
-Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nhật ký tenant (SCR-38); lô L02 — gói dịch vụ và vòng đời doanh nghiệp (SCR-11 → 16) — dùng thêm. Đường dẫn tính từ `sflow-frontend/src/`.
+Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nhật ký tenant (SCR-38); lô L02 — gói dịch vụ và vòng đời doanh nghiệp (SCR-11 → 16) — và lô L03 — hoá đơn, thanh toán (SCR-17 → 20, 66) — dùng thêm. Đường dẫn tính từ `sflow-frontend/src/`.
 
 ## 5.1. Hỏi vòng bằng TanStack Query
 
@@ -260,6 +262,26 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 | **Lưu ý** | Trình duyệt không hỗ trợ thì bỏ nền — dòng chưa đọc vẫn nhận ra nhờ chấm tròn đặc và chữ đậm. Chưa có trong `03` §3.1 — nợ |
 | **Tài liệu** | https://developer.mozilla.org/docs/Web/CSS/color_value/color-mix |
 
+## 5.7. jsPDF và html2canvas — xuất PDF ở trình duyệt
+
+| | |
+|---|---|
+| **Tên gói** | `jspdf` 4.2.1 (MIT) · `html2canvas` 1.4.1 (MIT). Cả hai đã có trong `package.json` từ bản nền; lô L03 là lần đầu mã dùng tới. jsPDF được nâng từ 3.0.4 lên 4.2.1 vì 3.0.4 có lỗ hổng mức nghiêm trọng (`npm audit`) |
+| **Công dụng** | html2canvas chụp một khối DOM thành ảnh; jsPDF đặt ảnh đó vào trang A4 và lưu thành tệp PDF — không cần máy chủ sinh PDF (`07` §1.10, `03` §3.1) |
+| **Cách dùng trong dự án** | Chỉ qua `lib/export/pdf.ts` → `exportElementToPdf(element, filename)`: **nạp lười** hai thư viện bằng `import()` khi người dùng bấm, nên chúng nằm ở gói riêng, không vào gói tải đầu (đo 14/10/2026: gói tải đầu 373,2 kB gzip, hai thư viện tách ra `jspdf.es.min-*.js`, `html2canvas.esm-*.js`). Khối hoá đơn để chụp là `features/platform/components/InvoicePrintView.tsx` — màu cố định nền trắng, không theo giao diện tối hay màu tenant; nút `InvoicePdfButton.tsx` dựng khối đó ngoài vùng nhìn thấy qua portal, chụp, rồi gỡ đi |
+| **Lưu ý** | Chụp ảnh giữ đúng phông và dấu tiếng Việt mà không phải nhúng phông TTF vào jsPDF (phông mặc định của jsPDF không có dấu tiếng Việt); đổi lại chữ trong PDF là ảnh, không chọn chép được. Lỗi khi sinh tệp hiện một dòng chữ cạnh nút. Sau này sơ đồ tổ chức SCR-31, sơ đồ quy trình SCR-49 dùng lại hàm này |
+| **Tài liệu** | https://raw.githack.com/MrRio/jsPDF/master/docs/index.html · https://html2canvas.hertzen.com/documentation |
+
+## 5.8. Clipboard API
+
+| | |
+|---|---|
+| **Loại** | API của trình duyệt (`navigator.clipboard.writeText`), không cần cài |
+| **Công dụng** | Ghi một chuỗi vào bộ nhớ tạm, người dùng dán được ở ứng dụng khác |
+| **Cách dùng trong dự án** | `features/platform/pages/InvoiceDetailPage.tsx`: nút *Sao chép liên kết thanh toán* lấy liên kết có chữ ký (EP-03-31) rồi ghi vào bộ nhớ tạm, báo MSG-06 (`02` SCR-18 mục e) |
+| **Lưu ý** | Chỉ chạy ở ngữ cảnh an toàn (HTTPS hoặc `localhost`) và có thể bị người dùng chặn — khi ghi lỗi, trang hiện liên kết trong hộp thoại kèm nút chép của antd (`Typography.Text copyable`) để tự chép |
+| **Tài liệu** | https://developer.mozilla.org/docs/Web/API/Clipboard/writeText |
+
 ---
 
 # 6. Cách thêm một công nghệ vào danh mục
@@ -282,6 +304,6 @@ Khi một lô màn hình đưa vào mã một thư viện, API trình duyệt, t
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01), bổ sung cách dùng ở lô L02 (§5.1, §5.2).
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01), bổ sung cách dùng ở lô L02 (§5.1, §5.2), thêm §5.7 jsPDF + html2canvas, §5.8 Clipboard API ở lô L03.
 
 *Hết tài liệu TEC-MTA-01 v1.0.*

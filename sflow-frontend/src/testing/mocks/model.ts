@@ -9,8 +9,10 @@ import type { ModuleFlags } from '@/config/modules';
 import { PERMISSIONS, type PermissionCode } from '@/config/permissions';
 import type {
   AuditAction,
+  InvoiceStatus,
   Language,
   NotificationType,
+  PaymentStatus,
   PlatformAlertType,
   SubscriptionStatus,
   TenantStatus,
@@ -304,6 +306,68 @@ export interface MasterSequences {
   subscription: number;
   /** Khoá dòng nhật ký nền tảng cấp gần nhất. */
   platformAuditLog: number;
+  /** Khoá hoá đơn cấp gần nhất. */
+  invoice: number;
+  /** Khoá giao dịch thanh toán cấp gần nhất. */
+  paymentTransaction: number;
+}
+
+/** Bảng `invoices` — hoá đơn của một kỳ hợp đồng (06 §3.2.5, FR-05). */
+export interface MockInvoice {
+  /** Khoá hoá đơn. */
+  id: number;
+  /** Số hoá đơn duy nhất toàn nền tảng, dạng `HD-yyyyMM-nnnn`. */
+  invoiceNo: string;
+  /** Tenant — lưu trùng từ kỳ hợp đồng để lọc theo doanh nghiệp không phải nối bảng (06 §1.3). */
+  tenantId: number;
+  /** Kỳ hợp đồng được thu. */
+  subscriptionId: number;
+  /** Số tiền phải thu, VND, làm tròn tới đồng (BR-83). */
+  amount: number;
+  /** Ngày lập, dạng `yyyy-MM-dd`. */
+  issueDate: string;
+  /** Hạn thanh toán, dạng `yyyy-MM-dd`. */
+  dueDate: string;
+  /** Trạng thái hoá đơn. */
+  status: InvoiceStatus;
+  /** Mốc thanh toán thành công, chuỗi ISO 8601; `null` khi chưa thu. */
+  paidAt: string | null;
+  /** Mốc tạo, chuỗi ISO 8601 — tenant tự kéo thông báo hoá đơn mới theo cột này (02 §5.8). */
+  createdAt: string;
+}
+
+/** Bảng `payment_transactions` — một lần thử thanh toán qua cổng (06 §3.2.6, FR-06). */
+export interface MockPaymentTransaction {
+  /** Khoá giao dịch. */
+  id: number;
+  /** Hoá đơn của giao dịch. */
+  invoiceId: number;
+  /** Mã giao dịch hệ thống sinh, duy nhất — cơ chế chịu gọi ngược lặp (BR-10). */
+  txnRef: string;
+  /** Mã giao dịch của cổng; `null` khi cổng chưa phản hồi. */
+  gatewayTxnNo: string | null;
+  /** Số tiền giao dịch, VND. */
+  amount: number;
+  /** Mã ngân hàng; `null` khi người dùng chọn ở cổng. */
+  bankCode: string | null;
+  /** Mã kết quả cổng trả về, ví dụ `00`, `24`; `null` khi chưa có. */
+  responseCode: string | null;
+  /** Trạng thái giao dịch. */
+  status: PaymentStatus;
+  /** Nguyên văn phản hồi của cổng, để đối soát ở SCR-18; `null` khi chưa có. */
+  rawResponse: string | null;
+  /** Thời điểm thanh toán theo cổng, chuỗi ISO 8601; `null` khi chưa có. */
+  payDate: string | null;
+  /** Mốc tạo, chuỗi ISO 8601. */
+  createdAt: string;
+}
+
+/** Một lần gọi ngược đã hẹn giờ của cổng thanh toán giả — CHỈ có ở mock, để thử ca "gọi ngược chậm" (SCR-20). */
+export interface MockQueuedIpn {
+  /** Tham số `vnp_*` cổng sẽ gửi. */
+  params: Record<string, string>;
+  /** Thời điểm cổng gọi ngược, chuỗi ISO 8601. */
+  dueAt: string;
 }
 
 /** Toàn bộ Master DB. */
@@ -324,6 +388,12 @@ export interface MasterDb {
   mailOutbox: MockMail[];
   /** Nhật ký nền tảng. */
   platformAuditLogs: MockPlatformAuditLog[];
+  /** Hoá đơn của mọi tenant. */
+  invoices: MockInvoice[];
+  /** Các lần thử thanh toán của mọi hoá đơn. */
+  paymentTransactions: MockPaymentTransaction[];
+  /** Lần gọi ngược đang chờ của cổng giả — không phải bảng thật. */
+  gatewayQueue: MockQueuedIpn[];
   /** Bộ đếm khoá chính. */
   seq: MasterSequences;
 }
@@ -446,6 +516,11 @@ export interface TenantDb {
   notifications: MockNotification[];
   /** Nhật ký thao tác nhạy cảm. */
   auditLogs: MockAuditLog[];
+  /**
+   * Mốc tạo của hoá đơn mới nhất đã kéo về thành thông báo, chuỗi ISO 8601. Tenant tự tra Master và tự ghi thông báo
+   * `INVOICE_CREATED` cho hoá đơn tạo sau mốc này — nền tảng không ghi thẳng vào vùng dữ liệu tenant (02 §5.8, BR-88).
+   */
+  invoicesPulledUntil: string;
   /** Bộ đếm khoá chính. */
   seq: TenantSequences;
 }

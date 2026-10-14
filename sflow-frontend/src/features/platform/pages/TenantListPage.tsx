@@ -28,7 +28,7 @@ import { pathOf } from '@/config/screens';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { layoutSize } from '@/lib/theme/tokens';
 import { TENANT_STATUSES, type TenantStatus } from '@/types/enums';
-import { formatDate, toApiDate } from '@/utils/format/dateTime';
+import { daysUntil, formatDate, toApiDate } from '@/utils/format/dateTime';
 
 import { useActivePackages, usePackages, useTenants } from '../api/platformQueries';
 import { ProvisionRetryModal } from '../components/ProvisionRetryModal';
@@ -58,12 +58,6 @@ function toExpireBefore(filter: ExpireFilter | undefined): string | undefined {
   if (!filter) return undefined;
   if (filter === 'expired') return toApiDate(new Date());
   return toApiDate(new Date(Date.now() + EXPIRE_WINDOWS[filter] * DAY_MS));
-}
-
-/** Số ngày từ hôm nay tới `expireDate` (âm = đã quá hạn). */
-function daysUntil(expireDate: string): number {
-  const today = Date.parse(`${toApiDate(new Date())}T00:00:00Z`);
-  return Math.round((Date.parse(`${expireDate}T00:00:00Z`) - today) / DAY_MS);
 }
 
 /**

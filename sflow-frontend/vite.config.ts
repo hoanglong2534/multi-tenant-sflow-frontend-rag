@@ -6,6 +6,14 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 type ApiMode = 'mock' | 'http';
 
 /**
+ * Đường dẫn import viết bằng `/`. Trên Windows bí danh `@` đổi thành đường dẫn tuyệt đối có `\` (C:\…\src/dev/…), nên
+ * so khớp `/src/dev/` trên chuỗi gốc sẽ trượt — trang dev vẫn bị nạp, chỉ nhờ rung cây mới không vào gói.
+ */
+function toSlashes(source: string): string {
+  return source.replace(/\\/g, '/');
+}
+
+/**
  * Bản dựng chế độ http thay mọi bộ điều hợp mock và dữ liệu mock bằng một mô-đun rỗng,
  * để tài khoản mock không bao giờ lọt vào bản dựng production (NFR-15).
  */
@@ -15,7 +23,8 @@ function excludeMocks(): Plugin {
     name: 'sflow-exclude-mocks',
     enforce: 'pre',
     resolveId(source) {
-      if (/MockApi$/.test(source) || source.includes('/testing/mocks')) return EMPTY;
+      const path = toSlashes(source);
+      if (/MockApi$/.test(path) || path.includes('/testing/mocks')) return EMPTY;
       return null;
     },
     load(id) {
@@ -34,7 +43,8 @@ function excludeDevOnly(): Plugin {
     name: 'sflow-exclude-dev-only',
     enforce: 'pre',
     resolveId(source) {
-      return source.startsWith('@/dev/') || source.includes('/src/dev/') ? EMPTY : null;
+      const path = toSlashes(source);
+      return path.startsWith('@/dev/') || path.includes('/src/dev/') ? EMPTY : null;
     },
     load(id) {
       return id === EMPTY ? 'export {};' : null;

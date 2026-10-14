@@ -32,6 +32,19 @@
     "EXPIRED": "Hết hạn",
     "CANCELLED": "Đã huỷ"
   },
+  "invoiceStatus": {
+    "PENDING": "Chờ thanh toán",
+    "PROCESSING": "Đang xử lý",
+    "PAID": "Đã thanh toán",
+    "FAILED": "Thanh toán thất bại",
+    "CANCELLED": "Đã huỷ"
+  },
+  "paymentStatus": {
+    "INITIATED": "Đã khởi tạo",
+    "SUCCESS": "Thành công",
+    "FAILED": "Thất bại",
+    "SUSPICIOUS": "Nghi vấn"
+  },
   "quota": {
     "unlimited": "Không giới hạn",
     "label": {
@@ -302,7 +315,8 @@
       "empty": "Chưa có số liệu cho kỳ đã chọn.",
       "noAi": "Gói không bao gồm mô-đun trợ lý ảo",
       "over": "Vượt hạn mức"
-    }
+    },
+    "allInvoices": "Xem tất cả hoá đơn"
   },
   "subscriptions": {
     "title": "Hợp đồng — {{ten}}",
@@ -353,5 +367,151 @@
     "understand": "Tôi hiểu và vẫn muốn đổi gói",
     "confirm": "Vẫn đổi gói",
     "chooseAnother": "Chọn gói khác"
+  },
+  "invoices": {
+    "description": "Theo dõi công nợ: hoá đơn đã thu, chưa thu, quá hạn và lập hoá đơn cho kỳ hợp đồng chưa có.",
+    "create": "Lập hoá đơn",
+    "searchPlaceholder": "Số hoá đơn hoặc tên doanh nghiệp",
+    "empty": "Chưa lập hoá đơn nào. Lập hoá đơn cho một kỳ hợp đồng để bắt đầu thu tiền.",
+    "overdueDays": "Quá hạn {{n}} ngày",
+    "resendMail": "Gửi lại thư thanh toán",
+    "resendMailAria": "Gửi lại thư thanh toán hoá đơn {{soHoaDon}}",
+    "markPaid": "Đánh dấu đã thu",
+    "markPaidAria": "Đánh dấu đã thu hoá đơn {{soHoaDon}}",
+    "cancel": "Huỷ hoá đơn",
+    "cancelAria": "Huỷ hoá đơn {{soHoaDon}}",
+    "card": {
+      "paid": "Đã thu trong kỳ",
+      "unpaid": "Chưa thu",
+      "overdue": "Quá hạn",
+      "failed": "Thất bại",
+      "invoiceUnit": "hoá đơn"
+    },
+    "filter": {
+      "status": "Trạng thái",
+      "tenant": "Doanh nghiệp",
+      "tenantChip": "Một doanh nghiệp",
+      "range": "Ngày lập",
+      "overdueOnly": "Chỉ hiện quá hạn"
+    },
+    "column": {
+      "invoiceNo": "Số hoá đơn",
+      "tenant": "Doanh nghiệp",
+      "period": "Kỳ hợp đồng",
+      "amount": "Số tiền",
+      "issueDate": "Ngày lập",
+      "dueDate": "Hạn thanh toán",
+      "status": "Trạng thái",
+      "paidAt": "Mốc thanh toán",
+      "actions": "Thao tác"
+    }
+  },
+  "invoiceAction": {
+    "cancel": {
+      "title": "Huỷ hoá đơn",
+      "body": "Huỷ hoá đơn <b>{{soHoaDon}}</b>? Liên kết thanh toán trong thư sẽ không dùng được nữa; kỳ hợp đồng lập lại được hoá đơn mới. Thao tác này <b>không hoàn tác được</b>.",
+      "confirm": "Huỷ hoá đơn"
+    },
+    "markPaid": {
+      "title": "Đánh dấu đã thu thủ công",
+      "body": "Xác nhận đã nhận đủ <b>{{soTien}} VND</b> cho hoá đơn <b>{{soHoaDon}}</b> ngoài luồng cổng thanh toán? Hạn sử dụng của doanh nghiệp được đẩy tới hết kỳ của hoá đơn và không hoàn tác được.",
+      "confirm": "Đánh dấu đã thu",
+      "noteLabel": "Ghi chú đối soát"
+    }
+  },
+  "createInvoice": {
+    "title": "Lập hoá đơn cho kỳ hợp đồng",
+    "tenant": "Doanh nghiệp",
+    "tenantPlaceholder": "Gõ mã hoặc tên doanh nghiệp",
+    "noEligible": "Doanh nghiệp này không còn kỳ hợp đồng nào chưa lập hoá đơn.",
+    "period": "Kỳ hợp đồng",
+    "periodOption": "Kỳ {{n}} · {{goi}} · {{tuNgay}} – {{denNgay}}",
+    "periodRequired": "Chọn kỳ hợp đồng.",
+    "amount": "Số tiền",
+    "amountHint": "Điền sẵn theo giá kỳ hợp đồng; sửa được để bù trừ khi đổi gói giữa kỳ.",
+    "amountRequired": "Nhập số tiền (0 trở lên).",
+    "issueDate": "Ngày lập",
+    "issueDateRequired": "Chọn ngày lập.",
+    "dueDate": "Hạn thanh toán",
+    "dueDateRequired": "Chọn hạn thanh toán.",
+    "dueAfterIssue": "Hạn thanh toán phải sau ngày lập.",
+    "viewExisting": "Xem hoá đơn {{soHoaDon}}",
+    "submit": "Lập hoá đơn"
+  },
+  "invoiceDetail": {
+    "infoTitle": "Thông tin hoá đơn",
+    "taxCode": "Mã số thuế",
+    "package": "Gói dịch vụ",
+    "vatNote": "Chưa gồm thuế GTGT",
+    "copyLink": "Sao chép liên kết thanh toán",
+    "copyFallback": "Trình duyệt không cho sao chép tự động — chép liên kết dưới đây",
+    "suspiciousTitle": "Có {{n}} lần gọi ngược không hợp lệ cho hoá đơn này. Trạng thái hoá đơn không bị thay đổi.",
+    "suspiciousHint": "Giao dịch nghi vấn được giữ nguyên làm bằng chứng. Xác minh với cổng thanh toán; nếu tiền đã về, dùng \"Đánh dấu đã thu\".",
+    "txnTitle": "Các lần thử thanh toán",
+    "txnEmpty": "Chưa có lần thử thanh toán nào. Doanh nghiệp chưa mở liên kết thanh toán.",
+    "rawResponse": "Nội dung cổng thanh toán trả về",
+    "txn": {
+      "txnRef": "Mã giao dịch hệ thống",
+      "gatewayTxnNo": "Mã giao dịch của cổng",
+      "amount": "Số tiền",
+      "bank": "Ngân hàng",
+      "responseCode": "Mã kết quả",
+      "status": "Trạng thái",
+      "payDate": "Thời điểm theo cổng",
+      "createdAt": "Thời điểm khởi tạo"
+    }
+  },
+  "invoicePrint": {
+    "title": "Hoá đơn dịch vụ",
+    "invoiceNo": "Số hoá đơn",
+    "tenant": "Doanh nghiệp",
+    "taxCode": "Mã số thuế",
+    "package": "Gói dịch vụ",
+    "period": "Kỳ hợp đồng",
+    "issueDate": "Ngày lập",
+    "dueDate": "Hạn thanh toán",
+    "status": "Trạng thái",
+    "paidAt": "Mốc thanh toán",
+    "amount": "Số tiền phải thanh toán",
+    "vatNote": "(Chưa bao gồm thuế GTGT)",
+    "download": "Tải hoá đơn PDF",
+    "failed": "Không tạo được tệp PDF, vui lòng thử lại."
+  },
+  "billing": {
+    "description": "Các kỳ hợp đồng và hoá đơn của doanh nghiệp với nhà cung cấp dịch vụ. Hoá đơn mới cũng được gửi tới thư điện tử quản trị.",
+    "currentPackage": "Gói hiện tại",
+    "expireDate": "Hạn sử dụng",
+    "tabSubscriptions": "Hợp đồng",
+    "tabInvoices": "Hoá đơn",
+    "tabInvoicesUnpaid": "Hoá đơn ({{n}} chưa thanh toán)",
+    "invoicesEmpty": "Chưa có hoá đơn nào. Hoá đơn mới sẽ được gửi tới thư điện tử quản trị và hiện ở đây.",
+    "pay": "Thanh toán",
+    "paidAt": "Ngày thu",
+    "invoiceWord": "Hoá đơn"
+  },
+  "payment": {
+    "title": "Thanh toán hoá đơn dịch vụ",
+    "packageCycle": "{{goi}} · {{n}} tháng",
+    "daysLeft": "còn {{n}} ngày",
+    "amountLabel": "Số tiền phải thanh toán",
+    "bank": "Chọn ngân hàng",
+    "bankAny": "Tất cả ngân hàng nội địa — chọn ở cổng",
+    "pay": "Tiến hành thanh toán",
+    "redirecting": "Đang chuyển sang cổng thanh toán, vui lòng không đóng trang.",
+    "processingHint": "Hoá đơn đang có một giao dịch chờ kết quả. Vui lòng thử lại sau ít phút.",
+    "secureNote": "Bạn sẽ được chuyển sang cổng thanh toán. Hệ thống không lưu thông tin thẻ của bạn."
+  },
+  "paymentResult": {
+    "title": "Kết quả thanh toán",
+    "successTitle": "Thanh toán thành công. Dịch vụ của doanh nghiệp đã được gia hạn tới {{ngay}}.",
+    "failedTitle": "Giao dịch không thành công. Tiền chưa bị trừ khỏi tài khoản của bạn. Bạn có thể thử lại.",
+    "failedHint": "Mã kết quả do cổng thanh toán trả về: {{ma}}",
+    "pendingTitle": "Chúng tôi đang xác nhận giao dịch với ngân hàng. Kết quả sẽ được cập nhật trong vài phút và gửi tới thư của bạn.",
+    "paidBeforeTitle": "Hoá đơn này đã được thanh toán trước đó.",
+    "paidBeforeHint": "Thời điểm thanh toán: {{thoiDiem}}",
+    "time": "Thời điểm",
+    "home": "Về trang quản trị",
+    "retry": "Thử lại",
+    "reload": "Tải lại trang"
   }
 }

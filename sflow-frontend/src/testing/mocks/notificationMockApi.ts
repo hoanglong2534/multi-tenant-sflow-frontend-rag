@@ -8,6 +8,7 @@ import type { NotificationApi } from '@/lib/notification/notificationApi';
 import type { PlatformAlertType } from '@/types/enums';
 import type { NotificationItem, PlatformAlert } from '@/types/notification';
 
+import { pullInvoiceNotifications } from './billing';
 import { getDb, saveDb } from './db';
 import type { MockNotification, MockPlatformEvent } from './model';
 import { delay, fail, requireClaims } from './mockServer';
@@ -51,7 +52,9 @@ function toAlert(event: MockPlatformEvent): PlatformAlert {
 export const notificationMockApi: NotificationApi = {
   async listNotifications({ page, size, type, read }) {
     await delay();
-    const { db, user } = tenantSession('EP-09-01');
+    const { tenant, db, user } = tenantSession('EP-09-01');
+    pullInvoiceNotifications(getDb().master, tenant, db);
+    saveDb();
     const rows = db.notifications
       .filter((notification) => notification.userId === user.id)
       .filter((notification) => !type?.length || type.includes(notification.type))
@@ -63,7 +66,10 @@ export const notificationMockApi: NotificationApi = {
 
   async getUnreadCount() {
     await delay();
-    const { db, user } = tenantSession('EP-09-02');
+    const { tenant, db, user } = tenantSession('EP-09-02');
+    // Chuông hỏi mỗi 60 giây — lượt hỏi này cũng là lúc tenant tự kéo hoá đơn mới từ Master về (02 §5.8)
+    pullInvoiceNotifications(getDb().master, tenant, db);
+    saveDb();
     const unread = db.notifications.filter((notification) => notification.userId === user.id && !notification.isRead);
     return { unread: unread.length };
   },

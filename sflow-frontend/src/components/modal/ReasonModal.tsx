@@ -38,6 +38,8 @@ interface ReasonModalProps {
   danger?: boolean;
   /** Ô lý do: `required` bắt buộc, `optional` tuỳ chọn, `none` không có ô. */
   reason: 'required' | 'optional' | 'none';
+  /** Nhãn của ô lý do, ví dụ "Ghi chú đối soát"; mặc định "Lý do". */
+  reasonLabel?: string;
   /** Mã phải gõ lại để xác nhận; bỏ trống thì không có ô gõ lại. */
   confirmCode?: string;
   /** Có bước 1 riêng chỉ để đọc cảnh báo. */
@@ -56,7 +58,7 @@ interface ReasonModalProps {
 
 /** Popup xác nhận có lý do, gõ lại mã, tuỳ chọn hai bước. */
 export function ReasonModal(props: ReasonModalProps) {
-  const { open, title, description, danger, reason, confirmCode, twoStep, confirmLabel, loading, error, onConfirm, onCancel } = props;
+  const { open, title, description, danger, reason, reasonLabel, confirmCode, twoStep, confirmLabel, loading, error, onConfirm, onCancel } = props;
   const { t } = useTranslation('common');
   const { token } = theme.useToken();
   const [form] = Form.useForm<ReasonModalValues>();
@@ -115,7 +117,7 @@ export function ReasonModal(props: ReasonModalProps) {
             {reason !== 'none' ? (
               <Form.Item
                 name="reason"
-                label={t('reasonModal.reason')}
+                label={reasonLabel ?? t('reasonModal.reason')}
                 rules={[
                   { required: reason === 'required', whitespace: true, message: t('reasonModal.reasonRequired') },
                   { min: REASON_MIN, max: REASON_MAX, message: t('reasonModal.reasonLength', { min: REASON_MIN, max: REASON_MAX }) },

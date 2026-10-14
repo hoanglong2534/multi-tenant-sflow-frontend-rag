@@ -5,8 +5,10 @@
 
 /** Ngôn ngữ giao diện — RB-12: chỉ Việt và Anh */
 export const LANGUAGES = ['vi', 'en'] as const;
+/** Một ngôn ngữ giao diện, lấy từ `LANGUAGES`. */
 export type Language = (typeof LANGUAGES)[number];
 
+/** Giá trị là một ngôn ngữ giao diện hợp lệ (`vi` hoặc `en`) — dùng khi đọc từ địa chỉ, bộ nhớ trình duyệt, máy chủ. */
 export function isLanguage(value: unknown): value is Language {
   return typeof value === 'string' && (LANGUAGES as readonly string[]).includes(value);
 }
@@ -90,6 +92,16 @@ export type PlatformAlertType = (typeof PLATFORM_ALERT_TYPES)[number];
 export const SUBSCRIPTION_STATUSES = ['PENDING', 'ACTIVE', 'EXPIRED', 'CANCELLED'] as const;
 /** Một trạng thái kỳ hợp đồng, lấy từ `SUBSCRIPTION_STATUSES`. */
 export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
+
+/** Trạng thái hoá đơn (02 §9.1 InvoiceStatus, 06 §5.3). */
+export const INVOICE_STATUSES = ['PENDING', 'PROCESSING', 'PAID', 'FAILED', 'CANCELLED'] as const;
+/** Một trạng thái hoá đơn, lấy từ `INVOICE_STATUSES`. */
+export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
+
+/** Trạng thái một lần thử thanh toán qua cổng (02 §9.1 PaymentStatus, 06 §5.4). */
+export const PAYMENT_STATUSES = ['INITIATED', 'SUCCESS', 'FAILED', 'SUSPICIOUS'] as const;
+/** Một trạng thái giao dịch thanh toán, lấy từ `PAYMENT_STATUSES`. */
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
 /** Bảy trạng thái vòng đời tenant theo thứ tự hiển thị (02 §4.1, §9.1). */
 export const TENANT_STATUSES = [

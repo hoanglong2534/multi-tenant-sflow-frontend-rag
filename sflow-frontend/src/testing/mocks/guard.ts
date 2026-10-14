@@ -27,3 +27,13 @@ export function requirePermission(endpoint: EndpointCode, user: MockUser, ...any
     fail(endpoint, 403, 'MSG-30');
   }
 }
+
+/**
+ * Chặn bằng 403 MSG-30 khi người dùng không giữ vai trò hệ thống Quản trị doanh nghiệp — điều kiện của các điểm cuối hợp
+ * đồng và hoá đơn phía tenant, vốn không gắn mã quyền nào trong 38 quyền (07 §7.7, 02 SCR-66).
+ */
+export function requireTenantAdmin(endpoint: EndpointCode, user: MockUser): void {
+  if (!user.roles.includes('TENANT_ADMIN')) {
+    fail(endpoint, 403, 'MSG-30');
+  }
+}

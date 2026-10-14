@@ -36,6 +36,25 @@ export const queryKeys = {
     codeAvailability: (code: string) => ['tenants', 'code-availability', code] as const,
     packageFit: (id: number, packageId: number) => ['tenants', 'package-fit', id, packageId] as const,
   },
+  // Hoá đơn phạm vi nền tảng (SCR-17, 18) — làm mới cả nhóm bằng `invoices.all`
+  invoices: {
+    all: ['invoices'] as const,
+    list: (query: object) => ['invoices', 'list', query] as const,
+    detail: (id: number) => ['invoices', 'detail', id] as const,
+  },
+  // Hợp đồng và hoá đơn phía Tenant Admin (SCR-66) — làm mới cả nhóm bằng `billing.all`
+  billing: {
+    all: ['billing'] as const,
+    overview: ['billing', 'overview'] as const,
+    subscriptions: ['billing', 'subscriptions'] as const,
+    invoices: (query: object) => ['billing', 'invoices', query] as const,
+    invoice: (invoiceNo: string) => ['billing', 'invoice', invoiceNo] as const,
+  },
+  // Thanh toán công khai (SCR-19, 20) — không thuộc phiên nào
+  payment: {
+    invoice: (invoiceNo: string, sig: string) => ['payment', 'invoice', invoiceNo, sig] as const,
+    result: (search: string) => ['payment', 'result', search] as const,
+  },
   // Nhật ký tenant (SCR-38)
   audit: {
     all: ['audit'] as const,

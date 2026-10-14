@@ -1,5 +1,5 @@
 /**
- * Cây `/t/:tenantCode/*` — PHẠM VI TENANT, Tenant DB (04 §5.1): SCR-29 → 49, 51 → 69 + màn dùng chung.
+ * Cây `/t/:tenantCode/*` — PHẠM VI TENANT, Tenant DB (04 §5.1): SCR-29 → 49, 51 → 69 (SCR-50 đã loại) + màn dùng chung.
  * Mã tenant trên địa chỉ chỉ để biết hiển thị logo, màu nào; máy chủ KHÔNG BAO GIỜ tin nó sau đăng nhập (BR-16).
  */
 import { Route } from 'react-router-dom';
@@ -12,6 +12,11 @@ import { PAGES, PrivacyNoticePage } from './pageRegistry';
 import { LazyScreen, NotFoundRedirect, renderScreenRoutes } from './screenRoutes';
 import { SHARED_SCREENS } from './sharedRoutes';
 
+/**
+ * Các màn của KHU DOANH NGHIỆP (`/t/<mã-doanh-nghiệp>/...`, Tenant Admin và người dùng nội bộ). Mỗi chuỗi `SCR-xx` là mã
+ * màn hình trong bảng 68 màn của `02` §13.2; đường dẫn, quyền, menu của mã khai ở `config/screens.ts`. SCR-66 (hợp đồng và
+ * hoá đơn) đọc dữ liệu Master nhưng thuộc cây này vì Tenant Admin xem trong khu của mình. Cuối là màn dùng chung.
+ */
 export const TENANT_SCREENS = [
   'SCR-29',
   'SCR-30',
@@ -56,6 +61,7 @@ export const TENANT_SCREENS = [
   ...SHARED_SCREENS,
 ] as const;
 
+/** Dựng cây tuyến `/t/:tenantCode/*`: kiểm phiên tenant, hai trang chặn của lần đăng nhập đầu, rồi các màn trong khung SCR-08. */
 export function tenantRoutes() {
   return (
     <Route path="/t/:tenantCode" element={<RequireAuth tree="tenant" />}>

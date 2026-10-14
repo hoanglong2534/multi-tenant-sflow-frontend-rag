@@ -10,6 +10,7 @@ import type { EndpointCode } from '@/lib/api/envelope';
 import viCommon from '@/locales/vi/common.json';
 import type { AuditAction } from '@/types/enums';
 
+import { toCsvFile } from './csv';
 import { requirePermission } from './guard';
 import { delay, fail } from './mockServer';
 import type { MockAuditLog, TenantDb } from './model';
@@ -77,16 +78,9 @@ function toRow(db: TenantDb, row: MockAuditLog): AuditLogRow {
   };
 }
 
-/** Một ô CSV: bọc ngoặc kép khi có dấu phẩy, ngoặc kép hoặc xuống dòng. */
-function csvCell(value: string | null): string {
-  const text = value ?? '';
-  const needsQuotes = /[",\n]/.test(text);
-  return needsQuotes ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
-/** Một dòng CSV của một dòng nhật ký. */
-function csvLine(row: AuditLogRow): string {
-  const cells = [
+/** Các ô CSV của một dòng nhật ký. */
+function csvCells(row: AuditLogRow): (string | null)[] {
+  return [
     row.createdAt,
     row.actor?.fullName ?? 'Hệ thống',
     ACTION_LABELS[row.action],
@@ -96,7 +90,6 @@ function csvLine(row: AuditLogRow): string {
     row.detail,
     row.ipAddress,
   ];
-  return cells.map(csvCell).join(',');
 }
 
 /** Bộ điều hợp mock của cổng nhật ký tenant. */
@@ -118,10 +111,7 @@ export const auditMockApi: AuditApi = {
     if (rows.length > MAX_EXPORT_ROWS) {
       fail('EP-02-02', 400, 'MSG-58', { params: { n: 1 } });
     }
-    const lines = rows.map((row) => csvLine(toRow(db, row)));
-    const csv = [CSV_HEADER.join(','), ...lines].join('\r\n');
-    // BOM ở đầu để Excel nhận ra UTF-8 và hiện đúng dấu tiếng Việt
-    const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' });
-    return { blob, filename: `nhat-ky-tenant-${filter.from}-${filter.to}.csv` };
+    const cells = rows.map((row) => csvCells(toRow(db, row)));
+    return toCsvFile(CSV_HEADER, cells, `nhat-ky-tenant-${filter.from}-${filter.to}.csv`);
   },
 };

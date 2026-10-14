@@ -148,7 +148,7 @@ export function SubscriptionPage() {
       <QueryStateView isLoading={tenant.isLoading || subscriptions.isLoading} error={tenant.error ?? subscriptions.error} onRetry={() => void tenant.refetch()}>
         <Flex vertical gap={token.marginLG}>
           <SectionCard title={t('subscriptions.history')}>
-            <SubscriptionTable subscriptions={subscriptions.data ?? []} loading={subscriptions.isFetching} />
+            <SubscriptionTable tenantId={tenantId} subscriptions={subscriptions.data ?? []} loading={subscriptions.isFetching} />
           </SectionCard>
 
           {!allowed && info ? (

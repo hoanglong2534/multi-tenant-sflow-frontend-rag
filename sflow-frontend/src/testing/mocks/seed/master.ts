@@ -5,6 +5,7 @@
  */
 import { MOCK_PASSWORD, type MasterDb, type MockAccountState, type MockSubscription, type MockTenant, type MockUsage, type TenantDb } from '../model';
 
+import { seedInvoices } from './invoices';
 import { seedPackages } from './packages';
 import { minutesAgo } from './random';
 
@@ -118,12 +119,13 @@ function seedSubscriptions(tenants: MockTenant[], prices: Map<number, number>): 
   return rows;
 }
 
-/** Dựng Master DB mẫu: gói, tenant, kỳ hợp đồng, 3 System Admin, sự kiện vận hành cho cảnh báo nền tảng. */
+/** Dựng Master DB mẫu: gói, tenant, kỳ hợp đồng, hoá đơn và giao dịch, 3 System Admin, sự kiện vận hành cho cảnh báo nền tảng. */
 export function seedMaster(now = Date.now()): MasterDb {
   const packages = seedPackages();
   const tenants = seedTenants(now);
   const prices = new Map(packages.map((item) => [item.id, item.price]));
   const subscriptions = seedSubscriptions(tenants, prices);
+  const { invoices, paymentTransactions } = seedInvoices(now);
 
   const systemAdmins = [
     { ...account(), id: 1, username: 'sysadmin', fullName: 'Quản trị nền tảng', email: 'sysadmin@sflow.local', status: 'ACTIVE' as const },
@@ -157,7 +159,17 @@ export function seedMaster(now = Date.now()): MasterDb {
     platformEvents,
     mailOutbox: [],
     platformAuditLogs: [],
-    seq: { package: packages.length, tenant: tenants.length, subscription: subscriptions.length, platformAuditLog: 0 },
+    invoices,
+    paymentTransactions,
+    gatewayQueue: [],
+    seq: {
+      package: packages.length,
+      tenant: tenants.length,
+      subscription: subscriptions.length,
+      platformAuditLog: 0,
+      invoice: invoices.length,
+      paymentTransaction: paymentTransactions.length,
+    },
   };
 }
 

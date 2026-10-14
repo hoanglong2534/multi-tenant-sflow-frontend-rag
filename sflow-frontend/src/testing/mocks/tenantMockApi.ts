@@ -7,6 +7,7 @@
  */
 import type { TenantApi } from '@/features/platform/api/tenantApi';
 import type {
+  InvoiceRef,
   ProvisionProgress,
   Subscription,
   TenantDetail,
@@ -18,6 +19,7 @@ import type {
 import type { TenantStatus } from '@/types/enums';
 
 import { recordPlatformAudit } from './audit';
+import { toInvoiceBrief } from './billing';
 import { getDb, saveDb, type MockSubscription, type MockTenant } from './db';
 import { delay, fail } from './mockServer';
 import type { MockProvisionStep, MockSystemAdmin } from './model';
@@ -231,6 +233,12 @@ function toUsage(tenant: MockTenant, month: string): TenantUsage {
   return { periodMonth: month, updatedAt: usage.updatedAt, metrics };
 }
 
+/** Hoá đơn chưa huỷ của một kỳ (mỗi kỳ tối đa một — BR-09); `null` khi kỳ còn lập được hoá đơn. */
+function invoiceRefOf(subscriptionId: number): InvoiceRef | null {
+  const invoice = getDb().master.invoices.find((item) => item.subscriptionId === subscriptionId && item.status !== 'CANCELLED');
+  return invoice ? { id: invoice.id, invoiceNo: invoice.invoiceNo, status: invoice.status } : null;
+}
+
 /** Các kỳ hợp đồng của tenant, mới nhất trước; số thứ tự kỳ đếm theo thời điểm tạo. */
 function subscriptionsOf(tenant: MockTenant): Subscription[] {
   const rows = getDb().master.subscriptions.filter((item) => item.tenantId === tenant.id);
@@ -249,8 +257,7 @@ function subscriptionsOf(tenant: MockTenant): Subscription[] {
         price: row.price,
         status: row.status,
         note: row.note,
-        // Hoá đơn dựng ở lô L03
-        invoice: null,
+        invoice: invoiceRefOf(row.id),
       };
     });
 }
@@ -424,7 +431,11 @@ export const tenantMockApi: TenantApi = {
         latestSchemaVersion: LATEST_SCHEMA_VERSION,
       },
       subscriptions: subscriptionsOf(tenant).slice(0, RECENT_LIMIT),
-      invoices: [],
+      invoices: getDb()
+        .master.invoices.filter((invoice) => invoice.tenantId === tenant.id)
+        .sort((a, b) => b.issueDate.localeCompare(a.issueDate) || b.id - a.id)
+        .slice(0, RECENT_LIMIT)
+        .map((invoice) => toInvoiceBrief(getDb().master, invoice)),
       usage: toUsage(tenant, currentMonth()),
       dataSummary: {
         userCount: tenantDbOf(tenant.code)?.users.length ?? 0,

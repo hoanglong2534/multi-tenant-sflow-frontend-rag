@@ -315,6 +315,7 @@ Mật khẩu chung: **`Sflow@2026`**. Mật khẩu này chỉ đúng ở chế �
 - Tên đăng nhập `qua.nhanh`, hoặc đăng nhập quá 10 lần trong một phút, thì nhận báo thao tác quá nhanh kèm đếm ngược.
 - Đặt lại mật khẩu: `/reset-password/mock-valid-token` hợp lệ · `mock-expired-token` hết hạn · `mock-used-token` đã dùng · mã khác không hợp lệ.
 - Đặt `VITE_MOCK_TOKEN_TTL_MIN=1` để thử hết phiên sau 1 phút.
+- Thanh toán hoá đơn: đăng nhập `admin` của `bcphong` → *Hệ thống › Hợp đồng và hoá đơn* → tab *Hoá đơn* → *Thanh toán*. Trang chuyển sang **cổng thanh toán giả** `/dev/mock-gateway` (chỉ có khi chạy `npm run dev`, không phải VNPay) với năm nút: thành công · thất bại · thành công nhưng gọi ngược chậm 5 giây · gọi ngược sai chữ ký · số tiền lệch.
 
 **Đầu dò gỡ lỗi** (chỉ chế độ mock): trong bảng điều khiển của trình duyệt gõ `__sflowDebug`.
 

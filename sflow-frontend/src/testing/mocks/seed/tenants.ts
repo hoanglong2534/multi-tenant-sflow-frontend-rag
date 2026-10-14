@@ -18,6 +18,8 @@ export function emptyTenantDb(settings: Partial<MockTenantSettings>, orgLevels: 
     users: [],
     notifications: [],
     auditLogs: [],
+    // Hoá đơn có từ trước khi vùng dữ liệu được dựng không sinh thông báo — chỉ hoá đơn lập sau mốc này
+    invoicesPulledUntil: new Date().toISOString(),
     seq: { user: 0, notification: 0, auditLog: 0 },
   };
 }

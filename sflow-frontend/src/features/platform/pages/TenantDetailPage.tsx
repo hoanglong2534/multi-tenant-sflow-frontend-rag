@@ -22,7 +22,7 @@ import { StatusTag } from '@/components/status/StatusTag';
 import { TENANT_STATUS_TONE } from '@/components/status/statusTones';
 import { pathOf } from '@/config/screens';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
-import { formatDate, toApiDate } from '@/utils/format/dateTime';
+import { daysUntil, formatDate } from '@/utils/format/dateTime';
 
 import { useTenant } from '../api/platformQueries';
 import { DeleteTenantDataModal } from '../components/DeleteTenantDataModal';
@@ -32,16 +32,9 @@ import { SubscriptionTable } from '../components/SubscriptionTable';
 import { TenantConnectionTab } from '../components/TenantConnectionTab';
 import { earliestDeletionDate, TenantInfoTab } from '../components/TenantInfoTab';
 import { TenantStatusModal, type TenantStatusAction, type TenantStatusTarget } from '../components/TenantStatusModal';
+import { TenantInvoicesTab } from '../components/TenantInvoicesTab';
 import { TenantUsageTab } from '../components/TenantUsageTab';
 import type { TenantDetail } from '../types/tenant';
-
-const DAY_MS = 86_400_000;
-
-/** Số ngày từ hôm nay tới `date` (`yyyy-MM-dd`); âm = đã qua. */
-function daysUntil(date: string): number {
-  const today = Date.parse(`${toApiDate(new Date())}T00:00:00Z`);
-  return Math.round((Date.parse(`${date}T00:00:00Z`) - today) / DAY_MS);
-}
 
 /** Phần đầu trang: tên, trạng thái, mã, gói, hết hạn, các nút chuyển trạng thái. */
 function TenantHeaderActions({
@@ -149,18 +142,14 @@ export function TenantDetailPage() {
               <Flex justify="flex-end">
                 <Button onClick={() => navigate(pathOf('SCR-16', { tenantId }))}>{t('detail.allSubscriptions')}</Button>
               </Flex>
-              <SubscriptionTable subscriptions={detail.subscriptions} />
+              <SubscriptionTable tenantId={tenantId} subscriptions={detail.subscriptions} />
             </Flex>
           ),
         },
         {
           key: 'invoices',
           label: t('detail.tab.invoices'),
-          children: (
-            <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('detail.invoicesEmpty')}>
-              <Button onClick={() => navigate(pathOf('SCR-17'))}>{t('subscriptions.createInvoice')}</Button>
-            </Empty>
-          ),
+          children: <TenantInvoicesTab tenantId={tenantId} invoices={detail.invoices} />,
         },
         {
           key: 'usage',

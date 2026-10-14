@@ -87,3 +87,12 @@ export function toApiDate(date: Date): string {
   const p = toVietnamParts(date.toISOString(), false, false);
   return `${p.year}-${p.month}-${p.day}`;
 }
+
+/**
+ * Số ngày từ hôm nay (giờ Việt Nam) tới một ngày `yyyy-MM-dd`; âm = đã qua. Dùng cho "còn N ngày" và "Quá hạn N ngày"
+ * (02 SCR-13, 15, 17, 19, 66).
+ */
+export function daysUntil(date: string, now = new Date()): number {
+  const today = Date.parse(`${toApiDate(now)}T00:00:00Z`);
+  return Math.round((Date.parse(`${date}T00:00:00Z`) - today) / DAY_MS);
+}

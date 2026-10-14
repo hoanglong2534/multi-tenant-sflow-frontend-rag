@@ -12,6 +12,12 @@ import { PAGES } from './pageRegistry';
 import { LazyScreen, NotFoundRedirect, renderScreenRoutes } from './screenRoutes';
 import { SHARED_SCREENS } from './sharedRoutes';
 
+/**
+ * Các màn của KHU QUẢN TRỊ NỀN TẢNG (`/admin/...`, System Admin). Mỗi chuỗi `SCR-xx` là mã màn hình trong bảng 68 màn
+ * của `02` §13.2 — đặc tả từng màn ở `02` §14 cùng mã; đường dẫn, quyền, menu của mã đó khai ở `config/screens.ts`.
+ * Vắng SCR-19, SCR-20 (trang thanh toán và kết quả): đó là màn của doanh nghiệp, mở từ thư MAIL-08 nên thuộc cây công
+ * khai (publicRoutes.tsx). Cuối danh sách là các màn dùng chung hai phạm vi (sharedRoutes.tsx).
+ */
 export const ADMIN_SCREENS = [
   'SCR-10',
   'SCR-11',
@@ -32,6 +38,7 @@ export const ADMIN_SCREENS = [
   ...SHARED_SCREENS,
 ] as const;
 
+/** Dựng cây tuyến `/admin/*`: kiểm phiên nền tảng, trang ép đổi mật khẩu toàn màn, rồi các màn trong khung SCR-08. */
 export function adminRoutes() {
   return (
     <Route path="/admin" element={<RequireAuth tree="admin" />}>

@@ -202,6 +202,13 @@ export default tseslint.config(
       ],
     },
   },
+  // Trang cổng thanh toán giả (chỉ khi dev): giả lập VNPay nên được gọi thẳng hành vi cổng ở testing/mocks
+  {
+    files: ['src/dev/payment-gateway/**/*.tsx'],
+    rules: {
+      'no-restricted-imports': ['error', { paths: [AXIOS_RULE, ROUTER_NAVIGATION_RULE, ...MOTION_LIBRARY_RULES] }],
+    },
+  },
   // Bộ tính năng tải lười của Motion
   {
     files: ['src/lib/motion/core/features.ts'],

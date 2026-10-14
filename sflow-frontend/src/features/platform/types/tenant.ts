@@ -1,7 +1,8 @@
 /** Hợp đồng dữ liệu của VÒNG ĐỜI TENANT và KỲ HỢP ĐỒNG (MOD-03) — viết tay từ 07 §7.2, §7.3 (EP-03-08 → 22). */
 import type { PageQuery } from '@/lib/api/pagination';
-import type { Language, SubscriptionStatus, TenantStatus } from '@/types/enums';
+import type { InvoiceStatus, Language, SubscriptionStatus, TenantStatus } from '@/types/enums';
 
+import type { InvoiceBrief } from './invoice';
 import type { QuotaKey } from './package';
 
 /** Gói rút gọn đi kèm tenant, kỳ hợp đồng. */
@@ -171,7 +172,7 @@ export interface InvoiceRef {
   /** Số hoá đơn. */
   invoiceNo: string;
   /** Trạng thái hoá đơn. */
-  status: string;
+  status: InvoiceStatus;
 }
 
 /** Một kỳ hợp đồng (EP-03-20). */
@@ -235,7 +236,7 @@ export interface TenantDetail {
   /** Tab Hợp đồng — 5 kỳ gần nhất. */
   subscriptions: Subscription[];
   /** Tab Hoá đơn — 5 hoá đơn gần nhất. */
-  invoices: InvoiceRef[];
+  invoices: InvoiceBrief[];
   /** Tab Mức sử dụng — tháng hiện tại. */
   usage: TenantUsage;
   /** Số liệu cho popup xoá dữ liệu. */

@@ -233,11 +233,12 @@ export function useTenantUsage(id: number, month: string) {
   });
 }
 
-/** Tải toàn bộ lịch sử kỳ hợp đồng. */
-export function useSubscriptions(id: number) {
+/** Tải toàn bộ lịch sử kỳ hợp đồng của một tenant; `id` rỗng (chưa chọn tenant, SCR-17-M1) thì không tải. */
+export function useSubscriptions(id: number | undefined) {
   return useQuery({
-    queryKey: queryKeys.tenants.subscriptions(id),
-    queryFn: () => tenantApi.listSubscriptions(id),
+    queryKey: queryKeys.tenants.subscriptions(id ?? 0),
+    queryFn: () => tenantApi.listSubscriptions(id ?? 0),
+    enabled: id !== undefined,
     meta: { errorMode: 'inline' },
   });
 }
