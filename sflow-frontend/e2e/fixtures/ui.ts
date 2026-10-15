@@ -1,13 +1,13 @@
 /**
- * Thao tác giao diện dùng chung của các hành trình e2e từ L04: đăng nhập theo vai, đăng xuất, tìm thông báo theo mã MSG,
- * tìm dòng bảng. Spec cũ (L01 → L03) còn bản chép riêng — dọn khi chạm tới.
+ * Thao tác giao diện dùng chung của các hành trình e2e: đăng nhập theo vai, đăng xuất, tìm câu báo theo mã thông báo,
+ * tìm dòng bảng. Vài spec cũ còn bản chép riêng — dọn khi chạm tới.
  */
 import { expect, type Page } from '@playwright/test';
 
 import { PLATFORM_ADMIN, USERS } from './accounts';
 import { login, tenantLogin } from './session';
 
-/** Phần tử hiện một thông báo theo mã, ví dụ `MSG-01`. */
+/** Phần tử hiện một câu báo theo mã thông báo, ví dụ `MSG-01` ("Đã lưu thay đổi"). */
 export const msg = (page: Page, code: string) => page.locator(`[data-msg-code="${code}"]`);
 
 /** Các dòng dữ liệu của bảng antd đang hiện. */

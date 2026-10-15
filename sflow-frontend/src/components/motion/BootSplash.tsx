@@ -1,5 +1,5 @@
 /**
- * HU-03 · Màn chờ khởi động: chữ thương hiệu + thanh tiến trình theo bước thật (lib/motion/core/bootProgress.ts).
+ * Màn chờ khởi động: chữ thương hiệu + thanh tiến trình theo bước thật (lib/motion/core/bootProgress.ts).
  * - Khởi động xong trước 300 ms thì không hiện gì — không nháy màn chờ cho có.
  * - Đã hiện thì giữ tối thiểu 400 ms, rồi mờ đi để lộ màn đầu tiên đã vẽ sẵn bên dưới.
  * - CSS thuần (motion.css), KHÔNG dùng thư viện Motion: màn chờ nằm trong gói tải đầu, thêm Motion vào đó làm chậm
@@ -15,6 +15,7 @@ import { layoutSize } from '@/lib/theme/tokens';
 
 type Phase = 'hidden' | 'visible' | 'leaving';
 
+/** Lớp phủ màn chờ khởi động; tự ẩn khi khởi động xong. */
 export function BootSplash() {
   const { t } = useTranslation('common');
   const { token } = theme.useToken();

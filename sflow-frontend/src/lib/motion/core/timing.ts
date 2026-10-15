@@ -6,10 +6,12 @@ import { motionDuration, motionEase, type MotionEaseName, type MotionSpeed } fro
 
 import { getMotionPreferences } from './preferences';
 
+/** Thời lượng của một nhịp, đơn vị giây, đã nhân hệ số chậm. */
 export function motionSeconds(speed: MotionSpeed, timeScale = getMotionPreferences().timeScale): number {
   return motionDuration[speed] * timeScale;
 }
 
+/** Thời lượng của một nhịp, đơn vị mili giây, đã nhân hệ số chậm. */
 export function motionMs(speed: MotionSpeed, timeScale?: number): number {
   return Math.round(motionSeconds(speed, timeScale) * 1000);
 }

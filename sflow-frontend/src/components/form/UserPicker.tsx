@@ -1,7 +1,7 @@
 /**
- * Ô tìm người có gợi ý (02 SCR-38 mục d "Bộ lọc người thực hiện") — dùng chung cho mọi chỗ chọn một người trong tenant.
- * Gõ để tìm trên họ tên, tên đăng nhập, thư (EP-05-22); chờ 400 ms sau phím cuối như ô tìm kiếm chuẩn (02 §13.4 mục g).
- * Thiếu quyền `USER_VIEW` thì ô không có gợi ý — không báo lỗi chen ngang màn đang dùng.
+ * Ô tìm người có gợi ý — dùng chung cho mọi chỗ chọn một người trong doanh nghiệp (ví dụ lọc người thực hiện ở nhật ký).
+ * Gõ để tìm trên họ tên, tên đăng nhập, thư; chờ 400 ms sau phím cuối như ô tìm kiếm chuẩn.
+ * Thiếu quyền xem người dùng (`USER_VIEW`) thì ô không có gợi ý — không báo lỗi chen ngang màn đang dùng.
  * Chỉ gọi danh bạ khi người dùng mở ô lần đầu — mở màn không tốn thêm lượt gọi.
  */
 import { useQuery } from '@tanstack/react-query';

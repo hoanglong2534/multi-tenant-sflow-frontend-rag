@@ -1,5 +1,5 @@
 /**
- * Điều hướng có hiệu ứng chuyển màn (HU-01) — thay cho `useNavigate` của React Router ở mọi nơi trong ứng dụng.
+ * Điều hướng có hiệu ứng chuyển màn — thay cho `useNavigate` của React Router ở mọi nơi trong ứng dụng.
  * ESLint chặn import `useNavigate`, `Link`, `NavLink` ngoài tệp này, TransitionLink và routes/,
  * để mọi lần chuyển màn đi cùng một đường và cùng một nhịp.
  *
@@ -11,8 +11,10 @@ import { useNavigate, type NavigateOptions } from 'react-router-dom';
 
 import { navigateWithTransition } from '@/lib/motion';
 
+/** Hàm điều hướng: nhận đường dẫn tuyệt đối, hoặc số bước lùi/tiến trong lịch sử. */
 export type AppNavigate = (to: string | number, options?: NavigateOptions) => void;
 
+/** Hook trả hàm điều hướng có hiệu ứng chuyển màn. */
 export function useAppNavigate(): AppNavigate {
   const navigate = useNavigate();
   return useCallback<AppNavigate>(

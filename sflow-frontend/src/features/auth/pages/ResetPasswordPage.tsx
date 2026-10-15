@@ -1,7 +1,7 @@
 /**
- * SCR-04 · Đặt lại mật khẩu (Rút gọn) · FR-16 · EP-04-04, -05 (nền tảng) / EP-04-12, -13 (tenant)
- * Kiểm mã TRƯỚC khi người dùng gõ mật khẩu: sai → MSG-21 · quá 30 phút → MSG-22 · đã dùng → MSG-23, kèm nút yêu cầu liên kết mới.
- * Thành công → MSG-24 rồi về màn đăng nhập sau 3 giây.
+ * Trang Đặt lại mật khẩu của hai khu, mở từ liên kết trong thư.
+ * Kiểm liên kết TRƯỚC khi người dùng gõ mật khẩu: không hợp lệ · quá 30 phút · đã dùng → báo lý do kèm nút yêu cầu liên kết mới.
+ * Thành công → báo "Đã đổi mật khẩu" rồi về màn đăng nhập sau 3 giây.
  */
 import { Alert, Button, Flex, Form, Input, Result, Skeleton, theme } from 'antd';
 import { useEffect, useState } from 'react';
@@ -29,6 +29,7 @@ const REDIRECT_SECONDS = 3;
 
 type FormValues = Omit<ResetPasswordRequest, 'token'>;
 
+/** Trang đặt lại mật khẩu. */
 export function ResetPasswordPage() {
   const { t } = useTranslation('b_auth');
   const { token: designToken } = theme.useToken();

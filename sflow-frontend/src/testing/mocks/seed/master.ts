@@ -1,6 +1,7 @@
 /**
- * Seed MASTER DB — `01` Phụ lục F, `06` §9.3: ba tenant demo khác gói, cộng các tenant CHỈ để thử nhánh lỗi trạng thái
- * doanh nghiệp (MSG-13/14/15/18, 503 MSG-51) và vòng đời ở SCR-13 → 16 (khởi tạo lỗi, chấm dứt chưa đủ / đã đủ 90 ngày).
+ * Seed MASTER DB theo dữ liệu mẫu của tài liệu yêu cầu và tài liệu CSDL: ba doanh nghiệp demo khác gói, cộng các doanh
+ * nghiệp CHỈ để thử nhánh lỗi trạng thái doanh nghiệp (tạm khoá, hết hạn, chấm dứt, mất kết nối) và vòng đời (khởi tạo lỗi,
+ * chấm dứt chưa đủ / đã đủ 90 ngày).
  * Ba tài khoản System Admin. Mức sử dụng seed riêng ở `seedUsages` vì cần vùng dữ liệu tenant đã dựng.
  */
 import { MOCK_PASSWORD, type MasterDb, type MockAccountState, type MockSubscription, type MockTenant, type MockUsage, type TenantDb } from '../model';
@@ -10,7 +11,7 @@ import { seedPackages } from './packages';
 import { minutesAgo } from './random';
 
 const DAY_MS = 86_400_000;
-/** Phiên bản cấu trúc hiện hành của vùng dữ liệu tenant (SCR-15 tab Kết nối, SCR-22). */
+/** Phiên bản cấu trúc hiện hành của vùng dữ liệu doanh nghiệp. */
 export const LATEST_SCHEMA_VERSION = '4';
 /** Phiên bản liền trước — các tenant chưa chạy lần nâng cấp V4 ở seed vận hành. */
 const PREVIOUS_SCHEMA_VERSION = '3';
@@ -21,7 +22,7 @@ export function account(overrides: Partial<MockAccountState> = {}): MockAccountS
   return { password: MOCK_PASSWORD, failedAttempts: 0, lockedUntil: null, mustChangePassword: false, ...overrides };
 }
 
-/** Thông số kết nối theo quy ước `tenant_<mã>` / `u_<mã>` (07 EP-03-10). */
+/** Thông số kết nối theo quy ước `tenant_<mã>` / `u_<mã>`. */
 export function connectionOf(code: string): Pick<MockTenant, 'dbHost' | 'dbPort' | 'dbName' | 'dbUser'> {
   const safeCode = code.replace(/-/g, '_');
   return { dbHost: 'db.sflow.internal', dbPort: 3306, dbName: `tenant_${safeCode}`, dbUser: `u_${safeCode}`.slice(0, 32) };
@@ -57,7 +58,7 @@ function tenant(id: number, code: string, name: string, packageId: number, extra
 /** Danh sách tenant mẫu. Khoá cố định vì cảnh báo nền tảng và kiểm thử trỏ theo khoá. */
 function seedTenants(now: number): MockTenant[] {
   return [
-    // Gói Cơ bản không bật trợ lý ảo (NT-23)
+    // Gói Cơ bản không bật trợ lý ảo — để thử mô-đun ngoài gói
     tenant(1, 'bcphong', 'Công ty TNHH BC Phong', 1, {
       taxCode: '0312345678',
       phone: '028 3812 3456',
@@ -65,28 +66,28 @@ function seedTenants(now: number): MockTenant[] {
     }),
     tenant(2, 'hoanglong', 'Công ty Cổ phần Hoàng Long', 2, { taxCode: '0109876543', address: '88 Láng Hạ, Đống Đa, Hà Nội' }),
     tenant(3, 'congphong', 'Tập đoàn Công Phong', 3, { taxCode: '0401234567-001', address: '25 Bạch Đằng, Hải Châu, Đà Nẵng' }),
-    // Chỉ để thử nhánh lỗi — trạng thái chỉ được nói SAU khi mật khẩu đúng (BR-11)
+    // Chỉ để thử nhánh lỗi — trạng thái chỉ được nói SAU khi mật khẩu đúng
     tenant(4, 'tamkhoa', 'Công ty TNHH Tạm Khoá', 1, { status: 'SUSPENDED', schemaVersion: PREVIOUS_SCHEMA_VERSION }),
-    // Còn ACTIVE nhưng đã quá hạn → tự chuyển EXPIRED khi có người đăng nhập đúng (BR-85)
+    // Còn ACTIVE nhưng đã quá hạn → tự chuyển EXPIRED khi có người đăng nhập đúng
     tenant(5, 'hethan', 'Công ty TNHH Hết Hạn', 1, {
       effectiveDate: '2025-10-01',
       expireDate: '2026-09-30',
       schemaVersion: PREVIOUS_SCHEMA_VERSION,
     }),
-    // Chấm dứt 10 ngày trước — chưa đủ 90 ngày để xoá dữ liệu (MSG-65)
+    // Chấm dứt 10 ngày trước — chưa đủ 90 ngày để xoá dữ liệu
     tenant(6, 'chamdut', 'Công ty TNHH Chấm Dứt', 1, { status: 'TERMINATED', terminatedAt: minutesAgo(10 * 24 * 60, now) }),
-    // Cũ hai bản — SCR-22 sắp tenant cũ nhất lên đầu
+    // Cũ hai bản — trang nâng cấp sắp doanh nghiệp cũ nhất lên đầu
     tenant(7, 'sapmo', 'Công ty TNHH Sắp Mở', 1, { effectiveDate: '2027-01-01', expireDate: '2027-12-31', schemaVersion: '2' }),
-    // Không kết nối được → nâng cấp V4 luôn lỗi, sao lưu MSG-51 (BR-06: lỗi không lan sang tenant khác)
+    // Không kết nối được → nâng cấp V4 luôn lỗi, sao lưu báo không kết nối được (lỗi không lan sang doanh nghiệp khác)
     tenant(8, 'matketnoi', 'Công ty TNHH Mất Kết Nối', 1, { unreachable: true, schemaVersion: PREVIOUS_SCHEMA_VERSION }),
-    // Khởi tạo hỏng ở bước nạp dữ liệu nền — vùng dữ liệu còn đó, chạy lại được (UC-A02 E3)
+    // Khởi tạo hỏng ở bước nạp dữ liệu nền — vùng dữ liệu còn đó, chạy lại được
     tenant(9, 'minhkhang', 'Công ty TNHH Minh Khang', 2, {
       status: 'PROVISION_FAILED',
       schemaVersion: null,
       provisionError: 'SEED_CATALOG: hết thời gian chờ khi nạp danh mục quyền',
       createdAt: minutesAgo(12 * 24 * 60, now),
     }),
-    // Chấm dứt 100 ngày trước — đã được phép xoá dữ liệu (BR-07)
+    // Chấm dứt 100 ngày trước — đã được phép xoá dữ liệu
     tenant(10, 'dachamdut', 'Công ty TNHH Đã Chấm Dứt', 1, {
       status: 'TERMINATED',
       effectiveDate: '2025-06-01',
@@ -202,11 +203,11 @@ export function seedMaster(now = Date.now()): MasterDb {
 /** Số mẫu cho các mức không đếm được từ vùng dữ liệu: [MB lưu trữ, mẫu đơn, đơn/tháng, lượt trợ lý, đoạn tri thức]. */
 const SAMPLE_USAGE: Record<string, [number, number, number, number, number]> = {
   bcphong: [620, 6, 140, 0, 0],
-  // 460/500 lượt trợ lý = 92 % — SCR-21 bộ lọc "Sắp chạm"
+  // 460/500 lượt trợ lý = 92 % — để thử bộ lọc "Sắp chạm" của trang giám sát
   hoanglong: [2_350, 18, 820, 460, 3_200],
-  // Đơn/tháng vượt hạn mức gói Cơ bản (200) — để thử cảnh báo khi hạ gói (SCR-16-M1)
+  // Đơn/tháng vượt hạn mức gói Cơ bản (200) — để thử popup cảnh báo khi hạ gói
   congphong: [9_800, 42, 640, 900, 12_500],
-  // 230/200 đơn trong tháng — SCR-21 bộ lọc "Đã vượt", đề xuất nâng gói Nâng cao
+  // 230/200 đơn trong tháng — để thử bộ lọc "Đã vượt" và đề xuất nâng gói Nâng cao
   hethan: [40, 1, 230, 0, 0],
 };
 
@@ -236,7 +237,7 @@ export function seedUsages(master: MasterDb, tenantDbs: Record<string, TenantDb>
       knowledgeChunkCount: chunks,
     };
     master.usages.push({ ...base, periodMonth: thisMonth, updatedAt: new Date(now - 3_600_000).toISOString() });
-    // Tháng trước ít hơn một chút — để chọn tháng ở SCR-15 tab Mức sử dụng thấy số khác
+    // Tháng trước ít hơn một chút — để chọn tháng ở tab Mức sử dụng thấy số khác
     master.usages.push({
       ...base,
       periodMonth: lastMonth,

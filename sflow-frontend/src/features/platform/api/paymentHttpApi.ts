@@ -1,4 +1,4 @@
-/** Bộ điều hợp HTTP của cổng thanh toán công khai — 07 §7.8 (EP-03-53 → 55). */
+/** Bộ điều hợp HTTP của cổng thanh toán công khai. */
 import { http } from '@/lib/api/http';
 import { apiPaths } from '@/lib/api/paths';
 
@@ -17,7 +17,7 @@ export const paymentHttpApi: PaymentApi = {
     const result = await http.post<{ paymentUrl: string }>('EP-03-54', path, input);
     return result.paymentUrl;
   },
-  // Chuyển nguyên chuỗi tham số `vnp_*` cổng đưa về — máy chủ tự kiểm chữ ký (07 EP-03-55)
+  // Chuyển nguyên chuỗi tham số `vnp_*` cổng đưa về — máy chủ tự kiểm chữ ký
   getPaymentReturn: (gatewayParams) =>
     http.get<PaymentReturn>('EP-03-55', apiPaths.payment('/vnpay-return'), { params: gatewayParams }),
 };

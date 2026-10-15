@@ -1,6 +1,7 @@
-/** SCR-56 · Đề nghị chờ tôi quyết định · FR-55, FR-58 — [GIỮ CHỖ] chưa dựng; lô MOD-08 (02 §14) */
+/** Trang giữ chỗ của màn Đề nghị chờ tôi quyết định; chưa dựng. */
 import { ScreenPlaceholder } from '@/components/feedback/ScreenPlaceholder';
 
+/** Màn Đề nghị chờ tôi quyết định — hiện đang là trang giữ chỗ. */
 export function PendingRequestsPage() {
   return <ScreenPlaceholder code="SCR-56" />;
 }

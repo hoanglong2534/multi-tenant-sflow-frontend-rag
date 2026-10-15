@@ -1,6 +1,6 @@
 /**
- * CỔNG dịch vụ cấu hình tenant ở phạm vi base: nhận diện màn đăng nhập (EP-04-08, FR-27).
- * Sau đăng nhập, nhận diện đến từ khối `tenant` của EP-04-15. Quản lý `tenant_settings` (SCR-37) thuộc lô MOD-05.
+ * Cổng lấy nhận diện doanh nghiệp (logo, tên, màu) cho màn đăng nhập.
+ * Sau đăng nhập, nhận diện đến từ thông tin phiên; trang Nhận diện doanh nghiệp sẽ có cổng quản lý riêng.
  */
 import { selectAdapter } from '@/lib/api/selectAdapter';
 
@@ -8,11 +8,13 @@ import type { LoginBrandingResponse } from '../types/auth';
 
 import { tenantBrandingHttpApi } from './tenantBrandingHttpApi';
 
+/** Các thao tác của cổng nhận diện. */
 export interface TenantBrandingApi {
-  /** EP-04-08 — không lộ trạng thái tenant (BR-11); mã lạ hoặc tenant chưa sẵn sàng → 404 MSG-32 */
+  /** Lấy nhận diện màn đăng nhập — không lộ trạng thái doanh nghiệp; mã lạ hoặc doanh nghiệp chưa sẵn sàng → 404 "không tìm thấy". */
   getLoginBranding(tenantCode: string): Promise<LoginBrandingResponse>;
 }
 
+/** Cổng nhận diện đang dùng — HTTP hay mock tuỳ chế độ chạy. */
 export const tenantBrandingApi = selectAdapter<TenantBrandingApi>(tenantBrandingHttpApi, () =>
   import('@/testing/mocks/tenantBrandingMockApi').then((m) => m.tenantBrandingMockApi),
 );

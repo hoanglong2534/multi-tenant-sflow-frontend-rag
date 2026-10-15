@@ -1,6 +1,7 @@
-/** SCR-63 · Cấu hình khoá mô hình ngôn ngữ · FR-70 — [GIỮ CHỖ] chưa dựng; lô MOD-11 (02 §14) */
+/** Trang giữ chỗ của màn Cấu hình khoá mô hình ngôn ngữ; chưa dựng. */
 import { ScreenPlaceholder } from '@/components/feedback/ScreenPlaceholder';
 
+/** Màn Cấu hình khoá mô hình ngôn ngữ — hiện đang là trang giữ chỗ. */
 export function LlmKeyPage() {
   return <ScreenPlaceholder code="SCR-63" />;
 }

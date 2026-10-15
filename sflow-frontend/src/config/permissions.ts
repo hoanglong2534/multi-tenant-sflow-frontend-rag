@@ -1,9 +1,10 @@
 /**
- * 38 mã quyền — khớp `01` Phụ lục A, `06` §9.2 và `common/security/PermissionCode` phía máy chủ.
- * Tenant KHÔNG tạo quyền mới (RB-11, BR-27): thêm quyền là sửa cả ba nơi (11 §9 dòng 19).
+ * 38 mã quyền — phải khớp danh sách quyền ở tài liệu yêu cầu, dữ liệu mẫu của CSDL và lớp `PermissionCode` phía máy chủ.
+ * Doanh nghiệp KHÔNG tạo được quyền mới: thêm quyền là sửa cả ba nơi.
  *
- * Giao diện chỉ dùng mã quyền để ẩn/hiện cho đỡ khó chịu — thẩm quyền thật ở máy chủ (NFR-14).
+ * Giao diện chỉ dùng mã quyền để ẩn/hiện cho đỡ khó chịu — thẩm quyền thật ở máy chủ.
  */
+/** Toàn bộ mã quyền của hệ thống. */
 export const PERMISSIONS = [
   // Tổ chức
   'ORG_VIEW',
@@ -54,8 +55,10 @@ export const PERMISSIONS = [
   'BRANDING_EDIT',
 ] as const;
 
+/** Một mã quyền. */
 export type PermissionCode = (typeof PERMISSIONS)[number];
 
+/** Kiểm một giá trị có phải mã quyền hợp lệ không. */
 export function isPermissionCode(value: unknown): value is PermissionCode {
   return typeof value === 'string' && (PERMISSIONS as readonly string[]).includes(value);
 }

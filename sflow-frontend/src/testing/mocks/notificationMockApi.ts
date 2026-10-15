@@ -1,7 +1,7 @@
 /**
- * Bộ điều hợp MOCK của cổng thông báo — cùng giao diện NotificationApi, cùng hành vi 07 §6:
- * mọi truy vấn lọc cứng theo người gọi; thông báo của người khác → 404 MSG-32, không phải 403 (không lộ sự tồn tại).
- * EP-03-49 tính cảnh báo tại chỗ từ dữ liệu Master, không lưu trạng thái đã đọc.
+ * Bộ điều hợp MOCK của cổng thông báo — cùng giao diện NotificationApi, cùng hành vi máy chủ thật:
+ * mọi truy vấn lọc cứng theo người gọi; thông báo của người khác → 404, không phải 403 (không lộ sự tồn tại).
+ * Cảnh báo nền tảng tính tại chỗ từ dữ liệu Master, không lưu trạng thái đã đọc.
  */
 import type { NotificationApi } from '@/lib/notification/notificationApi';
 import type { NotificationItem } from '@/types/notification';
@@ -20,7 +20,7 @@ const DAY_MS = 86_400_000;
 const MIN_ALERT_DAYS = 1;
 const MAX_ALERT_DAYS = 30;
 
-/** Đổi một dòng bảng thành đúng hình dạng phản hồi của EP-09-01 (bỏ các cột nội bộ như `userId`, `refCode`). */
+/** Đổi một dòng bảng thành đúng hình dạng phản hồi danh sách thông báo (bỏ các cột nội bộ như `userId`, `refCode`). */
 function toItem(row: MockNotification): NotificationItem {
   return {
     id: row.id,
@@ -57,7 +57,7 @@ export const notificationMockApi: NotificationApi = {
   async getUnreadCount() {
     await delay();
     const { tenant, db, user } = tenantSession('EP-09-02');
-    // Chuông hỏi mỗi 60 giây — lượt hỏi này cũng là lúc tenant tự kéo hoá đơn mới từ Master về (02 §5.8)
+    // Chuông hỏi mỗi 60 giây — lượt hỏi này cũng là lúc doanh nghiệp tự kéo hoá đơn mới từ Master về
     pullInvoiceNotifications(getDb().master, tenant, db);
     saveDb();
     const unread = db.notifications.filter((notification) => notification.userId === user.id && !notification.isRead);

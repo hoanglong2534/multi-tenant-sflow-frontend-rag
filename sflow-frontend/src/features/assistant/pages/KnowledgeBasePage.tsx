@@ -1,6 +1,7 @@
-/** SCR-61 · Kho tri thức · FR-68, FR-83, FR-85 — [GIỮ CHỖ] chưa dựng; lô MOD-11 (02 §14) */
+/** Trang giữ chỗ của màn Kho tri thức; chưa dựng. */
 import { ScreenPlaceholder } from '@/components/feedback/ScreenPlaceholder';
 
+/** Màn Kho tri thức — hiện đang là trang giữ chỗ. */
 export function KnowledgeBasePage() {
   return <ScreenPlaceholder code="SCR-61" />;
 }

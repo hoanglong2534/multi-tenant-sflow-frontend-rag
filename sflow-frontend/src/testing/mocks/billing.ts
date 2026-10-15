@@ -1,9 +1,9 @@
 /**
- * Nghiệp vụ hoá đơn và thanh toán dùng chung cho mock phạm vi nền tảng (EP-03-24 → 31), phạm vi tenant (EP-03-50 → 52),
- * nhóm thanh toán công khai (EP-03-53 → 55) và trang cổng giả `/dev/mock-gateway` (thay IPN EP-03-56).
+ * Nghiệp vụ hoá đơn và thanh toán dùng chung cho mock: phía quản trị nền tảng, phía doanh nghiệp, trang thanh toán công khai
+ * và trang cổng giả `/dev/mock-gateway` (thay lời gọi ngược IPN của cổng thật).
  *
  * Chữ ký ở đây là BĂM GIẢ LẬP (FNV-1a), không phải HMAC thật — máy chủ thật ký HMAC-SHA256 cho liên kết thanh toán và
- * HMAC-SHA512 cho tham số cổng (07 §7.8, §7.9). Giao diện không bao giờ tự tính chữ ký, chỉ chuyển nguyên chuỗi.
+ * HMAC-SHA512 cho tham số cổng. Giao diện không bao giờ tự tính chữ ký, chỉ chuyển nguyên chuỗi.
  */
 import type { InvoiceBrief } from '@/features/platform/types/invoice';
 
@@ -14,9 +14,9 @@ import { pushNotification } from './notify';
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
-/** Thời hạn một giao dịch ở cổng (`vnp_ExpireDate`, 07 EP-03-54): quá hạn mà chưa có gọi ngược thì cho thanh toán lại. */
+/** Thời hạn một giao dịch ở cổng (`vnp_ExpireDate`), phút: quá hạn mà chưa có gọi ngược thì cho thanh toán lại. */
 export const PAYMENT_TIMEOUT_MINUTES = 15;
-/** Liên kết thanh toán còn hiệu lực tới hạn thanh toán cộng chừng này ngày (07 §7.8). */
+/** Liên kết thanh toán còn hiệu lực tới hạn thanh toán cộng chừng này ngày. */
 const LINK_VALID_DAYS = 30;
 const MOCK_SECRET = 'sflow-mock-payment-secret';
 /** Độ dài phần số thứ tự của số hoá đơn `HD-yyyyMM-nnnn`. */
@@ -42,7 +42,7 @@ function dateOf(ms: number): string {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
-// ─── Liên kết thanh toán có chữ ký (SCR-19) ─────────────────────────────────────────────────────────
+// ─── Liên kết thanh toán có chữ ký ─────────────────────────────────────────────────────────
 
 /** Các phần của một liên kết thanh toán. */
 export interface PaymentLinkParts {
@@ -52,7 +52,7 @@ export interface PaymentLinkParts {
   exp: number;
   /** Chữ ký trên `invoiceNo|exp`. */
   sig: string;
-  /** Địa chỉ đầy đủ của trang SCR-19. */
+  /** Địa chỉ đầy đủ của trang thanh toán hoá đơn. */
   url: string;
 }
 
@@ -61,7 +61,7 @@ function signLink(invoiceNo: string, exp: number): string {
   return mockHash(`${invoiceNo}|${exp}|${MOCK_SECRET}`);
 }
 
-/** Dựng liên kết thanh toán của một hoá đơn: hạn dùng = hạn thanh toán + 30 ngày (07 §7.8). */
+/** Dựng liên kết thanh toán của một hoá đơn: hạn dùng = hạn thanh toán + 30 ngày. */
 export function paymentLinkOf(invoice: MockInvoice): PaymentLinkParts {
   const exp = Math.floor((Date.parse(`${invoice.dueDate}T23:59:59Z`) + LINK_VALID_DAYS * DAY_MS) / 1000);
   const sig = signLink(invoice.invoiceNo, exp);
@@ -142,7 +142,7 @@ export function toInvoiceBrief(master: MasterDb, invoice: MockInvoice): InvoiceB
   };
 }
 
-/** Hoá đơn chưa thu đã qua hạn thanh toán (02 SCR-17 mục d). */
+/** `true` khi hoá đơn chưa thu đã qua hạn thanh toán. */
 export function isOverdue(invoice: MockInvoice, now = Date.now()): boolean {
   const unpaid = invoice.status !== 'PAID' && invoice.status !== 'CANCELLED';
   return unpaid && invoice.dueDate < dateOf(now);
@@ -150,7 +150,7 @@ export function isOverdue(invoice: MockInvoice, now = Date.now()): boolean {
 
 /**
  * Hoá đơn có thể bắt đầu một lần thanh toán mới: `PENDING`, `FAILED`, hoặc `PROCESSING` mà giao dịch gần nhất đã quá
- * 15 phút không có kết quả — người bỏ dở ở trang cổng được trả lại (02 UC-A05 E5).
+ * 15 phút không có kết quả — người bỏ dở ở trang cổng được trả lại.
  */
 export function canStartPayment(master: MasterDb, invoice: MockInvoice, now = Date.now()): boolean {
   if (invoice.status === 'PENDING' || invoice.status === 'FAILED') return true;
@@ -162,7 +162,7 @@ export function canStartPayment(master: MasterDb, invoice: MockInvoice, now = Da
 
 // ─── Ghi sổ ────────────────────────────────────────────────────────────────────────────────────────
 
-/** Gửi MAIL-08 kèm liên kết thanh toán. Địa chỉ quản trị có chữ `loimail` giả lập dịch vụ thư lỗi (BR-70). */
+/** Gửi thư báo hoá đơn kèm liên kết thanh toán. Địa chỉ quản trị có chữ `loimail` giả lập dịch vụ thư lỗi. */
 export function sendInvoiceMail(master: MasterDb, invoice: MockInvoice, now = Date.now()): boolean {
   const tenant = tenantOfInvoice(master, invoice);
   if (tenant.adminEmail.includes('loimail')) return false;
@@ -177,7 +177,7 @@ export function sendInvoiceMail(master: MasterDb, invoice: MockInvoice, now = Da
 
 /**
  * Ghi nhận hoá đơn đã thu: hoá đơn `PAID`, đẩy hạn sử dụng tới MAX(hạn hiện tại, ngày kết thúc kỳ gắn hoá đơn), tenant
- * `EXPIRED` → `ACTIVE`; kỳ đã bắt đầu thì có hiệu lực ngay, kể cả đổi sang gói của kỳ (BR-82, 07 §7.9).
+ * `EXPIRED` → `ACTIVE`; kỳ đã bắt đầu thì có hiệu lực ngay, kể cả đổi sang gói của kỳ.
  * @returns hạn sử dụng mới, dạng `yyyy-MM-dd`.
  */
 export function markInvoicePaid(master: MasterDb, invoice: MockInvoice, now = Date.now()): string {
@@ -194,13 +194,13 @@ export function markInvoicePaid(master: MasterDb, invoice: MockInvoice, now = Da
   return tenant.expireDate;
 }
 
-// ─── Tenant tự kéo thông báo hoá đơn mới (02 §5.8) ───────────────────────────────────────────────
+// ─── Doanh nghiệp tự kéo thông báo hoá đơn mới ───────────────────────────────────────────────
 
 const VND_FORMAT = new Intl.NumberFormat('vi-VN');
 
 /**
- * Phiên của tenant tra Master tìm hoá đơn lập sau lần kéo trước, rồi TỰ ghi thông báo `INVOICE_CREATED` (NOTI-08) vào
- * vùng dữ liệu của mình cho mọi Tenant Admin còn hoạt động. Nền tảng không ghi thẳng vào Tenant DB (BR-88, CH-23).
+ * Phiên của doanh nghiệp tra Master tìm hoá đơn lập sau lần kéo trước, rồi TỰ ghi thông báo `INVOICE_CREATED` vào vùng
+ * dữ liệu của mình cho mọi quản trị doanh nghiệp còn hoạt động. Nền tảng không ghi thẳng vào CSDL của doanh nghiệp.
  */
 export function pullInvoiceNotifications(master: MasterDb, tenant: MockTenant, db: TenantDb): void {
   const fresh = master.invoices
@@ -238,7 +238,7 @@ export function gatewaySignature(params: Record<string, string>): string {
   return mockHash(`${signed}|${MOCK_SECRET}`);
 }
 
-/** Kết quả một lần cổng gọi ngược, theo khuôn `RspCode` / `Message` của cổng (07 §7.9). */
+/** Kết quả một lần cổng gọi ngược, theo khuôn `RspCode` / `Message` của cổng. */
 export interface IpnResult {
   /** Mã trả cổng: `00` đã ghi nhận, `02` đã xử lý trước đó, `04` lệch tiền, `97` sai chữ ký, `01` không thấy. */
   rspCode: '00' | '01' | '02' | '04' | '97';
@@ -254,13 +254,13 @@ export function flushGatewayQueue(master: MasterDb, now = Date.now()): void {
   due.forEach((item) => applyIpn(master, item.params, now));
 }
 
-/** Chuỗi thô lưu vào `raw_response` để System Admin đối soát (SCR-18). */
+/** Chuỗi thô lưu vào `raw_response` để quản trị viên nền tảng đối soát ở chi tiết hoá đơn. */
 function rawOf(params: Record<string, string>): string {
   return new URLSearchParams(params).toString();
 }
 
 /**
- * Xử lý một lần cổng gọi ngược — nguồn chân lý duy nhất của trạng thái thanh toán (07 EP-03-56, BR-10):
+ * Xử lý một lần cổng gọi ngược — nguồn quyết định DUY NHẤT của trạng thái thanh toán:
  * sai chữ ký → giao dịch `SUSPICIOUS`, hoá đơn không đổi · đã xử lý → bỏ qua, không gia hạn hai lần · lệch tiền →
  * `SUSPICIOUS`, hoá đơn giữ `PROCESSING` · thành công → `PAID` · thất bại → hoá đơn `FAILED` cho trả lại.
  */
@@ -274,7 +274,7 @@ export function applyIpn(master: MasterDb, params: Record<string, string>, now =
       txn.status = 'SUSPICIOUS';
       txn.rawResponse = rawOf(params);
     }
-    // Giao dịch SUSPICIOUS và dòng SECURITY_ALERT là nguồn cảnh báo của System Admin (EP-03-49) — không cần ghi thêm
+    // Giao dịch SUSPICIOUS và dòng SECURITY_ALERT là nguồn cảnh báo của quản trị viên nền tảng — không cần ghi thêm
     recordPlatformAudit(master, {
       actorAdminId: null,
       tenantId: invoice.tenantId,
@@ -293,7 +293,7 @@ export function applyIpn(master: MasterDb, params: Record<string, string>, now =
   txn.rawResponse = rawOf(params);
   txn.payDate = new Date(now).toISOString();
 
-  // Cổng gửi số tiền nhân 100 (07 EP-03-54)
+  // Cổng gửi số tiền nhân 100
   const paidAmount = Number(params.vnp_Amount) / 100;
   if (paidAmount !== invoice.amount) {
     txn.status = 'SUSPICIOUS';

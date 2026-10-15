@@ -1,6 +1,6 @@
 /**
- * Cây `/t/:tenantCode/*` — PHẠM VI TENANT, Tenant DB (04 §5.1): SCR-29 → 49, 51 → 69 (SCR-50 đã loại) + màn dùng chung.
- * Mã tenant trên địa chỉ chỉ để biết hiển thị logo, màu nào; máy chủ KHÔNG BAO GIỜ tin nó sau đăng nhập (BR-16).
+ * Cây tuyến `/t/:tenantCode/*` — khu doanh nghiệp (dữ liệu ở CSDL riêng của từng doanh nghiệp) + màn dùng chung.
+ * Mã doanh nghiệp trên địa chỉ chỉ để biết hiển thị logo, màu nào; máy chủ KHÔNG BAO GIỜ tin nó sau đăng nhập.
  */
 import { Route } from 'react-router-dom';
 
@@ -13,9 +13,9 @@ import { LazyScreen, NotFoundRedirect, renderScreenRoutes } from './screenRoutes
 import { SHARED_SCREENS } from './sharedRoutes';
 
 /**
- * Các màn của KHU DOANH NGHIỆP (`/t/<mã-doanh-nghiệp>/...`, Tenant Admin và người dùng nội bộ). Mỗi chuỗi `SCR-xx` là mã
- * màn hình trong bảng 68 màn của `02` §13.2; đường dẫn, quyền, menu của mã khai ở `config/screens.ts`. SCR-66 (hợp đồng và
- * hoá đơn) đọc dữ liệu Master nhưng thuộc cây này vì Tenant Admin xem trong khu của mình. Cuối là màn dùng chung.
+ * Các màn của khu doanh nghiệp (`/t/<mã-doanh-nghiệp>/...`, quản trị doanh nghiệp và nhân viên). Mỗi chuỗi `SCR-xx` là mã
+ * của một màn hình; tên màn, đường dẫn, quyền, menu của mã khai ở `config/screens.ts`. Màn Hợp đồng và hoá đơn của doanh
+ * nghiệp (SCR-66) đọc dữ liệu Master nhưng thuộc cây này vì quản trị doanh nghiệp xem trong khu của mình. Cuối là màn dùng chung.
  */
 export const TENANT_SCREENS = [
   'SCR-29',
@@ -61,11 +61,11 @@ export const TENANT_SCREENS = [
   ...SHARED_SCREENS,
 ] as const;
 
-/** Dựng cây tuyến `/t/:tenantCode/*`: kiểm phiên tenant, hai trang chặn của lần đăng nhập đầu, rồi các màn trong khung SCR-08. */
+/** Dựng cây tuyến `/t/:tenantCode/*`: kiểm phiên doanh nghiệp, hai trang chặn của lần đăng nhập đầu, rồi các màn trong khung trang. */
 export function tenantRoutes() {
   return (
     <Route path="/t/:tenantCode" element={<RequireAuth tree="tenant" />}>
-      {/* Hai trang chặn của lần đăng nhập đầu — toàn màn, ngoài khung SCR-08 */}
+      {/* Hai trang chặn của lần đăng nhập đầu — toàn màn, ngoài khung trang */}
       <Route path={FORCED_CHANGE_PASSWORD_PATH} element={<LazyScreen page={PAGES['SCR-05']} />} />
       <Route path={PRIVACY_NOTICE_PATH} element={<LazyScreen page={PrivacyNoticePage} />} />
       <Route element={<TenantLayout />}>

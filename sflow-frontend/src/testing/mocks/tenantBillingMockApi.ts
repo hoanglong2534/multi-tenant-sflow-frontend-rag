@@ -1,7 +1,7 @@
 /**
- * Bộ điều hợp MOCK của cổng hợp đồng và hoá đơn phía Tenant Admin — cùng giao diện TenantBillingApi, cùng hành vi 07 §7.7
- * (EP-03-50 → 52): chỉ đọc Master, LỌC CỨNG theo tenant trong mã thông báo — không có tham số tenant nào để đổi; không trả
- * ghi chú nội bộ của kỳ, không trả nguyên văn phản hồi cổng. Người không giữ vai trò Quản trị doanh nghiệp → 403 MSG-30.
+ * Bộ điều hợp MOCK của cổng hợp đồng và hoá đơn phía quản trị doanh nghiệp — cùng giao diện TenantBillingApi, cùng hành
+ * vi máy chủ thật: chỉ đọc Master, LỌC CỨNG theo doanh nghiệp trong mã đăng nhập — không có tham số doanh nghiệp nào để đổi;
+ * không trả ghi chú nội bộ của kỳ, không trả nguyên văn phản hồi cổng. Người không giữ vai trò Quản trị doanh nghiệp → 403.
  */
 import type { TenantBillingApi } from '@/features/platform/api/tenantBillingApi';
 import type { TenantSubscription } from '@/features/platform/types/invoice';
@@ -74,7 +74,7 @@ export const tenantBillingMockApi: TenantBillingApi = {
     await delay();
     const tenant = billingTenant('EP-03-52');
     const master = getDb().master;
-    // Số hoá đơn của tenant khác trả cùng lỗi với số không tồn tại — không lộ dữ liệu ngoài vùng (02 SCR-09)
+    // Số hoá đơn của doanh nghiệp khác trả cùng lỗi với số không tồn tại — không lộ dữ liệu ngoài vùng
     const invoice = master.invoices.find((item) => item.invoiceNo === invoiceNo && item.tenantId === tenant.id);
     if (!invoice) fail('EP-03-52', 404, 'MSG-32');
     const paymentUrl = canStartPayment(master, invoice) ? paymentLinkOf(invoice).url : null;

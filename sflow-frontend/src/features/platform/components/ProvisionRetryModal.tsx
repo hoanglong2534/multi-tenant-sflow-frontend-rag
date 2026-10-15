@@ -1,9 +1,10 @@
 /**
- * SCR-15-M2 · Chạy lại khởi tạo bị lỗi · FR-02 · BR-05 · EP-03-13, 14, 15
- * Mở từ SCR-13, SCR-15. Hiện lại sáu bước con với trạng thái lần chạy trước, đánh dấu bước lỗi và lý do. Hai lựa chọn:
+ * Popup Chạy lại khởi tạo bị lỗi.
+ * Mở từ danh sách và chi tiết doanh nghiệp. Hiện lại sáu bước con với trạng thái lần chạy trước, đánh dấu bước lỗi và lý do.
+ * Hai lựa chọn:
  * - *Chạy lại từ bước lỗi* — các bước đã xong không làm lại;
- * - *Xoá dấu vết và bắt đầu lại* — dọn tài nguyên dở dang rồi chạy từ đầu, phải gõ lại mã tenant để xác nhận.
- * Sau khi bấm, tiến trình cập nhật ngay trong popup; thành công thì tenant `ACTIVE` và MAIL-01 được gửi.
+ * - *Xoá dấu vết và bắt đầu lại* — dọn tài nguyên dở dang rồi chạy từ đầu, phải gõ lại mã doanh nghiệp để xác nhận.
+ * Sau khi bấm, tiến trình cập nhật ngay trong popup; thành công thì doanh nghiệp `ACTIVE` và thư báo khởi tạo hoàn tất được gửi tới quản trị doanh nghiệp.
  */
 import { Alert, Button, Flex, Input, Modal, Result, Skeleton, theme } from 'antd';
 import { useState } from 'react';

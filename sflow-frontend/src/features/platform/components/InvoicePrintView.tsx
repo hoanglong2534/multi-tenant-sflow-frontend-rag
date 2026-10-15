@@ -1,6 +1,6 @@
 /**
- * Mẫu hoá đơn để xuất PDF (02 SCR-19, 20, 66 nút *Tải hoá đơn dạng PDF*). Dựng bằng thẻ thường, màu cố định nền trắng
- * chữ đen để tệp in ra giống nhau dù người xem đang dùng giao diện sáng hay tối, màu tenant nào.
+ * Mẫu hoá đơn để xuất PDF (nút *Tải hoá đơn dạng PDF*). Dựng bằng thẻ thường, màu cố định nền trắng
+ * chữ đen để tệp in ra giống nhau dù người xem đang dùng giao diện sáng hay tối, màu doanh nghiệp nào.
  */
 import { useTranslation } from 'react-i18next';
 

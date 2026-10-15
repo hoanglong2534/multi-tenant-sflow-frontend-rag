@@ -1,6 +1,7 @@
-/** SCR-29 · Bảng điều khiển tenant · FR-62, FR-61 — [GIỮ CHỖ] chưa dựng; lô MOD-10 (02 §14) */
+/** Trang giữ chỗ của màn Bảng điều khiển tenant; chưa dựng. */
 import { ScreenPlaceholder } from '@/components/feedback/ScreenPlaceholder';
 
+/** Màn Bảng điều khiển tenant — hiện đang là trang giữ chỗ. */
 export function TenantDashboardPage() {
   return <ScreenPlaceholder code="SCR-29" />;
 }

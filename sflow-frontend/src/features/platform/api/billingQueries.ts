@@ -1,4 +1,4 @@
-/** Hook dữ liệu của hoá đơn và thanh toán — SCR-17 → 20, SCR-66, popup SCR-17-M1. */
+/** Hook dữ liệu của hoá đơn và thanh toán: phía quản trị nền tảng, phía doanh nghiệp và trang thanh toán công khai. */
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { queryKeys } from '@/lib/query/queryKeys';
@@ -12,11 +12,11 @@ import { tenantBillingApi } from './tenantBillingApi';
 
 /**
  * Khoá cần làm mới sau mọi thao tác ghi lên hoá đơn: danh sách và chi tiết hoá đơn, cùng tenant — đánh dấu đã thu đẩy
- * hạn sử dụng và đổi trạng thái tenant, tab Hoá đơn của SCR-15 và cột hoá đơn của SCR-16 cũng đổi theo.
+ * hạn sử dụng và đổi trạng thái doanh nghiệp, nên tab Hoá đơn ở chi tiết doanh nghiệp và cột hoá đơn ở trang hợp đồng cũng đổi theo.
  */
 const AFTER_INVOICE_WRITE = [queryKeys.invoices.all, queryKeys.tenants.all];
 
-// ─── Phạm vi nền tảng (SCR-17, 18, 17-M1) ──────────────────────────────────────────────────────────
+// ─── Phía quản trị nền tảng (danh sách, chi tiết, lập hoá đơn) ──────────────────────────────────────────────────────────
 
 /** Tải một trang hoá đơn kèm số tổng hợp cho 4 thẻ. */
 export function useInvoices(query: InvoiceListQuery) {
@@ -37,7 +37,7 @@ export function useInvoice(id: number) {
   });
 }
 
-/** Lập hoá đơn. Lỗi hiện tại chỗ trong popup (MSG-67, ô sai); trang tự báo MSG-05 / MSG-52 theo `mailSent`. */
+/** Lập hoá đơn. Lỗi hiện tại chỗ trong popup (kỳ đã có hoá đơn, ô sai); trang tự báo "đã lập và gửi thư" hoặc "chưa gửi được thư" theo `mailSent`. */
 export function useCreateInvoice() {
   return useAppMutation({
     mutationFn: (input: InvoiceCreateInput) => invoiceApi.createInvoice(input),
@@ -46,7 +46,7 @@ export function useCreateInvoice() {
   });
 }
 
-/** Gửi lại thư thanh toán; trang tự báo MSG-04 kèm địa chỉ thư. */
+/** Gửi lại thư thanh toán; trang tự báo "đã gửi lại thư" kèm địa chỉ thư. */
 export function useResendInvoiceMail() {
   return useAppMutation({ mutationFn: (id: number) => invoiceApi.resendInvoiceMail(id) });
 }
@@ -71,14 +71,14 @@ export function useMarkInvoicePaid() {
   });
 }
 
-/** Lấy liên kết thanh toán có chữ ký để sao chép (SCR-18). */
+/** Lấy liên kết thanh toán có chữ ký để sao chép (ở chi tiết hoá đơn). */
 export function useCopyPaymentLink() {
   return useAppMutation({ mutationFn: (id: number) => invoiceApi.getPaymentLink(id) });
 }
 
-// ─── Phạm vi tenant (SCR-66) ───────────────────────────────────────────────────────────────────────
+// ─── Phía quản trị doanh nghiệp (Hợp đồng và hoá đơn) ───────────────────────────────────────────────────────────────────────
 
-/** Gói hiện tại, hạn sử dụng và số hoá đơn chưa thanh toán — đầu trang SCR-66. */
+/** Gói hiện tại, hạn sử dụng và số hoá đơn chưa thanh toán — đầu trang Hợp đồng và hoá đơn. */
 export function useBillingOverview() {
   return useQuery({
     queryKey: queryKeys.billing.overview,
@@ -111,7 +111,7 @@ export function useOpenBillingInvoice() {
   return useAppMutation({ mutationFn: (invoiceNo: string) => tenantBillingApi.getInvoice(invoiceNo), invalidate: [queryKeys.billing.all] });
 }
 
-// ─── Thanh toán công khai (SCR-19, 20) ─────────────────────────────────────────────────────────────
+// ─── Trang thanh toán công khai và kết quả thanh toán ─────────────────────────────────────────────────────────────
 
 /** Đọc đúng một hoá đơn bằng liên kết có chữ ký. Không thử lại khi lỗi — sai chữ ký thì thử lại cũng vậy. */
 export function usePublicInvoice(invoiceNo: string, signature: PaymentLinkSignature) {
@@ -123,7 +123,7 @@ export function usePublicInvoice(invoiceNo: string, signature: PaymentLinkSignat
   });
 }
 
-/** Sinh địa chỉ sang cổng thanh toán. Lỗi hiện tại chỗ (MSG-53, MSG-34, MSG-17 đếm ngược). */
+/** Sinh địa chỉ sang cổng thanh toán. Lỗi hiện tại chỗ: không tạo được yêu cầu, giao dịch trước còn hạn, thao tác quá nhanh (đếm ngược). */
 export function useStartPayment() {
   return useAppMutation({
     mutationFn: ({ invoiceNo, bankCode, ...signature }: PaymentLinkSignature & { invoiceNo: string; bankCode?: string }) =>

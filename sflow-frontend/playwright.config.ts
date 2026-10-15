@@ -1,6 +1,6 @@
 /**
- * Playwright — kiểm thử đầu–cuối (03 §3.6). Chạy trên dữ liệu MOCK nên không cần backend.
- * Máy phát triển dùng Edge cài sẵn (không tải trình duyệt); CI thêm Chrome và Firefox (NFR-32).
+ * Cấu hình Playwright — kiểm thử đầu–cuối. Chạy trên dữ liệu MOCK nên không cần backend.
+ * Máy phát triển dùng Edge cài sẵn (không tải trình duyệt); CI thêm Chrome và Firefox.
  */
 import { defineConfig, devices } from '@playwright/test';
 
@@ -30,7 +30,7 @@ export default defineConfig({
     env: { VITE_API_MODE: 'mock', VITE_MOCK_LATENCY_MS: '30' },
   },
   // `*-reduced-motion`: chạy lại toàn bộ ca với cài đặt giảm chuyển động của hệ điều hành —
-  // nội dung phải hiện đủ, không phần tử nào kẹt ở trạng thái ẩn (kế hoạch FE §4 phép kiểm 9)
+  // nội dung phải hiện đủ, không phần tử nào kẹt ở trạng thái ẩn
   projects: isCI
     ? [
         { name: 'chrome', use: { ...devices['Desktop Chrome'], channel: 'chrome' } },
@@ -47,8 +47,8 @@ export default defineConfig({
           name: 'edge-reduced-motion',
           use: { ...devices['Desktop Edge'], channel: 'msedge', contextOptions: { reducedMotion: 'reduce' } },
         },
-        // Firefox (NFR-32) trên máy phát triển: `npx playwright install firefox` một lần, rồi chạy với PW_FIREFOX=1.
-        // Firefox đi đường dự phòng của HU-10 (chưa có CSS scroll-driven) — Edge không kiểm được đường này.
+        // Firefox trên máy phát triển: `npx playwright install firefox` một lần, rồi chạy với PW_FIREFOX=1.
+        // Firefox đi đường dự phòng của hiệu ứng thanh trên khi cuộn (chưa có CSS scroll-driven) — Edge không kiểm được đường này.
         ...(process.env.PW_FIREFOX ? [{ name: 'firefox', use: { ...devices['Desktop Firefox'] } }] : []),
       ],
 });

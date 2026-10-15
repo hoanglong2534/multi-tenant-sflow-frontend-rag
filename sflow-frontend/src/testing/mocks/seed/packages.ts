@@ -1,6 +1,6 @@
 /**
- * Seed Master `service_packages` — ba gói theo `06` §9.3 (giá minh hoạ) và hạn mức BR-84, cộng trần số đoạn tri thức
- * 0 / 5.000 / 20.000 (BR-90). Thêm một gói đã ngừng bán, chưa có hợp đồng nào, để thử nút *Bán lại* và *Xoá* ở SCR-11.
+ * Seed Master `service_packages` — ba gói theo dữ liệu mẫu của tài liệu CSDL (giá minh hoạ), cộng trần số đoạn tri thức
+ * 0 / 5.000 / 20.000. Thêm một gói đã ngừng bán, chưa có hợp đồng nào, để thử nút *Bán lại* và *Xoá* ở danh sách gói.
  */
 import type { MockPackage } from '../model';
 

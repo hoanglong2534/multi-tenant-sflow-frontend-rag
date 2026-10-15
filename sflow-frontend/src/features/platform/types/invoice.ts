@@ -1,4 +1,4 @@
-/** Kiểu dữ liệu hoá đơn và thanh toán — 07 §7.4 (EP-03-24 → 31), §7.7 (EP-03-50 → 52), §7.8 (EP-03-53 → 55). */
+/** Kiểu dữ liệu hoá đơn và thanh toán: phía quản trị nền tảng, phía doanh nghiệp và trang thanh toán công khai. */
 import type { Page, PageQuery } from '@/lib/api/pagination';
 import type { InvoiceStatus, PaymentStatus, SubscriptionStatus } from '@/types/enums';
 
@@ -24,13 +24,13 @@ export interface InvoicePeriod {
   packageName: string;
 }
 
-/** Một hoá đơn rút gọn — dòng ở SCR-15 tab Hoá đơn, SCR-66 tab Hoá đơn. */
+/** Một hoá đơn rút gọn — dòng ở tab Hoá đơn của chi tiết doanh nghiệp và của trang Hợp đồng và hoá đơn. */
 export interface InvoiceBrief {
   /** Khoá hoá đơn. */
   id: number;
   /** Số hoá đơn, dạng `HD-yyyyMM-nnnn`. */
   invoiceNo: string;
-  /** Số tiền phải thu, VND, chưa gồm thuế GTGT (BR-83). */
+  /** Số tiền phải thu, VND, chưa gồm thuế GTGT. */
   amount: number;
   /** Ngày lập, `yyyy-MM-dd`. */
   issueDate: string;
@@ -44,13 +44,13 @@ export interface InvoiceBrief {
   period: InvoicePeriod;
 }
 
-/** Một dòng của danh sách hoá đơn phạm vi nền tảng (EP-03-24). */
+/** Một dòng của danh sách hoá đơn phía quản trị nền tảng. */
 export interface InvoiceListItem extends InvoiceBrief {
   /** Doanh nghiệp của hoá đơn. */
   tenant: InvoiceTenantRef;
 }
 
-/** Số tổng hợp cho 4 thẻ ở đầu SCR-17 — đếm trên đúng bộ lọc đang áp, VND. */
+/** Số tổng hợp cho 4 thẻ ở đầu danh sách hoá đơn — đếm trên đúng bộ lọc đang áp, VND. */
 export interface InvoiceSummary {
   /** Tổng tiền đã thu trong khoảng thời gian đang lọc. */
   paidAmount: number;
@@ -62,7 +62,7 @@ export interface InvoiceSummary {
   failedCount: number;
 }
 
-/** Bộ lọc danh sách hoá đơn (EP-03-24). */
+/** Bộ lọc danh sách hoá đơn. */
 export interface InvoiceListQuery extends PageQuery {
   /** Trạng thái, chọn nhiều; rỗng = tất cả. */
   status?: InvoiceStatus[];
@@ -78,13 +78,13 @@ export interface InvoiceListQuery extends PageQuery {
   overdueOnly?: boolean;
 }
 
-/** Một trang hoá đơn kèm số tổng hợp cho 4 thẻ — máy chủ trả `summary` trong `meta` của envelope (nợ `07` EP-03-24). */
+/** Một trang hoá đơn kèm số tổng hợp cho 4 thẻ — máy chủ trả `summary` trong `meta`; tài liệu API chưa có, giao diện tự thêm, chờ duyệt (EP-03-24). */
 export interface InvoicePage extends Page<InvoiceListItem> {
   /** Số tổng hợp theo bộ lọc. */
   summary: InvoiceSummary;
 }
 
-/** Một lần thử thanh toán của hoá đơn (EP-03-27). */
+/** Một lần thử thanh toán của hoá đơn. */
 export interface PaymentTransaction {
   /** Mã giao dịch hệ thống, duy nhất. */
   txnRef: string;
@@ -106,7 +106,7 @@ export interface PaymentTransaction {
   rawResponse: string | null;
 }
 
-/** Chi tiết hoá đơn kèm mọi lần thử thanh toán (EP-03-27, SCR-18). */
+/** Chi tiết hoá đơn kèm mọi lần thử thanh toán. */
 export interface InvoiceDetail extends InvoiceListItem {
   /** Mã số thuế của doanh nghiệp; `null` khi chưa khai. */
   taxCode: string | null;
@@ -114,7 +114,7 @@ export interface InvoiceDetail extends InvoiceListItem {
   transactions: PaymentTransaction[];
 }
 
-/** Thân yêu cầu lập hoá đơn (EP-03-25) — bỏ trống trường tuỳ chọn thì máy chủ điền mặc định. */
+/** Thân yêu cầu lập hoá đơn — bỏ trống trường tuỳ chọn thì máy chủ điền mặc định. */
 export interface InvoiceCreateInput {
   /** Kỳ hợp đồng được thu. */
   subscriptionId: number;
@@ -134,19 +134,25 @@ export interface InvoiceCreateResult {
   invoiceNo: string;
   /** Trạng thái — luôn `PENDING`. */
   status: InvoiceStatus;
-  /** `false` khi dịch vụ thư lỗi: hoá đơn vẫn được lập, giao diện báo MSG-52 và cho gửi lại (BR-70). */
+  /** `false` khi dịch vụ thư lỗi: hoá đơn vẫn được lập, giao diện báo "chưa gửi được thư" và cho gửi lại. */
   mailSent: boolean;
-  /** Địa chỉ thư quản trị đã gửi tới — điền vào MSG-05 (thêm so với 07, nợ thiết kế). */
+  /**
+   * Địa chỉ thư đã nhận hoá đơn, hiện trong câu báo "Đã lập hoá đơn … Thư … đã gửi tới …".
+   * Tài liệu API chưa có trường này — giao diện tự thêm, đang chờ duyệt (EP-03-25).
+   */
   mailTo: string;
 }
 
-/** Kết quả gửi lại thư thanh toán (EP-03-28). */
+/** Kết quả gửi lại thư thanh toán. */
 export interface InvoiceMailResult {
-  /** Địa chỉ thư quản trị đã gửi tới — điền vào MSG-04 (thêm so với 07, nợ thiết kế). */
+  /**
+   * Địa chỉ thư đã nhận, hiện trong câu báo "Đã gửi lại thư thanh toán tới …".
+   * Tài liệu API chưa có trường này — giao diện tự thêm, đang chờ duyệt (EP-03-28).
+   */
   mailTo: string;
 }
 
-/** Thân yêu cầu đánh dấu đã thu thủ công (EP-03-30). */
+/** Thân yêu cầu đánh dấu đã thu thủ công. */
 export interface MarkPaidInput {
   /** Ghi chú đối soát, bắt buộc 5–500 ký tự. */
   note: string;
@@ -157,7 +163,7 @@ export interface MarkPaidInput {
 /** Kết quả hỏi lại cổng khi đánh dấu đã thu. */
 export type GatewayCheck = 'CONFIRMED' | 'NOT_CONFIRMED' | 'UNAVAILABLE' | 'SKIPPED';
 
-/** Kết quả đánh dấu đã thu (EP-03-30). */
+/** Kết quả đánh dấu đã thu. */
 export interface MarkPaidResult {
   /** Mốc ghi nhận đã thu, ISO 8601. */
   paidAt: string;
@@ -167,21 +173,21 @@ export interface MarkPaidResult {
   gatewayCheck: GatewayCheck;
 }
 
-/** Liên kết thanh toán có chữ ký (EP-03-31). */
+/** Liên kết thanh toán có chữ ký. */
 export interface PaymentLink {
-  /** Địa chỉ đầy đủ của trang SCR-19. */
+  /** Địa chỉ đầy đủ của trang thanh toán hoá đơn. */
   url: string;
 }
 
-// ─── Phạm vi tenant (SCR-66) ────────────────────────────────────────────────────────────────────────
+// ─── Phía quản trị doanh nghiệp (Hợp đồng và hoá đơn) ────────────────────────────────────────────────────────────────────────
 
-/** Bộ lọc tab Hoá đơn của SCR-66 (EP-03-51). */
+/** Bộ lọc tab Hoá đơn của trang Hợp đồng và hoá đơn. */
 export interface TenantInvoiceQuery extends PageQuery {
   /** Trạng thái, chọn nhiều; rỗng = tất cả. */
   status?: InvoiceStatus[];
 }
 
-/** Một kỳ hợp đồng nhìn từ phía Tenant Admin — không có ghi chú nội bộ (EP-03-50). */
+/** Một kỳ hợp đồng nhìn từ phía quản trị doanh nghiệp — không có ghi chú nội bộ. */
 export interface TenantSubscription {
   /** Khoá kỳ. */
   id: number;
@@ -199,7 +205,7 @@ export interface TenantSubscription {
   status: SubscriptionStatus;
 }
 
-/** Đầu trang SCR-66: gói đang áp dụng và hạn sử dụng. */
+/** Phần đầu trang Hợp đồng và hoá đơn: gói đang áp dụng và hạn sử dụng. */
 export interface TenantBillingOverview {
   /** Tên gói hiện tại. */
   packageName: string;
@@ -209,15 +215,15 @@ export interface TenantBillingOverview {
   unpaidCount: number;
 }
 
-/** Chi tiết một hoá đơn phía Tenant Admin — không có nguyên văn phản hồi cổng (EP-03-52). */
+/** Chi tiết một hoá đơn phía quản trị doanh nghiệp — không có nguyên văn phản hồi của cổng thanh toán. */
 export interface TenantInvoiceDetail extends InvoiceBrief {
   /** Liên kết thanh toán có chữ ký khi còn trả được; `null` khi không. */
   paymentUrl: string | null;
 }
 
-// ─── Thanh toán công khai (SCR-19, SCR-20) ─────────────────────────────────────────────────────────
+// ─── Trang thanh toán công khai và kết quả thanh toán ─────────────────────────────────────────────────────────
 
-/** Chữ ký của liên kết thanh toán, lấy từ địa chỉ trang SCR-19. */
+/** Chữ ký của liên kết thanh toán, lấy từ địa chỉ trang thanh toán. */
 export interface PaymentLinkSignature {
   /** Hạn dùng của liên kết, giây kể từ 1970. */
   exp: number;
@@ -225,7 +231,7 @@ export interface PaymentLinkSignature {
   sig: string;
 }
 
-/** Một hoá đơn trên trang thanh toán công khai (EP-03-53) — đúng một hoá đơn, không gì khác. */
+/** Một hoá đơn trên trang thanh toán công khai — đúng một hoá đơn, không gì khác. */
 export interface PublicInvoice {
   /** Số hoá đơn. */
   invoiceNo: string;
@@ -253,16 +259,16 @@ export interface PublicInvoice {
   paidAt: string | null;
 }
 
-/** Thân yêu cầu sinh địa chỉ sang cổng (EP-03-54). */
+/** Thân yêu cầu sinh địa chỉ sang cổng thanh toán. */
 export interface PaymentStartInput extends PaymentLinkSignature {
   /** Mã ngân hàng; bỏ trống = chọn ở cổng. */
   bankCode?: string;
 }
 
-/** Ba biến thể của trang kết quả SCR-20 (EP-03-55). */
+/** Ba biến thể của trang kết quả thanh toán: thành công, thất bại, đang chờ. */
 export type PaymentResultKind = 'SUCCESS' | 'FAILED' | 'PENDING';
 
-/** Kết quả hiển thị khi người dùng quay về từ cổng (EP-03-55) — chỉ đọc trạng thái đã có, không ghi sổ. */
+/** Kết quả hiển thị khi người dùng quay về từ cổng — chỉ đọc trạng thái đã có, không ghi sổ. */
 export interface PaymentReturn {
   /** Biến thể kết quả. */
   result: PaymentResultKind;

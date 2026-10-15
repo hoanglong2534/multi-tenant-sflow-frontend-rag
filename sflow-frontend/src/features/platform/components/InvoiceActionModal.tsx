@@ -1,8 +1,8 @@
 /**
- * Hai thao tác hệ trọng trên một hoá đơn, dùng chung cho SCR-17 và SCR-18 (02 SCR-17 mục e, SCR-18 mục e):
- * - *Huỷ hoá đơn* — lý do bắt buộc; kỳ hợp đồng lập lại được hoá đơn mới (EP-03-29, BR-09).
- * - *Đánh dấu đã thu thủ công* — ghi chú đối soát bắt buộc; đẩy hạn sử dụng của doanh nghiệp (EP-03-30, UC-A05 E4).
- * Trạng thái hoá đơn vừa đổi ở phiên khác → MSG-34 hiện trong popup.
+ * Hai thao tác hệ trọng trên một hoá đơn, dùng chung cho danh sách và chi tiết hoá đơn:
+ * - *Huỷ hoá đơn* — lý do bắt buộc; kỳ hợp đồng lập lại được hoá đơn mới.
+ * - *Đánh dấu đã thu thủ công* — ghi chú đối soát bắt buộc; đẩy hạn sử dụng của doanh nghiệp.
+ * Trạng thái hoá đơn vừa đổi ở phiên khác → báo "đang ở trạng thái … nên không thực hiện được" trong popup.
  */
 import { Trans, useTranslation } from 'react-i18next';
 

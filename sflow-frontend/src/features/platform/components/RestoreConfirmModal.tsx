@@ -1,5 +1,5 @@
 /**
- * SCR-23-M1 · Xác nhận hai bước trước khi phục hồi · FR-09, NFR-36 · EP-03-41
+ * Popup xác nhận hai bước trước khi phục hồi dữ liệu doanh nghiệp từ bản sao.
  *
  * Bước 1: nền cảnh báo đỏ — phục hồi GHI ĐÈ TOÀN BỘ dữ liệu hiện tại của doanh nghiệp bằng dữ liệu tại thời điểm sao lưu,
  * mọi thay đổi sau đó mất vĩnh viễn — kèm bảng so sánh số người dùng, đơn, tài liệu của hiện tại và của bản sao.
@@ -145,7 +145,7 @@ function RestoreConfirmBody({ target, inspection, loading, error, onConfirm, onC
   );
 }
 
-/** Popup SCR-23-M1. */
+/** Popup xác nhận phục hồi. */
 export function RestoreConfirmModal(props: RestoreConfirmModalProps) {
   if (!props.target) return null;
   return <RestoreConfirmBody {...props} target={props.target} />;

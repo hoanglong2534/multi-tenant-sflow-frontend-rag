@@ -1,10 +1,6 @@
 /**
- * SCR-12 · Tạo và sửa gói dịch vụ · FR-01 · EP-03-02, 03, 04, 05, 07
- *
- * Năm khối (02 SCR-12 mục c): thông tin chung · 7 hạn mức được thực thi (mỗi ô có *Không giới hạn*) · CPU/RAM chỉ ghi trên
- * hợp đồng · mô-đun (Đơn từ luôn bật) · giá và chu kỳ. Mã gói khoá sau lần lưu đầu. Bật trợ lý ảo mà số lượt hoặc trần số đoạn
- * bằng 0 thì bị chặn. Sửa gói mà giảm hạn mức làm tenant đang dùng vượt → hiện danh sách tenant, phải tích xác nhận mới lưu
- * (tinh thần BR-08). Bỏ chọn *Đang bán* khi sửa → SCR-12-M1. *Huỷ* khi còn thay đổi → MSG-70.
+ * Trang Tạo và sửa gói dịch vụ: thông tin chung, 7 hạn mức, thông số CPU/RAM ghi trên hợp đồng, mô-đun, giá và chu kỳ.
+ * Sửa gói mà giảm hạn mức làm doanh nghiệp đang dùng bị vượt thì phải xem danh sách và tích xác nhận mới lưu được.
  */
 import { Alert, Button, Checkbox, Col, Flex, Form, Input, InputNumber, Row, Table, theme, Typography } from 'antd';
 import { useEffect, useState } from 'react';
@@ -38,10 +34,10 @@ const CPU_RANGE = { min: 1, max: 64 };
 const RAM_RANGE = { min: 256, max: 262_144 };
 const DEFAULT_DURATION_MONTHS = 12;
 
-/** Giá trị biểu mẫu — trùng thân yêu cầu EP-03-03, trừ `acknowledgeOverLimit` do màn tự thêm. */
+/** Giá trị biểu mẫu — trùng thân yêu cầu tạo gói, trừ `acknowledgeOverLimit` do màn tự thêm. */
 type PackageFormValues = Omit<PackageInput, 'acknowledgeOverLimit'>;
 
-/** Giá trị mặc định khi tạo gói mới (02 SCR-12 mục d). */
+/** Giá trị mặc định khi tạo gói mới. */
 const CREATE_DEFAULTS: PackageFormValues = {
   packageCode: '',
   packageName: '',
@@ -71,7 +67,7 @@ function hasStricterQuota(before: PackageFormValues, after: PackageFormValues): 
   });
 }
 
-/** Màn SCR-12: tạo hoặc sửa một gói dịch vụ. */
+/** Trang tạo hoặc sửa một gói dịch vụ. */
 export function PackageFormPage() {
   const { t } = useTranslation('a_platform');
   const { token } = theme.useToken();
@@ -105,7 +101,7 @@ export function PackageFormPage() {
   const generalError = isAppError(saveError) && saveError.fields.length === 0 && isMsgCode(saveError.code) ? saveError : null;
   const backToList = () => navigate(pathOf('SCR-11'));
 
-  // Lưu xong luôn về SCR-11 (02 SCR-12 mục e) — nên "Lưu và rời đi" của MSG-70 chỉ cần gửi biểu mẫu
+  // Lưu xong luôn về danh sách gói — nên nút "Lưu và rời đi" của hộp hỏi thay đổi chưa lưu chỉ cần gửi biểu mẫu
   const onSaved = backToList;
 
   const submit = async (values: PackageFormValues) => {
@@ -114,7 +110,7 @@ export function PackageFormPage() {
       createPackage.mutate(input, { onSuccess: onSaved, onError: applyFieldErrors });
       return;
     }
-    // Sửa gói đang dùng mà siết hạn mức: xem trước tenant sẽ vượt, bắt xác nhận có chủ đích (tinh thần BR-08)
+    // Sửa gói đang dùng mà siết hạn mức: xem trước doanh nghiệp sẽ vượt, bắt xác nhận có chủ đích
     const original = existing.data ? toFormValues(existing.data) : values;
     if (hasStricterQuota(original, values) && !acknowledged) {
       const rows = await previewImpact.mutateAsync(values);
@@ -134,7 +130,7 @@ export function PackageFormPage() {
     backToList();
   };
 
-  /** Bỏ chọn *Đang bán* khi sửa gói đang bán thì phải qua SCR-12-M1; còn lại đổi ngay trên biểu mẫu. */
+  /** Bỏ chọn *Đang bán* khi sửa gói đang bán thì phải qua popup xác nhận ngừng bán; còn lại đổi ngay trên biểu mẫu. */
   const onActiveChange = (checked: boolean) => {
     const wasOnSale = existing.data?.isActive === true;
     if (isEdit && wasOnSale && !checked) {
@@ -150,7 +146,7 @@ export function PackageFormPage() {
     return Promise.resolve();
   };
 
-  /** Bật trợ lý ảo thì số lượt gọi và trần số đoạn tri thức không được bằng 0 (02 SCR-12 mục d). */
+  /** Bật trợ lý ảo thì số lượt gọi và trần số đoạn tri thức không được bằng 0. */
   const aiQuotaRule = ({ getFieldValue }: { getFieldValue: (name: string[]) => unknown }) => ({
     validator: (_rule: unknown, value: number | null | undefined) => {
       const aiOn = getFieldValue(['features', 'ai']) === true;
@@ -281,7 +277,7 @@ export function PackageFormPage() {
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={8}>
-                  {/* Giá trị giữ ở ô ẩn; ô nhìn thấy tự điều khiển để bỏ chọn khi sửa phải qua SCR-12-M1 trước */}
+                  {/* Giá trị giữ ở ô ẩn; ô nhìn thấy tự điều khiển để bỏ chọn khi sửa phải qua popup ngừng bán trước */}
                   <Form.Item name="isActive" valuePropName="checked" hidden>
                     <Checkbox />
                   </Form.Item>

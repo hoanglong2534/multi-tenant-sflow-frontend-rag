@@ -1,6 +1,6 @@
 /**
- * Ô tìm doanh nghiệp có gợi ý (02 SCR-17 bộ lọc doanh nghiệp, SCR-17-M1, SCR-23, SCR-24): gõ mã hoặc tên, máy chủ trả tối
- * đa 20 gợi ý (EP-03-08 `q`). Là ô điều khiển của antd Form — giá trị là khoá tenant.
+ * Ô tìm doanh nghiệp có gợi ý (bộ lọc danh sách hoá đơn, popup lập hoá đơn, sao lưu, nhật ký nền tảng): gõ mã hoặc tên,
+ * máy chủ trả tối đa 20 gợi ý. Là ô điều khiển của antd Form — giá trị là khoá doanh nghiệp.
  */
 import { Select } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
@@ -33,7 +33,7 @@ interface TenantSelectProps {
   disabled?: boolean;
   /** Cho xoá chọn bằng nút ×. */
   allowClear?: boolean;
-  /** Chỉ gợi ý tenant ở các trạng thái này; bỏ trống = mọi trạng thái (SCR-23 chỉ nhận tenant đã khởi tạo xong). */
+  /** Chỉ gợi ý doanh nghiệp ở các trạng thái này; bỏ trống = mọi trạng thái (trang sao lưu chỉ nhận doanh nghiệp đã khởi tạo xong). */
   statuses?: TenantStatus[];
 }
 

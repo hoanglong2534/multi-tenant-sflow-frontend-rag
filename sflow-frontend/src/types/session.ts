@@ -1,53 +1,77 @@
 /**
- * Hợp đồng dữ liệu của PHIÊN — viết tay từ 07 §9.2, §9.4 (chưa có openapi.yaml).
- * Dùng chung vì khung SCR-08, bộ chặn tuyến và đổi ngôn ngữ đều là phần dùng chung (11 §1.3).
+ * Kiểu dữ liệu của phiên đăng nhập (danh tính, quyền, nhận diện), viết tay theo tài liệu API.
+ * Dùng chung vì khung trang, bộ chặn tuyến và đổi ngôn ngữ đều là phần dùng chung.
  */
 import type { ModuleFlags } from '@/config/modules';
 import type { PermissionCode } from '@/config/permissions';
 
 import type { Language } from './enums';
 
-/** EP-04-07 `GET /api/admin/me` */
+/** Thông tin quản trị viên nền tảng đang đăng nhập (`GET /api/admin/me`). */
 export interface PlatformMeResponse {
+  /** Khoá tài khoản. */
   id: number;
+  /** Tên đăng nhập. */
   username: string;
+  /** Họ tên. */
   fullName: string;
+  /** Địa chỉ thư. */
   email: string;
+  /** Luôn là phạm vi nền tảng. */
   scope: 'PLATFORM';
+  /** `true` khi phải đổi mật khẩu trước khi dùng tiếp. */
   mustChangePassword: boolean;
 }
 
-/** Khối `tenant` của EP-04-15 — nhận diện sau đăng nhập (FR-27) */
+/** Nhận diện của doanh nghiệp sau đăng nhập. */
 export interface TenantBrandingInfo {
+  /** Mã doanh nghiệp. */
   code: string;
+  /** Tên hiển thị. */
   displayName: string;
+  /** Địa chỉ logo; `null` khi chưa có. */
   logoUrl: string | null;
+  /** Màu chủ đạo `#RRGGBB`; `null` khi dùng màu mặc định. */
   primaryColor: string | null;
 }
 
-/** EP-04-15 `GET /api/t/me` — danh tính, TẬP QUYỀN, mô-đun, nhận diện. Mã thông báo không mang quyền (CH-13). */
+/** Thông tin người dùng doanh nghiệp đang đăng nhập (`GET /api/t/me`): danh tính, TẬP QUYỀN, mô-đun, nhận diện. Mã đăng nhập không mang quyền nên phải lấy ở đây. */
 export interface TenantMeResponse {
+  /** Danh tính người dùng. */
   user: {
+    /** Khoá người dùng. */
     id: number;
+    /** Tên đăng nhập. */
     username: string;
+    /** Họ tên. */
     fullName: string;
+    /** Địa chỉ ảnh đại diện; `null` khi chưa có. */
     avatarUrl: string | null;
+    /** Ngôn ngữ giao diện đã lưu. */
     language: Language;
+    /** Đơn vị trực thuộc; `null` khi chưa xếp. */
     departmentId: number | null;
+    /** Chức danh; `null` khi chưa có. */
     positionId: number | null;
   };
+  /** Nhận diện doanh nghiệp. */
   tenant: TenantBrandingInfo;
+  /** Mã quyền của người dùng. */
   permissions: PermissionCode[];
-  /** Chỉ để hiện mục Hoá đơn (SCR-66) và SCR-28 — hai chỗ duy nhất kiểm theo vai trò (07 §1.6) */
+  /** Chỉ để hiện mục Hợp đồng và hoá đơn và trang Kiểm chứng cô lập — hai chỗ duy nhất kiểm theo vai trò. */
   isTenantAdmin: boolean;
+  /** Các đơn vị người dùng đang làm quản lý. */
   managedDepartmentIds: number[];
+  /** Mô-đun đang bật theo gói. */
   modules: ModuleFlags;
+  /** `true` khi phải đổi mật khẩu trước khi dùng tiếp. */
   mustChangePassword: boolean;
-  /** `users.privacy_notice_ack_at` rỗng → phải hiện màn chặn thông báo xử lý dữ liệu cá nhân (NFR-47) */
+  /** `true` khi người dùng chưa xác nhận thông báo xử lý dữ liệu cá nhân → phải hiện màn chặn. */
   privacyNoticeRequired: boolean;
 }
 
-/** EP-04-20 `PUT /api/t/profile/language` */
+/** Thân yêu cầu lưu ngôn ngữ giao diện (`PUT /api/t/profile/language`). */
 export interface UpdateLanguageRequest {
+  /** Ngôn ngữ mới. */
   language: Language;
 }

@@ -1,6 +1,6 @@
 /**
- * `error.fields[]` của 400 → lỗi hiện ngay dưới đúng ô (07 §1.3, 04 §6.3.1). Dùng chung cho mọi biểu mẫu.
- * Máy chủ có câu riêng cho ô (thông báo tuỳ biến của Tenant Admin) thì dùng câu đó; không thì dùng câu của mã MSG.
+ * Lỗi từng trường (`error.fields[]`) của phản hồi 400 → hiện ngay dưới đúng ô. Dùng chung cho mọi biểu mẫu.
+ * Máy chủ có câu riêng cho ô (câu báo tuỳ biến của quản trị doanh nghiệp) thì dùng câu đó; không thì dùng câu của mã thông báo.
  */
 import type { FormInstance } from 'antd';
 import { useCallback } from 'react';

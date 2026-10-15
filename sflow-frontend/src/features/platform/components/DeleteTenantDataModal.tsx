@@ -1,8 +1,8 @@
 /**
- * SCR-15-M3 · Xoá dữ liệu doanh nghiệp đã chấm dứt · FR-03 · BR-07 · EP-03-17
- * Chỉ mở được khi tenant `TERMINATED` và đã qua 90 ngày kể từ lúc chấm dứt (nút ở SCR-15 bị khoá trước đó). Cảnh báo nền đỏ,
- * hai bước xác nhận (NFR-36): bước 1 liệt kê những gì sẽ mất, bước 2 gõ lại mã tenant + lý do 5–500 ký tự.
- * Kết quả: vùng dữ liệu bị xoá, dòng tenant ở Master giữ lại, nhật ký `DATA_DELETE` không bao giờ bị dọn (BR-52).
+ * Popup Xoá dữ liệu doanh nghiệp đã chấm dứt.
+ * Chỉ mở được khi doanh nghiệp `TERMINATED` và đã qua 90 ngày kể từ lúc chấm dứt (nút ở chi tiết doanh nghiệp bị khoá trước
+ * đó). Cảnh báo nền đỏ, hai bước xác nhận: bước 1 liệt kê những gì sẽ mất, bước 2 gõ lại mã doanh nghiệp + lý do 5–500 ký tự.
+ * Kết quả: CSDL của doanh nghiệp bị xoá, dòng doanh nghiệp ở Master giữ lại, nhật ký `DATA_DELETE` không bao giờ bị dọn.
  */
 import { Flex, Typography } from 'antd';
 import { Trans, useTranslation } from 'react-i18next';

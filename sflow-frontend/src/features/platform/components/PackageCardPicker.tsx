@@ -1,6 +1,6 @@
 /**
- * Chọn một gói dịch vụ dạng thẻ (02 SCR-14 mục d "Danh sách thẻ chọn một"): mỗi thẻ hiện đủ 7 hạn mức, mô-đun, giá, chu kỳ.
- * Chỉ nhận gói đang bán (FR-01 kịch bản 3). Là ô điều khiển của antd Form (nhận `value`, `onChange`).
+ * Chọn một gói dịch vụ dạng thẻ (trang Khởi tạo doanh nghiệp): mỗi thẻ hiện đủ 7 hạn mức, mô-đun, giá, chu kỳ.
+ * Chỉ nhận gói đang bán. Là ô điều khiển của antd Form (nhận `value`, `onChange`).
  */
 import { Card, Col, Flex, Row, Tag, theme, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';

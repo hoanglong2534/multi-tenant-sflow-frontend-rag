@@ -1,9 +1,9 @@
 /**
- * Kiểu liệt kê dùng ở từ hai feature trở lên (11 §7.1 `types/`).
- * Giá trị là CHUỖI đúng như 02 §9.1 và 07 §1.6 — không dùng số thứ tự.
+ * Kiểu liệt kê dùng ở từ hai feature trở lên.
+ * Giá trị là CHUỖI đúng như máy chủ trả — không dùng số thứ tự.
  */
 
-/** Ngôn ngữ giao diện — RB-12: chỉ Việt và Anh */
+/** Ngôn ngữ giao diện — chỉ tiếng Việt và tiếng Anh. */
 export const LANGUAGES = ['vi', 'en'] as const;
 /** Một ngôn ngữ giao diện, lấy từ `LANGUAGES`. */
 export type Language = (typeof LANGUAGES)[number];
@@ -13,10 +13,10 @@ export function isLanguage(value: unknown): value is Language {
   return typeof value === 'string' && (LANGUAGES as readonly string[]).includes(value);
 }
 
-/** Phạm vi phiên — có claim `tenant` là phạm vi tenant, không có là phạm vi nền tảng (07 §1.2) */
+/** Phạm vi phiên — mã đăng nhập có claim `tenant` là phạm vi doanh nghiệp, không có là phạm vi nền tảng. */
 export type Scope = 'PLATFORM' | 'TENANT';
 
-/** 02 §9.1 TenantStatus — 7 giá trị */
+/** Trạng thái vòng đời của một doanh nghiệp — 7 giá trị. */
 export type TenantStatus =
   | 'PENDING'
   | 'PROVISIONING'
@@ -26,10 +26,10 @@ export type TenantStatus =
   | 'EXPIRED'
   | 'TERMINATED';
 
-/** 02 §9.1 UserStatus */
+/** Trạng thái tài khoản người dùng: đang hoạt động, ngừng, bị khoá. */
 export type UserStatus = 'ACTIVE' | 'INACTIVE' | 'LOCKED';
 
-/** Các loại thông báo trong ứng dụng — 13 giá trị, mỗi giá trị ứng với một mẫu NOTI-01 → 13 (02 §9.1, §16.3). */
+/** Các loại thông báo trong ứng dụng — 13 giá trị, mỗi giá trị ứng với một mẫu câu thông báo. */
 export const NOTIFICATION_TYPES = [
   'TICKET_ASSIGNED',
   'TICKET_APPROVED',
@@ -49,8 +49,9 @@ export const NOTIFICATION_TYPES = [
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 /**
- * Các loại thao tác nhạy cảm được ghi vào nhật ký tenant — 17 giá trị (06 §5.12).
- * 02 SCR-38 chỉ liệt 16, thiếu `LLM_KEY_INVALID`; theo 06 vì 06 là nguồn của kiểu dữ liệu.
+ * Các loại thao tác nhạy cảm được ghi vào nhật ký hoạt động của doanh nghiệp — 17 giá trị.
+ * Tài liệu đặc tả màn chỉ liệt 16 (thiếu `LLM_KEY_INVALID`); đang theo tài liệu CSDL vì đó là nguồn của kiểu dữ liệu,
+ * chờ người dùng duyệt (SCR-38).
  */
 export const AUDIT_ACTIONS = [
   'LOGIN',
@@ -75,8 +76,8 @@ export const AUDIT_ACTIONS = [
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 /**
- * Các loại cảnh báo nền tảng hiện cho System Admin (07 EP-03-49).
- * 07 chỉ kể năm nguồn cảnh báo, không đặt tên giá trị — tên dưới đây do tầng giao diện tự đặt (nợ thiết kế L01).
+ * Các loại cảnh báo nền tảng hiện cho quản trị viên nền tảng.
+ * Tài liệu API chỉ kể năm nguồn cảnh báo, không đặt tên giá trị — tên dưới đây do giao diện tự đặt, chờ duyệt (EP-03-49).
  */
 export const PLATFORM_ALERT_TYPES = [
   'TENANT_PROVISION_FAILED',
@@ -88,22 +89,22 @@ export const PLATFORM_ALERT_TYPES = [
 /** Một loại cảnh báo nền tảng, lấy từ `PLATFORM_ALERT_TYPES`. */
 export type PlatformAlertType = (typeof PLATFORM_ALERT_TYPES)[number];
 
-/** Trạng thái một kỳ hợp đồng của tenant (02 §9.1 SubscriptionStatus, 06 §5.2). */
+/** Trạng thái một kỳ hợp đồng của doanh nghiệp. */
 export const SUBSCRIPTION_STATUSES = ['PENDING', 'ACTIVE', 'EXPIRED', 'CANCELLED'] as const;
 /** Một trạng thái kỳ hợp đồng, lấy từ `SUBSCRIPTION_STATUSES`. */
 export type SubscriptionStatus = (typeof SUBSCRIPTION_STATUSES)[number];
 
-/** Trạng thái hoá đơn (02 §9.1 InvoiceStatus, 06 §5.3). */
+/** Trạng thái hoá đơn. */
 export const INVOICE_STATUSES = ['PENDING', 'PROCESSING', 'PAID', 'FAILED', 'CANCELLED'] as const;
 /** Một trạng thái hoá đơn, lấy từ `INVOICE_STATUSES`. */
 export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];
 
-/** Trạng thái một lần thử thanh toán qua cổng (02 §9.1 PaymentStatus, 06 §5.4). */
+/** Trạng thái một lần thử thanh toán qua cổng. */
 export const PAYMENT_STATUSES = ['INITIATED', 'SUCCESS', 'FAILED', 'SUSPICIOUS'] as const;
 /** Một trạng thái giao dịch thanh toán, lấy từ `PAYMENT_STATUSES`. */
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
-/** Bảy trạng thái vòng đời tenant theo thứ tự hiển thị (02 §4.1, §9.1). */
+/** Bảy trạng thái vòng đời doanh nghiệp theo thứ tự hiển thị. */
 export const TENANT_STATUSES = [
   'PENDING',
   'PROVISIONING',
@@ -115,8 +116,8 @@ export const TENANT_STATUSES = [
 ] as const satisfies readonly TenantStatus[];
 
 /**
- * Loại thao tác của nhật ký nền tảng `system_audit_logs` (SCR-24). 17 giá trị đầu đúng `06` §5.12; 6 giá trị sau là thao
- * tác mock L02, L03 đang ghi mà danh mục chưa có (lệch tài liệu — chờ người dùng xem).
+ * Loại thao tác của nhật ký nền tảng. 17 giá trị đầu đúng tài liệu CSDL; 6 giá trị sau là thao tác của gói dịch vụ,
+ * doanh nghiệp, hoá đơn mà tài liệu CSDL chưa có — giao diện tự thêm, chờ người dùng duyệt (SCR-24).
  */
 export const PLATFORM_AUDIT_ACTIONS = [
   'LOGIN',
@@ -146,20 +147,20 @@ export const PLATFORM_AUDIT_ACTIONS = [
 /** Một loại thao tác của nhật ký nền tảng, lấy từ `PLATFORM_AUDIT_ACTIONS`. */
 export type PlatformAuditAction = (typeof PLATFORM_AUDIT_ACTIONS)[number];
 
-/** Trạng thái một lần nâng cấp cấu trúc của một tenant (06 §3.2.9, §5.8). */
+/** Trạng thái một lần nâng cấp cấu trúc dữ liệu của một doanh nghiệp. */
 export const SCHEMA_UPGRADE_STATUSES = ['RUNNING', 'SUCCESS', 'FAILED'] as const;
 /** Một trạng thái nâng cấp cấu trúc, lấy từ `SCHEMA_UPGRADE_STATUSES`. */
 export type SchemaUpgradeStatus = (typeof SCHEMA_UPGRADE_STATUSES)[number];
 
-/** Loại bản sao lưu: hằng ngày · bấm tay ở SCR-23 · tự sao lưu ngay trước khi phục hồi (06 §3.2.10). */
+/** Loại bản sao lưu: hằng ngày · bấm tay ở trang Sao lưu và phục hồi · tự sao lưu ngay trước khi phục hồi. */
 export const BACKUP_TYPES = ['SCHEDULED', 'MANUAL', 'PRE_RESTORE'] as const;
 /** Một loại bản sao lưu, lấy từ `BACKUP_TYPES`. */
 export type BackupType = (typeof BACKUP_TYPES)[number];
 
-/** Trạng thái bản sao lưu; `PURGED` = tệp đã bị dọn theo chính sách giữ 7 bản (06 §3.2.10, NFR-41). */
+/** Trạng thái bản sao lưu; `PURGED` = tệp đã bị dọn theo chính sách chỉ giữ 7 bản gần nhất. */
 export const BACKUP_STATUSES = ['RUNNING', 'SUCCESS', 'FAILED', 'PURGED'] as const;
 /** Một trạng thái bản sao lưu, lấy từ `BACKUP_STATUSES`. */
 export type BackupStatus = (typeof BACKUP_STATUSES)[number];
 
-/** Trạng thái tài khoản System Admin (06 §3.2.1). */
+/** Trạng thái tài khoản quản trị viên nền tảng. */
 export type SystemAdminStatus = 'ACTIVE' | 'INACTIVE';

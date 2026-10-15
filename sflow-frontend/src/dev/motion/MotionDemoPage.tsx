@@ -2,7 +2,7 @@
  * TRANG DEMO NGÔN NGỮ CHUYỂN ĐỘNG — /dev/motion, CHỈ có khi `npm run dev` (bị loại khỏi bản dựng, xem routes/devRoutes.tsx).
  * Chữ viết thẳng tiếng Việt vì đây là công cụ của nhóm phát triển, không phải màn của sản phẩm (không qua i18n).
  *
- * Mỗi hiệu ứng có: mã HU, tên, chỗ dùng trong sản phẩm, cách dùng, khu thử. Hai công tắc chung:
+ * Mỗi hiệu ứng có: mã hiệu ứng, tên, chỗ dùng trong sản phẩm, cách dùng, khu thử. Hai công tắc chung:
  * giả lập giảm chuyển động (không phải đổi cài đặt hệ điều hành) và làm chậm ×5 để soi từng nhịp.
  */
 import {
@@ -135,6 +135,7 @@ function EffectDemo({ effect }: { effect: MotionEffect }) {
   );
 }
 
+/** Trang demo các hiệu ứng chuyển động. */
 export function MotionDemoPage() {
   const { token } = theme.useToken();
   const preferences = useMotionPreferences();

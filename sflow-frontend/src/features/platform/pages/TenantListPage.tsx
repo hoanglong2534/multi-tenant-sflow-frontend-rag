@@ -1,11 +1,7 @@
 /**
- * SCR-13 · Danh sách doanh nghiệp · FR-03, FR-02 · EP-03-08, 01
- *
- * Điểm vào của quản trị tenant (02 SCR-13): mã, tên (nhấp mở SCR-15), gói, người dùng / hạn mức (cảnh báo từ 90 %, vượt khi
- * quá 100 %), ngày hết hạn kèm số ngày còn lại (≤ 30 ngày cảnh báo), trạng thái (rê chuột lên *Khởi tạo lỗi* thấy lý do),
- * cột phiên bản cấu trúc ẩn — bật được. Lọc theo trạng thái (chọn nhiều), gói, hết hạn; tìm theo mã hoặc tên.
- * Mặc định tenant cần can thiệp lên trước (máy chủ sắp khi không truyền `sort`). Nút theo trạng thái: Tạm khoá · Mở khoá ·
- * Chạy lại khởi tạo · Gia hạn. *Khởi tạo mới* khi không còn gói đang bán → MSG-62.
+ * Trang Danh sách doanh nghiệp — điểm vào của quản trị doanh nghiệp: bảng doanh nghiệp (gói, số người dùng / hạn mức, ngày
+ * hết hạn, trạng thái), lọc và tìm kiếm, nút thao tác theo trạng thái, nút khởi tạo doanh nghiệp mới.
+ * Mặc định doanh nghiệp cần can thiệp lên trước (máy chủ tự sắp khi không truyền `sort`).
  */
 import { PlusOutlined } from '@ant-design/icons';
 import { App, Button, Flex, Select, Space, Switch, theme, Tooltip, Typography } from 'antd';
@@ -36,7 +32,7 @@ import { TenantStatusModal, type TenantStatusAction, type TenantStatusTarget } f
 import type { ExpireFilter, TenantListItem } from '../types/tenant';
 
 const DAY_MS = 86_400_000;
-/** Còn bấy nhiêu ngày thì cảnh báo sắp hết hạn (02 SCR-13 mục d). */
+/** Còn bấy nhiêu ngày thì cảnh báo sắp hết hạn. */
 const EXPIRY_WARNING_DAYS = 30;
 /** Số ngày của hai lựa chọn "trong N ngày" ở bộ lọc hết hạn. */
 const EXPIRE_WINDOWS: Record<Exclude<ExpireFilter, 'expired'>, number> = { within7: 7, within30: 30 };
@@ -53,7 +49,7 @@ function isExpireFilter(value: string | undefined): value is ExpireFilter {
   return value === 'within7' || value === 'within30' || value === 'expired';
 }
 
-/** Đổi bộ lọc hết hạn thành tham số `expireBefore` (hết hạn trước ngày này) của EP-03-08. */
+/** Đổi bộ lọc hết hạn thành tham số `expireBefore` (hết hạn trước ngày này) gửi máy chủ. */
 function toExpireBefore(filter: ExpireFilter | undefined): string | undefined {
   if (!filter) return undefined;
   if (filter === 'expired') return toApiDate(new Date());
@@ -61,8 +57,8 @@ function toExpireBefore(filter: ExpireFilter | undefined): string | undefined {
 }
 
 /**
- * Phiên bản cấu trúc cao nhất trong các dòng đang hiện — dùng làm mốc "mới nhất" để đánh dấu tenant còn ở bản cũ.
- * EP-03-08 chưa trả phiên bản mới nhất của nền tảng (SCR-15 có, qua EP-03-11).
+ * Phiên bản cấu trúc cao nhất trong các dòng đang hiện — dùng làm mốc "mới nhất" để đánh dấu doanh nghiệp còn ở bản cũ,
+ * vì danh sách doanh nghiệp chưa trả phiên bản mới nhất của nền tảng (trang chi tiết thì có).
  */
 function latestSchemaOf(rows: TenantListItem[]): string {
   let latest = '';
@@ -72,7 +68,7 @@ function latestSchemaOf(rows: TenantListItem[]): string {
   return latest;
 }
 
-/** Màn SCR-13: danh sách doanh nghiệp trên nền tảng. */
+/** Trang danh sách doanh nghiệp trên nền tảng. */
 export function TenantListPage() {
   const { t } = useTranslation('a_platform');
   const { token } = theme.useToken();
@@ -100,7 +96,7 @@ export function TenantListPage() {
   const packageOptions = (allPackages.data?.items ?? []).map((item) => ({ value: item.id, label: item.packageName }));
   const latestSchema = latestSchemaOf(tenants.data?.items ?? []);
 
-  /** *Khởi tạo mới*: không còn gói đang bán thì chặn bằng MSG-62 kèm nút sang SCR-12 (02 SCR-13 mục e). */
+  /** *Khởi tạo mới*: không còn gói đang bán thì chặn, kèm nút sang trang tạo gói. */
   const startProvision = () => {
     const hasActivePackage = (activePackages.data?.items.length ?? 0) > 0;
     if (hasActivePackage) {

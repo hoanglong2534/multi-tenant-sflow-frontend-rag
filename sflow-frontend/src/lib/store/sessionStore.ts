@@ -1,8 +1,7 @@
 /**
- * KHO PHIÊN — Zustand, không Redux (ADR-07, 04 §5.3, 11 §10.7).
- * Giữ: người dùng · phạm vi · mã tenant · TẬP QUYỀN NHẬN TỪ API · mô-đun bật · nhận diện · ngôn ngữ.
+ * Kho phiên (Zustand): người dùng · phạm vi · mã doanh nghiệp · tập quyền nhận từ API · mô-đun bật · nhận diện · ngôn ngữ.
  * KHÔNG giữ dữ liệu nghiệp vụ (thuộc TanStack Query) và KHÔNG gọi API — việc đó ở sessionActions.ts.
- * Không lưu xuống trình duyệt: tải lại trang thì nạp lại tập quyền từ EP-04-15 (07 EP-04-15).
+ * Không lưu xuống trình duyệt: tải lại trang thì nạp lại tập quyền từ máy chủ.
  */
 import { create } from 'zustand';
 
@@ -16,31 +15,48 @@ import type { PlatformMeResponse, TenantMeResponse } from '@/types/session';
 /** unknown — đang kiểm phiên lúc mở trang; anonymous — chưa đăng nhập; authenticated — đã nạp xong tập quyền */
 export type SessionStatus = 'unknown' | 'anonymous' | 'authenticated';
 
+/** Người dùng đang đăng nhập. */
 export interface SessionUser {
+  /** Khoá người dùng. */
   id: number;
+  /** Tên đăng nhập. */
   username: string;
+  /** Họ tên hiển thị. */
   fullName: string;
+  /** Địa chỉ ảnh đại diện; `null` khi chưa có. */
   avatarUrl: string | null;
 }
 
+/** Toàn bộ trạng thái phiên. */
 export interface SessionState {
+  /** `unknown` lúc đang khôi phục, `anonymous` khi chưa đăng nhập, `authenticated` khi đã đăng nhập. */
   status: SessionStatus;
+  /** Phạm vi nền tảng hay doanh nghiệp; `null` khi chưa đăng nhập. */
   scope: Scope | null;
+  /** Mã doanh nghiệp của phiên; `null` ở phạm vi nền tảng. */
   tenantCode: string | null;
+  /** Người dùng đang đăng nhập. */
   user: SessionUser | null;
+  /** Mã quyền của người dùng, nhận từ máy chủ. */
   permissions: readonly PermissionCode[];
+  /** `true` khi người dùng giữ vai trò quản trị doanh nghiệp. */
   isTenantAdmin: boolean;
+  /** Các đơn vị người dùng đang làm quản lý. */
   managedDepartmentIds: readonly number[];
+  /** Mô-đun đang bật theo gói dịch vụ; `null` ở phạm vi nền tảng. */
   modules: ModuleFlags | null;
-  /** Nhận diện của PHIÊN (EP-04-15); null = mặc định nền tảng */
+  /** Nhận diện (logo, màu) của doanh nghiệp trong phiên; `null` = mặc định nền tảng. */
   branding: Branding | null;
   /**
-   * Nhận diện của tenant trên MÀN ĐĂNG NHẬP đang mở (EP-04-08) — ưu tiên hơn `branding` khi khác null.
-   * Tách riêng để mở trang đăng nhập tenant B lúc đang có phiên A không làm bẩn nhận diện của phiên A.
+   * Nhận diện của doanh nghiệp trên MÀN ĐĂNG NHẬP đang mở — ưu tiên hơn `branding` khi khác `null`.
+   * Tách riêng để mở trang đăng nhập doanh nghiệp B lúc đang có phiên A không làm bẩn nhận diện của phiên A.
    */
   loginBranding: Branding | null;
+  /** Ngôn ngữ giao diện. */
   language: Language;
+  /** `true` khi phải đổi mật khẩu trước khi dùng tiếp. */
   mustChangePassword: boolean;
+  /** `true` khi phải xác nhận thông báo xử lý dữ liệu cá nhân trước khi dùng tiếp. */
   privacyNoticeRequired: boolean;
 }
 
@@ -69,6 +85,7 @@ const initialState: SessionState = {
   privacyNoticeRequired: false,
 };
 
+/** Hook đọc và ghi kho phiên. Chỉ sessionActions.ts gọi các hàm ghi. */
 export const useSessionStore = create<SessionState & SessionSetters>()((set) => ({
   ...initialState,
 

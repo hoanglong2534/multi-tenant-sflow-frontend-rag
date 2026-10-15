@@ -13,6 +13,7 @@ import { applyMotionCssVariables } from './cssVariables';
 const REDUCE_QUERY = '(prefers-reduced-motion: reduce)';
 const HOVER_QUERY = '(hover: hover) and (pointer: fine)';
 
+/** Ưu tiên chuyển động hiện tại của người xem. */
 export interface MotionPreferences {
   /** true = chỉ dùng mờ dần hoặc hiện ngay, không dịch chuyển, không chuyển màn bằng View Transitions */
   reduced: boolean;
@@ -61,19 +62,23 @@ export function initMotionPreferences(): void {
   publish();
 }
 
+/** Đọc ưu tiên chuyển động hiện tại (dùng ngoài React). */
 export function getMotionPreferences(): MotionPreferences {
   return snapshot;
 }
 
+/** Đăng ký nghe khi ưu tiên chuyển động đổi; trả hàm huỷ đăng ký. */
 export function subscribeMotionPreferences(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
 
+/** Hook đọc ưu tiên chuyển động, tự vẽ lại khi người dùng đổi cài đặt. */
 export function useMotionPreferences(): MotionPreferences {
   return useSyncExternalStore(subscribeMotionPreferences, getMotionPreferences, getMotionPreferences);
 }
 
+/** Hook trả `true` khi người xem bật giảm chuyển động. */
 export function useReducedMotion(): boolean {
   return useMotionPreferences().reduced;
 }

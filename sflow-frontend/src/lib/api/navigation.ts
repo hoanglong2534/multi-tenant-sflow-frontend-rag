@@ -3,7 +3,9 @@
  * `routes/index.tsx` đăng ký hàm `navigate` của React Router; trước khi đăng ký thì dùng điều hướng của trình duyệt.
  */
 export interface NavigateOptions {
+  /** `true` thì thay mục lịch sử hiện tại thay vì thêm mục mới. */
   replace?: boolean;
+  /** Dữ liệu gửi kèm cho trang đích, không hiện trên địa chỉ. */
   state?: unknown;
 }
 
@@ -11,10 +13,12 @@ type NavigateFn = (to: string, options?: NavigateOptions) => void;
 
 let navigator: NavigateFn | null = null;
 
+/** Đăng ký (hoặc gỡ khi truyền `null`) hàm điều hướng của React Router. */
 export function registerNavigator(fn: NavigateFn | null): void {
   navigator = fn;
 }
 
+/** Điều hướng tới `to` — qua React Router nếu đã đăng ký, không thì qua trình duyệt. */
 export function navigateTo(to: string, options: NavigateOptions = {}): void {
   if (navigator) navigator(to, options);
   else if (options.replace) window.location.replace(to);
@@ -30,7 +34,7 @@ export function hardRedirect(to: string): void {
   window.location.replace(to);
 }
 
-/** Đường dẫn + chuỗi truy vấn đang xem — để quay lại đúng màn sau khi đăng nhập lại (02 SCR-08 mục e) */
+/** Đường dẫn + chuỗi truy vấn đang xem — để quay lại đúng màn sau khi đăng nhập lại. */
 export function currentLocation(): string {
   return `${window.location.pathname}${window.location.search}`;
 }

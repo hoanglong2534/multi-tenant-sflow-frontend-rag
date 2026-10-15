@@ -1,8 +1,8 @@
 /**
- * Sinh tệp PDF ở trình duyệt từ một khối giao diện (07 §1.10, 03 §3.1): chụp khối bằng html2canvas rồi đặt ảnh vào trang
+ * Sinh tệp PDF ở trình duyệt từ một khối giao diện: chụp khối bằng html2canvas rồi đặt ảnh vào trang
  * A4 của jsPDF. Hai thư viện chỉ NẠP LƯỜI khi người dùng bấm xuất, nên không nằm trong gói tải đầu.
  * Chụp ảnh giữ đúng phông và dấu tiếng Việt mà không phải nhúng phông TTF vào jsPDF; đổi lại chữ trong PDF là ảnh.
- * Dùng cho hoá đơn (SCR-19, 20, 66); sau này sơ đồ tổ chức (SCR-31), sơ đồ quy trình (SCR-49).
+ * Dùng cho hoá đơn (trang thanh toán, kết quả thanh toán, hoá đơn của doanh nghiệp); sau này sơ đồ tổ chức, sơ đồ quy trình.
  */
 import { saveFile } from '@/lib/api/download';
 

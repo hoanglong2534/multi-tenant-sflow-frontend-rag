@@ -45,7 +45,7 @@
   }
 }
 
-/* ─── HU-01 · Chuyển màn ───────────────────────────────────────────────────────────────────────────────
+/* ─── Hiệu ứng chuyển màn ───────────────────────────────────────────────────────────────────────────────
  * Có View Transitions: cả trang mờ chéo rất nhanh (thanh bên giống hệt nên không thấy đổi); vùng nội dung
  * có ảnh riêng — màn cũ mờ đi, màn mới trồi lên; thanh trên có ảnh riêng, vẽ trên vùng nội dung và đứng yên.
  * Nhóm nội dung không nội suy vị trí: nếu không, cuộn dở 2000 px rồi chuyển màn thì nội dung trượt cả 2000 px. */
@@ -102,12 +102,12 @@
   outline: none;
 }
 
-/* ─── HU-10 · Thanh trên phản hồi cuộn ──────────────────────────────────────────────────────────────────
+/* ─── Thanh trên đổi nền khi cuộn ──────────────────────────────────────────────────────────────────
  * Hai lớp nền: lớp đặc (::before) mờ đi, lớp kính mờ có bóng (::after) hiện lên — chỉ đổi opacity.
  * Có scroll-driven animations: gắn thẳng vào vị trí cuộn của trang. Chưa có (Firefox bản chính thức):
  * lib/motion/core/scrollFlag.ts gắn data-scrolled và CSS chuyển bằng transition.
  * Không phụ thuộc giảm chuyển động: chỉ là đổi độ đậm của nền, không có gì dịch chuyển. */
-/* Phần tử mang .sflow-topbar phải tự có position + z-index (khung SCR-08 và trang demo đều sticky, z-index 10):
+/* Phần tử mang .sflow-topbar phải tự có position + z-index (khung trang và trang demo đều sticky, z-index 10):
  * nhờ đó hai lớp nền z-index -1 nằm dưới chữ của thanh trên.
  * Làm mờ đặt trên CHÍNH thanh trên, tĩnh, không animate: đã thử trên Edge 13/10/2026 — backdrop-filter đặt ở lớp
  * ::after bên trong một phần tử có z-index không nhìn thấy nội dung trang phía sau, chữ không bị mờ.
@@ -175,7 +175,7 @@
   }
 }
 
-/* ─── HU-03 · Màn chờ khởi động ─────────────────────────────────────────────────────────────────────────
+/* ─── Màn chờ khởi động ─────────────────────────────────────────────────────────────────────────
  * Lớp phủ hiện NGAY (không mờ dần vào): màn chờ có thể là thứ đầu tiên có chữ trên trang — cho nó đi lên từ
  * opacity 0 thì trình duyệt không ghi nhận lần vẽ có nội dung (xem PageEnter.tsx). Rời đi thì mờ dần.
  * Chữ thương hiệu trồi lên; dòng "Đang tải…" và thanh tiến trình đứng yên. */

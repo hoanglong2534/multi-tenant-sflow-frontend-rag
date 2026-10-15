@@ -1,12 +1,12 @@
 /**
- * Thanh "đang dùng / hạn mức" của một hạn mức gói (02 SCR-15 tab Mức sử dụng, sau này SCR-21):
+ * Thanh "đang dùng / hạn mức" của một hạn mức gói (tab Mức sử dụng của chi tiết doanh nghiệp, trang giám sát tài nguyên):
  * từ 90 % chuyển màu cảnh báo, quá 100 % báo vượt; hạn mức `null` = không giới hạn thì không vẽ thanh;
  * hạn mức 0 thì hiện câu riêng (ví dụ "Gói không bao gồm mô-đun trợ lý ảo").
  */
 import { Flex, Progress, theme, Typography } from 'antd';
 import type { ReactNode } from 'react';
 
-/** Từ mức này (phần trăm) là cảnh báo sắp chạm hạn mức (02 SCR-13, SCR-15). */
+/** Từ mức này (phần trăm) là cảnh báo sắp chạm hạn mức. */
 export const USAGE_WARNING_PERCENT = 90;
 const FULL_PERCENT = 100;
 

@@ -1,5 +1,5 @@
 /**
- * HU-01 · Vỏ của mỗi màn (routes/screenRoutes.tsx): hiệu ứng vào DỰ PHÒNG bằng CSS cho màn hiện ra không qua
+ * Vỏ của mỗi màn (routes/screenRoutes.tsx): hiệu ứng vào DỰ PHÒNG bằng CSS cho màn hiện ra không qua
  * View Transitions — trình duyệt không hỗ trợ, nút Quay lại, chuyển hướng, giảm chuyển động (chỉ mờ dần).
  *
  * Quyết định một lần lúc gắn. KHÔNG mang lớp hoạt cảnh khi:
@@ -15,6 +15,7 @@ import { useState, type AnimationEvent, type ReactNode } from 'react';
 
 import { isBootDone, isViewTransitionRunning } from '@/lib/motion';
 
+/** Vỏ màn: gắn lớp hiệu ứng vào khi cần, gỡ khi hoạt cảnh xong. */
 export function PageEnter({ children }: { children: ReactNode }) {
   const [entering, setEntering] = useState(() => isBootDone() && !isViewTransitionRunning());
   const onAnimationEnd = (event: AnimationEvent<HTMLDivElement>) => {

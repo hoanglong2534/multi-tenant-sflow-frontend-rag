@@ -1,6 +1,6 @@
 /**
- * Biểu tượng + sắc thái của từng loại thông báo (02 SCR-07 mục d "Biểu tượng loại") và cảnh báo nền tảng.
- * Một bảng dùng chung cho chuông và trang SCR-07.
+ * Biểu tượng + sắc thái của từng loại thông báo và cảnh báo nền tảng.
+ * Một bảng dùng chung cho chuông và trang Trung tâm thông báo.
  */
 import {
   AuditOutlined,

@@ -1,7 +1,7 @@
 /**
  * Ô chọn MỘT tệp (kéo thả hoặc bấm chọn) — chỉ giữ tệp ở trình duyệt, không tự tải lên: trang quyết khi nào gửi.
  * Kiểm đuôi và dung lượng ngay khi chọn để báo lỗi sớm, rồi hiện tên + kích thước tệp đã chọn.
- * Dùng ở SCR-23 (tệp bản sao); sau này SCR-37 (logo), SCR-65 (tệp nhân viên), SCR-62 (tài liệu tri thức).
+ * Dùng ở trang Sao lưu và phục hồi (tệp bản sao); sau này logo doanh nghiệp, tệp nhân viên, tài liệu tri thức.
  */
 import { InboxOutlined } from '@ant-design/icons';
 import { Typography, Upload, type UploadFile } from 'antd';

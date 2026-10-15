@@ -1,10 +1,11 @@
 /**
- * SCR-07 · Trung tâm thông báo 📱 · FR-59, FR-61 · EP-09-01 → 04 (tenant), EP-03-49 (nền tảng)
+ * Trang Trung tâm thông báo.
  *
- * Cây tenant (02 SCR-07): danh sách thông báo của CHÍNH người dùng, lọc theo loại (chọn nhiều) và trạng thái đọc (nhóm nút),
- * 20 dòng mỗi trang, thứ tự cố định mới nhất trên cùng, không ô tìm kiếm (mục g). Nhấp dòng → đánh dấu đã đọc + mở đối tượng;
- * đối tượng không còn truy cập được → MSG-33 (mục e). "Đánh dấu tất cả đã đọc" khi còn chưa đọc.
- * Cây admin: cảnh báo nền tảng tính tại chỗ trong `days` ngày gần nhất (1–30), không trạng thái đọc (07 EP-03-49).
+ * Khu doanh nghiệp: danh sách thông báo của CHÍNH người dùng, lọc theo loại (chọn nhiều) và trạng thái đọc (nhóm nút),
+ * 20 dòng mỗi trang, thứ tự cố định mới nhất trên cùng, không ô tìm kiếm. Nhấp dòng → đánh dấu đã đọc + mở đối tượng;
+ * đối tượng không còn truy cập được → báo "Nội dung của thông báo này không còn truy cập được". "Đánh dấu tất cả đã đọc"
+ * khi còn chưa đọc.
+ * Khu quản trị nền tảng: cảnh báo nền tảng tính tại chỗ trong `days` ngày gần nhất (1–30), không có trạng thái đọc.
  * Bộ lọc và trang nằm trên địa chỉ — quay lại từ màn đích vẫn giữ.
  */
 import { Button, Flex, Pagination, Radio, Select, theme } from 'antd';
@@ -43,9 +44,9 @@ type ReadFilter = 'unread' | 'read';
 const TENANT_FILTERS = { type: 'list', read: 'text' } as const;
 /** Khai báo bộ lọc của cây admin. */
 const ADMIN_FILTERS = { days: 'text' } as const;
-/** Các khoảng ngày System Admin chọn được — trong giới hạn 1–30 của EP-03-49. */
+/** Các khoảng ngày quản trị viên nền tảng chọn được — máy chủ nhận 1–30 ngày. */
 const ALERT_DAY_OPTIONS = [1, 7, 14, 30] as const;
-/** Khoảng mặc định của EP-03-49. */
+/** Khoảng ngày mặc định của danh sách cảnh báo nền tảng. */
 const DEFAULT_ALERT_DAYS = 7;
 
 function isNotificationType(value: string): value is NotificationType {
@@ -57,7 +58,7 @@ function toReadFilter(value: string | undefined): ReadFilter | undefined {
   return value === 'unread' || value === 'read' ? value : undefined;
 }
 
-/** Đổi bộ lọc trạng thái đọc thành tham số `read` của EP-09-01: `true` đã đọc, `false` chưa đọc, `undefined` cả hai. */
+/** Đổi bộ lọc trạng thái đọc thành tham số `read` gửi máy chủ: `true` đã đọc, `false` chưa đọc, `undefined` cả hai. */
 function toReadParam(filter: ReadFilter | undefined): boolean | undefined {
   if (filter === undefined) {
     return undefined;
@@ -149,7 +150,7 @@ function TenantNotificationCenter() {
           emptyText={t('center.empty')}
         >
           {items.length === 0 ? (
-            // Chỉ tới được đây khi đang lọc — câu "rỗng do bộ lọc" kèm nút xoá bộ lọc (02 SCR-07 mục f)
+            // Chỉ tới được đây khi đang lọc — câu "rỗng do bộ lọc" kèm nút xoá bộ lọc
             <EmptyState
               description={t('center.emptyFiltered')}
               action={<Button onClick={params.clearFilters}>{t('common:action.clearFilters')}</Button>}
@@ -245,7 +246,7 @@ function PlatformAlertCenter() {
   );
 }
 
-/** Màn SCR-07: trang thông báo của người dùng tenant, hoặc trang cảnh báo nền tảng khi đăng nhập phạm vi nền tảng. */
+/** Trang Trung tâm thông báo: thông báo của người dùng doanh nghiệp, hoặc cảnh báo nền tảng khi đăng nhập khu quản trị nền tảng. */
 export function NotificationCenterPage() {
   const scope = useSessionStore((s) => s.scope);
   return scope === 'PLATFORM' ? <PlatformAlertCenter /> : <TenantNotificationCenter />;

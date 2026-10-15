@@ -1,7 +1,7 @@
 /**
- * Bộ điều hợp MOCK của tài khoản quản trị nền tảng — cùng giao diện SystemAdminApi, cùng hành vi 07 §7.6 EP-03-44 → 48:
- * tên đăng nhập, thư duy nhất (MSG-61) · luôn còn ít nhất một tài khoản hoạt động (BR-12, MSG-71) · khoá có hiệu lực ở
- * yêu cầu kế tiếp (`requireSystemAdmin` kiểm trạng thái mỗi yêu cầu) · thư lỗi thì thao tác vẫn có hiệu lực (MSG-52).
+ * Bộ điều hợp MOCK của tài khoản quản trị nền tảng — cùng giao diện SystemAdminApi, cùng hành vi máy chủ thật:
+ * tên đăng nhập, thư duy nhất · luôn còn ít nhất một tài khoản hoạt động · khoá có hiệu lực ở yêu cầu kế tiếp
+ * (`requireSystemAdmin` kiểm trạng thái mỗi yêu cầu) · thư lỗi thì thao tác vẫn có hiệu lực.
  * Địa chỉ thư có chữ `loimail` giả lập dịch vụ thư lỗi.
  */
 import type { SystemAdminApi } from '@/features/platform/api/systemAdminApi';
@@ -22,11 +22,11 @@ const EMAIL_MIN = 6;
 const EMAIL_MAX = 100;
 const NAME_MIN = 3;
 const NAME_MAX = 100;
-/** Độ dài mật khẩu sinh ngẫu nhiên (02 SCR-25). */
+/** Độ dài mật khẩu sinh ngẫu nhiên. */
 const GENERATED_PASSWORD_LENGTH = 12;
 const PASSWORD_LETTERS = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
 const PASSWORD_DIGITS = '23456789';
-/** Chữ trong địa chỉ thư giả lập dịch vụ thư lỗi (BR-70). */
+/** Chữ trong địa chỉ thư giả lập dịch vụ thư lỗi. */
 const MAIL_FAILURE_MARK = 'loimail';
 
 /** Tài khoản đổi sang dòng phản hồi — bỏ mật khẩu, đổi mốc khoá tạm sang ISO khi còn hiệu lực. */
@@ -44,7 +44,7 @@ function toRow(admin: MockSystemAdmin): SystemAdminRow {
   };
 }
 
-/** Mật khẩu ngẫu nhiên 12 ký tự có cả chữ và số (BR-15) — bỏ các ký tự dễ nhầm như `l`, `1`, `O`, `0`. */
+/** Mật khẩu ngẫu nhiên 12 ký tự có cả chữ và số — bỏ các ký tự dễ nhầm như `l`, `1`, `O`, `0`. */
 function generatePassword(): string {
   const all = PASSWORD_LETTERS + PASSWORD_DIGITS;
   const random = new Uint32Array(GENERATED_PASSWORD_LENGTH);
@@ -56,12 +56,12 @@ function generatePassword(): string {
   return chars.join('');
 }
 
-/** `true` khi mật khẩu đạt BR-15: từ 8 ký tự, có ít nhất một chữ cái và một chữ số. */
+/** `true` khi mật khẩu đủ mạnh: từ 8 ký tự, có ít nhất một chữ cái và một chữ số. */
 function isStrongPassword(password: string): boolean {
   return password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
 }
 
-/** Kiểm dữ liệu biểu mẫu tạo tài khoản; sai ô nào → 400 MSG-58 kèm tên ô. */
+/** Kiểm dữ liệu biểu mẫu tạo tài khoản; sai ô nào → 400 kèm tên ô. */
 function validateInput(endpoint: EndpointCode, input: SystemAdminCreateInput): void {
   const badFields: string[] = [];
   if (!USERNAME_PATTERN.test(input.username)) badFields.push('username');
@@ -75,7 +75,7 @@ function validateInput(endpoint: EndpointCode, input: SystemAdminCreateInput): v
   }
 }
 
-/** Gửi MAIL-07 kèm mật khẩu; `false` khi dịch vụ thư lỗi — mật khẩu vẫn có hiệu lực. */
+/** Gửi thư báo tài khoản kèm mật khẩu; `false` khi dịch vụ thư lỗi — mật khẩu vẫn có hiệu lực. */
 function sendAccountMail(master: MasterDb, admin: MockSystemAdmin): boolean {
   if (admin.email.includes(MAIL_FAILURE_MARK)) return false;
   master.mailOutbox.push({
@@ -87,7 +87,7 @@ function sendAccountMail(master: MasterDb, admin: MockSystemAdmin): boolean {
   return true;
 }
 
-/** Tìm tài khoản theo khoá; không có → 404 MSG-32. */
+/** Tìm tài khoản theo khoá; không có → 404. */
 function adminById(endpoint: EndpointCode, master: MasterDb, id: number): MockSystemAdmin {
   const found = master.systemAdmins.find((admin) => admin.id === id);
   if (!found) fail(endpoint, 404, 'MSG-32');

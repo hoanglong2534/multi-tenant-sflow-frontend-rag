@@ -1,6 +1,7 @@
-/** SCR-34 · Cấu hình vai trò và quyền · FR-22 — [GIỮ CHỖ] chưa dựng; lô MOD-05 (02 §14) */
+/** Trang giữ chỗ của màn Cấu hình vai trò và quyền; chưa dựng. */
 import { ScreenPlaceholder } from '@/components/feedback/ScreenPlaceholder';
 
+/** Màn Cấu hình vai trò và quyền — hiện đang là trang giữ chỗ. */
 export function RoleFormPage() {
   return <ScreenPlaceholder code="SCR-34" />;
 }

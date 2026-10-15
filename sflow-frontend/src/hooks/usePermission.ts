@@ -1,7 +1,7 @@
 /**
- * Điều kiện hiển thị theo MÃ QUYỀN, không theo tên vai trò (04 §5.2, 11 §10.5).
+ * Điều kiện hiển thị theo MÃ QUYỀN, không theo tên vai trò.
  *
- * ⚠ Chỉ để TRẢI NGHIỆM — ẩn nút, ẩn menu. Thẩm quyền thật nằm ở máy chủ: mọi điểm cuối kiểm quyền 100% (NFR-14);
+ * ⚠ Chỉ để TRẢI NGHIỆM — ẩn nút, ẩn menu. Thẩm quyền thật nằm ở máy chủ: mọi điểm cuối đều kiểm quyền;
  * người gõ thẳng địa chỉ hoặc gọi API bằng công cụ dòng lệnh vẫn bị chặn bằng 403.
  */
 import { useShallow } from 'zustand/react/shallow';
@@ -11,15 +11,20 @@ import type { PermissionCode } from '@/config/permissions';
 import type { ScreenAccess } from '@/config/screens';
 import { useSessionStore } from '@/lib/store/sessionStore';
 
+/** Những gì cần để quyết hiển thị: tập quyền, vai trò quản trị doanh nghiệp, mô-đun bật. */
 export interface AccessSnapshot {
+  /** Mã quyền của người dùng. */
   permissions: readonly PermissionCode[];
+  /** `true` khi người dùng là quản trị doanh nghiệp. */
   isTenantAdmin: boolean;
+  /** Mô-đun đang bật; `null` ở phạm vi nền tảng. */
   modules: ModuleFlags | null;
 }
 
+/** Lý do bị chặn: mô-đun ngoài gói, không đủ quyền; `null` = được phép. */
 export type AccessDenial = 'module' | 'forbidden' | null;
 
-/** Hàm thuần — dùng chung cho guard tuyến, lọc menu và nút bấm. Mô-đun kiểm trước quyền (04 §5.5) */
+/** Kiểm quyền truy cập một màn — hàm thuần, dùng chung cho chặn tuyến, lọc menu và nút bấm. Kiểm mô-đun trước quyền. */
 export function checkAccess(access: ScreenAccess | undefined, snapshot: AccessSnapshot): AccessDenial {
   if (!access) return null;
   if (access.module && snapshot.modules && !snapshot.modules[access.module]) return 'module';
@@ -28,6 +33,7 @@ export function checkAccess(access: ScreenAccess | undefined, snapshot: AccessSn
   return null;
 }
 
+/** Hook đọc tập quyền, vai trò, mô-đun từ phiên để truyền cho `checkAccess`. */
 export function useAccessSnapshot(): AccessSnapshot {
   return useSessionStore(
     useShallow((s) => ({ permissions: s.permissions, isTenantAdmin: s.isTenantAdmin, modules: s.modules })),

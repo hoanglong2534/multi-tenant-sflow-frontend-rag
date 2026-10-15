@@ -1,4 +1,4 @@
-/** Hợp đồng dữ liệu của nhật ký tenant (MOD-02) — viết tay từ 07 §5 EP-02-01, EP-02-02. */
+/** Kiểu dữ liệu nhật ký hoạt động của doanh nghiệp, viết tay theo tài liệu API. */
 import type { PageQuery } from '@/lib/api/pagination';
 import type { AuditAction } from '@/types/enums';
 
@@ -6,17 +6,17 @@ import type { AuditAction } from '@/types/enums';
 export interface AuditActor {
   /** Khoá người dùng. */
   id: number;
-  /** Họ tên — hiện dạng ẩn danh nếu người đó đã được ẩn danh hoá (FR-79). */
+  /** Họ tên — hiện dạng ẩn danh nếu người đó đã được ẩn danh hoá theo yêu cầu bảo vệ dữ liệu cá nhân. */
   fullName: string;
 }
 
-/** Một dòng của bảng nhật ký hoạt động tenant (EP-02-01). */
+/** Một dòng của bảng nhật ký hoạt động doanh nghiệp. */
 export interface AuditLogRow {
   /** Khoá dòng nhật ký. */
   id: number;
   /** Thời điểm xảy ra, chuỗi ISO 8601 theo UTC. */
   createdAt: string;
-  /** Người thực hiện; `null` khi do hệ thống tự chạy (06 §3.3.28). */
+  /** Người thực hiện; `null` khi do hệ thống tự chạy. */
   actor: AuditActor | null;
   /** Loại thao tác. */
   action: AuditAction;
@@ -24,7 +24,7 @@ export interface AuditLogRow {
   targetType: string | null;
   /** Mã của đối tượng bị tác động. */
   targetId: string | null;
-  /** Tên đối tượng; `null` khi đối tượng đã bị xoá — dòng nhật ký vẫn giữ (02 SCR-38 mục e). */
+  /** Tên đối tượng; `null` khi đối tượng đã bị xoá — dòng nhật ký vẫn giữ. */
   targetLabel: string | null;
   /** Nội dung thay đổi dạng *trước → sau*. */
   detail: string | null;
@@ -33,13 +33,14 @@ export interface AuditLogRow {
 }
 
 /**
- * Bộ lọc nhật ký (EP-02-01, EP-02-02). Khoảng ngày LUÔN gửi tường minh: 02 SCR-38 mặc định 7 ngày còn 07 ghi mặc định
- * 30 ngày — giao diện theo 02 và không dựa vào mặc định của máy chủ. Không có `q` vì 02 SCR-38 không có ô tìm kiếm tự do.
+ * Bộ lọc nhật ký. Khoảng ngày LUÔN gửi tường minh: tài liệu đặc tả màn mặc định 7 ngày còn tài liệu API ghi 30 ngày —
+ * giao diện theo đặc tả màn, không dựa vào mặc định của máy chủ. Không có ô tìm kiếm tự do (`q`) dù tài liệu API có;
+ * cả hai chỗ đang chờ người dùng duyệt (SCR-38).
  */
 export interface AuditLogFilter {
   /** Ngày đầu, dạng `yyyy-MM-dd` theo giờ Việt Nam. */
   from: string;
-  /** Ngày cuối (tính trọn ngày), dạng `yyyy-MM-dd`; cách ngày đầu tối đa 12 tháng (NFR-42). */
+  /** Ngày cuối (tính trọn ngày), dạng `yyyy-MM-dd`; cách ngày đầu tối đa 12 tháng. */
   to: string;
   /** Chỉ lấy thao tác của người này; bỏ trống = mọi người. */
   actorUserId?: number;

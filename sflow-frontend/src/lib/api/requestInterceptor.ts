@@ -1,6 +1,6 @@
 /**
- * Bộ chặn yêu cầu (04 §5.4): gắn `Authorization: Bearer <mã>` và `Accept-Language` vào MỌI yêu cầu.
- * Trừ nhóm PUBLIC — không gửi mã thông báo sang điểm cuối không cần nó (07 §1.1, §9.3).
+ * Bộ chặn yêu cầu: gắn `Authorization: Bearer <mã>` và `Accept-Language` vào mọi yêu cầu.
+ * Trừ nhóm điểm cuối công khai — không gửi mã đăng nhập sang điểm cuối không cần nó.
  */
 import type { AxiosInstance } from 'axios';
 
@@ -9,6 +9,7 @@ import { readToken } from '@/lib/store/token';
 
 import { isPublicEndpoint } from './paths';
 
+/** Gắn bộ chặn yêu cầu vào thực thể Axios. */
 export function attachRequestInterceptor(client: AxiosInstance): void {
   client.interceptors.request.use((config) => {
     config.headers.set('Accept-Language', currentLanguage());

@@ -1,6 +1,7 @@
-/** SCR-59 · Báo cáo đơn theo đơn vị, lĩnh vực, trạng thái · FR-63, FR-67 — [GIỮ CHỖ] chưa dựng; lô MOD-10 (02 §14) */
+/** Trang giữ chỗ của màn Báo cáo đơn theo đơn vị, lĩnh vực, trạng thái; chưa dựng. */
 import { ScreenPlaceholder } from '@/components/feedback/ScreenPlaceholder';
 
+/** Màn Báo cáo đơn theo đơn vị, lĩnh vực, trạng thái — hiện đang là trang giữ chỗ. */
 export function TicketReportPage() {
   return <ScreenPlaceholder code="SCR-59" />;
 }

@@ -16,22 +16,32 @@ import { resolveErrorAction, type StatusKind } from './errorMapping';
 import { navigateTo } from './navigation';
 
 /**
- * Dữ liệu kèm theo khi chuyển SCR-09 — đi bằng `state` của bộ định tuyến, KHÔNG qua địa chỉ (không ai chèn chữ qua URL).
- * Trang SCR-09 tự đổi mã màn, mã quyền, mã mô-đun thành tên nghiệp vụ (02 SCR-09 mục d — không hiện mã kỹ thuật).
+ * Dữ liệu kèm theo khi chuyển sang trang Trạng thái hệ thống (không có quyền, không tìm thấy…) — đi bằng `state` của
+ * bộ định tuyến, KHÔNG qua địa chỉ, để không ai chèn chữ qua URL. Trang đó tự đổi mã màn, mã quyền, mã mô-đun thành tên dễ đọc.
  */
 export interface StatusPageState {
+  /** Chi tiết lỗi để hiện câu báo; bỏ trống khi chỉ cần câu chung của biến thể. */
   error?: {
+    /** Mã thông báo. */
     code: string;
+    /** Câu máy chủ đã dựng sẵn. */
     serverMessage: string | null;
+    /** Gợi ý việc cần làm máy chủ gửi kèm. */
     serverAction: string | null;
+    /** Mã tham chiếu của lỗi máy chủ. */
     reference: string | null;
+    /** Tham số điền vào mẫu câu. */
     params: Record<string, string | number>;
   };
+  /** Màn người dùng định mở — để hiện tên chức năng bị chặn. */
   screen?: ScreenCode;
+  /** Các quyền cần có — để hiện tên quyền còn thiếu. */
   permissions?: readonly PermissionCode[];
+  /** Mô-đun cần bật — để hiện tên mô-đun ngoài gói. */
   module?: ModuleCode;
 }
 
+/** Đường dẫn trang Trạng thái hệ thống đúng khu (nền tảng, doanh nghiệp hay công khai) theo phiên hiện tại. */
 export function statusPath(kind: StatusKind): string {
   const { scope, tenantCode } = useSessionStore.getState();
   if (scope === 'PLATFORM') return pathOf('SCR-09', { kind }, 'admin');
@@ -39,6 +49,7 @@ export function statusPath(kind: StatusKind): string {
   return pathOf('SCR-09', { kind }, 'public');
 }
 
+/** Chuyển sang trang Trạng thái hệ thống, mang theo chi tiết lỗi (nếu có) qua `state`. */
 export function goToStatusPage(kind: StatusKind, error?: AppError): void {
   const state: StatusPageState | undefined = error
     ? {
@@ -54,9 +65,10 @@ export function goToStatusPage(kind: StatusKind, error?: AppError): void {
   navigateTo(statusPath(kind), { state });
 }
 
+/** Xử lý một lỗi từ truy vấn hoặc thao tác: hỏi errorMapping nên làm gì rồi làm (báo, chuyển trang, kết thúc phiên). */
 export function handleGlobalError(error: unknown, { operation, mode }: ErrorContext): void {
   if (!isAppError(error)) {
-    // Lỗi lập trình (không phải phản hồi API): vẫn chỉ hiện câu chung, không lộ chi tiết (NFR-27)
+    // Lỗi lập trình (không phải phản hồi API): vẫn chỉ hiện câu chung, không lộ chi tiết kỹ thuật
     if (mode !== 'silent') notifier.show({ code: operation === 'read' ? 'MSG-50' : 'MSG-59' });
     return;
   }

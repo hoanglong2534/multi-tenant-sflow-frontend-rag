@@ -1,11 +1,7 @@
 /**
- * SCR-21 · Giám sát tài nguyên theo tenant · FR-07 · EP-03-32, EP-03-33, EP-03-01
- *
- * Một bảng duy nhất đặt bảy hạn mức của mọi tenant cạnh mức đã dùng (02 SCR-21). Kỳ thống kê chọn theo tháng (không vượt
- * tháng hiện tại); lọc theo tên/mã, gói (chọn nhiều) và mức: Tất cả · Sắp chạm (≥ 90 %) · Đã vượt (FR-07 kịch bản 2).
- * Mặc định sắp theo tỷ lệ cao nhất trong bảy hạn mức, giảm dần; nhấp tiêu đề cột để sắp theo cột đó. Nhấp tên doanh nghiệp
- * mở SCR-15 tab Mức sử dụng. Dòng vượt hạn mức có *Đề xuất nâng gói* → SCR-16 điền sẵn gói nhỏ nhất đủ dùng; không gói nào
- * đủ → MSG-69. Chân bảng đếm số doanh nghiệp đã vượt, sắp chạm. Bốn trạng thái rỗng theo mục f.
+ * Trang Giám sát tài nguyên theo doanh nghiệp: một bảng đặt bảy hạn mức của mọi doanh nghiệp cạnh mức đã dùng trong tháng,
+ * lọc theo tên, gói, mức (sắp chạm, đã vượt), mặc định doanh nghiệp nguy cấp nhất lên đầu. Dòng vượt hạn mức có nút
+ * *Đề xuất nâng gói* mở trang hợp đồng với gói nhỏ nhất đủ dùng.
  */
 import { CheckCircleTwoTone } from '@ant-design/icons';
 import { Button, DatePicker, Empty, Flex, Radio, Result, Select, Switch, theme, Typography } from 'antd';
@@ -41,7 +37,7 @@ import type { UsageFilter, UsageLevelFilter, UsageRow } from '../types/operation
 /** Khai báo bộ lọc của màn — tên trên địa chỉ trang. */
 const FILTERS = { month: 'text', q: 'text', pkg: 'list', level: 'text', sort: 'text' } as const;
 const LEVELS: readonly UsageLevelFilter[] = ['ALL', 'NEAR', 'EXCEEDED'];
-/** Cách sắp mặc định: tenant nguy cấp nhất lên đầu (02 SCR-21 mục g). */
+/** Cách sắp mặc định: doanh nghiệp nguy cấp nhất (tỷ lệ dùng cao nhất) lên đầu. */
 const DEFAULT_SORT = 'maxPercent,desc';
 const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 /** Quá mức này (phần trăm) là vượt hạn mức — dòng có nút *Đề xuất nâng gói*. */
@@ -126,7 +122,7 @@ function useColumns(sort: string, showUpdatedAt: boolean, onSuggest: (row: Usage
   return columns;
 }
 
-/** Màn SCR-21: bảng mức sử dụng của mọi tenant so với hạn mức gói. */
+/** Trang bảng mức sử dụng của mọi doanh nghiệp so với hạn mức gói. */
 export function ResourceMonitorPage() {
   const { t } = useTranslation(['a_platform', 'common']);
   const { token } = theme.useToken();
@@ -145,7 +141,7 @@ export function ResourceMonitorPage() {
   const usages = useUsages({ ...filter, page: params.page, size: params.size, sort: [sort] });
   const packages = useActivePackages();
 
-  /** *Đề xuất nâng gói*: gói nhỏ nhất đủ mức dùng → SCR-16 kiểu đổi gói; không có → MSG-69. */
+  /** *Đề xuất nâng gói*: gói nhỏ nhất đủ mức dùng → mở trang hợp đồng ở kiểu đổi gói; không có gói nào đủ → báo lỗi. */
   const onSuggest = (row: UsageRow) => {
     const suggested = suggestPackage(row.packageId, row.metrics, packages.data?.items ?? []);
     if (!suggested) {
@@ -180,7 +176,7 @@ export function ResourceMonitorPage() {
       </Empty>
     );
   } else if (noneExceeded) {
-    // Rỗng do lọc "Đã vượt" là trạng thái TỐT — hiện tích xanh, không phải hình rỗng (02 SCR-21 mục f)
+    // Rỗng do lọc "Đã vượt" là trạng thái TỐT — hiện tích xanh, không phải hình rỗng
     body = <Result icon={<CheckCircleTwoTone twoToneColor={token.colorSuccess} />} title={t('monitoring.noneExceeded')} />;
   } else {
     body = (

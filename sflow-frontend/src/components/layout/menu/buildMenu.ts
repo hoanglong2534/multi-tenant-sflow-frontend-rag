@@ -1,8 +1,9 @@
-/** Dựng danh sách mục menu của một cây từ danh mục 68 màn — adminMenu.ts và tenantMenu.ts dùng chung. */
+/** Dựng danh sách mục menu của một cây từ danh mục màn hình — adminMenu.ts và tenantMenu.ts dùng chung. */
 import { SCREEN_CODES, screenOf, type MenuGroup } from '@/config/screens';
 
 import type { MenuEntry } from './menuTypes';
 
+/** Lấy các màn có khai menu ở cây `tree`, xếp theo thứ tự nhóm rồi thứ tự trong nhóm. */
 export function buildMenu(tree: 'admin' | 'tenant', groupOrder: readonly MenuGroup[]): MenuEntry[] {
   return SCREEN_CODES.flatMap((code) => {
     const def = screenOf(code);

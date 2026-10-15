@@ -1,7 +1,7 @@
 /**
- * Bộ điều hợp MOCK của cổng gói dịch vụ — cùng giao diện PackageApi, cùng hành vi 07 §7.1:
- * mã gói duy nhất (MSG-61) và khoá sau lần lưu đầu · xoá gói còn hợp đồng → 422 MSG-60 (BR-03) · giảm hạn mức làm tenant
- * vượt mà chưa xác nhận → 400 (tinh thần BR-08) · bật trợ lý ảo mà số lượt hoặc trần số đoạn = 0 → 400.
+ * Bộ điều hợp MOCK của cổng gói dịch vụ — cùng giao diện PackageApi, cùng hành vi máy chủ thật:
+ * mã gói duy nhất và khoá sau lần lưu đầu · xoá gói còn hợp đồng → 422 · giảm hạn mức làm doanh nghiệp vượt mà chưa xác
+ * nhận → 400 · bật trợ lý ảo mà số lượt hoặc trần số đoạn = 0 → 400.
  */
 import type { PackageApi } from '@/features/platform/api/packageApi';
 import type { LimitImpactRow, PackageInput, ServicePackage } from '@/features/platform/types/package';
@@ -22,7 +22,7 @@ function toPackage(row: MockPackage): ServicePackage {
   };
 }
 
-/** Kiểm ràng buộc liên trường của thân yêu cầu; sai → 400 MSG-58 chỉ đúng ô. */
+/** Kiểm ràng buộc liên trường của thân yêu cầu; sai → 400 chỉ đúng ô. */
 function validateInput(endpoint: `EP-${string}`, input: PackageInput): void {
   const aiOn = input.features.ai;
   const aiCallsZero = input.maxAiCallsPerMonth === 0;
@@ -96,7 +96,7 @@ export const packageMockApi: PackageApi = {
       const fields = [...new Set(impact.map((item) => item.limit))].map((key) => ({ key, message: '' }));
       fail('EP-03-04', 400, 'MSG-58', { params: { n: fields.length }, fields });
     }
-    // Mã gói không sửa được sau lần lưu đầu — bỏ qua giá trị gửi lên (07 §7.1)
+    // Mã gói không sửa được sau lần lưu đầu — bỏ qua giá trị gửi lên
     const { acknowledgeOverLimit: _ignored, packageCode: _code, ...fields } = input;
     Object.assign(row, fields);
     recordPlatformAudit(getDb().master, { actorAdminId: admin.id, tenantId: null, action: 'PACKAGE_UPDATE', targetType: 'PACKAGE', targetId: row.packageCode });

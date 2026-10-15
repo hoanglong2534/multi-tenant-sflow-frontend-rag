@@ -1,7 +1,7 @@
 /**
- * SCR-28 khối ① phạm vi nền tảng — các bể kết nối tenant đang mở (EP-01-04, 04 §4.7): mỗi bể một tenant, dựng lười khi có
- * người đăng nhập, thu hồi sau 30 phút nhàn rỗi (NFR-06). Trình diễn: mở khối này trước và sau khi tenant thứ hai đăng
- * nhập — một bể mới xuất hiện.
+ * Khối ① (khu nền tảng) của trang Kiểm chứng cô lập — các bể kết nối tới CSDL doanh nghiệp đang mở: mỗi bể một doanh
+ * nghiệp, dựng khi có người đăng nhập, thu hồi sau 30 phút nhàn rỗi. Trình diễn: mở khối này trước và sau khi doanh nghiệp
+ * thứ hai đăng nhập — một bể mới xuất hiện.
  */
 import { Alert, Button, Flex, Table, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';

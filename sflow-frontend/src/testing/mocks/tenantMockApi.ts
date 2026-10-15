@@ -1,8 +1,8 @@
 /**
- * Bộ điều hợp MOCK của cổng tenant — cùng giao diện TenantApi, cùng hành vi 07 §7.2, §7.3:
- * mã tenant duy nhất, không thuộc từ khoá dành riêng (MSG-63) · khởi tạo nhận ngay rồi chạy sáu bước nền (provisioning.ts)
- * · chỉ ba chuyển trạng thái hợp lệ, sai → 409 MSG-34 · xoá dữ liệu khi đã chấm dứt đủ 90 ngày, chưa đủ → 422 MSG-65 ·
- * kỳ hợp đồng mới theo ba nhánh của BR-82 · đổi sang gói nhỏ hơn mức đang dùng phải xác nhận (BR-08).
+ * Bộ điều hợp MOCK của cổng doanh nghiệp — cùng giao diện TenantApi, cùng hành vi máy chủ thật:
+ * mã doanh nghiệp duy nhất, không thuộc từ khoá dành riêng · khởi tạo nhận ngay rồi chạy sáu bước nền (provisioning.ts)
+ * · chỉ ba chuyển trạng thái hợp lệ, sai → 409 · xoá dữ liệu khi đã chấm dứt đủ 90 ngày, chưa đủ → 422 ·
+ * kỳ hợp đồng mới theo ba trường hợp (gia hạn, nâng gói, hạ gói) · đổi sang gói nhỏ hơn mức đang dùng phải xác nhận.
  * Mọi thao tác đổi dữ liệu ghi nhật ký nền tảng.
  */
 import type { TenantApi } from '@/features/platform/api/tenantApi';
@@ -40,21 +40,21 @@ import { tenantDbOf } from './tenantContext';
 const DAY_MS = 86_400_000;
 const TENANT_CODE_PATTERN = /^[a-z0-9][a-z0-9-]{2,29}$/;
 const TAX_CODE_PATTERN = /^[0-9]{10}(-[0-9]{3})?$/;
-/** Từ khoá không được dùng làm mã tenant (07 EP-03-10). */
+/** Từ khoá không được dùng làm mã doanh nghiệp. */
 const RESERVED_CODES = ['www', 'api', 'admin', 'app', 'system'];
 /** Ngày hiệu lực xa nhất cho phép khi khởi tạo, tính từ hôm nay. */
 const MAX_EFFECTIVE_DAYS_AHEAD = 90;
-/** Dữ liệu tenant đã chấm dứt được giữ tối thiểu bấy nhiêu ngày (BR-07). */
+/** Dữ liệu doanh nghiệp đã chấm dứt được giữ tối thiểu bấy nhiêu ngày. */
 const RETENTION_DAYS = 90;
 const REASON_MIN = 5;
 const REASON_MAX = 500;
 const MAX_CYCLES = 5;
-/** Số kỳ và số hoá đơn gần nhất trả kèm chi tiết tenant (07 EP-03-11). */
+/** Số kỳ và số hoá đơn gần nhất trả kèm chi tiết doanh nghiệp. */
 const RECENT_LIMIT = 5;
-/** Mỗi tài liệu tri thức trung bình cắt thành bấy nhiêu đoạn — chỉ để ước số tài liệu cho SCR-15-M3. */
+/** Mỗi tài liệu tri thức trung bình cắt thành bấy nhiêu đoạn — chỉ để ước số tài liệu cho popup xoá dữ liệu doanh nghiệp. */
 const CHUNKS_PER_DOCUMENT = 250;
 
-/** Tên trạng thái tiếng Việt để điền vào MSG-34 — máy chủ thật dựng câu theo ngôn ngữ người gọi. */
+/** Tên trạng thái tiếng Việt để điền vào câu báo "đang ở trạng thái … nên không thực hiện được" — máy chủ thật dựng câu theo ngôn ngữ người gọi. */
 const STATUS_LABELS: Record<TenantStatus, string> = {
   PENDING: 'Chờ khởi tạo',
   PROVISIONING: 'Đang khởi tạo',
@@ -97,7 +97,7 @@ function displayDay(date: string): string {
 
 // ─── Kiểm dữ liệu vào ─────────────────────────────────────────────────────────────────────────────────
 
-/** Báo lỗi 400 MSG-58 cho đúng một ô. */
+/** Báo lỗi 400 cho đúng một ô. */
 function failField(endpoint: `EP-${string}`, key: string): never {
   fail(endpoint, 400, 'MSG-58', { params: { n: 1 }, fields: [{ key, message: '' }] });
 }
@@ -111,7 +111,7 @@ function requireReason(endpoint: `EP-${string}`, reason: string | undefined): st
   return text;
 }
 
-/** Kiểm thông tin sửa được của tenant theo 02 SCR-14 / SCR-15. */
+/** Kiểm thông tin sửa được của doanh nghiệp (dùng khi khởi tạo và khi sửa). */
 function validateInfo(endpoint: `EP-${string}`, info: TenantEditableInfo): void {
   const name = info.tenantName.trim();
   if (name.length < 3 || name.length > 200) failField(endpoint, 'tenantName');
@@ -119,7 +119,7 @@ function validateInfo(endpoint: `EP-${string}`, info: TenantEditableInfo): void 
   if (!/^\S+@\S+\.\S+$/.test(info.adminEmail) || info.adminEmail.length > 100) failField(endpoint, 'adminEmail');
 }
 
-/** 409 MSG-34 — tenant không ở trạng thái cho phép thao tác này. */
+/** Báo 409 — doanh nghiệp không ở trạng thái cho phép thao tác này. */
 function failWrongStatus(endpoint: `EP-${string}`, tenant: MockTenant): never {
   fail(endpoint, 409, 'MSG-34', { params: { doiTuong: 'Doanh nghiệp', ten: tenant.name, trangThai: STATUS_LABELS[tenant.status] } });
 }
@@ -176,7 +176,7 @@ function toListItem(tenant: MockTenant): TenantListItem {
 }
 
 /**
- * Mức ưu tiên "cần can thiệp" của 02 SCR-13 mục g — số nhỏ lên trước: khởi tạo lỗi · hết hạn · vượt hạn mức người dùng ·
+ * Mức ưu tiên "cần can thiệp" của danh sách doanh nghiệp — số nhỏ lên trước: khởi tạo lỗi · hết hạn · vượt hạn mức người dùng ·
  * sắp hết hạn (≤ 30 ngày) · còn lại.
  */
 function attentionRank(item: TenantListItem): number {
@@ -205,7 +205,7 @@ function seededSteps(tenant: MockTenant): MockProvisionStep[] {
   return PROVISION_STEPS.map((name, index) => ({ name, state: rebuiltStepState(index, failedIndex), durationMs: null }));
 }
 
-/** Tiến trình khởi tạo dạng phản hồi EP-03-13. */
+/** Tiến trình khởi tạo, đúng hình dạng máy chủ trả. */
 function toProgress(tenant: MockTenant): ProvisionProgress {
   const steps = tenant.provision?.steps ?? seededSteps(tenant);
   return {
@@ -215,7 +215,7 @@ function toProgress(tenant: MockTenant): ProvisionProgress {
   };
 }
 
-/** Mức sử dụng của một tháng dạng phản hồi EP-03-19. */
+/** Mức sử dụng của một tháng, đúng hình dạng máy chủ trả. */
 function toUsage(tenant: MockTenant, month: string): TenantUsage {
   const usage = usageOf(tenant, month);
   if (!usage) {
@@ -225,7 +225,7 @@ function toUsage(tenant: MockTenant, month: string): TenantUsage {
   return { periodMonth: month, updatedAt: usage.updatedAt, metrics: usageMetricsOf(pkg, usage) };
 }
 
-/** Hoá đơn chưa huỷ của một kỳ (mỗi kỳ tối đa một — BR-09); `null` khi kỳ còn lập được hoá đơn. */
+/** Hoá đơn chưa huỷ của một kỳ (mỗi kỳ tối đa một); `null` khi kỳ còn lập được hoá đơn. */
 function invoiceRefOf(subscriptionId: number): InvoiceRef | null {
   const invoice = getDb().master.invoices.find((item) => item.subscriptionId === subscriptionId && item.status !== 'CANCELLED');
   return invoice ? { id: invoice.id, invoiceNo: invoice.invoiceNo, status: invoice.status } : null;
@@ -345,7 +345,7 @@ export const tenantMockApi: TenantApi = {
     const admin = requireSystemAdmin('EP-03-10');
     const master = getDb().master;
     const code = input.tenantCode.trim();
-    // Kiểm mã TRƯỚC khi cấp phát bất cứ thứ gì (BR-01)
+    // Kiểm mã TRƯỚC khi cấp phát bất cứ thứ gì
     if (!TENANT_CODE_PATTERN.test(code)) failField('EP-03-10', 'tenantCode');
     const duplicated = RESERVED_CODES.includes(code) || master.tenants.some((tenant) => tenant.code === code);
     if (duplicated) {
@@ -400,7 +400,7 @@ export const tenantMockApi: TenantApi = {
     startProvision(tenant, { fromIndex: 0, adminUsername: input.adminUsername, adminFullName: input.adminFullName, firstRun: true });
     audit(admin, 'TENANT_CREATE', tenant);
     saveDb();
-    // Trả 202 ngay — sáu bước chạy nền, giao diện hỏi tiến trình (07 EP-03-10)
+    // Trả 202 ngay — sáu bước chạy nền, giao diện hỏi tiến trình
     return { id: tenant.id, tenantCode: tenant.code, status: 'PENDING' };
   },
 
@@ -469,7 +469,7 @@ export const tenantMockApi: TenantApi = {
     const admin = requireSystemAdmin('EP-03-14');
     const tenant = tenantById('EP-03-14', id);
     if (tenant.status !== 'PROVISION_FAILED') failWrongStatus('EP-03-14', tenant);
-    // Chạy tiếp từ bước lỗi — các bước đã xong không làm lại (UC-A02 E3)
+    // Chạy tiếp từ bước lỗi — các bước đã xong không làm lại
     restartProvision(tenant, failedStepIndex(tenant));
     audit(admin, 'TENANT_PROVISION_RETRY', tenant);
     saveDb();
@@ -482,7 +482,7 @@ export const tenantMockApi: TenantApi = {
     const tenant = tenantById('EP-03-15', id);
     if (confirmCode !== tenant.code) failField('EP-03-15', 'confirmCode');
     if (tenant.status !== 'PROVISION_FAILED') failWrongStatus('EP-03-15', tenant);
-    // Xoá vùng dữ liệu dở dang rồi chạy lại từ bước 1 (BR-05)
+    // Xoá vùng dữ liệu dở dang rồi chạy lại từ bước 1
     delete getDb().tenantDbs[tenant.code];
     // Gọi để tenant seed sẵn (chưa có tiến trình lưu) có tiến trình trước khi chạy lại từ đầu
     failedStepIndex(tenant);
@@ -531,7 +531,7 @@ export const tenantMockApi: TenantApi = {
     const reason = requireReason('EP-03-17', input.reason);
     delete getDb().tenantDbs[tenant.code];
     tenant.dataDeletedAt = new Date().toISOString();
-    // Dòng DATA_DELETE không bao giờ bị dọn (BR-52)
+    // Dòng DATA_DELETE không bao giờ bị dọn
     audit(admin, 'DATA_DELETE', tenant, reason);
     saveDb();
   },
@@ -576,7 +576,7 @@ export const tenantMockApi: TenantApi = {
     if (input.kind === 'RENEW') {
       const cycles = input.cycles ?? 1;
       if (!Number.isInteger(cycles) || cycles < 1 || cycles > MAX_CYCLES) failField('EP-03-21', 'cycles');
-      // BR-82 a: gia hạn cùng gói — kỳ nối tiếp, tiền = giá gói × số chu kỳ
+      // Gia hạn cùng gói — kỳ nối tiếp, tiền = giá gói × số chu kỳ
       row = {
         tenantId: tenant.id,
         packageId: currentPkg.id,
@@ -594,14 +594,14 @@ export const tenantMockApi: TenantApi = {
 
       const isUpgrade = newPkg.price > currentPkg.price;
       if (isUpgrade && latest) {
-        // BR-82 b: nâng gói giữa kỳ — từ hôm nay tới hết kỳ hiện tại, tiền chênh lệch theo số ngày còn lại
+        // Nâng gói giữa kỳ — từ hôm nay tới hết kỳ hiện tại, tiền chênh lệch theo số ngày còn lại
         const remainingDays = daysBetweenInclusive(today(), latest.endDate);
         const periodDays = daysBetweenInclusive(latest.startDate, latest.endDate);
         const difference = Math.round(((newPkg.price - currentPkg.price) * remainingDays) / periodDays);
         latest.status = 'CANCELLED';
         row = { tenantId: tenant.id, packageId: newPkg.id, startDate: today(), endDate: latest.endDate, price: input.price ?? difference, status: 'PENDING', note };
       } else {
-        // BR-82 c: hạ gói — áp dụng từ kỳ kế tiếp, không hoàn tiền
+        // Hạ gói — áp dụng từ kỳ kế tiếp, không hoàn tiền
         row = {
           tenantId: tenant.id,
           packageId: newPkg.id,

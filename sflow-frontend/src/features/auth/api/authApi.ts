@@ -1,6 +1,6 @@
 /**
- * CỔNG dịch vụ xác thực (MOD-04) — chỉ SCR-01 → SCR-05 dùng.
- * Trang không gọi trực tiếp: đi qua hook ở authQueries.ts (kế hoạch base §2.2).
+ * Cổng dịch vụ xác thực: đăng nhập, quên mật khẩu, đặt lại và đổi mật khẩu — chỉ các màn đăng nhập, mật khẩu dùng.
+ * Trang không gọi trực tiếp: đi qua hook ở authQueries.ts.
  */
 import { selectAdapter } from '@/lib/api/selectAdapter';
 import type { Scope } from '@/types/enums';
@@ -19,21 +19,23 @@ import type {
 
 import { authHttpApi } from './authHttpApi';
 
+/** Các thao tác của cổng xác thực. */
 export interface AuthApi {
-  /** EP-04-01 */
+  /** Đăng nhập khu quản trị nền tảng. */
   loginPlatform(body: LoginRequest): Promise<PlatformLoginResponse>;
-  /** EP-04-09 — nơi duy nhất mã tenant đi từ đường dẫn vào ngữ cảnh (07 §9.3) */
+  /** Đăng nhập khu doanh nghiệp — nơi duy nhất mã doanh nghiệp đi từ đường dẫn vào máy chủ. */
   loginTenant(tenantCode: string, body: LoginRequest): Promise<TenantLoginResponse>;
-  /** EP-04-03 / EP-04-11 — luôn thành công với MSG-20 (FR-16 kịch bản 4) */
+  /** Gửi thư đặt lại mật khẩu — luôn báo "nếu địa chỉ có trong hệ thống thì đã gửi", để không lộ địa chỉ nào tồn tại. */
   requestPasswordReset(target: AuthTarget, body: ForgotPasswordRequest): Promise<void>;
-  /** EP-04-04 / EP-04-12 */
+  /** Kiểm liên kết đặt lại mật khẩu còn dùng được không. */
   verifyResetToken(target: AuthTarget, body: VerifyResetTokenRequest): Promise<VerifyResetTokenResponse>;
-  /** EP-04-05 / EP-04-13 */
+  /** Đặt mật khẩu mới bằng liên kết đặt lại. */
   resetPassword(target: AuthTarget, body: ResetPasswordRequest): Promise<void>;
-  /** EP-04-06 / EP-04-14 — gồm biến thể ép đổi lần đầu */
+  /** Đổi mật khẩu khi đã đăng nhập — gồm cả đổi bắt buộc ở lần đăng nhập đầu. */
   changePassword(scope: Scope, body: ChangePasswordRequest): Promise<void>;
 }
 
+/** Cổng xác thực đang dùng — HTTP hay mock tuỳ chế độ chạy. */
 export const authApi = selectAdapter<AuthApi>(authHttpApi, () =>
   import('@/testing/mocks/authMockApi').then((m) => m.authMockApi),
 );

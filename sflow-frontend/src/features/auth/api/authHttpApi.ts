@@ -1,4 +1,4 @@
-/** Bộ điều hợp HTTP của cổng xác thực — 07 §9.2, §9.3, §9.4. */
+/** Bộ điều hợp HTTP của cổng xác thực: gọi các điểm cuối đăng nhập và mật khẩu của hai khu. */
 import { http } from '@/lib/api/http';
 import { apiPaths } from '@/lib/api/paths';
 
@@ -11,6 +11,7 @@ function authPath(target: AuthTarget, path: string): string {
   return target.scope === 'PLATFORM' ? apiPaths.admin(`/auth${path}`) : apiPaths.tenantAuth(target.tenantCode, path);
 }
 
+/** Cổng xác thực gọi API thật. */
 export const authHttpApi: AuthApi = {
   loginPlatform: (body) => http.post<PlatformLoginResponse>('EP-04-01', apiPaths.admin('/auth/login'), body),
   loginTenant: (tenantCode, body) =>

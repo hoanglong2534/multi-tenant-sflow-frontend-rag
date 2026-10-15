@@ -1,12 +1,8 @@
 /**
- * SCR-23 · Sao lưu và phục hồi · FR-09 · EP-03-37 → 41 · popup SCR-23-M1
- *
- * Màn nguy hiểm nhất của hệ thống (02 SCR-23): phục hồi ghi đè không đảo ngược được. Hai khối tách bạch bằng màu:
- * - Khối *Sao lưu* (trung tính): chọn doanh nghiệp đã khởi tạo xong (điền sẵn từ `?tenantId=`), *Sao lưu ngay* → thanh
- *   tiến trình *"Đang xuất dữ liệu, không đóng trang"* → tải tệp về; lỗi kết nối → MSG-51. Bảng lịch sử 7 bản mỗi trang,
- *   mới nhất trước; *Tải lại* bản cũ — tệp đã dọn → MSG-56.
- * - Khối *Phục hồi* (viền cảnh báo): doanh nghiệp đích, tệp `.sql`/`.zip` ≤ 2 GB → đọc phần đầu tệp (mã tenant, thời
- *   điểm, phiên bản); sai định dạng MSG-54, khác tenant đích MSG-55. *Phục hồi* → SCR-23-M1; đang phục hồi khoá toàn màn.
+ * Trang Sao lưu và phục hồi dữ liệu của một doanh nghiệp, hai khối tách bạch bằng màu:
+ * - *Sao lưu*: sao lưu ngay rồi tải tệp về; bảng lịch sử các bản sao, tải lại bản cũ.
+ * - *Phục hồi*: chọn tệp bản sao, đọc phần đầu tệp để kiểm, rồi mở popup xác nhận hai bước.
+ * Đây là màn nguy hiểm nhất: phục hồi ghi đè toàn bộ dữ liệu, không đảo ngược được; đang phục hồi thì khoá toàn màn.
  */
 import { Alert, Button, Descriptions, Flex, Progress, Spin, theme, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
@@ -36,9 +32,9 @@ import { TenantSelect } from '../components/TenantSelect';
 import type { BackupRow } from '../types/operations';
 import type { TenantListItem } from '../types/tenant';
 
-/** Tenant đã khởi tạo xong — chỉ những tenant này sao lưu, phục hồi được (02 SCR-23 mục b). */
+/** Trạng thái doanh nghiệp đã khởi tạo xong — chỉ những doanh nghiệp này sao lưu, phục hồi được. */
 const PROVISIONED_STATUSES: TenantStatus[] = ['ACTIVE', 'SUSPENDED', 'EXPIRED', 'TERMINATED'];
-/** Số bản hiện mỗi trang lịch sử — bằng số bản được giữ tệp (NFR-41). */
+/** Số bản hiện mỗi trang lịch sử — bằng số bản được giữ tệp (7 bản gần nhất). */
 const HISTORY_PAGE_SIZE = 7;
 /** Đuôi tệp bản sao được nhận. */
 const BACKUP_EXTENSIONS = ['.sql', '.zip'];
@@ -68,7 +64,7 @@ function BackupSection({ initialTenantId }: { initialTenantId: number | undefine
   const createBackup = useCreateBackup();
   const downloadBackup = useDownloadBackup();
 
-  /** Sao lưu xong thì tải tệp vừa tạo về máy (FR-09 kịch bản 1). */
+  /** Sao lưu xong thì tải tệp vừa tạo về máy. */
   const backupNow = () => {
     if (tenantId === undefined) return;
     createBackup.mutate(tenantId, {
@@ -127,7 +123,7 @@ function BackupSection({ initialTenantId }: { initialTenantId: number | undefine
         </Flex>
         {createBackup.isPending ? (
           <Flex vertical gap={token.marginXXS}>
-            {/* Máy chủ không báo phần trăm (07 EP-03-38 chạy đồng bộ) — thanh đầy có sọc chạy làm chỉ báo "đang xuất" */}
+            {/* Máy chủ không báo phần trăm (sao lưu chạy đồng bộ) — thanh đầy có sọc chạy làm chỉ báo "đang xuất" */}
             <Progress percent={100} status="active" showInfo={false} />
             <Typography.Text type="secondary">{t('backups.backingUp')}</Typography.Text>
           </Flex>
@@ -154,7 +150,7 @@ function BackupSection({ initialTenantId }: { initialTenantId: number | undefine
   );
 }
 
-/** Khối *Phục hồi*: doanh nghiệp đích, tệp bản sao, thông tin đọc từ tệp, nút mở SCR-23-M1. */
+/** Khối *Phục hồi*: doanh nghiệp đích, tệp bản sao, thông tin đọc từ tệp, nút mở popup xác nhận phục hồi. */
 function RestoreSection() {
   const { t } = useTranslation(['a_platform', 'common']);
   const { token } = theme.useToken();
@@ -267,13 +263,13 @@ function RestoreSection() {
           restore.reset();
         }}
       />
-      {/* Đang phục hồi: khoá TOÀN BỘ màn hình kèm cảnh báo (02 SCR-23 mục f) */}
+      {/* Đang phục hồi: khoá TOÀN BỘ màn hình kèm cảnh báo */}
       <Spin fullscreen spinning={restore.isPending} tip={t('backups.restoring')} />
     </SectionCard>
   );
 }
 
-/** Màn SCR-23: sao lưu và phục hồi vùng dữ liệu của một tenant. */
+/** Trang Sao lưu và phục hồi dữ liệu của một doanh nghiệp. */
 export function BackupRestorePage() {
   const { t } = useTranslation('a_platform');
   const { token } = theme.useToken();

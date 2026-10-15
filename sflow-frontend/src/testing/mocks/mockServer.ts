@@ -1,5 +1,5 @@
 /**
- * Hành vi chung của "máy chủ mock": độ trễ giả lập, lỗi đúng hình dạng AppError, giới hạn tần suất 07 §1.8,
+ * Hành vi chung của "máy chủ mock": độ trễ giả lập, lỗi đúng hình dạng AppError, giới hạn số lần gọi,
  * và kiểm mã thông báo như TenantFilter. Mọi bộ điều hợp mock dùng các hàm này, không tự viết lại.
  */
 import { env } from '@/config/env';
@@ -16,7 +16,7 @@ export function delay(): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-/** Chi tiết kèm theo một lỗi mock — cùng các trường của `error` trong envelope (07 §1.3). */
+/** Chi tiết kèm theo một lỗi mock — cùng các trường của `error` trong khung phản hồi chung. */
 interface FailOptions {
   /** Giá trị điền vào câu MSG. */
   params?: MessageParams;
@@ -41,8 +41,8 @@ export function fail(endpoint: EndpointCode, status: number, code: string, optio
   });
 }
 
-// ─── Giới hạn tần suất theo "địa chỉ IP" — ở trình duyệt là cả phiên trang (07 §1.8) ───
-/** Nhóm điểm cuối có giới hạn tần suất riêng: đăng nhập, quên mật khẩu, tạo yêu cầu thanh toán (02 SCR-19 mục f). */
+// ─── Giới hạn tần suất theo "địa chỉ IP" — ở trình duyệt là cả phiên trang ───
+/** Nhóm điểm cuối có giới hạn tần suất riêng: đăng nhập, quên mật khẩu, tạo yêu cầu thanh toán. */
 type RateGroup = 'login' | 'forgot' | 'payment';
 const RATE_RULES: Record<RateGroup, { limit: number; windowMs: number }> = {
   login: { limit: 10, windowMs: 60_000 },
@@ -51,7 +51,7 @@ const RATE_RULES: Record<RateGroup, { limit: number; windowMs: number }> = {
 };
 const hits: Record<RateGroup, number[]> = { login: [], forgot: [], payment: [] };
 
-/** Đếm một lượt gọi của nhóm; vượt giới hạn trong cửa sổ thời gian → 429 MSG-17 kèm số giây phải chờ. */
+/** Đếm một lượt gọi của nhóm; vượt giới hạn trong cửa sổ thời gian → 429 kèm số giây phải chờ. */
 export function enforceRateLimit(endpoint: EndpointCode, group: RateGroup): void {
   const { limit, windowMs } = RATE_RULES[group];
   const now = Date.now();
@@ -65,14 +65,14 @@ export function enforceRateLimit(endpoint: EndpointCode, group: RateGroup): void
 }
 
 /**
- * Kiểm mã thông báo như TenantFilter: thiếu, sai dạng, quá hạn → 401 MSG-16; dùng mã của phạm vi khác → 403 MSG-30.
+ * Kiểm mã đăng nhập như TenantFilter: thiếu, sai dạng, quá hạn → 401 "phiên hết hạn"; dùng mã của khu khác → 403 "không đủ quyền".
  * @returns claim của mã thông báo đang dùng.
  */
 export function requireClaims(endpoint: EndpointCode, scope: 'PLATFORM' | 'TENANT') {
   const claims = currentMockClaims();
   if (!claims || isExpired(claims)) fail(endpoint, 401, 'MSG-16');
   const tokenScope = claims.tenant ? 'TENANT' : 'PLATFORM';
-  // Dùng mã thông báo sai phạm vi → 403 MSG-30 (07 §1.2, BR-13)
+  // Dùng mã đăng nhập của khu khác → 403 (đăng nhập nền tảng và doanh nghiệp tách hẳn nhau)
   if (tokenScope !== scope) fail(endpoint, 403, 'MSG-30');
   return claims;
 }

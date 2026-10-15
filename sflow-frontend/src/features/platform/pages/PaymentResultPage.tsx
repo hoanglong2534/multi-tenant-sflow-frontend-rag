@@ -1,10 +1,7 @@
 /**
- * SCR-20 · Kết quả thanh toán · FR-06 · EP-03-55 (và EP-03-53 cho biến thể đã thanh toán trước đó, nút *Tải hoá đơn*)
- *
- * Trang cổng thanh toán trả người dùng về (02 SCR-20). Ba biến thể: *Thành công* (kèm hạn sử dụng mới) · *Thất bại* (kèm
- * mã kết quả của cổng, cho thử lại) · *Đang đối soát* (cổng chưa gọi ngược, cho tải lại). Thêm biến thể *đã thanh toán
- * trước đó* khi mở từ SCR-19 của hoá đơn đã thu. Trạng thái KHÔNG BAO GIỜ quyết theo tham số trên địa chỉ — máy chủ chỉ
- * đọc trạng thái đã ghi bởi lời gọi ngược đã xác thực (BR-10). Không menu; *Về trang quản trị* đi SCR-29 của tenant.
+ * Trang Kết quả thanh toán — nơi cổng thanh toán trả người dùng về: thành công, thất bại (cho thử lại), đang đối soát, hoặc
+ * hoá đơn đã thanh toán trước đó. Kết quả KHÔNG BAO GIỜ quyết theo tham số trên địa chỉ — máy chủ chỉ đọc trạng thái đã
+ * ghi khi cổng gọi ngược báo kết quả (đã kiểm chữ ký).
  */
 import { Button, Descriptions, Flex, Result, Skeleton, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
@@ -24,7 +21,7 @@ import type { InvoicePrintData } from '../components/InvoicePrintView';
 import { PaymentShell } from '../components/PaymentShell';
 import type { PaymentReturn, PublicInvoice } from '../types/invoice';
 
-/** Chỉ các tham số `vnp_*` do cổng gửi về — chữ ký liên kết và tham số khác không gửi lên EP-03-55. */
+/** Chỉ lấy các tham số `vnp_*` do cổng gửi về — chữ ký liên kết và tham số khác không gửi lên máy chủ. */
 function gatewayParamsOf(search: URLSearchParams): URLSearchParams {
   const params = new URLSearchParams();
   search.forEach((value, key) => {
@@ -50,7 +47,7 @@ function printDataOf(invoice: PublicInvoice | undefined): InvoicePrintData | und
   };
 }
 
-/** Màn SCR-20: kết quả thanh toán. */
+/** Trang kết quả thanh toán. */
 export function PaymentResultPage() {
   const { t } = useTranslation('a_platform');
   const navigate = useAppNavigate();
@@ -68,7 +65,7 @@ export function PaymentResultPage() {
   const printData = printDataOf(signedInvoice);
   const retryPath = `${pathOf('SCR-19', { invoiceNo })}?exp=${exp}&sig=${encodeURIComponent(sig)}`;
 
-  /** *Về trang quản trị*: SCR-29 của đúng tenant; chưa đăng nhập thì khung bảo vệ tự đưa về trang đăng nhập tenant. */
+  /** *Về trang quản trị*: bảng điều khiển của đúng doanh nghiệp; chưa đăng nhập thì bộ chặn tuyến tự đưa về trang đăng nhập. */
   const goHome = (tenantCode: string) => navigate(pathOf('SCR-29', { tenantCode }));
 
   const money = (value: number) => `${formatNumber(value, currentLanguage())} VND`;

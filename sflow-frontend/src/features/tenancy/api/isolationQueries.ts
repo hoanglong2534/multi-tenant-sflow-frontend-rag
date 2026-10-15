@@ -1,4 +1,4 @@
-/** Hook dữ liệu của màn kiểm chứng cô lập — SCR-28. Mỗi khối lỗi riêng, tại chỗ, khối khác vẫn dùng được (02 SCR-28 mục f). */
+/** Hook dữ liệu của trang Kiểm chứng cô lập. Mỗi khối lỗi riêng, tại chỗ, khối khác vẫn dùng được. */
 import { useQuery } from '@tanstack/react-query';
 
 import { queryKeys } from '@/lib/query/queryKeys';

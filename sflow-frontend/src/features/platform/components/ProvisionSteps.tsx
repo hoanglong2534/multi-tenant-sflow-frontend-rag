@@ -1,6 +1,6 @@
 /**
- * Danh sách sáu bước con của lần khởi tạo tenant (02 SCR-14 mục c, f; SCR-15-M2): mỗi bước một ký hiệu — đã xong kèm thời gian
- * · đang chạy · chưa tới · lỗi. Không chỉ hiện một vòng xoay chung (02 SCR-14 mục f). Bước lỗi hiện kèm lý do.
+ * Danh sách sáu bước con của lần khởi tạo doanh nghiệp (trang khởi tạo, popup chạy lại): mỗi bước một ký hiệu — đã xong
+ * kèm thời gian · đang chạy · chưa tới · lỗi. Không chỉ hiện một vòng xoay chung. Bước lỗi hiện kèm lý do.
  */
 import { CheckCircleFilled, CloseCircleFilled, LoadingOutlined, MinusCircleOutlined } from '@ant-design/icons';
 import { Flex, theme, Typography } from 'antd';

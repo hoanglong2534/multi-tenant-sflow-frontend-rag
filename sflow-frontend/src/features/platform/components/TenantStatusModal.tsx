@@ -1,7 +1,6 @@
 /**
- * SCR-15-M1 · Đổi trạng thái vòng đời doanh nghiệp · FR-03 · BR-07, BR-11 · EP-03-16
- * Mở từ SCR-13 và SCR-15. Ba biến thể:
- * - Tạm khoá: lý do bắt buộc — người dùng không đăng nhập được (MSG-13), dữ liệu giữ nguyên, mở khoá lúc nào cũng được.
+ * Popup đổi trạng thái vòng đời doanh nghiệp, mở từ danh sách và chi tiết doanh nghiệp. Ba biến thể:
+ * - Tạm khoá: lý do bắt buộc — người dùng không đăng nhập được, dữ liệu giữ nguyên, mở khoá lúc nào cũng được.
  * - Mở khoá: lý do tuỳ chọn — người dùng đăng nhập lại được ngay.
  * - Chấm dứt (nền đỏ): lý do bắt buộc + gõ lại mã — mất quyền truy cập vĩnh viễn, dữ liệu giữ tối thiểu 90 ngày.
  */
@@ -11,7 +10,7 @@ import { ReasonModal } from '@/components/modal/ReasonModal';
 
 import { useChangeTenantStatus } from '../api/platformQueries';
 
-/** Thao tác đổi trạng thái — trùng trạng thái đích của EP-03-16. */
+/** Thao tác đổi trạng thái — trùng tên trạng thái đích gửi lên máy chủ. */
 export type TenantStatusAction = 'SUSPENDED' | 'ACTIVE' | 'TERMINATED';
 
 /** Tenant cần đổi trạng thái. */

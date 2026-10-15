@@ -1,20 +1,27 @@
 /**
- * Danh mục 12 hiệu ứng HU-01 → HU-12 cho trang demo. Nguồn đối chiếu: kế hoạch FE §2.0 (.claude/plans/fe-modules-plan.md).
+ * Danh mục 12 hiệu ứng chuyển động cho trang demo — mã `HU-xx` trùng mã trong tài liệu chuyển động (docs/motion-language.md).
  * `ready` = đã dựng và có thể bấm thử; còn lại hiện "dựng ở tầng n".
  */
+/** Tầng của hiệu ứng: 1 Nền · 2 Chữ · 3 Hình · 4 Bố cục · 5 Micro-interaction. */
 export type MotionLayer = 1 | 2 | 3 | 4 | 5;
 
+/** Một hiệu ứng trong danh mục. */
 export interface MotionEffect {
+  /** Mã hiệu ứng, ví dụ `HU-01`. */
   code: string;
+  /** Tên và mô tả ngắn. */
   name: string;
+  /** Tầng của hiệu ứng. */
   layer: MotionLayer;
   /** Chỗ dùng trong sản phẩm */
   usedAt: string;
   /** Cách dùng cho người viết mã */
   usage: string;
+  /** `true` khi đã dựng và bấm thử được. */
   ready: boolean;
 }
 
+/** Tên hiển thị của từng tầng. */
 export const LAYER_NAMES: Record<MotionLayer, string> = {
   1: 'Nền',
   2: 'Chữ',
@@ -23,6 +30,7 @@ export const LAYER_NAMES: Record<MotionLayer, string> = {
   5: 'Micro-interaction',
 };
 
+/** 12 hiệu ứng, theo thứ tự mã. */
 export const MOTION_EFFECTS: readonly MotionEffect[] = [
   {
     code: 'HU-01',

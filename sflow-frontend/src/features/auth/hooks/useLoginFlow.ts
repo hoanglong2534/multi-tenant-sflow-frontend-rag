@@ -1,6 +1,6 @@
 /**
- * Luồng đăng nhập dùng chung cho SCR-01 và SCR-02: gọi cổng → bắt đầu phiên (dọn sạch, ghi mã, nạp tập quyền) →
- * điều hướng. Lỗi hiển thị TẠI CHỖ; MSG-17 chuyển sang đếm ngược; mã tenant không tồn tại chuyển SCR-09.
+ * Luồng đăng nhập dùng chung cho hai khu: gọi cổng → bắt đầu phiên (dọn sạch, ghi mã, nạp tập quyền) → điều hướng.
+ * Lỗi hiển thị TẠI CHỖ; "thao tác quá nhanh" chuyển sang đếm ngược; mã doanh nghiệp không tồn tại chuyển trang "không tìm thấy".
  */
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -17,6 +17,7 @@ import type { AuthTarget, LoginRequest } from '../types/auth';
 
 import { usePostLoginRedirect } from './usePostLoginRedirect';
 
+/** Trạng thái và hàm gửi của luồng đăng nhập cho một khu. */
 export function useLoginFlow(target: AuthTarget) {
   const [params] = useSearchParams();
   const navigate = useAppNavigate();

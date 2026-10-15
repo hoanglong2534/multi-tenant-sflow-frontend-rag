@@ -1,3 +1,7 @@
+/**
+ * Cấu hình Vite: hai chế độ chạy (mock / http), loại mã mock và trang dev khỏi bản dựng, proxy `/api` khi phát triển,
+ * tách gói thư viện.
+ */
 import { fileURLToPath, URL } from 'node:url';
 
 import react from '@vitejs/plugin-react';
@@ -15,7 +19,7 @@ function toSlashes(source: string): string {
 
 /**
  * Bản dựng chế độ http thay mọi bộ điều hợp mock và dữ liệu mock bằng một mô-đun rỗng,
- * để tài khoản mock không bao giờ lọt vào bản dựng production (NFR-15).
+ * để tài khoản mock không bao giờ lọt vào bản dựng production.
  */
 function excludeMocks(): Plugin {
   const EMPTY = '\0sflow-mock-excluded';
@@ -79,8 +83,8 @@ export default defineConfig(({ command, mode }) => {
     server: {
       port: 5173,
       strictPort: true,
-      // Chỉ dùng khi phát triển: cùng origin như Traefik ở cụm, nên KHÔNG cấu hình CORS (ADR-05).
-      // Mọi /api đi tới MỘT địa chỉ — Traefik của cụm tự chia tiếp cho 8 service theo tiền tố (07 §1.14).
+      // Chỉ dùng khi phát triển: cùng origin như Traefik ở cụm, nên KHÔNG cấu hình CORS.
+      // Mọi /api đi tới MỘT địa chỉ — Traefik của cụm tự chia tiếp cho 8 service theo tiền tố đường dẫn.
       // changeOrigin = true vì Cloudflare và luật Traefik khớp theo tên miền; giữ Host localhost:5173 thì bị từ chối.
       proxy: {
         '/api': { target: env.VITE_DEV_PROXY_TARGET || 'https://sflow.io.vn', changeOrigin: true },
@@ -91,7 +95,7 @@ export default defineConfig(({ command, mode }) => {
       sourcemap: false,
       // Tách thư viện ra khỏi mã ứng dụng để trình duyệt giữ bộ đệm lâu giữa các lần phát hành.
       // antd KHÔNG gom thành một khối: gom thì mọi thành phần antd của mọi màn (bảng, lịch chọn ngày…) đều vào gói tải
-      // đầu — đo 14/10/2026 khi thêm SCR-38: gói tải đầu 385 → 499 kB gzip. Để Rollup tự tách theo chỗ dùng.
+      // đầu — đo 14/10/2026 khi thêm trang Nhật ký hoạt động: gói tải đầu 385 → 499 kB gzip. Để Rollup tự tách theo chỗ dùng.
       rollupOptions: {
         output: {
           manualChunks: {
@@ -100,7 +104,7 @@ export default defineConfig(({ command, mode }) => {
           },
         },
       },
-      // Khối chính chứa phần lõi antd dùng ở khung SCR-08 và màn đăng nhập (~830 kB, 265 kB gzip) — chấp nhận
+      // Khối chính chứa phần lõi antd dùng ở khung trang và màn đăng nhập (~830 kB, 265 kB gzip) — chấp nhận
       chunkSizeWarningLimit: 900,
     },
   };

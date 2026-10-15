@@ -1,6 +1,7 @@
-/** SCR-65 · Nhập nhân viên hàng loạt · FR-80 — [GIỮ CHỖ] chưa dựng; lô MOD-05 (02 §14) */
+/** Trang giữ chỗ của màn Nhập nhân viên hàng loạt; chưa dựng. */
 import { ScreenPlaceholder } from '@/components/feedback/ScreenPlaceholder';
 
+/** Màn Nhập nhân viên hàng loạt — hiện đang là trang giữ chỗ. */
 export function EmployeeImportPage() {
   return <ScreenPlaceholder code="SCR-65" />;
 }

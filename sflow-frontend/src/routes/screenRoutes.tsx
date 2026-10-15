@@ -3,7 +3,7 @@
  * để ba cây tuyến không lặp lại cùng một khối bọc.
  *
  *   ErrorBoundary (khoá theo đường dẫn) → Suspense → RequireModule → RequirePermission → trang
- * Guard chỉ áp ở cây tenant: System Admin không qua RBAC (02 §10.1).
+ * Hai lớp chặn theo mô-đun và quyền chỉ áp ở khu doanh nghiệp: quản trị viên nền tảng không dùng phân quyền theo vai trò.
  */
 import { Skeleton } from 'antd';
 import { Suspense } from 'react';
@@ -30,7 +30,7 @@ function PageFallback() {
 }
 
 /**
- * Mỗi đường dẫn một ranh giới lỗi riêng. PageEnter cho màn vừa gắn hiệu ứng vào dự phòng (HU-01, motion.css);
+ * Mỗi đường dẫn một ranh giới lỗi riêng. PageEnter cho màn vừa gắn hiệu ứng vào dự phòng (CSS ở motion.css);
  * PageMountSignal báo "màn đã vẽ xong" cho lần chuyển màn đang chờ và cho màn chờ khởi động.
  */
 export function LazyScreen({ page: Page }: { page: LazyPage }) {
@@ -84,7 +84,7 @@ export function renderScreenRoutes(tree: Tree, codes: readonly Exclude<ScreenCod
   );
 }
 
-/** Địa chỉ không khớp tuyến nào trong một cây → SCR-09 "không tìm thấy" của đúng cây */
+/** Địa chỉ không khớp tuyến nào trong một cây → trang Trạng thái hệ thống, biến thể "không tìm thấy", của đúng cây. */
 export function NotFoundRedirect({ tree }: { tree: Tree }) {
   const tenantCode = useTenantCode();
   const target =

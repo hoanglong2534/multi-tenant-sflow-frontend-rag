@@ -1,7 +1,7 @@
 /**
- * SCR-15 tab Thông tin (02 SCR-15 mục d, e): mã tenant chỉ đọc — không sửa được sau khi kích hoạt (BR-01); tên, mã số thuế,
- * thư quản trị, điện thoại, địa chỉ, ngôn ngữ sửa được (*Lưu thông tin* → MSG-01); trạng thái, các mốc ngày chỉ đọc.
- * Tenant đã chấm dứt hiện thêm "được phép xoá dữ liệu từ ngày …" = mốc chấm dứt + 90 ngày.
+ * Tab Thông tin của chi tiết doanh nghiệp: mã doanh nghiệp chỉ đọc — không sửa được sau khi kích hoạt; tên, mã số thuế,
+ * thư quản trị, điện thoại, địa chỉ, ngôn ngữ sửa được (*Lưu thông tin*); trạng thái, các mốc ngày chỉ đọc.
+ * Doanh nghiệp đã chấm dứt hiện thêm "được phép xoá dữ liệu từ ngày …" = mốc chấm dứt + 90 ngày.
  */
 import { Alert, Button, Col, Descriptions, Form, Input, Row, Select, theme, Typography } from 'antd';
 import { useEffect } from 'react';
@@ -20,7 +20,7 @@ import { useUpdateTenant } from '../api/platformQueries';
 import type { TenantEditableInfo, TenantInfo } from '../types/tenant';
 
 const DAY_MS = 86_400_000;
-/** Dữ liệu tenant đã chấm dứt được giữ tối thiểu bấy nhiêu ngày (BR-07). */
+/** Dữ liệu doanh nghiệp đã chấm dứt được giữ tối thiểu bấy nhiêu ngày. */
 export const RETENTION_DAYS = 90;
 const TAX_CODE_PATTERN = /^[0-9]{10}(-[0-9]{3})?$/;
 const PHONE_PATTERN = /^[0-9+().\s-]{9,20}$/;
@@ -42,7 +42,7 @@ function toEditable(info: TenantInfo): TenantEditableInfo {
   };
 }
 
-/** Tab Thông tin của SCR-15. */
+/** Tab Thông tin của chi tiết doanh nghiệp. */
 export function TenantInfoTab({ info }: { info: TenantInfo }) {
   const { t } = useTranslation('a_platform');
   const { token } = theme.useToken();

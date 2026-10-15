@@ -1,11 +1,11 @@
 /**
- * Chuông thông báo trên thanh trên của SCR-08 · FR-59 · EP-09-01 → 04, EP-03-49.
+ * Chuông thông báo trên thanh trên cùng của khung trang.
  *
- * Cây tenant: số chưa đọc 0–99, vượt 99 hiện `99+` (02 SCR-08 mục d), hỏi vòng 60 giây; bấm chuông mở bảng thả xuống
- * 10 thông báo mới nhất (02 SCR-07 mục c) — nhấp dòng thì đánh dấu đã đọc và mở đối tượng, nút "Đánh dấu tất cả đã đọc"
- * khi còn chưa đọc, chân bảng "Xem tất cả thông báo" → SCR-07. Lỗi tải: chuông giữ giá trị cũ (02 SCR-07 mục f).
- * Cây admin: cảnh báo nền tảng tính tại chỗ, KHÔNG có trạng thái đọc nên không có số (07 EP-03-49).
- * Chuông luôn nhìn thấy, kể cả trên điện thoại (02 SCR-08 mục c).
+ * Khu doanh nghiệp: số chưa đọc 0–99, vượt 99 hiện `99+`, hỏi lại mỗi 60 giây; bấm chuông mở bảng thả xuống 10 thông báo
+ * mới nhất — nhấp dòng thì đánh dấu đã đọc và mở đối tượng, nút "Đánh dấu tất cả đã đọc" khi còn chưa đọc, chân bảng
+ * "Xem tất cả thông báo" → trang Trung tâm thông báo. Lỗi tải: chuông giữ giá trị cũ.
+ * Khu quản trị nền tảng: cảnh báo nền tảng tính tại chỗ, KHÔNG có trạng thái đọc nên không có số.
+ * Chuông luôn nhìn thấy, kể cả trên điện thoại.
  */
 import { BellOutlined, RightOutlined } from '@ant-design/icons';
 import { Badge, Button, Divider, Flex, Popover, Result, Skeleton, theme, Typography } from 'antd';
@@ -31,7 +31,7 @@ import { useOpenNotification } from '@/lib/notification/useOpenNotification';
 import { layoutSize } from '@/lib/theme/tokens';
 import { formatRelativeTime } from '@/utils/format/dateTime';
 
-/** Số lớn nhất hiện trên chuông; vượt thì hiện `99+` (02 SCR-08 mục d). */
+/** Số lớn nhất hiện trên chuông; vượt thì hiện `99+`. */
 const MAX_BADGE_COUNT = 99;
 /** Dịch huy hiệu vào sát biểu tượng chuông tròn, đơn vị px [ngang, dọc]. */
 const BADGE_OFFSET: [number, number] = [-4, 4];
@@ -78,7 +78,7 @@ function PanelHeader({ title, action }: { title: string; action: ReactNode }) {
   );
 }
 
-/** Chân bảng thả xuống: nút "Xem tất cả thông báo" mở SCR-07. */
+/** Chân bảng thả xuống: nút "Xem tất cả thông báo" mở trang Trung tâm thông báo. */
 function PanelFooter({ tree, tenantCode, onClose }: { tree: Tree; tenantCode: string | null; onClose: () => void }) {
   const { t } = useTranslation('g_notify');
   const { token } = theme.useToken();

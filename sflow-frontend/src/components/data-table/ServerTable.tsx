@@ -1,8 +1,8 @@
 /**
- * Bảng phân trang Ở MÁY CHỦ dùng chung cho các màn danh sách (02 §13.4 mục c, f, g; 07 §1.5; NFR-04):
- * chân bảng "Tổng N bản ghi ‹ 1 2 3 › [20 ▾] dòng/trang" · đang tải khung xương · lỗi MSG-50 kèm Thử lại (giữ bộ lọc) ·
- * hai câu rỗng tách bạch — chưa có dữ liệu, và rỗng do bộ lọc kèm nút Xoá bộ lọc (02 §15.10).
- * Cột có `sorter: true` sắp ở máy chủ: bảng báo lên `onSortChange` dạng `truong,asc|desc` (07 §1.5).
+ * Bảng phân trang Ở MÁY CHỦ dùng chung cho các màn danh sách:
+ * chân bảng "Tổng N bản ghi ‹ 1 2 3 › [20 ▾] dòng/trang" · đang tải khung xương · lỗi "Không tải được dữ liệu" kèm Thử lại
+ * (giữ bộ lọc) · hai câu rỗng tách bạch — chưa có dữ liệu, và rỗng do bộ lọc kèm nút Xoá bộ lọc.
+ * Cột có `sorter: true` sắp ở máy chủ: bảng báo lên `onSortChange` dạng `truong,asc|desc`.
  */
 import { Button, Result, Skeleton, Table, type TableProps } from 'antd';
 import type { SorterResult } from 'antd/es/table/interface';
@@ -26,7 +26,7 @@ interface ServerTableProps<T> extends Omit<TableProps<T>, 'dataSource' | 'pagina
   onRetry: () => void;
   /** Người dùng chuyển trang hoặc đổi cỡ trang; `page` đếm từ 0. */
   onPageChange: (page: number, size: number) => void;
-  /** Câu rỗng khi chưa có dữ liệu — riêng từng màn (02 §15.10). */
+  /** Câu rỗng khi chưa có dữ liệu — riêng từng màn. */
   emptyText: ReactNode;
   /** Đang có bộ lọc khác mặc định — để chọn câu "rỗng do bộ lọc". */
   isFiltered: boolean;
@@ -39,7 +39,7 @@ interface ServerTableProps<T> extends Omit<TableProps<T>, 'dataSource' | 'pagina
   onSortChange?: (sort: string | undefined) => void;
 }
 
-/** Đổi lựa chọn sắp của antd thành chuỗi `truong,asc|desc` của 07 §1.5; bỏ sắp → `undefined`. */
+/** Đổi lựa chọn sắp của antd thành chuỗi `truong,asc|desc` mà máy chủ nhận; bỏ sắp → `undefined`. */
 function toSortParam<T>(sorter: SorterResult<T> | SorterResult<T>[]): string | undefined {
   const single = Array.isArray(sorter) ? sorter[0] : sorter;
   if (!single?.order || single.columnKey === undefined) {

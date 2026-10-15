@@ -1,5 +1,5 @@
 /**
- * Sau mỗi lần chuyển màn trong khung SCR-08:
+ * Sau mỗi lần chuyển màn trong khung trang:
  * - cuộn về đầu trang (trừ khi đi bằng nút Quay lại/Tiếp — trình duyệt tự khôi phục vị trí);
  * - đưa focus vào tiêu đề của màn mới (`[data-page-title]`, do PageHeader gắn), để người dùng bàn phím và
  *   trình đọc màn hình biết đã sang màn khác mà không mất chỗ đứng.
@@ -12,6 +12,7 @@ import { useLocation, useNavigationType } from 'react-router-dom';
 
 const MAX_FRAMES = 30;
 
+/** Cuộn về đầu và đưa focus vào tiêu đề màn mới sau mỗi lần chuyển màn. */
 export function useRouteFocus(contentRef: RefObject<HTMLElement>): void {
   const { pathname } = useLocation();
   const navigationType = useNavigationType();

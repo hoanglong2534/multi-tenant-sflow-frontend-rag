@@ -1,6 +1,7 @@
-/** SCR-55 · Hiệu chỉnh và gửi lại · FR-53 — [GIỮ CHỖ] chưa dựng; lô MOD-08 (02 §14) */
+/** Trang giữ chỗ của màn Hiệu chỉnh và gửi lại; chưa dựng. */
 import { ScreenPlaceholder } from '@/components/feedback/ScreenPlaceholder';
 
+/** Màn Hiệu chỉnh và gửi lại — hiện đang là trang giữ chỗ. */
 export function TicketRevisePage() {
   return <ScreenPlaceholder code="SCR-55" />;
 }

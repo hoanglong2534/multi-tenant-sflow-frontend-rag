@@ -1,6 +1,6 @@
 /**
- * Cây `/admin/*` — PHẠM VI NỀN TẢNG, Master DB (04 §5.1): SCR-10 → 27 (trừ 19, 20) + màn dùng chung.
- * KHÔNG có tuyến nào dẫn từ đây sang cây tenant — OS-04 loại đăng nhập hỗ trợ (11 §7.1).
+ * Cây tuyến `/admin/*` — khu quản trị nền tảng (dữ liệu ở Master DB): các màn của quản trị viên nền tảng + màn dùng chung.
+ * KHÔNG có tuyến nào dẫn từ đây sang khu doanh nghiệp — hệ thống không có chức năng "đăng nhập thay" doanh nghiệp.
  */
 import { Route } from 'react-router-dom';
 
@@ -13,10 +13,10 @@ import { LazyScreen, NotFoundRedirect, renderScreenRoutes } from './screenRoutes
 import { SHARED_SCREENS } from './sharedRoutes';
 
 /**
- * Các màn của KHU QUẢN TRỊ NỀN TẢNG (`/admin/...`, System Admin). Mỗi chuỗi `SCR-xx` là mã màn hình trong bảng 68 màn
- * của `02` §13.2 — đặc tả từng màn ở `02` §14 cùng mã; đường dẫn, quyền, menu của mã đó khai ở `config/screens.ts`.
- * Vắng SCR-19, SCR-20 (trang thanh toán và kết quả): đó là màn của doanh nghiệp, mở từ thư MAIL-08 nên thuộc cây công
- * khai (publicRoutes.tsx). Cuối danh sách là các màn dùng chung hai phạm vi (sharedRoutes.tsx).
+ * Các màn của khu quản trị nền tảng (`/admin/...`, quản trị viên nền tảng). Mỗi chuỗi `SCR-xx` là mã của một màn hình;
+ * tên màn, đường dẫn, quyền, menu của mã đó khai ở `config/screens.ts`.
+ * Vắng trang thanh toán hoá đơn và trang kết quả thanh toán (SCR-19, SCR-20): doanh nghiệp mở chúng từ thư báo hoá đơn,
+ * không cần đăng nhập, nên thuộc nhóm công khai (publicRoutes.tsx). Cuối danh sách là các màn dùng chung hai khu.
  */
 export const ADMIN_SCREENS = [
   'SCR-10',
@@ -38,11 +38,11 @@ export const ADMIN_SCREENS = [
   ...SHARED_SCREENS,
 ] as const;
 
-/** Dựng cây tuyến `/admin/*`: kiểm phiên nền tảng, trang ép đổi mật khẩu toàn màn, rồi các màn trong khung SCR-08. */
+/** Dựng cây tuyến `/admin/*`: kiểm phiên nền tảng, trang ép đổi mật khẩu toàn màn, rồi các màn trong khung trang. */
 export function adminRoutes() {
   return (
     <Route path="/admin" element={<RequireAuth tree="admin" />}>
-      {/* SCR-05 biến thể bắt buộc — toàn màn, ngoài khung SCR-08 (02 SCR-05) */}
+      {/* Đổi mật khẩu bắt buộc ở lần đăng nhập đầu — toàn màn, ngoài khung trang */}
       <Route path={FORCED_CHANGE_PASSWORD_PATH} element={<LazyScreen page={PAGES['SCR-05']} />} />
       <Route element={<AdminLayout />}>
         {renderScreenRoutes('admin', ADMIN_SCREENS)}

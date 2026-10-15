@@ -1,19 +1,20 @@
 /**
- * Giả lập KHỞI TẠO TENANT — như `ProvisioningService` của máy chủ thật (07 EP-03-10, UC-A02): sáu bước con chạy nối tiếp,
+ * Giả lập KHỞI TẠO DOANH NGHIỆP — như `ProvisioningService` của máy chủ thật: sáu bước con chạy nối tiếp,
  * lưu tiến trình từng bước để hỏng giữa chừng thì chạy tiếp được từ bước lỗi (máy trạng thái chạy tiếp được, không phải
- * một giao dịch). Mock không có tiến trình nền: trạng thái được TÍNH LẠI mỗi lần ai đó hỏi tiến trình (EP-03-13, EP-03-11),
+ * một giao dịch). Mock không có tiến trình nền: trạng thái được TÍNH LẠI mỗi lần ai đó hỏi tiến trình hoặc mở chi tiết,
  * dựa vào thời điểm bắt đầu — mỗi bước giả định mất `STEP_MS`.
  *
- * Đi hết sáu bước thì vùng dữ liệu của tenant được tạo THẬT trong mock: đơn vị gốc mang tên doanh nghiệp, tài khoản quản trị
- * đầu tiên (mật khẩu tạm = mật khẩu mock, bắt đổi ở lần đăng nhập đầu), rồi tenant chuyển `ACTIVE` và "gửi" MAIL-01.
+ * Đi hết sáu bước thì vùng dữ liệu của doanh nghiệp được tạo THẬT trong mock: đơn vị gốc mang tên doanh nghiệp, tài khoản
+ * quản trị đầu tiên (mật khẩu tạm = mật khẩu mock, bắt đổi ở lần đăng nhập đầu), rồi doanh nghiệp chuyển `ACTIVE` và "gửi"
+ * thư báo khởi tạo hoàn tất.
  *
- * Đầu dò thử nhánh lỗi (chỉ chế độ mock): mã tenant bắt đầu bằng `loi-` hỏng ở bước SEED_CATALOG trong lần chạy đầu.
+ * Đầu dò thử nhánh lỗi (chỉ chế độ mock): mã doanh nghiệp bắt đầu bằng `loi-` hỏng ở bước SEED_CATALOG trong lần chạy đầu.
  */
 import type { MasterDb, MockProvisionRun, MockProvisionStep, MockTenant, ProvisionStepName, TenantDb } from './model';
 import { LATEST_SCHEMA_VERSION } from './seed/master';
 import { addUser, emptyTenantDb, root } from './seed/tenants';
 
-/** Sáu bước con theo đúng thứ tự (07 EP-03-10). */
+/** Sáu bước con theo đúng thứ tự. */
 export const PROVISION_STEPS: readonly ProvisionStepName[] = [
   'CREATE_DATABASE',
   'CREATE_DB_USER',
@@ -23,16 +24,16 @@ export const PROVISION_STEPS: readonly ProvisionStepName[] = [
   'ACTIVATE',
 ];
 
-/** Thời gian giả định của mỗi bước con, mili giây — đủ để màn SCR-14 thấy từng bước chạy. */
+/** Thời gian giả định của mỗi bước con, mili giây — đủ để trang khởi tạo thấy từng bước chạy. */
 const STEP_MS = 700;
 /** Mã tenant bắt đầu bằng tiền tố này thì lần chạy đầu hỏng ở bước nạp dữ liệu nền. */
 export const FAILURE_PROBE_PREFIX = 'loi-';
 /** Bước hỏng của đầu dò lỗi. */
 const PROBE_FAIL_STEP: ProvisionStepName = 'SEED_CATALOG';
-/** Số bước đầu (tạo CSDL, tạo tài khoản CSDL, dựng cấu trúc): hỏng ở đây thì vùng dữ liệu dở dang bị xoá (UC-A02 E2). */
+/** Số bước đầu (tạo CSDL, tạo tài khoản CSDL, dựng cấu trúc): hỏng ở đây thì vùng dữ liệu dở dang bị xoá. */
 const STEPS_THAT_DROP_PARTIAL_DB = 3;
 
-/** Lý do lỗi giả định của từng bước — câu dễ hiểu, không lộ lỗi thô của hệ quản trị dữ liệu (NFR-27). */
+/** Lý do lỗi giả định của từng bước — câu dễ hiểu, không lộ lỗi thô của hệ quản trị CSDL. */
 const FAILURE_REASONS: Record<ProvisionStepName, string> = {
   CREATE_DATABASE: 'máy chủ dữ liệu từ chối tạo vùng dữ liệu mới',
   CREATE_DB_USER: 'không cấp được tài khoản truy cập vùng dữ liệu',
@@ -118,7 +119,7 @@ function activateTenant(master: MasterDb, tenantDbs: Record<string, TenantDb>, t
     updatedAt: new Date().toISOString(),
   });
 
-  // Gửi thư hỏng không làm hỏng khởi tạo (BR-70) — mock luôn gửi được
+  // Gửi thư hỏng không làm hỏng khởi tạo — mock luôn gửi được
   master.mailOutbox.push({
     template: 'MAIL-01',
     to: tenant.adminEmail,

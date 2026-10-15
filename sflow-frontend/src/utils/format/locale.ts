@@ -1,6 +1,6 @@
 /**
  * Thông số vùng dùng chung cho các hàm định dạng.
- * Giờ luôn theo giờ Việt Nam: máy chủ lưu UTC (07 §1.6), người dùng là doanh nghiệp trong nước (01 §8).
+ * Giờ luôn theo giờ Việt Nam: máy chủ lưu UTC, người dùng là doanh nghiệp trong nước.
  */
 import type { Language } from '@/types/enums';
 

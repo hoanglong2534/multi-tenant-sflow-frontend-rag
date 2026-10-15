@@ -1,7 +1,7 @@
 /**
- * Lô L01 — Thông báo (MOD-09: SCR-07, chuông SCR-08) và Nhật ký tenant (MOD-02: SCR-38). Chạy trên dữ liệu mock.
+ * Kiểm thử Thông báo (chuông, Trung tâm thông báo) và Nhật ký hoạt động của doanh nghiệp. Chạy trên dữ liệu mock.
  * Dữ liệu mẫu (testing/mocks/seed): `nhanvien` của bcphong có 6 thông báo chưa đọc, hai cái mới nhất là một việc được giao
- * (mở được) và một đề nghị huỷ trỏ màn mà Nhân viên không có quyền mở (→ MSG-33); `admin` của bcphong có 8 chưa đọc
+ * (mở được) và một đề nghị huỷ trỏ màn mà Nhân viên không có quyền mở (→ "không còn truy cập được"); `admin` của bcphong có 8 chưa đọc
  * trên tổng 23; `admin` của hoanglong có hơn 99 chưa đọc.
  */
 import { readFileSync } from 'node:fs';
@@ -21,7 +21,7 @@ async function loginTenant(page: Page, code: string, user: string) {
   await expect(page).toHaveURL(new RegExp(`/t/${code}$`));
 }
 
-test('chuông hiện số chưa đọc; nhấp một thông báo → đánh dấu đã đọc, số giảm 1, mở đúng đơn (FR-59 kịch bản 2)', async ({ page }) => {
+test('chuông hiện số chưa đọc; nhấp một thông báo → đánh dấu đã đọc, số giảm 1, mở đúng đơn', async ({ page }) => {
   await loginTenant(page, TENANTS.bcphong.code, USERS.staff);
   await expect(bell(page)).toHaveAccessibleName('Thông báo — 6 chưa đọc');
 
@@ -34,7 +34,7 @@ test('chuông hiện số chưa đọc; nhấp một thông báo → đánh dấ
   await expect(bell(page)).toHaveAccessibleName('Thông báo — 5 chưa đọc');
 });
 
-test('thông báo trỏ tới nội dung không còn quyền xem → MSG-33, vẫn được đánh dấu đã đọc (02 SCR-07 mục e)', async ({ page }) => {
+test('thông báo trỏ tới nội dung không còn quyền xem → báo "không còn truy cập được", vẫn được đánh dấu đã đọc', async ({ page }) => {
   await loginTenant(page, TENANTS.bcphong.code, USERS.staff);
   await bell(page).click();
   await bellPanel(page).getByRole('button', { name: /đề nghị huỷ đơn/ }).first().click();
@@ -58,13 +58,13 @@ test('"Đánh dấu tất cả đã đọc" ở bảng thả xuống đưa chuô
   await expect(bellPanel(page).locator('[data-unread="true"]')).toHaveCount(0);
 });
 
-test('quá 99 thông báo chưa đọc thì chuông hiện 99+ (02 SCR-08 mục d)', async ({ page }) => {
+test('quá 99 thông báo chưa đọc thì chuông hiện 99+', async ({ page }) => {
   await loginTenant(page, TENANTS.hoanglong.code, USERS.admin);
   await expect(bell(page)).toHaveAccessibleName('Thông báo — 99+ chưa đọc');
   await expect(page.locator('.ant-badge-count')).toHaveText('99+');
 });
 
-test('SCR-07: lọc theo trạng thái đọc và loại, chip "Đang lọc", rỗng do bộ lọc, phân trang 20 dòng', async ({ page }) => {
+test('Trung tâm thông báo: lọc theo trạng thái đọc và loại, chip "Đang lọc", rỗng do bộ lọc, phân trang 20 dòng', async ({ page }) => {
   await loginTenant(page, TENANTS.bcphong.code, USERS.admin);
   await bell(page).click();
   await page.getByRole('button', { name: /Xem tất cả thông báo/ }).click();
@@ -102,7 +102,7 @@ test('SCR-07: lọc theo trạng thái đọc và loại, chip "Đang lọc", r�
   await expect(list.getByRole('listitem')).toHaveCount(20);
 });
 
-test('SCR-38: dòng LOGIN vừa ghi ở đầu, lọc theo loại thao tác, mở rộng xem trước → sau, xuất tệp đúng bộ lọc', async ({ page }) => {
+test('Nhật ký hoạt động: dòng LOGIN vừa ghi ở đầu, lọc theo loại thao tác, mở rộng xem trước → sau, xuất tệp đúng bộ lọc', async ({ page }) => {
   await loginTenant(page, TENANTS.congphong.code, USERS.admin);
   await page.getByRole('menuitem', { name: 'Hệ thống' }).click();
   await page.getByRole('menuitem', { name: 'Nhật ký hoạt động tenant' }).click();
@@ -112,7 +112,7 @@ test('SCR-38: dòng LOGIN vừa ghi ở đầu, lọc theo loại thao tác, m�
   const firstRow = page.locator('.ant-table-tbody tr.ant-table-row').first();
   await expect(firstRow).toContainText('Trịnh Hoàng Nam');
   await expect(firstRow).toContainText('Đăng nhập');
-  // Không có nút Sửa / Xoá ở bất kỳ đâu — nhật ký chỉ ghi thêm (BR-52)
+  // Không có nút Sửa / Xoá ở bất kỳ đâu — nhật ký chỉ ghi thêm
   await expect(page.getByRole('button', { name: /^(Sửa|Xoá)$/ })).toHaveCount(0);
 
   await page.getByLabel('Loại thao tác').click();
@@ -136,7 +136,7 @@ test('SCR-38: dòng LOGIN vừa ghi ở đầu, lọc theo loại thao tác, m�
   expect(lines.every((line) => line.includes('Tạo tài khoản'))).toBe(true);
 });
 
-test('SCR-38: lọc theo người thực hiện bằng ô tìm người có gợi ý, chip hiện tên người (02 SCR-38 mục d)', async ({ page }) => {
+test('Nhật ký hoạt động: lọc theo người thực hiện bằng ô tìm người có gợi ý, chip hiện tên người', async ({ page }) => {
   await loginTenant(page, TENANTS.congphong.code, USERS.admin);
   // Khoảng 11 tháng tính tới hôm nay — đủ rộng để người này có nhiều dòng, vẫn trong trần 12 tháng
   const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
@@ -153,7 +153,7 @@ test('SCR-38: lọc theo người thực hiện bằng ô tìm người có gợ
   expect(await rows.filter({ hasNotText: 'Hà Văn Phúc' }).count()).toBe(0);
 });
 
-test('SCR-38: khoảng thời gian quá 12 tháng bị chặn, không gọi tra cứu, không xuất được (NFR-42)', async ({ page }) => {
+test('Nhật ký hoạt động: chọn khoảng quá 12 tháng thì bị chặn, không tra cứu, không xuất tệp', async ({ page }) => {
   await loginTenant(page, TENANTS.bcphong.code, USERS.admin);
   await page.goto('/t/bcphong/audit-logs?from=2025-01-01&to=2026-10-01');
   await expect(page.getByText(/khoảng tối đa 12 tháng/)).toBeVisible();
@@ -161,7 +161,7 @@ test('SCR-38: khoảng thời gian quá 12 tháng bị chặn, không gọi tra 
   await expect(page.getByRole('button', { name: 'Xuất tệp' })).toBeDisabled();
 });
 
-test('đăng xuất ghi LOGOUT, đăng nhập lại ghi LOGIN — cả hai hiện ở SCR-38 (FR-77)', async ({ page }) => {
+test('đăng xuất ghi LOGOUT, đăng nhập lại ghi LOGIN — cả hai hiện ở trang Nhật ký hoạt động', async ({ page }) => {
   await loginTenant(page, TENANTS.hoanglong.code, USERS.admin);
   await page.getByRole('button', { name: 'Tài khoản' }).click();
   await page.getByRole('menuitem', { name: 'Đăng xuất' }).click();
@@ -180,7 +180,7 @@ test('đăng xuất ghi LOGOUT, đăng nhập lại ghi LOGIN — cả hai hiệ
 });
 
 for (const user of [USERS.manager, USERS.staff]) {
-  test(`${user} không có AUDIT_VIEW: không có mục menu, mở thẳng SCR-38 → MSG-30 (FR-77 kịch bản 2)`, async ({ page }) => {
+  test(`${user} không có quyền xem nhật ký: không thấy mục menu; gõ thẳng địa chỉ trang Nhật ký thì bị báo "Bạn không có quyền truy cập chức năng này"`, async ({ page }) => {
     await loginTenant(page, TENANTS.bcphong.code, user);
     // Mở nhóm Hệ thống nếu vai trò còn mục khác trong nhóm — mục nhật ký vẫn không được có
     const systemGroup = page.getByRole('menuitem', { name: 'Hệ thống' });
@@ -192,7 +192,7 @@ for (const user of [USERS.manager, USERS.staff]) {
   });
 }
 
-test('cô lập: tenant B không thấy thông báo hay nhật ký của tenant A (FR-77 kịch bản 3, NFR-10)', async ({ page }) => {
+test('cô lập: doanh nghiệp B không thấy thông báo hay nhật ký của doanh nghiệp A', async ({ page }) => {
   await loginTenant(page, TENANTS.hoanglong.code, USERS.admin);
   await page.goto('/t/hoanglong/notifications?read=read');
   const list = page.getByRole('list', { name: 'Trung tâm thông báo' });
@@ -207,7 +207,7 @@ test('cô lập: tenant B không thấy thông báo hay nhật ký của tenant 
   await expect(table).not.toContainText('Trịnh Hoàng Nam');
 });
 
-test('System Admin: chuông không có số (không trạng thái đọc), bảng thả xuống và SCR-07 hiện cảnh báo nền tảng (07 EP-03-49)', async ({ page }) => {
+test('quản trị viên nền tảng: chuông không có số (không có trạng thái đọc), bảng thả xuống và Trung tâm thông báo hiện cảnh báo nền tảng', async ({ page }) => {
   await login(page, '/login', PLATFORM_ADMIN);
   await expect(page).toHaveURL(/\/admin$/);
   await expect(bell(page)).toHaveAccessibleName('Thông báo');
@@ -224,7 +224,7 @@ test('System Admin: chuông không có số (không trạng thái đọc), bản
   await page.getByText('30 ngày gần nhất').click();
   await expect(list.getByRole('listitem')).toHaveCount(6);
 
-  // Nhấp cảnh báo → mở màn đích của cây admin (SCR-23 sao lưu, chọn sẵn đúng tenant từ L04)
+  // Nhấp cảnh báo → mở màn đích của cây quản trị (trang Sao lưu, chọn sẵn đúng doanh nghiệp)
   await list.getByRole('button', { name: /Sao lưu vùng dữ liệu congphong/ }).click();
   await expect(page).toHaveURL(/\/admin\/backups\?tenantId=3$/);
 });

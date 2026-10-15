@@ -1,4 +1,4 @@
-/** Bộ điều hợp MOCK của cổng nhận diện — EP-04-08. Không có trạng thái tenant trong phản hồi (BR-11). */
+/** Bộ điều hợp MOCK của cổng nhận diện màn đăng nhập. Không có trạng thái doanh nghiệp trong phản hồi. */
 import type { TenantBrandingApi } from '@/features/auth/api/tenantBrandingApi';
 
 import { delay, fail } from './mockServer';
@@ -6,6 +6,7 @@ import { masterTenantOf, tenantDbOf, tenantDisplayName } from './tenantContext';
 
 const NOT_READY = ['PENDING', 'PROVISIONING', 'PROVISION_FAILED'];
 
+/** Cổng nhận diện chạy trên dữ liệu mock. */
 export const tenantBrandingMockApi: TenantBrandingApi = {
   async getLoginBranding(tenantCode) {
     await delay();
@@ -14,7 +15,7 @@ export const tenantBrandingMockApi: TenantBrandingApi = {
     if (!tenant || !settings || NOT_READY.includes(tenant.status)) fail('EP-04-08', 404, 'MSG-32');
     return {
       tenantCode: tenant.code,
-      // display_name rỗng thì dùng tenant_name (07 EP-04-08)
+      // display_name rỗng thì dùng tenant_name
       displayName: tenantDisplayName(tenant),
       logoUrl: settings.logoUrl,
       primaryColor: settings.primaryColor,

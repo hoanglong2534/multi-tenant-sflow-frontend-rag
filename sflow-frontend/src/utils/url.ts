@@ -1,9 +1,10 @@
 /**
- * Kiểm `returnTo` trước khi điều hướng sau đăng nhập — chống chuyển hướng mở (NFR-19).
+ * Kiểm `returnTo` trước khi điều hướng sau đăng nhập — chống chuyển hướng sang trang lạ.
  * Chỉ nhận đường dẫn TƯƠNG ĐỐI trong đúng cây của phiên vừa đăng nhập; không quay về trang đăng nhập, trạng thái, lần đầu.
  */
 import type { Scope } from '@/types/enums';
 
+/** Trả `returnTo` nếu an toàn để quay lại; không thì `null`. */
 export function safeReturnTo(raw: string | null | undefined, scope: Scope, tenantCode: string | null): string | null {
   if (!raw) return null;
   // Chặn `//evil.com`, `/\evil.com`, `https://…`, ký tự điều khiển

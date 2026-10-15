@@ -1,5 +1,5 @@
 /**
- * Một dòng thông báo — dùng chung cho bảng thả xuống của chuông (SCR-08) và trang SCR-07 (02 SCR-07 mục c, d):
+ * Một dòng thông báo — dùng chung cho bảng thả xuống của chuông và trang Trung tâm thông báo:
  * chấm tròn đặc + nền nhạt khi chưa đọc · biểu tượng loại · tiêu đề đậm · nội dung (cắt sau 2 dòng ở bảng thả xuống) ·
  * thời điểm. Cả dòng nhấp được khi có đối tượng liên quan. Nút "Đánh dấu đã đọc" hiện khi rê chuột hoặc khi focus bàn phím
  * vào dòng chưa đọc — nằm CẠNH vùng nhấp, không lồng nút trong nút.

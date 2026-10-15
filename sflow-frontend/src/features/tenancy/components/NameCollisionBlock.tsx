@@ -1,6 +1,6 @@
 /**
- * SCR-28 khối ④ — đối chiếu trùng tên giữa các doanh nghiệp, chỉ System Admin (EP-01-05, NT-01, BR-14): tra cùng một mã
- * đơn vị và tên đăng nhập ở mọi tenant đang hoạt động, liệt kê tenant nào có, tenant nào không. Từ hai tenant cùng có →
+ * Khối ④ của trang Kiểm chứng cô lập — đối chiếu trùng tên giữa các doanh nghiệp, chỉ quản trị viên nền tảng: tra cùng một
+ * mã đơn vị và tên đăng nhập ở mọi doanh nghiệp đang hoạt động, liệt kê doanh nghiệp nào có, nào không. Từ hai doanh nghiệp cùng có →
  * kết luận *cùng tồn tại, không xung đột, không bên nào nhìn thấy bên kia*. Máy chủ chỉ đếm, không đọc nội dung, không ghi.
  */
 import { CheckOutlined, CloseOutlined } from '@ant-design/icons';
@@ -16,7 +16,7 @@ import type { NameCollisionRow } from '../types/isolation';
 import { IsolationBlock } from './IsolationBlock';
 import { useTimedAction } from './useTimedAction';
 
-/** Mã đơn vị điền sẵn (02 SCR-28 mục d). */
+/** Mã đơn vị điền sẵn để trình diễn nhanh. */
 const DEFAULT_DEPT_CODE = 'KD';
 const DEPT_CODE_MAX = 30;
 const USERNAME_MAX = 50;

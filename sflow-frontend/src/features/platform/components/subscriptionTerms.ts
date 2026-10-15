@@ -1,5 +1,5 @@
 /**
- * Tính SẴN kỳ mới để hiện trên SCR-16 trước khi gửi — theo ba nhánh của BR-82 (07 EP-03-21). Chỉ để xem trước và điền sẵn
+ * Tính SẴN kỳ hợp đồng mới để hiện trên trang hợp đồng trước khi gửi — theo ba trường hợp dưới đây. Chỉ để xem trước và điền sẵn
  * giá; máy chủ mới là nơi quyết định và tính lại.
  * - Gia hạn: nối tiếp sau kỳ mới nhất, dài `cycles × durationMonths`, giá = giá gói × số chu kỳ.
  * - Nâng gói (gói mới đắt hơn): từ hôm nay tới hết kỳ hiện tại, giá = chênh lệch × số ngày còn lại ÷ số ngày của kỳ.

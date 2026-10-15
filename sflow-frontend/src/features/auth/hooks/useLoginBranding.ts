@@ -1,6 +1,7 @@
 /**
- * Áp nhận diện của tenant TRÊN ĐỊA CHỈ khi đang ở màn trước đăng nhập (FR-27, 02 SCR-02 mục c): logo, tên, màu chủ đạo.
- * Dùng chung cho SCR-02, 03, 04 biến thể tenant. Mã tenant lạ → SCR-09 MSG-32 với nhận diện mặc định nền tảng.
+ * Áp nhận diện của doanh nghiệp TRÊN ĐỊA CHỈ khi đang ở màn trước đăng nhập: logo, tên, màu chủ đạo.
+ * Dùng chung cho đăng nhập, quên và đặt lại mật khẩu của doanh nghiệp. Mã doanh nghiệp lạ → trang "không tìm thấy" với
+ * nhận diện mặc định nền tảng.
  * Ghi vào `loginBranding` (không phải nhận diện của phiên) và xoá khi rời màn.
  */
 import { useEffect } from 'react';
@@ -11,6 +12,7 @@ import { useSessionStore } from '@/lib/store/sessionStore';
 
 import { useLoginBranding } from '../api/authQueries';
 
+/** Tải nhận diện của `tenantCode` và áp lên màn; rời màn thì gỡ. */
 export function useApplyLoginBranding(tenantCode: string | null) {
   const query = useLoginBranding(tenantCode);
 

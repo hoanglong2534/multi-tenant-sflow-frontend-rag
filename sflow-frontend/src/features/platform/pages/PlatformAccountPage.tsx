@@ -1,10 +1,7 @@
 /**
- * SCR-25 · Tài khoản quản trị nền tảng (Rút gọn) · FR-11 · EP-03-44 → 48
- *
- * Theo 02 SCR-25 + Khuôn CRUD chuẩn §13.4. Ràng buộc quan trọng nhất: không bao giờ để nền tảng mất hết quyền quản trị —
- * khoá tài khoản hoạt động cuối cùng → MSG-71 (BR-12). Ngoại lệ so với khuôn: không có nút Xoá (chỉ khoá, để giữ tham
- * chiếu từ nhật ký); nút Khoá trên dòng của chính mình bị vô hiệu kèm chú giải. Tạo tài khoản ở ngăn kéo bên phải.
- * Thao tác: Tạo (MSG-01 / MSG-61 / MSG-52) · Khoá, Mở khoá (MSG-01) · Gỡ khoá tạm · Đặt lại mật khẩu (MSG-02 / MSG-52).
+ * Trang Tài khoản quản trị nền tảng: danh sách tài khoản, tạo mới (ngăn kéo bên phải), khoá, mở khoá, gỡ khoá tạm, đặt lại
+ * mật khẩu. Không có nút Xoá — chỉ khoá, để giữ tham chiếu từ nhật ký. Nền tảng không bao giờ được mất hết quản trị viên:
+ * không khoá được tài khoản đang hoạt động cuối cùng, và không tự khoá chính mình.
  */
 import { App, Button, Flex, Select, Space, theme, Tooltip, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
@@ -53,7 +50,7 @@ function DateTimeCell({ value, emptyText }: { value: string | null; emptyText: s
   return <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatDateTime(value)}</span>;
 }
 
-/** Các nút thao tác trên một dòng — hiện theo trạng thái của tài khoản (02 SCR-25 mục e). */
+/** Các nút thao tác trên một dòng — hiện theo trạng thái của tài khoản. */
 function RowActions({ row, isSelf }: { row: SystemAdminRow; isSelf: boolean }) {
   const { t } = useTranslation(['a_platform', 'common']);
   const { modal } = App.useApp();
@@ -170,7 +167,7 @@ function useColumns(currentAdminId: number | undefined): ColumnsType<SystemAdmin
   ];
 }
 
-/** Màn SCR-25: danh sách tài khoản System Admin và các thao tác khoá, mở khoá, đặt lại mật khẩu. */
+/** Trang danh sách tài khoản quản trị viên nền tảng và các thao tác khoá, mở khoá, đặt lại mật khẩu. */
 export function PlatformAccountPage() {
   const { t } = useTranslation(['a_platform', 'common']);
   const [creating, setCreating] = useState(false);

@@ -1,12 +1,8 @@
 /**
- * SCR-15 · Chi tiết doanh nghiệp · FR-03, FR-02, FR-07 · EP-03-11 → 19
- *
- * Hồ sơ đầy đủ của một tenant, năm tab (02 SCR-15): Thông tin · Kết nối dữ liệu · Hợp đồng (nhúng bảng SCR-16) · Hoá đơn ·
- * Mức sử dụng. Đầu trang: tên, trạng thái, mã, gói, ngày hết hạn kèm số ngày còn lại, và các nút chuyển trạng thái theo điều
- * kiện của 02 SCR-15 mục e:
+ * Trang Chi tiết doanh nghiệp: năm tab (Thông tin · Kết nối dữ liệu · Hợp đồng · Hoá đơn · Mức sử dụng) và các nút đổi
+ * trạng thái hiện theo trạng thái hiện tại:
  * Gia hạn (ACTIVE, EXPIRED) · Tạm khoá (ACTIVE) · Mở khoá (SUSPENDED) · Chấm dứt (ACTIVE, SUSPENDED, EXPIRED) ·
- * Chạy lại khởi tạo (PROVISION_FAILED) · Xoá dữ liệu (TERMINATED — khoá kèm MSG-65 khi chưa đủ 90 ngày).
- * Tenant khởi tạo lỗi: khối MSG-64 nổi bật dưới đầu trang; tab Kết nối và Mức sử dụng để rỗng.
+ * Chạy lại khởi tạo (PROVISION_FAILED) · Xoá dữ liệu (TERMINATED — khoá tới khi đủ 90 ngày kể từ lúc chấm dứt).
  */
 import { Alert, Button, Empty, Flex, Space, Tabs, theme, Tooltip, Typography } from 'antd';
 import { useState } from 'react';
@@ -36,7 +32,7 @@ import { TenantInvoicesTab } from '../components/TenantInvoicesTab';
 import { TenantUsageTab } from '../components/TenantUsageTab';
 import type { TenantDetail } from '../types/tenant';
 
-/** Khoá năm tab của SCR-15, theo thứ tự hiển thị — giá trị hợp lệ của `?tab=`. */
+/** Khoá năm tab, theo thứ tự hiển thị — giá trị hợp lệ của `?tab=`. */
 const TAB_KEYS = ['info', 'connection', 'subscriptions', 'invoices', 'usage'];
 
 /** Phần đầu trang: tên, trạng thái, mã, gói, hết hạn, các nút chuyển trạng thái. */
@@ -98,7 +94,7 @@ function TenantHeaderActions({
   );
 }
 
-/** Màn SCR-15: chi tiết một doanh nghiệp. */
+/** Trang chi tiết một doanh nghiệp. */
 export function TenantDetailPage() {
   const { t } = useTranslation('a_platform');
   const { token } = theme.useToken();
@@ -106,7 +102,7 @@ export function TenantDetailPage() {
   const params = useParams<{ tenantId: string }>();
   const tenantId = Number(params.tenantId);
   const tenant = useTenant(tenantId);
-  // Tab đang mở đọc từ `?tab=` — SCR-21 mở thẳng tab Mức sử dụng, SCR-22 mở tab Kết nối dữ liệu (02 SCR-21, 22 mục e)
+  // Tab đang mở đọc từ `?tab=` — trang giám sát mở thẳng tab Mức sử dụng, trang nâng cấp mở tab Kết nối dữ liệu
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab') ?? '';
   const activeTab = TAB_KEYS.includes(tabParam) ? tabParam : 'info';

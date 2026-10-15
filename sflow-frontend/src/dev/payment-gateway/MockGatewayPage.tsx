@@ -1,7 +1,8 @@
 /**
  * Trang CỔNG THANH TOÁN GIẢ `/dev/mock-gateway` — chỉ có khi chạy `npm run dev` ở chế độ mock, thay VNPay sandbox để thử
- * đủ các nhánh của SCR-19 → SCR-20 và SCR-18 mà không cần mạng (kế hoạch L03). Bị loại khỏi bản dựng production cùng
- * toàn bộ `src/dev`. Mỗi nút giả lập một kết quả của cổng: cổng gọi ngược máy chủ trước, rồi trình duyệt quay về SCR-20.
+ * đủ các nhánh của trang thanh toán → trang kết quả và chi tiết hoá đơn mà không cần mạng. Bị loại khỏi bản dựng production
+ * cùng toàn bộ `src/dev`. Mỗi nút giả lập một kết quả của cổng: cổng gọi ngược máy chủ trước, rồi trình duyệt quay về trang
+ * kết quả thanh toán.
  */
 import { Alert, Button, Card, Descriptions, Flex, theme, Typography } from 'antd';
 import { useSearchParams } from 'react-router-dom';

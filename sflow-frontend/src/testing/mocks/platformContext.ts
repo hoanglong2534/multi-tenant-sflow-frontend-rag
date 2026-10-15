@@ -1,6 +1,6 @@
 /**
- * Hàm dùng chung của các bộ mock PHẠM VI NỀN TẢNG (`/api/admin/**`): kiểm phiên System Admin, tra tenant / gói theo khoá,
- * và tính mức sử dụng so với hạn mức. Mọi điểm cuối nền tảng chỉ cần tài khoản System Admin còn hoạt động (07 §7, BR-13).
+ * Hàm dùng chung của các bộ mock KHU NỀN TẢNG (`/api/admin/**`): kiểm phiên quản trị viên nền tảng, tra doanh nghiệp / gói
+ * theo khoá, và tính mức sử dụng so với hạn mức. Mọi điểm cuối nền tảng chỉ cần tài khoản quản trị nền tảng còn hoạt động.
  */
 import type { QuotaKey } from '@/features/platform/types/package';
 import type { UsageMetric } from '@/features/platform/types/tenant';
@@ -37,7 +37,7 @@ export function requireSystemAdmin(endpoint: EndpointCode): MockSystemAdmin {
   return admin;
 }
 
-/** Tìm tenant theo khoá; không có → 404 MSG-32. */
+/** Tìm doanh nghiệp theo khoá; không có → 404. */
 export function tenantById(endpoint: EndpointCode, id: number): MockTenant {
   const found = getDb().master.tenants.find((tenant) => tenant.id === id);
   if (!found) {
@@ -46,7 +46,7 @@ export function tenantById(endpoint: EndpointCode, id: number): MockTenant {
   return found;
 }
 
-/** Tìm gói theo khoá; không có → 404 MSG-32. */
+/** Tìm gói theo khoá; không có → 404. */
 export function packageById(endpoint: EndpointCode, id: number): MockPackage {
   const found = getDb().master.packages.find((item) => item.id === id);
   if (!found) {
@@ -61,8 +61,8 @@ export function currentMonth(): string {
 }
 
 /**
- * Dòng mức sử dụng của tenant trong tháng `month`; `undefined` khi chưa có số liệu.
- * Tháng hiện tại thì số người dùng, số đơn vị đếm thẳng từ vùng dữ liệu — tạo người dùng ở lô sau là thấy ngay.
+ * Dòng mức sử dụng của doanh nghiệp trong tháng `month`; `undefined` khi chưa có số liệu.
+ * Tháng hiện tại thì số người dùng, số đơn vị đếm thẳng từ vùng dữ liệu — tạo thêm người dùng là thấy ngay.
  */
 export function usageOf(tenant: MockTenant, month = currentMonth()): MockUsage | undefined {
   const row = getDb().master.usages.find((usage) => usage.tenantId === tenant.id && usage.periodMonth === month);
@@ -123,7 +123,7 @@ export function exceededQuotas(usage: MockUsage | undefined, quotas: MockPackage
 }
 
 /**
- * Bảy cặp *hạn mức / đã dùng / phần trăm* của một tháng theo gói đang dùng (SCR-15 tab Mức sử dụng, SCR-21).
+ * Bảy cặp *hạn mức / đã dùng / phần trăm* của một tháng theo gói đang dùng (tab Mức sử dụng, trang giám sát).
  * Phần trăm làm tròn tới số nguyên; hạn mức `null` (không giới hạn) hoặc `0` (gói không có mô-đun) thì phần trăm `null`.
  */
 export function usageMetricsOf(pkg: MockPackageQuotas, usage: MockUsage): Record<QuotaKey, UsageMetric> {

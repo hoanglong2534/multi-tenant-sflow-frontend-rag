@@ -1,5 +1,5 @@
 /**
- * Lô L02 — Gói dịch vụ và vòng đời tenant (MOD-03a: SCR-11 → 16, popup SCR-12-M1, SCR-15-M1 → M3, SCR-16-M1). Chạy trên dữ liệu mock.
+ * Kiểm thử Gói dịch vụ và vòng đời doanh nghiệp (danh sách, tạo/sửa gói, khởi tạo, chi tiết, hợp đồng và các popup). Chạy trên dữ liệu mock.
  * Dữ liệu mẫu (testing/mocks/seed/master.ts): 3 gói đang bán Cơ bản · Nâng cao · Doanh nghiệp + gói ngừng bán DUNGTHU;
  * 10 tenant — id 2 hoanglong (Nâng cao), id 3 congphong (Doanh nghiệp, 640 đơn tháng này), id 6 chamdut (chấm dứt 10 ngày trước),
  * id 8 matketnoi (không kết nối được), id 9 minhkhang (khởi tạo lỗi), id 10 dachamdut (chấm dứt 100 ngày trước).
@@ -21,7 +21,7 @@ async function loginPlatform(page: Page) {
   await expect(page).toHaveURL(/\/admin$/);
 }
 
-/** Điền bước 1 của SCR-14 và sang bước 2 (mã được kiểm khi rời ô). */
+/** Điền bước 1 của trang Khởi tạo doanh nghiệp và sang bước 2 (mã được kiểm khi rời ô). */
 async function fillProvisionInfo(page: Page, code: string, name: string) {
   await page.goto('/admin/tenants/new');
   await page.getByLabel('Mã doanh nghiệp').fill(code);
@@ -30,7 +30,7 @@ async function fillProvisionInfo(page: Page, code: string, name: string) {
   await page.getByLabel('Thư điện tử quản trị').fill(`admin@${code}.vn`);
 }
 
-/** Bước 2 của SCR-14: chọn gói, điền quản trị đầu tiên, tích điều khoản, xác nhận. */
+/** Bước 2 của trang Khởi tạo doanh nghiệp: chọn gói, điền quản trị đầu tiên, tích điều khoản, xác nhận. */
 async function confirmProvision(page: Page, packageName: string) {
   await page.getByRole('radio', { name: new RegExp(packageName) }).click();
   await page.getByLabel('Họ tên quản trị đầu tiên').fill('Lê Thành Đạt');
@@ -38,13 +38,13 @@ async function confirmProvision(page: Page, packageName: string) {
   await page.getByRole('button', { name: 'Xác nhận khởi tạo' }).click();
 }
 
-test('tạo gói mới → hiện ở SCR-11 và chọn được khi khởi tạo doanh nghiệp; mã trùng → MSG-61 (FR-01)', async ({ page }) => {
+test('tạo gói mới → hiện ở danh sách gói và chọn được khi khởi tạo doanh nghiệp; mã trùng → báo "giá trị đã tồn tại"', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/admin/packages/new');
   await page.getByLabel('Mã gói').fill('basic');
   await page.getByLabel('Tên gói').fill('Gói trùng mã');
   await page.getByRole('button', { name: 'Lưu gói' }).click();
-  // Lỗi gắn dưới ô mã (useServerFieldErrors) là chữ thường của MSG-61, không phải khối MessageText
+  // Lỗi gắn dưới ô mã (useServerFieldErrors) là chữ thường của câu "giá trị đã tồn tại", không phải khối MessageText
   await expect(page.getByText('Giá trị BASIC đã tồn tại. Vui lòng nhập giá trị khác.')).toBeVisible();
 
   await page.getByLabel('Mã gói').fill('TIEUCHUAN');
@@ -58,7 +58,7 @@ test('tạo gói mới → hiện ở SCR-11 và chọn được khi khởi tạ
   await expect(page.getByRole('radio', { name: /Tiêu chuẩn/ })).toBeVisible();
 });
 
-test('gói còn hợp đồng không có nút Xoá; ngừng bán qua SCR-12-M1 → không chọn được ở SCR-14; bán lại → MSG-01', async ({ page }) => {
+test('gói còn hợp đồng không có nút Xoá; ngừng bán qua popup xác nhận → không chọn được khi khởi tạo doanh nghiệp; bán lại → "Đã lưu thay đổi"', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/admin/packages');
   const basic = rowOf(page, 'BASIC');
@@ -101,7 +101,7 @@ test('giảm hạn mức gói đang dùng → danh sách doanh nghiệp sẽ vư
   await expect(page).toHaveURL(/\/admin\/packages$/);
 });
 
-test('khởi tạo doanh nghiệp mới: 6 bước chạy xong → quản trị đầu tiên đăng nhập được và bị ép đổi mật khẩu (FR-02)', async ({ page }) => {
+test('khởi tạo doanh nghiệp mới: 6 bước chạy xong → quản trị đầu tiên đăng nhập được và bị ép đổi mật khẩu', async ({ page }) => {
   await loginPlatform(page);
   await fillProvisionInfo(page, 'thanhdat', 'Công ty TNHH Thành Đạt');
   await expect(page.getByLabel('Mã hợp lệ và chưa dùng')).toBeVisible();
@@ -121,7 +121,7 @@ test('khởi tạo doanh nghiệp mới: 6 bước chạy xong → quản trị 
   await expect(page).toHaveURL(/\/t\/thanhdat\/first-login\/change-password/);
 });
 
-test('mã trùng → MSG-63, không sang bước 2; mã "loi-…" hỏng ở bước nạp dữ liệu nền → MSG-64 → chạy lại → hoạt động', async ({ page }) => {
+test('mã trùng → báo trùng mã, không sang bước 2; mã "loi-…" hỏng ở bước nạp dữ liệu nền → báo khởi tạo thất bại → chạy lại → hoạt động', async ({ page }) => {
   await loginPlatform(page);
   await fillProvisionInfo(page, TENANTS.hoanglong.code, 'Công ty trùng mã');
   await expect(msg(page, 'MSG-63')).toBeVisible();
@@ -142,7 +142,7 @@ test('mã trùng → MSG-63, không sang bước 2; mã "loi-…" hỏng ở bư
   await expect(retry.getByText('Khởi tạo thành công')).toBeVisible({ timeout: 15_000 });
 });
 
-test('tạm khoá hoanglong → người dùng đăng nhập báo MSG-13 → mở khoá → đăng nhập lại được (FR-03)', async ({ page }) => {
+test('tạm khoá hoanglong → người dùng đăng nhập bị báo doanh nghiệp đang tạm khoá → mở khoá → đăng nhập lại được', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/admin/tenants');
   await rowOf(page, TENANTS.hoanglong.code).getByRole('button', { name: 'Tạm khoá' }).click();
@@ -170,7 +170,7 @@ test('tạm khoá hoanglong → người dùng đăng nhập báo MSG-13 → m�
   await expect(page).toHaveURL(/\/t\/hoanglong$/);
 });
 
-test('chấm dứt phải gõ đúng mã; chưa đủ 90 ngày thì nút xoá dữ liệu khoá; đủ 90 ngày thì xoá qua hai bước (FR-03, BR-06)', async ({ page }) => {
+test('chấm dứt phải gõ đúng mã; chưa đủ 90 ngày thì nút xoá dữ liệu khoá; đủ 90 ngày thì xoá qua hai bước', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/admin/tenants/2');
   await page.getByRole('button', { name: 'Chấm dứt' }).click();
@@ -198,7 +198,7 @@ test('chấm dứt phải gõ đúng mã; chưa đủ 90 ngày thì nút xoá d�
   await expect(msg(page, 'MSG-03')).toBeVisible();
 });
 
-test('SCR-16: gia hạn 2 chu kỳ thêm một kỳ, kỳ cũ giữ nguyên; đổi sang gói nhỏ hơn mức đang dùng → SCR-16-M1 (FR-04, BR-08)', async ({ page }) => {
+test('Hợp đồng: gia hạn 2 chu kỳ thêm một kỳ, kỳ cũ giữ nguyên; đổi sang gói nhỏ hơn mức đang dùng → popup cảnh báo vượt hạn mức', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/admin/tenants/3/subscriptions');
   await expect(tableRows(page).first()).toBeVisible();
@@ -222,7 +222,7 @@ test('SCR-16: gia hạn 2 chu kỳ thêm một kỳ, kỳ cũ giữ nguyên; đ�
   await expect(page.getByText('Đã xác nhận đổi sang gói có hạn mức thấp hơn mức đang dùng.')).toBeVisible();
 });
 
-test('SCR-13: thứ tự mặc định đưa doanh nghiệp khởi tạo lỗi lên đầu; lọc theo trạng thái Khởi tạo lỗi', async ({ page }) => {
+test('Danh sách doanh nghiệp: thứ tự mặc định đưa doanh nghiệp khởi tạo lỗi lên đầu; lọc theo trạng thái Khởi tạo lỗi', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/admin/tenants');
   await expect(tableRows(page).first()).toContainText('minhkhang');
@@ -236,7 +236,7 @@ test('SCR-13: thứ tự mặc định đưa doanh nghiệp khởi tạo lỗi l
   await expect(tableRows(page).first()).toContainText('Khởi tạo lỗi');
 });
 
-test('tab Kết nối dữ liệu: mật khẩu luôn che; kiểm tra tenant mất kết nối → MSG-51, không lộ lỗi thô', async ({ page }) => {
+test('tab Kết nối dữ liệu: mật khẩu luôn che; kiểm tra doanh nghiệp mất kết nối → báo "không kết nối được", không lộ lỗi thô', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/admin/tenants/8');
   await page.getByRole('tab', { name: 'Kết nối dữ liệu' }).click();

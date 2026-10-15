@@ -1,7 +1,7 @@
 /**
- * SCR-15 tab Mức sử dụng (02 SCR-15 mục d): chọn tháng (mặc định tháng hiện tại), bảy thanh "đang dùng / hạn mức" — cảnh báo
+ * Tab Mức sử dụng của chi tiết doanh nghiệp: chọn tháng (mặc định tháng hiện tại), bảy thanh "đang dùng / hạn mức" — cảnh báo
  * từ 90 %, báo vượt khi quá 100 %. Hạn mức 0 ở trợ lý ảo, số đoạn tri thức → "Gói không bao gồm mô-đun trợ lý ảo". Số đoạn tri
- * thức chỉ là con số đếm — System Admin không xem được nội dung tài liệu. Tháng chưa có số liệu → câu rỗng riêng.
+ * thức chỉ là con số đếm — quản trị viên nền tảng không xem được nội dung tài liệu. Tháng chưa có số liệu → câu rỗng riêng.
  */
 import { DatePicker, Empty, Flex, Skeleton, theme, Typography } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
@@ -21,7 +21,7 @@ import { AI_QUOTA_KEYS, formatQuotaValue } from './quotaFormat';
 /** Bề rộng tối đa của cột thanh mức dùng — thanh quá dài khó so sánh bằng mắt. */
 const BARS_MAX_WIDTH = 640;
 
-/** Tab Mức sử dụng của SCR-15. */
+/** Tab Mức sử dụng của chi tiết doanh nghiệp. */
 export function TenantUsageTab({ tenantId }: { tenantId: number }) {
   const { t } = useTranslation('a_platform');
   const { token } = theme.useToken();

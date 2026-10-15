@@ -1,6 +1,7 @@
-/** SCR-53 · Danh sách đơn · FR-48, FR-61 — [GIỮ CHỖ] chưa dựng; lô MOD-08 (02 §14) */
+/** Trang giữ chỗ của màn Danh sách đơn; chưa dựng. */
 import { ScreenPlaceholder } from '@/components/feedback/ScreenPlaceholder';
 
+/** Màn Danh sách đơn — hiện đang là trang giữ chỗ. */
 export function TicketListPage() {
   return <ScreenPlaceholder code="SCR-53" />;
 }

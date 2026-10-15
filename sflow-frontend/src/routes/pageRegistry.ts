@@ -1,11 +1,12 @@
 /**
- * SỔ ĐĂNG KÝ TRANG — mã SCR → thành phần trang, tải lười theo tuyến (tách gói theo tuyến).
- * Tuyến chỉ import pages/ của feature (11 §1.3). Sinh từ danh mục 02 §13.2; thêm màn mới thì thêm một dòng.
+ * Sổ đăng ký trang — mã màn hình → thành phần trang, tải lười theo tuyến (mỗi trang một gói riêng).
+ * Tuyến chỉ import thư mục pages/ của feature. Thêm màn mới thì thêm một dòng.
  */
 import type { ScreenCode } from '@/config/screens';
 
 import { lazyPage, type LazyPage } from './lazyPage';
 
+/** Thành phần trang của từng mã màn hình (trừ khung trang, vốn không phải một trang). */
 export const PAGES: Record<Exclude<ScreenCode, 'SCR-08'>, LazyPage> = {
   'SCR-01': lazyPage(() => import('@/features/auth/pages/PlatformLoginPage'), 'PlatformLoginPage'),
   'SCR-02': lazyPage(() => import('@/features/auth/pages/TenantLoginPage'), 'TenantLoginPage'),
@@ -76,5 +77,5 @@ export const PAGES: Record<Exclude<ScreenCode, 'SCR-08'>, LazyPage> = {
   'SCR-69': lazyPage(() => import('@/features/assistant/pages/AssistantUsagePage'), 'AssistantUsagePage'),
 };
 
-/** Trang chặn thông báo xử lý dữ liệu cá nhân — chưa có mã SCR (NFR-47, nợ thiết kế #1) */
+/** Trang chặn thông báo xử lý dữ liệu cá nhân ở lần đăng nhập đầu — tài liệu đặc tả chưa cấp mã màn cho trang này. */
 export const PrivacyNoticePage = lazyPage(() => import('@/features/auth/pages/PrivacyNoticePage'), 'PrivacyNoticePage');

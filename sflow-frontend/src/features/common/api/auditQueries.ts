@@ -1,4 +1,4 @@
-/** Hook dữ liệu nhật ký tenant — SCR-38. */
+/** Hook dữ liệu của trang Nhật ký hoạt động doanh nghiệp. */
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { queryKeys } from '@/lib/query/queryKeys';

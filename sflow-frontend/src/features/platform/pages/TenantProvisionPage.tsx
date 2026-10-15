@@ -1,14 +1,8 @@
 /**
- * SCR-14 · Khởi tạo doanh nghiệp · FR-02 · EP-03-01, 09, 10, 13
- *
- * Ba bước (02 SCR-14 mục c):
- * 1. Thông tin doanh nghiệp — mã được kiểm khi rời ô (còn trống có dấu tích, trùng → MSG-63, chặn sang bước 2 TRƯỚC khi cấp
- *    phát bất cứ gì — BR-01); tên, mã số thuế, thư quản trị, điện thoại, địa chỉ.
- * 2. Gói dịch vụ — chọn một thẻ gói đang bán, ngày hiệu lực (hôm nay → 90 ngày tới), ngày hết hạn tự tính, ngôn ngữ thư,
- *    tài khoản quản trị đầu tiên, khối điều khoản xử lý dữ liệu cá nhân phải tích mới bật *Xác nhận khởi tạo* (NFR-44).
- * 3. Khởi tạo — sáu bước con, mỗi bước một ký hiệu và thời gian, cập nhật mỗi giây. Lỗi → MSG-64 kèm chạy lại / xoá dấu vết;
- *    xong → *Xem doanh nghiệp* (SCR-15).
- * Không còn gói đang bán → chặn ngay bằng MSG-62.
+ * Trang Khởi tạo doanh nghiệp, ba bước:
+ * 1. Thông tin doanh nghiệp — mã được kiểm trùng ngay khi rời ô, trùng thì không sang bước 2.
+ * 2. Gói dịch vụ, ngày hiệu lực, tài khoản quản trị đầu tiên, điều khoản xử lý dữ liệu cá nhân (phải tích mới khởi tạo được).
+ * 3. Khởi tạo — sáu bước con chạy nền, trang cập nhật tiến trình mỗi giây; lỗi thì cho chạy lại.
  */
 import { CheckCircleFilled } from '@ant-design/icons';
 import { Alert, Button, Checkbox, Col, DatePicker, Flex, Form, Input, Result, Row, Select, Steps, theme, Typography } from 'antd';
@@ -41,7 +35,7 @@ const TENANT_CODE_PATTERN = /^[a-z0-9][a-z0-9-]{2,29}$/;
 const TAX_CODE_PATTERN = /^[0-9]{10}(-[0-9]{3})?$/;
 const PHONE_PATTERN = /^[0-9+().\s-]{9,20}$/;
 const USERNAME_PATTERN = /^[a-zA-Z0-9._-]{3,50}$/;
-/** Ngày hiệu lực xa nhất chọn được, tính từ hôm nay (02 SCR-14 mục d). */
+/** Ngày hiệu lực xa nhất chọn được, số ngày tính từ hôm nay. */
 const MAX_EFFECTIVE_DAYS_AHEAD = 90;
 /** Các ô của bước 1 — kiểm trước khi sang bước 2. */
 const INFO_FIELDS = ['tenantCode', 'tenantName', 'taxCode', 'adminEmail', 'phone', 'address'] as const;
@@ -56,7 +50,7 @@ interface ProvisionFormValues {
   tenantName: string;
   /** Mã số thuế, tuỳ chọn. */
   taxCode?: string;
-  /** Thư điện tử nhận tài khoản quản trị đầu tiên (MAIL-01). */
+  /** Thư điện tử nhận thông tin tài khoản quản trị đầu tiên. */
   adminEmail: string;
   /** Điện thoại, tuỳ chọn. */
   phone?: string;
@@ -89,12 +83,12 @@ function computeExpireDate(effectiveDate: Dayjs | undefined, durationMonths: num
   return effectiveDate.add(durationMonths, 'month').subtract(1, 'day');
 }
 
-/** Ô điều khoản phải được tích (NFR-44). */
+/** Luật kiểm của ô điều khoản: phải được tích. */
 function requireChecked(message: string) {
   return { validator: (_rule: unknown, value: boolean) => (value ? Promise.resolve() : Promise.reject(new Error(message))) };
 }
 
-/** Đổi giá trị biểu mẫu thành thân yêu cầu EP-03-10. */
+/** Đổi giá trị biểu mẫu thành thân yêu cầu khởi tạo doanh nghiệp. */
 function toCreateInput(values: ProvisionFormValues): TenantCreateInput {
   return {
     tenantCode: values.tenantCode.trim(),
@@ -111,7 +105,7 @@ function toCreateInput(values: ProvisionFormValues): TenantCreateInput {
   };
 }
 
-/** Màn SCR-14: khởi tạo một doanh nghiệp mới qua ba bước. */
+/** Trang khởi tạo một doanh nghiệp mới qua ba bước. */
 export function TenantProvisionPage() {
   const { t } = useTranslation('a_platform');
   const { token } = theme.useToken();

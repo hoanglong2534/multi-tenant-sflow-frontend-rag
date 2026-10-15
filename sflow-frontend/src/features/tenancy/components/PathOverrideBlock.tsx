@@ -1,7 +1,7 @@
 /**
- * SCR-28 khối ③ — thử sửa mã doanh nghiệp trên địa chỉ (EP-01-03, BR-16, NFR-11, FR-13 kịch bản 2): gửi lại một yêu cầu
- * đọc dữ liệu mang mã tenant giả trên đường dẫn, giữ nguyên mã thông báo. Hệ thống vẫn phục vụ đúng tenant trong mã thông
- * báo; ba giá trị đặt cạnh nhau: mã trên địa chỉ · mã trong mã thông báo · vùng dữ liệu thực sự dùng.
+ * Khối ③ của trang Kiểm chứng cô lập — thử sửa mã doanh nghiệp trên địa chỉ: gửi lại một yêu cầu đọc dữ liệu mang mã
+ * doanh nghiệp giả trên đường dẫn, giữ nguyên mã đăng nhập. Hệ thống vẫn phục vụ đúng doanh nghiệp trong mã đăng nhập;
+ * ba giá trị đặt cạnh nhau: mã trên địa chỉ · mã trong mã đăng nhập · CSDL thực sự dùng.
  */
 import { Alert, Button, Descriptions, Flex, Input, theme, Typography } from 'antd';
 import { useState } from 'react';
@@ -14,7 +14,7 @@ import { useCallWithPathTenant } from '../api/isolationQueries';
 import { IsolationBlock } from './IsolationBlock';
 import { useTimedAction } from './useTimedAction';
 
-/** Định dạng mã tenant: 3–30 ký tự, chữ thường, số, gạch nối, không bắt đầu bằng gạch nối (02 SCR-28 mục d). */
+/** Định dạng mã doanh nghiệp: 3–30 ký tự, chữ thường, số, gạch nối, không bắt đầu bằng gạch nối. */
 const TENANT_CODE_PATTERN = /^[a-z0-9][a-z0-9-]{2,29}$/;
 /** Bề rộng ô nhập mã giả. */
 const CODE_INPUT_WIDTH = 240;

@@ -1,6 +1,6 @@
 /**
  * Thẻ số tổng hợp đặt trên đầu một màn danh sách hoặc bảng điều khiển — nhãn, con số, dòng chú thích. Bấm được thì là một
- * nút bật/tắt bộ lọc tương ứng (02 SCR-17: *Đã thu · Chưa thu · Quá hạn · Thất bại*; sau này SCR-10, 21, 29).
+ * nút bật/tắt bộ lọc tương ứng (ví dụ danh sách hoá đơn: *Đã thu · Chưa thu · Quá hạn · Thất bại*).
  */
 import { Flex, theme, Typography } from 'antd';
 import type { ReactNode } from 'react';

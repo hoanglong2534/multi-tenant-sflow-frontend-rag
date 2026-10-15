@@ -1,6 +1,6 @@
 /**
- * Khung chung của một khối trên SCR-28: số thứ tự ①–④ + tiêu đề + luận điểm mà khối chứng minh. Mỗi khối lỗi riêng
- * (MSG-50) mà không kéo các khối khác theo (02 SCR-28 mục f).
+ * Khung chung của một khối trên trang Kiểm chứng cô lập: số thứ tự ①–④ + tiêu đề + luận điểm mà khối chứng minh.
+ * Mỗi khối báo lỗi riêng mà không kéo các khối khác theo.
  */
 import { Flex, theme, Typography } from 'antd';
 import type { ReactNode } from 'react';

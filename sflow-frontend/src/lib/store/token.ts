@@ -1,18 +1,19 @@
 /**
- * MÔ-ĐUN DUY NHẤT đọc, ghi, xoá mã thông báo — `localStorage`, khoá `sflow.token` (ADR-15, 04 §5.4).
+ * Chỗ DUY NHẤT đọc, ghi, xoá mã đăng nhập (JWT) — lưu ở `localStorage`, khoá `sflow.token`.
  *
- * Mã thông báo chỉ mang DANH TÍNH: `sub`, `tenant` (chỉ phạm vi tenant), `iat`, `exp`. KHÔNG mang tập quyền (CH-13, ADR-19)
- * — tập quyền lấy từ EP-04-15/EP-04-07. Phần giải mã dưới đây KHÔNG kiểm chữ ký và chỉ dùng để:
- *   - biết phạm vi (nền tảng hay tenant) mà điều hướng cho đúng cây,
+ * Mã đăng nhập chỉ mang DANH TÍNH: `sub`, `tenant` (chỉ phạm vi doanh nghiệp), `iat`, `exp`. KHÔNG mang tập quyền —
+ * tập quyền lấy riêng từ máy chủ. Phần giải mã dưới đây KHÔNG kiểm chữ ký và chỉ dùng để:
+ *   - biết phạm vi (nền tảng hay doanh nghiệp) mà điều hướng cho đúng cây,
  *   - biết `exp` để đưa người dùng về trang đăng nhập SỚM.
- * Đó là trải nghiệm, KHÔNG phải thẩm quyền: máy chủ kiểm chữ ký và hạn ở mọi yêu cầu (NFR-14, NFR-18).
- * Không mã làm mới, không làm mới ngầm (ADR-15).
+ * Đó là trải nghiệm, KHÔNG phải thẩm quyền: máy chủ kiểm chữ ký và hạn ở mọi yêu cầu. Không có mã làm mới.
  */
 const TOKEN_KEY = 'sflow.token';
 
+/** Ba thông tin danh tính đọc từ mã đăng nhập. */
 export interface TokenClaims {
+  /** Khoá người dùng. */
   sub: string;
-  /** Có claim `tenant` → phạm vi tenant; không có → phạm vi nền tảng (07 §1.2) */
+  /** Mã doanh nghiệp: có → phạm vi doanh nghiệp; `null` → phạm vi nền tảng. */
   tenant: string | null;
   /** Giây kể từ mốc Unix */
   exp: number;
@@ -26,14 +27,17 @@ function storage(): Storage | null {
   }
 }
 
+/** Đọc mã đăng nhập đã lưu; `null` khi chưa có. */
 export function readToken(): string | null {
   return storage()?.getItem(TOKEN_KEY) ?? null;
 }
 
+/** Lưu mã đăng nhập mới. */
 export function writeToken(token: string): void {
   storage()?.setItem(TOKEN_KEY, token);
 }
 
+/** Xoá mã đăng nhập. */
 export function clearToken(): void {
   storage()?.removeItem(TOKEN_KEY);
 }
@@ -62,6 +66,7 @@ export function readTokenClaims(token: string | null = readToken()): TokenClaims
   }
 }
 
+/** `true` khi mã đăng nhập đã hết hạn tại thời điểm `nowMs`. */
 export function isExpired(claims: TokenClaims, nowMs: number = Date.now()): boolean {
   return claims.exp * 1000 <= nowMs;
 }

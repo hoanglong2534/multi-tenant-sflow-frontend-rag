@@ -1,10 +1,11 @@
 /**
- * SCR-17-M1 · Lập hoá đơn cho kỳ hợp đồng · FR-05 · BR-09 · EP-03-25, EP-03-08, EP-03-20
+ * Popup Lập hoá đơn cho một kỳ hợp đồng.
  *
- * Mở từ SCR-17 (trống), SCR-16 (điền sẵn kỳ), SCR-15 tab Hoá đơn (điền sẵn doanh nghiệp). Kỳ hợp đồng chỉ liệt kê kỳ chưa
- * có hoá đơn khác `CANCELLED`, mặc định kỳ mới nhất. Số tiền điền sẵn theo giá kỳ, sửa được để bù trừ khi đổi gói giữa kỳ
- * (BR-82). Ngày lập không muộn hơn hôm nay; hạn thanh toán sau ngày lập, mặc định + 15 ngày.
- * Thành công → MSG-05; dịch vụ thư lỗi → hoá đơn vẫn lập, báo MSG-52 (BR-70). Kỳ đã có hoá đơn → MSG-67 kèm liên kết.
+ * Mở từ danh sách hoá đơn (trống), trang hợp đồng (điền sẵn kỳ), tab Hoá đơn của chi tiết doanh nghiệp (điền sẵn doanh
+ * nghiệp). Kỳ hợp đồng chỉ liệt kê kỳ chưa có hoá đơn khác `CANCELLED`, mặc định kỳ mới nhất. Số tiền điền sẵn theo giá kỳ,
+ * sửa được để bù trừ khi đổi gói giữa kỳ. Ngày lập không muộn hơn hôm nay; hạn thanh toán sau ngày lập, mặc định + 15 ngày.
+ * Thành công → báo đã lập và gửi thư; dịch vụ thư lỗi → hoá đơn vẫn lập, báo chưa gửi được thư. Kỳ đã có hoá đơn → báo
+ * lỗi kèm liên kết tới hoá đơn đó.
  */
 import { Alert, Button, DatePicker, Flex, Form, Modal, Select, theme, Typography } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
@@ -28,7 +29,7 @@ import type { Subscription } from '../types/tenant';
 
 import { TenantSelect } from './TenantSelect';
 
-/** Hạn thanh toán mặc định: ngày lập + 15 ngày (02 SCR-17-M1). */
+/** Hạn thanh toán mặc định: ngày lập + 15 ngày. */
 const DEFAULT_DUE_DAYS = 15;
 const MODAL_WIDTH = 560;
 const DATE_FORMAT = 'DD/MM/YYYY';
@@ -49,9 +50,9 @@ interface InvoiceFormValues {
 interface CreateInvoiceModalProps {
   /** Đang mở. */
   open: boolean;
-  /** Doanh nghiệp điền sẵn (mở từ SCR-15, SCR-16). */
+  /** Doanh nghiệp điền sẵn (mở từ chi tiết doanh nghiệp hoặc trang hợp đồng). */
   tenantId?: number;
-  /** Kỳ hợp đồng điền sẵn (mở từ SCR-16). */
+  /** Kỳ hợp đồng điền sẵn (mở từ trang hợp đồng). */
   subscriptionId?: number;
   /** Đóng popup. */
   onClose: () => void;
@@ -175,7 +176,7 @@ function InvoiceForm({ eligible, defaultPeriod, onClose }: InvoiceFormProps) {
   );
 }
 
-/** Popup SCR-17-M1: lập hoá đơn cho một kỳ hợp đồng. */
+/** Popup lập hoá đơn cho một kỳ hợp đồng. */
 export function CreateInvoiceModal({ open, tenantId: presetTenantId, subscriptionId: presetSubscriptionId, onClose }: CreateInvoiceModalProps) {
   const { t } = useTranslation('a_platform');
   const { token } = theme.useToken();

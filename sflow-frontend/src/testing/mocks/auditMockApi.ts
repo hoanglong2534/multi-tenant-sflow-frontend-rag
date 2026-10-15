@@ -1,8 +1,9 @@
 /**
- * Bộ điều hợp MOCK của nhật ký tenant — cùng giao diện AuditApi, cùng hành vi 07 §5:
- * quyền AUDIT_VIEW · chỉ vùng dữ liệu của tenant phiên (cô lập do chính ranh giới vùng, không do điều kiện lọc — FR-77 kịch bản 3)
- * · khoảng ngày tối đa 12 tháng → 400 · xuất tối đa 50.000 dòng → 400.
- * Xuất tệp ở mock trả CSV (UTF-8 có BOM, mở được bằng Excel); máy chủ thật trả xlsx bằng Apache POI (07 §1.10).
+ * Bộ điều hợp MOCK của nhật ký hoạt động doanh nghiệp — cùng giao diện AuditApi, cùng hành vi máy chủ thật:
+ * cần quyền xem nhật ký · chỉ đọc vùng dữ liệu của doanh nghiệp trong phiên (cô lập do chính ranh giới vùng, không do điều
+ * kiện lọc) · khoảng ngày tối đa 12 tháng → 400 · xuất tối đa 50.000 dòng → 400.
+ * Xuất tệp ở mock trả CSV (UTF-8 có BOM, mở được bằng Excel); máy chủ thật trả xlsx bằng Apache POI — giao diện tự chọn,
+ * chờ duyệt (EP-02-02).
  */
 import type { AuditApi } from '@/features/common/api/auditApi';
 import type { AuditLogFilter, AuditLogRow } from '@/features/common/types/audit';
@@ -17,7 +18,7 @@ import type { MockAuditLog, TenantDb } from './model';
 import { paginate, toUtcDayRange } from './query';
 import { tenantSession } from './tenantContext';
 
-/** Trần số dòng một lần xuất tệp (07 EP-02-02). */
+/** Trần số dòng một lần xuất tệp. */
 const MAX_EXPORT_ROWS = 50_000;
 const ACTION_LABELS = viCommon.audit.action as Record<AuditAction, string>;
 const CSV_HEADER = [

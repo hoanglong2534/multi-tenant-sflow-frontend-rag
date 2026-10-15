@@ -1,11 +1,7 @@
 /**
- * SCR-19 · Trang thanh toán hoá đơn · FR-06 · EP-03-53, EP-03-54
- *
- * Trang công khai mở bằng liên kết có chữ ký trong MAIL-08 hoặc từ SCR-66 (02 SCR-19): đọc ĐÚNG MỘT hoá đơn, không menu,
- * không đường đi tiếp vào màn quản trị nào. Hiện số hoá đơn, doanh nghiệp, gói, kỳ, ngày lập, hạn kèm số ngày còn lại
- * (quá hạn vẫn cho trả), số tiền chưa gồm thuế GTGT; chọn ngân hàng (tuỳ chọn) rồi *Tiến hành thanh toán* để sang cổng.
- * Đã thanh toán → SCR-20 biến thể *đã thanh toán trước đó* · đã huỷ → MSG-68 · sai liên kết → MSG-32 (không nêu hoá đơn có
- * tồn tại) · gọi dồn dập → MSG-17 đếm ngược · không tạo được yêu cầu → MSG-53, giữ nguyên hoá đơn.
+ * Trang thanh toán hoá đơn (công khai) — mở bằng liên kết có chữ ký trong thư báo hoá đơn hoặc từ trang Hợp đồng và hoá
+ * đơn. Hiện đúng MỘT hoá đơn, cho chọn ngân hàng rồi chuyển sang cổng thanh toán. Không menu, không đường đi tiếp vào màn
+ * quản trị nào; sai liên kết thì chỉ báo "không tìm thấy", không nói hoá đơn có tồn tại hay không.
  */
 import { LockOutlined } from '@ant-design/icons';
 import { Alert, Button, Descriptions, Flex, Result, Select, Skeleton, theme, Typography } from 'antd';
@@ -28,7 +24,7 @@ import { InvoicePdfButton } from '../components/InvoicePdfButton';
 import { PaymentShell } from '../components/PaymentShell';
 import type { PublicInvoice } from '../types/invoice';
 
-/** Ngân hàng chọn sẵn được ở trang — để trống nghĩa là chọn ở cổng (02 SCR-19 mục d). */
+/** Ngân hàng chọn sẵn được ở trang — để trống nghĩa là chọn ở cổng. */
 const BANK_CODES = ['NCB', 'VCB', 'BIDV', 'TCB', 'VIB'] as const;
 
 /** Phần thân trang khi đã đọc được hoá đơn. */
@@ -144,7 +140,7 @@ function PaymentForm({ invoice, exp, sig }: { invoice: PublicInvoice; exp: numbe
   );
 }
 
-/** Màn SCR-19: trang thanh toán một hoá đơn. */
+/** Trang thanh toán một hoá đơn. */
 export function InvoicePaymentPage() {
   const { t } = useTranslation('a_platform');
   const navigate = useAppNavigate();
@@ -155,7 +151,7 @@ export function InvoicePaymentPage() {
   const invoice = usePublicInvoice(invoiceNo, { exp, sig });
   const isPaid = invoice.data?.status === 'PAID';
 
-  // Hoá đơn đã thu → sang SCR-20 biến thể "đã thanh toán trước đó", giữ chữ ký để trang kết quả đọc lại hoá đơn
+  // Hoá đơn đã thu → sang trang kết quả, biến thể "đã thanh toán trước đó"; giữ chữ ký để trang kết quả đọc lại hoá đơn
   useEffect(() => {
     if (isPaid) navigate(`${pathOf('SCR-20', { invoiceNo })}?exp=${exp}&sig=${encodeURIComponent(sig)}`, { replace: true });
   }, [isPaid, invoiceNo, exp, sig, navigate]);

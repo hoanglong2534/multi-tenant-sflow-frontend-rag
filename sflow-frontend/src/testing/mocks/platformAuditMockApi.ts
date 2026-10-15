@@ -1,6 +1,6 @@
 /**
- * Bộ điều hợp MOCK của nhật ký nền tảng — cùng giao diện PlatformAuditApi, cùng hành vi 07 §7.6 EP-03-42, 43:
- * khoảng ngày tối đa 12 tháng → 400 · luôn mới nhất trước · tenant đã xoá dữ liệu vẫn hiện mã. Chỉ ghi thêm (BR-52):
+ * Bộ điều hợp MOCK của nhật ký nền tảng — cùng giao diện PlatformAuditApi, cùng hành vi máy chủ thật:
+ * khoảng ngày tối đa 12 tháng → 400 · luôn mới nhất trước · doanh nghiệp đã xoá dữ liệu vẫn hiện mã. Chỉ ghi thêm:
  * không có hàm sửa hay xoá dòng nào. Xuất tệp ở mock trả CSV.
  */
 import type { PlatformAuditApi } from '@/features/platform/api/platformAuditApi';
@@ -16,7 +16,7 @@ import type { MasterDb, MockPlatformAuditLog } from './model';
 import { requireSystemAdmin } from './platformContext';
 import { paginate, toUtcDayRange } from './query';
 
-/** Trần số dòng một lần xuất tệp — cùng mức với nhật ký tenant (07 EP-02-02). */
+/** Trần số dòng một lần xuất tệp — cùng mức với nhật ký doanh nghiệp. */
 const MAX_EXPORT_ROWS = 50_000;
 const ACTION_LABELS = viPlatform.platformAudit.action as Record<PlatformAuditAction, string>;
 const CSV_HEADER = [

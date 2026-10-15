@@ -1,10 +1,7 @@
 /**
- * SCR-18 · Chi tiết hoá đơn và giao dịch · FR-05, FR-06 · EP-03-27 → 31
- *
- * Đối soát một hoá đơn (02 SCR-18): khối thông tin hoá đơn, bảng MỌI lần thử thanh toán kèm mã kết quả của cổng, mỗi dòng
- * mở rộng xem nguyên văn phản hồi (chỉ System Admin thấy). Có giao dịch `SUSPICIOUS` → khối cảnh báo đầu trang; giao dịch
- * nghi vấn giữ nguyên làm bằng chứng, không có nút đánh dấu giao dịch sai. Hành động: gửi lại thư · sao chép liên kết
- * thanh toán (MSG-06) · đánh dấu đã thu thủ công (cả khi đang xử lý — cổng không gọi ngược) · huỷ.
+ * Trang Chi tiết hoá đơn và giao dịch — để đối soát một hoá đơn: thông tin hoá đơn, bảng MỌI lần thử thanh toán (mở rộng
+ * dòng xem nguyên văn phản hồi của cổng), và các thao tác gửi lại thư, sao chép liên kết, đánh dấu đã thu, huỷ.
+ * Giao dịch nghi vấn được giữ nguyên làm bằng chứng — có khối cảnh báo đầu trang, không có nút sửa giao dịch.
  */
 import { CheckCircleOutlined, CopyOutlined, MailOutlined, StopOutlined } from '@ant-design/icons';
 import { Alert, App, Button, Descriptions, Flex, Space, Table, theme, Typography } from 'antd';
@@ -33,7 +30,7 @@ import type { InvoiceDetail, PaymentTransaction } from '../types/invoice';
 
 /** Trạng thái còn gửi thư, sao chép liên kết, huỷ được. */
 const OPEN_STATUSES: readonly InvoiceStatus[] = ['PENDING', 'FAILED'];
-/** Trạng thái đánh dấu đã thu được — gồm đang xử lý mà cổng không gọi ngược (02 SCR-18 mục e, UC-A05 E2, E4). */
+/** Trạng thái đánh dấu đã thu được — gồm cả đang xử lý, phòng khi cổng không gọi ngược báo kết quả. */
 const MARKABLE_STATUSES: readonly InvoiceStatus[] = ['PENDING', 'PROCESSING', 'FAILED'];
 
 /** Các nút thao tác trên đầu trang, hiện theo trạng thái hoá đơn. */
@@ -89,7 +86,7 @@ function InvoiceActions({ invoice, onAction }: { invoice: InvoiceDetail; onActio
   );
 }
 
-/** Màn SCR-18: chi tiết một hoá đơn và các lần thử thanh toán. */
+/** Trang chi tiết một hoá đơn và các lần thử thanh toán. */
 export function InvoiceDetailPage() {
   const { t } = useTranslation('a_platform');
   const { token } = theme.useToken();
@@ -100,7 +97,7 @@ export function InvoiceDetailPage() {
   const money = (value: number) => `${formatNumber(value, currentLanguage())} ₫`;
 
   const suspicious = (data?.transactions ?? []).filter((txn) => txn.status === 'SUSPICIOUS');
-  // Giao dịch còn treo hoặc nghi vấn — máy chủ hỏi lại cổng về giao dịch này khi đánh dấu đã thu (07 EP-03-30)
+  // Giao dịch còn treo hoặc nghi vấn — máy chủ hỏi lại cổng về giao dịch này khi đánh dấu đã thu
   const openTxn = data?.transactions.find((txn) => txn.status === 'SUSPICIOUS' || txn.status === 'INITIATED');
 
   const columns: ColumnsType<PaymentTransaction> = [

@@ -1,6 +1,6 @@
 /**
- * Gợi ý gói cho nút *Đề xuất nâng gói* của SCR-21 (02 SCR-21 mục e): gói ĐANG BÁN rẻ nhất, khác gói hiện tại, mà mọi mức
- * đang dùng đều không vượt hạn mức. `07` chưa có điểm cuối riêng nên giao diện tự tính từ danh sách gói (nợ tài liệu).
+ * Gợi ý gói cho nút *Đề xuất nâng gói* của trang giám sát tài nguyên: gói ĐANG BÁN rẻ nhất, khác gói hiện tại, mà mọi mức
+ * đang dùng đều không vượt hạn mức. Tài liệu API chưa có điểm cuối riêng nên giao diện tự tính từ danh sách gói, chờ duyệt (SCR-21).
  */
 import type { PackageQuotas, ServicePackage } from '../types/package';
 import { QUOTA_KEYS } from '../types/package';
@@ -17,7 +17,7 @@ function fitsUsage(quotas: PackageQuotas, metrics: Record<keyof PackageQuotas, U
 /**
  * Gói nhỏ nhất đáp ứng đủ mức dùng hiện tại.
  * @param packages danh sách gói — chỉ xét gói đang bán.
- * @returns gói gợi ý; `null` khi không gói nào đủ (giao diện báo MSG-69).
+ * @returns gói gợi ý; `null` khi không gói nào đủ (giao diện báo "không có gói nào đáp ứng đủ mức sử dụng").
  */
 export function suggestPackage(
   currentPackageId: number,

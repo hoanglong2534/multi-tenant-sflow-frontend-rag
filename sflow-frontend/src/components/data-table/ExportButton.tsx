@@ -1,5 +1,5 @@
 /**
- * Nút "Xuất tệp" dùng chung (FR-67): gọi điểm cuối xuất đúng bộ lọc đang áp, trình duyệt lưu tệp về.
+ * Nút "Xuất tệp" dùng chung: gọi điểm cuối xuất đúng bộ lọc đang áp, trình duyệt lưu tệp về.
  * Lỗi (vượt trần số dòng, mất quyền…) đi qua bộ xử lý chung như mọi thao tác ghi — không tự viết try/catch.
  */
 import { DownloadOutlined } from '@ant-design/icons';

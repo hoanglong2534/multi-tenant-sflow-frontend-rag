@@ -1,19 +1,20 @@
 /**
- * DANH MỤC 68 MÀN HÌNH của 02 §13.2 — một nguồn cho tuyến, menu, trang giữ chỗ và mọi liên kết chéo.
- * Không viết chuỗi đường dẫn rải rác trong feature: dựng bằng `pathOf()` (kế hoạch base §2.1).
+ * Danh mục 68 màn hình — một nguồn cho tuyến, menu, trang giữ chỗ và mọi liên kết chéo. Khoá là mã màn `SCR-xx`;
+ * tên màn hai ngôn ngữ ở khoá dịch `screens.SCR-xx`. Không viết chuỗi đường dẫn rải rác trong feature: dựng bằng `pathOf()`.
  *
- * - `routes`: một màn có thể có nhiều tuyến (tạo mới / sửa; biến thể nền tảng / tenant của SCR-03, 04).
+ * - `routes`: một màn có thể có nhiều tuyến (tạo mới / sửa; biến thể nền tảng / doanh nghiệp của quên, đặt lại mật khẩu).
  *   Cây `public` dùng đường dẫn tuyệt đối; cây `admin` gắn sau `/admin`, cây `tenant` gắn sau `/t/:tenantCode`.
- * - `access`: điều kiện HIỂN THỊ ở trình duyệt — chỉ để trải nghiệm, thẩm quyền ở máy chủ (NFR-14).
- *   `anyOf` theo 02 §11.3; `tenantAdmin` cho hai chỗ kiểm theo vai trò (07 §1.6); `module` theo FR-75, 07 §1.11.
- * - Đường dẫn chi tiết là quyết định của tầng giao diện: tài liệu chỉ chốt tiền tố (04 §5.1) — nợ thiết kế #2.
+ * - `access`: điều kiện HIỂN THỊ ở trình duyệt — chỉ để trải nghiệm, thẩm quyền ở máy chủ.
+ *   `anyOf` theo ma trận phân quyền của tài liệu đặc tả; `tenantAdmin` cho hai chỗ kiểm theo vai trò; `module` theo gói dịch vụ.
+ * - Đường dẫn chi tiết từng màn do tầng giao diện tự đặt — tài liệu chỉ chốt tiền tố, chờ người dùng duyệt.
  */
 import type { ModuleCode } from './modules';
 import type { PermissionCode } from './permissions';
 
+/** Ba cây tuyến: công khai, khu quản trị nền tảng, khu doanh nghiệp. */
 export type Tree = 'public' | 'admin' | 'tenant';
 
-/** Không gian tên i18n chứa `screens.<mã>` — theo module chủ (11 §11.1) */
+/** Không gian tên dịch chứa tên màn `screens.<mã>` — theo nhóm chức năng sở hữu màn. */
 export type ScreenNamespace =
   | 'common'
   | 'a_platform'
@@ -26,15 +27,16 @@ export type ScreenNamespace =
   | 'h_report'
   | 'i_assistant';
 
+/** Nhóm menu bên của hai khu. */
 export type MenuGroup =
-  // Phạm vi nền tảng — 02 §12.2
+  // Khu quản trị nền tảng
   | 'packages'
   | 'tenants'
   | 'finance'
   | 'operations'
   | 'platformReports'
   | 'platformSystem'
-  // Phạm vi tenant — 02 §12.3
+  // Khu doanh nghiệp
   | 'organization'
   | 'forms'
   | 'workflows'
@@ -43,21 +45,33 @@ export type MenuGroup =
   | 'assistant'
   | 'system';
 
+/** Một tuyến của màn. */
 export interface ScreenRoute {
+  /** Cây chứa tuyến. */
   tree: Tree;
+  /** Đường dẫn trong cây, có thể có tham số `:x`. */
   path: string;
 }
 
+/** Điều kiện hiển thị một màn. */
 export interface ScreenAccess {
+  /** Cần ít nhất một trong các quyền này. */
   anyOf?: readonly PermissionCode[];
+  /** `true` = chỉ quản trị doanh nghiệp. */
   tenantAdmin?: boolean;
+  /** Mô-đun gói dịch vụ phải bật. */
   module?: ModuleCode;
 }
 
+/** Khai báo đầy đủ một màn. */
 export interface ScreenDef {
+  /** Mã màn, dạng `SCR-xx`. */
   code: ScreenCode;
+  /** Không gian tên dịch chứa tên màn. */
   ns: ScreenNamespace;
+  /** Các tuyến của màn; rỗng = không phải một tuyến (khung trang). */
   routes: readonly ScreenRoute[];
+  /** Điều kiện hiển thị; bỏ trống = ai đăng nhập cũng mở được. */
   access?: ScreenAccess;
   /** Mục menu: nhóm + thứ tự; không có = chỉ tới được từ màn khác */
   menu?: Partial<Record<'admin' | 'tenant', { group: MenuGroup | null; order: number }>>;
@@ -67,6 +81,7 @@ const pub = (path: string): ScreenRoute => ({ tree: 'public', path });
 const adm = (path: string): ScreenRoute => ({ tree: 'admin', path });
 const ten = (path: string): ScreenRoute => ({ tree: 'tenant', path });
 
+/** Danh mục màn hình, theo mã màn. */
 export const SCREENS = {
   // ─── Nhóm 0 — Chung và xác thực ───
   'SCR-01': { ns: 'b_auth', routes: [pub('/login')] },
@@ -75,13 +90,13 @@ export const SCREENS = {
   'SCR-04': { ns: 'b_auth', routes: [pub('/reset-password/:token'), pub('/t/:tenantCode/reset-password/:token')] },
   'SCR-05': {
     ns: 'b_auth',
-    // Biến thể chủ động ở trong khung; biến thể bắt buộc toàn màn ở /first-login (02 SCR-05)
+    // Người dùng tự đổi mật khẩu thì ở trong khung trang; đổi bắt buộc ở lần đăng nhập đầu thì toàn màn, dưới /first-login
     routes: [adm('change-password'), ten('change-password'), adm('first-login/change-password'), ten('first-login/change-password')],
     menu: { admin: { group: 'platformSystem', order: 3 } },
   },
   'SCR-06': { ns: 'b_auth', routes: [ten('profile')] },
   'SCR-07': { ns: 'g_notify', routes: [adm('notifications'), ten('notifications')] },
-  // SCR-08 là KHUNG (components/layout), không phải một tuyến
+  // Khung trang (components/layout), không phải một tuyến
   'SCR-08': { ns: 'common', routes: [] },
   'SCR-09': { ns: 'common', routes: [pub('/status/:kind'), adm('status/:kind'), ten('status/:kind')] },
 
@@ -95,7 +110,7 @@ export const SCREENS = {
   'SCR-16': { ns: 'a_platform', routes: [adm('tenants/:tenantId/subscriptions')] },
   'SCR-17': { ns: 'a_platform', routes: [adm('invoices')], menu: { admin: { group: 'finance', order: 1 } } },
   'SCR-18': { ns: 'a_platform', routes: [adm('invoices/:invoiceId')] },
-  // Ngoại lệ duy nhất bắc cầu hai phạm vi — mở từ MAIL-08, không có đường đi tiếp (04 §5.1)
+  // Trang thanh toán: ngoại lệ duy nhất bắc cầu hai khu — doanh nghiệp mở từ thư báo hoá đơn, không có đường đi tiếp
   'SCR-19': { ns: 'a_platform', routes: [pub('/pay/:invoiceNo')] },
   'SCR-20': { ns: 'a_platform', routes: [pub('/pay/:invoiceNo/result')] },
   'SCR-21': { ns: 'a_platform', routes: [adm('monitoring')], menu: { admin: { group: 'operations', order: 1 } } },
@@ -296,10 +311,13 @@ export const SCREENS = {
   },
 } as const satisfies Record<string, Omit<ScreenDef, 'code'>>;
 
+/** Một mã màn hình. */
 export type ScreenCode = keyof typeof SCREENS;
 
+/** Mọi mã màn hình. */
 export const SCREEN_CODES = Object.keys(SCREENS) as ScreenCode[];
 
+/** Khai báo đầy đủ của một màn. */
 export function screenOf(code: ScreenCode): ScreenDef {
   return { code, ...(SCREENS[code] as Omit<ScreenDef, 'code'>) };
 }
@@ -323,8 +341,8 @@ function patternRegex(pattern: string): RegExp {
 }
 
 /**
- * Màn ứng với một đường dẫn — khớp mẫu ÍT tham số nhất trước, để `/t/x/tickets/new` ra SCR-51 chứ không phải
- * SCR-54 `/t/x/tickets/:ticketId`. `tree` để giới hạn trong một cây; bỏ trống = tìm cả ba cây.
+ * Màn ứng với một đường dẫn — khớp mẫu ÍT tham số nhất trước, để `/t/x/tickets/new` ra màn Chọn mẫu đơn chứ không phải
+ * màn Chi tiết đơn `/t/x/tickets/:ticketId`. `tree` để giới hạn trong một cây; bỏ trống = tìm cả ba cây.
  */
 export function screenOfPathname(pathname: string, tree?: Tree): ScreenCode | null {
   let best: { code: ScreenCode; params: number } | null = null;
@@ -345,8 +363,9 @@ function paramNames(pattern: string): string[] {
 }
 
 /**
- * Dựng URL của một màn từ mã SCR. Chọn tuyến khớp `tree` (nếu có) mà ĐỦ tham số, ưu tiên tuyến dùng nhiều tham số nhất —
- * ví dụ `pathOf('SCR-03', { tenantCode: 'bcphong' })` ra biến thể tenant, thiếu `tenantCode` ra biến thể nền tảng.
+ * Dựng URL của một màn từ mã màn. Chọn tuyến khớp `tree` (nếu có) mà ĐỦ tham số, ưu tiên tuyến dùng nhiều tham số nhất —
+ * ví dụ `pathOf('SCR-03', { tenantCode: 'bcphong' })` (quên mật khẩu) ra biến thể doanh nghiệp, thiếu `tenantCode` ra biến
+ * thể nền tảng.
  */
 export function pathOf(code: ScreenCode, params: Params = {}, tree?: Tree): string {
   const candidates = screenOf(code)
@@ -359,12 +378,12 @@ export function pathOf(code: ScreenCode, params: Params = {}, tree?: Tree): stri
   return pattern.replace(/:([A-Za-z]+)/g, (_match, name: string) => encodeURIComponent(String(params[name])));
 }
 
-/** Đường dẫn ngoài 68 màn: trang chặn thông báo xử lý dữ liệu cá nhân — CHƯA có mã SCR (nợ thiết kế #1, NFR-47) */
+/** Đường dẫn trang chặn thông báo xử lý dữ liệu cá nhân ở lần đăng nhập đầu — tài liệu đặc tả chưa cấp mã màn cho trang này. */
 export const PRIVACY_NOTICE_PATH = 'first-login/privacy-notice';
-/** Biến thể BẮT BUỘC của SCR-05 — toàn màn, không khung SCR-08 (02 SCR-05) */
+/** Đường dẫn trang đổi mật khẩu BẮT BUỘC ở lần đăng nhập đầu — toàn màn, không có khung trang. */
 export const FORCED_CHANGE_PASSWORD_PATH = 'first-login/change-password';
 
-/** Trang chủ của phiên: SCR-10 (nền tảng) hoặc SCR-29 (tenant) */
+/** Trang chủ của phiên: bảng điều khiển nền tảng hoặc bảng điều khiển doanh nghiệp. */
 export function homePathOf(scope: 'PLATFORM' | 'TENANT', tenantCode: string | null): string {
   return scope === 'PLATFORM' ? pathOf('SCR-10') : pathOf('SCR-29', { tenantCode: tenantCode ?? '' });
 }

@@ -1,6 +1,6 @@
 /**
- * SCR-16-M1 · Cảnh báo hiện trạng vượt hạn mức gói mới · FR-04 · BR-08 · EP-03-22
- * Mở từ SCR-16 khi gói định chuyển có hạn mức thấp hơn mức đang dùng: bảng *Hạn mức · Đang dùng · Gói mới cho phép* cho từng
+ * Popup cảnh báo mức đang dùng vượt hạn mức của gói mới.
+ * Mở từ trang hợp đồng khi gói định chuyển có hạn mức thấp hơn mức đang dùng: bảng *Hạn mức · Đang dùng · Gói mới cho phép* cho từng
  * hạn mức bị vượt, kèm lời giải thích hệ quả (không thêm được mới cho tới khi giảm xuống; dữ liệu hiện có không bị xoá).
  * Phải tích *Tôi hiểu và vẫn muốn đổi gói* mới bấm được *Vẫn đổi gói*; *Chọn gói khác* đóng popup, bỏ gói vừa chọn.
  */

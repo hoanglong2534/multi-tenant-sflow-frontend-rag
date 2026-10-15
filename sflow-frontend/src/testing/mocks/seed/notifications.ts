@@ -1,12 +1,12 @@
 /**
- * Seed `notifications` cho ba tài khoản demo của mỗi tenant — đủ 13 loại NOTI-01 → 13 (02 §16.3), có cái đã đọc, có cái chưa,
- * thời điểm trải từ vài phút tới vài tuần (để thấy cả dạng tương đối dưới 7 ngày lẫn ngày giờ cụ thể — 02 SCR-07 mục d).
+ * Seed `notifications` cho ba tài khoản demo của mỗi doanh nghiệp — đủ 13 loại thông báo, có cái đã đọc, có cái chưa,
+ * thời điểm trải từ vài phút tới vài tuần (để thấy cả dạng tương đối dưới 7 ngày lẫn ngày giờ cụ thể).
  *
- * Đường dẫn tính từ gốc cây tenant, khớp tuyến của screens.ts: đơn → SCR-54, hiệu chỉnh → SCR-55, đề nghị → SCR-56,
- * uỷ quyền → SCR-57, tài khoản → SCR-06, hoá đơn → SCR-66.
+ * Đường dẫn tính từ gốc cây doanh nghiệp, khớp tuyến của screens.ts: đơn → chi tiết đơn, hiệu chỉnh → trang hiệu chỉnh,
+ * đề nghị → đề nghị chờ quyết định, uỷ quyền → trang uỷ quyền, tài khoản → hồ sơ cá nhân, hoá đơn → hoá đơn của doanh nghiệp.
  * Trường hợp riêng để kiểm thử:
- * - `nhanvien` có một NOTI-10 trỏ SCR-56 mà vai trò Nhân viên không có quyền mở → MSG-33 (02 SCR-07 mục e "không còn quyền xem");
- * - `admin` của hoanglong có hơn 99 thông báo chưa đọc → chuông hiện `99+` (02 SCR-08 mục d).
+ * - `nhanvien` có một thông báo đề nghị huỷ đơn trỏ trang mà vai trò Nhân viên không có quyền mở → báo "không còn truy cập được";
+ * - `admin` của hoanglong có hơn 99 thông báo chưa đọc → chuông hiện `99+`.
  */
 import type { NotificationType } from '@/types/enums';
 
@@ -17,7 +17,7 @@ import { minutesAgo, seededRandom, type SeededRandom } from './random';
 
 const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
-/** Thời điểm tạo tài khoản mẫu — mốc của thông báo chào mừng NOTI-07. */
+/** Thời điểm tạo tài khoản mẫu — mốc của thông báo chào mừng tài khoản mới. */
 const ACCOUNT_CREATED_AT = '2026-09-01T02:00:00Z';
 
 const FORMS = [
@@ -84,7 +84,7 @@ function dateVn(ms: number): string {
   return `${day}/${month}/${year}`;
 }
 
-/** Mã đơn dạng `<MÃ_MẪU>-<yyyyMM>-<4 chữ số>` (BR-49). */
+/** Mã đơn dạng `<MÃ_MẪU>-<yyyyMM>-<4 chữ số>`. */
 function ticketCode(formCode: string, atMs: number, random: SeededRandom): string {
   const month = new Date(atMs).toISOString().slice(0, 7).replace('-', '');
   const sequence = String(random.int(1, 120)).padStart(4, '0');
@@ -92,7 +92,7 @@ function ticketCode(formCode: string, atMs: number, random: SeededRandom): strin
 }
 
 /**
- * Hạn của bước và con số N trong câu NOTI-06: "sắp quá hạn" → hạn sau thời điểm báo, N giờ còn lại;
+ * Hạn của bước và con số N trong thông báo hạn xử lý: "sắp quá hạn" → hạn sau thời điểm báo, N giờ còn lại;
  * "đã quá hạn" → hạn trước thời điểm báo, N ngày quá hạn. Loại khác chỉ cần một hạn bất kỳ phía sau.
  */
 function dueOf(spec: Spec, atMs: number, random: SeededRandom): { dueMs: number; n: number } {
@@ -198,7 +198,7 @@ function seedForUser(
   }
 }
 
-/** Hai thông báo mới nhất của `nhanvien`: một việc được giao (mở được) và một đề nghị huỷ không còn quyền xem (MSG-33). */
+/** Hai thông báo mới nhất của `nhanvien`: một việc được giao (mở được) và một đề nghị huỷ không còn quyền xem. */
 function seedStaffTestCases(db: TenantDb, staffId: number, random: SeededRandom, tenantName: string, now: number) {
   const people = db.users.filter((user) => user.id !== staffId).map((user) => user.fullName);
   const assigned = buildNotification({ type: 'TICKET_ASSIGNED' }, random, people, tenantName, now - 2 * 60_000);

@@ -1,4 +1,4 @@
-/** Tách lý do khởi tạo lỗi dạng `"BƯỚC: lý do"` (06 `tenants.provision_error`) để điền vào MSG-64. */
+/** Tách lý do khởi tạo lỗi dạng `"BƯỚC: lý do"` (máy chủ lưu như vậy) để điền vào câu báo "khởi tạo thất bại ở bước …". */
 
 /** Bước lỗi và lý do đã tách. */
 export interface ProvisionFailure {

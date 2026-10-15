@@ -2,6 +2,7 @@
 import { Grid, theme } from 'antd';
 import type { ReactNode } from 'react';
 
+/** Khung nội dung có lề chuẩn, bọc quanh mỗi màn. */
 export function PageContainer({ children }: { children: ReactNode }) {
   const { token } = theme.useToken();
   const screens = Grid.useBreakpoint();

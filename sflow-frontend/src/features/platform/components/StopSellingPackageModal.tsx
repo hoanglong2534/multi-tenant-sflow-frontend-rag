@@ -1,6 +1,6 @@
 /**
- * SCR-12-M1 · Xác nhận ngừng bán gói dịch vụ · FR-01 · BR-03 · EP-03-05
- * Mở từ SCR-11 (nút *Ngừng bán*) và SCR-12 (bỏ chọn *Đang bán*). Không có ô nhập. Gói ngừng bán biến mất khỏi danh sách
+ * Popup xác nhận ngừng bán gói dịch vụ.
+ * Mở từ danh sách gói (nút *Ngừng bán*) và trang sửa gói (bỏ chọn *Đang bán*). Không có ô nhập. Gói ngừng bán biến mất khỏi danh sách
  * chọn khi khởi tạo doanh nghiệp và khi đổi gói, nhưng doanh nghiệp đang dùng vẫn hoạt động bình thường.
  */
 import { Modal } from 'antd';

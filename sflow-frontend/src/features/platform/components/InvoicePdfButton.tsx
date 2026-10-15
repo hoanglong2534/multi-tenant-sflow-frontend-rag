@@ -1,6 +1,6 @@
 /**
- * Nút *Tải hoá đơn dạng PDF* (02 SCR-19, 20, 66). Bấm thì dựng mẫu in ngoài vùng nhìn thấy, chụp thành PDF ở trình duyệt
- * (07 §1.10), rồi gỡ mẫu in đi. Lỗi khi sinh tệp hiện một dòng chữ cạnh nút, không chặn thao tác khác.
+ * Nút *Tải hoá đơn dạng PDF* (trang thanh toán, kết quả thanh toán, hoá đơn của doanh nghiệp). Bấm thì dựng mẫu in ngoài
+ * vùng nhìn thấy, chụp thành PDF ở trình duyệt, rồi gỡ mẫu in đi. Lỗi khi sinh tệp hiện một dòng chữ cạnh nút.
  */
 import { FilePdfOutlined } from '@ant-design/icons';
 import { Button, Flex, Typography } from 'antd';

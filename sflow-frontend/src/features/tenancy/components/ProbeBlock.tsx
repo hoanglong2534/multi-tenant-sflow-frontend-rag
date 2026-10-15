@@ -1,8 +1,8 @@
 /**
- * SCR-28 khối ② — thử truy cập chéo (EP-01-02, NT-02, FR-76 kịch bản 2): nhập một định danh bất kỳ thuộc doanh nghiệp khác.
+ * Khối ② của trang Kiểm chứng cô lập — thử truy cập chéo: nhập một định danh bất kỳ thuộc doanh nghiệp khác.
  * Truy vấn chỉ chạy trên vùng dữ liệu của phiên nên kết quả là *KHÔNG TÌM THẤY*, kèm vùng dữ liệu đã truy vấn và khẳng định
  * không kết nối sang vùng khác. Câu "không thấy" giống hệt khi định danh không tồn tại — không bao giờ nói "thuộc doanh
- * nghiệp khác", để màn chứng minh cô lập không thành công cụ dò dữ liệu xuyên tenant (02 SCR-28 mục e).
+ * nghiệp khác", để màn chứng minh cô lập không thành công cụ dò dữ liệu của doanh nghiệp khác.
  */
 import { Alert, Button, Flex, InputNumber, Result, Select, theme, Typography } from 'antd';
 import { useState } from 'react';
@@ -16,7 +16,7 @@ import { PROBE_TYPES, type ProbeType } from '../types/isolation';
 import { IsolationBlock } from './IsolationBlock';
 import { useTimedAction } from './useTimedAction';
 
-/** Định danh lớn nhất được thử (02 SCR-28 mục d). */
+/** Định danh lớn nhất được thử. */
 const MAX_PROBE_ID = 9_999_999_999;
 /** Bề rộng ô chọn loại đối tượng. */
 const TYPE_SELECT_WIDTH = 200;

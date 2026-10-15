@@ -1,7 +1,7 @@
 /**
- * Ngăn kéo "Tạo tài khoản" của SCR-25 (02 SCR-25 mục d, e · EP-03-45): tên đăng nhập, họ tên, thư, mật khẩu ban đầu kèm
- * nút sinh ngẫu nhiên 12 ký tự. Thành công → MSG-01, thư lỗi → thêm MSG-52 (mật khẩu vẫn có hiệu lực). Trùng tên đăng nhập
- * hoặc thư → MSG-61 dưới đúng ô.
+ * Ngăn kéo "Tạo tài khoản" của trang Tài khoản quản trị nền tảng: tên đăng nhập, họ tên, thư, mật khẩu ban đầu kèm
+ * nút sinh ngẫu nhiên 12 ký tự. Thành công → "Đã lưu thay đổi", thư lỗi → báo thêm "chưa gửi được thư" (mật khẩu vẫn có
+ * hiệu lực). Trùng tên đăng nhập hoặc thư → báo "giá trị đã tồn tại" dưới đúng ô.
  */
 import { Button, Drawer, Flex, Form, Input, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
@@ -21,7 +21,7 @@ const NAME_MAX = 100;
 const EMAIL_MIN = 6;
 const EMAIL_MAX = 100;
 const PASSWORD_MIN = 8;
-/** Độ dài mật khẩu sinh ngẫu nhiên (02 SCR-25 mục d). */
+/** Độ dài mật khẩu sinh ngẫu nhiên. */
 const GENERATED_PASSWORD_LENGTH = 12;
 /** Bộ ký tự sinh mật khẩu — bỏ các ký tự dễ nhầm như `l`, `1`, `O`, `0`. */
 const PASSWORD_LETTERS = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -29,7 +29,7 @@ const PASSWORD_DIGITS = '23456789';
 /** Bề rộng ngăn kéo — đủ cho bốn ô nhập một cột. */
 const DRAWER_WIDTH = 480;
 
-/** Sinh mật khẩu ngẫu nhiên 12 ký tự có cả chữ và số (BR-15) bằng bộ sinh số an toàn của trình duyệt. */
+/** Sinh mật khẩu ngẫu nhiên 12 ký tự có cả chữ và số bằng bộ sinh số an toàn của trình duyệt. */
 function generatePassword(): string {
   const all = PASSWORD_LETTERS + PASSWORD_DIGITS;
   const random = new Uint32Array(GENERATED_PASSWORD_LENGTH);

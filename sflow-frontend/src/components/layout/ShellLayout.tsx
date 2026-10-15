@@ -1,11 +1,11 @@
 /**
- * Khung chung của HAI cây (SCR-08): thanh bên 240 px · thanh trên 72 px · vùng nội dung (mẫu Figma).
- * Dưới 768 px menu bên thu thành ngăn kéo phủ lên nội dung; chuông và menu tài khoản luôn nhìn thấy (02 SCR-08 mục c).
+ * Khung trang chung của HAI khu: thanh bên 240 px · thanh trên 72 px · vùng nội dung (mẫu Figma).
+ * Dưới 768 px menu bên thu thành ngăn kéo phủ lên nội dung; chuông và menu tài khoản luôn nhìn thấy.
  * AdminLayout và TenantLayout chỉ khác nhau phần nhận diện và nguồn menu — không lặp lại khung này.
  *
- * Chuyển động (lib/motion/motion.css): vùng nội dung mang tên `sflow-content` cho chuyển màn (HU-01), thanh trên mang
- * tên riêng để đứng yên và luôn vẽ trên nội dung; thanh trên đổi sang nền kính mờ khi nội dung cuộn dưới nó (HU-10).
- * Thanh trên KHÔNG ẩn khi cuộn — 02 SCR-08 mục c yêu cầu chuông và menu tài khoản luôn nhìn thấy.
+ * Chuyển động (lib/motion/motion.css): vùng nội dung mang tên `sflow-content` cho hiệu ứng chuyển màn, thanh trên mang
+ * tên riêng để đứng yên và luôn vẽ trên nội dung; thanh trên đổi sang nền kính mờ khi nội dung cuộn dưới nó.
+ * Thanh trên KHÔNG ẩn khi cuộn — chuông và menu tài khoản phải luôn nhìn thấy.
  */
 import { Drawer, Flex, Grid, Layout, theme } from 'antd';
 import { useRef, type ReactNode } from 'react';
@@ -28,6 +28,7 @@ interface ShellLayoutProps {
   tenantCode: string | null;
 }
 
+/** Khung trang: thanh bên, thanh trên, vùng nội dung chứa màn đang mở. */
 export function ShellLayout({ tree, brand, menu, tenantCode }: ShellLayoutProps) {
   const { token } = theme.useToken();
   const screens = Grid.useBreakpoint();

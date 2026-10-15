@@ -1,4 +1,4 @@
-/** Đo thời gian chạy của một phép thử trên SCR-28 — kết quả hiện kèm thời gian chạy (02 SCR-28 mục f). */
+/** Hook đo thời gian chạy của một phép thử trên trang Kiểm chứng cô lập — kết quả hiện kèm thời gian chạy. */
 import { useState } from 'react';
 
 /**

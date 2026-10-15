@@ -1,6 +1,6 @@
-// Luật ESLint của SFLOW. Ba nhóm luật ép bằng máy những gì 11 §1.3 và ADR-15 quy định bằng lời:
+// Luật ESLint của SFLOW. Ba nhóm luật ép bằng máy những quy ước của tài liệu cấu trúc dự án:
 //   1. Hướng phụ thuộc một chiều: phần dùng chung → feature → tuyến (import/no-restricted-paths).
-//   2. Bảo mật: cấm chèn HTML thô, cấm eval, cấm console (NFR-19, NFR-27).
+//   2. Bảo mật: cấm chèn HTML thô, cấm eval, cấm console (không lộ chi tiết kỹ thuật).
 //   3. Chống đường tắt: chỉ lib/api được dùng axios; trang không biết mình chạy mock hay thật.
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
@@ -33,7 +33,7 @@ const SHARED = [
   './src/testing',
 ];
 
-// Chuyển màn chỉ đi một đường (HU-01): useAppNavigate() hoặc <TransitionLink>. Ba chỗ được dùng thẳng React Router
+// Chuyển màn chỉ đi một đường (để có hiệu ứng chuyển màn): useAppNavigate() hoặc <TransitionLink>. Ba chỗ được dùng thẳng React Router
 // liệt kê ở NAVIGATION_OWNERS; <Navigate> (chuyển hướng khai báo) vẫn dùng được ở mọi nơi.
 const ROUTER_NAVIGATION_RULE = {
   name: 'react-router-dom',
@@ -135,7 +135,7 @@ export default tseslint.config(
       'import/no-restricted-paths': ['error', { zones: dependencyZones }],
       'import/no-cycle': 'error',
 
-      // Bảo mật phía trình duyệt (ADR-15, NFR-19, NFR-27)
+      // Bảo mật phía trình duyệt: không chèn HTML thô, không lộ chi tiết kỹ thuật
       'no-console': 'error',
       'no-eval': 'error',
       'no-implied-eval': 'error',
@@ -177,7 +177,7 @@ export default tseslint.config(
       ],
     },
   },
-  // Trang và thành phần: không biết mình chạy mock hay thật (kế hoạch §3)
+  // Trang và thành phần: không biết mình chạy mock hay thật
   {
     files: ['src/features/*/pages/**/*.tsx', 'src/features/*/components/**/*.tsx', 'src/components/**/*.tsx'],
     rules: {

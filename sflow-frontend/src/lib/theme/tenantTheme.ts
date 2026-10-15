@@ -1,7 +1,7 @@
 /**
- * Nhận diện theo tenant ở phía trình duyệt (FR-27, ADR-06, 04 §5.6).
- * `ConfigProvider.theme.token.colorPrimary` CHÍNH LÀ cơ chế đổi màu theo tenant — màu đi từ
- * `tenant_settings.primary_color` (EP-04-08 trước đăng nhập, EP-04-15 sau đăng nhập) vào đây dưới dạng tham số.
+ * Dựng theme antd theo nhận diện của từng doanh nghiệp.
+ * `ConfigProvider.theme.token.colorPrimary` CHÍNH LÀ cơ chế đổi màu theo doanh nghiệp — màu chủ đạo doanh nghiệp tự cấu hình
+ * (máy chủ trả ở trang đăng nhập và sau đăng nhập) đi vào đây dưới dạng tham số.
  * Token chuyển động của antd lấy từ lib/motion/tokens.ts để modal, dropdown cùng nhịp với hiệu ứng tự viết;
  * người xem bật giảm chuyển động thì tắt hẳn chuyển động của antd (`motion: false`).
  */
@@ -11,27 +11,32 @@ import { antdMotionTokens } from '@/lib/motion/tokens';
 
 import { baseTheme, palette, PLATFORM_DEFAULT_PRIMARY } from './tokens';
 
-/** Mã màu 6 chữ số thập lục phân — đúng ràng buộc của 02 SCR-08 mục d */
+/** Mã màu dạng `#RRGGBB` — 6 chữ số thập lục phân. */
 const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
 
-/** Nhận diện cần cho khung giao diện; các trường khác của tenant_settings không thuộc lớp theme */
+/** Nhận diện cần cho khung giao diện; các cấu hình khác của doanh nghiệp không thuộc lớp theme. */
 export interface Branding {
+  /** Tên hiển thị của doanh nghiệp; `null` khi chưa cấu hình. */
   displayName: string | null;
+  /** Địa chỉ logo; `null` khi chưa có. */
   logoUrl: string | null;
+  /** Màu chủ đạo `#RRGGBB`; `null` = màu mặc định nền tảng. */
   primaryColor: string | null;
 }
 
-/** Màu sai định dạng hoặc chưa cấu hình → mặc định nền tảng, không để giao diện vỡ (02 SCR-08 mục f) */
+/** Trả màu chủ đạo hợp lệ: màu sai định dạng hoặc chưa cấu hình → màu mặc định nền tảng, không để giao diện vỡ. */
 export function resolvePrimaryColor(primaryColor: string | null | undefined): string {
   return primaryColor && HEX_COLOR.test(primaryColor) ? primaryColor : PLATFORM_DEFAULT_PRIMARY;
 }
 
 interface ThemeOptions {
+  /** Màu chủ đạo của doanh nghiệp; bỏ trống = mặc định nền tảng. */
   primaryColor?: string | null;
   /** true = người xem bật giảm chuyển động */
   reducedMotion?: boolean;
 }
 
+/** Dựng theme antd: màu chủ đạo của doanh nghiệp, token chuyển động, tắt chuyển động khi người xem bật giảm chuyển động. */
 export function buildTheme(options: ThemeOptions = {}): ThemeConfig {
   const colorPrimary = resolvePrimaryColor(options.primaryColor);
   return {

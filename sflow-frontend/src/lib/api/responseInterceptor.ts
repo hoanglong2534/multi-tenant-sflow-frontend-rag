@@ -1,5 +1,5 @@
 /**
- * Bộ chặn phản hồi (04 §5.4) — chỗ DUY NHẤT chuẩn hoá lỗi HTTP thành AppError.
+ * Bộ chặn phản hồi — chỗ duy nhất chuẩn hoá lỗi HTTP thành AppError.
  * Không điều hướng, không hiển thị gì: việc đó thuộc errorHandler (một chỗ xử lý) và notifier (một chỗ hiển thị).
  */
 import { isAxiosError, type AxiosInstance } from 'axios';
@@ -8,7 +8,7 @@ import { AppError, NETWORK_ERROR_STATUS, type ApiResponse, type EndpointCode } f
 
 declare module 'axios' {
   interface AxiosRequestConfig {
-    /** Mã điểm cuối 07 §2 — gắn vào AppError để gỡ lỗi và nhận ra điểm cuối đăng nhập */
+    /** Mã điểm cuối dạng `EP-xx-yy` — gắn vào AppError để gỡ lỗi và nhận ra điểm cuối đăng nhập. */
     sflowEndpoint?: EndpointCode;
   }
 }
@@ -18,8 +18,8 @@ function isEnvelope(body: unknown): body is ApiResponse<unknown> {
 }
 
 /**
- * Lấy thân phản hồi lỗi ở dạng đọc được. Điểm cuối tải tệp gọi với `responseType: 'blob'`, nên envelope lỗi JSON của nó
- * nằm trong một Blob (07 §1.10) — đọc Blob ra thành đối tượng; các trường hợp khác trả nguyên.
+ * Lấy thân phản hồi lỗi ở dạng đọc được. Điểm cuối tải tệp gọi với `responseType: 'blob'`, nên khung lỗi JSON của nó
+ * nằm trong một Blob — đọc Blob ra thành đối tượng; các trường hợp khác trả nguyên.
  */
 async function readBody(data: unknown): Promise<unknown> {
   const isJsonBlob = typeof Blob !== 'undefined' && data instanceof Blob && data.type.includes('json');
@@ -29,7 +29,7 @@ async function readBody(data: unknown): Promise<unknown> {
   try {
     return JSON.parse(await data.text()) as unknown;
   } catch {
-    // JSON hỏng thì coi như không có envelope — bên dưới dùng mã lỗi chung, không lộ nội dung thô (NFR-27)
+    // JSON hỏng thì coi như không có khung phản hồi — bên dưới dùng mã lỗi chung, không lộ nội dung thô
     return null;
   }
 }
@@ -39,6 +39,7 @@ function parseRetryAfter(raw: unknown): number | null {
   return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
 }
 
+/** Gắn bộ chặn phản hồi vào thực thể Axios. */
 export function attachResponseInterceptor(client: AxiosInstance): void {
   client.interceptors.response.use(
     (response) => response,
@@ -46,7 +47,7 @@ export function attachResponseInterceptor(client: AxiosInstance): void {
       if (!isAxiosError(error)) return Promise.reject(error);
       const endpoint = error.config?.sflowEndpoint ?? null;
 
-      // Không có phản hồi: mất mạng, máy chủ không chạy, hết thời gian chờ — MSG-50/59 tuỳ thao tác đọc hay ghi
+      // Không có phản hồi: mất mạng, máy chủ không chạy, hết thời gian chờ — câu chung tuỳ thao tác đọc hay ghi
       if (!error.response) {
         return Promise.reject(new AppError({ status: NETWORK_ERROR_STATUS, code: 'MSG-50', endpoint }));
       }
@@ -57,7 +58,7 @@ export function attachResponseInterceptor(client: AxiosInstance): void {
       return Promise.reject(
         new AppError({
           status,
-          // Máy chủ không trả envelope (lỗi của proxy, trang lỗi HTML) → mã chung, không lộ nội dung thô (NFR-27)
+          // Máy chủ không trả khung phản hồi (lỗi của proxy, trang lỗi HTML) → mã chung, không lộ nội dung thô
           code: body?.code ?? (status >= 500 ? 'MSG-59' : 'MSG-50'),
           endpoint,
           serverMessage: body?.message ?? null,

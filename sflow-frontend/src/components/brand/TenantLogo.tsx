@@ -1,6 +1,6 @@
 /**
- * Logo + tên của doanh nghiệp (FR-27). Chưa cấu hình logo → chữ SFLOW mặc định của nền tảng, KHÔNG để trống (02 SCR-02 mục c).
- * Dùng ở SCR-02, SCR-08, SCR-09 và xem trước SCR-37.
+ * Logo + tên của doanh nghiệp. Chưa cấu hình logo → chữ SFLOW mặc định của nền tảng, KHÔNG để trống.
+ * Dùng ở màn đăng nhập doanh nghiệp, khung trang, trang trạng thái và phần xem trước ở trang Nhận diện doanh nghiệp.
  */
 import { Flex, theme, Typography } from 'antd';
 
@@ -10,11 +10,12 @@ import { BrandMark } from './BrandMark';
 
 interface TenantLogoProps {
   branding: Branding | null;
-  /** Mã tenant hiện dưới tên doanh nghiệp ở màn đăng nhập (02 SCR-02 mục c) */
+  /** Mã doanh nghiệp hiện dưới tên ở màn đăng nhập. */
   tenantCode?: string | null;
   layout?: 'stacked' | 'inline';
 }
 
+/** Logo và tên doanh nghiệp, xếp ngang (`inline`) hoặc chồng dọc (`stacked`). */
 export function TenantLogo({ branding, tenantCode, layout = 'inline' }: TenantLogoProps) {
   const { token } = theme.useToken();
   const logoSize = layout === 'stacked' ? token.controlHeightLG * 1.5 : token.controlHeight;

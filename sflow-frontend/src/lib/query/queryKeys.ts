@@ -1,5 +1,5 @@
 /**
- * Khoá truy vấn theo module (11 §7.1) — `[module, thực thể, ...tham số]`.
+ * Khoá truy vấn của TanStack Query, gom theo nhóm chức năng — dạng `[nhóm, thực thể, ...tham số]`.
  * Đăng xuất, đăng nhập và 401 xoá TOÀN BỘ bộ đệm (queryClient.clear), nên khoá không cần mang mã tenant.
  */
 export const queryKeys = {
@@ -8,7 +8,7 @@ export const queryKeys = {
     platformMe: ['session', 'platform-me'] as const,
     tenantMe: ['session', 'tenant-me'] as const,
   },
-  // Thông báo (chuông, SCR-07) — làm mới cả nhóm bằng `notification.all` sau khi đánh dấu đã đọc
+  // Thông báo (chuông, Trung tâm thông báo) — làm mới cả nhóm bằng `notification.all` sau khi đánh dấu đã đọc
   notification: {
     all: ['notification'] as const,
     list: (query: object) => ['notification', 'list', query] as const,
@@ -19,13 +19,13 @@ export const queryKeys = {
   directory: {
     users: (query: object) => ['directory', 'users', query] as const,
   },
-  // Gói dịch vụ (SCR-11, 12) — làm mới cả nhóm bằng `packages.all`
+  // Gói dịch vụ — làm mới cả nhóm bằng `packages.all`
   packages: {
     all: ['packages'] as const,
     list: (query: object) => ['packages', 'list', query] as const,
     detail: (id: number) => ['packages', 'detail', id] as const,
   },
-  // Doanh nghiệp, khởi tạo, kỳ hợp đồng (SCR-13 → 16) — làm mới cả nhóm bằng `tenants.all`
+  // Doanh nghiệp, khởi tạo, kỳ hợp đồng — làm mới cả nhóm bằng `tenants.all`
   tenants: {
     all: ['tenants'] as const,
     list: (query: object) => ['tenants', 'list', query] as const,
@@ -36,13 +36,13 @@ export const queryKeys = {
     codeAvailability: (code: string) => ['tenants', 'code-availability', code] as const,
     packageFit: (id: number, packageId: number) => ['tenants', 'package-fit', id, packageId] as const,
   },
-  // Hoá đơn phạm vi nền tảng (SCR-17, 18) — làm mới cả nhóm bằng `invoices.all`
+  // Hoá đơn phía quản trị nền tảng — làm mới cả nhóm bằng `invoices.all`
   invoices: {
     all: ['invoices'] as const,
     list: (query: object) => ['invoices', 'list', query] as const,
     detail: (id: number) => ['invoices', 'detail', id] as const,
   },
-  // Hợp đồng và hoá đơn phía Tenant Admin (SCR-66) — làm mới cả nhóm bằng `billing.all`
+  // Hợp đồng và hoá đơn phía quản trị doanh nghiệp — làm mới cả nhóm bằng `billing.all`
   billing: {
     all: ['billing'] as const,
     overview: ['billing', 'overview'] as const,
@@ -50,12 +50,12 @@ export const queryKeys = {
     invoices: (query: object) => ['billing', 'invoices', query] as const,
     invoice: (invoiceNo: string) => ['billing', 'invoice', invoiceNo] as const,
   },
-  // Thanh toán công khai (SCR-19, 20) — không thuộc phiên nào
+  // Trang thanh toán công khai — không thuộc phiên nào
   payment: {
     invoice: (invoiceNo: string, sig: string) => ['payment', 'invoice', invoiceNo, sig] as const,
     result: (search: string) => ['payment', 'result', search] as const,
   },
-  // Vận hành nền tảng (SCR-21 → 23) — làm mới cả nhóm bằng `operations.all`
+  // Vận hành nền tảng (giám sát, nâng cấp cấu trúc, sao lưu) — làm mới cả nhóm bằng `operations.all`
   operations: {
     all: ['operations'] as const,
     usages: (query: object) => ['operations', 'usages', query] as const,
@@ -63,22 +63,22 @@ export const queryKeys = {
     upgradeRun: (runCode: string) => ['operations', 'upgrade-run', runCode] as const,
     backups: (tenantId: number, page: number, size: number) => ['operations', 'backups', tenantId, page, size] as const,
   },
-  // Nhật ký nền tảng (SCR-24)
+  // Nhật ký nền tảng
   platformAudit: {
     all: ['platform-audit'] as const,
     list: (query: object) => ['platform-audit', 'list', query] as const,
   },
-  // Tài khoản quản trị nền tảng (SCR-25)
+  // Tài khoản quản trị nền tảng
   systemAdmins: {
     all: ['system-admins'] as const,
     list: (query: object) => ['system-admins', 'list', query] as const,
   },
-  // Kiểm chứng cô lập (SCR-28)
+  // Kiểm chứng cô lập dữ liệu
   isolation: {
     status: ['isolation', 'status'] as const,
     pools: ['isolation', 'pools'] as const,
   },
-  // Nhật ký tenant (SCR-38)
+  // Nhật ký hoạt động của doanh nghiệp
   audit: {
     all: ['audit'] as const,
     list: (query: object) => ['audit', 'list', query] as const,

@@ -1,7 +1,8 @@
 /**
- * Seed hoá đơn và giao dịch thanh toán của Master DB (06 §3.2.5, §3.2.6) — đủ 5 trạng thái hoá đơn, 4 trạng thái giao dịch
- * để thử SCR-17, 18, 66. Khoá kỳ hợp đồng theo thứ tự `seedSubscriptions` ở master.ts: 1 kỳ cũ của bcphong, 2 → 11 là
- * "Kỳ đầu" của tenant 1 → 10. Hoá đơn khoá 3 khớp sự kiện `PAYMENT_SUSPICIOUS` đã seed (link `/invoices/3`).
+ * Seed hoá đơn và giao dịch thanh toán của Master DB — đủ 5 trạng thái hoá đơn, 4 trạng thái giao dịch để thử danh sách,
+ * chi tiết hoá đơn và trang hoá đơn của doanh nghiệp. Khoá kỳ hợp đồng theo thứ tự `seedSubscriptions` ở master.ts: 1 kỳ
+ * cũ của bcphong, 2 → 11 là "Kỳ đầu" của doanh nghiệp 1 → 10. Hoá đơn khoá 3 khớp sự kiện `PAYMENT_SUSPICIOUS` đã seed
+ * (link `/invoices/3`).
  */
 import type { MockInvoice, MockPaymentTransaction } from '../model';
 
@@ -11,11 +12,11 @@ import { minutesAgo } from './random';
 type InvoiceSeed = Omit<MockInvoice, 'createdAt'>;
 
 const INVOICES: InvoiceSeed[] = [
-  // Chưa thu, còn hạn — Tenant Admin bcphong trả thử ở SCR-66 → SCR-19
+  // Chưa thu, còn hạn — quản trị doanh nghiệp bcphong trả thử từ trang hoá đơn của doanh nghiệp → trang thanh toán
   { id: 1, invoiceNo: 'HD-202610-0001', tenantId: 1, subscriptionId: 2, amount: 1_500_000, issueDate: '2026-10-01', dueDate: '2026-10-16', status: 'PENDING', paidAt: null },
-  // Đã huỷ — kỳ của tamkhoa lập lại được hoá đơn mới (BR-09)
+  // Đã huỷ — kỳ của tamkhoa lập lại được hoá đơn mới
   { id: 2, invoiceNo: 'HD-202610-0002', tenantId: 4, subscriptionId: 5, amount: 1_500_000, issueDate: '2026-10-02', dueDate: '2026-10-17', status: 'CANCELLED', paidAt: null },
-  // Đang xử lý, có một lần gọi ngược sai chữ ký — SCR-18 hiện khối cảnh báo
+  // Đang xử lý, có một lần gọi ngược sai chữ ký — chi tiết hoá đơn hiện khối cảnh báo
   { id: 3, invoiceNo: 'HD-202610-0003', tenantId: 8, subscriptionId: 9, amount: 1_500_000, issueDate: '2026-10-03', dueDate: '2026-10-18', status: 'PROCESSING', paidAt: null },
   { id: 4, invoiceNo: 'HD-202508-0001', tenantId: 1, subscriptionId: 1, amount: 1_200_000, issueDate: '2025-08-25', dueDate: '2025-09-09', status: 'PAID', paidAt: '2025-08-28T03:12:00Z' },
   { id: 5, invoiceNo: 'HD-202608-0001', tenantId: 2, subscriptionId: 3, amount: 6_000_000, issueDate: '2026-08-25', dueDate: '2026-09-09', status: 'PAID', paidAt: '2026-08-30T08:40:00Z' },
@@ -77,7 +78,7 @@ function seedTransactions(now: number): MockPaymentTransaction[] {
       createdAt: '2026-09-05T02:15:00Z',
     },
     {
-      // Lần gọi ngược sai chữ ký đổi giao dịch thành SUSPICIOUS, hoá đơn giữ PROCESSING (07 §7.9, BR-10)
+      // Lần gọi ngược sai chữ ký đổi giao dịch thành SUSPICIOUS, hoá đơn giữ PROCESSING
       id: 4,
       invoiceId: 3,
       txnRef: 'SF2026101409000004',

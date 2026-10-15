@@ -1,14 +1,14 @@
 /**
- * Trang, cỡ trang và bộ lọc của một màn danh sách nằm TRÊN ĐỊA CHỈ trang (11 §7.1 `useTableParams`): mở một bản ghi rồi
- * quay lại vẫn giữ bộ lọc và trang (02 §13.4 mục g); gửi đường dẫn cho đồng nghiệp là thấy đúng kết quả.
- * Giá trị bằng mặc định thì không ghi lên địa chỉ. `page` trên địa chỉ đếm từ 1 cho người đọc; hook trả ra đếm từ 0 như 07 §1.5.
+ * Trang, cỡ trang và bộ lọc của một màn danh sách nằm TRÊN ĐỊA CHỈ trang: mở một bản ghi rồi quay lại vẫn giữ bộ lọc
+ * và trang; gửi đường dẫn cho đồng nghiệp là thấy đúng kết quả.
+ * Giá trị bằng mặc định thì không ghi lên địa chỉ. `page` trên địa chỉ đếm từ 1 cho người đọc; hook trả ra đếm từ 0 như máy chủ.
  */
 import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { DEFAULT_PAGE_SIZE, PAGE_SIZES } from '@/lib/api/pagination';
 
-/** Kiểu một bộ lọc: `text` một giá trị · `list` nhiều giá trị, ghi lặp khoá trên địa chỉ (`action=A&action=B` — 07 §1.5). */
+/** Kiểu một bộ lọc: `text` một giá trị · `list` nhiều giá trị, ghi lặp khoá trên địa chỉ (`action=A&action=B`). */
 export type FilterKind = 'text' | 'list';
 
 /**
@@ -27,7 +27,7 @@ export type FilterValues<S extends FilterSchema> = {
 
 /** Tuỳ chọn của `useTableParams`. */
 interface TableParamsOptions<S extends FilterSchema> {
-  /** Giá trị khi địa chỉ chưa có khoá đó — ví dụ khoảng 7 ngày gần nhất của SCR-38. Truyền đối tượng ổn định (useMemo). */
+  /** Giá trị khi địa chỉ chưa có khoá đó — ví dụ khoảng 7 ngày gần nhất của màn nhật ký. Truyền đối tượng ổn định (useMemo). */
   defaults?: Partial<FilterValues<S>>;
 }
 
@@ -138,7 +138,7 @@ export function useTableParams<S extends FilterSchema>(schema: S, options: Table
   /** `true` khi bộ lọc này đang do người dùng đặt (có trên địa chỉ), không phải giá trị mặc định. */
   const isSet = useCallback((key: keyof S & string) => searchParams.has(key), [searchParams]);
 
-  /** `true` khi có ít nhất một bộ lọc khác mặc định — để hiện chip "Đang lọc" và câu "rỗng do bộ lọc" (02 §15.10). */
+  /** `true` khi có ít nhất một bộ lọc khác mặc định — để hiện chip "Đang lọc" và câu "rỗng do bộ lọc". */
   const isFiltered = Object.keys(schema).some((key) => searchParams.has(key));
 
   return { page, size, filters, setPage, setFilters, clearFilters, isSet, isFiltered };

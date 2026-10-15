@@ -1,4 +1,4 @@
-/** CỔNG nhật ký tenant (MOD-02) — 07 §5. Bảng chỉ ghi thêm: không có điểm cuối sửa hay xoá (BR-52, NFR-17). */
+/** Cổng nhật ký hoạt động của doanh nghiệp. Nhật ký chỉ ghi thêm: không có điểm cuối sửa hay xoá. */
 import type { DownloadedFile } from '@/lib/api/download';
 import type { Page } from '@/lib/api/pagination';
 import { selectAdapter } from '@/lib/api/selectAdapter';
@@ -9,9 +9,9 @@ import { auditHttpApi } from './auditHttpApi';
 
 /** Các thao tác với nhật ký tenant mà giao diện cần. */
 export interface AuditApi {
-  /** Lấy một trang nhật ký theo bộ lọc, mới nhất trước; cần quyền AUDIT_VIEW (EP-02-01). */
+  /** Lấy một trang nhật ký theo bộ lọc, mới nhất trước; cần quyền xem nhật ký (`AUDIT_VIEW`). */
   listAuditLogs(query: AuditLogQuery): Promise<Page<AuditLogRow>>;
-  /** Xuất toàn bộ nhật ký đúng bộ lọc ra tệp, tối đa 50.000 dòng (EP-02-02). */
+  /** Xuất toàn bộ nhật ký đúng bộ lọc ra tệp, tối đa 50.000 dòng. */
   exportAuditLogs(filter: AuditLogFilter): Promise<DownloadedFile>;
 }
 

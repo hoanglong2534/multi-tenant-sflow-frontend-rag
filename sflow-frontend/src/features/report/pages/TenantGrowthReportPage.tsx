@@ -1,6 +1,7 @@
-/** SCR-27 · Báo cáo tăng trưởng tenant · FR-66, FR-67 — [GIỮ CHỖ] chưa dựng; lô MOD-10 (02 §14) */
+/** Trang giữ chỗ của màn Báo cáo tăng trưởng tenant; chưa dựng. */
 import { ScreenPlaceholder } from '@/components/feedback/ScreenPlaceholder';
 
+/** Màn Báo cáo tăng trưởng tenant — hiện đang là trang giữ chỗ. */
 export function TenantGrowthReportPage() {
   return <ScreenPlaceholder code="SCR-27" />;
 }

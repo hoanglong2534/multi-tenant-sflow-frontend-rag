@@ -1,5 +1,5 @@
 /**
- * TanStack Query — trạng thái máy chủ (ADR-07, 04 §5.3).
+ * Khởi tạo TanStack Query — nơi giữ dữ liệu lấy từ máy chủ.
  * Mọi lỗi của truy vấn và thao tác ghi đi về MỘT bộ xử lý toàn cục (lib/api/errorHandler.ts, đăng ký ở App.tsx),
  * nên màn hình không tự viết try/catch. Trang cần tự hiển thị lỗi tại chỗ thì khai `meta.errorMode = 'inline'`.
  */
@@ -15,7 +15,9 @@ import type { Operation } from '@/lib/api/errorMapping';
  */
 export type ErrorMode = 'global' | 'inline' | 'silent';
 
+/** Thông tin thêm khai ở `meta` của truy vấn hoặc thao tác ghi. */
 export interface SflowQueryMeta extends Record<string, unknown> {
+  /** Cách hiển thị lỗi; bỏ trống = `global`. */
   errorMode?: ErrorMode;
 }
 
@@ -26,8 +28,11 @@ declare module '@tanstack/react-query' {
   }
 }
 
+/** Bối cảnh của một lỗi gửi cho bộ xử lý chung. */
 export interface ErrorContext {
+  /** Lỗi xảy ra khi đọc hay khi ghi. */
   operation: Operation;
+  /** Cách hiển thị lỗi đã khai. */
   mode: ErrorMode;
 }
 
@@ -40,6 +45,7 @@ export function registerGlobalErrorHandler(handler: GlobalErrorHandler): void {
   globalErrorHandler = handler;
 }
 
+/** QueryClient dùng chung toàn ứng dụng; lỗi của mọi truy vấn và thao tác ghi chuyển về bộ xử lý chung. */
 export const queryClient = new QueryClient({
   queryCache: new QueryCache({
     onError: (error, query) => globalErrorHandler?.(error, { operation: 'read', mode: query.meta?.errorMode ?? 'global' }),

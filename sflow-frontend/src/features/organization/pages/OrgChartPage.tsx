@@ -1,6 +1,7 @@
-/** SCR-31 · Sơ đồ tổ chức · FR-20, FR-26 — [GIỮ CHỖ] chưa dựng; lô MOD-05 (02 §14) */
+/** Trang giữ chỗ của màn Sơ đồ tổ chức; chưa dựng. */
 import { ScreenPlaceholder } from '@/components/feedback/ScreenPlaceholder';
 
+/** Màn Sơ đồ tổ chức — hiện đang là trang giữ chỗ. */
 export function OrgChartPage() {
   return <ScreenPlaceholder code="SCR-31" />;
 }

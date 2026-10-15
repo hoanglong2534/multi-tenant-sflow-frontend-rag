@@ -1,6 +1,7 @@
-/** SCR-40 · Danh sách mẫu đơn · FR-30, FR-34, FR-35 — [GIỮ CHỖ] chưa dựng; lô MOD-06 (02 §14) */
+/** Trang giữ chỗ của màn Danh sách mẫu đơn; chưa dựng. */
 import { ScreenPlaceholder } from '@/components/feedback/ScreenPlaceholder';
 
+/** Màn Danh sách mẫu đơn — hiện đang là trang giữ chỗ. */
 export function FormListPage() {
   return <ScreenPlaceholder code="SCR-40" />;
 }

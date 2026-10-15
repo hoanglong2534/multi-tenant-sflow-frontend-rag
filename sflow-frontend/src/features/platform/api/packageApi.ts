@@ -1,4 +1,4 @@
-/** CỔNG gói dịch vụ (MOD-03) — 07 §7.1, EP-03-01 → 07. Chỉ System Admin gọi được. */
+/** Cổng gói dịch vụ. Chỉ quản trị viên nền tảng gọi được. */
 import type { Page } from '@/lib/api/pagination';
 import { selectAdapter } from '@/lib/api/selectAdapter';
 
@@ -8,19 +8,19 @@ import { packageHttpApi } from './packageHttpApi';
 
 /** Các thao tác với gói dịch vụ mà giao diện cần. */
 export interface PackageApi {
-  /** Lấy một trang gói, lọc đang bán / ngừng bán (EP-03-01). */
+  /** Lấy một trang gói, lọc đang bán / ngừng bán. */
   listPackages(query: PackageListQuery): Promise<Page<ServicePackage>>;
-  /** Lấy chi tiết một gói (EP-03-02). */
+  /** Lấy chi tiết một gói. */
   getPackage(id: number): Promise<ServicePackage>;
-  /** Tạo gói mới; mã trùng → 400 MSG-61 (EP-03-03). */
+  /** Tạo gói mới; mã trùng → 400. */
   createPackage(input: PackageInput): Promise<ServicePackage>;
-  /** Sửa gói; giảm hạn mức làm tenant vượt mà chưa xác nhận → 400 (EP-03-04). */
+  /** Sửa gói; giảm hạn mức làm doanh nghiệp đang dùng bị vượt mà chưa xác nhận → 400. */
   updatePackage(id: number, input: PackageInput): Promise<ServicePackage>;
-  /** Ngừng bán hoặc bán lại; tenant đang dùng không bị ảnh hưởng (EP-03-05, BR-03). */
+  /** Ngừng bán hoặc bán lại; doanh nghiệp đang dùng gói không bị ảnh hưởng. */
   setPackageActive(id: number, isActive: boolean): Promise<ServicePackage>;
-  /** Xoá gói chưa có hợp đồng tham chiếu; còn hợp đồng → 422 MSG-60 (EP-03-06). */
+  /** Xoá gói chưa có hợp đồng tham chiếu; còn hợp đồng → 422. */
   deletePackage(id: number): Promise<void>;
-  /** Xem trước tenant nào sẽ vượt nếu gói đổi sang các hạn mức mới (EP-03-07). Rỗng = không ai vượt. */
+  /** Xem trước doanh nghiệp nào sẽ vượt nếu gói đổi sang các hạn mức mới. Rỗng = không ai vượt. */
   previewLimitImpact(id: number, quotas: PackageQuotas): Promise<LimitImpactRow[]>;
 }
 

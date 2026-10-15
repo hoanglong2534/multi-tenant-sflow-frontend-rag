@@ -1,7 +1,7 @@
 /**
  * Hành vi của CỔNG THANH TOÁN GIẢ — thay VNPay sandbox khi chạy mock. Trang `/dev/mock-gateway` gọi `simulateGateway` với
- * kết quả người thử chọn: hàm sinh lời gọi ngược (IPN, EP-03-56) tương ứng rồi trả địa chỉ quay về SCR-20 kèm tham số
- * `vnp_*` đã ký — đúng thứ tự thật: cổng gọi ngược máy chủ trước, trình duyệt quay về sau (07 §7.8, §7.9).
+ * kết quả người thử chọn: hàm sinh lời gọi ngược (IPN) tương ứng rồi trả địa chỉ quay về trang kết quả thanh toán kèm
+ * tham số `vnp_*` đã ký — đúng thứ tự thật: cổng gọi ngược máy chủ trước, trình duyệt quay về sau.
  */
 import { applyIpn, gatewaySignature } from './billing';
 import { getDb, saveDb } from './db';
@@ -37,7 +37,7 @@ function signed(params: Record<string, string>): Record<string, string> {
 /**
  * Giả lập cổng xử lý xong một giao dịch theo `outcome`.
  * @param request chuỗi tham số trên địa chỉ trang cổng giả (`vnp_TxnRef`, `vnp_Amount`, `vnp_ReturnUrl`…).
- * @returns địa chỉ quay về SCR-20 mà trình duyệt phải chuyển tới.
+ * @returns địa chỉ trang kết quả thanh toán mà trình duyệt phải chuyển tới.
  */
 export function simulateGateway(request: URLSearchParams, outcome: GatewayOutcome): string {
   const master = getDb().master;

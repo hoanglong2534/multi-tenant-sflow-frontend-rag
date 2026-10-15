@@ -1,7 +1,7 @@
 /**
- * SCR-02 · Đăng nhập tenant 📱 · FR-13, FR-18, FR-03, FR-27 · EP-04-08, EP-04-09
- * NGOẠI LỆ DUY NHẤT đọc mã tenant từ địa chỉ (BR-16) — qua useTenantCode. Trạng thái doanh nghiệp chỉ được nói
- * SAU khi mật khẩu đúng (BR-11). Chạy đúng từ 360 px (NFR-30).
+ * Trang Đăng nhập doanh nghiệp, có logo, tên, màu của đúng doanh nghiệp trên địa chỉ.
+ * NGOẠI LỆ DUY NHẤT đọc mã doanh nghiệp từ địa chỉ — qua useTenantCode. Trạng thái doanh nghiệp (tạm dừng, hết hạn…) chỉ
+ * được nói SAU khi mật khẩu đúng. Dùng được từ bề rộng 360 px.
  */
 import { Navigate } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
@@ -16,16 +16,17 @@ import { LoginForm } from '../components/LoginForm';
 import { useApplyLoginBranding } from '../hooks/useLoginBranding';
 import { useLoginFlow } from '../hooks/useLoginFlow';
 
+/** Trang đăng nhập khu doanh nghiệp. */
 export function TenantLoginPage() {
   const tenantCode = useTenantCode();
   const brandingQuery = useApplyLoginBranding(tenantCode);
   const flow = useLoginFlow({ scope: 'TENANT', tenantCode: tenantCode ?? '' });
   const session = useSessionStore(useShallow((s) => ({ status: s.status, scope: s.scope, tenantCode: s.tenantCode })));
 
-  // Mã sai định dạng hoặc không tồn tại → SCR-09 MSG-32; KHÔNG phân biệt "mã sai" với "đã chấm dứt" (02 SCR-02 mục b.2)
+  // Mã sai định dạng hoặc không tồn tại → trang "không tìm thấy"; KHÔNG phân biệt "mã sai" với "đã chấm dứt"
   if (brandingQuery.notFound) return <Navigate to={pathOf('SCR-09', { kind: 'not-found' }, 'public')} replace />;
 
-  // Đã đăng nhập đúng tenant này → vào thẳng SCR-29
+  // Đã đăng nhập đúng doanh nghiệp này → vào thẳng bảng điều khiển doanh nghiệp
   if (session.status === 'authenticated' && session.scope === 'TENANT' && session.tenantCode === tenantCode && !flow.loading) {
     return <Navigate to={homePathOf('TENANT', tenantCode)} replace />;
   }

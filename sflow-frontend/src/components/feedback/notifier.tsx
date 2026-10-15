@@ -1,5 +1,5 @@
 /**
- * MỘT CHỖ HIỂN THỊ thông báo, theo 5 kiểu của 02 §15.0:
+ * Chỗ DUY NHẤT hiển thị câu báo, theo 5 kiểu hiển thị của kho câu báo:
  *   success — dải xanh tự ẩn sau 4 giây · warning, error — người dùng tự đóng · block — hộp thoại phải bấm nút ·
  *   inline — thuộc về ô nhập; nếu lọt tới đây thì hiện như lỗi.
  * Không thành phần nào gọi thẳng `message.*`, `notification.*`, `Modal.*` của antd — dùng `useNotify()` hoặc `notifier`.
@@ -19,11 +19,17 @@ import type { MessageParams } from '@/types/common';
 
 import { MessageText } from './MessageText';
 
+/** Dữ liệu để hiện một câu báo. */
 export interface NotifyInput {
+  /** Mã thông báo. */
   code: MsgCode;
+  /** Tham số điền vào mẫu câu. */
   params?: MessageParams;
+  /** Câu máy chủ đã dựng sẵn — ưu tiên hiện khi có. */
   serverMessage?: string | null;
+  /** Gợi ý việc cần làm máy chủ gửi kèm. */
   serverAction?: string | null;
+  /** Mã tham chiếu của lỗi máy chủ. */
   reference?: string | null;
 }
 
@@ -57,9 +63,10 @@ function show(input: NotifyInput): void {
   }
 }
 
+/** Bộ hiển thị câu báo dùng chung, gọi được cả ngoài React. */
 export const notifier = {
   show,
-  /** Hiện lỗi đã chuẩn hoá: câu của máy chủ nếu có, không thì mẫu câu của mã (NFR-27) */
+  /** Hiện lỗi đã chuẩn hoá: câu của máy chủ nếu có, không thì mẫu câu của mã. */
   showError(error: AppError, operation: Operation): void {
     show({
       code: displayCodeOf(error, operation),
@@ -71,6 +78,7 @@ export const notifier = {
   },
 };
 
+/** Kiểu của bộ hiển thị câu báo. */
 export type Notifier = typeof notifier;
 
 /** Đặt một lần bên trong <AntApp> ở App.tsx */

@@ -13,6 +13,7 @@ interface PageHeaderProps {
   extra?: ReactNode;
 }
 
+/** Đầu trang: đường dẫn phân cấp, tiêu đề, mô tả, nút chính. */
 export function PageHeader({ title, description, breadcrumb, extra }: PageHeaderProps) {
   const { token } = theme.useToken();
   return (

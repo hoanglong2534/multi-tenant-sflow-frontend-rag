@@ -20,6 +20,7 @@ export const motionDuration = {
   page: 0.6,
 } as const;
 
+/** Tên một nhịp thời lượng: `micro`, `ui`, `reveal`, `page`. */
 export type MotionSpeed = keyof typeof motionDuration;
 
 /** Đường cong: `out` cho chuyển động đi vào (≈ expo.out), `inOut` cho chuyển cảnh (≈ power2.inOut) */
@@ -28,6 +29,7 @@ export const motionEase = {
   inOut: [0.45, 0, 0.55, 1],
 } as const satisfies Record<string, readonly [number, number, number, number]>;
 
+/** Tên một đường cong: `out` hoặc `inOut`. */
 export type MotionEaseName = keyof typeof motionEase;
 
 /** Lệch nhịp giữa các phần tử con; tổng một danh sách không vượt `max` dù danh sách dài */
@@ -36,7 +38,7 @@ export const motionStagger = { step: 0.06, max: 0.5 } as const;
 /** Khoảng dịch, đơn vị px: phần tử đi vào trồi lên `enter`; micro-interaction dịch `micro` */
 export const motionDistance = { enter: 8, micro: 4 } as const;
 
-/** Màn chờ khởi động (HU-03): chỉ hiện nếu khởi động lâu hơn `showAfterMs`; đã hiện thì giữ tối thiểu `minVisibleMs` cho khỏi nháy */
+/** Màn chờ khởi động: chỉ hiện nếu khởi động lâu hơn `showAfterMs`; đã hiện thì giữ tối thiểu `minVisibleMs` cho khỏi nháy (mili giây). */
 export const bootSplashTiming = { showAfterMs: 300, minVisibleMs: 400 } as const;
 
 /** Chuỗi `cubic-bezier(...)` cho CSS và antd */

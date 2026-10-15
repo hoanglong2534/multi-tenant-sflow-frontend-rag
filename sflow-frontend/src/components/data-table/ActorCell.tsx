@@ -1,6 +1,6 @@
 /**
  * Ô "Người thực hiện" của bảng nhật ký: ảnh tròn nhỏ có chữ cái đầu + họ tên, hoặc chữ nghiêng "Hệ thống" khi thao tác do
- * hệ thống tự chạy. Dùng ở nhật ký tenant (SCR-38) và nhật ký nền tảng (SCR-24).
+ * hệ thống tự chạy. Dùng ở nhật ký hoạt động của doanh nghiệp và nhật ký nền tảng.
  */
 import { Avatar, Flex, theme, Typography } from 'antd';
 

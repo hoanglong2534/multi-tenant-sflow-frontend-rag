@@ -1,11 +1,12 @@
 /**
- * Nhấp một thông báo (02 SCR-07 mục e): đánh dấu đã đọc rồi mở thẳng đối tượng liên quan. Đối tượng không còn truy cập được
- * — đường dẫn không khớp màn nào, hoặc người dùng không còn quyền mở màn đó — thì sang SCR-09 biến thể `gone` (MSG-33);
- * thông báo VẪN được đánh dấu đã đọc.
+ * Nhấp một thông báo: đánh dấu đã đọc rồi mở thẳng đối tượng liên quan. Đối tượng không còn truy cập được — đường dẫn
+ * không khớp màn nào, hoặc người dùng không còn quyền mở màn đó — thì sang trang Trạng thái hệ thống, biến thể `gone`
+ * ("Nội dung của thông báo này không còn truy cập được"); thông báo VẪN được đánh dấu đã đọc.
  *
- * `link` do máy chủ ghi, tính từ GỐC CÂY của phạm vi (`/tickets/NGHIPHEP-202609-0001` ở cây tenant, `/tenants/12` ở cây
- * admin) — tầng giao diện ghép tiền tố cây rồi đối chiếu danh mục màn (screens.ts), không tự đoán màn đích. `link` có thể
- * kèm tham số truy vấn (`/backups?tenantId=3` mở SCR-23 đã chọn sẵn tenant) — chỉ phần đường dẫn dùng để đối chiếu màn.
+ * `link` do máy chủ ghi, tính từ GỐC CÂY của phạm vi (`/tickets/NGHIPHEP-202609-0001` ở cây doanh nghiệp, `/tenants/12` ở
+ * cây quản trị) — tầng giao diện ghép tiền tố cây rồi đối chiếu danh mục màn (screens.ts), không tự đoán màn đích. `link`
+ * có thể kèm tham số truy vấn (`/backups?tenantId=3` mở trang Sao lưu đã chọn sẵn doanh nghiệp) — chỉ phần đường dẫn dùng để
+ * đối chiếu màn.
  */
 import { pathOf, screenOf, screenOfPathname } from '@/config/screens';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
@@ -63,7 +64,7 @@ export function resolveNotificationLink(
 }
 
 /**
- * Trả hàm "mở một thông báo": đánh dấu đã đọc (nếu chưa), rồi chuyển tới màn đích hoặc trang MSG-33.
+ * Trả hàm "mở một thông báo": đánh dấu đã đọc (nếu chưa), rồi chuyển tới màn đích hoặc trang báo nội dung không còn truy cập được.
  * Dòng không có đường dẫn thì hàm không làm gì.
  */
 export function useOpenNotification(tree: 'admin' | 'tenant', tenantCode: string | null) {

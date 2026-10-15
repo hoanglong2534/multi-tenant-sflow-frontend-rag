@@ -1,6 +1,7 @@
-/** SCR-58 · Hàng đợi việc chung · FR-39, FR-46 — [GIỮ CHỖ] chưa dựng; lô MOD-08 (02 §14) */
+/** Trang giữ chỗ của màn Hàng đợi việc chung; chưa dựng. */
 import { ScreenPlaceholder } from '@/components/feedback/ScreenPlaceholder';
 
+/** Màn Hàng đợi việc chung — hiện đang là trang giữ chỗ. */
 export function SharedQueuePage() {
   return <ScreenPlaceholder code="SCR-58" />;
 }

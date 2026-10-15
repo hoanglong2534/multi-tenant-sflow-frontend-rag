@@ -1,7 +1,7 @@
 /**
- * Mã MSG-* → câu đã dịch, đủ NGUYÊN NHÂN + VIỆC CẦN LÀM (NFR-27, 11 §7.1).
- * Máy chủ đã điền tham số theo Accept-Language thì hiện nguyên câu của máy chủ (07 §1.3); không thì tự điền mẫu câu.
- * Chữ đậm trong mẫu câu dùng <Trans components> — KHÔNG chèn HTML thô (NFR-19).
+ * Đổi mã thông báo thành câu đã dịch, đủ NGUYÊN NHÂN + VIỆC CẦN LÀM.
+ * Máy chủ đã điền tham số theo ngôn ngữ người dùng thì hiện nguyên câu của máy chủ; không thì tự điền mẫu câu.
+ * Chữ đậm trong mẫu câu dùng <Trans components> — KHÔNG chèn HTML thô.
  */
 import { Typography } from 'antd';
 import { Trans, useTranslation } from 'react-i18next';
@@ -9,17 +9,23 @@ import { Trans, useTranslation } from 'react-i18next';
 import type { MsgCode } from '@/config/messages';
 import type { MessageParams } from '@/types/common';
 
+/** Dữ liệu để hiện một câu báo. */
 export interface MessageTextProps {
+  /** Mã thông báo. */
   code: MsgCode;
+  /** Tham số điền vào mẫu câu. */
   params?: MessageParams;
+  /** Câu máy chủ đã dựng sẵn — ưu tiên hiện khi có. */
   serverMessage?: string | null;
+  /** Gợi ý việc cần làm máy chủ gửi kèm. */
   serverAction?: string | null;
-  /** Mã tham chiếu 8 ký tự — chỉ để báo hỗ trợ (MSG-50, MSG-59, 02 SCR-09) */
+  /** Mã tham chiếu 8 ký tự của lỗi máy chủ — người dùng đọc cho bộ phận hỗ trợ tra nhật ký. */
   reference?: string | null;
 }
 
 const RICH = { b: <strong />, i: <em /> };
 
+/** Hiện câu báo của một mã thông báo, kèm mã tham chiếu nếu có. */
 export function MessageText({ code, params, serverMessage, serverAction, reference }: MessageTextProps) {
   const { t } = useTranslation('common');
   return (

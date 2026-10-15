@@ -1,7 +1,7 @@
 /**
- * CỔNG danh bạ người dùng trong tenant — EP-05-22 `GET /api/t/users` (07 §8, quyền `USER_VIEW`), chỉ phần ô chọn người cần.
- * Đặt ở lib/ vì ô chọn người dùng ở nhiều feature (SCR-38, SCR-31-M1, SCR-47); màn quản lý nhân viên SCR-35 (L06) có cổng
- * đầy đủ riêng ở features/organization.
+ * Cổng danh bạ người dùng trong doanh nghiệp (`GET /api/t/users`, cần quyền xem người dùng) — chỉ phần ô chọn người cần.
+ * Đặt ở lib/ vì ô chọn người dùng có ở nhiều feature (nhật ký, sơ đồ tổ chức, cấu hình bước); màn quản lý nhân viên
+ * sẽ có cổng đầy đủ riêng ở features/organization.
  */
 import type { Page } from '@/lib/api/pagination';
 import { selectAdapter } from '@/lib/api/selectAdapter';
@@ -22,7 +22,7 @@ export interface UserDirectoryQuery {
 
 /** Các thao tác với danh bạ người dùng mà giao diện cần. */
 export interface UserDirectoryApi {
-  /** Tìm người trong tenant theo từ khoá, sắp theo họ tên (EP-05-22). */
+  /** Tìm người trong doanh nghiệp theo từ khoá, sắp theo họ tên. */
   searchUsers(query: UserDirectoryQuery): Promise<Page<UserSummary>>;
 }
 

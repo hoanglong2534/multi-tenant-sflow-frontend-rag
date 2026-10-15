@@ -1,6 +1,7 @@
-/** SCR-46 · Cấu hình quy trình — danh sách bước · FR-36, FR-37, FR-42 — [GIỮ CHỖ] chưa dựng; lô MOD-07 (02 §14) */
+/** Trang giữ chỗ của màn Cấu hình quy trình — danh sách bước; chưa dựng. */
 import { ScreenPlaceholder } from '@/components/feedback/ScreenPlaceholder';
 
+/** Màn Cấu hình quy trình — danh sách bước — hiện đang là trang giữ chỗ. */
 export function WorkflowStepsPage() {
   return <ScreenPlaceholder code="SCR-46" />;
 }

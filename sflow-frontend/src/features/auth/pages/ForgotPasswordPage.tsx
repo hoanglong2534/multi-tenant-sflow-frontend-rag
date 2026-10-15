@@ -1,6 +1,7 @@
 /**
- * SCR-03 · Quên mật khẩu (Rút gọn) · FR-16 · EP-04-03 (nền tảng) / EP-04-11 (tenant)
- * Luôn hiện MSG-20 dù địa chỉ có tồn tại hay không (FR-16 kịch bản 4). Khoá nút 5 giây sau khi gửi; MSG-17 đếm ngược.
+ * Trang Quên mật khẩu của hai khu: nhập địa chỉ thư để nhận liên kết đặt lại.
+ * Luôn báo "nếu địa chỉ có trong hệ thống thì đã gửi" dù địa chỉ có tồn tại hay không, để không lộ tài khoản.
+ * Khoá nút 5 giây sau khi gửi; gửi quá nhanh thì đếm ngược.
  */
 import { Alert, Button, Flex, Form, Input, theme } from 'antd';
 import { useEffect, useState } from 'react';
@@ -22,6 +23,7 @@ import type { AuthTarget, ForgotPasswordRequest } from '../types/auth';
 
 const RESEND_LOCK_SECONDS = 5;
 
+/** Trang quên mật khẩu. */
 export function ForgotPasswordPage() {
   const { t } = useTranslation('b_auth');
   const { token } = theme.useToken();
@@ -50,7 +52,7 @@ export function ForgotPasswordPage() {
         onSuccess: () => setSent(true),
         onError: (error) => {
           if (isAppError(error) && error.code === 'MSG-17') countdown.start(error.retryAfterSec ?? 60);
-          // Dịch vụ thư lỗi vẫn hiện MSG-20 (BR-70) — máy chủ đã trả thành công; lỗi khác hiện MSG-59
+          // Dịch vụ thư lỗi vẫn hiện câu "đã gửi" — máy chủ đã trả thành công; lỗi khác hiện câu "thao tác chưa thực hiện được"
         },
       },
     );

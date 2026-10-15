@@ -1,6 +1,6 @@
 /**
- * Hỏi trước khi rời biểu mẫu còn thay đổi chưa lưu — MSG-70 với ba nút: *Lưu và rời đi* · *Rời đi không lưu* · *Ở lại*
- * (02 §15). Dùng ở nút Huỷ của các biểu mẫu cấu hình (SCR-12 và các lô sau).
+ * Hỏi trước khi rời biểu mẫu còn thay đổi chưa lưu, với ba nút: *Lưu và rời đi* · *Rời đi không lưu* · *Ở lại*.
+ * Dùng ở nút Huỷ của các biểu mẫu cấu hình (ví dụ tạo, sửa gói dịch vụ).
  */
 import { Button, Flex, Modal, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
@@ -21,7 +21,7 @@ interface UnsavedChangesDialogProps {
   onStay: () => void;
 }
 
-/** Popup MSG-70 hỏi lưu, bỏ hay ở lại khi còn thay đổi chưa lưu. */
+/** Popup hỏi lưu, bỏ hay ở lại khi còn thay đổi chưa lưu. */
 export function UnsavedChangesDialog({ open, saving, onSaveAndLeave, onLeave, onStay }: UnsavedChangesDialogProps) {
   const { t } = useTranslation('common');
   const { token } = theme.useToken();

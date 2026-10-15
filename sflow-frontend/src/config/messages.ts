@@ -1,17 +1,19 @@
 /**
- * Kho mã thông báo — 121 mã `MSG-*` của 02 §15, kèm KIỂU HIỂN THỊ của 02 §15.0:
+ * Kho mã thông báo — 121 mã `MSG-*` của tài liệu đặc tả, kèm KIỂU HIỂN THỊ của từng mã:
  *   success  — dải xanh, tự ẩn sau 4 giây
  *   warning  — dải vàng, người dùng tự đóng
  *   error    — dải đỏ, người dùng tự đóng
  *   block    — hộp thoại, phải bấm nút mới đóng
  *   inline   — hiện ngay dưới ô nhập gây lỗi
  *
- * Dãy số có ngắt quãng là CỐ Ý (02 §15.0): mỗi nhóm chừa khoảng trống, MSG-92, MSG-95 đã loại. Mã không tái sử dụng.
- * Nội dung hai ngôn ngữ ở src/locales/{vi,en}/common.json, khoá `msg.<mã>` (11 §10.8).
- * Tệp này SINH TỪ 02 §15 — sửa 02 trước rồi sinh lại, không sửa tay danh sách.
+ * Dãy số có ngắt quãng là CỐ Ý: mỗi nhóm chừa khoảng trống, vài mã đã loại. Mã không tái sử dụng.
+ * Nội dung hai ngôn ngữ ở src/locales/{vi,en}/common.json, khoá `msg.<mã>`.
+ * Danh sách phải khớp kho câu báo của tài liệu đặc tả — sửa tài liệu trước rồi mới sửa ở đây.
  */
+/** Cách hiện một câu báo: dải xanh, dải vàng, dải đỏ, hộp thoại, hoặc ngay dưới ô nhập. */
 export type MessageKind = 'success' | 'warning' | 'error' | 'block' | 'inline';
 
+/** Kiểu hiển thị của từng mã thông báo. */
 export const MESSAGE_KINDS = {
   'MSG-01': 'success',
   'MSG-02': 'success',
@@ -136,12 +138,15 @@ export const MESSAGE_KINDS = {
   'MSG-137': 'inline',
 } as const satisfies Record<string, MessageKind>;
 
+/** Một mã thông báo có trong kho. */
 export type MsgCode = keyof typeof MESSAGE_KINDS;
 
+/** Kiểm một giá trị có phải mã thông báo có trong kho không. */
 export function isMsgCode(value: unknown): value is MsgCode {
   return typeof value === 'string' && Object.prototype.hasOwnProperty.call(MESSAGE_KINDS, value);
 }
 
+/** Kiểu hiển thị của một mã thông báo. */
 export function messageKindOf(code: MsgCode): MessageKind {
   return MESSAGE_KINDS[code];
 }

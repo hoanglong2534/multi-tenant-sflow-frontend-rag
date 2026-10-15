@@ -1,5 +1,5 @@
 /**
- * Ngôn ngữ chuyển động — TẦNG 1 Nền (L00): HU-01 chuyển màn · HU-03 màn chờ khởi động · HU-10 thanh trên theo cuộn.
+ * Kiểm thử chuyển động tầng 1 (Nền): chuyển màn · màn chờ khởi động · thanh trên đổi nền theo cuộn.
  * Chạy ở cả hai project (thường và `*-reduced-motion`); ca nào phụ thuộc chế độ thì tự đọc chế độ đang chạy.
  * Điều cốt lõi được kiểm ở mọi ca: sau hoạt cảnh, nội dung luôn hiện đủ — không phần tử nào kẹt ở trạng thái ẩn.
  */
@@ -8,7 +8,7 @@ import { expect, test } from '@playwright/test';
 import { TENANTS, USERS } from '../fixtures/accounts';
 import { login, prefersReducedMotion, tenantLogin, waitForMotionSettled } from '../fixtures/session';
 
-test('HU-01 chuyển màn bằng menu: màn mới hiện đủ, focus nằm ở tiêu đề màn mới', async ({ page }) => {
+test('chuyển màn bằng menu: màn mới hiện đủ, focus nằm ở tiêu đề màn mới', async ({ page }) => {
   await login(page, tenantLogin(TENANTS.bcphong.code), USERS.admin);
   await expect(page).toHaveURL(/\/t\/bcphong$/);
 
@@ -29,7 +29,7 @@ test('HU-01 chuyển màn bằng menu: màn mới hiện đủ, focus nằm ở 
   await expect(page.getByRole('heading', { name: 'Sơ đồ tổ chức' })).not.toBeFocused();
 });
 
-test('HU-01 mỗi lần chuyển màn chỉ có MỘT hiệu ứng vào — không trồi lên lần hai sau View Transition', async ({
+test('mỗi lần chuyển màn chỉ có MỘT hiệu ứng vào — không trồi lên lần hai sau View Transition', async ({
   page,
 }) => {
   await login(page, tenantLogin(TENANTS.congphong.code), USERS.admin);
@@ -68,7 +68,7 @@ test('HU-01 mỗi lần chuyển màn chỉ có MỘT hiệu ứng vào — khô
   await expect(page.locator('.sflow-page-enter')).toHaveCount(0);
 });
 
-test('HU-01 nút Quay lại của trình duyệt: màn cũ hiện lại đủ (hiệu ứng CSS dự phòng)', async ({ page }) => {
+test('nút Quay lại của trình duyệt: màn cũ hiện lại đủ (hiệu ứng CSS dự phòng)', async ({ page }) => {
   await login(page, tenantLogin(TENANTS.hoanglong.code), USERS.admin);
   await expect(page).toHaveURL(/\/t\/hoanglong$/);
   await page.getByRole('menuitem', { name: 'Tổ chức' }).click();
@@ -82,7 +82,7 @@ test('HU-01 nút Quay lại của trình duyệt: màn cũ hiện lại đủ (h
   await expect(page.locator('.sflow-page')).toHaveCSS('transform', 'none');
 });
 
-test('HU-01 chuyển màn công khai bằng liên kết: đăng nhập → quên mật khẩu → quay lại', async ({ page }) => {
+test('chuyển màn công khai bằng liên kết: đăng nhập → quên mật khẩu → quay lại', async ({ page }) => {
   await page.goto(tenantLogin(TENANTS.congphong.code));
   await page.getByRole('link', { name: 'Quên mật khẩu?' }).click();
   await expect(page).toHaveURL(/\/t\/congphong\/forgot-password$/);
@@ -101,7 +101,7 @@ test('cờ giảm chuyển động trên <html> khớp cài đặt của hệ đ
   await expect(page.locator('html')).toHaveAttribute('data-motion', reduced ? 'reduce' : 'full');
 });
 
-test('HU-03 khởi động xong thì màn chờ không còn; phát lại ở trang demo thì hiện rồi tự tắt', async ({
+test('màn chờ khởi động: khởi động xong thì không còn; phát lại ở trang demo thì hiện rồi tự tắt', async ({
   page,
 }) => {
   await page.goto(tenantLogin(TENANTS.bcphong.code));
@@ -114,7 +114,7 @@ test('HU-03 khởi động xong thì màn chờ không còn; phát lại ở tra
   await expect(splash).toHaveCount(0, { timeout: 5_000 });
 });
 
-test('HU-10 thanh trên đổi sang nền kính mờ khi cuộn, trở lại nền đặc khi về đầu trang', async ({ page }) => {
+test('thanh trên đổi sang nền kính mờ khi cuộn, trở lại nền đặc khi về đầu trang', async ({ page }) => {
   await page.goto('/dev/motion');
   const header = page.locator('header.sflow-topbar');
   const glassOpacity = () =>
@@ -127,7 +127,7 @@ test('HU-10 thanh trên đổi sang nền kính mờ khi cuộn, trở lại n�
   await expect.poll(glassOpacity).toBeLessThan(0.1);
 });
 
-test('trang demo liệt kê đủ 12 hiệu ứng HU-01 → HU-12 và công tắc giả lập giảm chuyển động hoạt động', async ({
+test('trang demo liệt kê đủ 12 hiệu ứng và công tắc giả lập giảm chuyển động hoạt động', async ({
   page,
 }) => {
   await page.goto('/dev/motion');

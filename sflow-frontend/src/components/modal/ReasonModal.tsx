@@ -1,10 +1,10 @@
 /**
- * Popup xác nhận có ô LÝ DO và ô GÕ LẠI MÃ — dùng chung cho các thao tác hệ trọng: tạm khoá, chấm dứt, xoá dữ liệu tenant
- * (SCR-15-M1, M3), sau này từ chối, huỷ đơn (SCR-54-M2, M7…).
+ * Popup xác nhận có ô LÝ DO và ô GÕ LẠI MÃ — dùng chung cho các thao tác hệ trọng: tạm khoá, chấm dứt, xoá dữ liệu
+ * doanh nghiệp; sau này từ chối, huỷ đơn.
  * - Lý do 5–500 ký tự, bắt buộc hoặc tuỳ chọn theo thao tác.
- * - Gõ lại mã: nút xác nhận chỉ bật khi gõ khớp khít (NFR-36).
- * - Hai bước: bước 1 chỉ hiện nội dung cảnh báo + "Tiếp tục", bước 2 mới hiện ô nhập (SCR-15-M3).
- * Lỗi máy chủ hiện ngay trong popup: lỗi theo ô gắn dưới ô, lỗi chung hiện bằng mã MSG ở đầu.
+ * - Gõ lại mã: nút xác nhận chỉ bật khi gõ khớp khít.
+ * - Hai bước: bước 1 chỉ hiện nội dung cảnh báo + "Tiếp tục", bước 2 mới hiện ô nhập (dùng cho xoá dữ liệu doanh nghiệp).
+ * Lỗi máy chủ hiện ngay trong popup: lỗi theo ô gắn dưới ô, lỗi chung hiện thành câu báo ở đầu.
  */
 import { Alert, Button, Flex, Form, Input, Modal, theme } from 'antd';
 import { useEffect, useState, type ReactNode } from 'react';

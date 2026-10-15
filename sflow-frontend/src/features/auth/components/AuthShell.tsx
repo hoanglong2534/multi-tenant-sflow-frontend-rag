@@ -1,7 +1,7 @@
 /**
- * Khung toàn màn của các màn trước đăng nhập và hai trang chặn lần đăng nhập đầu (SCR-01 → 05 bắt buộc, quyền riêng tư).
- * Bố cục theo Figma: dải giới thiệu bên trái (ẩn trên điện thoại) · thẻ nội dung bên phải rộng tối đa 420 px (02 SCR-01 mục c).
- * Không có thanh điều hướng SCR-08 (02 SCR-08 mục b).
+ * Khung toàn màn của các màn trước đăng nhập và hai trang chặn của lần đăng nhập đầu (đổi mật khẩu bắt buộc, quyền riêng tư).
+ * Bố cục theo Figma: dải giới thiệu bên trái (ẩn trên điện thoại) · thẻ nội dung bên phải rộng tối đa 420 px.
+ * Không có khung trang (thanh bên, thanh trên).
  */
 import { Card, Col, Flex, Grid, Row, theme, Typography } from 'antd';
 import type { ReactNode } from 'react';
@@ -20,6 +20,7 @@ interface AuthShellProps {
   showLanguage?: boolean;
 }
 
+/** Khung toàn màn: dải giới thiệu + thẻ nội dung; `wide` cho thẻ rộng hơn. */
 export function AuthShell({ header, children, wide = false, showLanguage = true }: AuthShellProps) {
   const { token } = theme.useToken();
   const { t } = useTranslation('b_auth');

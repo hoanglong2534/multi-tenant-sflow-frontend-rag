@@ -1,8 +1,9 @@
 /**
- * Lô L04 — Vận hành nền tảng (MOD-03c: SCR-21 → 25, popup SCR-23-M1) và kiểm chứng cô lập (MOD-01: SCR-28). Chạy trên dữ
- * liệu mock. Dữ liệu mẫu (testing/mocks/seed/master.ts, operations.ts): `hethan` vượt số đơn tháng (230/200) · `hoanglong`
- * dùng 92 % lượt trợ lý · bốn tenant còn V3 hoặc V2 (`matketnoi` không kết nối được nên nâng cấp V4 luôn lỗi) · bcphong có
- * 8 bản sao hằng ngày, bản cũ nhất đã bị dọn · hai tenant demo cùng có đơn vị `KD` và tài khoản `admin`.
+ * Kiểm thử Vận hành nền tảng (giám sát, nâng cấp cấu trúc, sao lưu và phục hồi, nhật ký nền tảng, tài khoản quản trị) và
+ * Kiểm chứng cô lập dữ liệu. Chạy trên dữ liệu mock. Dữ liệu mẫu (testing/mocks/seed/master.ts, operations.ts): `hethan`
+ * vượt số đơn tháng (230/200) · `hoanglong` dùng 92 % lượt trợ lý · bốn doanh nghiệp còn V3 hoặc V2 (`matketnoi` không kết
+ * nối được nên nâng cấp V4 luôn lỗi) · bcphong có 8 bản sao hằng ngày, bản cũ nhất đã bị dọn · hai doanh nghiệp demo cùng
+ * có đơn vị `KD` và tài khoản `admin`.
  * Mỗi ca chạy trong ngữ cảnh trình duyệt mới nên dữ liệu luôn bắt đầu từ bản seed.
  */
 import { readFileSync } from 'node:fs';
@@ -16,7 +17,7 @@ import { loginPlatform, loginTenantAdmin, logout, msg, pickTenant, rowOf, tableR
 /** Nâng cấp bốn tenant nối tiếp nhau mất khoảng 8–9 giây ở mock, cộng chu kỳ hỏi 2 giây. */
 const UPGRADE_RUN_TIMEOUT = 25_000;
 
-test('SCR-21: lọc Đã vượt, đề xuất nâng gói mở SCR-16 điền sẵn gói, nhấp tên mở tab Mức sử dụng (FR-07)', async ({ page }) => {
+test('Giám sát tài nguyên: lọc Đã vượt, đề xuất nâng gói mở trang hợp đồng điền sẵn gói, nhấp tên mở tab Mức sử dụng', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/admin/monitoring');
   await expect(page.getByTestId('usage-summary')).toContainText('Đã vượt: 1 doanh nghiệp');
@@ -46,7 +47,7 @@ test('SCR-21: lọc Đã vượt, đề xuất nâng gói mở SCR-16 điền s�
   await expect(tableRows(page).first()).toBeVisible();
 });
 
-test('SCR-22: nâng cấp bốn tenant — tenant lỗi giữ bản cũ, các tenant khác vẫn lên V4; chạy lại thêm dòng mới (FR-08, BR-06)', async ({ page }) => {
+test('Nâng cấp cấu trúc: nâng cấp bốn doanh nghiệp — nơi lỗi giữ bản cũ, nơi khác vẫn lên V4; chạy lại thêm dòng mới', async ({ page }) => {
   test.setTimeout(60_000);
   await loginPlatform(page);
   await page.goto('/admin/schema-upgrades');
@@ -80,7 +81,7 @@ test('SCR-22: nâng cấp bốn tenant — tenant lỗi giữ bản cũ, các te
   await expect(tableRows(page)).toHaveCount(3);
 });
 
-test('SCR-23: sao lưu ngay tải tệp về, lịch sử thêm bản Thủ công, nhật ký nền tảng ghi BACKUP (FR-09 kịch bản 1)', async ({ page }) => {
+test('Sao lưu: sao lưu ngay tải tệp về, lịch sử thêm bản Thủ công, nhật ký nền tảng ghi BACKUP', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/admin/backups?tenantId=1');
   await expect(tableRows(page)).toHaveCount(7);
@@ -97,7 +98,7 @@ test('SCR-23: sao lưu ngay tải tệp về, lịch sử thêm bản Thủ côn
   await expect(tableRows(page).first()).toContainText('Công ty TNHH BC Phong');
 });
 
-test('SCR-23 + 23-M1: tệp của bcphong vào đích hoanglong → MSG-55; đúng đích thì phải gõ khít mã và tích xác nhận (FR-09 kịch bản 2)', async ({ page }) => {
+test('Phục hồi: tệp của bcphong vào đích hoanglong → báo tệp khác doanh nghiệp; đúng đích thì phải gõ khít mã và tích xác nhận', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/admin/backups?tenantId=1');
   const downloading = page.waitForEvent('download');
@@ -130,11 +131,11 @@ test('SCR-23 + 23-M1: tệp của bcphong vào đích hoanglong → MSG-55; đú
   await expect(confirm).toBeEnabled();
   await confirm.click();
   await expect(msg(page, 'MSG-01')).toBeVisible();
-  // Trước khi ghi đè, hệ thống tự sao lưu hiện trạng (07 EP-03-41)
+  // Trước khi ghi đè, hệ thống tự sao lưu hiện trạng
   await expect(tableRows(page).first()).toContainText('Trước khi phục hồi');
 });
 
-test('SCR-23: vùng dữ liệu không kết nối được → MSG-51; tải lại bản đã dọn → MSG-56; tệp sai đuôi → MSG-54', async ({ page }) => {
+test('Sao lưu: không kết nối được CSDL → báo lỗi kết nối; tải lại bản đã dọn → báo tệp đã dọn; tệp sai đuôi → báo sai định dạng', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/admin/backups?tenantId=8');
   await page.getByRole('button', { name: 'Sao lưu ngay' }).click();
@@ -150,7 +151,7 @@ test('SCR-23: vùng dữ liệu không kết nối được → MSG-51; tải l�
   await expect(msg(page, 'MSG-54')).toBeVisible();
 });
 
-test('SCR-24: lọc theo loại và doanh nghiệp, mở rộng dòng thấy trước → sau, không có nút sửa/xoá (FR-10)', async ({ page }) => {
+test('Nhật ký nền tảng: lọc theo loại và doanh nghiệp, mở rộng dòng thấy trước → sau, không có nút sửa/xoá', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/admin/audit-logs');
   // Đăng nhập vừa rồi đã ghi một dòng LOGIN
@@ -169,7 +170,7 @@ test('SCR-24: lọc theo loại và doanh nghiệp, mở rộng dòng thấy tr�
   await expect(tableRows(page)).toHaveCount(1);
 });
 
-test('SCR-25: tạo SA mới đăng nhập được; khoá thì không đăng nhập được nữa; không tự khoá mình; đặt lại mật khẩu → MSG-02 (FR-11)', async ({ page }) => {
+test('Tài khoản quản trị: tạo tài khoản mới đăng nhập được; khoá thì không đăng nhập được nữa; không tự khoá mình; đặt lại mật khẩu → báo đã đặt lại', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/admin/accounts');
   await expect(rowOf(page, 'sysadmin').getByRole('button', { name: 'Khoá' })).toBeDisabled();
@@ -215,7 +216,7 @@ test('SCR-25: tạo SA mới đăng nhập được; khoá thì không đăng nh
   await expect(msg(page, 'MSG-12')).toBeVisible();
 });
 
-test('SCR-28 tenant: vùng dữ liệu KHỚP, định danh tenant khác không tìm thấy, mã giả trên địa chỉ bị bỏ qua (FR-76, BR-16)', async ({ page }) => {
+test('Kiểm chứng cô lập (doanh nghiệp): CSDL KHỚP, định danh của doanh nghiệp khác không tìm thấy, mã giả trên địa chỉ bị bỏ qua', async ({ page }) => {
   await loginTenantAdmin(page, TENANTS.bcphong.code);
   await page.goto('/t/bcphong/isolation-check');
   await expect(page.getByTestId('connected-db')).toHaveText('tenant_bcphong');
@@ -246,7 +247,7 @@ test('SCR-28 tenant: vùng dữ liệu KHỚP, định danh tenant khác không 
   await download.path();
 });
 
-test('SCR-28 nền tảng: mã KD và tài khoản admin cùng tồn tại ở nhiều tenant; người không phải Tenant Admin → MSG-30 (NT-01)', async ({ page }) => {
+test('Kiểm chứng cô lập (nền tảng): mã KD và tài khoản admin cùng tồn tại ở nhiều doanh nghiệp; người không phải quản trị doanh nghiệp → báo không đủ quyền', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/admin/isolation-check');
   await expect(page.getByText('Bể kết nối doanh nghiệp đang mở')).toBeVisible();
@@ -265,7 +266,7 @@ test('SCR-28 nền tảng: mã KD và tài khoản admin cùng tồn tại ở n
   await expect(msg(page, 'MSG-30')).toBeVisible();
 });
 
-test('Chuông SA: cảnh báo tính từ nguồn thật — sao lưu lỗi thêm cảnh báo mới, bấm mở SCR-23 chọn sẵn tenant (07 EP-03-49)', async ({ page }) => {
+test('chuông quản trị nền tảng: cảnh báo tính từ nguồn thật — sao lưu lỗi thêm cảnh báo mới, bấm mở trang Sao lưu chọn sẵn doanh nghiệp', async ({ page }) => {
   await loginPlatform(page);
   const bell = page.getByRole('button', { name: /^Thông báo/ });
   await bell.click();

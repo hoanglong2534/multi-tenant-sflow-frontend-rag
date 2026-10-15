@@ -1,4 +1,4 @@
-/** Menu tài khoản của SCR-08: Hồ sơ cá nhân (chỉ phạm vi tenant) · Đổi mật khẩu · Đăng xuất (02 SCR-08 mục e). */
+/** Menu tài khoản trên thanh trên cùng: Hồ sơ cá nhân (chỉ khu doanh nghiệp) · Đổi mật khẩu · Đăng xuất. */
 import { KeyOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons';
 import { Avatar, Button, Dropdown, Flex, Grid, theme, Typography } from 'antd';
 import type { MenuProps } from 'antd';
@@ -10,6 +10,7 @@ import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { logout } from '@/lib/store/sessionActions';
 import { useSessionStore } from '@/lib/store/sessionStore';
 
+/** Nút tài khoản (ảnh + tên) mở menu thả xuống. */
 export function AccountMenu({ tree }: { tree: 'admin' | 'tenant' }) {
   const { t } = useTranslation('common');
   const { token } = theme.useToken();
@@ -26,7 +27,7 @@ export function AccountMenu({ tree }: { tree: 'admin' | 'tenant' }) {
       key: 'password',
       icon: <KeyOutlined />,
       label: t('layout.changePassword'),
-      // Biến thể CHỦ ĐỘNG (tuyến đầu tiên của SCR-05 trong mỗi cây) — biến thể bắt buộc chỉ do RequireAuth đưa tới
+      // Đổi mật khẩu CHỦ ĐỘNG (tuyến đầu tiên của màn đổi mật khẩu trong mỗi cây) — đổi bắt buộc chỉ do RequireAuth đưa tới
       onClick: () => navigate(pathOf('SCR-05', params, tree)),
     },
     { type: 'divider' },

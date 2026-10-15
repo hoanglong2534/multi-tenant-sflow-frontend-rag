@@ -1,5 +1,5 @@
 /**
- * Định dạng ngày giờ dùng chung. Máy chủ trả thời điểm dạng ISO 8601 theo UTC (07 §1.6); giao diện luôn hiện giờ Việt Nam
+ * Định dạng ngày giờ dùng chung. Máy chủ trả thời điểm dạng ISO 8601 theo UTC; giao diện luôn hiện giờ Việt Nam
  * với dạng cố định `dd/MM/yyyy HH:mm[:ss]` ở cả hai ngôn ngữ, để cột bảng không đổi bề rộng khi đổi ngôn ngữ.
  */
 import type { Language } from '@/types/enums';
@@ -8,7 +8,7 @@ import { DISPLAY_TIME_ZONE, intlLocale } from './locale';
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
-/** Từ mốc này trở đi không hiện "x ngày trước" nữa mà hiện ngày giờ cụ thể (02 SCR-07 mục d). */
+/** Từ mốc này trở đi không hiện "x ngày trước" nữa mà hiện ngày giờ cụ thể. */
 const RELATIVE_LIMIT_DAYS = 7;
 
 /** Tách một thời điểm thành ngày, tháng, năm, giờ, phút, giây theo giờ Việt Nam. */
@@ -34,7 +34,7 @@ function toVietnamParts(iso: string, withTime: boolean, withSeconds: boolean): R
 
 /**
  * Hiện một thời điểm thành `14/10/2026 09:15` theo giờ Việt Nam.
- * @param options.seconds hiện thêm giây — nhật ký cần "hiển thị tới giây" (02 SCR-38).
+ * @param options.seconds hiện thêm giây — các trang nhật ký cần hiển thị tới giây.
  */
 export function formatDateTime(iso: string, options: { seconds?: boolean } = {}): string {
   const withSeconds = options.seconds ?? false;
@@ -54,8 +54,7 @@ export function formatDate(value: string): string {
 }
 
 /**
- * Hiện thời điểm dạng tương đối khi còn dưới 7 ngày ("5 phút trước", "hôm qua"); cũ hơn thì hiện ngày giờ cụ thể
- * (02 SCR-07 mục d).
+ * Hiện thời điểm dạng tương đối khi còn dưới 7 ngày ("5 phút trước", "hôm qua"); cũ hơn thì hiện ngày giờ cụ thể.
  * @param now mốc "bây giờ" tính bằng mili giây — truyền vào khi cần kết quả cố định để kiểm thử.
  */
 export function formatRelativeTime(iso: string, language: Language, now = Date.now()): string {
@@ -82,7 +81,7 @@ export function formatRelativeTime(iso: string, language: Language, now = Date.n
   return relative.format(Math.round(hours / 24), 'day');
 }
 
-/** Đổi một thời điểm thành chuỗi `yyyy-MM-dd` theo giờ Việt Nam — dạng ngày mà máy chủ nhận (07 §1.6). */
+/** Đổi một thời điểm thành chuỗi `yyyy-MM-dd` theo giờ Việt Nam — dạng ngày mà máy chủ nhận. */
 export function toApiDate(date: Date): string {
   const p = toVietnamParts(date.toISOString(), false, false);
   return `${p.year}-${p.month}-${p.day}`;
@@ -90,7 +89,7 @@ export function toApiDate(date: Date): string {
 
 /**
  * Số ngày từ hôm nay (giờ Việt Nam) tới một ngày `yyyy-MM-dd`; âm = đã qua. Dùng cho "còn N ngày" và "Quá hạn N ngày"
- * (02 SCR-13, 15, 17, 19, 66).
+ * ở các màn doanh nghiệp, hợp đồng, hoá đơn.
  */
 export function daysUntil(date: string, now = new Date()): number {
   const today = Date.parse(`${toApiDate(now)}T00:00:00Z`);

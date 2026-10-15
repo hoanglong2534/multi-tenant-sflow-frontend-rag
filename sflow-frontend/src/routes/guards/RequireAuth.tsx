@@ -1,8 +1,8 @@
 /**
- * Lớp ngoài cùng của chặn tuyến (04 §5.5): có phiên chưa · đúng PHẠM VI chưa · đúng TENANT chưa ·
+ * Lớp ngoài cùng của chặn tuyến: có phiên chưa · đúng PHẠM VI chưa · đúng DOANH NGHIỆP chưa ·
  * còn phải đổi mật khẩu lần đầu / xác nhận quyền riêng tư không.
  *
- * ⚠ CHỈ ĐỂ TRẢI NGHIỆM — không phải cơ chế bảo mật. Máy chủ kiểm mã thông báo, phạm vi và quyền ở MỌI yêu cầu (NFR-14).
+ * ⚠ CHỈ ĐỂ TRẢI NGHIỆM — không phải cơ chế bảo mật. Máy chủ kiểm mã đăng nhập, phạm vi và quyền ở MỌI yêu cầu.
  */
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useShallow } from 'zustand/react/shallow';
@@ -12,6 +12,7 @@ import { firstLoginPathOf, FORCED_CHANGE_PASSWORD_PATH, pathOf, PRIVACY_NOTICE_P
 import { useTenantCode } from '@/hooks/useTenantCode';
 import { useSessionStore } from '@/lib/store/sessionStore';
 
+/** Chặn tuyến theo phiên cho một cây (`admin` hoặc `tenant`); qua được thì vẽ các tuyến con. */
 export function RequireAuth({ tree }: { tree: 'admin' | 'tenant' }) {
   const session = useSessionStore(
     useShallow((s) => ({
@@ -27,12 +28,12 @@ export function RequireAuth({ tree }: { tree: 'admin' | 'tenant' }) {
 
   if (session.status === 'unknown') return <FullPageLoading />;
 
-  // Mã tenant trên địa chỉ sai định dạng → không tìm thấy, không gọi API nào (02 SCR-02 mục b)
+  // Mã doanh nghiệp trên địa chỉ sai định dạng → không tìm thấy, không gọi API nào
   if (tree === 'tenant' && !urlTenant) {
     return <Navigate to={pathOf('SCR-09', { kind: 'not-found' }, 'public')} replace />;
   }
 
-  // Chưa đăng nhập, sai phạm vi (BR-13), hoặc phiên thuộc tenant khác với địa chỉ → về đăng nhập đúng nơi
+  // Chưa đăng nhập, sai phạm vi, hoặc phiên thuộc doanh nghiệp khác với địa chỉ → về đăng nhập đúng nơi
   const scopeOk =
     session.status === 'authenticated' &&
     (tree === 'admin' ? session.scope === 'PLATFORM' : session.scope === 'TENANT' && session.tenantCode === urlTenant);
@@ -44,7 +45,7 @@ export function RequireAuth({ tree }: { tree: 'admin' | 'tenant' }) {
 
   const scope = tree === 'admin' ? 'PLATFORM' : 'TENANT';
   const path = location.pathname;
-  // Lần đăng nhập đầu: đổi mật khẩu TRƯỚC (máy chủ chặn mọi điểm cuối khác — 07 EP-04-14), rồi xác nhận quyền riêng tư
+  // Lần đăng nhập đầu: đổi mật khẩu TRƯỚC (máy chủ chặn mọi điểm cuối khác tới khi đổi xong), rồi xác nhận quyền riêng tư
   if (session.mustChangePassword && !path.endsWith(`/${FORCED_CHANGE_PASSWORD_PATH}`)) {
     return <Navigate to={firstLoginPathOf('change-password', scope, session.tenantCode)} replace />;
   }

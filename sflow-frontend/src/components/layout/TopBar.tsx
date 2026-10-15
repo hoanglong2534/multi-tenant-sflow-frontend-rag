@@ -1,6 +1,6 @@
 /**
- * Thanh trên của SCR-08 (mẫu Figma): nút menu (điện thoại) · đường dẫn phân cấp · ô tìm mã đơn · chuông · ngôn ngữ · tài khoản.
- * Ô tìm mã đơn (02 SCR-08 mục g) là GIỮ CHỖ — lô L09. Chuông: NotificationBell (số chưa đọc hỏi vòng 60 giây, bảng thả xuống).
+ * Thanh trên cùng của khung trang (mẫu Figma): nút menu (điện thoại) · đường dẫn phân cấp · ô tìm mã đơn · chuông ·
+ * ngôn ngữ · tài khoản. Ô tìm mã đơn hiện chỉ GIỮ CHỖ, dựng cùng các màn đơn từ. Chuông: NotificationBell.
  */
 import { MenuOutlined, SearchOutlined } from '@ant-design/icons';
 import { Breadcrumb, Button, Flex, Grid, Input, theme, Tooltip } from 'antd';
@@ -21,6 +21,7 @@ interface TopBarProps {
   onOpenMenu: () => void;
 }
 
+/** Thanh trên cùng của khung trang. */
 export function TopBar({ tree, tenantCode, current, currentGroup, onOpenMenu }: TopBarProps) {
   const { t } = useTranslation();
   const { token } = theme.useToken();

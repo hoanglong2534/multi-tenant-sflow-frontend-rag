@@ -1,7 +1,6 @@
 /**
- * Hợp đồng dữ liệu của phần VẬN HÀNH nền tảng (MOD-03) — viết tay từ 07 §7.5, §7.6:
- * giám sát mức sử dụng (SCR-21), nâng cấp cấu trúc (SCR-22), sao lưu và phục hồi (SCR-23), nhật ký nền tảng (SCR-24),
- * tài khoản quản trị nền tảng (SCR-25).
+ * Kiểu dữ liệu của phần vận hành nền tảng, viết tay theo tài liệu API: giám sát mức sử dụng, nâng cấp cấu trúc dữ liệu,
+ * sao lưu và phục hồi, nhật ký nền tảng, tài khoản quản trị nền tảng.
  */
 import type { Page, PageQuery } from '@/lib/api/pagination';
 import type {
@@ -16,14 +15,14 @@ import type {
 import type { QuotaKey } from './package';
 import type { UsageMetric } from './tenant';
 
-// ─── SCR-21 giám sát tài nguyên ───────────────────────────────────────────────────────────────────
+// ─── Giám sát tài nguyên ───────────────────────────────────────────────────────────────────
 
 /** Bộ lọc mức sử dụng: tất cả · sắp chạm (một hạn mức từ 90 % tới 100 %) · đã vượt (một hạn mức quá 100 %). */
 export type UsageLevelFilter = 'ALL' | 'NEAR' | 'EXCEEDED';
 
-/** Một dòng bảng giám sát: bảy hạn mức của một tenant đặt cạnh mức đã dùng (EP-03-32). */
+/** Một dòng bảng giám sát: bảy hạn mức của một doanh nghiệp đặt cạnh mức đã dùng. */
 export interface UsageRow {
-  /** Khoá tenant — mở SCR-15. */
+  /** Khoá doanh nghiệp — để mở trang chi tiết doanh nghiệp. */
   tenantId: number;
   /** Mã tenant. */
   tenantCode: string;
@@ -41,7 +40,7 @@ export interface UsageRow {
   updatedAt: string;
 }
 
-/** Số đếm ở chân bảng SCR-21 — tính trên mọi tenant của kỳ, không chỉ trang đang xem. */
+/** Số đếm ở chân bảng giám sát — tính trên mọi doanh nghiệp của kỳ, không chỉ trang đang xem. */
 export interface UsageSummary {
   /** Số tenant vượt ít nhất một hạn mức. */
   exceededCount: number;
@@ -51,7 +50,7 @@ export interface UsageSummary {
   periodHasData: boolean;
 }
 
-/** Bộ lọc của bảng giám sát (EP-03-32, EP-03-33). */
+/** Bộ lọc của bảng giám sát (dùng cho cả tra cứu và xuất tệp). */
 export interface UsageFilter {
   /** Kỳ thống kê `yyyy-MM`. */
   month: string;
@@ -66,15 +65,15 @@ export interface UsageFilter {
 /** Truy vấn một trang bảng giám sát. `sort` nhận `maxPercent`, `tenantName` hoặc tên một hạn mức, kèm `,asc|desc`. */
 export interface UsageQuery extends UsageFilter, Pick<PageQuery, 'page' | 'size' | 'sort'> {}
 
-/** Một trang bảng giám sát kèm số đếm chân bảng — máy chủ trả `summary` trong `meta` (nợ `07` EP-03-32). */
+/** Một trang bảng giám sát kèm số đếm chân bảng — máy chủ trả `summary` trong `meta`; tài liệu API chưa có, giao diện tự thêm, chờ duyệt (EP-03-32). */
 export interface UsagePage extends Page<UsageRow> {
   /** Số đếm chân bảng. */
   summary: UsageSummary;
 }
 
-// ─── SCR-22 nâng cấp cấu trúc ─────────────────────────────────────────────────────────────────────
+// ─── Nâng cấp cấu trúc dữ liệu ─────────────────────────────────────────────────────────────────────
 
-/** Kết quả của một tenant trong một lần nâng cấp — dòng `tenant_schema_upgrades` (EP-03-36). */
+/** Kết quả của một doanh nghiệp trong một lần nâng cấp. */
 export interface SchemaUpgradeRow {
   /** Khoá dòng. */
   id: number;
@@ -102,7 +101,7 @@ export interface SchemaUpgradeRow {
   durationMs: number | null;
 }
 
-/** Phiên bản cấu trúc của một tenant (EP-03-34). */
+/** Phiên bản cấu trúc dữ liệu của một doanh nghiệp. */
 export interface SchemaTenantRow {
   /** Khoá tenant. */
   tenantId: number;
@@ -110,7 +109,7 @@ export interface SchemaTenantRow {
   tenantCode: string;
   /** Tên pháp lý. */
   tenantName: string;
-  /** Trạng thái vòng đời — chỉ `ACTIVE`, `SUSPENDED` được chọn để nâng cấp (02 SCR-22 mục d). */
+  /** Trạng thái vòng đời — chỉ `ACTIVE`, `SUSPENDED` được chọn để nâng cấp. */
   tenantStatus: TenantStatus;
   /** Phiên bản hiện tại; `null` khi chưa khởi tạo xong. */
   schemaVersion: string | null;
@@ -118,23 +117,23 @@ export interface SchemaTenantRow {
   lastRun: SchemaUpgradeRow | null;
 }
 
-/** Phiên bản đích và phiên bản của từng tenant (EP-03-34). */
+/** Phiên bản đích và phiên bản của từng doanh nghiệp. */
 export interface SchemaVersions {
   /** Phiên bản mới nhất của nhánh migration `tenant/`. */
   targetVersion: string;
-  /** Mọi tenant, không phân trang (dưới 100 tenant — 02 SCR-22 mục g). */
+  /** Mọi doanh nghiệp, không phân trang (dưới 100 doanh nghiệp). */
   tenants: SchemaTenantRow[];
 }
 
-// ─── SCR-23 sao lưu và phục hồi ───────────────────────────────────────────────────────────────────
+// ─── Sao lưu và phục hồi ───────────────────────────────────────────────────────────────────
 
-/** Một bản sao lưu trong lịch sử của tenant (EP-03-37). */
+/** Một bản sao lưu trong lịch sử của doanh nghiệp. */
 export interface BackupRow {
   /** Khoá bản sao. */
   id: number;
   /** Hằng ngày · bấm tay · trước khi phục hồi. */
   backupType: BackupType;
-  /** Trạng thái; `PURGED` = tệp đã bị dọn (MSG-56). */
+  /** Trạng thái; `PURGED` = tệp đã bị dọn theo chính sách giữ 7 bản. */
   status: BackupStatus;
   /** Tên tệp; `null` khi sao lưu lỗi. */
   fileName: string | null;
@@ -148,7 +147,7 @@ export interface BackupRow {
   createdBy: { id: number; fullName: string } | null;
 }
 
-/** Số liệu tóm tắt một vùng dữ liệu cho bảng so sánh của SCR-23-M1 (nợ `07`: EP-03-40 chưa trả). */
+/** Số liệu tóm tắt một CSDL cho bảng so sánh ở popup xác nhận phục hồi. Tài liệu API chưa trả — giao diện tự thêm, chờ duyệt (EP-03-40). */
 export interface DataSummary {
   /** Số người dùng. */
   users: number;
@@ -158,7 +157,7 @@ export interface DataSummary {
   documents: number;
 }
 
-/** Thông tin đọc từ phần đầu tệp bản sao (EP-03-40). */
+/** Thông tin đọc từ phần đầu tệp bản sao. */
 export interface RestoreInspection {
   /** Mã tệp đã tải lên, giữ tạm 30 phút — gửi lại khi phục hồi. */
   uploadId: string;
@@ -176,7 +175,7 @@ export interface RestoreInspection {
   currentSummary: DataSummary;
 }
 
-/** Thân yêu cầu phục hồi (EP-03-41). Giao diện SCR-23 chỉ phục hồi từ tệp tải lên. */
+/** Thân yêu cầu phục hồi. Trang Sao lưu và phục hồi chỉ phục hồi từ tệp tải lên. */
 export interface RestoreInput {
   /** Nguồn dữ liệu. */
   source: 'UPLOAD' | 'BACKUP';
@@ -184,13 +183,13 @@ export interface RestoreInput {
   uploadId?: string;
   /** Khoá bản sao có sẵn — bắt buộc khi `BACKUP`. */
   backupId?: number;
-  /** Mã tenant gõ lại khít (SCR-23-M1 bước 2). */
+  /** Mã doanh nghiệp gõ lại khít (bước 2 của popup xác nhận phục hồi). */
   confirmCode: string;
   /** Luôn `true` — *"Tôi đã sao lưu dữ liệu hiện tại trước khi phục hồi"*. */
   acknowledgeBackedUp: boolean;
 }
 
-// ─── SCR-24 nhật ký nền tảng ──────────────────────────────────────────────────────────────────────
+// ─── Nhật ký nền tảng ──────────────────────────────────────────────────────────────────────
 
 /** Doanh nghiệp bị tác động của một dòng nhật ký nền tảng. */
 export interface PlatformAuditTenant {
@@ -200,11 +199,11 @@ export interface PlatformAuditTenant {
   tenantCode: string;
   /** Tên pháp lý. */
   tenantName: string;
-  /** `true` khi dữ liệu tenant đã bị xoá — tên không nhấp được, dòng nhật ký vẫn giữ (02 SCR-24 mục e). */
+  /** `true` khi dữ liệu doanh nghiệp đã bị xoá — tên không nhấp được, dòng nhật ký vẫn giữ. */
   deleted: boolean;
 }
 
-/** Một dòng nhật ký nền tảng (EP-03-42). */
+/** Một dòng nhật ký nền tảng. */
 export interface PlatformAuditRow {
   /** Khoá dòng. */
   id: number;
@@ -226,7 +225,7 @@ export interface PlatformAuditRow {
   ipAddress: string | null;
 }
 
-/** Bộ lọc nhật ký nền tảng (EP-03-42, EP-03-43). Khoảng ngày luôn gửi tường minh, tối đa 12 tháng. */
+/** Bộ lọc nhật ký nền tảng (dùng cho cả tra cứu và xuất tệp). Khoảng ngày luôn gửi tường minh, tối đa 12 tháng. */
 export interface PlatformAuditFilter {
   /** Ngày đầu `yyyy-MM-dd`, giờ Việt Nam. */
   from: string;
@@ -246,9 +245,9 @@ export interface PlatformAuditQuery extends PlatformAuditFilter {
   size: number;
 }
 
-// ─── SCR-25 tài khoản quản trị nền tảng ───────────────────────────────────────────────────────────
+// ─── Tài khoản quản trị nền tảng ───────────────────────────────────────────────────────────
 
-/** Một tài khoản System Admin (EP-03-44). */
+/** Một tài khoản quản trị viên nền tảng. */
 export interface SystemAdminRow {
   /** Khoá tài khoản. */
   id: number;
@@ -274,7 +273,7 @@ export interface SystemAdminQuery extends PageQuery {
   status?: SystemAdminStatus;
 }
 
-/** Thân yêu cầu tạo tài khoản quản trị (EP-03-45). */
+/** Thân yêu cầu tạo tài khoản quản trị. */
 export interface SystemAdminCreateInput {
   /** Tên đăng nhập 3–50 ký tự `^[a-zA-Z0-9._-]+$`. */
   username: string;
@@ -282,17 +281,17 @@ export interface SystemAdminCreateInput {
   fullName: string;
   /** Thư điện tử 6–100 ký tự. */
   email: string;
-  /** Mật khẩu ban đầu theo BR-15; bỏ trống thì máy chủ sinh ngẫu nhiên 12 ký tự. */
+  /** Mật khẩu ban đầu (ít nhất 8 ký tự, có chữ cái và chữ số); bỏ trống thì máy chủ sinh ngẫu nhiên 12 ký tự. */
   initialPassword?: string;
 }
 
-/** Kết quả một thao tác có gửi MAIL-07: thư lỗi thì `mailSent = false` nhưng thao tác vẫn có hiệu lực. */
+/** Kết quả một thao tác có gửi thư mật khẩu: thư lỗi thì `mailSent = false` nhưng thao tác vẫn có hiệu lực. */
 export interface MailResult {
   /** `true` khi thư đã gửi được. */
   mailSent: boolean;
 }
 
-/** Kết quả tạo tài khoản quản trị (EP-03-45). */
+/** Kết quả tạo tài khoản quản trị. */
 export interface SystemAdminCreateResult extends MailResult {
   /** Tài khoản vừa tạo. */
   admin: SystemAdminRow;

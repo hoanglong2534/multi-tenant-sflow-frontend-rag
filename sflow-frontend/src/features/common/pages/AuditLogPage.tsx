@@ -1,11 +1,7 @@
 /**
- * SCR-38 · Nhật ký hoạt động tenant (Rút gọn) · FR-77 · EP-02-01, EP-02-02 · quyền AUDIT_VIEW
- *
- * Theo 02 SCR-38 + Khuôn CRUD chuẩn §13.4, với ngoại lệ của màn: không Thêm/Sửa/Xoá (bảng chỉ ghi thêm — BR-52), sắp cố định
- * mới nhất trên cùng, không ô tìm kiếm tự do. Lọc theo khoảng ngày (mặc định 7 ngày, tối đa 12 tháng), người thực hiện,
- * loại thao tác (chọn nhiều). Mở rộng một dòng để xem nội dung thay đổi *trước → sau*. Đối tượng còn tồn tại thì nhấp mở màn
- * tương ứng; đã bị xoá thì nhãn không nhấp được, dòng vẫn giữ. Cột địa chỉ truy cập ẩn, bật được. Xuất tệp đúng bộ lọc.
- * Chỉ thấy nhật ký của tenant mình — bảo đảm bởi ranh giới vùng dữ liệu ở máy chủ, không bởi điều kiện lọc ở đây.
+ * Trang Nhật ký hoạt động của doanh nghiệp: bảng các thao tác quan trọng (ai làm, lúc nào, làm gì), lọc theo thời gian,
+ * người làm, loại thao tác và xuất ra tệp. Chỉ xem, không sửa hay xoá được dòng nào.
+ * Chỉ thấy nhật ký của doanh nghiệp mình — do mỗi doanh nghiệp có CSDL riêng ở máy chủ, không do điều kiện lọc ở đây.
  */
 import { Alert, Flex, Select, Switch, theme, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
@@ -61,14 +57,14 @@ const ACTION_TONE: Record<AuditAction, StatusTone> = {
   LOG_PURGE: 'neutral',
 };
 
-/** Màn mở khi nhấp đối tượng bị tác động, theo loại đối tượng (02 SCR-38 mục e, h). */
+/** Màn mở khi nhấp đối tượng bị tác động, theo loại đối tượng. */
 const TARGET_SCREEN: Record<string, (id: string) => { code: ScreenCode; params: Record<string, string> }> = {
-  USER: (id) => ({ code: 'SCR-36', params: { userId: id } }),
-  ROLE: (id) => ({ code: 'SCR-34', params: { roleId: id } }),
-  DEPARTMENT: () => ({ code: 'SCR-31', params: {} }),
-  FORM: () => ({ code: 'SCR-40', params: {} }),
-  WORKFLOW: () => ({ code: 'SCR-45', params: {} }),
-  TENANT_SETTINGS: () => ({ code: 'SCR-37', params: {} }),
+  USER: (id) => ({ code: 'SCR-36', params: { userId: id } }), // Hồ sơ nhân viên
+  ROLE: (id) => ({ code: 'SCR-34', params: { roleId: id } }), // Cấu hình vai trò và quyền
+  DEPARTMENT: () => ({ code: 'SCR-31', params: {} }), // Sơ đồ tổ chức
+  FORM: () => ({ code: 'SCR-40', params: {} }), // Danh sách mẫu đơn
+  WORKFLOW: () => ({ code: 'SCR-45', params: {} }), // Danh sách quy trình
+  TENANT_SETTINGS: () => ({ code: 'SCR-37', params: {} }), // Nhận diện doanh nghiệp
 };
 
 function isAuditAction(value: string): value is AuditAction {
@@ -152,7 +148,7 @@ function useAuditColumns(tenantCode: string, showIp: boolean): ColumnsType<Audit
   return columns;
 }
 
-/** Màn SCR-38: bảng nhật ký thao tác nhạy cảm của tenant, có bộ lọc và xuất tệp. */
+/** Trang Nhật ký hoạt động: bảng nhật ký thao tác nhạy cảm của doanh nghiệp, có bộ lọc và xuất tệp. */
 export function AuditLogPage() {
   const { t } = useTranslation('common');
   const { token } = theme.useToken();

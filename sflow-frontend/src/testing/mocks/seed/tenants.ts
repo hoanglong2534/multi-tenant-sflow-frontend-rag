@@ -1,7 +1,7 @@
 /**
- * Seed các VÙNG DỮ LIỆU TENANT — `01` Phụ lục F, `06` §9.2: ba tenant demo khác số cấp tổ chức, ba vai trò mẫu đúng tổ hợp
- * quyền; mỗi tenant demo có cùng sáu tên đăng nhập (hai tenant được trùng tên đăng nhập — BR-14).
- * Năm tenant thử nhánh lỗi chỉ có một tài khoản quản trị.
+ * Seed các VÙNG DỮ LIỆU DOANH NGHIỆP theo dữ liệu mẫu của tài liệu yêu cầu và tài liệu CSDL: ba doanh nghiệp demo khác số
+ * cấp tổ chức, ba vai trò mẫu đúng tổ hợp quyền; mỗi doanh nghiệp demo có cùng sáu tên đăng nhập (hai doanh nghiệp được
+ * trùng tên đăng nhập vì dữ liệu tách riêng). Năm doanh nghiệp thử nhánh lỗi chỉ có một tài khoản quản trị.
  */
 import type { MockDepartment, MockTenantSettings, MockUser, RoleCode, TenantDb } from '../model';
 
@@ -44,7 +44,7 @@ export function addUser(db: TenantDb, tenantCode: string, username: string, full
   return user;
 }
 
-/** Đơn vị gốc cấp 1 mang tên doanh nghiệp — tenant nào cũng có (06 §9). */
+/** Đơn vị gốc cấp 1 mang tên doanh nghiệp — doanh nghiệp nào cũng có. */
 export const root = (name: string): MockDepartment => ({ id: 1, code: 'ROOT', name, levelOrder: 1, parentId: null });
 
 /** Sáu người mỗi tenant demo, theo thứ tự: admin · quanly · nhanvien · moi.vaolam · chua.xacnhan · bi.khoa */
@@ -68,7 +68,7 @@ function seedDemoUsers(db: TenantDb, code: string): void {
   addUser(db, code, 'admin', names[0], ['TENANT_ADMIN']);
   addUser(db, code, 'quanly', names[1], ['MANAGER'], { departmentId: 2 });
   addUser(db, code, 'nhanvien', names[2], ['STAFF'], { departmentId: 2 });
-  // Lần đăng nhập đầu: phải đổi mật khẩu, rồi xác nhận quyền riêng tư (UC-B02 E6, NFR-47)
+  // Lần đăng nhập đầu: phải đổi mật khẩu, rồi xác nhận quyền riêng tư
   addUser(db, code, 'moi.vaolam', names[3], ['STAFF'], { mustChangePassword: true, privacyAckAt: null });
   addUser(db, code, 'chua.xacnhan', names[4], ['STAFF'], { privacyAckAt: null });
   addUser(db, code, 'bi.khoa', names[5], ['STAFF'], { status: 'LOCKED' });
@@ -89,14 +89,14 @@ export function seedTenantDbs(): Record<string, TenantDb> {
       { id: 5, code: 'CNTT', name: 'Phòng Công nghệ thông tin', levelOrder: 2, parentId: 1 },
       { id: 6, code: 'HTKT', name: 'Nhóm Hỗ trợ kỹ thuật', levelOrder: 3, parentId: 5 },
     ]),
-    // 5 cấp — giới hạn BR-20
+    // 5 cấp — mức tối đa cho phép
     hoanglong: emptyTenantDb({ primaryColor: '#1D4ED8' }, ['Công ty', 'Khối', 'Phòng ban', 'Bộ phận', 'Nhóm'], [
       root('Công ty Cổ phần Hoàng Long'),
       { id: 2, code: 'KSX', name: 'Khối Sản xuất', levelOrder: 2, parentId: 1 },
       { id: 3, code: 'PKT', name: 'Phòng Kỹ thuật', levelOrder: 3, parentId: 2 },
       { id: 4, code: 'BPCK', name: 'Bộ phận Cơ khí', levelOrder: 4, parentId: 3 },
       { id: 5, code: 'NHAN1', name: 'Nhóm Hàn 1', levelOrder: 5, parentId: 4 },
-      // Trùng mã `KD` với bcphong — SCR-28 khối ④ minh hoạ hai tenant cùng mã vẫn không xung đột (NT-01)
+      // Trùng mã `KD` với bcphong — khối ④ trang Kiểm chứng cô lập minh hoạ hai doanh nghiệp cùng mã vẫn không xung đột
       { id: 6, code: 'KD', name: 'Phòng Kinh doanh', levelOrder: 2, parentId: 1 },
     ]),
     // 4 cấp, gói Doanh nghiệp đủ mô-đun

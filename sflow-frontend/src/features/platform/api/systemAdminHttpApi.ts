@@ -1,4 +1,4 @@
-/** Bộ điều hợp HTTP của tài khoản quản trị nền tảng — 07 §7.6 EP-03-44 → 48. */
+/** Bộ điều hợp HTTP của tài khoản quản trị nền tảng. */
 import { http } from '@/lib/api/http';
 import { toPageParams } from '@/lib/api/pagination';
 import { apiPaths } from '@/lib/api/paths';

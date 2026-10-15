@@ -1,6 +1,6 @@
 /**
- * CỔNG vận hành nền tảng (MOD-03) — 07 §7.5, EP-03-32 → 41: giám sát mức sử dụng (SCR-21), nâng cấp cấu trúc
- * (SCR-22), sao lưu và phục hồi (SCR-23). Chỉ System Admin gọi được.
+ * Cổng vận hành nền tảng: giám sát mức sử dụng, nâng cấp cấu trúc dữ liệu, sao lưu và phục hồi.
+ * Chỉ quản trị viên nền tảng gọi được.
  */
 import type { DownloadedFile } from '@/lib/api/download';
 import type { Page } from '@/lib/api/pagination';
@@ -21,25 +21,25 @@ import { operationsHttpApi } from './operationsHttpApi';
 
 /** Các thao tác vận hành mà giao diện quản trị nền tảng cần. */
 export interface OperationsApi {
-  /** Một trang bảng giám sát kèm số đếm chân bảng; mặc định tenant nguy cấp nhất lên đầu (EP-03-32). */
+  /** Một trang bảng giám sát kèm số đếm chân bảng; mặc định doanh nghiệp nguy cấp nhất lên đầu. */
   listUsages(query: UsageQuery): Promise<UsagePage>;
-  /** Xuất bảng giám sát đúng bộ lọc ra tệp (EP-03-33, FR-67). */
+  /** Xuất bảng giám sát đúng bộ lọc ra tệp. */
   exportUsages(filter: UsageFilter): Promise<DownloadedFile>;
-  /** Phiên bản đích và phiên bản của mọi tenant (EP-03-34). */
+  /** Phiên bản cấu trúc đích và phiên bản hiện tại của mọi doanh nghiệp. */
   getSchemaVersions(): Promise<SchemaVersions>;
-  /** Chạy nâng cấp tuần tự cho các tenant đã chọn — lỗi không lan; trả mã lần chạy để hỏi tiến trình (EP-03-35). */
+  /** Chạy nâng cấp tuần tự cho các doanh nghiệp đã chọn — một nơi lỗi không kéo nơi khác; trả mã lần chạy để hỏi tiến trình. */
   startSchemaUpgrade(tenantIds: number[]): Promise<{ runCode: string }>;
-  /** Kết quả từng tenant của một lần chạy; giao diện hỏi mỗi 2 giây khi còn dòng đang chạy (EP-03-36). */
+  /** Kết quả từng doanh nghiệp của một lần chạy; giao diện hỏi lại mỗi 2 giây khi còn dòng đang chạy. */
   listSchemaUpgrades(runCode: string): Promise<Page<SchemaUpgradeRow>>;
-  /** Lịch sử bản sao của một tenant, mới nhất trước (EP-03-37). */
+  /** Lịch sử bản sao của một doanh nghiệp, mới nhất trước. */
   listBackups(tenantId: number, page: number, size: number): Promise<Page<BackupRow>>;
-  /** Sao lưu ngay; vùng dữ liệu không kết nối được → 503 MSG-51 (EP-03-38). */
+  /** Sao lưu ngay; không kết nối được CSDL doanh nghiệp → 503. */
   createBackup(tenantId: number): Promise<BackupRow>;
-  /** Tải tệp bản sao; tệp đã bị dọn → 422 MSG-56 (EP-03-39). */
+  /** Tải tệp bản sao; tệp đã bị dọn theo chính sách giữ 7 bản → 422. */
   downloadBackup(backupId: number): Promise<DownloadedFile>;
-  /** Tải tệp bản sao lên và đọc phần đầu; sai định dạng → MSG-54, khác tenant đích → MSG-55 (EP-03-40). */
+  /** Tải tệp bản sao lên và đọc phần đầu; báo lỗi khi sai định dạng hoặc tệp thuộc doanh nghiệp khác. */
   inspectRestore(tenantId: number, file: File): Promise<RestoreInspection>;
-  /** Phục hồi — ghi đè toàn bộ vùng dữ liệu của tenant sau xác nhận hai bước (EP-03-41). */
+  /** Phục hồi — ghi đè toàn bộ CSDL của doanh nghiệp sau xác nhận hai bước. */
   restoreTenant(tenantId: number, input: RestoreInput): Promise<void>;
 }
 

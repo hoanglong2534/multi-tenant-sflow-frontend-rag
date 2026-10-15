@@ -1,10 +1,11 @@
 /**
- * Bộ điều hợp MOCK của cổng xác thực — cùng giao diện AuthApi, cùng THỨ TỰ KIỂM của 07 §9.3 EP-04-09:
- * tra tenant → kết nối vùng dữ liệu → tra tài khoản → khoá tạm → đối chiếu mật khẩu → CHỈ KHI ĐÚNG mới kiểm trạng thái tenant.
+ * Bộ điều hợp MOCK của cổng xác thực — cùng giao diện AuthApi, cùng THỨ TỰ KIỂM khi đăng nhập doanh nghiệp như máy chủ thật:
+ * tra doanh nghiệp → kết nối CSDL → tra tài khoản → khoá tạm → đối chiếu mật khẩu → CHỈ KHI ĐÚNG mới kiểm trạng thái
+ * doanh nghiệp.
  *
- * Mã đặt lại mật khẩu mẫu (chỉ chế độ mock): `mock-valid-token` hợp lệ · `mock-expired-token` MSG-22 ·
- * `mock-used-token` MSG-23 · mọi giá trị khác MSG-21.
- * Tên đăng nhập `qua.nhanh` luôn nhận 429 MSG-17 để thử đếm ngược.
+ * Mã đặt lại mật khẩu mẫu (chỉ chế độ mock): `mock-valid-token` hợp lệ · `mock-expired-token` hết hạn ·
+ * `mock-used-token` đã dùng · mọi giá trị khác không hợp lệ.
+ * Tên đăng nhập `qua.nhanh` luôn nhận 429 "thao tác quá nhanh" để thử đếm ngược.
  */
 import type { AuthApi } from '@/features/auth/api/authApi';
 import type { AuthTarget, ChangePasswordRequest, ResetPasswordRequest } from '@/features/auth/types/auth';
@@ -21,12 +22,12 @@ const LOCK_MS = 15 * 60_000;
 const RATE_LIMIT_PROBE = 'qua.nhanh';
 const NOT_READY = ['PENDING', 'PROVISIONING', 'PROVISION_FAILED'];
 
-/** BR-18: sai 5 lần liên tiếp → khoá 15 phút; đang khoá thì đúng mật khẩu vẫn từ chối */
+/** Kiểm mật khẩu: sai 5 lần liên tiếp → khoá 15 phút; đang khoá thì đúng mật khẩu vẫn từ chối. */
 function checkPassword(endpoint: EndpointCode, account: MockAccountState | undefined, password: string): void {
   if (account?.lockedUntil && account.lockedUntil > Date.now()) {
     fail(endpoint, 429, 'MSG-11', { params: { n: Math.ceil((account.lockedUntil - Date.now()) / 60_000) } });
   }
-  // Sai tên đăng nhập và sai mật khẩu trả CÙNG MSG-10 — không lộ tài khoản (07 §9.1)
+  // Sai tên đăng nhập và sai mật khẩu trả CÙNG một lỗi — không lộ tài khoản nào tồn tại
   if (!account) fail(endpoint, 401, 'MSG-10');
   if (account.password !== password) {
     account.failedAttempts += 1;
@@ -49,7 +50,7 @@ function validateNewPassword(
   current?: string,
 ): void {
   const { newPassword, confirmPassword } = body;
-  // BR-15: ≥ 8 ký tự, có chữ cái và chữ số, ≤ 100, khác mật khẩu hiện tại
+  // Mật khẩu mới: 8–100 ký tự, có chữ cái và chữ số, khác mật khẩu hiện tại
   const weak =
     newPassword.length < 8 ||
     newPassword.length > 100 ||
@@ -75,7 +76,7 @@ function endpointsOf(target: AuthTarget) {
     : { forgot: 'EP-04-11', verify: 'EP-04-12', reset: 'EP-04-13' };
 }
 
-/** Bộ điều hợp mock của cổng xác thực — đăng nhập hai phạm vi, quên và đặt lại mật khẩu, đổi mật khẩu (07 §9). */
+/** Bộ điều hợp mock của cổng xác thực — đăng nhập hai khu, quên và đặt lại mật khẩu, đổi mật khẩu. */
 export const authMockApi: AuthApi = {
   async loginPlatform(body) {
     await delay();
@@ -85,7 +86,7 @@ export const authMockApi: AuthApi = {
     const admin = getDb().master.systemAdmins.find((a) => a.username === body.username.trim());
     checkPassword(ep, admin, body.password);
     if (admin!.status !== 'ACTIVE') fail(ep, 403, 'MSG-12');
-    // Đăng nhập thành công: ghi mốc cho SCR-25 và một dòng LOGIN cho SCR-24 (06 §5.12)
+    // Đăng nhập thành công: ghi mốc đăng nhập (trang Tài khoản quản trị) và một dòng LOGIN vào nhật ký nền tảng
     admin!.lastLoginAt = new Date().toISOString();
     const master = getDb().master;
     recordPlatformAudit(master, { actorAdminId: admin!.id, tenantId: null, action: 'LOGIN', targetType: 'SYSTEM_ADMIN', targetId: admin!.username });
@@ -99,18 +100,18 @@ export const authMockApi: AuthApi = {
     const ep = 'EP-04-09';
     if (body.username === RATE_LIMIT_PROBE) fail(ep, 429, 'MSG-17', { retryAfterSec: 5, params: { n: 5 } });
     enforceRateLimit(ep, 'login');
-    // 1. Tra tenant ở Master. Chưa sẵn sàng được đối xử như không tồn tại (07 §9.3)
+    // 1. Tra doanh nghiệp ở Master. Chưa sẵn sàng được đối xử như không tồn tại
     const tenant = masterTenantOf(tenantCode);
     const db = tenantDbOf(tenantCode);
     if (!tenant || !db || NOT_READY.includes(tenant.status)) fail(ep, 404, 'MSG-32');
-    // 2. Kết nối vùng dữ liệu — không lộ tên máy chủ hay tên CSDL (NFR-27)
+    // 2. Kết nối CSDL của doanh nghiệp — không lộ tên máy chủ hay tên CSDL
     if (tenant.unreachable) fail(ep, 503, 'MSG-51');
     // 3–4. Tra tài khoản TRONG vùng dữ liệu đó, khoá tạm, đối chiếu mật khẩu
     const user = db.users.find((u) => u.username === body.username.trim());
     checkPassword(ep, user, body.password);
-    // 5. CHỈ KHI mật khẩu đúng mới nói trạng thái doanh nghiệp (BR-11)
+    // 5. CHỈ KHI mật khẩu đúng mới nói trạng thái doanh nghiệp — người lạ không dò được doanh nghiệp đang bị khoá
     const name = tenantDisplayName(tenant);
-    if (tenant.status === 'ACTIVE' && tenant.expireDate < today()) tenant.status = 'EXPIRED'; // BR-85
+    if (tenant.status === 'ACTIVE' && tenant.expireDate < today()) tenant.status = 'EXPIRED'; // quá hạn thì tự chuyển EXPIRED
     saveDb();
     if (tenant.status === 'SUSPENDED') fail(ep, 403, 'MSG-13', { params: { ten: name } });
     if (tenant.status === 'EXPIRED') fail(ep, 403, 'MSG-14', { params: { ten: name, ngay: displayDate(tenant.expireDate) } });
@@ -118,10 +119,10 @@ export const authMockApi: AuthApi = {
     if (tenant.effectiveDate > today()) fail(ep, 403, 'MSG-18', { params: { ten: name, ngay: displayDate(tenant.effectiveDate) } });
     // 6. Trạng thái tài khoản
     if (user!.status !== 'ACTIVE') fail(ep, 403, 'MSG-12');
-    // 7. Ghi LOGIN vào nhật ký của chính tenant (02 SCR-02 mục e, FR-77)
+    // 7. Ghi LOGIN vào nhật ký của chính doanh nghiệp
     recordAudit(db, { actorUserId: user!.id, action: 'LOGIN' });
     saveDb();
-    // 8. Mã thông báo { sub, tenant, iat, exp } — KHÔNG kèm tập quyền (CH-13)
+    // 8. Mã đăng nhập { sub, tenant, iat, exp } — KHÔNG kèm tập quyền
     const { token, expiresAt } = issueMockToken(user!.id, tenant.code);
     return {
       token,
@@ -135,7 +136,7 @@ export const authMockApi: AuthApi = {
   async requestPasswordReset(target) {
     await delay();
     enforceRateLimit(endpointsOf(target).forgot as EndpointCode, 'forgot');
-    // Luôn thành công, dù địa chỉ có tồn tại hay không (FR-16 kịch bản 4)
+    // Luôn thành công, dù địa chỉ có tồn tại hay không — không lộ tài khoản
   },
 
   async verifyResetToken(target, body) {
@@ -163,7 +164,7 @@ export const authMockApi: AuthApi = {
         ? getDb().master.systemAdmins.find((a) => String(a.id) === claims.sub)
         : tenantDbOf(claims.tenant ?? '')?.users.find((u) => String(u.id) === claims.sub);
     if (!account) fail(ep, 401, 'MSG-16');
-    // Sai mật khẩu hiện tại → MSG-27, không tiết lộ mật khẩu đúng
+    // Sai mật khẩu hiện tại → báo lỗi ở ô mật khẩu hiện tại
     if (account.password !== body.currentPassword) {
       fail(ep, 400, 'MSG-27', { fields: [{ key: 'currentPassword', message: '' }] });
     }

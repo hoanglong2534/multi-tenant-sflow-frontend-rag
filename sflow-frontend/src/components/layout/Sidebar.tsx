@@ -1,5 +1,5 @@
 /**
- * Vẽ cây menu ĐÃ LỌC (11 §7.1). Mục cấp một: bảng điều khiển; còn lại gom theo nhóm của sitemap 02 §12.2, §12.3.
+ * Thanh bên: vẽ cây menu ĐÃ LỌC theo quyền. Mục cấp một: bảng điều khiển; còn lại gom theo nhóm chức năng.
  * Nhãn lấy từ tên màn ở tệp dịch — không viết cứng.
  */
 import {
@@ -50,6 +50,7 @@ interface SidebarProps {
   onNavigate?: () => void;
 }
 
+/** Menu bên của khung trang. */
 export function Sidebar({ tree, entries, tenantCode, selected, onNavigate }: SidebarProps) {
   const { t } = useTranslation();
   const navigate = useAppNavigate();

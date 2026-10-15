@@ -1,6 +1,6 @@
 /**
- * Nơi DUY NHẤT đọc biến môi trường phía trình duyệt (11 §7.1, §9 dòng 34).
- * Mọi biến VITE_* lộ ra trình duyệt — không chứa bí mật (NFR-15).
+ * Nơi DUY NHẤT đọc biến môi trường phía trình duyệt.
+ * Mọi biến VITE_* lộ ra trình duyệt — không được chứa bí mật.
  */
 import type { ApiMode } from '@/types/common';
 
@@ -9,12 +9,14 @@ function toPositiveInt(raw: string | undefined, fallback: number): number {
   return Number.isFinite(value) && value > 0 ? value : fallback;
 }
 
+/** Cấu hình đọc từ biến môi trường. */
 export const env = {
-  /** Đã chốt lúc dựng ở vite.config.ts — chỉ lib/api/selectAdapter.ts dùng giá trị này */
+  /** Chạy mock hay API thật — đã chốt lúc dựng ở vite.config.ts; chỉ lib/api/selectAdapter.ts dùng giá trị này */
   apiMode: __SFLOW_API_MODE__ as ApiMode,
+  /** `true` khi chạy `npm run dev`. */
   isDev: import.meta.env.DEV,
   /** Chỉ chế độ mock: độ trễ giả lập mỗi lời gọi */
   mockLatencyMs: toPositiveInt(import.meta.env.VITE_MOCK_LATENCY_MS, 400),
-  /** Chỉ chế độ mock: hạn mã thông báo giả, mặc định 8 giờ như NFR-18 */
+  /** Chỉ chế độ mock: hạn mã đăng nhập giả, đơn vị phút, mặc định 8 giờ như máy chủ thật */
   mockTokenTtlMin: toPositiveInt(import.meta.env.VITE_MOCK_TOKEN_TTL_MIN, 480),
 } as const;

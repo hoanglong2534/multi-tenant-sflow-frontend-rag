@@ -1,4 +1,4 @@
-/** Hook dữ liệu của phần vận hành nền tảng — SCR-21 → 25. */
+/** Hook dữ liệu của phần vận hành nền tảng: giám sát, nâng cấp, sao lưu, nhật ký nền tảng, tài khoản quản trị. */
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { queryKeys } from '@/lib/query/queryKeys';
@@ -11,10 +11,10 @@ import { operationsApi } from './operationsApi';
 import { platformAuditApi } from './platformAuditApi';
 import { systemAdminApi } from './systemAdminApi';
 
-/** Chu kỳ hỏi kết quả nâng cấp khi còn tenant đang chạy hoặc đang chờ (07 EP-03-36: "mỗi 2 giây"). */
+/** Chu kỳ hỏi kết quả nâng cấp khi còn doanh nghiệp đang chạy hoặc đang chờ, mili giây. */
 const UPGRADE_POLL_MS = 2_000;
 
-// ─── SCR-21 giám sát ──────────────────────────────────────────────────────────────────────────────
+// ─── Giám sát tài nguyên ──────────────────────────────────────────────────────────────────────────────
 
 /** Một trang bảng giám sát; đổi trang, đổi lọc vẫn giữ bảng cũ trên màn trong lúc tải. */
 export function useUsages(query: UsageQuery) {
@@ -26,7 +26,7 @@ export function useUsages(query: UsageQuery) {
   });
 }
 
-// ─── SCR-22 nâng cấp cấu trúc ─────────────────────────────────────────────────────────────────────
+// ─── Nâng cấp cấu trúc dữ liệu ─────────────────────────────────────────────────────────────────────
 
 /** Phiên bản đích và phiên bản của mọi tenant. */
 export function useSchemaVersions() {
@@ -64,7 +64,7 @@ export function useStartSchemaUpgrade() {
   });
 }
 
-// ─── SCR-23 sao lưu, phục hồi ─────────────────────────────────────────────────────────────────────
+// ─── Sao lưu, phục hồi ─────────────────────────────────────────────────────────────────────
 
 /**
  * Lịch sử bản sao của một tenant.
@@ -88,12 +88,12 @@ export function useCreateBackup() {
   });
 }
 
-/** Tải tệp một bản sao; tệp đã bị dọn → MSG-56 qua bộ xử lý lỗi chung. */
+/** Tải tệp một bản sao; tệp đã bị dọn thì bộ xử lý lỗi chung báo. */
 export function useDownloadBackup() {
   return useAppMutation({ mutationFn: (backupId: number) => operationsApi.downloadBackup(backupId) });
 }
 
-/** Tải tệp bản sao lên để đọc phần đầu. Lỗi hiện tại chỗ dưới ô chọn tệp (MSG-54, MSG-55). */
+/** Tải tệp bản sao lên để đọc phần đầu. Lỗi (sai định dạng, khác doanh nghiệp) hiện tại chỗ dưới ô chọn tệp. */
 export function useInspectRestore() {
   return useAppMutation({
     mutationFn: ({ tenantId, file }: { tenantId: number; file: File }) => operationsApi.inspectRestore(tenantId, file),
@@ -101,7 +101,7 @@ export function useInspectRestore() {
   });
 }
 
-/** Phục hồi một tenant. Lỗi hiện trong popup xác nhận; xong báo MSG-01 và làm mới mọi bảng liên quan. */
+/** Phục hồi một doanh nghiệp. Lỗi hiện trong popup xác nhận; xong báo "Đã lưu thay đổi" và làm mới mọi bảng liên quan. */
 export function useRestoreTenant() {
   return useAppMutation({
     mutationFn: ({ tenantId, input }: { tenantId: number; input: RestoreInput }) => operationsApi.restoreTenant(tenantId, input),
@@ -111,7 +111,7 @@ export function useRestoreTenant() {
   });
 }
 
-// ─── SCR-24 nhật ký nền tảng ──────────────────────────────────────────────────────────────────────
+// ─── Nhật ký nền tảng ──────────────────────────────────────────────────────────────────────
 
 /**
  * Một trang nhật ký nền tảng theo bộ lọc.
@@ -127,7 +127,7 @@ export function usePlatformAuditLogs(query: PlatformAuditQuery, enabled: boolean
   });
 }
 
-// ─── SCR-25 tài khoản quản trị ────────────────────────────────────────────────────────────────────
+// ─── Tài khoản quản trị nền tảng ────────────────────────────────────────────────────────────────────
 
 /** Một trang tài khoản quản trị nền tảng. */
 export function useSystemAdmins(query: SystemAdminQuery) {
@@ -142,7 +142,7 @@ export function useSystemAdmins(query: SystemAdminQuery) {
 /** Các bảng cần làm mới sau mỗi thao tác trên tài khoản quản trị. */
 const AFTER_ADMIN_WRITE = [queryKeys.systemAdmins.all, queryKeys.platformAudit.all];
 
-/** Tạo tài khoản. Lỗi hiện tại chỗ trên biểu mẫu (MSG-61, ô sai); trang tự báo MSG-01 / MSG-52 theo `mailSent`. */
+/** Tạo tài khoản. Lỗi hiện tại chỗ trên biểu mẫu (trùng tên đăng nhập hoặc thư, ô sai); trang tự báo "đã lưu" hoặc "chưa gửi được thư" theo `mailSent`. */
 export function useCreateSystemAdmin() {
   return useAppMutation({
     mutationFn: (input: SystemAdminCreateInput) => systemAdminApi.createSystemAdmin(input),
@@ -151,7 +151,7 @@ export function useCreateSystemAdmin() {
   });
 }
 
-/** Khoá hoặc mở khoá; tài khoản hoạt động cuối cùng → MSG-71 qua bộ xử lý lỗi chung. */
+/** Khoá hoặc mở khoá; khoá tài khoản hoạt động cuối cùng thì bộ xử lý lỗi chung báo không khoá được. */
 export function useSetSystemAdminStatus() {
   return useAppMutation({
     mutationFn: ({ id, targetStatus }: { id: number; targetStatus: SystemAdminStatus }) =>
@@ -170,7 +170,7 @@ export function useUnlockSystemAdminLogin() {
   });
 }
 
-/** Đặt lại mật khẩu; trang tự báo MSG-02 hoặc MSG-52 theo `mailSent`. */
+/** Đặt lại mật khẩu; trang tự báo "đã đặt lại và gửi thư" hoặc "chưa gửi được thư" theo `mailSent`. */
 export function useResetSystemAdminPassword() {
   return useAppMutation({
     mutationFn: (id: number) => systemAdminApi.resetSystemAdminPassword(id),

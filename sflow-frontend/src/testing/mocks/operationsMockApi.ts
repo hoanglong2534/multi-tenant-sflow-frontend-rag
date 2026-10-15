@@ -1,7 +1,7 @@
 /**
- * Bộ điều hợp MOCK của cổng vận hành nền tảng — cùng giao diện OperationsApi, cùng hành vi 07 §7.5:
- * giám sát mức sử dụng (EP-03-32, 33), nâng cấp cấu trúc chạy tuần tự, lỗi không lan (EP-03-34 → 36, BR-06),
- * sao lưu và phục hồi (EP-03-37 → 41). Chỉ System Admin còn hoạt động gọi được.
+ * Bộ điều hợp MOCK của cổng vận hành nền tảng — cùng giao diện OperationsApi, cùng hành vi máy chủ thật:
+ * giám sát mức sử dụng, nâng cấp cấu trúc chạy tuần tự (lỗi không lan), sao lưu và phục hồi.
+ * Chỉ quản trị viên nền tảng còn hoạt động gọi được.
  * Xuất tệp ở mock trả CSV; tệp bản sao là văn bản `.sql` chứa bản chụp JSON (xem operations.ts).
  */
 import type { OperationsApi } from '@/features/platform/api/operationsApi';
@@ -37,19 +37,19 @@ import { matchesQuery, paginate } from './query';
 import { LATEST_SCHEMA_VERSION } from './seed/master';
 import { packageOf, tenantDbOf } from './tenantContext';
 
-/** Từ mức này (phần trăm) là "sắp chạm" (02 SCR-21 mục d). */
+/** Từ mức này (phần trăm) là "sắp chạm". */
 const NEAR_PERCENT = 90;
 /** Quá mức này (phần trăm) là "đã vượt". */
 const FULL_PERCENT = 100;
-/** Trạng thái chưa khởi tạo xong — không sao lưu, không phục hồi được (02 SCR-23 mục b). */
+/** Trạng thái chưa khởi tạo xong — không sao lưu, không phục hồi được. */
 const NOT_PROVISIONED = ['PENDING', 'PROVISIONING', 'PROVISION_FAILED'];
-/** Đuôi tệp bản sao được nhận (02 SCR-23 mục d). */
+/** Đuôi tệp bản sao được nhận. */
 const BACKUP_EXTENSIONS = ['.sql', '.zip'];
 /** Dung lượng tối đa của tệp bản sao: 2 GB. */
 const MAX_BACKUP_BYTES = 2 * 1024 * 1024 * 1024;
-/** Thời gian giữ tạm tệp tải lên chờ phục hồi: 30 phút (07 EP-03-40). */
+/** Thời gian giữ tạm tệp tải lên chờ phục hồi: 30 phút. */
 const UPLOAD_KEEP_MS = 30 * 60_000;
-/** Thời gian chạy thêm của sao lưu, phục hồi ở mock — đủ lâu để thấy thanh tiến trình và màn bị khoá (02 SCR-23 mục f). */
+/** Thời gian chạy thêm của sao lưu, phục hồi ở mock — đủ lâu để thấy thanh tiến trình và màn bị khoá. */
 const LONG_TASK_MS = 1_200;
 /** Nhãn tiếng Việt của bảy hạn mức — dùng cho tiêu đề cột tệp xuất. */
 const QUOTA_LABELS = viPlatform.quota.label as Record<QuotaKey, string>;
@@ -77,7 +77,7 @@ function usageRowOf(tenant: MockTenant, month: string): UsageRow | null {
   };
 }
 
-/** `true` khi tenant vượt ít nhất một hạn mức (FR-07 kịch bản 2). */
+/** `true` khi doanh nghiệp vượt ít nhất một hạn mức. */
 function isExceeded(row: UsageRow): boolean {
   return (row.maxPercent ?? 0) > FULL_PERCENT;
 }
@@ -103,7 +103,7 @@ function filterUsageRows(rows: UsageRow[], filter: UsageFilter): UsageRow[] {
     .filter((row) => filter.level === 'ALL' || (filter.level === 'EXCEEDED' ? isExceeded(row) : isNear(row)));
 }
 
-/** Kiểm kỳ `yyyy-MM`, không vượt tháng hiện tại → sai thì 400 MSG-58. */
+/** Kiểm kỳ `yyyy-MM`, không vượt tháng hiện tại → sai thì 400. */
 function requireMonth(endpoint: EndpointCode, month: string): void {
   const isValid = /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && month <= new Date().toISOString().slice(0, 7);
   if (!isValid) fail(endpoint, 400, 'MSG-58', { params: { n: 1 }, fields: [{ key: 'month', message: '' }] });
@@ -174,7 +174,7 @@ function toBackupRow(master: MasterDb, backup: MockBackup): BackupRow {
   };
 }
 
-/** Tenant đã khởi tạo xong; chưa xong → 409 MSG-34 (giao diện chỉ cho chọn tenant đã khởi tạo xong). */
+/** Kiểm doanh nghiệp đã khởi tạo xong; chưa xong → 409 (giao diện vốn chỉ cho chọn doanh nghiệp đã khởi tạo xong). */
 function requireProvisioned(endpoint: EndpointCode, tenant: MockTenant): void {
   if (NOT_PROVISIONED.includes(tenant.status)) fail(endpoint, 409, 'MSG-34');
 }
@@ -288,7 +288,7 @@ export const operationsMockApi: OperationsApi = {
     const db = tenantDbOf(tenant.code);
     const input = { type: 'MANUAL' as const, adminId: admin.id, at: Date.now() };
     if (tenant.unreachable || !db) {
-      // Lần thử lỗi vẫn được ghi lại — nguồn cảnh báo BACKUP_FAILED; giao diện chỉ thấy MSG-51, không thấy tên máy chủ
+      // Lần thử lỗi vẫn được ghi lại — nguồn cảnh báo BACKUP_FAILED; giao diện chỉ thấy câu "không kết nối được", không thấy tên máy chủ
       createFailedBackup(master, tenant, input, 'Không mở được kết nối tới vùng dữ liệu');
       saveDb();
       fail('EP-03-38', 503, 'MSG-51');
@@ -372,10 +372,10 @@ export const operationsMockApi: OperationsApi = {
     const current = tenantDbOf(tenant.code);
     if (tenant.unreachable || !current) fail('EP-03-41', 503, 'MSG-51');
 
-    // 07 EP-03-41: tự sao lưu hiện trạng thành bản PRE_RESTORE TRƯỚC khi ghi đè
+    // Tự sao lưu hiện trạng thành bản PRE_RESTORE TRƯỚC khi ghi đè
     const preRestore = createBackup(master, tenant, current, { type: 'PRE_RESTORE', adminId: admin.id, at: Date.now() });
     mockDb.tenantDbs[tenant.code] = structuredClone(upload.snapshot);
-    // Tệp cũ mang phiên bản cấu trúc cũ — SCR-22 sẽ thấy tenant cần nâng cấp lại
+    // Tệp cũ mang phiên bản cấu trúc cũ — trang Nâng cấp cấu trúc sẽ thấy doanh nghiệp cần nâng cấp lại
     if (upload.schemaVersion) tenant.schemaVersion = upload.schemaVersion;
     master.restoreUploads = master.restoreUploads.filter((candidate) => candidate.uploadId !== upload.uploadId);
     recordPlatformAudit(master, {

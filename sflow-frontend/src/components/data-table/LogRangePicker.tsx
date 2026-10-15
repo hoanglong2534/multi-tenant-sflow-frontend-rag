@@ -1,15 +1,15 @@
 /**
- * Bộ chọn khoảng ngày của màn nhật ký (SCR-24, SCR-38): mặc định 7 ngày gần nhất, tối đa 12 tháng — bằng thời hạn giữ
- * nhật ký (NFR-42), không chọn ngày tương lai. Ngày đi qua địa chỉ trang dạng `yyyy-MM-dd`.
+ * Bộ chọn khoảng ngày của các màn nhật ký: mặc định 7 ngày gần nhất, tối đa 12 tháng — bằng thời hạn giữ nhật ký,
+ * không chọn ngày tương lai. Ngày đi qua địa chỉ trang dạng `yyyy-MM-dd`.
  */
 import { DatePicker } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 
 import { toApiDate } from '@/utils/format/dateTime';
 
-/** Khoảng mặc định khi mở màn nhật ký: 7 ngày gần nhất, tính cả hôm nay (02 SCR-24, SCR-38 mục d). */
+/** Khoảng mặc định khi mở màn nhật ký: 7 ngày gần nhất, tính cả hôm nay. */
 const DEFAULT_RANGE_DAYS = 7;
-/** Khoảng tra cứu tối đa, tính bằng tháng (NFR-42). */
+/** Khoảng tra cứu tối đa, tính bằng tháng — bằng thời hạn giữ nhật ký. */
 const MAX_RANGE_MONTHS = 12;
 const DAY_MS = 86_400_000;
 const API_DATE = /^\d{4}-\d{2}-\d{2}$/;

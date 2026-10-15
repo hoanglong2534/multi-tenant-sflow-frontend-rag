@@ -1,13 +1,13 @@
 /**
- * MSG-17 "Bạn thao tác quá nhanh…" — đếm ngược theo Retry-After, khoá nút tới khi hết rồi tự bật lại
- * (02 SCR-01 → 04 mục f, SCR-19). Dùng chung cho các màn có giới hạn tần suất của 07 §1.8.
+ * Câu báo "Bạn thao tác quá nhanh…" kèm đếm ngược theo Retry-After, khoá nút tới khi hết rồi tự bật lại.
+ * Dùng chung cho các màn có giới hạn số lần thao tác (đăng nhập, quên và đặt lại mật khẩu, thanh toán).
  */
 import { Alert } from 'antd';
 import { useCallback, useEffect, useState } from 'react';
 
 import { MessageText } from './MessageText';
 
-/** Bộ đếm ngược: `start(giây)` khi nhận 429 MSG-17; `active` để khoá nút */
+/** Bộ đếm ngược: `start(giây)` khi nhận lỗi 429 thao tác quá nhanh; `active` để khoá nút. */
 export function useRateLimitCountdown() {
   const [remaining, setRemaining] = useState(0);
   useEffect(() => {
@@ -19,6 +19,7 @@ export function useRateLimitCountdown() {
   return { remaining, active: remaining > 0, start };
 }
 
+/** Dải cảnh báo "thao tác quá nhanh" kèm số giây còn phải chờ. */
 export function RateLimitCountdown({ remaining }: { remaining: number }) {
   if (remaining <= 0) return null;
   return <Alert type="warning" showIcon message={<MessageText code="MSG-17" params={{ n: remaining }} />} />;

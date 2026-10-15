@@ -1,6 +1,6 @@
 /**
- * Phát thông báo trong ứng dụng — như `NotificationService.push` của MOD-09 (05 MOD-09): ghi một dòng `notifications`
- * vào vùng dữ liệu của tenant, tiêu đề và nội dung dựng từ mẫu NOTI-xx (02 §16.3, nguồn ở locales/vi/g_notify.json).
+ * Phát thông báo trong ứng dụng — như `NotificationService.push` của máy chủ: ghi một dòng `notifications` vào vùng dữ
+ * liệu của doanh nghiệp, tiêu đề và nội dung dựng từ mẫu câu của loại thông báo (nguồn ở locales/vi/g_notify.json).
  * Máy chủ thật dựng câu theo ngôn ngữ người nhận; mock luôn dựng tiếng Việt.
  * Lô sau (giao đơn, uỷ quyền, hoá đơn…) gọi `pushNotification` thay vì tự ghi bảng.
  */
@@ -24,7 +24,7 @@ function fillTemplate(template: string, params: NotiParams): string {
   return template.replace(/\{\{(\w+)\}\}/g, (_match, key: string) => String(params[key] ?? ''));
 }
 
-/** Chọn biến thể câu cho các loại có nhiều cách nói (NOTI-02, 06, 11, 12). */
+/** Chọn biến thể câu cho các loại thông báo có nhiều cách nói (ví dụ "sắp quá hạn" / "đã quá hạn"). */
 export interface NotiVariant {
   /** Tên mẫu tiêu đề, mặc định `title`. */
   titleKey?: string;

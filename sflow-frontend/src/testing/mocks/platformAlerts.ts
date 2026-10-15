@@ -1,6 +1,6 @@
 /**
- * Cảnh báo nền tảng của System Admin (07 EP-03-49, SCR-07, chuông SCR-08) — TÍNH TẠI CHỖ từ năm nguồn thật của Master:
- * tenant khởi tạo lỗi, giao dịch `SUSPICIOUS`, nhật ký `SECURITY_ALERT`, lần nâng cấp lỗi, bản sao lưu lỗi.
+ * Cảnh báo nền tảng của quản trị viên nền tảng (chuông và trang Trung tâm thông báo) — TÍNH TẠI CHỖ từ năm nguồn thật của
+ * Master: doanh nghiệp khởi tạo lỗi, giao dịch `SUSPICIOUS`, nhật ký `SECURITY_ALERT`, lần nâng cấp lỗi, bản sao lưu lỗi.
  * Master không có bảng thông báo nên cảnh báo không có trạng thái đã đọc.
  */
 import viNotify from '@/locales/vi/g_notify.json';
@@ -68,7 +68,7 @@ function upgradeAlerts(master: MasterDb, now: number): PlatformAlert[] {
   );
 }
 
-/** Bản sao lưu lỗi — liên kết mở SCR-23 đã chọn sẵn đúng tenant. */
+/** Cảnh báo bản sao lưu lỗi — liên kết mở trang Sao lưu và phục hồi đã chọn sẵn đúng doanh nghiệp. */
 function backupAlerts(master: MasterDb): PlatformAlert[] {
   return master.backups
     .filter((backup) => backup.status === 'FAILED')

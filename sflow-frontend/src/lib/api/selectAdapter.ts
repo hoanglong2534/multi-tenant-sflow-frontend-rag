@@ -1,5 +1,5 @@
 /**
- * MỘT CHỖ DUY NHẤT chọn bộ điều hợp mock hay HTTP (kế hoạch base §3).
+ * Chỗ duy nhất chọn bộ điều hợp mock (dữ liệu giả) hay HTTP (API thật), theo biến môi trường `VITE_API_MODE`.
  *
  * Mỗi cổng dịch vụ (xxxApi.ts) gọi hàm này đúng một lần. Màn hình chỉ gọi cổng qua hook,
  * nên không bao giờ biết mình đang chạy dữ liệu giả hay API thật.
@@ -7,6 +7,9 @@
  */
 import { env } from '@/config/env';
 
+/**
+ * Trả bộ điều hợp HTTP khi chạy API thật; khi chạy mock thì trả một vỏ cùng giao diện, lần gọi đầu mới nạp bộ mock.
+ */
 export function selectAdapter<T extends object>(httpAdapter: T, loadMockAdapter: () => Promise<T>): T {
   if (env.apiMode === 'http') return httpAdapter;
 

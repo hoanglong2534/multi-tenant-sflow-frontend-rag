@@ -1,5 +1,5 @@
 /**
- * Thanh lọc dùng chung (02 §13.4 mục g): ô lọc của từng màn ở trái, nút phụ (xuất tệp…) ở phải; bộ lọc đang áp hiện thành
+ * Thanh lọc dùng chung của màn danh sách: ô lọc của từng màn ở trái, nút phụ (xuất tệp…) ở phải; bộ lọc đang áp hiện thành
  * chip có nút xoá, kèm "Xoá bộ lọc".
  */
 import { Button, Flex, Tag, theme, Typography } from 'antd';

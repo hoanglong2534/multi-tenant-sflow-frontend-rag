@@ -1,7 +1,7 @@
 /**
- * Ô "Trạng thái lần chạy" của SCR-22 (02 SCR-22 mục d, f): chưa chạy · chờ · đang chạy · xong kèm *trước → sau* và thời
+ * Ô "Trạng thái lần chạy" của trang Nâng cấp cấu trúc dữ liệu: chưa chạy · chờ · đang chạy · xong kèm *trước → sau* và thời
  * gian · lỗi kèm kịch bản lỗi và khối gập chứa thông điệp đầy đủ. Mỗi dòng một chỉ báo riêng — không dùng thanh tiến trình
- * chung, vì người dùng cần biết đang ở tenant nào.
+ * chung, vì người dùng cần biết đang ở doanh nghiệp nào.
  */
 import { Button, Collapse, Flex, Spin, theme, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';

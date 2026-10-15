@@ -1,13 +1,7 @@
 /**
- * SCR-22 · Nâng cấp cấu trúc dữ liệu · FR-08 · EP-03-34 → 36
- *
- * Đưa cấu trúc vùng dữ liệu của nhiều tenant lên phiên bản mới (02 SCR-22). Nguyên tắc sống còn: một tenant lỗi không làm
- * hỏng các tenant còn lại — tenant lỗi giữ nguyên phiên bản cũ kèm thông điệp cụ thể (BR-06, FR-08 kịch bản 2).
- * Ô chọn chỉ bật với tenant thấp hơn bản mới nhất và `ACTIVE` / `SUSPENDED`; tenant chưa khởi tạo xong hiện mờ.
- * *Chạy nâng cấp (N)* hỏi xác nhận kèm danh sách tên → máy chủ chạy TUẦN TỰ; trang hỏi kết quả mỗi 2 giây, mỗi dòng một
- * chỉ báo riêng (chờ · đang chạy · xong · lỗi), nút khoá tới khi xong. Dòng lỗi có *Xem chi tiết lỗi* và *Chạy lại* (thêm
- * dòng kết quả mới). Bộ lọc mặc định *Cần nâng cấp*; sắp tenant cần nâng cấp lên trước, phiên bản cũ nhất lên đầu.
- * Mở kèm `?tenantId=` (từ SCR-15) thì chọn sẵn tenant đó nếu đủ điều kiện.
+ * Trang Nâng cấp cấu trúc dữ liệu: đưa CSDL của nhiều doanh nghiệp lên phiên bản cấu trúc mới. Máy chủ chạy TUẦN TỰ; trang
+ * hỏi kết quả mỗi 2 giây và hiện chỉ báo riêng từng dòng. Nguyên tắc sống còn: một doanh nghiệp lỗi không làm hỏng các
+ * doanh nghiệp còn lại — nơi lỗi giữ nguyên phiên bản cũ kèm thông điệp cụ thể, chạy lại được.
  */
 import { CheckCircleTwoTone } from '@ant-design/icons';
 import { useQueryClient } from '@tanstack/react-query';
@@ -31,10 +25,10 @@ import { useSchemaVersions, useStartSchemaUpgrade, useUpgradeRun } from '../api/
 import { UpgradeResultCell } from '../components/UpgradeResultCell';
 import type { SchemaTenantRow, SchemaUpgradeRow } from '../types/operations';
 
-/** Bốn bộ lọc của màn (02 SCR-22 mục d). */
+/** Bốn bộ lọc của trang: tất cả, cần nâng cấp, đã mới nhất, lỗi. */
 type VersionFilter = 'ALL' | 'OUTDATED' | 'CURRENT' | 'FAILED';
 const VERSION_FILTERS: readonly VersionFilter[] = ['OUTDATED', 'ALL', 'CURRENT', 'FAILED'];
-/** Trạng thái tenant được chọn để nâng cấp (02 SCR-22 mục d). */
+/** Trạng thái doanh nghiệp được chọn để nâng cấp. */
 const SELECTABLE_STATUSES = ['ACTIVE', 'SUSPENDED'];
 /** Độ mờ của dòng tenant chưa khởi tạo xong. */
 const MUTED_ROW_OPACITY = 0.55;
@@ -68,7 +62,7 @@ function matchesFilter(row: SchemaTenantRow, target: string, filter: VersionFilt
   }
 }
 
-/** Thứ tự hiển thị: cần nâng cấp lên trước, trong đó phiên bản cũ nhất lên đầu; còn lại theo tên (02 SCR-22 mục g). */
+/** Thứ tự hiển thị: cần nâng cấp lên trước, trong đó phiên bản cũ nhất lên đầu; còn lại theo tên. */
 function displayOrder(target: string) {
   return (a: SchemaTenantRow, b: SchemaTenantRow): number => {
     const outdatedFirst = Number(isOutdated(b, target)) - Number(isOutdated(a, target));
@@ -81,13 +75,13 @@ function displayOrder(target: string) {
 
 /** Lần chạy đang theo dõi trên màn: mã lần chạy và các tenant đã gửi đi theo đúng thứ tự. */
 interface TrackedRun {
-  /** Mã lần chạy từ EP-03-35. */
+  /** Mã lần chạy máy chủ trả khi bắt đầu nâng cấp. */
   runCode: string;
   /** Khoá các tenant đã gửi đi chạy. */
   tenantIds: number[];
 }
 
-/** Màn SCR-22: phiên bản cấu trúc của từng tenant và chạy nâng cấp hàng loạt, lỗi không lan. */
+/** Trang phiên bản cấu trúc của từng doanh nghiệp và chạy nâng cấp hàng loạt, lỗi không lan. */
 export function SchemaUpgradePage() {
   const { t } = useTranslation(['a_platform', 'common']);
   const { token } = theme.useToken();
@@ -105,7 +99,7 @@ export function SchemaUpgradePage() {
   const allRows = useMemo(() => [...(versions.data?.tenants ?? [])].sort(displayOrder(target)), [versions.data, target]);
   const selectableIds = allRows.filter((row) => isSelectable(row, target)).map((row) => row.tenantId);
 
-  // Chọn sẵn tenant đến từ SCR-15 (`?tenantId=`) — chỉ lần đầu, khi người dùng chưa tự chọn gì
+  // Chọn sẵn doanh nghiệp đến từ chi tiết doanh nghiệp (`?tenantId=`) — chỉ lần đầu, khi người dùng chưa tự chọn gì
   const preselectedId = Number(searchParams.get('tenantId'));
   const selectedIds = selected ?? (selectableIds.includes(preselectedId) ? [preselectedId] : []);
 
@@ -131,7 +125,7 @@ export function SchemaUpgradePage() {
     });
   };
 
-  /** *Chạy nâng cấp*: hỏi xác nhận kèm danh sách tên tenant sẽ chạy (02 SCR-22 mục e). */
+  /** *Chạy nâng cấp*: hỏi xác nhận kèm danh sách tên doanh nghiệp sẽ chạy. */
   const confirmRun = () => {
     const names = allRows.filter((row) => selectedIds.includes(row.tenantId)).map((row) => row.tenantName);
     const orderedIds = allRows.filter((row) => selectedIds.includes(row.tenantId)).map((row) => row.tenantId);
@@ -228,7 +222,7 @@ export function SchemaUpgradePage() {
         pagination={false}
         columns={columns}
         dataSource={visibleRows}
-        // Tenant chưa khởi tạo xong hiện mờ, không chọn được (02 SCR-22 mục f)
+        // Doanh nghiệp chưa khởi tạo xong hiện mờ, không chọn được
         onRow={(row) => ({ style: row.schemaVersion === null ? { opacity: MUTED_ROW_OPACITY } : undefined })}
         rowSelection={{
           selectedRowKeys: selectedIds,

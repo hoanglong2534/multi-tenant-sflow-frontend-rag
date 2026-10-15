@@ -1,6 +1,6 @@
 /**
- * Ô kép *đã dùng/hạn mức* kèm phần trăm của bảng giám sát SCR-21 (02 SCR-21 mục d): dưới 90 % bình thường · từ 90 % cảnh
- * báo 🟠 · trên 100 % vượt 🔴 — cùng ngưỡng với thanh `UsageBar` ở SCR-15. Hạn mức 0 hiện `—` (gói không có mô-đun đó).
+ * Ô kép *đã dùng/hạn mức* kèm phần trăm của bảng giám sát tài nguyên: dưới 90 % bình thường · từ 90 % cảnh báo 🟠 ·
+ * trên 100 % vượt 🔴 — cùng ngưỡng với thanh `UsageBar` ở chi tiết doanh nghiệp. Hạn mức 0 hiện `—` (gói không có mô-đun đó).
  */
 import { Flex, theme, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';

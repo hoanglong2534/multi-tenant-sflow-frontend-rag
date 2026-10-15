@@ -1,4 +1,4 @@
-/** Hook dữ liệu của gói dịch vụ và vòng đời tenant — SCR-11 → 16. */
+/** Hook dữ liệu của gói dịch vụ, vòng đời doanh nghiệp và kỳ hợp đồng. */
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { queryKeys } from '@/lib/query/queryKeys';
@@ -18,9 +18,9 @@ import type {
 import { packageApi } from './packageApi';
 import { tenantApi } from './tenantApi';
 
-/** Chu kỳ hỏi tiến trình khởi tạo khi còn bước đang chạy (07 EP-03-13: "giao diện hỏi mỗi giây"). */
+/** Chu kỳ hỏi tiến trình khởi tạo khi còn bước đang chạy, mili giây. */
 const PROVISION_POLL_MS = 1_000;
-/** Cỡ trang đủ lấy hết gói đang bán cho danh sách chọn gói ở SCR-14, SCR-16. */
+/** Cỡ trang đủ lấy hết gói đang bán cho danh sách chọn gói (khởi tạo doanh nghiệp, đổi gói). */
 const ALL_PACKAGES_SIZE = 100;
 
 // ─── Gói dịch vụ ──────────────────────────────────────────────────────────────────────────────────────
@@ -55,7 +55,7 @@ export function usePackage(id: number | undefined) {
   });
 }
 
-/** Tạo gói mới. Lỗi hiện tại chỗ trên biểu mẫu (mã trùng MSG-61, ô sai). */
+/** Tạo gói mới. Lỗi hiện tại chỗ trên biểu mẫu (mã trùng, ô sai). */
 export function useCreatePackage() {
   return useAppMutation({
     mutationFn: (input: PackageInput) => packageApi.createPackage(input),
@@ -127,7 +127,8 @@ function codeAvailabilityOptions(code: string) {
 }
 
 /**
- * Trả hàm chờ kết quả kiểm mã tenant (EP-03-09) — dùng khi bấm *Tiếp tục* ở SCR-14 lúc lượt kiểm khi rời ô chưa xong.
+ * Trả hàm chờ kết quả kiểm mã doanh nghiệp — dùng khi bấm *Tiếp tục* ở trang Khởi tạo doanh nghiệp lúc lượt kiểm khi rời ô
+ * chưa xong.
  * Cùng khoá truy vấn với `useTenantCodeAvailability` nên kết quả hiện luôn dưới ô mã.
  */
 export function useEnsureTenantCodeAvailability() {
@@ -135,7 +136,7 @@ export function useEnsureTenantCodeAvailability() {
   return (code: string) => queryClient.fetchQuery(codeAvailabilityOptions(code));
 }
 
-/** Khởi tạo tenant — nhận ngay, sáu bước chạy nền. Lỗi hiện tại chỗ trên biểu mẫu (mã trùng MSG-63). */
+/** Khởi tạo doanh nghiệp — máy chủ nhận ngay, sáu bước chạy nền. Lỗi hiện tại chỗ trên biểu mẫu (mã trùng). */
 export function useCreateTenant() {
   return useAppMutation({
     mutationFn: (input: TenantCreateInput) => tenantApi.createTenant(input),
@@ -233,7 +234,7 @@ export function useTenantUsage(id: number, month: string) {
   });
 }
 
-/** Tải toàn bộ lịch sử kỳ hợp đồng của một tenant; `id` rỗng (chưa chọn tenant, SCR-17-M1) thì không tải. */
+/** Tải toàn bộ lịch sử kỳ hợp đồng của một doanh nghiệp; `id` rỗng (chưa chọn doanh nghiệp ở popup lập hoá đơn) thì không tải. */
 export function useSubscriptions(id: number | undefined) {
   return useQuery({
     queryKey: queryKeys.tenants.subscriptions(id ?? 0),
@@ -243,7 +244,7 @@ export function useSubscriptions(id: number | undefined) {
   });
 }
 
-/** Tạo kỳ hợp đồng mới. Lỗi hiện tại chỗ trên biểu mẫu (chồng kỳ MSG-66). */
+/** Tạo kỳ hợp đồng mới. Lỗi hiện tại chỗ trên biểu mẫu (chồng lên kỳ trước). */
 export function useCreateSubscription(id: number) {
   return useAppMutation({
     mutationFn: (input: SubscriptionCreateInput) => tenantApi.createSubscription(id, input),

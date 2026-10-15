@@ -1,12 +1,14 @@
 /**
- * Bốn nhóm tiền tố đường dẫn API (07 §1.1). Mọi bộ điều hợp HTTP dựng URL qua đây, không viết chuỗi rải rác.
+ * Bốn nhóm tiền tố đường dẫn API và cách nhận ra điểm cuối công khai. Mọi bộ điều hợp HTTP dựng URL qua đây.
  */
+
+/** Hàm dựng đường dẫn API theo nhóm — không viết chuỗi đường dẫn rải rác. */
 export const apiPaths = {
   /** Phạm vi nền tảng — Master DB */
   admin: (path: string) => `/api/admin${path}`,
-  /** Phạm vi tenant — mã tenant lấy từ mã thông báo, KHÔNG từ đường dẫn (BR-16) */
+  /** Phạm vi doanh nghiệp — máy chủ lấy mã doanh nghiệp từ mã đăng nhập, KHÔNG từ đường dẫn. */
   tenant: (path: string) => `/api/t${path}`,
-  /** Trước đăng nhập — ngoại lệ duy nhất có mã tenant trên đường dẫn (07 §1.1, §9.3) */
+  /** Trước đăng nhập — ngoại lệ duy nhất có mã doanh nghiệp trên đường dẫn. */
   tenantAuth: (tenantCode: string, path: string) => `/api/t/${encodeURIComponent(tenantCode)}/auth${path}`,
   /** Thanh toán công khai — chỉ tin chữ ký */
   payment: (path: string) => `/api/payment${path}`,
@@ -17,7 +19,7 @@ const PUBLIC_ADMIN_AUTH = /^\/api\/admin\/auth\/(login|forgot-password|reset-pas
 
 /**
  * Điểm cuối PUBLIC không nhận mã thông báo. Không gắn `Authorization` vào chúng:
- * người đang đăng nhập tenant A mở trang đăng nhập tenant B không gửi mã của A sang B (07 §9.3).
+ * người đang đăng nhập doanh nghiệp A mở trang đăng nhập doanh nghiệp B thì không gửi mã của A sang B.
  */
 export function isPublicEndpoint(url: string): boolean {
   return PRE_LOGIN_TENANT.test(url) || PUBLIC_ADMIN_AUTH.test(url) || url.startsWith('/api/payment/');

@@ -1,4 +1,4 @@
-/** Bộ điều hợp HTTP của cổng hoá đơn phía tenant — 07 §7.7 (EP-03-50 → 52). */
+/** Bộ điều hợp HTTP của cổng hợp đồng và hoá đơn phía doanh nghiệp. */
 import { http } from '@/lib/api/http';
 import { toPageParams } from '@/lib/api/pagination';
 import { apiPaths } from '@/lib/api/paths';
@@ -10,7 +10,8 @@ import type { TenantBillingApi } from './tenantBillingApi';
 /** Bộ điều hợp HTTP của cổng hoá đơn phía tenant — gọi máy chủ thật. */
 export const tenantBillingHttpApi: TenantBillingApi = {
   async getOverview() {
-    // `07` chưa có điểm cuối riêng cho đầu trang SCR-66 → EP-03-50 trả kèm trong `meta` (nợ 07 EP-03-50)
+    // Tài liệu API chưa có điểm cuối cho phần đầu trang (gói, hạn sử dụng) → lấy kèm trong `meta` của danh sách kỳ
+    // hợp đồng; giao diện tự thêm, chờ duyệt (EP-03-50)
     const page = await http.getPage<TenantSubscription>('EP-03-50', apiPaths.tenant('/billing/subscriptions'), {
       params: toPageParams({ page: 0, size: 1 }),
     });

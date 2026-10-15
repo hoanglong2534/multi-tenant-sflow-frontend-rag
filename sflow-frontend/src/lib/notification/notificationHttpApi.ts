@@ -1,4 +1,4 @@
-/** Bộ điều hợp HTTP của cổng thông báo — 07 §6 (EP-09-01 → 04), §7 (EP-03-49). */
+/** Bộ điều hợp HTTP của cổng thông báo: gọi API thông báo và API cảnh báo nền tảng. */
 import { http } from '@/lib/api/http';
 import { toPageParams } from '@/lib/api/pagination';
 import { apiPaths } from '@/lib/api/paths';

@@ -1,10 +1,7 @@
 /**
- * SCR-66 · Hợp đồng và hoá đơn của doanh nghiệp · FR-04, FR-05, FR-06 · EP-03-50 → 52
- *
- * Tenant Admin xem kỳ hợp đồng và hoá đơn CỦA CHÍNH doanh nghiệp mình (02 SCR-66) — chỉ đọc, không tạo, sửa, huỷ gì. Dữ
- * liệu luôn lọc theo tenant của phiên: không có ô chọn doanh nghiệp. Điều kiện là vai trò hệ thống Quản trị doanh nghiệp,
- * không phải mã quyền (guard `tenantAdmin` ở screens.ts; máy chủ trả 403 MSG-30). Hai tab: *Hợp đồng* (không ghi chú nội
- * bộ) · *Hoá đơn (N chưa thanh toán)* — dòng mở rộng được, nút *Thanh toán* mở SCR-19 bằng liên kết có chữ ký, *Tải PDF*.
+ * Trang Hợp đồng và hoá đơn của doanh nghiệp: quản trị doanh nghiệp xem kỳ hợp đồng và hoá đơn CỦA CHÍNH mình — chỉ đọc,
+ * không có ô chọn doanh nghiệp. Hai tab: Hợp đồng · Hoá đơn (nút *Thanh toán* mở trang thanh toán, *Tải PDF*).
+ * Điều kiện mở trang là vai trò Quản trị doanh nghiệp, không phải một mã quyền.
  */
 import { Button, Descriptions, Flex, Select, Space, Table, Tabs, theme, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
@@ -35,14 +32,14 @@ import type { InvoiceBrief, TenantSubscription } from '../types/invoice';
 
 /** Khai báo bộ lọc của màn — tab đang mở và trạng thái hoá đơn, giữ trên địa chỉ trang. */
 const FILTERS = { tab: 'text', status: 'list' } as const;
-/** Trạng thái hoá đơn còn mở trang thanh toán được (02 SCR-66 mục e); `PROCESSING` thì máy chủ quyết qua `paymentUrl`. */
+/** Trạng thái hoá đơn còn mở trang thanh toán được; `PROCESSING` thì máy chủ quyết qua `paymentUrl`. */
 const PAYABLE_STATUSES: readonly InvoiceStatus[] = ['PENDING', 'FAILED', 'PROCESSING'];
 
 function isInvoiceStatus(value: string): value is InvoiceStatus {
   return (INVOICE_STATUSES as readonly string[]).includes(value);
 }
 
-/** Màn SCR-66: hợp đồng và hoá đơn của doanh nghiệp đang đăng nhập. */
+/** Trang hợp đồng và hoá đơn của doanh nghiệp đang đăng nhập. */
 export function TenantBillingPage() {
   const { t } = useTranslation('a_platform');
   const { token } = theme.useToken();
@@ -59,7 +56,7 @@ export function TenantBillingPage() {
   const invoices = useBillingInvoices({ page: params.page, size: params.size, status: statuses });
   const openInvoice = useOpenBillingInvoice();
 
-  /** Lấy liên kết có chữ ký mới nhất rồi mở SCR-19; hoá đơn vừa đổi trạng thái ở nơi khác → MSG-34 (02 SCR-66 mục e). */
+  /** Lấy liên kết có chữ ký mới nhất rồi mở trang thanh toán; hoá đơn vừa đổi trạng thái ở nơi khác → báo lỗi trạng thái. */
   const pay = (row: InvoiceBrief) =>
     openInvoice.mutate(row.invoiceNo, {
       onSuccess: (detail) => {

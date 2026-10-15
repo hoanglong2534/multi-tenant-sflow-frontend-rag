@@ -1,4 +1,4 @@
-/** Bộ điều hợp HTTP của danh bạ người dùng — EP-05-22 (07 §8). */
+/** Bộ điều hợp HTTP của danh bạ người dùng: gọi API tìm người trong doanh nghiệp. */
 import { http } from '@/lib/api/http';
 import { toPageParams } from '@/lib/api/pagination';
 import { apiPaths } from '@/lib/api/paths';

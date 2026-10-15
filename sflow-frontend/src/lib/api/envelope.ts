@@ -1,45 +1,63 @@
 /**
- * Khung phản hồi bốn khoá (04 §6.3.1, 07 §1.3) và lỗi đã chuẩn hoá của ứng dụng.
+ * Khung phản hồi chung của API (bốn khoá `success`, `data`, `meta`, `error`) và lỗi đã chuẩn hoá AppError.
  * Cả đường HTTP (responseInterceptor) lẫn đường mock đều ném ĐÚNG một kiểu AppError,
  * nên errorMapping không phân biệt nguồn.
  */
 import { isMsgCode, type MsgCode } from '@/config/messages';
 import type { MessageParams } from '@/types/common';
 
+/** Thông tin phân trang máy chủ trả kèm một danh sách. */
 export interface PageMeta {
+  /** Trang hiện tại, đếm từ 0. */
   page: number;
+  /** Số dòng mỗi trang. */
   size: number;
+  /** Tổng số bản ghi khớp bộ lọc. */
   totalElements: number;
+  /** Tổng số trang. */
   totalPages: number;
+  /** Cách sắp xếp đang áp, dạng `truong,asc`; `null` khi theo mặc định. */
   sort: string | null;
 }
 
+/** Lỗi của một trường nhập liệu. */
 export interface ApiFieldError {
-  /** Tên trường camelCase của thân yêu cầu, hoặc form_fields.field_key với dữ liệu đơn (07 §1.3) */
+  /** Tên trường trong thân yêu cầu (camelCase), hoặc khoá trường của mẫu đơn khi gửi dữ liệu đơn. */
   key: string;
+  /** Câu báo lỗi của trường. */
   message: string;
 }
 
+/** Phần `error` của phản hồi khi thất bại. */
 export interface ApiErrorBody {
+  /** Mã thông báo, dạng `MSG-xx`. */
   code: string;
+  /** Câu báo máy chủ đã điền tham số; `null` khi không có. */
   message: string | null;
+  /** Gợi ý việc người dùng nên làm tiếp; `null` khi không có. */
   action: string | null;
+  /** Lỗi từng trường; rỗng khi lỗi không gắn với trường nào. */
   fields: ApiFieldError[];
-  /** Mã tham chiếu 8 ký tự — chỉ có ở lỗi 500 (07 §1.3) */
+  /** Mã tham chiếu 8 ký tự để tra nhật ký máy chủ — chỉ có ở lỗi 500. */
   reference?: string | null;
 }
 
+/** Khung phản hồi chung của mọi điểm cuối. */
 export interface ApiResponse<T> {
+  /** `true` khi thành công. */
   success: boolean;
+  /** Dữ liệu trả về. */
   data: T;
+  /** Thông tin phân trang — chỉ có ở danh sách. */
   meta: PageMeta | null;
+  /** Chi tiết lỗi — chỉ có khi thất bại. */
   error: ApiErrorBody | null;
 }
 
-/** Mã điểm cuối theo 07 §2 — chỉ để gỡ lỗi và để nhận ra điểm cuối đăng nhập; không bao giờ hiển thị */
+/** Mã điểm cuối dạng `EP-xx-yy` — chỉ để gỡ lỗi và để nhận ra điểm cuối đăng nhập; không bao giờ hiển thị. */
 export type EndpointCode = `EP-${string}`;
 
-/** Điểm cuối đăng nhập — 401 ở đây là MSG-10, bộ chặn KHÔNG điều hướng (07 §1.4) */
+/** Hai điểm cuối đăng nhập (nền tảng, doanh nghiệp). Lỗi 401 ở đây là "sai tên đăng nhập hoặc mật khẩu", báo ngay tại form, không chuyển trang. */
 export const LOGIN_ENDPOINTS: readonly EndpointCode[] = ['EP-04-01', 'EP-04-09'];
 
 /** Mã HTTP 0 = không có phản hồi (mất mạng, máy chủ không chạy) */
@@ -58,16 +76,16 @@ interface AppErrorInit {
 }
 
 /**
- * Lỗi duy nhất mà tầng trên nhìn thấy. `code` luôn là một MSG-* có thật (04 §6.3.3 quy tắc 2);
- * mã lạ từ máy chủ bị thay bằng MSG-50 hoặc MSG-59 ở errorMapping, không bao giờ hiển thị thô (NFR-27).
+ * Lỗi duy nhất mà tầng trên nhìn thấy. `code` luôn là một mã thông báo có thật trong kho câu báo;
+ * mã lạ từ máy chủ bị errorMapping thay bằng câu chung "không tải được" / "chưa thực hiện được", không bao giờ hiện thô.
  */
 export class AppError extends Error {
   readonly status: number;
-  /** Mã MSG-* đã kiểm, hoặc null nếu máy chủ trả mã không có trong 02 §15 */
+  /** Mã thông báo đã kiểm có trong kho câu báo; `null` khi máy chủ trả mã lạ. */
   readonly code: MsgCode | null;
   readonly rawCode: string;
   readonly endpoint: EndpointCode | null;
-  /** Câu máy chủ đã điền tham số theo Accept-Language — ưu tiên hiển thị khi có (07 §1.3) */
+  /** Câu máy chủ đã điền tham số theo ngôn ngữ người dùng — ưu tiên hiển thị khi có. */
   readonly serverMessage: string | null;
   readonly serverAction: string | null;
   readonly fields: ApiFieldError[];
@@ -97,6 +115,7 @@ export class AppError extends Error {
   }
 }
 
+/** Kiểm một lỗi có phải AppError đã chuẩn hoá không. */
 export function isAppError(error: unknown): error is AppError {
   return error instanceof AppError;
 }

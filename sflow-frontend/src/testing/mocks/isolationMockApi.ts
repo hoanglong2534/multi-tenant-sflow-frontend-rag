@@ -1,8 +1,8 @@
 /**
- * Bộ điều hợp MOCK của kiểm chứng cô lập (MOD-01, SCR-28) — cùng giao diện IsolationApi, cùng hành vi 07 §4:
- * mã tenant LUÔN lấy từ mã thông báo qua `tenantSession`, không bao giờ từ đường dẫn (BR-16); phép thử truy cập chéo chỉ
+ * Bộ điều hợp MOCK của kiểm chứng cô lập dữ liệu — cùng giao diện IsolationApi, cùng hành vi máy chủ thật:
+ * mã doanh nghiệp LUÔN lấy từ mã đăng nhập qua `tenantSession`, không bao giờ từ đường dẫn; phép thử truy cập chéo chỉ
  * chạy trên vùng dữ liệu của phiên và trả "không thấy" giống hệt khi định danh không tồn tại — không phân biệt "thuộc
- * tenant khác" (02 SCR-28 mục e). Bể kết nối suy ra từ lần đăng nhập gần nhất ghi trong nhật ký từng tenant.
+ * doanh nghiệp khác". Bể kết nối suy ra từ lần đăng nhập gần nhất ghi trong nhật ký từng doanh nghiệp.
  */
 import type { IsolationApi } from '@/features/tenancy/api/isolationApi';
 import { PROBE_TYPES, type NameCollisionRow, type ProbeResult, type TenantPool } from '@/features/tenancy/types/isolation';
@@ -15,13 +15,13 @@ import type { MockTenant, TenantDb } from './model';
 import { requireSystemAdmin } from './platformContext';
 import { tenantDbOf, tenantSession } from './tenantContext';
 
-/** Trần kết nối mỗi tenant (07 EP-01-04, RB-06). */
+/** Trần kết nối mỗi doanh nghiệp. */
 const MAX_CONNECTIONS_PER_TENANT = 3;
-/** Bể nhàn rỗi quá chừng này thì bị thu hồi: 30 phút (NFR-06). */
+/** Bể nhàn rỗi quá chừng này thì bị thu hồi: 30 phút. */
 const POOL_IDLE_EVICT_MS = 30 * 60_000;
 /** Dùng trong chừng này coi như kết nối còn đang bận. */
 const POOL_ACTIVE_WINDOW_MS = 60_000;
-/** Định danh lớn nhất được thử (02 SCR-28 mục d). */
+/** Định danh lớn nhất được thử. */
 const MAX_PROBE_ID = 9_999_999_999;
 const DEPT_CODE_MAX = 30;
 const USERNAME_MAX = 50;
@@ -60,7 +60,7 @@ function findInOwnDb(db: TenantDb, type: ProbeResult['type'], id: number): strin
   return null;
 }
 
-/** Kiểm loại đối tượng và định danh của phép thử; sai → 400 MSG-58. */
+/** Kiểm loại đối tượng và định danh của phép thử; sai → 400. */
 function requireProbeInput(endpoint: EndpointCode, type: string, id: number): void {
   const isValidType = (PROBE_TYPES as readonly string[]).includes(type);
   const isValidId = Number.isInteger(id) && id >= 1 && id <= MAX_PROBE_ID;
@@ -94,7 +94,7 @@ export const isolationMockApi: IsolationApi = {
     requireTenantAdmin('EP-01-02', user);
     requireProbeInput('EP-01-02', type, id);
     const label = findInOwnDb(db, type, id);
-    // Luôn 200: "không thấy" chính là kết quả cần chứng minh, không phải lỗi (07 EP-01-02)
+    // Luôn 200: "không thấy" chính là kết quả cần chứng minh, không phải lỗi
     return { type, id, found: label !== null, label, queriedDatabase: tenant.dbName, otherDatabasesTouched: 0 };
   },
 
@@ -134,7 +134,7 @@ export const isolationMockApi: IsolationApi = {
     if (!isValid) fail('EP-01-05', 400, 'MSG-58', { params: { n: 1 } });
     const mockDb = getDb();
     const rows: NameCollisionRow[] = [];
-    // Mỗi tenant ACTIVE mở vùng dữ liệu riêng, chỉ đếm — không đọc nội dung, không ghi gì (07 EP-01-05)
+    // Mỗi doanh nghiệp ACTIVE mở vùng dữ liệu riêng, chỉ đếm — không đọc nội dung, không ghi gì
     for (const tenant of mockDb.master.tenants.filter((candidate) => candidate.status === 'ACTIVE')) {
       const db = mockDb.tenantDbs[tenant.code];
       if (!db || tenant.unreachable) continue;

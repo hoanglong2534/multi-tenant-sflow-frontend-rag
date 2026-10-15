@@ -1,7 +1,7 @@
 /**
- * Seed `tenant_audit_logs` — khoảng 120 dòng mỗi tenant demo trải 12 tháng (đúng thời hạn giữ NFR-42), dày hơn ở 7 ngày gần
- * nhất (khoảng mặc định của SCR-38). Đủ 17 loại thao tác của 06 §5.12, có dòng do hệ thống tự chạy (người thực hiện rỗng),
- * có dòng mà đối tượng đã bị xoá (nhãn rỗng — dòng nhật ký vẫn giữ, 02 SCR-38 mục e). Nội dung thay đổi dạng *trước → sau*.
+ * Seed `tenant_audit_logs` — khoảng 120 dòng mỗi doanh nghiệp demo trải 12 tháng (đúng thời hạn giữ nhật ký), dày hơn ở
+ * 7 ngày gần nhất (khoảng mặc định của trang nhật ký). Đủ 17 loại thao tác, có dòng do hệ thống tự chạy (người thực hiện
+ * rỗng), có dòng mà đối tượng đã bị xoá (nhãn rỗng — dòng nhật ký vẫn giữ). Nội dung thay đổi dạng *trước → sau*.
  */
 import type { AuditAction } from '@/types/enums';
 
@@ -22,7 +22,7 @@ function ip(random: SeededRandom): string {
 /** Hàm dựng dữ liệu một dòng nhật ký cho một loại thao tác; `actor` là người làm, `subject` là người bị tác động. */
 type Make = (ctx: { random: SeededRandom; actor: MockUser; subject: MockUser; db: TenantDb }) => Omit<AuditInput, 'createdAt'>;
 
-/** Cách dựng dòng nhật ký mẫu cho từng loại trong 17 loại thao tác (06 §5.12). Người thực hiện số 1 là Tenant Admin. */
+/** Cách dựng dòng nhật ký mẫu cho từng loại trong 17 loại thao tác. Người thực hiện số 1 là quản trị doanh nghiệp. */
 const MAKERS: Record<AuditAction, Make> = {
   LOGIN: ({ actor, random }) => ({ actorUserId: actor.id, action: 'LOGIN', ipAddress: ip(random) }),
   LOGOUT: ({ actor, random }) => ({ actorUserId: actor.id, action: 'LOGOUT', ipAddress: ip(random) }),
@@ -158,7 +158,7 @@ const WEIGHTED: AuditAction[] = [
 ];
 
 const MINUTES_PER_DAY = 24 * 60;
-/** Số dòng nằm trong 7 ngày gần nhất (khoảng mặc định của SCR-38) và số dòng trải phần còn lại của 12 tháng. */
+/** Số dòng nằm trong 7 ngày gần nhất (khoảng mặc định của trang nhật ký) và số dòng trải phần còn lại của 12 tháng. */
 const RECENT_ROWS = 30;
 const OLDER_ROWS = 90;
 

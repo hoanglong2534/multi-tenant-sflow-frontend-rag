@@ -1,4 +1,4 @@
-/** Bộ điều hợp HTTP của nhật ký tenant — 07 §5 EP-02-01, EP-02-02. */
+/** Bộ điều hợp HTTP của nhật ký hoạt động doanh nghiệp: tra cứu và xuất tệp. */
 import { http } from '@/lib/api/http';
 import { toPageParams } from '@/lib/api/pagination';
 import { apiPaths } from '@/lib/api/paths';

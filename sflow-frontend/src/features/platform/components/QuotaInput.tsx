@@ -1,5 +1,5 @@
 /**
- * Ô nhập một hạn mức kèm hộp kiểm *Không giới hạn* (02 SCR-12 mục d). Giá trị `null` = không giới hạn (BR-84).
+ * Ô nhập một hạn mức kèm hộp kiểm *Không giới hạn* (trang tạo, sửa gói). Giá trị `null` = không giới hạn.
  * Là ô điều khiển của antd Form (nhận `value`, `onChange` do Form.Item truyền vào).
  */
 import { Checkbox, Flex, InputNumber, theme } from 'antd';

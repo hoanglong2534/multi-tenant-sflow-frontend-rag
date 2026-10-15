@@ -1,8 +1,8 @@
 /**
- * Bộ điều hợp MOCK của cổng hoá đơn phạm vi nền tảng — cùng giao diện InvoiceApi, cùng hành vi 07 §7.4 (EP-03-24 → 31):
- * mỗi kỳ hợp đồng tối đa một hoá đơn chưa huỷ (422 MSG-67, BR-09) · thao tác sai trạng thái → 409 MSG-34 · dịch vụ thư
- * lỗi khi lập hoá đơn → vẫn lập, `mailSent: false` (BR-70) · đánh dấu đã thu đẩy hạn sử dụng như IPN (BR-82).
- * Thêm so với 07: khối `summary` cho 4 thẻ SCR-17, bộ lọc `overdueOnly`, `mailTo` trong kết quả gửi thư.
+ * Bộ điều hợp MOCK của cổng hoá đơn phía quản trị nền tảng — cùng giao diện InvoiceApi, cùng hành vi máy chủ thật:
+ * mỗi kỳ hợp đồng tối đa một hoá đơn chưa huỷ (422) · thao tác sai trạng thái → 409 · dịch vụ thư lỗi khi lập hoá đơn →
+ * vẫn lập, `mailSent: false` · đánh dấu đã thu đẩy hạn sử dụng như khi cổng báo thanh toán thành công.
+ * Thêm so với tài liệu API: khối `summary` cho 4 thẻ, bộ lọc `overdueOnly`, `mailTo` trong kết quả gửi thư — chờ duyệt (EP-03-24).
  */
 import type { InvoiceApi } from '@/features/platform/api/invoiceApi';
 import type { InvoiceDetail, InvoiceListItem, InvoiceListQuery, InvoiceSummary } from '@/features/platform/types/invoice';
@@ -29,9 +29,9 @@ import { requireSystemAdmin } from './platformContext';
 import { matchesQuery, paginate } from './query';
 
 const DAY_MS = 86_400_000;
-/** Hạn thanh toán mặc định: ngày lập + 15 ngày (02 SCR-17-M1). */
+/** Hạn thanh toán mặc định: ngày lập + 15 ngày. */
 const DEFAULT_DUE_DAYS = 15;
-/** Khoảng ngày lập tối đa của bộ lọc: 24 tháng (02 SCR-17 mục d). */
+/** Khoảng ngày lập tối đa của bộ lọc, số ngày (24 tháng). */
 const MAX_RANGE_DAYS = 731;
 const NOTE_MIN = 5;
 const NOTE_MAX = 500;
@@ -39,7 +39,7 @@ const INVOICE_STATUS_LABELS = viPlatform.invoiceStatus as Record<InvoiceStatus, 
 const CSV_HEADER = ['Số hoá đơn', 'Doanh nghiệp', 'Kỳ từ', 'Kỳ đến', 'Số tiền (VND)', 'Ngày lập', 'Hạn thanh toán', 'Trạng thái', 'Mốc thanh toán'];
 /** Trạng thái còn thao tác gửi thư, huỷ được. */
 const OPEN_STATUSES: readonly InvoiceStatus[] = ['PENDING', 'FAILED'];
-/** Trạng thái đánh dấu đã thu thủ công được — gồm cả đang xử lý mà cổng không gọi ngược (02 SCR-18 mục e). */
+/** Trạng thái đánh dấu đã thu thủ công được — gồm cả đang xử lý, phòng khi cổng không gọi ngược. */
 const MARKABLE_STATUSES: readonly InvoiceStatus[] = ['PENDING', 'PROCESSING', 'FAILED'];
 
 /** Cộng `days` ngày vào một ngày `yyyy-MM-dd`. */
@@ -47,17 +47,17 @@ function addDays(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
-/** Báo lỗi ở một ô của biểu mẫu → 400 MSG-58. */
+/** Báo lỗi ở một ô của biểu mẫu → 400. */
 function failField(endpoint: EndpointCode, key: string): never {
   fail(endpoint, 400, 'MSG-58', { params: { n: 1 }, fields: [{ key, message: '' }] });
 }
 
-/** Hoá đơn ở trạng thái không cho thao tác → 409 MSG-34. */
+/** Hoá đơn ở trạng thái không cho thao tác → 409. */
 function failWrongStatus(endpoint: EndpointCode, invoice: MockInvoice): never {
   fail(endpoint, 409, 'MSG-34', { params: { doiTuong: 'Hoá đơn', ten: invoice.invoiceNo, trangThai: INVOICE_STATUS_LABELS[invoice.status] } });
 }
 
-/** Tìm hoá đơn theo khoá; không có → 404 MSG-32. */
+/** Tìm hoá đơn theo khoá; không có → 404. */
 function invoiceById(endpoint: EndpointCode, id: number): MockInvoice {
   const found = getDb().master.invoices.find((invoice) => invoice.id === id);
   if (!found) {
@@ -79,7 +79,7 @@ function checkRange(endpoint: EndpointCode, from: string | undefined, to: string
   if (Number.isNaN(days) || days < 0 || days > MAX_RANGE_DAYS) failField(endpoint, 'issueTo');
 }
 
-/** Lọc hoá đơn theo bộ lọc của SCR-17. */
+/** Lọc hoá đơn theo bộ lọc của danh sách hoá đơn. */
 function filterInvoices(endpoint: EndpointCode, master: MasterDb, filter: InvoiceListQuery): MockInvoice[] {
   const { status, tenantId, issueFrom, issueTo, q, overdueOnly } = filter;
   checkRange(endpoint, issueFrom, issueTo);
@@ -94,7 +94,7 @@ function filterInvoices(endpoint: EndpointCode, master: MasterDb, filter: Invoic
   });
 }
 
-/** Số tổng hợp cho 4 thẻ của SCR-17, tính trên đúng các hoá đơn đã lọc. */
+/** Số tổng hợp cho 4 thẻ của danh sách hoá đơn, tính trên đúng các hoá đơn đã lọc. */
 function summarize(rows: MockInvoice[]): InvoiceSummary {
   const unpaid = rows.filter((invoice) => invoice.status === 'PENDING' || invoice.status === 'PROCESSING' || invoice.status === 'FAILED');
   return {
@@ -131,7 +131,7 @@ export const invoiceMockApi: InvoiceApi = {
     requireSystemAdmin('EP-03-24');
     const master = getDb().master;
     const rows = filterInvoices('EP-03-24', master, filter);
-    // Mặc định hoá đơn quá hạn lên đầu, rồi theo ngày lập mới nhất (02 SCR-17 mục g)
+    // Mặc định hoá đơn quá hạn lên đầu, rồi theo ngày lập mới nhất
     if (!sort?.length) {
       rows.sort((a, b) => Number(isOverdue(b)) - Number(isOverdue(a)) || b.issueDate.localeCompare(a.issueDate) || b.id - a.id);
     }
@@ -237,7 +237,7 @@ export const invoiceMockApi: InvoiceApi = {
     const master = getDb().master;
     const invoice = invoiceById('EP-03-28', id);
     if (!OPEN_STATUSES.includes(invoice.status)) failWrongStatus('EP-03-28', invoice);
-    // Ở đây gửi thư LÀ thao tác, nên thư lỗi là lỗi (07 EP-03-28)
+    // Ở đây gửi thư LÀ thao tác, nên thư lỗi là lỗi
     if (!sendInvoiceMail(master, invoice)) fail('EP-03-28', 503, 'MSG-52');
     saveDb();
     return { mailTo: tenantOfInvoice(master, invoice).adminEmail };
@@ -250,7 +250,7 @@ export const invoiceMockApi: InvoiceApi = {
     const text = requireText('EP-03-29', 'reason', reason);
     if (!OPEN_STATUSES.includes(invoice.status)) failWrongStatus('EP-03-29', invoice);
     invoice.status = 'CANCELLED';
-    // 06 §5.12 chưa có loại thao tác cho huỷ hoá đơn — mock ghi `INVOICE_CANCEL` để giữ lý do (nợ thiết kế)
+    // Tài liệu CSDL chưa có loại thao tác cho huỷ hoá đơn — mock ghi `INVOICE_CANCEL` để giữ lý do, chờ duyệt (EP-03-29)
     audit(admin, 'INVOICE_CANCEL', invoice, text);
     saveDb();
   },
@@ -263,7 +263,7 @@ export const invoiceMockApi: InvoiceApi = {
     const note = requireText('EP-03-30', 'note', input.note);
     if (!MARKABLE_STATUSES.includes(invoice.status)) failWrongStatus('EP-03-30', invoice);
 
-    // Giao dịch nghi vấn hoặc đang chờ của hoá đơn được chốt thành công cùng lúc (07 §7.4, 06 §5.4)
+    // Giao dịch nghi vấn hoặc đang chờ của hoá đơn được chốt thành công cùng lúc
     const openTxns = transactionsOf(master, invoice.id).filter((txn) => txn.status === 'SUSPICIOUS' || txn.status === 'INITIATED');
     const target = input.txnRef ? openTxns.find((txn) => txn.txnRef === input.txnRef) : openTxns[0];
     if (target) target.status = 'SUCCESS';

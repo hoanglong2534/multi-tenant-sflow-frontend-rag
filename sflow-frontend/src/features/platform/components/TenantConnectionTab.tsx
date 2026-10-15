@@ -1,8 +1,8 @@
 /**
- * SCR-15 tab Kết nối dữ liệu (02 SCR-15 mục d, e): máy chủ, cổng, tên vùng dữ liệu, tài khoản truy cập; mật khẩu LUÔN che
- * `••••••••` — không bao giờ hiện giá trị thật, kể cả với System Admin (NFR-15). Phiên bản cấu trúc khác bản mới nhất thì
- * đánh dấu kèm nút sang SCR-22. Nút *Kiểm tra*: kết nối được → thời gian phản hồi; không được → MSG-51 kèm gợi ý, không hiện
- * lỗi thô của hệ quản trị dữ liệu (NFR-27). Nút *Sao lưu ngay* → SCR-23.
+ * Tab Kết nối dữ liệu của chi tiết doanh nghiệp: máy chủ, cổng, tên CSDL, tài khoản truy cập; mật khẩu LUÔN che
+ * `••••••••` — không bao giờ hiện giá trị thật, kể cả với quản trị viên nền tảng. Phiên bản cấu trúc khác bản mới nhất thì
+ * đánh dấu kèm nút sang trang Nâng cấp cấu trúc dữ liệu. Nút *Kiểm tra*: kết nối được → thời gian phản hồi; không được →
+ * báo "không kết nối được" kèm gợi ý, không hiện lỗi thô của hệ quản trị CSDL. Nút *Sao lưu ngay* → trang Sao lưu và phục hồi.
  */
 import { CheckCircleFilled, CloseCircleFilled } from '@ant-design/icons';
 import { Alert, Button, Descriptions, Flex, Space, theme, Typography } from 'antd';
@@ -26,7 +26,7 @@ interface TenantConnectionTabProps {
   connection: TenantConnection;
 }
 
-/** Tab Kết nối dữ liệu của SCR-15. */
+/** Tab Kết nối dữ liệu của chi tiết doanh nghiệp. */
 export function TenantConnectionTab({ tenantId, connection }: TenantConnectionTabProps) {
   const { t } = useTranslation('a_platform');
   const { token } = theme.useToken();

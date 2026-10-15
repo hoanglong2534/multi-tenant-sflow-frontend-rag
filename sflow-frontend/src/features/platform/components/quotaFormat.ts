@@ -1,13 +1,13 @@
 /**
- * Định dạng và giới hạn nhập của bảy hạn mức gói — dùng chung cho SCR-11 (cột), SCR-12 (ô nhập), SCR-14 (thẻ gói),
- * SCR-15 tab Mức sử dụng, SCR-16-M1.
+ * Định dạng và giới hạn nhập của bảy hạn mức gói — dùng chung cho danh sách gói (cột), trang tạo/sửa gói (ô nhập), trang
+ * khởi tạo doanh nghiệp (thẻ gói), tab Mức sử dụng, popup cảnh báo vượt hạn mức.
  */
 import type { Language } from '@/types/enums';
 import { formatNumber } from '@/utils/format/number';
 
 import type { QuotaKey } from '../types/package';
 
-/** Khoảng giá trị cho phép của từng hạn mức khi nhập (02 SCR-12 mục d). */
+/** Khoảng giá trị cho phép của từng hạn mức khi nhập. */
 export const QUOTA_RANGES: Record<QuotaKey, { min: number; max: number }> = {
   maxUsers: { min: 1, max: 10_000 },
   maxDepartments: { min: 1, max: 1_000 },
@@ -18,7 +18,7 @@ export const QUOTA_RANGES: Record<QuotaKey, { min: number; max: number }> = {
   maxKnowledgeChunks: { min: 0, max: 1_000_000 },
 };
 
-/** Giá trị mặc định của ô hạn mức khi tạo gói mới (02 SCR-12 mục d). */
+/** Giá trị mặc định của ô hạn mức khi tạo gói mới. */
 export const QUOTA_DEFAULTS: Record<QuotaKey, number> = {
   maxUsers: 20,
   maxDepartments: 10,
@@ -29,7 +29,7 @@ export const QUOTA_DEFAULTS: Record<QuotaKey, number> = {
   maxKnowledgeChunks: 0,
 };
 
-/** Hai hạn mức gắn với mô-đun trợ lý ảo — bằng 0 thì gói không có trợ lý (02 SCR-12). */
+/** Hai hạn mức gắn với mô-đun trợ lý ảo — bằng 0 thì gói không có trợ lý. */
 export const AI_QUOTA_KEYS: readonly QuotaKey[] = ['maxAiCallsPerMonth', 'maxKnowledgeChunks'];
 
 /**

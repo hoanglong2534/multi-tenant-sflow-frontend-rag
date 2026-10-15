@@ -1,7 +1,8 @@
 /**
- * Bảng lịch sử kỳ hợp đồng — dùng ở SCR-16 và nhúng ở SCR-15 tab Hợp đồng (02 SCR-15 mục c "nhúng lại bảng của SCR-16").
- * Mỗi kỳ là một dòng, không bao giờ ghi đè kỳ cũ (FR-04). Sắp cố định mới nhất trước, không phân trang (02 SCR-16 mục g).
- * Cột hoá đơn: kỳ chưa có hoá đơn có nút *Lập hoá đơn* mở SCR-17-M1 đã điền sẵn kỳ đó; đã có thì số hoá đơn mở SCR-18.
+ * Bảng lịch sử kỳ hợp đồng — dùng ở trang hợp đồng và nhúng lại ở tab Hợp đồng của chi tiết doanh nghiệp.
+ * Mỗi kỳ là một dòng, không bao giờ ghi đè kỳ cũ. Sắp cố định mới nhất trước, không phân trang.
+ * Cột hoá đơn: kỳ chưa có hoá đơn có nút *Lập hoá đơn* mở popup lập hoá đơn đã điền sẵn kỳ đó; đã có thì số hoá đơn mở
+ * chi tiết hoá đơn.
  */
 import { Button, Table, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';

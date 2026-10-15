@@ -1,5 +1,5 @@
 /**
- * Phân trang, sắp xếp, tìm kiếm của "máy chủ mock" — đúng quy ước 07 §1.5: `page` đếm từ 0, `size` 1–100 (vượt → 400),
+ * Phân trang, sắp xếp, tìm kiếm của "máy chủ mock" — đúng quy ước của API thật: `page` đếm từ 0, `size` 1–100 (vượt → 400),
  * chỉ sắp theo trường trong danh sách cho phép (lạ → 400), tìm `q` không phân biệt hoa thường và dấu tiếng Việt.
  */
 import type { EndpointCode } from '@/lib/api/envelope';
@@ -115,7 +115,7 @@ export function paginate<T>(
   };
 }
 
-/** Khoảng tra cứu nhật ký tối đa, tính bằng ngày — 12 tháng của thời hạn giữ nhật ký (NFR-42), lấy năm nhuận cho rộng tay. */
+/** Khoảng tra cứu nhật ký tối đa, tính bằng ngày — 12 tháng của thời hạn giữ nhật ký, lấy năm nhuận cho rộng tay. */
 const MAX_LOG_RANGE_DAYS = 366;
 const DAY_MS = 86_400_000;
 /** Lệch giờ Việt Nam so với UTC — ngày lọc là ngày theo giờ Việt Nam. */
@@ -123,7 +123,7 @@ const VIETNAM_OFFSET = '+07:00';
 
 /**
  * Đổi khoảng ngày lọc `yyyy-MM-dd` thành hai mốc UTC [00:00 ngày đầu, 00:00 ngày sau ngày cuối) theo giờ Việt Nam.
- * Khoảng sai (ngày đầu sau ngày cuối, quá 12 tháng) → 400 MSG-58. Dùng cho nhật ký tenant (SCR-38) và nền tảng (SCR-24).
+ * Khoảng sai (ngày đầu sau ngày cuối, quá 12 tháng) → 400. Dùng cho nhật ký doanh nghiệp và nhật ký nền tảng.
  */
 export function toUtcDayRange(endpoint: EndpointCode, from: string, to: string): [string, string] {
   const start = new Date(`${from}T00:00:00${VIETNAM_OFFSET}`);

@@ -1,4 +1,4 @@
-/** Bộ điều hợp HTTP của cổng tenant — 07 §7.2, §7.3 (EP-03-08 → 22). */
+/** Bộ điều hợp HTTP của cổng doanh nghiệp và kỳ hợp đồng. */
 import { http } from '@/lib/api/http';
 import { toPageParams } from '@/lib/api/pagination';
 import { apiPaths } from '@/lib/api/paths';
@@ -42,7 +42,7 @@ export const tenantHttpApi: TenantApi = {
   testConnection: (id) => http.post<ConnectionTestResult>('EP-03-18', apiPaths.admin(`/tenants/${id}/connection-test`)),
   getTenantUsage: (id, month) =>
     http.get<TenantUsage>('EP-03-19', apiPaths.admin(`/tenants/${id}/usage`), { params: { month } }),
-  // Lịch sử kỳ không dài (vài kỳ mỗi tenant) — lấy một lần đủ cỡ trang lớn nhất, giao diện không phân trang (02 SCR-16 mục g)
+  // Lịch sử kỳ không dài (vài kỳ mỗi doanh nghiệp) — lấy một lần đủ cỡ trang lớn nhất, giao diện không phân trang
   listSubscriptions: async (id) => {
     const page = await http.getPage<Subscription>('EP-03-20', apiPaths.admin(`/tenants/${id}/subscriptions`), {
       params: toPageParams({ page: 0, size: 100 }),

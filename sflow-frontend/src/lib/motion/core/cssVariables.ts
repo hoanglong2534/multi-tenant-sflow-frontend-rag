@@ -4,6 +4,7 @@
  */
 import { cubicBezier, motionDistance, motionDuration, type MotionSpeed } from '../tokens';
 
+/** Ghi thời lượng, đường cong, khoảng dịch thành biến `--motion-*` trên <html>; `timeScale` > 1 làm chậm mọi hiệu ứng. */
 export function applyMotionCssVariables(timeScale = 1): void {
   const style = document.documentElement.style;
   for (const speed of Object.keys(motionDuration) as MotionSpeed[]) {

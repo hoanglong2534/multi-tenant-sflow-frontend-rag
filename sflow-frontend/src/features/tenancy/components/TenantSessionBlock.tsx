@@ -1,6 +1,6 @@
 /**
- * SCR-28 khối ① phạm vi tenant — vùng dữ liệu đang phục vụ phiên (EP-01-01, NT-03): mã tenant trong mã thông báo, vùng
- * dữ liệu đang kết nối, người dùng của phiên, số kết nối đang mở và thẻ kết luận KHỚP. Không khớp là sự cố nghiêm trọng:
+ * Khối ① (khu doanh nghiệp) của trang Kiểm chứng cô lập — CSDL đang phục vụ phiên: mã doanh nghiệp trong mã đăng nhập,
+ * CSDL đang kết nối, người dùng của phiên, số kết nối đang mở và thẻ kết luận KHỚP. Không khớp là sự cố nghiêm trọng:
  * nền đỏ, câu *"Phát hiện sai lệch ngữ cảnh"*.
  */
 import { Alert, Button, Descriptions, Skeleton, Tag, theme, Typography } from 'antd';

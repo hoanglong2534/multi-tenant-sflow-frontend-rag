@@ -1,6 +1,6 @@
 /**
- * Ba trạng thái dùng chung của mọi màn có dữ liệu (02 §13.4 mục f, §15.10): đang tải (khung xương) ·
- * lỗi MSG-50 kèm nút Thử lại và mã tham chiếu · rỗng. Màn hình không tự vẽ lại ba trạng thái này.
+ * Ba trạng thái dùng chung của mọi màn có dữ liệu: đang tải (khung xương) · lỗi "Không tải được dữ liệu" kèm nút
+ * Thử lại và mã tham chiếu · rỗng. Màn hình không tự vẽ lại ba trạng thái này.
  */
 import { Button, Flex, Result, Skeleton } from 'antd';
 import type { ReactNode } from 'react';
@@ -16,11 +16,12 @@ interface QueryStateViewProps {
   error?: unknown;
   isEmpty?: boolean;
   onRetry?: () => void;
-  /** Câu trạng thái rỗng riêng của màn (02 §15.10); không có thì dùng câu chung */
+  /** Câu trạng thái rỗng riêng của màn; không có thì dùng câu chung. */
   emptyText?: ReactNode;
   children: ReactNode;
 }
 
+/** Vẽ trạng thái đang tải, lỗi hoặc rỗng; dữ liệu có rồi thì vẽ `children`. */
 export function QueryStateView({ isLoading, error, isEmpty, onRetry, emptyText, children }: QueryStateViewProps) {
   const { t } = useTranslation('common');
   if (isLoading) return <Skeleton active paragraph={{ rows: 3 }} />;
@@ -38,8 +39,8 @@ export function QueryStateView({ isLoading, error, isEmpty, onRetry, emptyText, 
 }
 
 /**
- * Chỗ trống toàn trang khi đang kiểm phiên — không hiện menu rỗng rồi mới điền (02 SCR-08 mục f).
- * Không vẽ vòng quay: khởi động lâu hơn 300 ms thì màn chờ khởi động (HU-03, BootSplash) phủ lên;
+ * Chỗ trống toàn trang khi đang kiểm phiên — không hiện menu rỗng rồi mới điền.
+ * Không vẽ vòng quay: khởi động lâu hơn 300 ms thì màn chờ khởi động (BootSplash) phủ lên;
  * nhanh hơn thì người dùng chỉ thấy một khoảng trống rất ngắn thay vì một vòng quay nháy lên rồi tắt.
  */
 export function FullPageLoading() {

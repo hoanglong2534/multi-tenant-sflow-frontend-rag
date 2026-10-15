@@ -1,4 +1,4 @@
-/** Bộ điều hợp HTTP của vận hành nền tảng — 07 §7.5, EP-03-32 → 41. */
+/** Bộ điều hợp HTTP của vận hành nền tảng: giám sát, nâng cấp cấu trúc, sao lưu và phục hồi. */
 import type { PageMeta } from '@/lib/api/envelope';
 import { http } from '@/lib/api/http';
 import { toPageParams } from '@/lib/api/pagination';
@@ -8,10 +8,10 @@ import type { BackupRow, RestoreInspection, SchemaUpgradeRow, SchemaVersions, Us
 
 import type { OperationsApi } from './operationsApi';
 
-/** Đủ lấy hết dòng của một lần nâng cấp trong một trang (dưới 100 tenant — 02 SCR-22 mục g). */
+/** Đủ lấy hết dòng của một lần nâng cấp trong một trang (một lần chạy dưới 100 doanh nghiệp). */
 const UPGRADE_ROWS_PER_RUN = 100;
 
-/** Đổi bộ lọc giám sát thành tham số truy vấn; `level` gửi dưới tên `filter` như 07 EP-03-32. */
+/** Đổi bộ lọc giám sát thành tham số truy vấn; `level` gửi dưới tên `filter` như máy chủ nhận. */
 function usageParams({ month, level, packageId, q }: UsageFilter) {
   return { month, filter: level, packageId: packageId?.map(String), q };
 }

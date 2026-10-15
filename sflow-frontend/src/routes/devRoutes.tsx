@@ -1,6 +1,6 @@
 /**
- * Tuyến CHỈ có khi chạy `npm run dev`: trang demo ngôn ngữ chuyển động `/dev/motion` (HU-01 → HU-12) và trang cổng thanh
- * toán giả `/dev/mock-gateway` (thay VNPay sandbox khi chạy mock, SCR-19 → 20).
+ * Tuyến CHỈ có khi chạy `npm run dev`: trang demo các hiệu ứng chuyển động `/dev/motion` và trang cổng thanh toán giả
+ * `/dev/mock-gateway` (thay VNPay sandbox khi chạy mock, để thử trọn luồng trang thanh toán → kết quả thanh toán).
  * routes/index.tsx chỉ gọi hàm này dưới `import.meta.env.DEV`; bản dựng thay giá trị đó bằng false nên nhánh bị bỏ,
  * và vite.config.ts còn thay mọi import `@/dev/*` bằng mô-đun rỗng — mã dev không thể lọt vào production.
  * Trang tải lười được tạo ở lần gọi đầu (không chạy gì ở cấp tệp) để Rollup bỏ được cả tệp này,

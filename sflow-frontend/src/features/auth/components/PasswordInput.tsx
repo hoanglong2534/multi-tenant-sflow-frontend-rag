@@ -1,12 +1,13 @@
 /**
- * Ô mật khẩu mới kèm thanh đo độ mạnh và danh sách ĐIỀU KIỆN CÒN THIẾU (BR-15, MSG-25) — SCR-04, SCR-05.
- * Kiểm ở trình duyệt chỉ để báo sớm; máy chủ kiểm lại (07 §9.1).
+ * Ô mật khẩu mới kèm thanh đo độ mạnh và danh sách ĐIỀU KIỆN CÒN THIẾU (ít nhất 8 ký tự, có chữ cái, có chữ số) —
+ * dùng ở trang đặt lại và đổi mật khẩu. Kiểm ở trình duyệt chỉ để báo sớm; máy chủ kiểm lại.
  */
 import { CheckCircleOutlined, MinusCircleOutlined } from '@ant-design/icons';
 import { Flex, Input, Progress, theme, Typography } from 'antd';
 import type { InputProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 
+/** Một điều kiện mật khẩu: đủ độ dài, có chữ cái, có chữ số. */
 export type PasswordRule = 'length' | 'letter' | 'digit';
 
 const RULES: Record<PasswordRule, (value: string) => boolean> = {
@@ -15,10 +16,12 @@ const RULES: Record<PasswordRule, (value: string) => boolean> = {
   digit: (value) => /\d/.test(value),
 };
 
+/** Các điều kiện mật khẩu còn thiếu; rỗng = đạt. */
 export function unmetPasswordRules(value: string): PasswordRule[] {
   return (Object.keys(RULES) as PasswordRule[]).filter((rule) => !RULES[rule](value));
 }
 
+/** Ô nhập mật khẩu mới kèm độ mạnh và điều kiện còn thiếu; dùng như ô của antd Form. */
 export function PasswordInput({ value = '', ...props }: InputProps & { value?: string }) {
   const { t } = useTranslation('b_auth');
   const { token } = theme.useToken();

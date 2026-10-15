@@ -1,6 +1,6 @@
 /**
- * CỔNG hợp đồng và hoá đơn nhìn từ phía Tenant Admin (SCR-66) — 07 §7.7, EP-03-50 → 52. Chỉ đọc; luôn lọc theo tenant
- * trong mã thông báo, không nhận tham số tenant nào. Điều kiện là giữ vai trò hệ thống Quản trị doanh nghiệp.
+ * Cổng hợp đồng và hoá đơn nhìn từ phía quản trị doanh nghiệp. Chỉ đọc; máy chủ luôn lọc theo doanh nghiệp trong
+ * mã đăng nhập, không nhận tham số doanh nghiệp nào. Điều kiện là giữ vai trò hệ thống Quản trị doanh nghiệp.
  */
 import type { Page } from '@/lib/api/pagination';
 import { selectAdapter } from '@/lib/api/selectAdapter';
@@ -9,15 +9,15 @@ import type { InvoiceBrief, TenantBillingOverview, TenantInvoiceDetail, TenantIn
 
 import { tenantBillingHttpApi } from './tenantBillingHttpApi';
 
-/** Các thao tác của màn SCR-66. */
+/** Các thao tác của trang Hợp đồng và hoá đơn của doanh nghiệp. */
 export interface TenantBillingApi {
-  /** Gói hiện tại, hạn sử dụng, số hoá đơn chưa thanh toán — đầu trang SCR-66. */
+  /** Gói hiện tại, hạn sử dụng, số hoá đơn chưa thanh toán — phần đầu trang. */
   getOverview(): Promise<TenantBillingOverview>;
-  /** Các kỳ hợp đồng của chính doanh nghiệp, mới nhất trước, không ghi chú nội bộ (EP-03-50). */
+  /** Các kỳ hợp đồng của chính doanh nghiệp, mới nhất trước, không có ghi chú nội bộ. */
   listSubscriptions(): Promise<TenantSubscription[]>;
-  /** Một trang hoá đơn của chính doanh nghiệp, mới nhất trước (EP-03-51). */
+  /** Một trang hoá đơn của chính doanh nghiệp, mới nhất trước. */
   listInvoices(query: TenantInvoiceQuery): Promise<Page<InvoiceBrief>>;
-  /** Chi tiết một hoá đơn kèm liên kết thanh toán có chữ ký khi còn trả được (EP-03-52). */
+  /** Chi tiết một hoá đơn kèm liên kết thanh toán có chữ ký khi còn trả được. */
   getInvoice(invoiceNo: string): Promise<TenantInvoiceDetail>;
 }
 

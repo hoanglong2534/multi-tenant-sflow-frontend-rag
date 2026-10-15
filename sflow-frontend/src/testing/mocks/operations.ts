@@ -1,13 +1,13 @@
 /**
- * Nghiệp vụ VẬN HÀNH của mock nền tảng, dùng chung cho bộ mock SCR-21 → 23, cảnh báo nền tảng và seed:
- * nâng cấp cấu trúc chạy tuần tự giả lập (BR-06), sao lưu thành tệp văn bản đọc lại được, giữ 7 bản (NFR-41), phục hồi.
+ * Nghiệp vụ VẬN HÀNH của mock nền tảng, dùng chung cho mock giám sát, nâng cấp, sao lưu, cảnh báo nền tảng và seed:
+ * nâng cấp cấu trúc chạy tuần tự giả lập (lỗi không lan), sao lưu thành tệp văn bản đọc lại được, giữ 7 bản, phục hồi.
  * Mọi hàm nhận mốc thời gian `now` từ ngoài để seed rải được dữ liệu theo thời gian.
  */
 import { recordPlatformAudit } from './audit';
 import type { MasterDb, MockBackup, MockSchemaUpgrade, MockTenant, MockUpgradeFailure, TenantDb } from './model';
 import { LATEST_SCHEMA_VERSION } from './seed/master';
 
-/** Số bản sao lưu thành công được giữ tệp cho mỗi tenant; bản cũ hơn bị dọn (NFR-41). */
+/** Số bản sao lưu thành công được giữ tệp cho mỗi doanh nghiệp; bản cũ hơn bị dọn. */
 export const BACKUP_KEEP_COUNT = 7;
 
 /** Tên kịch bản migration theo phiên bản đích của từng bước (nhánh `db/migration/tenant/`). */
@@ -24,7 +24,7 @@ const UPGRADE_SPREAD_MS = 1_500;
 /** Số nguyên tố để rải thời gian chạy theo khoá tenant — chỉ để thời gian trông khác nhau, không có nghĩa nghiệp vụ. */
 const UPGRADE_SPREAD_FACTOR = 373;
 
-/** Trạng thái tenant được nâng cấp (07 EP-03-35); trạng thái khác thì bỏ qua. */
+/** Trạng thái doanh nghiệp được nâng cấp; trạng thái khác thì bỏ qua. */
 const UPGRADABLE_STATUSES = ['ACTIVE', 'SUSPENDED', 'EXPIRED'];
 
 /** Chuỗi đánh dấu dòng đầu của tệp bản sao mock. */
@@ -75,8 +75,8 @@ export interface UpgradeRunInput {
 }
 
 /**
- * Lên lịch một lần nâng cấp: mỗi tenant một dòng `RUNNING`, mốc bắt đầu nối tiếp nhau — chạy TUẦN TỰ, mỗi tenant độc lập
- * (07 EP-03-35). Tenant ở trạng thái không nâng cấp được ghi ngay một dòng lỗi, không chặn các tenant khác.
+ * Lên lịch một lần nâng cấp: mỗi doanh nghiệp một dòng `RUNNING`, mốc bắt đầu nối tiếp nhau — chạy TUẦN TỰ, mỗi doanh
+ * nghiệp độc lập. Doanh nghiệp ở trạng thái không nâng cấp được ghi ngay một dòng lỗi, không chặn các doanh nghiệp khác.
  * Ghi một dòng nhật ký `SCHEMA_UPGRADE` cho cả lần chạy.
  */
 export function planUpgradeRun(master: MasterDb, input: UpgradeRunInput): void {
@@ -122,7 +122,7 @@ export function planUpgradeRun(master: MasterDb, input: UpgradeRunInput): void {
   });
 }
 
-/** Chốt một dòng nâng cấp đã tới mốc kết thúc: lỗi thì giữ nguyên phiên bản cũ (BR-06), xong thì cập nhật tenant. */
+/** Chốt một dòng nâng cấp đã tới mốc kết thúc: lỗi thì giữ nguyên phiên bản cũ, xong thì cập nhật doanh nghiệp. */
 function finishUpgrade(master: MasterDb, row: MockSchemaUpgrade): void {
   const startedAtMs = Date.parse(row.startedAt);
   row.finishedAt = new Date(row.plannedEndAt).toISOString();
@@ -164,7 +164,7 @@ export function visibleUpgrades(master: MasterDb, now = Date.now()): MockSchemaU
 
 // ─── Sao lưu và phục hồi ──────────────────────────────────────────────────────────────────────────
 
-/** Tên tệp bản sao, ví dụ `bcphong_20261015T0200Z.sql` (06 §3.2.10 — mock là `.sql` văn bản, không nén). */
+/** Tên tệp bản sao, ví dụ `bcphong_20261015T0200Z.sql` (mock là `.sql` văn bản, không nén). */
 export function backupFileName(tenantCode: string, backedUpAt: string): string {
   const stamp = backedUpAt.replace(/[-:]/g, '').slice(0, 13);
   return `${tenantCode}_${stamp}Z.sql`;
@@ -199,7 +199,7 @@ function looksLikeTenantDb(value: unknown): value is TenantDb {
   return Array.isArray(candidate.users) && Array.isArray(candidate.departments) && typeof candidate.settings === 'object';
 }
 
-/** Đọc tệp bản sao; sai định dạng → `null` (MSG-54). */
+/** Đọc tệp bản sao; sai định dạng → `null`. */
 export function parseBackupFile(text: string): ParsedBackupFile | null {
   const firstBreak = text.indexOf('\n');
   const headerLine = firstBreak < 0 ? text : text.slice(0, firstBreak);
@@ -213,12 +213,12 @@ export function parseBackupFile(text: string): ParsedBackupFile | null {
     const [, tenantCode = '', backedUpAt = '', schemaVersion = ''] = header;
     return { tenantCode, backedUpAt, schemaVersion: schemaVersion || null, snapshot };
   } catch {
-    // Phần JSON hỏng — coi như tệp sai định dạng, giao diện báo MSG-54
+    // Phần JSON hỏng — coi như tệp sai định dạng
     return null;
   }
 }
 
-/** Số byte UTF-8 của một chuỗi — kích thước tệp hiện ở SCR-23. */
+/** Số byte UTF-8 của một chuỗi — kích thước tệp hiện ở trang Sao lưu và phục hồi. */
 function byteLength(text: string): number {
   return new TextEncoder().encode(text).length;
 }
@@ -248,7 +248,7 @@ export function createBackup(master: MasterDb, tenant: MockTenant, db: TenantDb,
     schemaVersion: tenant.schemaVersion,
     errorMessage: null,
     startedAt,
-    // Mock sao lưu xong ngay — máy chủ thật mất vài giây với `pg_dump` (07 EP-03-38)
+    // Mock sao lưu xong ngay — máy chủ thật mất vài giây với `pg_dump`
     finishedAt: startedAt,
     createdByAdminId: input.adminId,
     snapshot,
@@ -259,7 +259,7 @@ export function createBackup(master: MasterDb, tenant: MockTenant, db: TenantDb,
   return backup;
 }
 
-/** Ghi một lần sao lưu THẤT BẠI — nguồn cảnh báo `BACKUP_FAILED` của System Admin (07 EP-03-49). */
+/** Ghi một lần sao lưu THẤT BẠI — nguồn cảnh báo `BACKUP_FAILED` của quản trị viên nền tảng. */
 export function createFailedBackup(master: MasterDb, tenant: MockTenant, input: BackupInput, errorMessage: string): MockBackup {
   const startedAt = new Date(input.at).toISOString();
   master.seq.backup += 1;
@@ -281,7 +281,7 @@ export function createFailedBackup(master: MasterDb, tenant: MockTenant, input: 
   return backup;
 }
 
-/** Giữ tệp của 7 bản thành công mới nhất; bản cũ hơn chuyển `PURGED`, bỏ bản chụp (NFR-41 → MSG-56 khi tải lại). */
+/** Giữ tệp của 7 bản thành công mới nhất; bản cũ hơn chuyển `PURGED`, bỏ bản chụp (tải lại thì báo tệp đã dọn). */
 function purgeOldBackups(master: MasterDb, tenantId: number): void {
   const kept = master.backups
     .filter((backup) => backup.tenantId === tenantId && backup.status === 'SUCCESS')
@@ -292,13 +292,13 @@ function purgeOldBackups(master: MasterDb, tenantId: number): void {
   }
 }
 
-/** Số liệu tóm tắt một vùng dữ liệu cho bảng so sánh của SCR-23-M1. */
+/** Số liệu tóm tắt một vùng dữ liệu cho bảng so sánh ở popup xác nhận phục hồi. */
 export interface DataSummary {
   /** Số người dùng. */
   users: number;
-  /** Số đơn — mock chưa có bảng đơn tới lô L09 nên luôn 0. */
+  /** Số đơn — mock chưa có bảng đơn (dựng cùng các màn đơn từ) nên luôn 0. */
   tickets: number;
-  /** Số tài liệu tri thức — mock chưa có bảng tài liệu tới lô L11 nên luôn 0. */
+  /** Số tài liệu tri thức — mock chưa có bảng tài liệu (dựng cùng các màn kho tri thức) nên luôn 0. */
   documents: number;
 }
 

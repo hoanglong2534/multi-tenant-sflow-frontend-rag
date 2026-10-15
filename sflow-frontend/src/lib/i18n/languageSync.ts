@@ -1,8 +1,7 @@
 /**
- * Đổi ngôn ngữ (FR-78, BR-69, NFR-26): giao diện đổi NGAY, không tải lại, không đăng xuất.
- * - Người dùng tenant: lưu vào hồ sơ qua EP-04-20 — ngôn ngữ là thuộc tính người dùng trong CSDL vì thư gửi theo
- *   ngôn ngữ NGƯỜI NHẬN (BR-69, TD-14).
- * - System Admin và người chưa đăng nhập: chỉ lưu ở trình duyệt (07 EP-04-07; 02 SCR-01 mục d).
+ * Đổi ngôn ngữ giao diện: đổi NGAY, không tải lại trang, không đăng xuất.
+ * - Người dùng doanh nghiệp: lưu vào hồ sơ trên máy chủ — vì thư điện tử gửi theo ngôn ngữ của NGƯỜI NHẬN.
+ * - Quản trị viên nền tảng và người chưa đăng nhập: chỉ lưu ở trình duyệt.
  */
 import { sessionApi } from '@/lib/api/sessionApi';
 import { useSessionStore } from '@/lib/store/sessionStore';
@@ -12,6 +11,7 @@ import { DEFAULT_LANGUAGE, i18n } from './i18n';
 
 const BROWSER_LANGUAGE_KEY = 'sflow.lang';
 
+/** Đọc ngôn ngữ đã lưu ở trình duyệt; `null` khi chưa lưu hoặc không đọc được bộ nhớ trình duyệt. */
 export function readBrowserLanguage(): Language | null {
   try {
     const stored = window.localStorage.getItem(BROWSER_LANGUAGE_KEY);
@@ -36,12 +36,12 @@ export function applyLanguage(language: Language): void {
   useSessionStore.getState().setLanguage(language);
 }
 
-/** Ngôn ngữ lúc mở trang khi chưa có phiên: lựa chọn đã lưu ở trình duyệt, không thì `vi` (02 SCR-01, SCR-02) */
+/** Ngôn ngữ lúc mở trang khi chưa có phiên: lựa chọn đã lưu ở trình duyệt, không thì tiếng Việt. */
 export function initialLanguage(): Language {
   return readBrowserLanguage() ?? DEFAULT_LANGUAGE;
 }
 
-/** Người dùng chủ động đổi ngôn ngữ ở SCR-08 hoặc màn đăng nhập */
+/** Người dùng chủ động đổi ngôn ngữ ở thanh trên cùng hoặc màn đăng nhập. */
 export async function changeLanguage(language: Language): Promise<void> {
   const { scope, language: previous } = useSessionStore.getState();
   applyLanguage(language);

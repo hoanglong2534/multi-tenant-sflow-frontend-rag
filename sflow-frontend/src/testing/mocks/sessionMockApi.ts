@@ -1,4 +1,4 @@
-/** Bộ điều hợp MOCK của cổng phiên — cùng giao diện SessionApi với bản HTTP, cùng mã lỗi của 07 §9.4. */
+/** Bộ điều hợp MOCK của cổng phiên — cùng giao diện SessionApi với bản HTTP, cùng mã lỗi như máy chủ thật. */
 import type { SessionApi } from '@/lib/api/sessionApi';
 import type { PlatformMeResponse, TenantMeResponse } from '@/types/session';
 
@@ -68,7 +68,7 @@ export const sessionMockApi: SessionApi = {
 
   async logout(scope) {
     await delay();
-    // EP-04-10 ghi LOGOUT vào nhật ký của đúng phạm vi: tenant → nhật ký tenant (SCR-38), nền tảng → SCR-24
+    // Ghi LOGOUT vào nhật ký của đúng khu: doanh nghiệp → nhật ký doanh nghiệp, nền tảng → nhật ký nền tảng
     if (scope !== 'TENANT') {
       logoutPlatform();
       return;
@@ -88,9 +88,9 @@ export const sessionMockApi: SessionApi = {
   async acknowledgePrivacyNotice() {
     await delay();
     const { user } = tenantSession('EP-04-21');
-    // Khi còn phải đổi mật khẩu, mọi điểm cuối trừ EP-04-10, 14, 15 bị chặn (07 EP-04-14)
+    // Khi còn phải đổi mật khẩu, mọi điểm cuối bị chặn trừ đăng xuất, đổi mật khẩu và lấy thông tin phiên
     if (user.mustChangePassword) fail('EP-04-21', 403, 'MSG-30');
-    // Ghi MỘT lần — gọi lại không đổi mốc (07 EP-04-21)
+    // Ghi MỘT lần — gọi lại không đổi mốc
     user.privacyAckAt ??= new Date().toISOString();
     saveDb();
   },

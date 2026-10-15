@@ -1,7 +1,7 @@
 /**
- * HU-01 · Chuyển màn bằng View Transitions API, có đường dự phòng.
+ * Hiệu ứng chuyển màn bằng View Transitions API, có đường dự phòng.
  *
- * React Router 6 chỉ hỗ trợ `viewTransition` với data router; SFLOW dùng BrowserRouter khai báo (03 §3.1),
+ * React Router 6 chỉ hỗ trợ `viewTransition` với data router; SFLOW dùng BrowserRouter khai báo,
  * nên tự gọi `document.startViewTransition`. Trình tự một lần chuyển:
  *   1. Nạp trước mã của màn đích (tối đa PRELOAD_WAIT_MS) — ảnh chụp màn mới không phải khung xương.
  *   2. startViewTransition: trình duyệt chụp màn cũ → gọi `go()` → chờ màn mới gắn xong (tối đa PAGE_WAIT_MS).
@@ -19,7 +19,7 @@ type RoutePreloader = (pathname: string) => Promise<unknown> | undefined;
 let preloader: RoutePreloader | null = null;
 let pageWaiters: Array<() => void> = [];
 
-/** routes/ đăng ký hàm nạp trước mã màn theo đường dẫn (lib không được import routes — 11 §1.3) */
+/** routes/ đăng ký hàm nạp trước mã màn theo đường dẫn (lib không được import routes nên phải đăng ký ngược). */
 export function registerRoutePreloader(fn: RoutePreloader | null): void {
   preloader = fn;
 }
@@ -65,6 +65,7 @@ export function isViewTransitionRunning(): boolean {
   return typeof document !== 'undefined' && document.documentElement.hasAttribute('data-vt-active');
 }
 
+/** `true` khi trình duyệt có View Transitions API. */
 export function supportsViewTransitions(): boolean {
   return typeof document !== 'undefined' && typeof document.startViewTransition === 'function';
 }

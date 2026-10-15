@@ -1,66 +1,91 @@
 /**
- * Hợp đồng dữ liệu MOD-04 Auth — viết tay từ 07 §9 (chưa có openapi.yaml; 07 là nguồn chân lý, 07 §1.13).
- * Tên trường camelCase đúng như JSON của API (07 §1.6).
+ * Kiểu dữ liệu đăng nhập và mật khẩu, viết tay theo tài liệu API. Tên trường camelCase đúng như JSON của API.
  */
 import type { Language } from '@/types/enums';
 
-/** EP-04-01, EP-04-09 — `username` 3–50 `^[a-zA-Z0-9._-]+$`, `password` 8–100 */
+/** Thân yêu cầu đăng nhập. */
 export interface LoginRequest {
+  /** Tên đăng nhập, 3–50 ký tự: chữ không dấu, số, `.`, `_`, `-`. */
   username: string;
+  /** Mật khẩu, 8–100 ký tự. */
   password: string;
 }
 
-/** EP-04-01 — mã thông báo KHÔNG có claim `tenant` */
+/** Kết quả đăng nhập nền tảng — mã đăng nhập KHÔNG có claim `tenant`. */
 export interface PlatformLoginResponse {
+  /** Mã đăng nhập (JWT). */
   token: string;
+  /** Thời điểm mã hết hạn, ISO 8601. */
   expiresAt: string;
+  /** Người vừa đăng nhập. */
   user: { id: number; username: string; fullName: string; scope: 'PLATFORM' };
 }
 
-/** EP-04-09 — mã thông báo `{ sub, tenant, iat, exp }`, không kèm tập quyền (CH-13) */
+/** Kết quả đăng nhập doanh nghiệp — mã đăng nhập chỉ mang danh tính `{ sub, tenant, iat, exp }`, không kèm tập quyền. */
 export interface TenantLoginResponse {
+  /** Mã đăng nhập (JWT). */
   token: string;
+  /** Thời điểm mã hết hạn, ISO 8601. */
   expiresAt: string;
+  /** `true` khi phải đổi mật khẩu trước khi dùng tiếp. */
   mustChangePassword: boolean;
+  /** `true` khi phải xác nhận thông báo xử lý dữ liệu cá nhân. */
   privacyNoticeRequired: boolean;
+  /** Người vừa đăng nhập. */
   user: { id: number; username: string; fullName: string; language: Language };
 }
 
-/** EP-04-08 — nhận diện màn đăng nhập. KHÔNG có trạng thái tenant (BR-11) */
+/** Nhận diện cho màn đăng nhập doanh nghiệp. KHÔNG có trạng thái doanh nghiệp, để người lạ không dò được. */
 export interface LoginBrandingResponse {
+  /** Mã doanh nghiệp. */
   tenantCode: string;
+  /** Tên hiển thị. */
   displayName: string;
+  /** Địa chỉ logo; `null` khi chưa có. */
   logoUrl: string | null;
+  /** Màu chủ đạo `#RRGGBB`; `null` khi dùng màu mặc định. */
   primaryColor: string | null;
+  /** Ngôn ngữ mặc định của doanh nghiệp. */
   defaultLanguage: Language;
 }
 
-/** EP-04-03, EP-04-11 — luôn trả MSG-20, kể cả địa chỉ không tồn tại (FR-16 kịch bản 4) */
+/** Thân yêu cầu gửi thư đặt lại mật khẩu — máy chủ luôn trả thành công, kể cả khi địa chỉ không tồn tại. */
 export interface ForgotPasswordRequest {
+  /** Địa chỉ thư của tài khoản. */
   email: string;
 }
 
-/** EP-04-04, EP-04-12 */
+/** Thân yêu cầu kiểm liên kết đặt lại mật khẩu. */
 export interface VerifyResetTokenRequest {
+  /** Mã đặt lại lấy từ liên kết trong thư. */
   token: string;
 }
 
+/** Kết quả kiểm liên kết đặt lại mật khẩu. */
 export interface VerifyResetTokenResponse {
+  /** `true` khi liên kết còn dùng được. */
   valid: boolean;
+  /** Thời điểm liên kết hết hạn, ISO 8601. */
   expiresAt: string;
 }
 
-/** EP-04-05, EP-04-13 */
+/** Thân yêu cầu đặt mật khẩu mới bằng liên kết đặt lại. */
 export interface ResetPasswordRequest {
+  /** Mã đặt lại lấy từ liên kết trong thư. */
   token: string;
+  /** Mật khẩu mới. */
   newPassword: string;
+  /** Nhập lại mật khẩu mới. */
   confirmPassword: string;
 }
 
-/** EP-04-06, EP-04-14 */
+/** Thân yêu cầu đổi mật khẩu khi đã đăng nhập. */
 export interface ChangePasswordRequest {
+  /** Mật khẩu hiện tại. */
   currentPassword: string;
+  /** Mật khẩu mới. */
   newPassword: string;
+  /** Nhập lại mật khẩu mới. */
   confirmPassword: string;
 }
 

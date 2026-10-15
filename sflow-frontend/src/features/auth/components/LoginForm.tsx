@@ -1,6 +1,6 @@
 /**
- * Biểu mẫu đăng nhập dùng chung cho SCR-01 và SCR-02 (02 §14.1 mục d, e, f).
- * Nút vô hiệu khi một trong hai ô trống hoặc đang đếm ngược MSG-17; Enter trong ô mật khẩu = bấm Đăng nhập.
+ * Biểu mẫu đăng nhập dùng chung cho đăng nhập nền tảng và đăng nhập doanh nghiệp.
+ * Nút vô hiệu khi một trong hai ô trống hoặc đang đếm ngược "thao tác quá nhanh"; Enter trong ô mật khẩu = bấm Đăng nhập.
  */
 import { Alert, Button, Flex, Form, Input, theme } from 'antd';
 import { useEffect } from 'react';
@@ -15,19 +15,20 @@ import type { AppError } from '@/lib/api/envelope';
 
 import type { LoginRequest } from '../types/auth';
 
-/** 02 SCR-01, SCR-02 mục d */
+/** Tên đăng nhập chỉ gồm chữ không dấu, số, dấu chấm, gạch dưới, gạch ngang. */
 const USERNAME_PATTERN = /^[a-zA-Z0-9._-]+$/;
 
 interface LoginFormProps {
   onSubmit: (values: LoginRequest) => void;
   loading: boolean;
   error: AppError | null;
-  /** Lý do quay về đây: MSG-16 phiên hết hạn, MSG-12 tài khoản bị khoá giữa phiên */
+  /** Lý do quay về đây: phiên hết hạn, hoặc tài khoản bị khoá giữa phiên; `null` khi không có. */
   notice: MsgCode | null;
   countdown: number;
   forgotPath: string;
 }
 
+/** Biểu mẫu tên đăng nhập + mật khẩu, kèm vùng báo lỗi và liên kết quên mật khẩu. */
 export function LoginForm({ onSubmit, loading, error, notice, countdown, forgotPath }: LoginFormProps) {
   const { t } = useTranslation('b_auth');
   const { token } = theme.useToken();
@@ -35,7 +36,7 @@ export function LoginForm({ onSubmit, loading, error, notice, countdown, forgotP
   const username = Form.useWatch('username', form) ?? '';
   const password = Form.useWatch('password', form) ?? '';
 
-  // Lỗi bất kỳ: giữ tên đăng nhập, xoá mật khẩu (02 SCR-01 mục f)
+  // Lỗi bất kỳ: giữ tên đăng nhập, xoá mật khẩu
   useEffect(() => {
     if (error) form.setFieldValue('password', '');
   }, [error, form]);

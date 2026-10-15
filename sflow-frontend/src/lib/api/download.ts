@@ -1,5 +1,5 @@
 /**
- * Tải tệp (07 §1.10): điểm cuối trả luồng tệp kèm `Content-Disposition: attachment; filename*=UTF-8''…`.
+ * Tải tệp từ máy chủ: máy chủ trả nội dung tệp, tên tệp nằm trong tiêu đề `Content-Disposition`.
  * Lỗi vẫn là envelope JSON với mã HTTP đúng — responseInterceptor đọc được cả khi phản hồi là Blob.
  * Trình duyệt lưu tệp bằng Blob + `URL.createObjectURL`, không mở tab mới, không lộ mã thông báo lên địa chỉ.
  */

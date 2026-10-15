@@ -1,17 +1,17 @@
 /**
- * TỆP TOKEN TẬP TRUNG — nơi DUY NHẤT trong mã nguồn được viết mã màu, cỡ chữ, kích thước khung.
+ * Tệp token tập trung — nơi DUY NHẤT trong mã nguồn được viết mã màu, cỡ chữ, kích thước khung.
  *
- * Giá trị rút từ tệp Figma mẫu `DATN` (13/10/2026, mục "Giao diện mẫu Figma" của tài liệu dự án):
- * Figma là nguồn chân lý về THỊ GIÁC; nội dung và hành vi theo `02-specification.md`.
+ * Giá trị rút từ tệp Figma mẫu `DATN`: Figma quyết phần THỊ GIÁC; nội dung và hành vi theo tài liệu đặc tả.
  *
- * Màu chủ đạo ở đây chỉ là MẶC ĐỊNH CỦA NỀN TẢNG. Tenant đổi được ở SCR-37 (FR-27); giá trị
- * `tenant_settings.primary_color` đi vào ConfigProvider qua `buildTheme()` ở tenantTheme.ts (ADR-06).
+ * Màu chủ đạo ở đây chỉ là MẶC ĐỊNH CỦA NỀN TẢNG. Doanh nghiệp đổi được ở trang Nhận diện doanh nghiệp; màu đó
+ * đi vào ConfigProvider qua `buildTheme()` ở tenantTheme.ts.
  * Thành phần KHÔNG được đọc `palette` để tô màu chủ đạo — dùng token của antd (`theme.useToken()`).
  */
 import type { ThemeConfig } from 'antd';
 
+/** Bảng màu của nền tảng. Thành phần tô màu chủ đạo bằng token của antd, không đọc thẳng `brand`. */
 export const palette = {
-  /** Màu chủ đạo mặc định của nền tảng — tenant ghi đè (FR-27) */
+  /** Màu chủ đạo mặc định của nền tảng — doanh nghiệp ghi đè được. */
   brand: '#C8102E',
   brandSoft: '#FEE2E2',
   /** Chữ trên nền màu chủ đạo */
@@ -38,7 +38,7 @@ export const palette = {
   link: '#2563EB',
 } as const;
 
-/** Bóng và nền kính mờ — dùng cho thanh trên khi nội dung cuộn dưới nó (HU-10, motion.css qua biến CSS) */
+/** Bóng và nền kính mờ — dùng cho thanh trên khi nội dung cuộn dưới nó (motion.css đọc qua biến CSS). */
 export const elevation = {
   /** Bóng nhẹ hai lớp, màu lấy từ `palette.text` (#0F172A) */
   raised: '0 1px 2px rgb(15 23 42 / 4%), 0 4px 12px rgb(15 23 42 / 6%)',
@@ -53,16 +53,16 @@ export const PLATFORM_DEFAULT_PRIMARY: string = palette.brand;
 export const layoutSize = {
   siderWidth: 240,
   headerHeight: 72,
-  /** Bề rộng tối đa của thẻ đăng nhập — 02 SCR-01 mục c */
+  /** Bề rộng tối đa của thẻ đăng nhập. */
   authCardMaxWidth: 420,
-  /** Bề rộng vào chế độ ngăn kéo cho menu bên — 02 SCR-08 mục c */
+  /** Màn hẹp hơn mức này thì menu bên chuyển thành ngăn kéo. */
   mobileBreakpoint: 768,
   /** Ô tìm kiếm trên thanh trên (Figma) */
   topBarSearchWidth: 280,
-  /** Thanh tiến trình của màn chờ khởi động (HU-03) */
+  /** Thanh tiến trình của màn chờ khởi động. */
   bootProgressWidth: 160,
   bootProgressHeight: 3,
-  /** Bảng thả xuống của chuông — 10 thông báo mới nhất (02 SCR-07 mục c) */
+  /** Bảng thả xuống của chuông — 10 thông báo mới nhất. */
   bellPanelWidth: 400,
   bellPanelMaxHeight: 560,
   /** Ô lọc chọn nhiều giá trị trên thanh lọc của màn danh sách */
@@ -106,7 +106,7 @@ export const baseTheme: ThemeConfig = {
     borderRadiusSM: 6,
     borderRadiusLG: 12,
 
-    // Vùng chạm đủ lớn cho màn dùng trên điện thoại (NFR-30: ≥ 44 px ở nút chính)
+    // Vùng chạm đủ lớn cho màn dùng trên điện thoại (nút chính cần ≥ 44 px)
     controlHeight: 40,
     controlHeightLG: 48,
     controlHeightSM: 32,

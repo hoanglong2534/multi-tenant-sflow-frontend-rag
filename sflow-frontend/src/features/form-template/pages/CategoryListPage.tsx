@@ -1,6 +1,7 @@
-/** SCR-39 · Danh mục lĩnh vực · FR-29 — [GIỮ CHỖ] chưa dựng; lô MOD-06 (02 §14) */
+/** Trang giữ chỗ của màn Danh mục lĩnh vực; chưa dựng. */
 import { ScreenPlaceholder } from '@/components/feedback/ScreenPlaceholder';
 
+/** Màn Danh mục lĩnh vực — hiện đang là trang giữ chỗ. */
 export function CategoryListPage() {
   return <ScreenPlaceholder code="SCR-39" />;
 }

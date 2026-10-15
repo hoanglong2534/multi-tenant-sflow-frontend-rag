@@ -1,5 +1,6 @@
 /**
- * Lô L03 — Tài chính (MOD-03b: SCR-17, 18, 19, 20, 66, popup SCR-17-M1). Chạy trên dữ liệu mock với cổng thanh toán giả
+ * Kiểm thử Hoá đơn và thanh toán (danh sách, chi tiết, lập hoá đơn, trang thanh toán, kết quả, hoá đơn của doanh nghiệp).
+ * Chạy trên dữ liệu mock với cổng thanh toán giả
  * `/dev/mock-gateway` (chỉ có khi chạy dev). Dữ liệu mẫu (testing/mocks/seed/invoices.ts): HD-202610-0001 của bcphong
  * chờ thanh toán (khoá 1) · HD-202610-0002 của tamkhoa đã huỷ — kỳ của tamkhoa lập lại được · HD-202610-0003 có một lần
  * gọi ngược sai chữ ký (khoá 3) · HD-202609-0001 của congphong thất bại, quá hạn · HD-202609-0002 của sapmo quá hạn.
@@ -13,7 +14,7 @@ import { login, tenantLogin } from '../fixtures/session';
 const msg = (page: Page, code: string) => page.locator(`[data-msg-code="${code}"]`);
 const tableRows = (page: Page) => page.locator('.ant-table-tbody tr.ant-table-row');
 const rowOf = (page: Page, text: string) => tableRows(page).filter({ hasText: text });
-/** Khoảng ngày lập đủ rộng để thấy mọi hoá đơn mẫu (mặc định SCR-17 chỉ lọc tháng hiện tại). */
+/** Khoảng ngày lập đủ rộng để thấy mọi hoá đơn mẫu (mặc định danh sách hoá đơn chỉ lọc tháng hiện tại). */
 const ALL_INVOICES = '/admin/invoices?from=2025-01-01&to=2026-12-31';
 
 async function loginPlatform(page: Page) {
@@ -32,14 +33,14 @@ async function logout(page: Page) {
   await expect(page).toHaveURL(/\/login$/);
 }
 
-/** Chọn doanh nghiệp trong ô tìm có gợi ý của popup SCR-17-M1 — gõ mã để lọc vì danh sách thả xuống chỉ dựng vài mục đầu. */
+/** Chọn doanh nghiệp trong ô tìm có gợi ý của popup lập hoá đơn — gõ mã để lọc vì danh sách thả xuống chỉ dựng vài mục đầu. */
 async function pickTenantInDialog(page: Page, code: string) {
   await page.getByRole('dialog').locator('.ant-select').first().click();
   await page.keyboard.type(code);
   await page.locator('.ant-select-item-option').filter({ hasText: `(${code})` }).click();
 }
 
-/** Tenant Admin bcphong mở SCR-66 tab Hoá đơn, bấm *Thanh toán* HD-202610-0001 → SCR-19. Trả địa chỉ trang thanh toán. */
+/** Quản trị doanh nghiệp bcphong mở trang hoá đơn của doanh nghiệp, bấm *Thanh toán* HD-202610-0001. Trả địa chỉ trang thanh toán. */
 async function openPaymentPage(page: Page): Promise<string> {
   await loginTenantAdmin(page, TENANTS.bcphong.code);
   await page.goto('/t/bcphong/billing?tab=invoices');
@@ -49,7 +50,7 @@ async function openPaymentPage(page: Page): Promise<string> {
   return page.url();
 }
 
-/** Từ SCR-19 bấm *Tiến hành thanh toán* rồi chọn một kết quả ở cổng giả; chờ quay về SCR-20. */
+/** Từ trang thanh toán bấm *Tiến hành thanh toán* rồi chọn một kết quả ở cổng giả; chờ quay về trang kết quả. */
 async function payThroughGateway(page: Page, outcome: string) {
   await page.getByRole('button', { name: 'Tiến hành thanh toán' }).click();
   await expect(page).toHaveURL(/\/dev\/mock-gateway\?/);
@@ -57,7 +58,7 @@ async function payThroughGateway(page: Page, outcome: string) {
   await expect(page).toHaveURL(/\/pay\/HD-202610-0001\/result\?/);
 }
 
-test('SCR-17-M1: lập hoá đơn cho kỳ chưa có → MSG-05, hiện ở SCR-17; tab khác lập trước cùng kỳ → MSG-67 (FR-05, BR-09)', async ({ page, context }) => {
+test('lập hoá đơn cho kỳ chưa có → báo đã lập, hiện ở danh sách hoá đơn; tab khác lập trước cùng kỳ → báo kỳ đã có hoá đơn', async ({ page, context }) => {
   await loginPlatform(page);
   await page.goto(ALL_INVOICES);
   await page.getByRole('button', { name: 'Lập hoá đơn' }).first().click();
@@ -82,7 +83,7 @@ test('SCR-17-M1: lập hoá đơn cho kỳ chưa có → MSG-05, hiện ở SCR-
   await expect(rowOf(page, 'Công ty TNHH Tạm Khoá').filter({ hasText: 'Chờ thanh toán' })).toHaveCount(1);
 });
 
-test('SA gia hạn ở SCR-16 rồi lập hoá đơn từ dòng kỳ mới → Tenant Admin tự kéo thông báo INVOICE_CREATED, thấy ở SCR-66 (02 §5.8)', async ({ page }) => {
+test('quản trị nền tảng gia hạn rồi lập hoá đơn từ dòng kỳ mới → quản trị doanh nghiệp tự kéo thông báo hoá đơn mới, thấy ở trang hoá đơn của doanh nghiệp', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/admin/tenants/2/subscriptions');
   await page.getByRole('button', { name: 'Tạo kỳ mới' }).click();
@@ -107,7 +108,7 @@ test('SA gia hạn ở SCR-16 rồi lập hoá đơn từ dòng kỳ mới → T
   await expect(page.getByRole('tab', { name: 'Hoá đơn (1 chưa thanh toán)' })).toBeVisible();
 });
 
-test('SCR-66 → SCR-19 → cổng giả thành công → SCR-20 kèm hạn mới; SA thấy PAID ở SCR-18; mở lại SCR-19 → đã thanh toán trước đó (FR-06)', async ({ page }) => {
+test('trang hoá đơn doanh nghiệp → trang thanh toán → cổng giả thành công → trang kết quả kèm hạn mới; quản trị nền tảng thấy PAID; mở lại trang thanh toán → đã thanh toán trước đó', async ({ page }) => {
   const payUrl = await openPaymentPage(page);
   await payThroughGateway(page, 'Thanh toán thành công');
   await expect(page.getByText('Thanh toán thành công. Dịch vụ của doanh nghiệp đã được gia hạn tới 31/08/2027.')).toBeVisible();
@@ -122,7 +123,7 @@ test('SCR-66 → SCR-19 → cổng giả thành công → SCR-20 kèm hạn mớ
   await expect(rowOf(page, 'SF')).toContainText('Thành công');
 });
 
-test('cổng giả thất bại → SCR-20 thất bại kèm mã 24 → *Thử lại* về SCR-19 và trả được (UC-A05 E5)', async ({ page }) => {
+test('cổng giả thất bại → trang kết quả thất bại kèm mã 24 → *Thử lại* về trang thanh toán và trả được', async ({ page }) => {
   await openPaymentPage(page);
   await payThroughGateway(page, 'Thất bại / khách huỷ');
   await expect(page.getByText('Giao dịch không thành công.', { exact: false })).toBeVisible();
@@ -134,7 +135,7 @@ test('cổng giả thất bại → SCR-20 thất bại kèm mã 24 → *Thử l
   await expect(page.getByText(/Thanh toán thành công/)).toBeVisible();
 });
 
-test('cổng gọi ngược chậm → SCR-20 "đang đối soát" → tải lại sau khi cổng gọi → thành công (BR-10)', async ({ page }) => {
+test('cổng gọi ngược chậm → trang kết quả "đang đối soát" → tải lại sau khi cổng gọi → thành công', async ({ page }) => {
   await openPaymentPage(page);
   await payThroughGateway(page, 'Thành công, gọi ngược chậm');
   await expect(page.getByText(/Chúng tôi đang xác nhận giao dịch với ngân hàng/)).toBeVisible();
@@ -144,7 +145,7 @@ test('cổng gọi ngược chậm → SCR-20 "đang đối soát" → tải l�
   }).toPass({ timeout: 15_000 });
 });
 
-test('gọi ngược sai chữ ký → hoá đơn không đổi, SCR-18 cảnh báo nghi vấn → đánh dấu đã thu cần ghi chú → đã thanh toán (FR-06, UC-A05 E1, E4)', async ({ page }) => {
+test('gọi ngược sai chữ ký → hoá đơn không đổi, chi tiết hoá đơn cảnh báo nghi vấn → đánh dấu đã thu cần ghi chú → đã thanh toán', async ({ page }) => {
   await openPaymentPage(page);
   await payThroughGateway(page, 'Gọi ngược sai chữ ký');
   await expect(page.getByText(/Chúng tôi đang xác nhận giao dịch với ngân hàng/)).toBeVisible();
@@ -164,7 +165,7 @@ test('gọi ngược sai chữ ký → hoá đơn không đổi, SCR-18 cảnh b
   await expect(page.getByRole('main')).toContainText('Đã thanh toán');
 });
 
-test('SCR-19: sửa chữ ký → MSG-32 (không nêu hoá đơn có tồn tại); SA huỷ hoá đơn → mở lại liên kết → MSG-68', async ({ page }) => {
+test('trang thanh toán: sửa chữ ký → báo "không tìm thấy" (không nêu hoá đơn có tồn tại); huỷ hoá đơn → mở lại liên kết → báo hoá đơn đã huỷ', async ({ page }) => {
   const payUrl = await openPaymentPage(page);
   await page.goto(payUrl.replace(/sig=[^&]+/, 'sig=00000000'));
   await expect(msg(page, 'MSG-32')).toBeVisible();
@@ -182,7 +183,7 @@ test('SCR-19: sửa chữ ký → MSG-32 (không nêu hoá đơn có tồn tại
   await expect(msg(page, 'MSG-68')).toBeVisible();
 });
 
-test('SCR-17: quá hạn lên đầu, lọc trạng thái, gửi lại thư → MSG-04, thẻ Thất bại lọc đúng', async ({ page }) => {
+test('Danh sách hoá đơn: quá hạn lên đầu, lọc trạng thái, gửi lại thư → báo đã gửi, thẻ Thất bại lọc đúng', async ({ page }) => {
   await loginPlatform(page);
   await page.goto(ALL_INVOICES);
   await expect(tableRows(page).first()).toContainText('HD-202609-0002');
@@ -197,7 +198,7 @@ test('SCR-17: quá hạn lên đầu, lọc trạng thái, gửi lại thư → 
   await expect(tableRows(page).first()).toContainText('HD-202609-0001');
 });
 
-test('SCR-66: chỉ Tenant Admin mở được, chỉ thấy hoá đơn của mình, tải được PDF; quản lý → MSG-30', async ({ page }) => {
+test('Hợp đồng và hoá đơn của doanh nghiệp: chỉ quản trị doanh nghiệp mở được, chỉ thấy hoá đơn của mình, tải được PDF; quản lý → báo không đủ quyền', async ({ page }) => {
   await loginTenantAdmin(page, TENANTS.bcphong.code);
   await page.goto('/t/bcphong/billing?tab=invoices');
   await expect(tableRows(page)).toHaveCount(2);
@@ -217,7 +218,7 @@ test('SCR-66: chỉ Tenant Admin mở được, chỉ thấy hoá đơn của m�
   await expect(msg(page, 'MSG-30')).toBeVisible();
 });
 
-test('SCR-15 tab Hoá đơn có dữ liệu; SCR-16 dòng chưa có hoá đơn mở SCR-17-M1 đã điền sẵn kỳ', async ({ page }) => {
+test('tab Hoá đơn của chi tiết doanh nghiệp có dữ liệu; dòng kỳ chưa có hoá đơn ở trang hợp đồng mở popup lập hoá đơn đã điền sẵn kỳ', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/admin/tenants/1');
   await page.getByRole('tab', { name: 'Hoá đơn' }).click();

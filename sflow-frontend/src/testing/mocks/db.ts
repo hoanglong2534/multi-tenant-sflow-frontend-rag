@@ -34,9 +34,9 @@ export { MOCK_PASSWORD } from './model';
 
 /**
  * Phiên bản hình dạng dữ liệu mock.
- * v6 (L04): nâng cấp cấu trúc, sao lưu, nhật ký nền tảng có seed; bỏ bảng tạm cảnh báo.
- * v5 (L03): hoá đơn, giao dịch thanh toán, hàng đợi cổng giả; vùng tenant có mốc kéo hoá đơn.
- * v4 (L02): gói, kỳ hợp đồng, mức sử dụng.
+ * v6: nâng cấp cấu trúc, sao lưu, nhật ký nền tảng có seed; bỏ bảng tạm cảnh báo.
+ * v5: hoá đơn, giao dịch thanh toán, hàng đợi cổng giả; vùng dữ liệu doanh nghiệp có mốc kéo hoá đơn.
+ * v4: gói, kỳ hợp đồng, mức sử dụng.
  */
 const DB_VERSION = 6;
 const STORAGE_KEY = 'sflow.mock.db';
@@ -45,7 +45,7 @@ const STORAGE_KEY = 'sflow.mock.db';
 function seed(): MockDb {
   const master = seedMaster();
   const tenantDbs = seedTenantDbs();
-  // Tên hiển thị của từng tenant — điền vào câu chào mừng NOTI-07
+  // Tên hiển thị của từng doanh nghiệp — điền vào thông báo chào mừng tài khoản mới
   const displayNames: Record<string, string> = {};
   for (const tenant of master.tenants) {
     displayNames[tenant.code] = tenantDbs[tenant.code]?.settings.displayName ?? tenant.name;

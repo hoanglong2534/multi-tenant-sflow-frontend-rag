@@ -4,6 +4,7 @@
  */
 import { elevation, palette } from './tokens';
 
+/** Ghi các màu nền dùng cho motion.css thành biến `--sflow-*` trên <html>. */
 export function applyThemeCssVariables(): void {
   const style = document.documentElement.style;
   style.setProperty('--sflow-surface', palette.bgContainer);

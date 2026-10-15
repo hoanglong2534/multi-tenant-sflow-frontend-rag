@@ -1,6 +1,6 @@
 /**
  * Hook truy vấn và thao tác ghi của feature auth — CHỖ DUY NHẤT trang gọi tới cổng authApi, tenantBrandingApi.
- * Mọi thao tác ở đây hiển thị lỗi TẠI CHỖ trên màn (`errorMode: 'inline'`), vì 02 SCR-01 → 05 quy định vùng lỗi riêng.
+ * Mọi thao tác ở đây hiển thị lỗi TẠI CHỖ trên màn (`errorMode: 'inline'`), vì các màn đăng nhập, mật khẩu có vùng báo lỗi riêng.
  */
 import { useQuery } from '@tanstack/react-query';
 
@@ -22,7 +22,7 @@ import type {
 import { authApi } from './authApi';
 import { tenantBrandingApi } from './tenantBrandingApi';
 
-/** EP-04-08 — nhận diện màn đăng nhập */
+/** Lấy nhận diện (logo, tên, màu) cho màn đăng nhập của một doanh nghiệp. */
 export function useLoginBranding(tenantCode: string | null) {
   return useQuery({
     queryKey: queryKeys.auth.loginBranding(tenantCode ?? ''),
@@ -34,7 +34,7 @@ export function useLoginBranding(tenantCode: string | null) {
   });
 }
 
-/** EP-04-04 / EP-04-12 — kiểm mã đặt lại TRƯỚC khi người dùng gõ mật khẩu (07 §9.2) */
+/** Kiểm liên kết đặt lại mật khẩu TRƯỚC khi người dùng gõ mật khẩu mới. */
 export function useVerifyResetToken(target: AuthTarget, token: string) {
   const tenantCode = target.scope === 'TENANT' ? target.tenantCode : null;
   return useQuery({
@@ -46,7 +46,7 @@ export function useVerifyResetToken(target: AuthTarget, token: string) {
   });
 }
 
-/** EP-04-01 / EP-04-09 */
+/** Thao tác đăng nhập (nền tảng hoặc doanh nghiệp). */
 export function useLoginMutation(target: AuthTarget, onSuccess: (response: PlatformLoginResponse | TenantLoginResponse) => Promise<void>) {
   return useAppMutation({
     mutationFn: (body: LoginRequest) =>
@@ -56,7 +56,7 @@ export function useLoginMutation(target: AuthTarget, onSuccess: (response: Platf
   });
 }
 
-/** EP-04-03 / EP-04-11 */
+/** Thao tác gửi thư đặt lại mật khẩu. */
 export function useForgotPasswordMutation(target: AuthTarget) {
   return useAppMutation({
     mutationFn: (body: ForgotPasswordRequest) => authApi.requestPasswordReset(target, body),
@@ -64,7 +64,7 @@ export function useForgotPasswordMutation(target: AuthTarget) {
   });
 }
 
-/** EP-04-05 / EP-04-13 */
+/** Thao tác đặt mật khẩu mới bằng liên kết đặt lại. */
 export function useResetPasswordMutation(target: AuthTarget) {
   return useAppMutation({
     mutationFn: (body: ResetPasswordRequest) => authApi.resetPassword(target, body),
@@ -72,7 +72,7 @@ export function useResetPasswordMutation(target: AuthTarget) {
   });
 }
 
-/** EP-04-21 — ghi nhận đã đọc thông báo xử lý dữ liệu cá nhân (NFR-47) */
+/** Thao tác ghi nhận người dùng đã đọc thông báo xử lý dữ liệu cá nhân. */
 export function useAcknowledgePrivacyMutation(onSuccess: () => Promise<void>) {
   return useAppMutation({
     mutationFn: () => sessionApi.acknowledgePrivacyNotice(),
@@ -81,7 +81,7 @@ export function useAcknowledgePrivacyMutation(onSuccess: () => Promise<void>) {
   });
 }
 
-/** EP-04-06 / EP-04-14 */
+/** Thao tác đổi mật khẩu khi đã đăng nhập. */
 export function useChangePasswordMutation(scope: Scope, onSuccess: () => Promise<void>) {
   return useAppMutation({
     mutationFn: (body: ChangePasswordRequest) => authApi.changePassword(scope, body),

@@ -1,9 +1,8 @@
 /**
- * Trang chặn THÔNG BÁO XỬ LÝ DỮ LIỆU CÁ NHÂN ở lần đăng nhập đầu — NFR-47, NFR-44, TD-39 · EP-04-21
+ * Trang chặn THÔNG BÁO XỬ LÝ DỮ LIỆU CÁ NHÂN ở lần đăng nhập đầu: người dùng đọc và xác nhận rồi mới dùng tiếp.
  *
- * ⚠ CHƯA CÓ MÃ SCR: 02 chưa đặc tả màn này (việc 11 của danh mục giao diện). Người dùng chọn dựng trang chặn
- * không mã, nội dung NHÁP chờ duyệt (13/10/2026). Không tự cấp SCR-70.
- * Hiện SAU bước đổi mật khẩu bắt buộc vì máy chủ chặn EP-04-21 khi must_change_password = true (07 EP-04-14).
+ * ⚠ Tài liệu đặc tả chưa có màn này nên trang chưa có mã màn; nội dung là bản NHÁP chờ người dùng duyệt.
+ * Hiện SAU bước đổi mật khẩu bắt buộc, vì máy chủ chặn thao tác xác nhận khi người dùng còn phải đổi mật khẩu.
  */
 import { Alert, Button, Checkbox, Flex, Tag, theme, Typography } from 'antd';
 import { useState } from 'react';
@@ -26,6 +25,7 @@ import { usePostLoginRedirect } from '../hooks/usePostLoginRedirect';
 /** Năm mục nội dung — khoá ở b_auth.json `privacy.sections.<mục>` */
 const SECTIONS = ['roles', 'data', 'purpose', 'retention', 'rights'] as const;
 
+/** Trang chặn thông báo xử lý dữ liệu cá nhân. */
 export function PrivacyNoticePage() {
   const { t } = useTranslation('b_auth');
   const { token } = theme.useToken();

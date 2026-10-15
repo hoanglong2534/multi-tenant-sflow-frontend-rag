@@ -1,9 +1,8 @@
 /**
- * SCR-05 · Đổi mật khẩu (Rút gọn) · FR-15 · EP-04-06 (nền tảng) / EP-04-14 (tenant)
- * Hai biến thể (02 SCR-05):
- *   - BẮT BUỘC (`/first-login/change-password`): toàn màn, không khung SCR-08, không nút Huỷ, mọi tuyến khác bị đưa về đây
- *     (RequireAuth) — máy chủ cũng chặn mọi điểm cuối khác bằng 403 (07 EP-04-14).
- *   - CHỦ ĐỘNG: trong khung, có nút Huỷ, đổi xong ở lại kèm MSG-24.
+ * Trang Đổi mật khẩu, hai biến thể:
+ *   - BẮT BUỘC ở lần đăng nhập đầu (`/first-login/change-password`): toàn màn, không khung trang, không nút Huỷ, mọi tuyến
+ *     khác bị đưa về đây (RequireAuth) — máy chủ cũng chặn mọi điểm cuối khác bằng 403.
+ *   - CHỦ ĐỘNG: trong khung trang, có nút Huỷ, đổi xong ở lại kèm câu báo "Đã đổi mật khẩu".
  */
 import { Alert, Button, Form, Input, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
@@ -30,6 +29,7 @@ import { PasswordInput, unmetPasswordRules } from '../components/PasswordInput';
 import { usePostLoginRedirect } from '../hooks/usePostLoginRedirect';
 import type { ChangePasswordRequest } from '../types/auth';
 
+/** Trang đổi mật khẩu (bắt buộc hoặc chủ động, tuỳ đường dẫn). */
 export function ChangePasswordPage() {
   const { t } = useTranslation('b_auth');
   const { token } = theme.useToken();

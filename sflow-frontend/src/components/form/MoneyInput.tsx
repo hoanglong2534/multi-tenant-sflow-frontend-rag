@@ -1,13 +1,13 @@
 /**
- * Ô nhập số tiền VND (giá gói SCR-12, giá chốt SCR-16, sau này số tiền hoá đơn SCR-17-M1): số nguyên — làm tròn tới đồng
- * (BR-83), hiện dấu phân cách hàng nghìn theo ngôn ngữ giao diện, hậu tố "VND". Là ô điều khiển của antd Form.
+ * Ô nhập số tiền VND (giá gói, giá chốt hợp đồng, số tiền hoá đơn): số nguyên — làm tròn tới đồng, hiện dấu phân cách
+ * hàng nghìn theo ngôn ngữ giao diện, hậu tố "VND". Là ô điều khiển của antd Form.
  */
 import { InputNumber } from 'antd';
 
 import { currentLanguage } from '@/lib/i18n/i18n';
 import { formatNumber } from '@/utils/format/number';
 
-/** Số tiền lớn nhất cho phép (02 SCR-12, SCR-16: ≤ 999.999.999.999). */
+/** Số tiền lớn nhất cho phép: 999.999.999.999 đồng. */
 const MAX_AMOUNT = 999_999_999_999;
 
 /** Props của `MoneyInput` — `value`, `onChange`, `id` do Form.Item truyền vào. */

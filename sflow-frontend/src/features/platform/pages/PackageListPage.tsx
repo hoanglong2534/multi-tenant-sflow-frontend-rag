@@ -1,9 +1,6 @@
 /**
- * SCR-11 · Danh sách gói dịch vụ (Rút gọn) · FR-01 · EP-03-01, 05, 06
- *
- * Theo 02 SCR-11 + Khuôn CRUD chuẩn §13.4: bảng gói kèm số doanh nghiệp đang dùng và số hợp đồng tham chiếu; lọc Đang bán
- * (mặc định) · Ngừng bán · Tất cả; tìm theo mã hoặc tên. Nút theo trạng thái gói: *Ngừng bán* mở SCR-12-M1, *Bán lại* báo
- * MSG-01. Nút *Xoá* CHỈ hiện khi không có hợp đồng nào tham chiếu (BR-03) — còn hợp đồng thì chỉ ngừng bán được.
+ * Trang Danh sách gói dịch vụ: bảng gói kèm số doanh nghiệp đang dùng, lọc đang bán / ngừng bán, tìm theo mã hoặc tên;
+ * nút ngừng bán, bán lại, xoá. Nút *Xoá* chỉ hiện khi không có hợp đồng nào tham chiếu gói.
  */
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
 import { App, Button, Flex, Segmented, Space, Tag, theme, Tooltip } from 'antd';
@@ -33,11 +30,11 @@ import type { ServicePackage } from '../types/package';
 
 /** Khai báo bộ lọc của màn — tên trên địa chỉ trang. */
 const FILTERS = { sale: 'text', q: 'text' } as const;
-/** Bộ lọc trạng thái bán: mặc định chỉ gói đang bán (02 SCR-11 mục d). */
+/** Bộ lọc trạng thái bán: mặc định chỉ gói đang bán. */
 type SaleFilter = 'active' | 'inactive' | 'all';
 const DEFAULT_SALE: SaleFilter = 'active';
 
-/** Đổi bộ lọc trên địa chỉ thành tham số `active` của EP-03-01. */
+/** Đổi bộ lọc trên địa chỉ thành tham số `active` gửi máy chủ. */
 function toActiveParam(sale: SaleFilter): boolean | undefined {
   if (sale === 'all') return undefined;
   return sale === 'active';
@@ -48,7 +45,7 @@ function toSaleFilter(value: string | undefined): SaleFilter {
   return value === 'inactive' || value === 'all' || value === 'active' ? value : DEFAULT_SALE;
 }
 
-/** Màn SCR-11: danh sách gói dịch vụ. */
+/** Trang danh sách gói dịch vụ. */
 export function PackageListPage() {
   const { t } = useTranslation('a_platform');
   const { token } = theme.useToken();
@@ -131,7 +128,7 @@ export function PackageListPage() {
       // Bảng nhiều cột: ghim cột thao tác bên phải để không phải cuộn ngang mới thấy nút
       fixed: 'right',
       render: (_value, row) => {
-        // Xoá chỉ hiện khi không có hợp đồng nào tham chiếu; còn thì chỉ ngừng bán được (02 SCR-11, BR-03)
+        // Xoá chỉ hiện khi không có hợp đồng nào tham chiếu; còn thì chỉ ngừng bán được
         const canDelete = row.activeSubscriptionCount === 0 && row.tenantCount === 0;
         return (
           <Space size="small" wrap>

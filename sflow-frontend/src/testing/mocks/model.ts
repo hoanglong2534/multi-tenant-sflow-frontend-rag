@@ -1,7 +1,7 @@
 /**
  * MÔ HÌNH DỮ LIỆU MOCK theo DATABASE-PER-TENANT — đúng ranh giới cô lập của kiến trúc thật:
  * - `master`: chỉ thứ nhà vận hành nền tảng sở hữu — danh sách tenant, hợp đồng, tài khoản System Admin.
- * - `tenantDbs[mã]`: MỖI tenant một vùng dữ liệu riêng — cấu hình tự quản (CH-15), cơ cấu tổ chức, người dùng,
+ * - `tenantDbs[mã]`: MỖI doanh nghiệp một vùng dữ liệu riêng — cấu hình tự quản, cơ cấu tổ chức, người dùng,
  *   thông báo, nhật ký. Không bản ghi nào trong vùng tenant mang mã tenant: ranh giới chính là vùng dữ liệu.
  * Bộ mock phạm vi tenant chỉ chạm vùng của tenant trong mã thông báo, qua `tenantSession()` ở tenantContext.ts.
  */
@@ -26,10 +26,10 @@ import type {
 /** Mật khẩu chung của mọi tài khoản mẫu — chỉ đúng ở chế độ mock. */
 export const MOCK_PASSWORD = 'Sflow@2026';
 
-/** Ba vai trò mẫu seed sẵn cho mỗi tenant (06 §9.2). */
+/** Ba vai trò mẫu seed sẵn cho mỗi doanh nghiệp. */
 export type RoleCode = 'TENANT_ADMIN' | 'MANAGER' | 'STAFF';
 
-/** Tập quyền của từng vai trò mẫu — đúng 06 §9.2 `V2__seed_catalog.sql`. */
+/** Tập quyền của từng vai trò mẫu — phải khớp dữ liệu mẫu `V2__seed_catalog.sql` của tài liệu CSDL. */
 export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
   TENANT_ADMIN: PERMISSIONS,
   MANAGER: [
@@ -55,8 +55,8 @@ export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
 // ─── Master DB ────────────────────────────────────────────────────────────────────────────────────────
 
 /**
- * Bảy hạn mức của một gói (02 SCR-12). `null` = không giới hạn (BR-84).
- * `06`/`07` mới có 6 cột — trần số đoạn tri thức đang [CHỜ DB] (nợ thiết kế L02).
+ * Bảy hạn mức của một gói. `null` = không giới hạn.
+ * Tài liệu CSDL và tài liệu API mới có 6 cột — trần số đoạn tri thức chưa có cột, đã duyệt giữ (SCR-12).
  */
 export interface MockPackageQuotas {
   /** Số người dùng tối đa. */
@@ -71,11 +71,11 @@ export interface MockPackageQuotas {
   maxTicketsPerMonth: number | null;
   /** Số lượt gọi trợ lý ảo mỗi tháng; 0 = gói không có trợ lý ảo. */
   maxAiCallsPerMonth: number | null;
-  /** Trần số đoạn tri thức (BR-90); 0 = gói không có kho tri thức. */
+  /** Trần số đoạn tri thức; 0 = gói không có kho tri thức. */
   maxKnowledgeChunks: number | null;
 }
 
-/** Một dòng Master `service_packages` (06 §3.2.2). */
+/** Một dòng Master `service_packages` — gói dịch vụ. */
 export interface MockPackage extends MockPackageQuotas {
   /** Khoá gói. */
   id: number;
@@ -87,11 +87,11 @@ export interface MockPackage extends MockPackageQuotas {
   description: string | null;
   /** Mô-đun được bật (`features_json`). */
   features: ModuleFlags;
-  /** Số nhân CPU — chỉ ghi trên hợp đồng, không thực thi (OS-08). */
+  /** Số nhân CPU — chỉ là thông số ghi trên hợp đồng, hệ thống không giới hạn thật. */
   cpuLimitCores: number | null;
-  /** RAM, đơn vị MB — chỉ ghi trên hợp đồng (OS-08). */
+  /** RAM, đơn vị MB — chỉ là thông số ghi trên hợp đồng. */
   ramLimitMb: number | null;
-  /** Giá một chu kỳ, VND, số nguyên (BR-83). */
+  /** Giá một chu kỳ, VND, số nguyên. */
   price: number;
   /** Độ dài một chu kỳ, đơn vị tháng. */
   durationMonths: number;
@@ -101,7 +101,7 @@ export interface MockPackage extends MockPackageQuotas {
   createdAt: string;
 }
 
-/** Sáu bước con của lần khởi tạo tenant (07 EP-03-10). */
+/** Sáu bước con của lần khởi tạo doanh nghiệp. */
 export type ProvisionStepName = 'CREATE_DATABASE' | 'CREATE_DB_USER' | 'MIGRATE' | 'SEED_CATALOG' | 'CREATE_ADMIN' | 'ACTIVATE';
 
 /** Trạng thái một bước con. */
@@ -117,7 +117,7 @@ export interface MockProvisionStep {
   durationMs: number | null;
 }
 
-/** Tiến trình khởi tạo đang lưu của một tenant — giả lập máy trạng thái chạy tiếp được (UC-A02). */
+/** Tiến trình khởi tạo đang lưu của một doanh nghiệp — giả lập máy trạng thái chạy tiếp được từ bước lỗi. */
 export interface MockProvisionRun {
   /** Lúc lần chạy hiện tại bắt đầu, mili giây. */
   startedAt: number;
@@ -133,17 +133,17 @@ export interface MockProvisionRun {
   adminFullName: string;
 }
 
-/** Một dòng Master `tenants` (06 §3.2.3). Nhận diện tự quản nằm ở vùng tenant (CH-15). */
+/** Một dòng Master `tenants`. Nhận diện tự quản (logo, màu) nằm ở vùng dữ liệu doanh nghiệp, không ở đây. */
 export interface MockTenant {
-  /** Khoá tenant — dùng trên đường dẫn SCR-15 `/admin/tenants/:tenantId`. */
+  /** Khoá doanh nghiệp — dùng trên đường dẫn chi tiết doanh nghiệp `/admin/tenants/:tenantId`. */
   id: number;
-  /** Mã tenant trên đường dẫn đăng nhập, ví dụ `bcphong` — không sửa sau khi kích hoạt (BR-01). */
+  /** Mã doanh nghiệp trên đường dẫn đăng nhập, ví dụ `bcphong` — không sửa sau khi kích hoạt. */
   code: string;
   /** Tên pháp lý (`tenants.tenant_name`). */
   name: string;
   /** Mã số thuế; `null` khi bỏ trống. */
   taxCode: string | null;
-  /** Thư điện tử nhận MAIL-01. */
+  /** Thư điện tử của quản trị doanh nghiệp — nhận thư báo khởi tạo hoàn tất và thư hoá đơn. */
   adminEmail: string;
   /** Điện thoại; `null` khi bỏ trống. */
   phone: string | null;
@@ -165,7 +165,7 @@ export interface MockTenant {
   dbPort: number;
   /** Tên vùng dữ liệu, dạng `tenant_<mã>`. */
   dbName: string;
-  /** Tài khoản truy cập vùng dữ liệu. Mật khẩu không bao giờ lộ ra ngoài (NFR-15) nên mock không lưu. */
+  /** Tài khoản truy cập CSDL. Mật khẩu không bao giờ lộ ra ngoài nên mock không lưu. */
   dbUser: string;
   /** Phiên bản cấu trúc; `null` khi khởi tạo chưa xong. */
   schemaVersion: string | null;
@@ -177,7 +177,7 @@ export interface MockTenant {
   terminatedAt: string | null;
   /** Lúc vùng dữ liệu bị xoá sau chấm dứt; `null` khi còn dữ liệu. */
   dataDeletedAt: string | null;
-  /** `true` để giả lập vùng dữ liệu không kết nối được → 503 MSG-51. */
+  /** `true` để giả lập CSDL không kết nối được → 503. */
   unreachable: boolean;
   /** Thời điểm tạo, chuỗi ISO 8601. */
   createdAt: string;
@@ -187,7 +187,7 @@ export interface MockTenant {
 export interface MockAccountState {
   /** Mật khẩu dạng thô — chỉ ở mock; máy chủ thật lưu băm. */
   password: string;
-  /** Số lần nhập sai liên tiếp (khoá tạm khi chạm 5 — BR-18). */
+  /** Số lần nhập sai mật khẩu liên tiếp (khoá tạm khi chạm 5). */
   failedAttempts: number;
   /** Khoá tạm tới mốc này, tính bằng mili giây; `null` = không bị khoá tạm. */
   lockedUntil: number | null;
@@ -213,7 +213,7 @@ export interface MockSystemAdmin extends MockAccountState {
   createdAt: string;
 }
 
-/** Một dòng Master `tenant_subscriptions` — kỳ hợp đồng (06 §3.2.4). Mỗi lần gia hạn, đổi gói tạo dòng mới. */
+/** Một dòng Master `tenant_subscriptions` — kỳ hợp đồng. Mỗi lần gia hạn, đổi gói tạo dòng mới. */
 export interface MockSubscription {
   /** Khoá kỳ hợp đồng. */
   id: number;
@@ -235,7 +235,7 @@ export interface MockSubscription {
   createdAt: string;
 }
 
-/** Một dòng Master `tenant_usages` — mức sử dụng của tenant trong một tháng (06 §3.2.7). */
+/** Một dòng Master `tenant_usages` — mức sử dụng của doanh nghiệp trong một tháng. */
 export interface MockUsage {
   /** Tenant. */
   tenantId: number;
@@ -261,7 +261,7 @@ export interface MockUsage {
 
 /** Một thư đã "gửi" — mock không gửi thư thật, chỉ lưu lại để kiểm. */
 export interface MockMail {
-  /** Mã mẫu thư, ví dụ `MAIL-01`. */
+  /** Mã mẫu thư, ví dụ `MAIL-01` (thư báo khởi tạo doanh nghiệp hoàn tất). */
   template: string;
   /** Người nhận. */
   to: string;
@@ -271,7 +271,7 @@ export interface MockMail {
   sentAt: string;
 }
 
-/** Một dòng `system_audit_logs` — nhật ký nền tảng, chỉ ghi thêm (BR-52). Màn xem là SCR-24. */
+/** Một dòng `system_audit_logs` — nhật ký nền tảng, chỉ ghi thêm. */
 export interface MockPlatformAuditLog {
   /** Khoá dòng nhật ký. */
   id: number;
@@ -279,7 +279,7 @@ export interface MockPlatformAuditLog {
   actorAdminId: number | null;
   /** Doanh nghiệp bị tác động; `null` với thao tác không gắn tenant (đăng nhập, gói, tài khoản quản trị). */
   tenantId: number | null;
-  /** Loại thao tác, ví dụ `TENANT_SUSPEND`, `PACKAGE_CHANGE` (06 §5.12). */
+  /** Loại thao tác, ví dụ `TENANT_SUSPEND`, `PACKAGE_CHANGE`. */
   action: PlatformAuditAction;
   /** Loại đối tượng, ví dụ `TENANT`, `PACKAGE`. */
   targetType: string;
@@ -315,17 +315,17 @@ export interface MasterSequences {
   backup: number;
 }
 
-/** Bảng `invoices` — hoá đơn của một kỳ hợp đồng (06 §3.2.5, FR-05). */
+/** Bảng `invoices` — hoá đơn của một kỳ hợp đồng. */
 export interface MockInvoice {
   /** Khoá hoá đơn. */
   id: number;
   /** Số hoá đơn duy nhất toàn nền tảng, dạng `HD-yyyyMM-nnnn`. */
   invoiceNo: string;
-  /** Tenant — lưu trùng từ kỳ hợp đồng để lọc theo doanh nghiệp không phải nối bảng (06 §1.3). */
+  /** Doanh nghiệp — lưu trùng từ kỳ hợp đồng để lọc theo doanh nghiệp không phải nối bảng. */
   tenantId: number;
   /** Kỳ hợp đồng được thu. */
   subscriptionId: number;
-  /** Số tiền phải thu, VND, làm tròn tới đồng (BR-83). */
+  /** Số tiền phải thu, VND, làm tròn tới đồng. */
   amount: number;
   /** Ngày lập, dạng `yyyy-MM-dd`. */
   issueDate: string;
@@ -335,17 +335,17 @@ export interface MockInvoice {
   status: InvoiceStatus;
   /** Mốc thanh toán thành công, chuỗi ISO 8601; `null` khi chưa thu. */
   paidAt: string | null;
-  /** Mốc tạo, chuỗi ISO 8601 — tenant tự kéo thông báo hoá đơn mới theo cột này (02 §5.8). */
+  /** Mốc tạo, chuỗi ISO 8601 — doanh nghiệp tự kéo thông báo hoá đơn mới theo cột này. */
   createdAt: string;
 }
 
-/** Bảng `payment_transactions` — một lần thử thanh toán qua cổng (06 §3.2.6, FR-06). */
+/** Bảng `payment_transactions` — một lần thử thanh toán qua cổng. */
 export interface MockPaymentTransaction {
   /** Khoá giao dịch. */
   id: number;
   /** Hoá đơn của giao dịch. */
   invoiceId: number;
-  /** Mã giao dịch hệ thống sinh, duy nhất — cơ chế chịu gọi ngược lặp (BR-10). */
+  /** Mã giao dịch hệ thống sinh, duy nhất — nhờ đó cổng gọi ngược lặp lại cũng không ghi sổ hai lần. */
   txnRef: string;
   /** Mã giao dịch của cổng; `null` khi cổng chưa phản hồi. */
   gatewayTxnNo: string | null;
@@ -357,7 +357,7 @@ export interface MockPaymentTransaction {
   responseCode: string | null;
   /** Trạng thái giao dịch. */
   status: PaymentStatus;
-  /** Nguyên văn phản hồi của cổng, để đối soát ở SCR-18; `null` khi chưa có. */
+  /** Nguyên văn phản hồi của cổng, để đối soát ở chi tiết hoá đơn; `null` khi chưa có. */
   rawResponse: string | null;
   /** Thời điểm thanh toán theo cổng, chuỗi ISO 8601; `null` khi chưa có. */
   payDate: string | null;
@@ -365,7 +365,7 @@ export interface MockPaymentTransaction {
   createdAt: string;
 }
 
-/** Một lần gọi ngược đã hẹn giờ của cổng thanh toán giả — CHỈ có ở mock, để thử ca "gọi ngược chậm" (SCR-20). */
+/** Một lần gọi ngược đã hẹn giờ của cổng thanh toán giả — CHỈ có ở mock, để thử ca "gọi ngược chậm" ở trang kết quả. */
 export interface MockQueuedIpn {
   /** Tham số `vnp_*` cổng sẽ gửi. */
   params: Record<string, string>;
@@ -377,12 +377,12 @@ export interface MockQueuedIpn {
 export interface MockUpgradeFailure {
   /** Tên kịch bản migration bị lỗi, ví dụ `V4__add_sla_hours.sql`. */
   script: string;
-  /** Thông điệp lỗi cụ thể hiện ở SCR-22. */
+  /** Thông điệp lỗi cụ thể hiện ở trang Nâng cấp cấu trúc dữ liệu. */
   message: string;
 }
 
 /**
- * Bảng `tenant_schema_upgrades` — kết quả của MỘT tenant trong MỘT lần nâng cấp (06 §3.2.9, BR-06).
+ * Bảng `tenant_schema_upgrades` — kết quả của MỘT doanh nghiệp trong MỘT lần nâng cấp.
  * Mock dựng sẵn mọi dòng của lần chạy với mốc bắt đầu nối tiếp nhau; dòng chỉ "hiện ra" khi tới `startedAt`.
  */
 export interface MockSchemaUpgrade {
@@ -418,7 +418,7 @@ export interface MockSchemaUpgrade {
   plannedFailure: MockUpgradeFailure | null;
 }
 
-/** Bảng `tenant_backups` — một bản sao lưu của một tenant (06 §3.2.10, FR-09, NFR-41). */
+/** Bảng `tenant_backups` — một bản sao lưu của một doanh nghiệp. */
 export interface MockBackup {
   /** Khoá bản sao lưu. */
   id: number;
@@ -446,9 +446,9 @@ export interface MockBackup {
   snapshot: TenantDb | null;
 }
 
-/** Tệp bản sao vừa tải lên để phục hồi — giữ tạm 30 phút (07 EP-03-40). Chỉ có ở mock, không phải bảng thật. */
+/** Tệp bản sao vừa tải lên để phục hồi — giữ tạm 30 phút. Chỉ có ở mock, không phải bảng thật. */
 export interface MockRestoreUpload {
-  /** Mã tệp tải lên, gửi lại ở EP-03-41. */
+  /** Mã tệp tải lên, gửi lại khi bấm phục hồi. */
   uploadId: string;
   /** Tenant đích đã chọn lúc tải lên. */
   tenantId: number;
@@ -498,7 +498,7 @@ export interface MasterDb {
 
 // ─── Tenant DB ────────────────────────────────────────────────────────────────────────────────────────
 
-/** Bảng `tenant_settings` — cấu hình do Tenant Admin tự quản (CH-15). */
+/** Bảng `tenant_settings` — cấu hình do quản trị doanh nghiệp tự quản (logo, màu, tên hiển thị…). */
 export interface MockTenantSettings {
   /** Tên hiển thị; `null` thì dùng tên pháp lý ở Master. */
   displayName: string | null;
@@ -542,11 +542,11 @@ export interface MockUser extends MockAccountState {
   departmentId: number | null;
   /** Ngôn ngữ giao diện người này chọn. */
   language: Language;
-  /** Lúc xác nhận thông báo xử lý dữ liệu cá nhân (NFR-47); `null` = chưa xác nhận. */
+  /** Lúc xác nhận thông báo xử lý dữ liệu cá nhân; `null` = chưa xác nhận. */
   privacyAckAt: string | null;
 }
 
-/** Bảng `notifications` (06 §3.3.27). */
+/** Bảng `notifications` — thông báo trong ứng dụng của người dùng. */
 export interface MockNotification {
   /** Khoá thông báo. */
   id: number;
@@ -554,7 +554,7 @@ export interface MockNotification {
   userId: number;
   /** Loại thông báo. */
   type: NotificationType;
-  /** Số hoá đơn ở Master, lưu dạng chuỗi chứ không phải khoá ngoại (BR-88); `null` với loại khác. */
+  /** Số hoá đơn ở Master, lưu dạng chuỗi chứ không phải khoá ngoại (hai CSDL khác nhau); `null` với loại khác. */
   refCode: string | null;
   /** Tiêu đề đã dựng sẵn. */
   title: string;
@@ -568,7 +568,7 @@ export interface MockNotification {
   createdAt: string;
 }
 
-/** Bảng `tenant_audit_logs` (06 §3.3.28) — chỉ ghi thêm, không sửa, không xoá (BR-52). */
+/** Bảng `tenant_audit_logs` — nhật ký hoạt động của doanh nghiệp, chỉ ghi thêm, không sửa, không xoá. */
 export interface MockAuditLog {
   /** Khoá dòng nhật ký. */
   id: number;
@@ -580,7 +580,7 @@ export interface MockAuditLog {
   targetType: string | null;
   /** Mã của đối tượng bị tác động. */
   targetId: string | null;
-  /** Tên đối tượng lúc tra cứu; `null` = đối tượng đã bị xoá, dòng nhật ký vẫn giữ (02 SCR-38 mục e). */
+  /** Tên đối tượng lúc tra cứu; `null` = đối tượng đã bị xoá, dòng nhật ký vẫn giữ. */
   targetLabel: string | null;
   /** Nội dung thay đổi dạng *trước → sau*. */
   detail: string | null;
@@ -616,7 +616,7 @@ export interface TenantDb {
   auditLogs: MockAuditLog[];
   /**
    * Mốc tạo của hoá đơn mới nhất đã kéo về thành thông báo, chuỗi ISO 8601. Tenant tự tra Master và tự ghi thông báo
-   * `INVOICE_CREATED` cho hoá đơn tạo sau mốc này — nền tảng không ghi thẳng vào vùng dữ liệu tenant (02 §5.8, BR-88).
+   * `INVOICE_CREATED` cho hoá đơn tạo sau mốc này — nền tảng không ghi thẳng vào vùng dữ liệu doanh nghiệp.
    */
   invoicesPulledUntil: string;
   /** Bộ đếm khoá chính. */

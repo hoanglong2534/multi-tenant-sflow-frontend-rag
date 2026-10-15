@@ -1,6 +1,6 @@
-/** Hợp đồng dữ liệu của màn kiểm chứng cô lập (MOD-01, SCR-28) — viết tay từ 07 §4, EP-01-01 → 05. */
+/** Kiểu dữ liệu của trang Kiểm chứng cô lập, viết tay theo tài liệu API. */
 
-/** Khối ① phạm vi tenant: vùng dữ liệu đang phục vụ phiên (EP-01-01). */
+/** Khối ① khu doanh nghiệp: CSDL đang phục vụ phiên. */
 export interface IsolationStatus {
   /** Mã tenant đọc từ mã thông báo của phiên. */
   tenantCodeInToken: string;
@@ -14,18 +14,18 @@ export interface IsolationStatus {
   openConnections: number;
   /** Trần kết nối mỗi tenant. */
   maxConnections: number;
-  /** `true` khi vùng dữ liệu đang kết nối khớp vùng ghi ở Master; `false` là sự cố nghiêm trọng (RR-01). */
+  /** `true` khi CSDL đang kết nối khớp CSDL ghi cho doanh nghiệp ở Master; `false` là sự cố nghiêm trọng (lộ dữ liệu sang doanh nghiệp khác). */
   match: boolean;
   /** Thời điểm kiểm, ISO 8601. */
   checkedAt: string;
 }
 
-/** Năm loại đối tượng để thử truy cập chéo (02 SCR-28 mục d; 07 EP-01-02 mới có 3 loại đầu — nợ tài liệu). */
+/** Năm loại đối tượng để thử truy cập chéo. Tài liệu API mới có 3 loại đầu — giao diện theo tài liệu đặc tả, chờ duyệt (EP-01-02). */
 export const PROBE_TYPES = ['TICKET', 'USER', 'DEPARTMENT', 'FORM_TEMPLATE', 'DOCUMENT'] as const;
 /** Một loại đối tượng, lấy từ `PROBE_TYPES`. */
 export type ProbeType = (typeof PROBE_TYPES)[number];
 
-/** Khối ②: kết quả đọc một định danh — luôn trả về, kể cả khi không thấy (EP-01-02). */
+/** Khối ②: kết quả đọc một định danh — luôn trả về, kể cả khi không thấy. */
 export interface ProbeResult {
   /** Loại đối tượng đã thử. */
   type: ProbeType;
@@ -41,7 +41,7 @@ export interface ProbeResult {
   otherDatabasesTouched: number;
 }
 
-/** Khối ③: gọi lại với mã tenant giả trên đường dẫn (EP-01-03). */
+/** Khối ③: kết quả gọi lại với mã doanh nghiệp giả trên đường dẫn. */
 export interface PathOverrideResult {
   /** Mã tenant trên đường dẫn. */
   tenantCodeInPath: string;
@@ -51,11 +51,11 @@ export interface PathOverrideResult {
   servedTenant: string;
   /** Vùng dữ liệu thực sự dùng. */
   connectedDatabase: string;
-  /** `true` khi mã trên đường dẫn bị bỏ qua (BR-16). */
+  /** `true` khi máy chủ bỏ qua mã trên đường dẫn. */
   pathIgnored: boolean;
 }
 
-/** Khối ① phạm vi nền tảng: một bể kết nối tenant đang mở (EP-01-04). */
+/** Khối ① khu nền tảng: một bể kết nối tới CSDL doanh nghiệp đang mở. */
 export interface TenantPool {
   /** Mã tenant của bể. */
   tenantCode: string;
@@ -67,11 +67,11 @@ export interface TenantPool {
   maxConnections: number;
   /** Lần dùng gần nhất, ISO 8601. */
   lastUsedAt: string;
-  /** Mốc bể bị thu hồi nếu vẫn nhàn rỗi (30 phút — NFR-06), ISO 8601. */
+  /** Mốc bể bị thu hồi nếu vẫn nhàn rỗi (sau 30 phút), ISO 8601. */
   evictAfter: string;
 }
 
-/** Khối ④: một tenant trong phép đối chiếu trùng tên (EP-01-05). */
+/** Khối ④: một doanh nghiệp trong phép đối chiếu trùng tên. */
 export interface NameCollisionRow {
   /** Mã tenant. */
   tenantCode: string;

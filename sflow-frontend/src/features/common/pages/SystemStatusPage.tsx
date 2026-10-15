@@ -1,10 +1,10 @@
 /**
- * SCR-09 · Trang trạng thái hệ thống 📱 · FR-28, FR-75, FR-74, FR-13
- * MỘT màn cho mọi tình huống "không đi tiếp được" — đủ 7 biến thể của 02 SCR-09 mục e.
+ * Trang trạng thái hệ thống — MỘT màn cho mọi tình huống "không đi tiếp được", 7 biến thể: không có quyền, mô-đun
+ * ngoài gói, không tìm thấy, vượt hạn mức, doanh nghiệp bị khoá, đã bị xoá, lỗi máy chủ.
  *
  * Loại lấy từ địa chỉ (chỉ nhận 7 giá trị đã biết); chi tiết lỗi lấy từ `state` của bộ định tuyến, KHÔNG từ địa chỉ,
  * nên không ai chèn được chữ lên trang này qua URL. Mã quyền, mã màn, mã mô-đun được đổi thành tên nghiệp vụ —
- * không hiện tên bảng, tên lớp, vết lỗi (NFR-27). Không phân biệt "không có" với "thuộc tenant khác" (FR-76 kịch bản 2).
+ * không hiện tên bảng, tên lớp, vết lỗi. Không phân biệt "không có" với "thuộc doanh nghiệp khác", để không ai dò được dữ liệu.
  */
 import {
   ApiOutlined,
@@ -55,6 +55,7 @@ function isStatusKind(value: string | undefined): value is StatusKind {
   return (STATUS_KINDS as readonly string[]).includes(value ?? '');
 }
 
+/** Trang trạng thái hệ thống; biến thể lấy từ địa chỉ, chi tiết lỗi lấy từ `state`. */
 export function SystemStatusPage() {
   const { t } = useTranslation(['common']);
   const { token } = theme.useToken();
@@ -68,7 +69,7 @@ export function SystemStatusPage() {
   const error = state.error && isMsgCode(state.error.code) ? state.error : null;
   const code: MsgCode = error && isMsgCode(error.code) ? error.code : DEFAULT_CODE[kind];
 
-  // Tên nghiệp vụ cho MSG-30, MSG-31 (02 SCR-09 mục d: "tên hiển thị của chức năng, không phải mã quyền kỹ thuật")
+  // Tên dễ đọc cho câu "không đủ quyền" và "mô-đun ngoài gói" — hiện tên chức năng, không hiện mã quyền kỹ thuật
   const screenName = state.screen ? t(`${screenOf(state.screen).ns}:screens.${state.screen}`) : t('common:status.thisFeature');
   const permissionNames = state.permissions?.length
     ? state.permissions.map((code) => t(`common:permission.${code}`)).join(', ')
@@ -133,7 +134,7 @@ export function SystemStatusPage() {
     />
   );
 
-  // Chưa đăng nhập (ví dụ mã tenant sai ở SCR-02): nhận diện mặc định nền tảng, không có khung SCR-08
+  // Chưa đăng nhập (ví dụ mã doanh nghiệp sai ở trang đăng nhập): nhận diện mặc định nền tảng, không có khung trang
   if (!authenticated) {
     return (
       <Flex vertical align="center" justify="center" gap={token.marginLG} style={{ minHeight: '100vh', padding: token.padding }}>

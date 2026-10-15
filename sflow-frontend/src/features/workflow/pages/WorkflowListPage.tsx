@@ -1,6 +1,7 @@
-/** SCR-45 · Danh sách quy trình · FR-36 — [GIỮ CHỖ] chưa dựng; lô MOD-07 (02 §14) */
+/** Trang giữ chỗ của màn Danh sách quy trình; chưa dựng. */
 import { ScreenPlaceholder } from '@/components/feedback/ScreenPlaceholder';
 
+/** Màn Danh sách quy trình — hiện đang là trang giữ chỗ. */
 export function WorkflowListPage() {
   return <ScreenPlaceholder code="SCR-45" />;
 }

@@ -1,9 +1,9 @@
 /**
- * VÒNG ĐỜI PHIÊN — chỗ DUY NHẤT bắt đầu, khôi phục và kết thúc phiên (kế hoạch base §4).
+ * Vòng đời phiên đăng nhập — chỗ DUY NHẤT bắt đầu, khôi phục và kết thúc phiên.
  *
- * Đăng nhập → dọn sạch → ghi mã → nạp tập quyền từ EP-04-15/07 → áp nhận diện, ngôn ngữ.
+ * Đăng nhập → dọn sạch → ghi mã → nạp danh tính và tập quyền từ máy chủ → áp nhận diện, ngôn ngữ.
  * Đăng xuất · 401 · hết 8 giờ → dọn sạch mã, bộ đệm truy vấn, kho phiên, kho giao diện — không để lại dữ liệu
- * của tenant trước trong bộ nhớ trình duyệt (BR-16, NFR-11). Không mã làm mới, không làm mới ngầm (ADR-15).
+ * của doanh nghiệp trước trong bộ nhớ trình duyệt. Không có mã làm mới, không làm mới ngầm.
  */
 import { pathOf } from '@/config/screens';
 import { currentLocation, hardRedirect } from '@/lib/api/navigation';
@@ -23,6 +23,7 @@ import { useUiStore } from './uiStore';
 
 /** Lý do quay về trang đăng nhập — trang đăng nhập CHỈ nhận các mã trong danh sách này từ địa chỉ */
 export const LOGIN_REASONS = ['MSG-16', 'MSG-12'] as const satisfies readonly MsgCode[];
+/** Một lý do quay về trang đăng nhập: phiên hết hạn, hoặc tài khoản bị khoá. */
 export type LoginReason = (typeof LOGIN_REASONS)[number];
 
 let expiryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -32,7 +33,7 @@ function clearExpiryTimer(): void {
   expiryTimer = null;
 }
 
-/** Đồng hồ phía trình duyệt CHỈ để điều hướng sớm khi chạm `exp`; máy chủ vẫn là bên từ chối (NFR-18) */
+/** Đồng hồ phía trình duyệt CHỈ để điều hướng sớm khi chạm `exp`; máy chủ vẫn là bên từ chối. */
 function scheduleExpiry(): void {
   clearExpiryTimer();
   const claims = readTokenClaims();
@@ -77,7 +78,7 @@ async function loadPlatformSession(): Promise<void> {
   applyLanguage(readBrowserLanguage() ?? DEFAULT_LANGUAGE);
 }
 
-/** Sau EP-04-01 / EP-04-09 thành công. Dọn TRƯỚC khi ghi mã mới — đăng nhập tenant B sau A không còn gì của A */
+/** Gọi sau khi đăng nhập thành công. Dọn TRƯỚC khi ghi mã mới — đăng nhập doanh nghiệp B sau A không còn gì của A. */
 export async function startSession(token: string): Promise<void> {
   clearClientState();
   writeToken(token);
@@ -92,7 +93,7 @@ export async function bootstrapSession(): Promise<void> {
   try {
     await restoreSession();
   } finally {
-    // Màn chờ khởi động (HU-03) chuyển sang nấc kế tiếp dù có phiên hay không
+    // Màn chờ khởi động chuyển sang nấc kế tiếp dù có phiên hay không
     markBootSessionReady();
   }
 }
@@ -116,7 +117,7 @@ async function restoreSession(): Promise<void> {
   }
 }
 
-/** Nạp lại tập quyền sau khi đổi mật khẩu, xác nhận quyền riêng tư, hoặc gặp 403 bất ngờ (07 EP-04-15) */
+/** Nạp lại danh tính và tập quyền sau khi đổi mật khẩu, xác nhận quyền riêng tư, hoặc gặp 403 bất ngờ. */
 export async function refreshSession(): Promise<void> {
   const { scope } = useSessionStore.getState();
   if (scope === 'TENANT') await loadTenantSession();
@@ -130,22 +131,22 @@ export function endSession(): void {
   useSessionStore.getState().markAnonymous();
 }
 
-/** Đăng xuất ở SCR-08: gọi EP-04-02/10 để ghi nhật ký (lỗi cũng bỏ qua), rồi dọn và thay lịch sử (FR-14) */
+/** Đăng xuất: báo máy chủ để ghi nhật ký (lỗi cũng bỏ qua), rồi dọn sạch và thay mục lịch sử. */
 export async function logout(): Promise<void> {
   const { scope, tenantCode } = useSessionStore.getState();
   try {
     if (scope) await sessionApi.logout(scope);
   } catch {
-    // Đăng xuất phía trình duyệt vẫn phải xảy ra dù không ghi được nhật ký (07 EP-04-02)
+    // Đăng xuất phía trình duyệt vẫn phải xảy ra dù không ghi được nhật ký
   }
   endSession();
-  // Thay mục lịch sử: nút Quay lại không đưa về trang cần đăng nhập (FR-14)
+  // Thay mục lịch sử: nút Quay lại không đưa về trang cần đăng nhập
   hardRedirect(loginPathFor(scope, tenantCode));
 }
 
 /**
- * 401 hoặc đồng hồ chạm `exp`: về đúng trang đăng nhập của phạm vi kèm lý do, nhớ màn đang dở để quay lại
- * (02 SCR-08 mục e, 04 §5.4). Mã tenant lấy từ PHIÊN, không từ địa chỉ.
+ * 401 hoặc đồng hồ chạm `exp`: về đúng trang đăng nhập của phạm vi kèm lý do, nhớ màn đang dở để quay lại.
+ * Mã doanh nghiệp lấy từ PHIÊN, không từ địa chỉ.
  */
 export function expireSession(reason: LoginReason = 'MSG-16'): void {
   const { scope, tenantCode, status } = useSessionStore.getState();

@@ -1,11 +1,6 @@
 /**
- * SCR-24 · Nhật ký nền tảng (Rút gọn) · FR-10 · EP-03-42, EP-03-43
- *
- * Theo 02 SCR-24 + Khuôn CRUD chuẩn §13.4, với ngoại lệ của màn: không Thêm/Sửa/Xoá — bảng chỉ ghi thêm, không tồn tại
- * chức năng nào sửa hay xoá (BR-52, NFR-17, FR-10 kịch bản 2); sắp cố định mới nhất trên cùng; không ô tìm kiếm tự do.
- * Ba bộ lọc: khoảng ngày (mặc định 7 ngày, tối đa 12 tháng), doanh nghiệp, loại thao tác (chọn nhiều). Mở rộng một dòng để
- * xem nội dung *trước → sau*. Nhấp tên doanh nghiệp mở SCR-15; dữ liệu tenant đã xoá thì tên không nhấp được, dòng vẫn giữ.
- * Cột địa chỉ truy cập ẩn, bật được. Xuất tệp đúng bộ lọc.
+ * Trang Nhật ký nền tảng: bảng các thao tác quan trọng của quản trị viên nền tảng (ai làm, lúc nào, với doanh nghiệp nào),
+ * lọc theo thời gian, doanh nghiệp, loại thao tác và xuất ra tệp. Chỉ xem — nhật ký không sửa, không xoá được.
  */
 import { Alert, Flex, Select, Switch, theme, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
@@ -73,7 +68,7 @@ function isPlatformAuditAction(value: string): value is PlatformAuditAction {
   return (PLATFORM_AUDIT_ACTIONS as readonly string[]).includes(value);
 }
 
-/** Ô "Doanh nghiệp bị tác động": tên nhấp được mở SCR-15; dữ liệu đã xoá thì chữ thường kèm ghi chú. */
+/** Ô "Doanh nghiệp bị tác động": tên nhấp được mở chi tiết doanh nghiệp; dữ liệu đã xoá thì chữ thường kèm ghi chú. */
 function TenantCell({ row }: { row: PlatformAuditRow }) {
   const { t } = useTranslation('a_platform');
   const { token } = theme.useToken();
@@ -152,7 +147,7 @@ function useColumns(showIp: boolean): ColumnsType<PlatformAuditRow> {
   return columns;
 }
 
-/** Màn SCR-24: bảng nhật ký thao tác nhạy cảm ở phạm vi nền tảng, có bộ lọc và xuất tệp. */
+/** Trang nhật ký thao tác nhạy cảm ở khu quản trị nền tảng, có bộ lọc và xuất tệp. */
 export function PlatformAuditLogPage() {
   const { t } = useTranslation(['a_platform', 'common']);
   const { token } = theme.useToken();

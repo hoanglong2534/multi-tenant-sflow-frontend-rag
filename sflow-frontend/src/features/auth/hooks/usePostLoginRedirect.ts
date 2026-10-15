@@ -1,6 +1,7 @@
 /**
- * Đăng nhập xong thì đi đâu (kế hoạch base §4): phải đổi mật khẩu → SCR-05 bắt buộc · chưa xác nhận quyền riêng tư →
- * trang chặn NFR-47 · không thì màn đang dở (returnTo đã kiểm, chống chuyển hướng mở) hoặc trang chủ SCR-10 / SCR-29.
+ * Đăng nhập xong thì đi đâu: phải đổi mật khẩu → trang đổi mật khẩu bắt buộc · chưa xác nhận quyền riêng tư → trang
+ * chặn thông báo xử lý dữ liệu cá nhân · không thì màn đang dở (returnTo đã kiểm, chống chuyển hướng sang trang lạ) hoặc
+ * trang chủ (bảng điều khiển).
  */
 import { useCallback } from 'react';
 
@@ -9,6 +10,7 @@ import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { safeReturnTo } from '@/utils/url';
 
+/** Trả hàm điều hướng sau khi đăng nhập xong. */
 export function usePostLoginRedirect() {
   const navigate = useAppNavigate();
   return useCallback(

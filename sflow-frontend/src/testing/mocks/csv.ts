@@ -1,6 +1,6 @@
 /**
- * Dựng tệp CSV cho các điểm cuối "xuất danh sách" ở mock (EP-02-02, EP-03-26…). Máy chủ thật trả xlsx bằng Apache POI
- * (07 §1.10); mock trả CSV UTF-8 có BOM để Excel mở được và hiện đúng dấu tiếng Việt.
+ * Dựng tệp CSV cho các điểm cuối "xuất danh sách" ở mock (nhật ký, hoá đơn…). Máy chủ thật trả xlsx bằng Apache POI;
+ * mock trả CSV UTF-8 có BOM để Excel mở được và hiện đúng dấu tiếng Việt.
  */
 import type { DownloadedFile } from '@/lib/api/download';
 

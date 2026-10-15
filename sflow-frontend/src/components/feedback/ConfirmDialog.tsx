@@ -1,6 +1,5 @@
 /**
- * Hộp xác nhận cho thao tác KHÔNG HOÀN TÁC ĐƯỢC, nêu rõ hậu quả bằng mã MSG (NFR-28).
- * Hộp xác nhận thuần tuý không cấp mã popup — dùng MSG-* (02 §13.3).
+ * Hộp xác nhận cho thao tác KHÔNG HOÀN TÁC ĐƯỢC, nêu rõ hậu quả bằng một câu trong kho câu báo.
  */
 import { App } from 'antd';
 import { useCallback } from 'react';
@@ -18,6 +17,7 @@ interface ConfirmOptions {
   onConfirm: () => void | Promise<void>;
 }
 
+/** Hook trả hàm mở hộp xác nhận; người dùng bấm đồng ý thì chạy `onConfirm`. */
 export function useConfirmDialog() {
   const { modal } = App.useApp();
   const { t } = useTranslation('common');

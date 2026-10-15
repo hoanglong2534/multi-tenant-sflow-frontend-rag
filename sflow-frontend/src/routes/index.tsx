@@ -1,6 +1,6 @@
 /**
- * Ghép nhóm công khai + HAI CÂY ĐIỀU HƯỚNG KHÔNG NỐI NHAU (04 §5.1, OS-04).
- * React Router 6 ở chế độ khai báo thuần (03 §3.1); tải lười theo tuyến.
+ * Bộ định tuyến gốc: ghép nhóm công khai + hai cây điều hướng không nối nhau (khu quản trị nền tảng, khu doanh nghiệp).
+ * React Router 6 ở chế độ khai báo; tải lười theo tuyến.
  */
 import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
@@ -29,7 +29,7 @@ function NavigatorBridge() {
   return null;
 }
 
-/** Chuyển màn có hiệu ứng (HU-01) nạp trước mã của màn đích theo đường dẫn — lib/motion không được biết sổ trang */
+/** Hiệu ứng chuyển màn nạp trước mã của màn đích theo đường dẫn — lib/motion không được biết sổ trang nên đăng ký ở đây. */
 registerRoutePreloader((pathname) => {
   const code = screenOfPathname(pathname);
   return code && code !== 'SCR-08' ? PAGES[code].preload() : undefined;
@@ -45,6 +45,7 @@ function RootRedirect() {
   return <Navigate to={pathOf('SCR-01')} replace />;
 }
 
+/** Bộ định tuyến của cả ứng dụng. */
 export function AppRouter() {
   return (
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>

@@ -1,6 +1,7 @@
-/** SCR-60 · Báo cáo thời gian xử lý · FR-64, FR-67 — [GIỮ CHỖ] chưa dựng; lô MOD-10 (02 §14) */
+/** Trang giữ chỗ của màn Báo cáo thời gian xử lý; chưa dựng. */
 import { ScreenPlaceholder } from '@/components/feedback/ScreenPlaceholder';
 
+/** Màn Báo cáo thời gian xử lý — hiện đang là trang giữ chỗ. */
 export function ProcessingTimeReportPage() {
   return <ScreenPlaceholder code="SCR-60" />;
 }

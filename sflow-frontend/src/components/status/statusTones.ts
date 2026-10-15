@@ -1,7 +1,6 @@
 /**
  * Sắc thái nhãn `StatusTag` cho các trạng thái dùng ở nhiều màn — một bảng, để cùng trạng thái luôn cùng màu.
- * Tenant: SCR-13, 15, 22. Kỳ hợp đồng: SCR-15, 16, 66. Hoá đơn, giao dịch: SCR-15, 17, 18, 66. Nâng cấp cấu trúc: SCR-22.
- * Sao lưu: SCR-23. Tài khoản quản trị: SCR-25.
+ * Gồm trạng thái doanh nghiệp, kỳ hợp đồng, hoá đơn, giao dịch, nâng cấp cấu trúc, sao lưu, tài khoản quản trị nền tảng.
  */
 import type {
   BackupStatus,
@@ -43,7 +42,7 @@ export const INVOICE_STATUS_TONE: Record<InvoiceStatus, StatusTone> = {
   CANCELLED: 'neutral',
 };
 
-/** Sắc thái của 4 trạng thái giao dịch — `SUSPICIOUS` tô đỏ cho nổi bật (02 SCR-18 mục d). */
+/** Sắc thái của 4 trạng thái giao dịch — `SUSPICIOUS` (nghi vấn) tô đỏ cho nổi bật. */
 export const PAYMENT_STATUS_TONE: Record<PaymentStatus, StatusTone> = {
   INITIATED: 'info',
   SUCCESS: 'success',

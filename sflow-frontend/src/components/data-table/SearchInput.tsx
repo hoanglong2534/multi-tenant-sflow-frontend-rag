@@ -1,14 +1,14 @@
 /**
- * Ô tìm kiếm của màn danh sách (02 §13.4 mục g): tìm trên mã và tên, chờ 400 ms sau phím cuối mới áp dụng.
+ * Ô tìm kiếm của màn danh sách: tìm trên mã và tên, chờ 400 ms sau phím cuối mới áp dụng.
  * Giữ chữ đang gõ ở trạng thái riêng; khi giá trị ngoài đổi (xoá bộ lọc, mở lại từ địa chỉ) thì ô cập nhật theo.
  */
 import { SearchOutlined } from '@ant-design/icons';
 import { Input } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 
-/** Chờ bấy nhiêu mili giây sau phím cuối mới tìm (02 §13.4 mục g). */
+/** Chờ bấy nhiêu mili giây sau phím cuối mới tìm. */
 const SEARCH_DEBOUNCE_MS = 400;
-/** Độ dài tối đa của từ khoá (02 SCR-13 mục d). */
+/** Độ dài tối đa của từ khoá. */
 const MAX_QUERY_LENGTH = 100;
 /** Bề rộng ô tìm kiếm. */
 const SEARCH_WIDTH = 280;

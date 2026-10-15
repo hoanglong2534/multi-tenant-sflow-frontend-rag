@@ -1,6 +1,7 @@
-/** SCR-32 · Danh mục chức danh · FR-21 — [GIỮ CHỖ] chưa dựng; lô MOD-05 (02 §14) */
+/** Trang giữ chỗ của màn Danh mục chức danh; chưa dựng. */
 import { ScreenPlaceholder } from '@/components/feedback/ScreenPlaceholder';
 
+/** Màn Danh mục chức danh — hiện đang là trang giữ chỗ. */
 export function PositionListPage() {
   return <ScreenPlaceholder code="SCR-32" />;
 }

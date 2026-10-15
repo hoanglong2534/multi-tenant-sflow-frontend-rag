@@ -1,5 +1,5 @@
 /**
- * Ghép ngôn ngữ của antd (lịch, phân trang, nút mặc định) với ngôn ngữ giao diện (NFR-25, ADR-06).
+ * Ghép ngôn ngữ của antd (lịch, phân trang, nút mặc định) với ngôn ngữ giao diện đang chọn.
  * Ô chọn ngày của antd tính bằng dayjs — đổi luôn ngôn ngữ của dayjs để tên tháng, thứ trong lịch theo giao diện.
  */
 import type { Locale } from 'antd/es/locale';

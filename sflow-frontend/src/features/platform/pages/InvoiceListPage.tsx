@@ -1,11 +1,6 @@
 /**
- * SCR-17 · Danh sách hoá đơn · FR-05, FR-65 · EP-03-24 → 31
- *
- * Theo dõi công nợ của nền tảng (02 SCR-17): 4 thẻ tổng hợp *Đã thu trong kỳ · Chưa thu · Quá hạn · Thất bại* (bấm thẻ để
- * lọc), bảng hoá đơn — số hoá đơn mở SCR-18, doanh nghiệp mở SCR-15, hạn thanh toán kèm *Quá hạn N ngày*. Lọc theo trạng
- * thái (chọn nhiều), doanh nghiệp, khoảng ngày lập ≤ 24 tháng (mặc định tháng hiện tại), *chỉ quá hạn*, tìm theo số hoá đơn
- * và tên doanh nghiệp. Mặc định hoá đơn quá hạn lên đầu. Hành động mỗi dòng khi chưa thu: gửi lại thư, đánh dấu đã thu,
- * huỷ. *Lập hoá đơn* mở SCR-17-M1.
+ * Trang Danh sách hoá đơn của nền tảng — theo dõi công nợ: 4 thẻ tổng hợp (bấm để lọc), bảng hoá đơn có bộ lọc và tìm kiếm,
+ * thao tác trên từng dòng (gửi lại thư, đánh dấu đã thu, huỷ), nút lập hoá đơn mới. Mặc định hoá đơn quá hạn lên đầu.
  */
 import { CheckCircleOutlined, MailOutlined, PlusOutlined, StopOutlined } from '@ant-design/icons';
 import { Button, Checkbox, Col, DatePicker, Flex, Row, Select, Space, theme, Tooltip, Typography } from 'antd';
@@ -41,9 +36,9 @@ import { InvoiceActionModal, type InvoiceAction, type InvoiceActionTarget } from
 import { TenantSelect } from '../components/TenantSelect';
 import type { InvoiceListItem, InvoiceListQuery } from '../types/invoice';
 
-/** Bề rộng cột doanh nghiệp — tên dài xuống dòng thay vì đẩy bảng rộng ra (bảng 9 cột phải vừa khổ 1280 px, NFR-31). */
+/** Bề rộng cột doanh nghiệp — tên dài xuống dòng thay vì đẩy bảng rộng ra (bảng 9 cột phải vừa khổ 1280 px). */
 const TENANT_COLUMN_WIDTH = 180;
-/** Khoảng ngày lập tối đa của bộ lọc, tháng (02 SCR-17 mục d). */
+/** Khoảng ngày lập tối đa của bộ lọc, tháng. */
 const MAX_RANGE_MONTHS = 24;
 const DATE_FORMAT = 'DD/MM/YYYY';
 const API_DATE = 'YYYY-MM-DD';
@@ -63,14 +58,14 @@ function sameStatuses(a: readonly InvoiceStatus[], b: readonly InvoiceStatus[]):
   return a.length === b.length && a.every((value) => b.includes(value));
 }
 
-/** Màn SCR-17: danh sách hoá đơn của nền tảng. */
+/** Trang danh sách hoá đơn của nền tảng. */
 export function InvoiceListPage() {
   const { t } = useTranslation('a_platform');
   const { token } = theme.useToken();
   const notify = useNotify();
   const language = currentLanguage();
 
-  // Mặc định tháng hiện tại (02 SCR-17 mục d) — đối tượng ổn định để useTableParams không tính lại mỗi lần vẽ
+  // Mặc định tháng hiện tại — đối tượng ổn định để useTableParams không tính lại mỗi lần vẽ
   const defaults = useMemo(
     () => ({ from: dayjs().startOf('month').format(API_DATE), to: dayjs().endOf('month').format(API_DATE) }),
     [],
@@ -197,7 +192,8 @@ export function InvoiceListPage() {
     {
       key: 'status',
       title: t('invoices.column.status'),
-      // Mốc thanh toán chỉ có khi đã thu (02 SCR-17 mục d) — hiện thành dòng phụ dưới nhãn, đỡ một cột cho bảng vừa khổ
+      // Mốc thanh toán chỉ có khi đã thu — hiện thành dòng phụ dưới nhãn thay vì một cột riêng như tài liệu đặc tả, để bảng
+      // vừa khổ màn hình; chờ duyệt (SCR-17)
       render: (_value, row) => (
         <Flex vertical align="flex-start" gap={token.marginXXS}>
           <StatusTag tone={INVOICE_STATUS_TONE[row.status]}>{t(`invoiceStatus.${row.status}`)}</StatusTag>

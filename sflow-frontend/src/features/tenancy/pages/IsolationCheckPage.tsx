@@ -1,13 +1,12 @@
 /**
- * SCR-28 · Kiểm chứng cô lập dữ liệu · FR-76 · EP-01-01 → 05 · NT-01 → 03, NFR-13
- *
- * Màn phục vụ trực tiếp trọng tâm học thuật: cô lập dữ liệu phải CHỨNG MINH được (02 SCR-28). Một trang, hai cây:
- * - Tenant Admin (cây tenant): ① vùng dữ liệu đang phục vụ phiên · ② thử truy cập chéo · ③ thử sửa mã trên địa chỉ.
- *   Người tenant không giữ vai trò Tenant Admin bị chặn bởi guard của tuyến → SCR-09 MSG-30.
- * - System Admin (cây quản trị): ① các bể kết nối tenant đang mở · ④ đối chiếu trùng tên giữa nhiều tenant.
+ * Trang Kiểm chứng cô lập dữ liệu — phục vụ trực tiếp trọng tâm của đồ án: cô lập dữ liệu giữa các doanh nghiệp phải
+ * CHỨNG MINH được. Một trang, hai khu:
+ * - Quản trị doanh nghiệp: ① CSDL đang phục vụ phiên · ② thử truy cập chéo · ③ thử sửa mã trên địa chỉ.
+ *   Người dùng doanh nghiệp không giữ vai trò quản trị bị chặn ở tuyến → trang báo không đủ quyền.
+ * - Quản trị viên nền tảng: ① các bể kết nối tới CSDL doanh nghiệp đang mở · ④ đối chiếu trùng tên giữa nhiều doanh nghiệp.
  * Không phụ thuộc gói dịch vụ. Mỗi khối lỗi riêng, khối khác vẫn dùng được. *Xuất biên bản kiểm chứng* chụp các khối ra
  * tệp PDF kèm thời điểm — làm minh chứng khi báo cáo và bảo vệ.
- * HU-11 (hoạt cảnh trình diễn theo bước) chưa gắn — chờ L00 tầng 4 (motion-language §10).
+ * Hoạt cảnh trình diễn theo bước chưa gắn — để dành cho đợt làm hiệu ứng bố cục (tài liệu chuyển động, mục nợ).
  */
 import { FilePdfOutlined } from '@ant-design/icons';
 import { Button, Flex, theme, Typography } from 'antd';
@@ -32,7 +31,7 @@ function reportFileName(scopeLabel: string, now: Date): string {
   return `bien-ban-co-lap-${scopeLabel}-${stamp}.pdf`;
 }
 
-/** Màn SCR-28: các phép kiểm chứng cô lập dữ liệu theo phạm vi phiên. */
+/** Trang Kiểm chứng cô lập: các phép kiểm chứng cô lập dữ liệu theo phạm vi của phiên. */
 export function IsolationCheckPage() {
   const { t } = useTranslation('common');
   const { token } = theme.useToken();

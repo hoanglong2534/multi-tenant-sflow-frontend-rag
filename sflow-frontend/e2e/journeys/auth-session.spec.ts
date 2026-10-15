@@ -1,6 +1,6 @@
 /**
  * Hành trình khói của XÁC THỰC và CÔ LẬP PHÍA TRÌNH DUYỆT — chạy trên dữ liệu mock.
- * Mã thông báo hiển thị được kiểm qua thuộc tính `data-msg-code` của MessageText, không phụ thuộc câu chữ.
+ * Câu báo hiển thị được kiểm qua thuộc tính `data-msg-code` (mã thông báo) của MessageText, không phụ thuộc câu chữ.
  */
 import { expect, test, type Page } from '@playwright/test';
 
@@ -29,16 +29,16 @@ async function probe(page: Page) {
   });
 }
 
-test('đăng nhập đúng vào tenant, vào SCR-29, menu theo quyền', async ({ page }) => {
+test('đăng nhập đúng vào doanh nghiệp: vào bảng điều khiển, menu theo quyền', async ({ page }) => {
   await login(page, tenantLogin(TENANTS.bcphong.code), USERS.admin);
   await expect(page).toHaveURL(/\/t\/bcphong$/);
   await expect(page.getByText('SCR-29').first()).toBeVisible();
-  // Gói Cơ bản không bật trợ lý ảo → không có nhóm menu đó (FR-75)
+  // Gói Cơ bản không bật trợ lý ảo → không có nhóm menu đó
   await expect(page.getByRole('menuitem', { name: 'Tổ chức' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'Tri thức và trợ lý ảo' })).toHaveCount(0);
 });
 
-test('đăng nhập sai báo MSG-10; trạng thái doanh nghiệp chỉ nói sau khi mật khẩu đúng (BR-11)', async ({ page }) => {
+test('đăng nhập sai báo "sai tên đăng nhập hoặc mật khẩu"; trạng thái doanh nghiệp chỉ báo sau khi mật khẩu đúng', async ({ page }) => {
   await login(page, tenantLogin(TENANTS.bcphong.code), USERS.admin, 'SaiMatKhau1');
   await expect(page.locator('[data-msg-code="MSG-10"]')).toBeVisible();
   await expect(page).toHaveURL(/\/t\/bcphong\/login/);
@@ -49,7 +49,7 @@ test('đăng nhập sai báo MSG-10; trạng thái doanh nghiệp chỉ nói sau
   await expect(page.locator('[data-msg-code="MSG-13"]')).toBeVisible();
 });
 
-test('chặn tuyến khi thiếu quyền (MSG-30) và khi mô-đun ngoài gói (MSG-31)', async ({ page }) => {
+test('chặn tuyến khi thiếu quyền (báo không đủ quyền) và khi mô-đun ngoài gói (báo mô-đun ngoài gói)', async ({ page }) => {
   await login(page, tenantLogin(TENANTS.hoanglong.code), USERS.staff);
   await expect(page).toHaveURL(/\/t\/hoanglong$/);
   await page.goto('/t/hoanglong/roles');
@@ -78,7 +78,7 @@ test('đăng xuất dọn sạch phiên; nút Quay lại không vào lại đư�
   expect(after.session?.status).toBe('anonymous');
   expect(after.cached).not.toContain('sysadmin');
 
-  // Lịch sử đã bị thay: Quay lại không đưa về trang cần đăng nhập (FR-14)
+  // Lịch sử đã bị thay: Quay lại không đưa về trang cần đăng nhập
   await page.goBack();
   await expect(page).not.toHaveURL(/\/admin/);
 });
@@ -97,10 +97,10 @@ test('đăng nhập tenant A rồi tenant B — bộ đệm không còn dữ li�
   expect(state.cached).not.toContain('BC Phong');
 });
 
-test('lần đăng nhập đầu: đổi mật khẩu bắt buộc → thông báo xử lý dữ liệu cá nhân → SCR-29', async ({ page }) => {
+test('lần đăng nhập đầu: đổi mật khẩu bắt buộc → thông báo xử lý dữ liệu cá nhân → bảng điều khiển', async ({ page }) => {
   await login(page, tenantLogin(TENANTS.congphong.code), USERS.firstLogin);
   await expect(page).toHaveURL(/\/t\/congphong\/first-login\/change-password/);
-  // Đi đâu cũng bị đưa về (02 SCR-05)
+  // Đi đâu cũng bị đưa về trang đổi mật khẩu bắt buộc
   await page.goto('/t/congphong/tickets');
   await expect(page).toHaveURL(/first-login\/change-password/);
 
@@ -118,13 +118,13 @@ test('lần đăng nhập đầu: đổi mật khẩu bắt buộc → thông b�
   await expect(page).toHaveURL(/\/t\/congphong$/);
 });
 
-test('mã tenant không tồn tại → SCR-09 MSG-32', async ({ page }) => {
+test('mã doanh nghiệp không tồn tại → trang trạng thái báo "không tìm thấy"', async ({ page }) => {
   await page.goto(tenantLogin('khongco'));
   await expect(page).toHaveURL(/\/status\/not-found/);
   await expect(page.locator('[data-msg-code="MSG-32"]')).toBeVisible();
 });
 
-test('SCR-02 dùng được ở bề rộng 360 px, không cuộn ngang (NFR-30)', async ({ page }) => {
+test('đăng nhập doanh nghiệp dùng được ở bề rộng 360 px, không cuộn ngang', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await page.goto(tenantLogin(TENANTS.bcphong.code));
   await expect(page.getByRole('button', { name: 'Đăng nhập' })).toBeVisible();

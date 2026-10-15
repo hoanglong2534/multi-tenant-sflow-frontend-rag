@@ -1,6 +1,6 @@
 /**
- * Ghi nhật ký tenant — như `TenantAuditService.record(action, target, detail)` của MOD-02 (11 §4.4).
- * Chỉ ghi thêm (BR-52): mock không có hàm sửa hay xoá dòng nhật ký nào.
+ * Ghi nhật ký (của doanh nghiệp và của nền tảng) trong mock — như `TenantAuditService.record(action, target, detail)`
+ * phía máy chủ. Chỉ ghi thêm: mock không có hàm sửa hay xoá dòng nhật ký nào.
  */
 import type { AuditAction, PlatformAuditAction } from '@/types/enums';
 
@@ -59,7 +59,7 @@ export interface PlatformAuditInput {
   actorAdminId: number | null;
   /** Doanh nghiệp bị tác động; `null` khi thao tác không gắn tenant. */
   tenantId: number | null;
-  /** Loại thao tác, ví dụ `TENANT_SUSPEND` (06 §5.12). */
+  /** Loại thao tác, ví dụ `TENANT_SUSPEND`. */
   action: PlatformAuditAction;
   /** Loại đối tượng, ví dụ `TENANT`, `PACKAGE`. */
   targetType: string;
@@ -79,7 +79,7 @@ function defaultPlatformIp(input: PlatformAuditInput): string | null {
   return input.actorAdminId === null ? null : MOCK_CLIENT_IP;
 }
 
-/** Ghi thêm một dòng vào nhật ký nền tảng (`system_audit_logs`) — chỉ ghi thêm, không sửa, không xoá (BR-52). */
+/** Ghi thêm một dòng vào nhật ký nền tảng (`system_audit_logs`) — chỉ ghi thêm, không sửa, không xoá. */
 export function recordPlatformAudit(master: MasterDb, input: PlatformAuditInput): MockPlatformAuditLog {
   master.seq.platformAuditLog += 1;
   const row: MockPlatformAuditLog = {

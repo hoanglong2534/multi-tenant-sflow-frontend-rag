@@ -1,5 +1,5 @@
 /**
- * Định dạng số dùng chung: số đếm, tiền VND (số nguyên — 07 §1.6), dung lượng tệp.
+ * Định dạng số dùng chung: số đếm, tiền VND (luôn là số nguyên), dung lượng tệp.
  */
 import type { Language } from '@/types/enums';
 

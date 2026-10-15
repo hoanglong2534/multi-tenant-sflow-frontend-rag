@@ -7,12 +7,17 @@ import { useSessionStore } from '@/lib/store/sessionStore';
 
 import { getDb, resetMockDb } from './db';
 
+/** Các hàm gỡ lỗi gắn lên `window.__sflowDebug`. */
 export interface SflowDebug {
+  /** Các khoá truy vấn đang có trong bộ đệm. */
   queryKeys(): unknown[];
   /** Dữ liệu đang nằm trong bộ đệm truy vấn — để kiểm không còn dữ liệu tenant trước */
   cachedData(): unknown[];
+  /** Tóm tắt phiên hiện tại; `permissions` là số quyền đang có. */
   session(): { status: string; scope: string | null; tenantCode: string | null; permissions: number };
+  /** Toàn bộ dữ liệu mock đang dùng. */
   db(): unknown;
+  /** Xoá dữ liệu mock đã lưu và dựng lại từ bản seed. */
   resetDb(): void;
 }
 
@@ -22,6 +27,7 @@ declare global {
   }
 }
 
+/** Gắn đầu dò gỡ lỗi lên `window` — chỉ gọi ở chế độ mock. */
 export function installDebugProbe(): void {
   window.__sflowDebug = {
     queryKeys: () => queryClient.getQueryCache().getAll().map((query) => query.queryKey),

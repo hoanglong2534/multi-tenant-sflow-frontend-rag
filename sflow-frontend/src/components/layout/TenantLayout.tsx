@@ -1,7 +1,6 @@
 /**
- * SCR-08 · Khung ứng dụng phạm vi TENANT · FR-78, FR-75, FR-27, FR-14, FR-59
- * Logo + tên doanh nghiệp, màu chủ đạo của đúng tenant (qua ConfigProvider ở App.tsx); menu sinh từ TẬP QUYỀN ∩ MÔ-ĐUN GÓI,
- * không từ tên vai trò (04 §5.2). Mã tenant lấy từ PHIÊN, không từ địa chỉ (BR-16).
+ * Khung trang của khu doanh nghiệp: logo + tên doanh nghiệp, màu chủ đạo của đúng doanh nghiệp (qua ConfigProvider ở
+ * App.tsx); menu sinh từ TẬP QUYỀN ∩ MÔ-ĐUN GÓI, không từ tên vai trò. Mã doanh nghiệp lấy từ PHIÊN, không từ địa chỉ.
  */
 import { useMemo } from 'react';
 
@@ -13,6 +12,7 @@ import { filterMenu } from './menu/filterMenu';
 import { tenantMenu } from './menu/tenantMenu';
 import { ShellLayout } from './ShellLayout';
 
+/** Khung trang khu doanh nghiệp. */
 export function TenantLayout() {
   const snapshot = useAccessSnapshot();
   const branding = useSessionStore((s) => s.branding);

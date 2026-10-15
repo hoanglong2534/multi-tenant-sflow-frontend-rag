@@ -1,8 +1,8 @@
-/** Hợp đồng dữ liệu của GÓI DỊCH VỤ (MOD-03) — viết tay từ 07 §7.1 (EP-03-01 → 07). */
+/** Kiểu dữ liệu gói dịch vụ, viết tay theo tài liệu API. */
 import type { ModuleFlags } from '@/config/modules';
 import type { PageQuery } from '@/lib/api/pagination';
 
-/** Tên bảy hạn mức của gói, đúng tên trường trong thân yêu cầu của 07 EP-03-03. */
+/** Tên bảy hạn mức của gói, đúng tên trường trong thân yêu cầu tạo gói. */
 export const QUOTA_KEYS = [
   'maxUsers',
   'maxDepartments',
@@ -16,12 +16,13 @@ export const QUOTA_KEYS = [
 export type QuotaKey = (typeof QUOTA_KEYS)[number];
 
 /**
- * Bảy hạn mức của gói; `null` = không giới hạn (BR-84).
- * `maxKnowledgeChunks` (trần số đoạn tri thức, BR-90) có ở 02 SCR-12 nhưng `06`/`07` chưa có cột — nợ thiết kế L02.
+ * Bảy hạn mức của gói; `null` = không giới hạn.
+ * `maxKnowledgeChunks` (trần số đoạn tri thức) có ở tài liệu đặc tả màn nhưng tài liệu CSDL và tài liệu API chưa có —
+ * giao diện vẫn gửi, người dùng đã duyệt giữ, chờ cập nhật tài liệu (SCR-12).
  */
 export type PackageQuotas = Record<QuotaKey, number | null>;
 
-/** Một gói dịch vụ (EP-03-01, EP-03-02). */
+/** Một gói dịch vụ. */
 export interface ServicePackage extends PackageQuotas {
   /** Khoá gói. */
   id: number;
@@ -33,9 +34,9 @@ export interface ServicePackage extends PackageQuotas {
   description: string | null;
   /** Mô-đun được bật. */
   features: ModuleFlags;
-  /** Số nhân CPU — chỉ ghi trên hợp đồng, không thực thi (OS-08). */
+  /** Số nhân CPU — chỉ là thông số ghi trên hợp đồng, hệ thống không giới hạn thật. */
   cpuLimitCores: number | null;
-  /** RAM, đơn vị MB — chỉ ghi trên hợp đồng (OS-08). */
+  /** RAM, đơn vị MB — chỉ là thông số ghi trên hợp đồng. */
   ramLimitMb: number | null;
   /** Giá một chu kỳ, VND. */
   price: number;
@@ -43,7 +44,7 @@ export interface ServicePackage extends PackageQuotas {
   durationMonths: number;
   /** `true` = đang bán. */
   isActive: boolean;
-  /** Số hợp đồng đang tham chiếu gói — khác 0 thì không xoá được, chỉ ngừng bán (BR-03). */
+  /** Số hợp đồng đang tham chiếu gói — khác 0 thì không xoá được, chỉ ngừng bán. */
   activeSubscriptionCount: number;
   /** Số doanh nghiệp đang dùng gói. */
   tenantCount: number;
@@ -51,13 +52,13 @@ export interface ServicePackage extends PackageQuotas {
   createdAt: string;
 }
 
-/** Bộ lọc danh sách gói (EP-03-01). */
+/** Bộ lọc danh sách gói. */
 export interface PackageListQuery extends PageQuery {
   /** `true` chỉ gói đang bán, `false` chỉ gói ngừng bán, bỏ trống = tất cả. */
   active?: boolean;
 }
 
-/** Thân yêu cầu tạo / sửa gói (EP-03-03, EP-03-04). */
+/** Thân yêu cầu tạo / sửa gói. */
 export interface PackageInput extends PackageQuotas {
   /** Mã gói — máy chủ bỏ qua khi sửa. */
   packageCode: string;
@@ -77,11 +78,11 @@ export interface PackageInput extends PackageQuotas {
   durationMonths: number;
   /** Đang bán. */
   isActive: boolean;
-  /** Chỉ khi sửa: `true` = đã xem và chấp nhận việc có tenant vượt hạn mức mới (BR-08). */
+  /** Chỉ khi sửa: `true` = đã xem và chấp nhận việc có doanh nghiệp vượt hạn mức mới. */
   acknowledgeOverLimit?: boolean;
 }
 
-/** Một tenant sẽ vượt một hạn mức nếu gói giảm hạn mức (EP-03-07). */
+/** Một doanh nghiệp sẽ vượt một hạn mức nếu gói giảm hạn mức. */
 export interface LimitImpactRow {
   /** Mã tenant. */
   tenantCode: string;

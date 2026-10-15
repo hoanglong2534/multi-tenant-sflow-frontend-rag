@@ -1,6 +1,6 @@
 /**
- * Tab *Hoá đơn* của SCR-15 (02 SCR-15 mục c): 5 hoá đơn gần nhất của doanh nghiệp (EP-03-11), số hoá đơn mở SCR-18.
- * Nút *Lập hoá đơn* mở SCR-17-M1 đã điền sẵn doanh nghiệp; *Xem tất cả* mở SCR-17 lọc theo doanh nghiệp này.
+ * Tab *Hoá đơn* của chi tiết doanh nghiệp: 5 hoá đơn gần nhất, số hoá đơn mở chi tiết hoá đơn.
+ * Nút *Lập hoá đơn* mở popup lập hoá đơn đã điền sẵn doanh nghiệp; *Xem tất cả* mở danh sách hoá đơn lọc theo doanh nghiệp này.
  */
 import { Button, Flex, Table, theme } from 'antd';
 import type { ColumnsType } from 'antd/es/table';

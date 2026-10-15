@@ -1,11 +1,7 @@
 /**
- * SCR-16 · Hợp đồng, gia hạn và đổi gói · FR-04 · EP-03-11, 20, 21, 22, 01
- *
- * Lịch sử kỳ hợp đồng (mới nhất trước, không phân trang) và khối tạo kỳ mới. Nguyên tắc: mỗi lần gia hạn hay đổi gói tạo một
- * dòng mới, KHÔNG ghi đè kỳ cũ (FR-04 kịch bản 1). Hai kiểu: *Gia hạn gói hiện tại* (chọn 1–5 chu kỳ) · *Chuyển sang gói
- * khác* (chỉ gói đang bán, khác gói hiện tại). Ngày, giá điền sẵn theo BR-82; giá sửa được. Chọn gói mới thì đối chiếu mức đang
- * dùng (EP-03-22): vừa → khối xác nhận trung tính; vượt → SCR-16-M1, phải xác nhận có chủ đích (BR-08). Chồng kỳ → MSG-66.
- * Chỉ mở được khi tenant `ACTIVE`, `SUSPENDED` hoặc `EXPIRED`. Không còn gói đang bán → khối đổi gói bị khoá kèm chú giải.
+ * Trang Hợp đồng, gia hạn và đổi gói của một doanh nghiệp: lịch sử kỳ hợp đồng và khối tạo kỳ mới (gia hạn gói hiện tại,
+ * hoặc chuyển sang gói khác). Mỗi lần gia hạn hay đổi gói tạo một kỳ MỚI, không ghi đè kỳ cũ. Đổi sang gói có hạn mức thấp
+ * hơn mức đang dùng thì phải xác nhận qua popup cảnh báo.
  */
 import { Alert, Button, Col, Descriptions, Flex, Form, Input, Radio, Result, Row, Select, theme } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
@@ -32,7 +28,7 @@ import { computeTerms, latestPeriodOf } from '../components/subscriptionTerms';
 import { SubscriptionTable } from '../components/SubscriptionTable';
 import type { SubscriptionKind } from '../types/tenant';
 
-/** Trạng thái tenant cho phép tạo kỳ hợp đồng mới (02 SCR-16 mục b). */
+/** Trạng thái doanh nghiệp cho phép tạo kỳ hợp đồng mới. */
 const ALLOWED_STATUSES: readonly TenantStatus[] = ['ACTIVE', 'SUSPENDED', 'EXPIRED'];
 const CYCLE_OPTIONS = [1, 2, 3, 4, 5] as const;
 const NOTE_MAX = 500;
@@ -54,8 +50,9 @@ interface SubscriptionFormValues {
 const INITIAL_VALUES: SubscriptionFormValues = { kind: 'RENEW', cycles: 1 };
 
 /**
- * Giá trị ban đầu của khối tạo kỳ mới. SCR-21 *Đề xuất nâng gói* mở màn kèm `?packageId=` → vào sẵn kiểu *Chuyển sang gói
- * khác* với gói đã chọn (02 SCR-21 mục e). Đặt qua `initialValues`, không đặt bằng mã trong effect (bài học L02).
+ * Giá trị ban đầu của khối tạo kỳ mới. Nút *Đề xuất nâng gói* ở trang giám sát mở trang này kèm `?packageId=` → vào sẵn kiểu
+ * *Chuyển sang gói khác* với gói đã chọn. Đặt qua `initialValues`, không đặt bằng mã trong effect (đặt bằng effect làm antd
+ * Form báo lỗi giả "circular references" ở chế độ dev).
  */
 function initialValuesOf(suggestedPackageParam: string | null): SubscriptionFormValues {
   const suggestedId = Number(suggestedPackageParam);
@@ -73,7 +70,7 @@ interface PriceOverride {
   value: number | null;
 }
 
-/** Màn SCR-16: lịch sử và tạo kỳ hợp đồng mới cho một tenant. */
+/** Trang lịch sử và tạo kỳ hợp đồng mới cho một doanh nghiệp. */
 export function SubscriptionPage() {
   const { t } = useTranslation('a_platform');
   const { token } = theme.useToken();
@@ -112,7 +109,7 @@ export function SubscriptionPage() {
   const price = priceOverride && priceOverride.terms === terms ? priceOverride.value : (terms?.price ?? null);
   const showPriceError = triedSubmit && price === null;
 
-  // Gói mới làm vượt hạn mức đang dùng → mở SCR-16-M1 (BR-08)
+  // Gói mới làm vượt hạn mức đang dùng → mở popup cảnh báo vượt hạn mức
   useEffect(() => {
     setAcknowledged(false);
     if (fit.data && !fit.data.fits) setOverLimitOpen(true);

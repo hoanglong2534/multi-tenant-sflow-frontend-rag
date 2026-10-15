@@ -1,4 +1,4 @@
-/** Bộ điều hợp HTTP của cổng gói dịch vụ — 07 §7.1 (EP-03-01 → 07). */
+/** Bộ điều hợp HTTP của cổng gói dịch vụ. */
 import { http } from '@/lib/api/http';
 import { toPageParams } from '@/lib/api/pagination';
 import { apiPaths } from '@/lib/api/paths';

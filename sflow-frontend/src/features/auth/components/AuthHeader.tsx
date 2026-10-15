@@ -1,6 +1,6 @@
 /**
- * Phần đầu thẻ của các màn trước đăng nhập: phạm vi nền tảng → chữ SFLOW + "Quản trị nền tảng" (02 SCR-01 mục c);
- * phạm vi tenant → logo, tên doanh nghiệp, mã tenant (02 SCR-02 mục c).
+ * Phần đầu thẻ của các màn trước đăng nhập: khu nền tảng → chữ SFLOW + "Quản trị nền tảng";
+ * khu doanh nghiệp → logo, tên doanh nghiệp, mã doanh nghiệp.
  */
 import { Skeleton, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,7 @@ interface AuthHeaderProps {
   title?: string;
 }
 
+/** Đầu thẻ của màn trước đăng nhập; đang tải nhận diện thì hiện khung xương. */
 export function AuthHeader({ tenantCode, branding, loading = false, title }: AuthHeaderProps) {
   const { t } = useTranslation('b_auth');
   if (loading) return <Skeleton.Avatar active size="large" shape="square" />;

@@ -1,4 +1,4 @@
-/** Bộ điều hợp HTTP của cổng hoá đơn — 07 §7.4 (EP-03-24 → 31). */
+/** Bộ điều hợp HTTP của cổng hoá đơn phía quản trị nền tảng. */
 import type { PageMeta } from '@/lib/api/envelope';
 import { http } from '@/lib/api/http';
 import { toPageParams } from '@/lib/api/pagination';
@@ -20,7 +20,7 @@ import type { InvoiceApi } from './invoiceApi';
 /** Tên tệp dự phòng khi máy chủ không gửi `Content-Disposition`. */
 const EXPORT_FALLBACK_NAME = 'hoa-don.xlsx';
 
-/** Dựng tham số truy vấn của danh sách hoá đơn; trạng thái chọn nhiều viết lặp `status=A&status=B` (07 §1.5). */
+/** Dựng tham số truy vấn của danh sách hoá đơn; trạng thái chọn nhiều viết lặp `status=A&status=B`. */
 function toInvoiceParams({ status, tenantId, issueFrom, issueTo, overdueOnly, ...page }: InvoiceListQuery) {
   return toPageParams(page, {
     status,
@@ -35,7 +35,7 @@ function toInvoiceParams({ status, tenantId, issueFrom, issueTo, overdueOnly, ..
 export const invoiceHttpApi: InvoiceApi = {
   async listInvoices(query) {
     const page = await http.getPage<InvoiceListItem>('EP-03-24', apiPaths.admin('/invoices'), { params: toInvoiceParams(query) });
-    // Số tổng hợp của 4 thẻ đi kèm trong `meta` (nợ 07 EP-03-24)
+    // Số tổng hợp của 4 thẻ đi kèm trong `meta` — tài liệu API chưa có, giao diện tự thêm, chờ duyệt (EP-03-24)
     const meta = page.meta as PageMeta & { summary: InvoiceSummary };
     return { ...page, summary: meta.summary };
   },

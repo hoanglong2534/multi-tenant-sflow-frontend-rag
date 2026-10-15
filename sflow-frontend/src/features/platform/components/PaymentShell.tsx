@@ -1,7 +1,7 @@
 /**
- * Khung của hai trang thanh toán công khai SCR-19, SCR-20 (02 SCR-19 mục b, c): logo nền tảng, tiêu đề, một thẻ ở giữa.
- * KHÔNG có menu, KHÔNG có đường đi tiếp vào bất kỳ màn quản trị nào — ranh giới bắt buộc của trang duy nhất người dùng
- * tenant truy cập được thuộc phạm vi nền tảng.
+ * Khung của hai trang thanh toán công khai (thanh toán hoá đơn, kết quả thanh toán): logo nền tảng, tiêu đề, một thẻ ở giữa.
+ * KHÔNG có menu, KHÔNG có đường đi tiếp vào bất kỳ màn quản trị nào — vì đây là trang duy nhất của khu nền tảng mà
+ * người dùng doanh nghiệp mở được.
  */
 import { Card, Flex, theme, Typography } from 'antd';
 import type { ReactNode } from 'react';

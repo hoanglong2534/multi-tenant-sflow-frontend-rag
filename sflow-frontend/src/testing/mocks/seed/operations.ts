@@ -1,7 +1,7 @@
 /**
- * Seed LỊCH SỬ VẬN HÀNH của Master DB (SCR-21 → 24, cảnh báo nền tảng): một lần nâng cấp V3 → V4 ba ngày trước (một
- * tenant lỗi), sao lưu hằng ngày của ba tenant demo, nhật ký nền tảng mẫu. Các dòng lỗi ở đây chính là nguồn cảnh báo của
- * System Admin (07 EP-03-49) — số cảnh báo trong 7 / 30 ngày khớp kiểm thử L01 (4 / 6).
+ * Seed LỊCH SỬ VẬN HÀNH của Master DB (giám sát, nâng cấp, sao lưu, nhật ký nền tảng, cảnh báo): một lần nâng cấp V3 → V4
+ * ba ngày trước (một doanh nghiệp lỗi), sao lưu hằng ngày của ba doanh nghiệp demo, nhật ký nền tảng mẫu. Các dòng lỗi ở đây
+ * chính là nguồn cảnh báo của quản trị viên nền tảng — số cảnh báo trong 7 / 30 ngày phải khớp kiểm thử e2e thông báo (4 / 6).
  * Chạy SAU khi vùng dữ liệu tenant đã có thông báo, nhật ký — bản sao lưu chụp lại vùng dữ liệu lúc đó.
  */
 import { recordPlatformAudit } from '../audit';
@@ -33,9 +33,9 @@ function dailyBackupAt(now: number, daysAgo: number): number {
 }
 
 /**
- * Lần nâng cấp V3 → V4 ba ngày trước cho ba tenant demo và `matketnoi`. Đặt các tenant đó về V3 rồi để chính lần chạy
- * đưa lên V4 — phiên bản hiện tại là KẾT QUẢ của lịch sử, không ghi tay hai nơi. `matketnoi` không kết nối được nên lỗi,
- * giữ V3 (BR-06).
+ * Lần nâng cấp V3 → V4 ba ngày trước cho ba doanh nghiệp demo và `matketnoi`. Đặt các doanh nghiệp đó về V3 rồi để chính
+ * lần chạy đưa lên V4 — phiên bản hiện tại là KẾT QUẢ của lịch sử, không ghi tay hai nơi. `matketnoi` không kết nối được
+ * nên lỗi, giữ V3.
  */
 function seedUpgradeHistory(master: MasterDb, now: number): void {
   const tenants = ['bcphong', 'hoanglong', 'congphong', 'matketnoi'].map((code) => tenantByCode(master, code));
@@ -45,7 +45,7 @@ function seedUpgradeHistory(master: MasterDb, now: number): void {
 }
 
 /**
- * Sao lưu hằng ngày: `bcphong` 8 ngày (bản thứ 8 bị dọn → MSG-56) và một lần lỗi 20 ngày trước; `hoanglong` 3 ngày;
+ * Sao lưu hằng ngày: `bcphong` 8 ngày (bản thứ 8 bị dọn tệp) và một lần lỗi 20 ngày trước; `hoanglong` 3 ngày;
  * `congphong` lỗi đêm qua và 3 ngày trước đó thành công.
  */
 function seedBackupHistory(master: MasterDb, tenantDbs: Record<string, TenantDb>, now: number): void {
@@ -73,7 +73,7 @@ function seedBackupHistory(master: MasterDb, tenantDbs: Record<string, TenantDb>
   );
 }
 
-/** Nhật ký nền tảng mẫu, rải trong 40 ngày — đủ các nhóm thao tác để SCR-24 lọc được. */
+/** Nhật ký nền tảng mẫu, rải trong 40 ngày — đủ các nhóm thao tác để trang nhật ký nền tảng lọc được. */
 function seedPlatformAuditLogs(master: MasterDb, now: number): void {
   const tenantId = (code: string) => tenantByCode(master, code).id;
   const at = (minutes: number) => minutesAgo(minutes, now);

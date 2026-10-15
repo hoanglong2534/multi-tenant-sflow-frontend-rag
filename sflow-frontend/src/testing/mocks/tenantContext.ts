@@ -1,7 +1,7 @@
 /**
- * Như TenantFilter + bộ định tuyến vùng dữ liệu của máy chủ thật (04 §4.6): tenant lấy từ claim `tenant` của mã thông báo,
- * KHÔNG từ đường dẫn (BR-16), rồi mở đúng vùng dữ liệu của tenant đó. Mọi bộ mock phạm vi tenant đi qua `tenantSession()`
- * và chỉ đọc/ghi `db` nó trả về — không bộ mock nào duyệt qua vùng dữ liệu của tenant khác.
+ * Như TenantFilter + bộ định tuyến CSDL của máy chủ thật: doanh nghiệp lấy từ claim `tenant` của mã đăng nhập, KHÔNG từ
+ * đường dẫn, rồi mở đúng vùng dữ liệu của doanh nghiệp đó. Mọi bộ mock khu doanh nghiệp đi qua `tenantSession()` và chỉ
+ * đọc/ghi `db` nó trả về — không bộ mock nào duyệt qua vùng dữ liệu của doanh nghiệp khác.
  */
 import type { ModuleFlags } from '@/config/modules';
 import type { EndpointCode } from '@/lib/api/envelope';
@@ -30,7 +30,7 @@ export function masterTenantOf(code: string): MockTenant | undefined {
   return getDb().master.tenants.find((tenant) => tenant.code === code);
 }
 
-/** Gói đang áp dụng của tenant. Gói luôn tồn tại vì khoá ngoại `RESTRICT` không cho xoá gói đang dùng (BR-03). */
+/** Gói đang áp dụng của doanh nghiệp. Gói luôn tồn tại vì khoá ngoại `RESTRICT` không cho xoá gói đang dùng. */
 export function packageOf(tenant: MockTenant): MockPackage {
   const found = getDb().master.packages.find((item) => item.id === tenant.packageId);
   if (!found) {
@@ -39,17 +39,17 @@ export function packageOf(tenant: MockTenant): MockPackage {
   return found;
 }
 
-/** Mô-đun được bật của tenant — lấy từ gói đang áp dụng (FR-75). */
+/** Mô-đun được bật của doanh nghiệp — lấy từ gói đang áp dụng. */
 export function tenantModules(tenant: MockTenant): ModuleFlags {
   return packageOf(tenant).features;
 }
 
-/** Tên hiển thị của tenant: `display_name` ở vùng tenant, bỏ trống thì dùng tên pháp lý ở Master (07 EP-04-08). */
+/** Tên hiển thị của doanh nghiệp: `display_name` ở vùng dữ liệu doanh nghiệp, bỏ trống thì dùng tên pháp lý ở Master. */
 export function tenantDisplayName(tenant: MockTenant): string {
   return tenantDbOf(tenant.code)?.settings.displayName ?? tenant.name;
 }
 
-/** Chặn lời gọi khi tenant đã bị tạm khoá, hết hạn hoặc chấm dứt — kể cả khi trạng thái đổi giữa phiên (04 §6.1.2). */
+/** Chặn lời gọi khi doanh nghiệp đã bị tạm khoá, hết hạn hoặc chấm dứt — kể cả khi trạng thái đổi giữa phiên. */
 export function assertTenantActive(endpoint: EndpointCode, tenant: MockTenant): void {
   const name = tenantDisplayName(tenant);
   if (tenant.status === 'SUSPENDED') {
@@ -77,7 +77,7 @@ export function tenantSession(endpoint: EndpointCode): TenantSession {
     fail(endpoint, 401, 'MSG-16');
   }
   assertTenantActive(endpoint, tenant);
-  // Khoá tài khoản có hiệu lực ngay ở lượt gọi kế tiếp, không chờ mã thông báo hết hạn (FR-25, ADR-19)
+  // Khoá tài khoản có hiệu lực ngay ở lượt gọi kế tiếp, không chờ mã đăng nhập hết hạn
   if (user.status !== 'ACTIVE') {
     fail(endpoint, 403, 'MSG-12');
   }
