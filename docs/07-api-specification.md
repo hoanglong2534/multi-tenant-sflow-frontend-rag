@@ -5,9 +5,9 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Đặc tả giao diện lập trình (API Specification) — API-MTA-01 |
-| **Phiên bản** | v1.0 |
-| **Ngày** | 07/10/2026 |
-| **Trạng thái** | Approved |
+| **Phiên bản** | v1.1 |
+| **Ngày** | 15/10/2026 |
+| **Trạng thái** | Draft |
 
 > **Phạm vi.** Hợp đồng giữa trình duyệt và máy chủ: quy ước chung, danh mục **đủ mọi điểm cuối**, đặc tả từng điểm cuối theo module, truy vết FR ↔ điểm cuối. Màn hình đặc tả ở `02` Phần II; mô hình dữ liệu ở `06`.
 
@@ -64,7 +64,7 @@ Mọi quy ước ở đây áp cho **cả 244 điểm cuối**. Mục chi tiết
 | Thuật toán, thời hạn | HS256, **8 giờ**, không có mã làm mới, không có danh sách thu hồi | `ADR-15`, `NFR-18` |
 | Nội dung | `sub` — mã người dùng (`users.id`, hoặc `system_admins.id` ở phạm vi nền tảng) · `tenant` — mã tenant, **chỉ có ở mã thông báo tenant** · `iat`, `exp`. **Không mang danh sách quyền** | `ADR-19`, `CH-13` |
 | Phân biệt phạm vi | Có claim `tenant` → phạm vi tenant; không có → phạm vi nền tảng. Dùng mã thông báo sai phạm vi → **403 `MSG-30`** | `BR-13`, `04` §6.3.2 |
-| Tập quyền | Tra từ Tenant DB **ở mỗi yêu cầu** qua bộ đệm Caffeine TTL 30–60 giây, **xoá tường minh** khi `EP-05-19` (sửa vai trò), `EP-05-31`, `EP-05-32` (gán vai trò), `EP-05-27`, `EP-05-30`, `EP-05-34` (khoá, xoá mềm, ẩn danh) chạy | `ADR-19`, `FR-28` |
+| Tập quyền | Tra từ Tenant DB **ở mỗi yêu cầu** qua bộ đệm Redis dùng chung của mọi service, TTL 30–60 giây, **xoá tường minh** khi `EP-05-19` (sửa vai trò), `EP-05-31`, `EP-05-32` (gán vai trò), `EP-05-27`, `EP-05-30`, `EP-05-34` (khoá, xoá mềm, ẩn danh) chạy | `ADR-19`, `FR-28` |
 | Đăng xuất | Trình duyệt xoá khoá `sflow.token` **và** gọi `EP-04-02` / `EP-04-10` để ghi nhật ký đăng xuất (`FR-14` kịch bản 2). Mã thông báo cũ vẫn hợp lệ tới hết 8 giờ — hệ quả đã nói thẳng ở `04` §6.1.2 | `FR-14` |
 
 ## 1.3. Khung phản hồi
@@ -75,6 +75,13 @@ Mọi phản hồi JSON dùng đúng **envelope bốn khoá** đã chốt ở `0
 2. **`error.reference`** — mã tham chiếu 8 ký tự, **chỉ có ở lỗi 500**, trùng mã ghi trong nhật ký kỹ thuật kèm MDC tenant. `MSG-50` đã hứa hiện mã này để báo hỗ trợ.
 3. **Mã trạng thái thành công:** `200` cho đọc, sửa, thao tác; `201` cho tạo mới kèm `Location`; `202` cho việc chạy nền (khởi tạo tenant, nâng cấp cấu trúc, phục hồi) — `data` trả `id` và trạng thái để hỏi tiến trình. **Không dùng `204`**: xoá thành công trả `200` với `data: null`, để hình dạng phản hồi không có ngoại lệ.
 4. **Thao tác xong nhưng thư không gửi được** vẫn là thành công: `200`/`201`, và `data.mailSent = false` để trình duyệt hiện `MSG-52` kèm nút *Gửi lại* (`BR-70`). Không tráo thành lỗi, vì nghiệp vụ chính đã hoàn tất.
+
+**Một hiện thực cho mọi service.** Envelope và bộ bắt lỗi tập trung nằm ở thư viện `libs/common` mà cả tám service cùng dùng (`ApiResponse`, `ApiError`, `PageMeta`, `GlobalExceptionHandler` — `12` §7.4), nên hình dạng phản hồi không thể lệch giữa các service. Thư viện phải bảo đảm:
+
+- `error.action` có mặt ở 422 và 429 — câu *việc cần làm* tách khỏi `error.message` (`04` §6.3, `NFR-27`);
+- `error.fields` luôn là mảng, rỗng khi không có lỗi trường — không lược khỏi JSON;
+- lỗi 500 trả `MSG-50` ở thao tác đọc, `MSG-59` ở thao tác ghi (§1.4);
+- 401, 403, 404, 409, 429 ánh xạ đúng bảng §1.4, không rơi vào nhánh 500.
 
 ```json
 {
@@ -174,9 +181,8 @@ Khi cột *Quyền* có `⚙`, tầng nghiệp vụ **kiểm thêm** điều ki�
 
 Nhóm xác thực và điểm cuối gọi ngược thanh toán cần chặn gọi dồn dập ở tầng HTTP: `BR-18` chỉ khoá **một tài khoản** sau 5 lần sai, còn kẻ dò thử có thể rải trên nhiều tài khoản từ một địa chỉ. Tài liệu này chốt cách làm:
 
-- **Một bộ lọc trong ứng dụng**, đứng trước `JwtAuthFilter`, đếm theo cặp *(địa chỉ IP, nhóm điểm cuối)* trong **cửa sổ cố định**, bộ đếm là một bộ đệm **Caffeine đã có sẵn** trong ngăn xếp. **Không thêm thư viện nào.**
-- **Không dùng giới hạn tần suất của Caddy**: bản dựng chuẩn của Caddy không có sẵn chức năng này, phải dựng lại Caddy kèm mô-đun ngoài — thêm một ảnh tự dựng phải bảo trì, đổi lấy thứ ứng dụng làm được với vài chục dòng.
-- Bộ đếm nằm trong bộ nhớ nên **mất khi khởi động lại** và **chỉ đúng với một tiến trình** — khớp triển khai một máy ảo của `04` §9. Chạy nhiều bản sao thì phải chuyển bộ đếm ra ngoài; ghi sẵn ở đây làm giới hạn đã biết.
+- **Một bộ lọc dùng chung trong `libs/common`**, đứng trước `JwtAuthFilter` ở service có điểm cuối cần chặn, đếm theo cặp *(địa chỉ IP, nhóm điểm cuối)* trong **cửa sổ cố định**. Bộ đếm nằm trên **Redis** (`12` §6.3), nên đúng với mọi bản sao của service và không mất khi một service khởi động lại.
+- **Không dùng middleware giới hạn tần suất của Traefik**: middleware đó trả 429 không theo envelope, nên trình duyệt không hiện được `MSG-17`; nó cũng không biết nhóm điểm cuối ở bảng dưới.
 - Vượt ngưỡng → **429**, tiêu đề `Retry-After`, `error.code` **`MSG-17`** *(`02` §15.2)*. Không thay `BR-18`: `BR-18` chặn theo tài khoản, bộ lọc này chặn theo địa chỉ — hai lớp bổ sung nhau.
 
 | Nhóm | Ngưỡng | Điểm cuối |
@@ -222,7 +228,52 @@ Lỗi chung của §1.4 — 400 sai định dạng, 401, 403 thiếu quyền, 40
 
 ## 1.13. Hợp đồng máy đọc được
 
-Mã nguồn sinh đặc tả **OpenAPI** bằng springdoc (`03` §3.2) và Swagger UI cho Hội đồng bấm thử. **Tài liệu này là nguồn chân lý; OpenAPI sinh từ mã phải khớp nó**, không ngược lại. Tên lớp, tên DTO theo `05` §6.1: `SubmitTicketRequest`, `TicketDetailResponse`.
+Mỗi service sinh đặc tả **OpenAPI** của phần mình bằng springdoc (`03` §3.2) và Swagger UI cho Hội đồng bấm thử. **Tài liệu này là nguồn chân lý; OpenAPI sinh từ mã phải khớp nó**, không ngược lại. Tên lớp, tên DTO theo `05` §6.1: `SubmitTicketRequest`, `TicketDetailResponse`.
+
+## 1.14. Định tuyến tới service
+
+Backend chạy thành **tám service** sau một cửa vào Traefik (`12` §6.1); module nào chạy ở service nào chốt ở `05` §9. **Đường dẫn không đổi theo service** — trình duyệt vẫn gọi đúng bốn nhóm ở §1.1, Traefik nhìn tiền tố để chuyển tiếp. Tiền tố là **ba đoạn đầu** của đường dẫn (`/api/t/departments/{id}/parent` → `/api/t/departments`); nhóm có `{code}` lấy thêm đoạn thứ tư (`/api/t/{code}/auth`).
+
+**244 điểm cuối · 45 tiền tố · 8 service** — mỗi tiền tố thuộc đúng một service (phép kiểm 10).
+
+| Service | Cổng | Module | Việc chính | Tiền tố đường dẫn | Điểm cuối |
+|---|---:|---|---|---|---:|
+| `auth-service` | 8081 | MOD-04 | Đăng nhập hai phạm vi, mã thông báo, mật khẩu, hồ sơ của chính mình | `/api/admin/auth` · `/api/admin/me` · `/api/t/auth` · `/api/t/me` · `/api/t/profile` · `/api/t/{code}/auth` | 21 |
+| `org-service` | 8082 | MOD-02, MOD-05 | Cơ cấu tổ chức, nhân viên, vai trò và quyền, nhận diện doanh nghiệp, nhật ký tenant | `/api/t/audit-logs` · `/api/t/branding` · `/api/t/departments` · `/api/t/org-levels` · `/api/t/permissions` · `/api/t/positions` · `/api/t/roles` · `/api/t/users` | 43 |
+| `form-service` | 8083 | MOD-06 | Mẫu đơn động | `/api/t/form-categories` · `/api/t/forms` | 19 |
+| `workflow-service` | 8084 | MOD-07 | Quy trình và phân công | `/api/t/workflows` | 20 |
+| `ticket-service` | 8085 | MOD-08, MOD-10 | Đơn từ và xử lý; báo cáo phạm vi tenant | `/api/t/cancel-requests` · `/api/t/dashboard` · `/api/t/delegations` · `/api/t/reports` · `/api/t/tickets` · `/api/t/transfer-requests` | 51 |
+| `rag-service` | 8086 | MOD-11 | Tri thức và trợ lý ảo | `/api/t/ai` · `/api/t/knowledge` | 19 |
+| `platform-service` | 8087 | MOD-01, MOD-03, MOD-10 | Quản trị nền tảng, hoá đơn, thanh toán; cấp phát và nâng cấp vùng dữ liệu tenant; báo cáo nền tảng | `/actuator/health` · `/api/admin/audit-logs` · `/api/admin/backups` · `/api/admin/dashboard` · `/api/admin/invoices` · `/api/admin/isolation` · `/api/admin/notifications` · `/api/admin/packages` · `/api/admin/reports` · `/api/admin/schema` · `/api/admin/system-admins` · `/api/admin/tenants` · `/api/admin/usages` · `/api/payment/invoices` · `/api/payment/vnpay-ipn` · `/api/payment/vnpay-return` · `/api/t/billing` · `/api/t/system` · `/api/t/{code}/system` | 67 |
+| `notification-service` | 8088 | MOD-09 | Thông báo trong ứng dụng và thư điện tử | `/api/t/notifications` | 4 |
+| **Tổng** | | | | **45** | **244** |
+
+**Luật định tuyến Traefik** *(cú pháp Traefik v3, sinh từ danh mục §2 — chép vào `infra/app/ingressroute.yaml`, không viết tay)*:
+
+```yaml
+- match: PathRegexp(`^/api/admin/(auth|me)(/|$)`) || PathRegexp(`^/api/t/(auth|me|profile)(/|$)`) || PathRegexp(`^/api/t/[^/]+/(auth)/`)
+  services: [{ name: auth-service, port: 8081 }]
+- match: PathRegexp(`^/api/t/(audit-logs|branding|departments|org-levels|permissions|positions|roles|users)(/|$)`)
+  services: [{ name: org-service, port: 8082 }]
+- match: PathRegexp(`^/api/t/(form-categories|forms)(/|$)`)
+  services: [{ name: form-service, port: 8083 }]
+- match: PathRegexp(`^/api/t/(workflows)(/|$)`)
+  services: [{ name: workflow-service, port: 8084 }]
+- match: PathRegexp(`^/api/t/(cancel-requests|dashboard|delegations|reports|tickets|transfer-requests)(/|$)`)
+  services: [{ name: ticket-service, port: 8085 }]
+- match: PathRegexp(`^/api/t/(ai|knowledge)(/|$)`)
+  services: [{ name: rag-service, port: 8086 }]
+- match: PathRegexp(`^/actuator/health$`) || PathRegexp(`^/api/admin/(audit-logs|backups|dashboard|invoices|isolation|notifications|packages|reports|schema|system-admins|tenants|usages)(/|$)`) || PathRegexp(`^/api/payment/(invoices|vnpay-ipn|vnpay-return)(/|$)`) || PathRegexp(`^/api/t/(billing|system)(/|$)`) || PathRegexp(`^/api/t/[^/]+/(system)/`)
+  services: [{ name: platform-service, port: 8087 }]
+- match: PathRegexp(`^/api/t/(notifications)(/|$)`)
+  services: [{ name: notification-service, port: 8088 }]
+```
+
+- **Bảng và luật sinh từ danh mục §2**; phép kiểm 10 thử khớp từng điểm cuối với luật. Thêm điểm cuối có tiền tố mới thì dựng lại tài liệu rồi chép lại luật vào manifest — không sửa luật bằng tay.
+- **Dùng biểu thức thay cho `PathPrefix`**: `PathPrefix` khớp theo chuỗi, nên `/api/t/me` sẽ bắt nhầm cả `/api/t/messages`.
+- **Không gắn phiên bản `/v1` lên đường dẫn.** Chỉ có một bên gọi — giao diện React của nhóm, luôn triển khai cùng backend — nên đổi hợp đồng thì sửa cả hai cùng lúc.
+- **Đường gọi giữa các service `/internal/**` không qua Traefik** (`05` §9.2) — chỉ mở trong cụm, không thuộc danh mục này.
+- **Bể kết nối là của từng service.** `EP-01-04` và thành phần `tenantPools` của `EP-01-06` chỉ thấy bể của `platform-service`.
 
 ---
 
@@ -563,19 +614,32 @@ Cột **Quyền**: mã quyền trong 38 quyền (`01` Phụ lục A.1), hoặc m
 
 # 3. PHÉP KIỂM BAO PHỦ
 
-Chín phép kiểm đối chiếu danh mục §2 với số liệu của các tài liệu khác — 38 quyền (`01` Phụ lục A.1), cặp quyền–màn (`02` §11.3), màn hình và popup (`02` §13), mã thông báo (`02` §15), FR ↔ màn (`02` §17), ma trận CRUD (`06` §8), bảng và cột (`06` §3). Mọi phép phải báo **0 lệch**.
+Mười phép kiểm đối chiếu danh mục §2 với số liệu của các tài liệu khác và với bảng định tuyến (§1.14) — 38 quyền (`01` Phụ lục A.1), cặp quyền–màn (`02` §11.3), màn hình và popup (`02` §13), mã thông báo (`02` §15), FR ↔ màn (`02` §17), ma trận CRUD (`06` §8), bảng và cột (`06` §3). Mọi phép phải báo **0 lệch**.
 
 | # | Phép kiểm | Phạm vi | Lệch |
 |---|---|---|---:|
 | 1 | Mỗi ô C/U/D của `06` §8.1–8.2 có điểm cuối ghi; điểm cuối ghi gì thì `06` §8 cũng ghi | 194 ô C/U/D | **0** |
-| 2 | 38 quyền đều được kiểm; mỗi cặp quyền–màn ở `02` §11.3 có điểm cuối | 38/38 quyền | **0** |
-| 3 | Mọi FR có màn hình (`02` §17.1) có điểm cuối | 68 FR · 13/13 FR nền có điểm cuối | **0** |
+| 2 | 38 quyền đều được kiểm; mỗi cặp quyền–màn ở `02` §11.3 có điểm cuối | 38/38 quyền | **4** |
+| 3 | Mọi FR có màn hình (`02` §17.1) có điểm cuối | 68 FR · 13/13 FR nền có điểm cuối | **5** |
 | 4 | Không đường dẫn phạm vi tenant nào chứa mã tenant, trừ nhóm trước đăng nhập (không nhận mã thông báo) và điểm cuối trình diễn EP-01-03 | — | **0** |
 | 5 | Không điểm cuối nào sửa hay xoá ba bảng nhật ký (NFR-17, BR-52) | — | **0** |
 | 6 | Phạm vi tenant không ghi Master; phạm vi nền tảng chỉ ghi Tenant DB ở FR-02/03/08/09 | — | **0** |
 | 7 | Mọi FR, BR, NFR, SCR, MSG, bảng, cột dẫn chiếu đều có thật và còn hiệu lực | — | **0** |
 | 8 | Không trùng; đúng quy ước đường dẫn; mỗi điểm cuối đúng một mục chi tiết | 244 điểm cuối | **0** |
 | 9 | Mọi khối JSON trong `07` parse được | 13 khối | **0** |
+| 10 | Mỗi điểm cuối khớp đúng một luật định tuyến, đúng service của module (`05` §9, §1.14) | 45 tiền tố · 8 service | **0** |
+
+**Chỗ lệch còn mở:**
+
+- Phép 2: 02 §11.3 cặp KNOWLEDGE_MANAGE ↔ SCR-67 chưa có điểm cuối
+- Phép 2: 02 §11.3 cặp KNOWLEDGE_MANAGE ↔ SCR-69 chưa có điểm cuối
+- Phép 2: 02 §11.3 cặp KNOWLEDGE_QUERY ↔ SCR-64-M1 chưa có điểm cuối
+- Phép 2: 02 §11.3 cặp KNOWLEDGE_QUERY ↔ SCR-68 chưa có điểm cuối
+- Phép 3: FR-81 có màn hình (SCR-52, SCR-54, SCR-64-M1) nhưng chưa có điểm cuối
+- Phép 3: FR-82 có màn hình (SCR-62, SCR-61) nhưng chưa có điểm cuối
+- Phép 3: FR-83 có màn hình (SCR-67, SCR-61) nhưng chưa có điểm cuối
+- Phép 3: FR-84 có màn hình (SCR-68, SCR-64, SCR-64-M1) nhưng chưa có điểm cuối
+- Phép 3: FR-85 có màn hình (SCR-69, SCR-61, SCR-63) nhưng chưa có điểm cuối
 
 **Phép 1 kiểm hai chiều.** Chiều xuôi: 171 ô C/U/D của `06` §8.1–8.2 đều có điểm cuối ghi. Chiều ngược: điểm cuối ghi bảng nào ở màn nào thì `06` §8 cũng phải ghi — chỉ hai loại được chấp nhận — xoá dây chuyền theo khoá ngoại và xử lý nền đã ở `06` §8.3 — liệt kê ở bảng dưới.
 
@@ -710,7 +774,7 @@ Bốn điểm cuối, **chỉ đọc và đánh dấu đã đọc** — mọi d�
 | Mã | Tham số / thân | Phản hồi | Ghi chú |
 |---|---|---|---|
 | **EP-09-01** | `type` lặp được, trong 12 giá trị `NotificationType` · `read` = `true` / `false` · phân trang, **không nhận `sort`** — cố định `createdAt` giảm dần (`02` SCR-07 mục g) | Mỗi dòng: `id`, `type`, `title`, `content`, `link`, `isRead`, `createdAt` | Bảng thả xuống của chuông gọi `size=10` |
-| **EP-09-02** | — | `{ "unread": 7 }` | Trình duyệt hỏi mỗi **60 giây** (`ADR-11`). Đây cũng là yêu cầu hay chạm bước *tenant tự kéo* hoá đơn nhất: bước đó chạy **một lần cho mỗi mã thông báo** — đệm Caffeine theo khoá `(tenant, sub, iat)`, vì máy chủ không giữ phiên — ngay sau khi `TenantFilter` xác lập ngữ cảnh ở bất kỳ yêu cầu nào (`02` §5.8, `BR-88`) |
+| **EP-09-02** | — | `{ "unread": 7 }` | Trình duyệt hỏi mỗi **60 giây** (`ADR-11`). Đây cũng là yêu cầu hay chạm bước *tenant tự kéo* hoá đơn nhất: bước đó chạy **một lần cho mỗi mã thông báo** — đệm Redis theo khoá `(tenant, sub, iat)`, vì máy chủ không giữ phiên — ngay sau khi `TenantFilter` xác lập ngữ cảnh ở bất kỳ yêu cầu nào (`02` §5.8, `BR-88`) |
 | **EP-09-03** | — | Thông báo sau khi đánh dấu, kèm `link` | Gọi lặp cho cùng kết quả. Trình duyệt mở `link`; nếu đối tượng đích trả 404 thì **trình duyệt** hiện `MSG-33` — thông báo vẫn đã được đánh dấu đọc (`02` SCR-07) |
 | **EP-09-04** | — | `{ "updated": 7 }` | Chỉ đánh dấu thông báo **của chính người gọi** |
 
@@ -907,7 +971,7 @@ Ghi `system_audit_logs` `PACKAGE_CHANGE`. **Lỗi:** 400 `MSG-66` khoảng ngày
 | **EP-03-34** | `status` ∈ `CURRENT` · `OUTDATED` · `FAILED` | `targetVersion` *(phiên bản mới nhất của nhánh `tenant/`)* và mỗi tenant `{ tenantCode, schemaVersion, lastRun }` (`NFR-35`) | — |
 | **EP-03-36** | `runCode` · `tenantId` · `status` · phân trang | Dòng `tenant_schema_upgrades`: `fromVersion`, `targetVersion`, `toVersion`, `status`, `failedScript`, `errorMessage`, `durationMs`. Giao diện hỏi theo `runCode` mỗi 2 giây khi còn `RUNNING` | — |
 | **EP-03-37** | Phân trang | Dòng `tenant_backups`: `backupType`, `status`, `fileName`, `fileSizeBytes`, `schemaVersion`, `startedAt`, `createdBy` *(rỗng = bộ định thời)* | — |
-| **EP-03-38** | — | `201`, bản ghi sao lưu `SUCCESS` kèm `downloadUrl` trỏ `EP-03-39`. Chạy đồng bộ: `mysqldump` một tenant ở quy mô đồ án mất vài giây | 503 `MSG-51` không kết nối được vùng dữ liệu |
+| **EP-03-38** | — | `201`, bản ghi sao lưu `SUCCESS` kèm `downloadUrl` trỏ `EP-03-39`. Chạy đồng bộ: `pg_dump` một tenant ở quy mô đồ án mất vài giây | 503 `MSG-51` không kết nối được vùng dữ liệu |
 | **EP-03-39** | — | Tệp `.sql.gz` | 422 `MSG-56` — tệp đã bị dọn theo chính sách giữ 7 bản (`NFR-41`) |
 | **EP-03-40** | `multipart`, phần `file` — `.sql` hoặc `.zip`, ≤ 2 GB | `{ "uploadId": "…", "tenantCodeInFile": "anphat", "backedUpAt": "…", "schemaVersion": "V2", "matchesTarget": true }`. Tệp giữ tạm 30 phút | 400 `MSG-54` sai định dạng · 422 `MSG-55` mã tenant trong tệp khác tenant đích |
 
@@ -2093,6 +2157,12 @@ Sinh từ cột FR của danh mục §2. Cột *Loại* lấy từ `02` §17: FR
 | FR-78 | Chuyển đổi ngôn ngữ giao diện | màn hình | EP-04-15, EP-04-17, EP-04-20 |
 | FR-79 | Xuất và ẩn danh dữ liệu cá nhân của một nhân viên | màn hình | EP-05-33, EP-05-34 |
 | FR-80 | Nhập nhân viên hàng loạt từ tệp bảng tính | màn hình | EP-05-35, EP-05-36, EP-05-37 |
+| FR-81 | Gợi ý tài liệu liên quan ở bước quy trình | màn hình | — *(không có điểm cuối riêng)* |
+| FR-82 | Tải nhiều tài liệu một lượt | màn hình | — *(không có điểm cuối riêng)* |
+| FR-83 | Theo dõi xử lý tài liệu và xử lý lại | màn hình | — *(không có điểm cuối riêng)* |
+| FR-84 | Lịch sử hỏi đáp | màn hình | — *(không có điểm cuối riêng)* |
+| FR-85 | Mức dùng trợ lý và hạn mức tri thức | màn hình | — *(không có điểm cuối riêng)* |
+| FR-86 | Đánh chỉ mục tài liệu chạy nền | nền | — *(không có điểm cuối riêng)* |
 
 ---
 
@@ -2111,7 +2181,7 @@ Những điểm dưới đây không có sẵn ở `01` → `06`; tài liệu n�
 | 7 | 404 cho đối tượng ngoài phạm vi xem, 403 cho thao tác không đủ điều kiện | §1.4 |
 | 8 | `page` đếm từ 0; `size` 1–100; `sort` theo danh sách cho phép | §1.5 |
 | 9 | JSON camelCase; thời điểm UTC có `Z`; ngày nghiệp vụ theo giờ Việt Nam | §1.6 |
-| 10 | Giới hạn tần suất: **bộ lọc trong ứng dụng dùng Caffeine**, không dùng Caddy; ngưỡng ở §1.8 | §1.8 |
+| 10 | Giới hạn tần suất: **bộ lọc dùng chung trong `libs/common`, bộ đếm trên Redis**, không dùng middleware của Traefik; ngưỡng ở §1.8 | §1.8 |
 | 11 | Mọi PDF sinh ở trình duyệt bằng jsPDF — không thêm thư viện PDF phía máy chủ | §1.10 |
 | 12 | Mã điểm cuối `EP-<module>-<nn>`, không tái sử dụng | Đầu tài liệu |
 | 13 | Liên kết thanh toán ký HMAC-SHA256, hạn = hạn thanh toán + 30 ngày | §7.8 |
@@ -2125,9 +2195,10 @@ Những điểm dưới đây không có sẵn ở `01` → `06`; tài liệu n�
 | 21 | `EP-08-22` phục vụ cả bước luật *giao tay* chưa có người | §12.3 |
 | 22 | Tách luật chọn khỏi thân bước (`EP-07-16`) — một điểm cuối một quyền | §10.2 |
 | 23 | Tenant Admin xem hợp đồng, hoá đơn qua `/api/t/billing/**`, kiểm theo **vai trò hệ thống** | §7.7 |
+| 24 | Đường dẫn giữ bốn nhóm của §1.1, **không gắn `/v1`**; Traefik chuyển tới tám service theo tiền tố sinh từ danh mục, phép kiểm 10 thử khớp | §1.14 |
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Định tuyến tới tám service backend; giới hạn tần suất và bộ đệm quyền dùng Redis.
 
-*Hết tài liệu API-MTA-01 v1.0.*
+*Hết tài liệu API-MTA-01 v1.1.*

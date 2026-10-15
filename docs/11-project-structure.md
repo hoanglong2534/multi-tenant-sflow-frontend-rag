@@ -5,11 +5,11 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Tài liệu Cấu trúc dự án (Project Structure) — PRS-MTA-01 |
-| **Phiên bản** | v1.0 |
-| **Ngày** | 07/10/2026 |
+| **Phiên bản** | v1.1 |
+| **Ngày** | 15/10/2026 |
 | **Trạng thái** | Draft |
 
-> **Phạm vi.** Cây thư mục của toàn bộ kho mã: thư mục gốc, backend, frontend, hạ tầng và vận hành. Tài liệu trả lời *tệp nào nằm ở đâu và vì sao*. Ranh giới module (ai sở hữu bảng nào, ai được gọi ai) vẫn ở `05-module-structure.md` §1 → §3; cột và kiểu dữ liệu ở `06`; điểm cuối ở `07`.
+> **Phạm vi.** Cây thư mục của hai repo: repo tài liệu + giao diện và repo backend + hạ tầng (§2). Phần hạ tầng chạy thật ở `12-infra-architecture.md`. Tài liệu trả lời *tệp nào nằm ở đâu và vì sao*. Ranh giới module (ai sở hữu bảng nào, ai được gọi ai) vẫn ở `05-module-structure.md` §1 → §3; cột và kiểu dữ liệu ở `06`; điểm cuối ở `07`.
 
 > **Quy ước trình bày.** Tên thư mục và tệp viết tiếng Anh, phần giải thích viết tiếng Việt. Mỗi dòng trong cây thư mục có tối đa một dòng ghi chú. Tài liệu **không chứa mã nguồn**: chỉ có tên tệp, vai trò của tệp, và tên khoá cấu hình khi chính khoá đó là lý do tệp tồn tại. Mọi nhận định đều dẫn chiếu một mã cụ thể (`ADR-13`, `NFR-49`, `05` §3.3).
 
@@ -43,10 +43,10 @@
 
 | # | Nguyên tắc | Ràng buộc gốc | Thể hiện trong cây |
 |---|---|---|---|
-| **N1** | **Bên ngoài chia theo phân hệ, bên trong chia theo tầng.** Gói cấp một là một phân hệ `A…I`; bên trong mỗi gói là `controller/ → service/ → repository/` | `ADR-02`, `04` §1.1, §4.1 | `module/a_platform/` … `module/i_assistant/` (§4.1) |
-| **N2** | **Vùng dữ liệu đọc được từ đường dẫn.** Thực thể Master DB chỉ nằm dưới `module/a_platform/`; thực thể Tenant DB nằm ở đúng bảy gói khác. Hai `EntityManagerFactory` quét hai tập gói rời nhau | `ADR-01`, `ADR-04`, `03` §3.10.4 | §4.2, bảng §4.11 |
+| **N1** | **Bên ngoài chia theo service, bên trong chia theo tầng.** Mỗi service giữ trọn một hoặc hai module; bên trong mỗi module là `controller/ → service/ → repository/` | `ADR-02`, `04` §1.1, §4.1, `05` §9.1 | `services/*-service/` (§4.1) |
+| **N2** | **Vùng dữ liệu đọc được từ đường dẫn.** Thực thể Master DB chỉ nằm ở `platform-service`; thực thể Tenant DB nằm ở đúng bảy chủ sở hữu khác. Hai `EntityManagerFactory` quét hai tập gói rời nhau | `ADR-01`, `ADR-04`, `03` §3.10.4 | §4.2, bảng §4.11 |
 | **N3** | **`api/` là cửa ngang duy nhất giữa các module.** Module khác chỉ gọi lớp trong `api/`; `entity/` và `repository/` không bao giờ nằm trong `api/` | `04` §4.6, `05` §4.1 | `module/*/api/` |
-| **N4** | **Tầng nhân không biết nghiệp vụ.** `infra/` (MOD-01), `common/` (MOD-02), `module/g_notify/` (MOD-09) không nhập gói nào của module nghiệp vụ; cần dữ liệu thì đi qua bốn cổng đảo phụ thuộc | `05` §1.2, §3.3 | `infra/port/`, `common/quota/port/`, `common/privacy/port/` |
+| **N4** | **Tầng nhân không biết nghiệp vụ.** `libs/common` (MOD-01, MOD-02), `notification-service` (MOD-09) không nhập gói nào của module nghiệp vụ; cần dữ liệu thì đi qua bốn cổng đảo phụ thuộc | `05` §1.2, §3.3 | `infra/port/`, `common/quota/port/`, `common/privacy/port/` |
 | **N5** | **Hai nhánh migration không dùng chung tệp nào**, chạy bằng hai cấu hình Flyway riêng | `NFR-34`, `TD-03`, `06` §10.1 | `db/migration/master/`, `db/migration/tenant/` (§5) |
 | **N6** | **Điểm mở rộng là thêm tệp, không sửa tệp.** Luật chọn thứ 5, kiểu trường thứ 8, kho véc-tơ thứ hai đều là một tệp hoặc một thư mục mới | `NFR-49`, `NFR-51`, `ADR-13`, `ADR-20` | `assignment/strategy/`, `form-renderer/fields/`, `vectorstore/<adapter>/` |
 | **N7** | **Frontend: một feature ↔ một module, một trang ↔ một mã SCR, hai cây tuyến không nối nhau** | `05` §5, `04` §5.1, `OS-04` | `src/features/` (11), `src/routes/` (§7) |
@@ -88,96 +88,120 @@ Hai feature cần cùng một thứ thì thứ đó chuyển xuống phần dùn
 
 # 2. QUYẾT ĐỊNH TỔ CHỨC REPO
 
-## 2.1. Ba phương án
+## 2.1. Hai repo — đã chốt theo hạ tầng nhóm dựng
 
-| Tiêu chí | **(a) Một repo `sflow/`** chứa tài liệu, backend, frontend, hạ tầng | (b) Hai repo backend / frontend | (c) Một repo mã + repo tài liệu riêng |
-|---|---|---|---|
-| Nhóm 2 người, code chung (`RB-10`, `05` §8.1) | Một nơi rà soát, một danh sách yêu cầu kéo | Hai nơi, mỗi tính năng xuyên tầng là hai yêu cầu kéo phải nhập đồng thời | Như (a) cho mã; tài liệu lệch nhịp |
-| CI/CD GitHub Actions (`03` §3.7) | Một bộ workflow, lọc theo đường dẫn thay đổi | Hai bộ workflow; CD phải điều phối ảnh của hai repo | Một bộ workflow |
-| Docker Compose một máy ảo (`ADR-10`) | `docker-compose.yml` ở gốc nhìn thấy cả hai thư mục dựng | `docker-compose.yml` phải nằm ở một repo và kéo ảnh của repo kia | Như (a) |
-| Caddy cùng origin (`ADR-05`) | `Caddyfile` và bản dựng frontend cùng một kho, ảnh `web` dựng thẳng từ đây | Caddyfile nằm xa bản dựng nó phục vụ | Như (a) |
-| Thẻ theo giai đoạn (`ADR-18`, `01` Phụ lục C.2) | **Một thẻ `v0.N` chụp đúng bản trình diễn**: mã hai phía và tài liệu cùng một mốc | Hai thẻ phải gắn tay cho khớp | Hai thẻ |
-| Truy vết `FR-xx` trong thông điệp ghi nhận (`05` §6.3) | Một ghi nhận sửa điểm cuối, màn hình và `07` cùng lúc → `git log --grep` ra trọn một yêu cầu | Truy vết vỡ làm hai | Tài liệu tách khỏi lịch sử mã |
+| Repo | Chứa | Ai sửa chính |
+|---|---|---|
+| **`SaaS-Multi-tenant-SFLOW`** | `docs/` — **nguồn chân lý chung** của cả nhóm · `sflow-frontend/` | Tài liệu: cả nhóm · giao diện |
+| **`multi-tenant-sflow-backend-infra`** | `libs/`, `services/` — tám service Spring Boot · `infra/` — manifest K3s · `docs/` **bản chép** | Backend và hạ tầng |
 
-## 2.2. Khuyến nghị — đã chốt 07/10/2026
+Cách tổ chức này do nhóm chốt khi dựng hạ tầng (`12` §1.2). Nó thay phương án *một repo chứa cả tài liệu, backend, frontend* của bản trước.
 
-**Phương án (a): một repo duy nhất, và đó chính là repo đang chứa `docs/` hiện nay.** Repo này trở thành `sflow/`; hai thư mục `sflow-backend/`, `sflow-frontend/` và các tệp hạ tầng được thêm vào cạnh `docs/`.
-
-**Hệ quả phải chấp nhận:**
+## 2.2. Hệ quả phải giữ
 
 | Hệ quả | Xử lý |
 |---|---|
-| CI chạy cả hai ngăn xếp ở mọi yêu cầu kéo sẽ chậm | `ci.yml` tách hai việc backend và frontend, mỗi việc chỉ chạy khi đường dẫn tương ứng thay đổi (§8) |
-| `.gitignore` phải phủ cả Maven lẫn Node | Một tệp ở gốc (§3); **có dòng `.env` trước lần ghi nhận đầu tiên** (`NFR-15`, `04` §7.7) |
-| Ảnh PNG/SVG trong `docs/diagrams/` làm repo nặng hơn | Chấp nhận — 35 sơ đồ, mỗi sơ đồ một tệp SVG và một tệp PNG, đều cần cho báo cáo in |
-| Thư mục làm việc trên máy Windows của nhóm đang có dấu tiếng Việt trong đường dẫn | Java trên Windows có thể đọc sai đường dẫn có dấu. **Nhân bản repo vào một đường dẫn chỉ gồm ký tự ASCII**, ví dụ thư mục tên `sflow`. Tên thư mục làm việc không thuộc Git nên không ảnh hưởng ai khác |
-| Hai ảnh Docker thay vì một | Ảnh `app` dựng từ `sflow-backend/`, ảnh `web` dựng từ `sflow-frontend/` *(`03` §3.7, §8)* |
+| Tài liệu có hai bản | **Sửa ở repo tài liệu trước**, rồi chép `docs/` sang repo backend. Không sửa tài liệu trực tiếp ở repo backend |
+| Hợp đồng API nằm giữa hai repo | `07` là hợp đồng: frontend gọi đúng đường dẫn của `07`, backend phục vụ đúng đường dẫn đó, Traefik định tuyến theo bảng sinh ở `07` §1.14 |
+| Thẻ giai đoạn phải gắn ở hai repo | Cùng tên thẻ `v0.<số giai đoạn>` ở cả hai repo (`ADR-18`) |
+| Truy vết `FR-xx` trong thông điệp ghi nhận vỡ làm hai | Ghi cùng mã `FR-xx` / `SCR-xx` ở cả hai phía; `git log --grep` chạy ở từng repo |
+| Bí mật hạ tầng nằm cạnh mã backend | Không ghi vào manifest đưa lên Git — tạo Secret bằng lệnh trên máy chạy cụm (`NFR-15`, `12` §2.2) |
+| Thư mục làm việc trên máy Windows có dấu tiếng Việt | Java trên Windows có thể đọc sai đường dẫn có dấu. **Nhân bản repo backend vào một đường dẫn chỉ gồm ký tự ASCII** |
 
 ---
 
 # 3. CÂY THƯ MỤC GỐC
 
 ```text
-sflow/
-├── README.md                     giới thiệu, thứ tự đọc tài liệu, cách khởi động một lệnh (NFR-37)
-├── .gitignore                    .env · target/ · node_modules/ · dist/ · *.local · uploads cục bộ — có .env TRƯỚC ghi nhận đầu
-├── .gitattributes                ép xuống dòng LF cho *.sh, *.sql, Caddyfile — máy dev Windows, máy ảo Linux
-├── .editorconfig                 UTF-8, thụt lề chung cho Java, TypeScript, YAML, SQL
-├── docker-compose.yml            mysql · app · caddy · qdrant (hồ sơ compose "rag", từ GĐ4) — §8
-├── docker-compose.dev.yml        ghép thêm khi phát triển: chỉ mysql (+ qdrant) mở cổng ra máy (04 §9.1)
-├── .env.example                  khuôn tên biến môi trường, giá trị để trống; .env thật KHÔNG vào Git (NFR-15)
-├── Caddyfile                     TLS tự động · phục vụ / tĩnh · chuyển tiếp /api/* · header bảo mật (03 §3.7)
-├── .github/                      CI/CD, Dependabot, khuôn yêu cầu kéo — §8
-├── docs/                         bộ tài liệu thiết kế 01 → 07, 11, diagram-*, diagrams/
-├── scripts/                      kịch bản vận hành: sao lưu tay, diễn tập phục hồi, dựng máy ảo — §8
+SaaS-Multi-tenant-SFLOW/          ─── REPO TÀI LIỆU + GIAO DIỆN
+├── README.md                     giới thiệu, thứ tự đọc tài liệu
+├── .gitignore                    node_modules/ · dist/ · *.local · .env*
+├── docs/                         bộ tài liệu thiết kế 01 → 07, 11, 12, diagram-*, diagrams/
 ├── bruno/                        bộ sưu tập API, một thư mục mỗi module (03 §4)
-├── perf/                         kịch bản đo tải k6 cho NFR-01, NFR-04, NFR-07 — chạy GĐ3
-├── sflow-backend/                ứng dụng Spring Boot — §4, §5, §6
-└── sflow-frontend/               ứng dụng React — §7
-```
+└── sflow-frontend/               ứng dụng React — §7 · Dockerfile của ảnh sflow-web
 
-**Vì sao `docker-compose.yml`, `.env.example`, `Caddyfile` nằm ở gốc mà không vào một thư mục `infra/`:** compose lấy thư mục chứa tệp làm thư mục dự án và dựng cả hai ảnh từ hai thư mục con, còn `Caddyfile` được cả ảnh `web` lẫn máy ảo đọc — đúng vị trí `04` §9.3 đã chốt.
+multi-tenant-sflow-backend-infra/ ─── REPO BACKEND + HẠ TẦNG (12 §8)
+├── README.md
+├── docs/                         bản chép từ repo tài liệu — không sửa ở đây
+├── infra/                        manifest K3s — namespace, CloudNativePG, Redis, Redpanda, Tunnel, app/ — §8
+├── libs/
+│   ├── common/                   MOD-02 + định tuyến của MOD-01 — mọi service nhúng — §4.3, §4.4
+│   └── workflow-assignment/      bộ phân công của MOD-07, ticket-service nhúng — §4.7
+├── services/                     tám service — §4.1
+├── perf/                         kịch bản đo tải k6 cho NFR-01, NFR-04, NFR-07
+└── .github/                      CI/CD, Dependabot — §8
+```
 
 ---
 
 # 4. CÂY THƯ MỤC BACKEND
 
-**Quy tắc độ sâu.** Khai triển tới cấp tệp: **`module/f_ticket/`** là phân hệ tiêu biểu (§4.6), cùng với những phần prompt bắt buộc — `config/` hai nguồn dữ liệu (§4.2), `infra/` (§4.3), `common/` kèm xử lý ngoại lệ tập trung (§4.4), cụm Strategy `e_workflow/assignment/` (§4.7), bộ kiểm tra dữ liệu động (§4.6), tác vụ nền (§4.10), toàn bộ `i_assistant/` (§4.8). Các module còn lại chỉ ghi tới thư mục con (§4.9).
+**Từ một ứng dụng sang tám service.** Backend gồm thư viện `libs/common` và tám service (`05` §9.1). Bên trong mỗi service, mỗi module **giữ nguyên khuôn gói** của bản một ứng dụng — `controller/ → service/ → repository/ · entity/ · dto/ · mapper/ · api/`. Vì vậy cây chi tiết ở §4.2 → §4.11 vẫn đúng **bên trong service chủ**, đọc theo bảng đổi chỗ dưới đây:
 
-**Vì sao chọn `f_ticket/` (MOD-08) làm phân hệ tiêu biểu:** đây là module phức tạp nhất. Nó có **17 FR**, **9 bảng**, **46 điểm cuối**, **8 màn hình** và **10 popup**. Mọi tuỳ biến của tenant hội tụ ở đây: nó gọi Strategy phân công của MOD-07, thi hành `validation_rules` của MOD-06, kiểm hạn mức của MOD-02 và phát thông báo qua MOD-09. Nó cũng giữ đủ ba loại khoá — khoá lạc quan trên đơn, khoá bi quan khi sinh mã đơn (`BR-49`), và khoá bi quan khi nhận việc từ hàng đợi chung — và có một tác vụ nền. Hiểu khuôn của `f_ticket/` thì đọc được mười module còn lại.
+| Bản một ứng dụng | Nay ở | Ghi chú |
+|---|---|---|
+| Gói gốc `com.sflow` | `com.doan.sflow` | `12` §7.2 |
+| `config/` | `config/` **của từng service** | `MasterFlywayConfig` và Flyway nhánh tenant **chỉ có ở `platform-service`** |
+| `infra/context/`, `infra/filter/`, `infra/datasource/`, `infra/port/` | `libs/common/…/tenancy/` | Mọi service đều tự dựng `TenantContext` từ mã thông báo |
+| `infra/provisioning/`, `infra/isolation/`, `infra/health/` | `platform-service/…/tenancy/` | Cấp phát, nâng cấp, kiểm chứng cô lập `FR-76` |
+| `common/` | `libs/common/` | Riêng `TenantAuditController` (tra cứu `SCR-38`) ở `org-service` |
+| `module/a_platform/` | `platform-service` | Cùng báo cáo phạm vi nền tảng của `h_report/` |
+| `module/b_auth/` | `auth-service` | |
+| `module/c_org/` | `org-service` | |
+| `module/d_form/` | `form-service` | |
+| `module/e_workflow/` | `workflow-service` · `assignment/` thành `libs/workflow-assignment` | Bộ phân công chạy trong giao dịch gửi đơn của `ticket-service` (`05` §9.3) |
+| `module/f_ticket/` | `ticket-service` | Cùng báo cáo phạm vi tenant của `h_report/` |
+| `module/g_notify/` | `notification-service` | Nhận yêu cầu gửi qua Redpanda; chạy việc *tenant tự kéo* hoá đơn |
+| `module/h_report/` | tách đôi: phạm vi tenant ở `ticket-service`, phạm vi nền tảng ở `platform-service` | `07` §1.14 |
+| `module/i_assistant/` | `rag-service` | |
+| Gọi `module/X/api/` của module ở **service khác** | Đọc: lớp `readmodel/` đọc thẳng Tenant DB · Ghi: HTTP nội bộ `/internal/**` · Chạy sau: sự kiện Redpanda | `05` §9.2 |
+
+**Quy tắc độ sâu.** Khai triển tới cấp tệp: **`module/f_ticket/`** là phân hệ tiêu biểu (§4.6), cùng với những phần bắt buộc — `config/` hai nguồn dữ liệu (§4.2), phần cô lập (§4.3), phần dùng chung kèm xử lý ngoại lệ tập trung (§4.4), cụm Strategy `e_workflow/assignment/` (§4.7), bộ kiểm tra dữ liệu động (§4.6), tác vụ nền (§4.10), toàn bộ `i_assistant/` (§4.8). Các module còn lại chỉ ghi tới thư mục con (§4.9).
+
+**Vì sao chọn `f_ticket/` (MOD-08) làm phân hệ tiêu biểu:** đây là module phức tạp nhất. Nó có **17 FR**, **9 bảng**, **46 điểm cuối**, **8 màn hình** và **10 popup**. Mọi tuỳ biến của tenant hội tụ ở đây: nó chạy bộ phân công của MOD-07, thi hành `validation_rules` của MOD-06, kiểm hạn mức của MOD-02 và phát thông báo qua MOD-09. Nó cũng giữ đủ ba loại khoá — khoá lạc quan trên đơn, khoá bi quan khi sinh mã đơn (`BR-49`), và khoá bi quan khi nhận việc từ hàng đợi chung — và có một tác vụ nền. Hiểu khuôn của `f_ticket/` thì đọc được mười module còn lại.
 
 ## 4.1. Toàn cảnh
 
 ```text
-sflow-backend/
-├── pom.xml                              Java 17 · Spring Boot 3.5.x · Surefire (*Test) + Failsafe (*IT) · flyway-mysql
-├── Dockerfile                           đa tầng maven:3.9-temurin-17 → temurin:17-jre + mysql-client (TD-22) + rclone · linux/arm64
-├── .mvn/ · mvnw · mvnw.cmd              Maven Wrapper — cùng phiên bản Maven trên hai máy và CI
+multi-tenant-sflow-backend-infra/
+├── libs/
+│   ├── common/                          ─── MOD-02 + ĐỊNH TUYẾN CỦA MOD-01 · 1 bảng ◄ TENANT DB — §4.3, §4.4
+│   │   └── pom.xml                      artifact com.doan:common — mọi service khai phụ thuộc
+│   └── workflow-assignment/             ─── BỘ PHÂN CÔNG CỦA MOD-07 · không bảng — §4.7
+└── services/
+    ├── auth-service/                    ─── MOD-04 · 0 bảng · :8081
+    ├── org-service/                     ─── MOD-05 · 10 bảng ◄ TENANT DB · tra cứu nhật ký tenant · :8082
+    ├── form-service/                    ─── MOD-06 · 4 bảng ◄ TENANT DB · :8083
+    ├── workflow-service/                ─── MOD-07 · 3 bảng ◄ TENANT DB · :8084
+    ├── ticket-service/                  ─── MOD-08 · 9 bảng ◄ TENANT DB · báo cáo phạm vi tenant · PHÂN HỆ TIÊU BIỂU · :8085
+    ├── rag-service/                     ─── MOD-11 · 3 bảng ◄ TENANT DB · pgvector · :8086
+    ├── platform-service/                ─── MOD-03 · ◄ TOÀN BỘ MASTER DB (10 bảng) · cấp phát tenant · Flyway hai nhánh · :8087
+    └── notification-service/            ─── MOD-09 · 1 bảng ◄ TENANT DB · :8088
+```
+
+**Khung của một service** — tám service cùng một khung:
+
+```text
+services/<x>-service/
+├── pom.xml                              Java 21 · Spring Boot 4.1.x · phụ thuộc com.doan:common · Surefire (*Test) + Failsafe (*IT)
+├── Dockerfile                           đa tầng Maven + Temurin 21 → eclipse-temurin:21-jre · platform-service thêm postgresql-client (TD-22) + rclone
+├── .mvn/ · mvnw · mvnw.cmd              Maven Wrapper
 └── src/
     ├── main/
-    │   ├── java/com/sflow/
-    │   │   ├── SflowApplication.java    lớp khởi động ở gói gốc — mọi gói khác nằm dưới
-    │   │   ├── config/                  ─── LẮP RÁP: cấu hình Spring, không chứa nghiệp vụ — §4.2
-    │   │   ├── infra/                   ─── MOD-01 TENANCY · không bảng · tầng nhân — §4.3
-    │   │   ├── common/                  ─── MOD-02 COMMON · 1 bảng ◄ TENANT DB · tầng nhân — §4.4
-    │   │   └── module/
-    │   │       ├── a_platform/          ─── MOD-03 · Phân hệ A · ◄ TOÀN BỘ MASTER DB (10 bảng) — §4.9
-    │   │       ├── b_auth/              ─── MOD-04 · Phân hệ B · 0 bảng — §4.9
-    │   │       ├── c_org/               ─── MOD-05 · Phân hệ C · 10 bảng ◄ TENANT DB — §4.9
-    │   │       ├── d_form/              ─── MOD-06 · Phân hệ D · 4 bảng ◄ TENANT DB — §4.9
-    │   │       ├── e_workflow/          ─── MOD-07 · Phân hệ E · 3 bảng ◄ TENANT DB · cụm Strategy — §4.7
-    │   │       ├── f_ticket/            ─── MOD-08 · Phân hệ F · 9 bảng ◄ TENANT DB · PHÂN HỆ TIÊU BIỂU — §4.6
-    │   │       ├── g_notify/            ─── MOD-09 · Phân hệ G · 1 bảng ◄ TENANT DB · tầng nhân — §4.9
-    │   │       ├── h_report/            ─── MOD-10 · Phân hệ H · 0 bảng · chỉ đọc — §4.9
-    │   │       └── i_assistant/         ─── MOD-11 · Phân hệ I · 3 bảng ◄ TENANT DB · GĐ4 — §4.8
+    │   ├── java/com/doan/sflow/
+    │   │   ├── <X>ServiceApplication.java  lớp khởi động ở gói gốc
+    │   │   ├── config/                  ─── LẮP RÁP: cấu hình Spring của service — §4.2
+    │   │   ├── <module>/                ─── module chủ của service, khuôn gói như dưới — §4.6 → §4.9
+    │   │   ├── readmodel/               đọc bảng của module ở service khác — CHỈ ĐỌC (05 §9.2)
+    │   │   └── internal/                điểm cuối /internal/** cho service khác gọi khi cần GHI — không qua Traefik
     │   └── resources/                   §5
     └── test/                            §6
 ```
 
-**Khuôn chung của một module nghiệp vụ** — mọi module dưới `module/` theo khuôn này, trừ ba chỗ khác biệt có lý do: `a_platform/` chia thêm ba gói con (`05` §2 MOD-03); `e_workflow/` có `assignment/`; `i_assistant/` chia theo chặng của luồng RAG.
+**Khuôn chung của một module nghiệp vụ** — mọi module theo khuôn này, trừ ba chỗ khác biệt có lý do: `a_platform/` chia thêm ba gói con (`05` §2 MOD-03); `e_workflow/` có `assignment/`; `i_assistant/` chia theo chặng của luồng RAG.
 
 ```text
-module/<x>/
+<module>/
 ├── controller/      @RestController — nhận và trả DTO, @PreAuthorize theo mã quyền, không chứa quy tắc nghiệp vụ
 ├── service/         nghiệp vụ, @Transactional, kiểm quyền theo dữ liệu — không biết HTTP
 ├── repository/      Spring Data JPA — không lọc theo tenant (ADR-01)
@@ -185,7 +209,7 @@ module/<x>/
 ├── dto/request/     <Động từ><Danh từ>Request
 ├── dto/response/    <Danh từ>…Response
 ├── mapper/          thực thể ↔ DTO — thực thể không lọt ra ngoài module
-└── api/             ─── CỬA NGANG DUY NHẤT (04 §4.6) — dịch vụ công khai, hiện thực cổng, api/dto/ dùng chung liên module
+└── api/             ─── CỬA NGANG cho module CÙNG service (04 §4.6) — khác service thì theo 05 §9.2
 ```
 
 ## 4.2. `config/` — hai nguồn dữ liệu và lắp ráp
@@ -193,32 +217,33 @@ module/<x>/
 ```text
 config/
 ├── MasterDataSourceConfig.java          nguồn Master CỐ ĐỊNH + EntityManagerFactory "master" + TransactionManager "master"
-│                                        quét thực thể và repository: com.sflow.module.a_platform — DUY NHẤT gói này
+│                                        quét thực thể ghi được: DUY NHẤT ở platform-service; service khác chỉ đọc Master qua libs/common
 ├── TenantDataSourceConfig.java          TenantRoutingDataSource + EntityManagerFactory "tenant" + TransactionManager "tenant"
 │                                        quét đúng 7 gói — bảng §4.11; thêm module có bảng Tenant thì thêm gói ở ĐÚNG tệp này
-├── MasterFlywayConfig.java              gắn Flyway tự động của Spring Boot vào nguồn Master: spring.flyway.locations = db/migration/master
+├── MasterFlywayConfig.java              CHỈ platform-service: gắn Flyway vào nguồn Master, spring.flyway.locations = db/migration/master
 ├── SecurityConfig.java                  stateless; chuỗi lọc RateLimitFilter → JwtAuthFilter → TenantFilter; tắt CSRF có căn cứ (04 §8.1)
 ├── MethodSecurityConfig.java            bật @PreAuthorize, nối bộ kiểm quyền của b_auth/authorization/
-├── CacheConfig.java                     Caffeine: siêu dữ liệu tenant · tập quyền · bộ đếm tần suất · "kéo một lần" theo (tenant, sub, iat)
+├── CacheConfig.java                     Redis: siêu dữ liệu tenant · hạn mức gói · tập quyền · bộ đếm tần suất — dùng chung tám service
 ├── AsyncConfig.java                     ThreadPoolTaskExecutor có giới hạn + TenantContextTaskDecorator (ADR-12, RR-01)
+├── KafkaConfig.java                     Redpanda: phát hoặc nhận notification.requested — sự kiện mang mã tenant (05 §9.4)
 ├── SchedulingConfig.java                bật @Scheduled — bộ định thời trong ứng dụng (CH-12)
 ├── I18nConfig.java                      MessageSource đọc messages/, LocaleResolver theo Accept-Language (FR-78)
 ├── OpenApiConfig.java                   springdoc, lược đồ bảo mật bearerAuth cho Swagger UI (03 §3.2)
 └── SflowProperties.java                 gom khoá sflow.*: khoá AES, khoá ký JWT, thư mục tệp, sflow.assistant.vector-store …
 ```
 
-**Vì sao hai `EntityManagerFactory` buộc thực thể phải tách gói.** Tài liệu Spring Boot 3.5 về nhiều `EntityManagerFactory` cho mỗi EMF quét một danh sách gói, và mỗi nhóm repository chỉ ra EMF của mình bằng `entityManagerFactoryRef` (§15 nguồn 3). Nếu thực thể Master và Tenant nằm chung một gói `entity/`, không cách nào chỉ cho mỗi EMF biết lớp nào là của mình. Vì vậy ranh giới Master/Tenant phải là ranh giới gói: MOD-03 sở hữu trọn Master DB (`05` §2 MOD-03), nên cả vùng Master gói gọn trong `module/a_platform/`.
+**Vì sao hai `EntityManagerFactory` buộc thực thể phải tách gói.** Tài liệu Spring Boot về nhiều `EntityManagerFactory` cho mỗi EMF quét một danh sách gói, và mỗi nhóm repository chỉ ra EMF của mình bằng `entityManagerFactoryRef` (§15 nguồn 3). Nếu thực thể Master và Tenant nằm chung một gói `entity/`, không cách nào chỉ cho mỗi EMF biết lớp nào là của mình. Vì vậy ranh giới Master/Tenant phải là ranh giới gói: MOD-03 sở hữu trọn Master DB (`05` §2 MOD-03), nên cả vùng Master gói gọn trong `platform-service`.
 
 **Hai nhánh Flyway chạy theo hai đường khác nhau** (`06` §10.2):
 
 | Nhánh | Chạy bởi | Khi nào | Location |
 |---|---|---|---|
-| `master/` | Flyway tự động của Spring Boot, gắn vào nguồn Master qua `MasterFlywayConfig` | Mỗi lần ứng dụng khởi động | `classpath:db/migration/master` |
-| `tenant/` | `infra/provisioning/SchemaMigrationService` — Flyway gọi bằng mã, **một đối tượng Flyway cho mỗi CSDL tenant** | Khi khởi tạo tenant (`FR-02`), khi System Admin bấm nâng cấp (`FR-08`), sau phục hồi nếu bản sao cũ hơn (`06` §10.4) | `classpath:db/migration/tenant` |
+| `master/` | Flyway tự động của Spring Boot trong `platform-service`, gắn vào nguồn Master qua `MasterFlywayConfig` | Mỗi lần `platform-service` khởi động | `classpath:db/migration/master` |
+| `tenant/` | `SchemaMigrationService` của `platform-service` — Flyway gọi bằng mã, **một đối tượng Flyway cho mỗi CSDL tenant** | Khi khởi tạo tenant (`FR-02`), khi System Admin bấm nâng cấp (`FR-08`), sau phục hồi nếu bản sao cũ hơn (`06` §10.4) | `classpath:db/migration/tenant` |
 
-Hai location **không bao giờ khai chung trong một cấu hình**: Flyway gộp mọi location của một cấu hình thành một tập migration duy nhất (§15 nguồn 10), nên khai chung là trộn hai nhánh. Ứng dụng **không** tự nâng cấp Tenant DB lúc khởi động (`06` §10.2).
+Hai location **không bao giờ khai chung trong một cấu hình**: Flyway gộp mọi location của một cấu hình thành một tập migration duy nhất (§15 nguồn 10), nên khai chung là trộn hai nhánh. Không service nào tự nâng cấp Tenant DB lúc khởi động (`06` §10.2); bảy service còn lại không chạy Flyway.
 
-## 4.3. `infra/` — MOD-01 Tenancy
+## 4.3. Cơ chế cô lập — MOD-01 Tenancy *(`libs/common` + `platform-service`)*
 
 ```text
 infra/                                   MOD-01 · không bảng · chỉ phụ thuộc common/ (05 §2 MOD-01)
@@ -230,40 +255,38 @@ infra/                                   MOD-01 · không bảng · chỉ phụ 
 │   └── DevContextLeakGuard.java         chỉ hồ sơ dev: ném lỗi nếu ngữ cảnh KHÁC RỖNG ở đầu yêu cầu (04 §9.1)
 ├── filter/
 │   ├── JwtAuthFilter.java               bộ lọc thứ 2: kiểm HS256 qua common/security/JwtCodec, đặt sub + tenant; không tra quyền
-│   └── TenantFilter.java                bộ lọc thứ 3: tra tenant qua Caffeine, kiểm trạng thái, set ngữ cảnh + MDC, phát sự kiện
+│   └── TenantFilter.java                bộ lọc thứ 3: tra tenant qua Redis, kiểm trạng thái, set ngữ cảnh + MDC
 │                                        → finally XOÁ cả TenantContext lẫn MDC (RR-01) · bộ lọc thứ 1 ở common/ratelimit/
 ├── datasource/
 │   ├── TenantRoutingDataSource.java     kế thừa AbstractRoutingDataSource; ghi đè việc chọn đích để lấy bể từ sổ đăng ký
 │   ├── TenantDataSourceRegistry.java    ConcurrentMap mã → bể HikariCP; dựng LƯỜI lần gọi đầu; evict(mã) sau phục hồi
-│   ├── TenantDataSourceFactory.java     dựng bể: tối đa 3, tối thiểu 0 (RB-06); mật khẩu giải mã qua CryptoService
+│   ├── TenantDataSourceFactory.java     dựng bể: tối thiểu 0, trần theo 12 §6.2 (RB-06); mật khẩu giải mã qua CryptoService
 │   └── IdlePoolEvictionScheduler.java   TÁC VỤ NỀN 1 — mỗi 10 phút đóng bể nhàn rỗi quá 30 phút (NFR-06)
-├── provisioning/
+├── provisioning/                      ─── từ đây xuống: CHỈ platform-service
 │   ├── ProvisioningService.java         provisionDataArea · dropDataArea · restoreDataArea — FR-02, FR-03, FR-09
 │   ├── SchemaMigrationService.java      Flyway nhánh tenant/ cho một CSDL: migrate(mã), currentVersion(mã) — FR-08, NFR-35
 │   ├── DatabaseNameGuard.java           kiểm mã tenant ^[a-z0-9-]{3,30}$ TRƯỚC khi ghép câu tạo CSDL (04 §8.1)
-│   ├── MysqlAdminClient.java            tạo CSDL, tạo tài khoản chỉ có quyền trên đúng CSDL đó, xoá CSDL
-│   └── MysqlDumpRunner.java             gọi mysqldump / mysql có sẵn trong ảnh — sao lưu, phục hồi từng tenant (TD-22)
+│   ├── PostgresAdminClient.java         tạo CSDL + tài khoản riêng, REVOKE CONNECT của PUBLIC, xoá CSDL (12 §6.2)
+│   └── PgDumpRunner.java                gọi pg_dump / pg_restore có sẵn trong ảnh — sao lưu, phục hồi từng tenant (TD-22)
 ├── isolation/
 │   ├── IsolationProbeService.java       SCR-28: tên CSDL đang phục vụ + cố ý đọc định danh tenant khác → không tìm thấy (FR-76)
 │   └── IsolationCheckController.java    điểm cuối EP-01-* của SCR-28, cả hai phạm vi
 ├── health/
 │   └── TenantPoolHealthIndicator.java   liệt kê bể tenant đang mở; chi tiết chỉ cho SA (NFR-13, TD-28)
-├── event/
-│   └── TenantContextEstablished.java    phát ĐỒNG BỘ ngay sau khi TenantFilter nạp ngữ cảnh ──► a_platform/billing/ nghe (BR-88)
 └── port/
-    ├── TenantRegistryPort.java          cổng đảo phụ thuộc ◄── a_platform/api/ hiện thực (05 §3.3)
+    ├── TenantRegistryPort.java          cổng đảo phụ thuộc — libs/common đọc tenants ở Master qua Redis (05 §9.3)
     └── TenantConnectionInfo.java        thông số kết nối + trạng thái vòng đời trả qua cổng
 ```
 
-`infra/` không có `entity/`, `repository/` hay `api/`: nó không có bảng nào, còn danh sách giao diện công khai của nó là bảng *Giao diện công khai* ở `05` §2 MOD-01. Nếu một thư mục `entity/` xuất hiện ở đây thì đó là lỗi.
+Phần cô lập không có `entity/`, `repository/` hay `api/`: nó không có bảng nào, còn danh sách giao diện công khai của nó là bảng *Giao diện công khai* ở `05` §2 MOD-01. Nếu một thư mục `entity/` xuất hiện ở đây thì đó là lỗi.
 
-## 4.4. `common/` — MOD-02 Common và xử lý ngoại lệ tập trung
+## 4.4. `libs/common` — MOD-02 Common và xử lý ngoại lệ tập trung
 
 ```text
 common/                                  MOD-02 · không phụ thuộc module nào — đáy đồ thị (05 §2 MOD-02)
 ├── response/
 │   ├── ApiResponse.java                 envelope { success, data, meta, error } (04 §6.3, 07 §1.3)
-│   ├── PageMeta.java                    page / size / total cho phân trang phía máy chủ (07 §1.5)
+│   ├── PageMeta.java                    page / size / totalElements / totalPages / sort (07 §1.5)
 │   └── ApiError.java                    code (MSG-*) · message · action · fields[]
 ├── exception/                           ─── XỬ LÝ NGOẠI LỆ TẬP TRUNG — một điểm duy nhất (NFR-27, 04 §4.5)
 │   ├── GlobalExceptionHandler.java      @RestControllerAdvice DUY NHẤT: ngoại lệ → HTTP → mã MSG-* → envelope lỗi
@@ -281,29 +304,29 @@ common/                                  MOD-02 · không phụ thuộc module n
 │   ├── QuotaService.java                check(loại, số thêm) trước mọi thao tác tạo mới — 02 §5.7
 │   ├── QuotaType.java                   6 hạn mức gói
 │   └── port/
-│       ├── PackageLimitPort.java        ◄── a_platform/api/ hiện thực
+│       ├── PackageLimitPort.java        đọc gói ở Master qua Redis (05 §9.3)
 │       └── QuotaCounterPort.java        ◄── c_org, d_form, f_ticket, i_assistant hiện thực
 ├── module/
 │   ├── ModuleToggleService.java         gói có bật mô-đun không — FR-75
 │   └── ModuleCode.java                  mã mô-đun gói dịch vụ
 ├── audit/                               FR-77 · SCR-38
 │   ├── TenantAuditService.java          record(hành động, đối tượng, chi tiết) — CHỈ GHI THÊM (NFR-17)
-│   ├── TenantAuditController.java       SCR-38 tra cứu — EP-02-*
+│   ├── TenantAuditWriter.java           ghi trong CÙNG giao dịch của service gọi — không qua Redpanda (05 §9.2)
 │   ├── TenantAuditLogPurgeScheduler.java  TÁC VỤ NỀN 4 (phần tenant) — dọn > 12 tháng, giữ 4 loại dòng bằng chứng (BR-52)
 │   ├── entity/TenantAuditLog.java       ◄ TENANT DB — tenant_audit_logs
 │   └── repository/TenantAuditLogRepository.java   không có phương thức sửa; xoá chỉ có truy vấn dọn theo mốc thời gian
 ├── i18n/
 │   └── MessageResolver.java             get(mã MSG, ngôn ngữ) — ngôn ngữ của NGƯỜI NHẬN do bên gọi truyền (BR-69)
 ├── privacy/port/
-│   └── PersonalDataContributorPort.java ◄── f_ticket, g_notify, i_assistant hiện thực · c_org gom (FR-79)
+│   └── PersonalDataContributorPort.java hợp đồng /internal/personal-data/{userId} — org-service gọi ba service (05 §9.3)
 ├── security/
-│   ├── PermissionCacheService.java      get / evict tập quyền — b_auth đọc, c_org xoá ở 6 điểm cuối (ADR-19)
+│   ├── PermissionCacheService.java      get / evict tập quyền trên Redis — mọi service đọc, org-service xoá ở 6 điểm cuối (ADR-19)
 │   ├── PermissionCode.java              38 mã quyền — khớp 01 Phụ lục A và src/config/permissions.ts
 │   ├── JwtCodec.java                    ký và kiểm HS256 — b_auth cấp mã, infra/filter kiểm mã (05 §2 MOD-02)
 │   ├── CryptoService.java               AES-256-GCM bằng javax.crypto, khoá từ biến môi trường (TD-19)
 │   └── PasswordEncoderProvider.java     BCrypt độ mạnh 10 (NFR-16)
 ├── ratelimit/                           bộ lọc giới hạn tần suất (05 §2 MOD-02, 07 §1.8)
-│   ├── RateLimitFilter.java             bộ lọc thứ 1, TRƯỚC JwtAuthFilter: đếm theo (IP, nhóm điểm cuối) trên Caffeine
+│   ├── RateLimitFilter.java             bộ lọc thứ 1, TRƯỚC JwtAuthFilter: đếm theo (IP, nhóm điểm cuối) trên Redis
 │   └── RateLimitPolicy.java             4 nhóm ngưỡng của 07 §1.8
 └── util/                                tiện ích thuần, không phụ thuộc Spring, không chứa quy tắc nghiệp vụ
 ```
@@ -314,7 +337,7 @@ common/                                  MOD-02 · không phụ thuộc module n
 |---:|---|---|---|
 | 1 | `RateLimitFilter` | `common/ratelimit/` | Chặn gọi dồn dập theo địa chỉ IP — trả 429 `MSG-17` (`07` §1.8) |
 | 2 | `JwtAuthFilter` | `infra/filter/` | Xác lập danh tính `sub` + `tenant` — phải chạy trước vì `TenantFilter` lấy mã tenant **từ mã thông báo** (`04` §4.3) |
-| 3 | `TenantFilter` | `infra/filter/` | Xác lập `TenantContext` + MDC, phát `TenantContextEstablished`, **xoá trong `finally`** |
+| 3 | `TenantFilter` | `infra/filter/` | Xác lập `TenantContext` + MDC, **xoá trong `finally`** |
 | sau chuỗi | bộ kiểm `@PreAuthorize` | `module/b_auth/authorization/` | Tra tập quyền trong Tenant DB qua bộ đệm — chỉ chạy được **sau** bước 3, vì trước đó chưa biết CSDL nào (`ADR-19`, `05` §2 MOD-04) |
 
 ## 4.5. `module/` — quy tắc chung
@@ -490,17 +513,12 @@ module/i_assistant/                      MOD-11 · Phân hệ I · FR-68 → FR-
 │   ├── TextChunker.java                 chia đoạn theo độ dài, có phần chồng lấn giữa hai đoạn liền kề
 │   └── KnowledgeIngestionRecovery.java  TÁC VỤ NỀN 8 (phần MOD-11) — lúc khởi động: UPLOADED, PROCESSING → FAILED (ADR-12)
 ├── vectorstore/                         ─── RANH GIỚI CỔNG / BỘ ĐIỀU HỢP — ADR-13
-│   ├── VectorStorePort.java             GIAO DIỆN: ghi đoạn · xoá theo tài liệu · tìm k đoạn gần nhất — luôn trong bộ sưu tập của tenant
+│   ├── VectorStorePort.java             GIAO DIỆN: ghi đoạn · xoá theo tài liệu · tìm k đoạn gần nhất — luôn trong Tenant DB đang mở
 │   ├── VectorRecord.java                kiểu trung lập: mã đoạn, mã tài liệu, nội dung, véc-tơ, phạm vi truy cập
 │   ├── VectorMatch.java                 kết quả: mã đoạn, điểm tương đồng, trích đoạn
-│   ├── TenantCollectionNamer.java       tên bộ sưu tập theo mã tenant hiện tại — knowledge_documents.vector_collection (BR-78)
-│   ├── qdrant/                          ─── BỘ ĐIỀU HỢP 1 · mặc định
-│   │   ├── QdrantVectorStore.java       hiện thực cổng qua API HTTP của Qdrant, một bộ sưu tập mỗi tenant
-│   │   └── QdrantVectorStoreConfig.java chỉ bật khi sflow.assistant.vector-store = qdrant
-│   └── mysql/                           ─── BỘ ĐIỀU HỢP 2 · dưới ~10.000 đoạn hoặc RAM căng
-│       ├── MysqlVectorStore.java        lưu véc-tơ ngay trong Tenant DB, tính độ tương đồng cô-sin trong Java
-│       ├── MysqlVectorStoreConfig.java  chỉ bật khi sflow.assistant.vector-store = mysql
-│       ├── entity/KnowledgeChunk.java   ◄ TENANT DB — bảng knowledge_chunks, CHỈ khi chọn phương án này (03 ADR-13)
+│   └── pgvector/                        ─── BỘ ĐIỀU HỢP DUY NHẤT (ADR-13)
+│       ├── PgVectorStore.java           véc-tơ ngay trong Tenant DB đang mở — cô lập theo ADR-01, không cần tên bộ sưu tập
+│       ├── entity/KnowledgeChunk.java   ◄ TENANT DB — bảng đoạn văn bản kèm cột vector, chỉ mục HNSW
 │       └── repository/KnowledgeChunkRepository.java
 ├── retrieval/                           ─── TRUY XUẤT
 │   ├── RetrievalService.java            câu hỏi → véc-tơ → tìm qua VectorStorePort → lọc bằng DocumentAccessPolicy → k đoạn
@@ -536,18 +554,7 @@ module/i_assistant/                      MOD-11 · Phân hệ I · FR-68 → FR-
     └── AssistantPersonalDataContributor.java   PersonalDataContributorPort — FR-79
 ```
 
-**Đổi kho véc-tơ thì động tới những gì** (`ADR-13`, chốt ở đầu GĐ4):
-
-| | Qdrant → MySQL | MySQL → Qdrant |
-|---|---|---|
-| **Khoá cấu hình** | `sflow.assistant.vector-store` = `mysql` trong `.env` | = `qdrant` |
-| **Thư mục bộ điều hợp** | `vectorstore/mysql/` *(dựng nếu chưa có)* | `vectorstore/qdrant/` *(dựng nếu chưa có)* |
-| **Migration** | Thêm `db/migration/tenant/V<n>__add_knowledge_chunks.sql` — Tenant DB thành 32 bảng, cập nhật `06` (`03` ADR-13) | Không bắt buộc; muốn gỡ bảng cũ thì thêm một migration mới (`06` §10.3) |
-| **Compose** | Không bật hồ sơ `rag` → không chạy dịch vụ `qdrant` | Bật hồ sơ `rag`, volume `qdrant-data` |
-| **Dữ liệu** | Bấm *xử lý lại* để đánh chỉ mục lại tài liệu đã nạp | Như trên |
-| **KHÔNG sửa dòng nào** | `VectorStorePort.java`, `VectorRecord.java`, `VectorMatch.java`, `knowledge/`, `ingestion/`, `retrieval/`, `chat/`, `tools/`, `llm/`, `settings/`, `controller/`, `entity/` *(3 bảng)*, `api/`, toàn bộ `sflow-frontend/` | Như trên |
-
-`ingestion/` và `retrieval/` chỉ biết `VectorStorePort`. Không lớp nào ngoài `vectorstore/qdrant/` và `vectorstore/mysql/` được nhập tên lớp của một bộ điều hợp. Một bộ điều hợp chỉ được bật khi khoá cấu hình chọn nó, nên trong một lần chạy chỉ có đúng một hiện thực của cổng.
+**Kho véc-tơ là `pgvector` trong Tenant DB** (`ADR-13`). Bảng đoạn văn bản thêm bằng `db/migration/tenant/V<n>__add_knowledge_chunks.sql` của `platform-service` — Tenant DB thành 32 bảng, cập nhật `06` cùng lượt. `ingestion/` và `retrieval/` chỉ biết `VectorStorePort`; không lớp nào ngoài `vectorstore/pgvector/` được nhập tên lớp của bộ điều hợp.
 
 **Đổi nhà cung cấp mô hình ngôn ngữ** thì sửa trong `llm/` cộng khoá cấu hình. Lớp này không đứng sau giao diện riêng (`05` §2 MOD-11): nếu chữ ký của `GeminiClient` đổi, nơi gọi ở `chat/` và `ingestion/` phải sửa theo.
 
@@ -555,7 +562,7 @@ module/i_assistant/                      MOD-11 · Phân hệ I · FR-68 → FR-
 
 ```text
 module/a_platform/                       MOD-03 · Phân hệ A · FR-01 → FR-11 · ◄ MASTER DB — 10/10 bảng · EP-03-* (56)
-├── tenant/                              FR-02, 03, 08, 09 — vòng đời 7 trạng thái, khởi tạo (gọi infra/provisioning), nâng cấp, sao lưu
+├── tenant/                              FR-02, 03, 08, 09 — vòng đời 7 trạng thái, khởi tạo (gọi provisioning/), nâng cấp, sao lưu
 │   ├── controller/ · service/ · dto/
 │   ├── entity/                          Tenant · TenantSchemaUpgrade · TenantBackup — ◄ MASTER DB
 │   ├── repository/
@@ -568,7 +575,6 @@ module/a_platform/                       MOD-03 · Phân hệ A · FR-01 → FR-
 │   ├── entity/                          ServicePackage · TenantSubscription · Invoice · PaymentTransaction · TenantUsage — ◄ MASTER DB
 │   ├── repository/
 │   ├── vnpay/                           ký HMAC-SHA512, IPN xử lý đúng một lần theo mã giao dịch (BR-10, 04 §7.1)
-│   ├── PlatformEventPullService.java    nghe TenantContextEstablished → ghi thông báo hoá đơn qua g_notify/api (BR-88, 02 §5.8)
 │   ├── SubscriptionRolloverScheduler.java   TÁC VỤ NỀN 6 — hằng ngày chuyển kỳ hợp đồng tới hạn (07 §7.3)
 │   └── UsageSnapshotScheduler.java      TÁC VỤ NỀN 3 — chụp số liệu sử dụng theo kỳ vào tenant_usages (FR-07)
 ├── ops/                                 FR-10, 11 — nhật ký nền tảng, tài khoản quản trị nền tảng
@@ -603,7 +609,8 @@ module/d_form/                           MOD-06 · Phân hệ D · FR-29 → FR-
 
 module/g_notify/                         MOD-09 · Phân hệ G · FR-59, FR-60 · 1 bảng ◄ TENANT DB · tầng nhân · EP-09-* (4)
 ├── controller/                          SCR-07 — danh sách, số chưa đọc, đánh dấu đã đọc
-├── service/                             ghi thông báo · gửi thư @Async có thời hạn chờ · dựng mẫu Thymeleaf theo ngôn ngữ BÊN GỌI truyền
+├── service/                             ghi thông báo · nhận notification.requested từ Redpanda, gửi thư có thời hạn chờ · mẫu Thymeleaf theo ngôn ngữ BÊN GỌI truyền
+│   ├── InvoicePullService.java          tenant tự kéo hoá đơn chưa báo — chạy khi phục vụ EP-09-01, 02; đọc Master CHỈ ĐỌC (BR-88, 05 §9.3)
 │   └── MailRetryScheduler.java          TÁC VỤ NỀN 7 — email_sent = false trong 24 giờ, thử lại tối đa 3 lần (BR-70)
 ├── entity/                              Notification (ref_code dạng chuỗi — không khoá ngoại xuyên vùng) · NotificationType (13 = NOTI-01→13)
 ├── repository/
@@ -627,14 +634,14 @@ module/h_report/                         MOD-10 · Phân hệ H · FR-62 → FR-
 | 2 | Cảnh báo bước quá hạn | `OverdueStepScheduler` | `module/f_ticket/service/` | Định kỳ | `TenantScopedRunner` |
 | 3 | Chụp số liệu sử dụng | `UsageSnapshotScheduler` | `module/a_platform/billing/` | Theo kỳ | Ghi Master |
 | 4 | Dọn nhật ký quá hạn | `SystemAuditLogPurgeScheduler` · `TenantAuditLogPurgeScheduler` | `module/a_platform/ops/` · `common/audit/` | Hằng tháng (`06` §10.4) | Master · `TenantScopedRunner` |
-| 5 | Sao lưu hằng ngày | `DailyBackupScheduler` | `module/a_platform/tenant/` | 02:00 giờ Việt Nam | Gọi `infra/provisioning/MysqlDumpRunner` |
+| 5 | Sao lưu hằng ngày | `DailyBackupScheduler` | `module/a_platform/tenant/` | 02:00 giờ Việt Nam | Gọi `provisioning/PgDumpRunner` |
 | 6 | Chuyển kỳ hợp đồng tới hạn | `SubscriptionRolloverScheduler` | `module/a_platform/billing/` | Hằng ngày | Master |
 | 7 | Gửi lại thư lỗi | `MailRetryScheduler` | `module/g_notify/service/` | Định kỳ, cửa sổ 24 giờ | `TenantScopedRunner` |
 | 8 | Lúc khởi động — đánh dấu việc nền dở dang | `InterruptedJobRecovery` · `KnowledgeIngestionRecovery` | `module/a_platform/tenant/` · `module/i_assistant/ingestion/` | Khi ứng dụng sẵn sàng | Master · `TenantScopedRunner` |
 
 **Quy tắc:** tác vụ nền nằm trong module **sở hữu bảng nó quét**, không gom vào một gói `scheduler/` chung. Tác vụ nào đọc dữ liệu tenant **bắt buộc** đi qua `infra/context/TenantScopedRunner`. Luồng định thời không có ngữ cảnh tenant, nên quên bộ duyệt là đọc nhầm CSDL hoặc không đọc được gì (`04` §8.2).
 
-Việc kéo thông báo hoá đơn (`PlatformEventPullService`) **không phải tác vụ nền**: nó chạy trong phiên của tenant ngay sau `TenantFilter` (`ADR-22`, `TD-40`).
+Việc kéo thông báo hoá đơn (`InvoicePullService` của `notification-service`) **không phải tác vụ nền**: nó chạy trong phiên của tenant khi chuông thông báo hỏi (`ADR-22`, `TD-40`). Mỗi tác vụ nền chạy ở service chứa module của nó — bảng §4.1 đổi chỗ.
 
 ## 4.11. Hai vùng dữ liệu — quy tắc tách thực thể
 
@@ -642,10 +649,10 @@ Việc kéo thông báo hoá đơn (`PlatformEventPullService`) **không phải 
 |---|---|---|
 | Khai ở | `config/MasterDataSourceConfig.java` | `config/TenantDataSourceConfig.java` |
 | Nguồn dữ liệu | Bể HikariCP cố định trỏ Master DB | `infra/datasource/TenantRoutingDataSource` |
-| **Gói thực thể và repository quét** | `com.sflow.module.a_platform` *(gồm `tenant`, `billing`, `ops`)* | `com.sflow.common.audit` · `com.sflow.module.c_org` · `com.sflow.module.d_form` · `com.sflow.module.e_workflow` · `com.sflow.module.f_ticket` · `com.sflow.module.g_notify` · `com.sflow.module.i_assistant` |
+| **Gói thực thể và repository quét** | Ở `platform-service`: gói `a_platform` *(gồm `tenant`, `billing`, `ops`)* | Ở mỗi service: gói module chủ của service đó + `audit` của `libs/common` + `readmodel/` *(chỉ đọc)* |
 | Số bảng | **10** = 3 (`tenant/`) + 5 (`billing/`) + 2 (`ops/`) | **31** = 1 + 10 + 4 + 3 + 9 + 1 + 3 |
 | Bộ quản lý giao dịch | `master` | `tenant` |
-| Migration | `db/migration/master/` — tự động lúc khởi động | `db/migration/tenant/` — bằng mã, từng CSDL |
+| Migration | `db/migration/master/` — tự động lúc `platform-service` khởi động | `db/migration/tenant/` — bằng mã, từng CSDL, chỉ `platform-service` |
 
 **Sáu quy tắc:**
 
@@ -654,11 +661,13 @@ Việc kéo thông báo hoá đơn (`PlatformEventPullService`) **không phải 
 3. **Không cột `tenant_id`, không bộ lọc tenant của Hibernate** ở bất kỳ thực thể nào (`ADR-01`, `RB-01`).
 4. **`b_auth/`, `h_report/`, `infra/` không có `entity/`.** Thư mục đó xuất hiện ở ba gói này là lỗi cấu trúc.
 5. **Thêm một module có bảng Tenant** thì thêm tên gói vào `TenantDataSourceConfig` — đúng một tệp. Thêm bảng Master thì thêm vào một gói con của `a_platform/`, không cần sửa cấu hình.
-6. **Một lớp cần cả hai vùng** (như `PlatformEventPullService` đọc hoá đơn ở Master rồi ghi thông báo ở Tenant) dùng repository của vùng mình cho phần đọc và gọi `api/` của module chủ cho phần ghi. Không có giao dịch nào trải hai vùng.
+6. **Một lớp cần cả hai vùng** (như `InvoicePullService` đọc hoá đơn ở Master rồi ghi thông báo ở Tenant) dùng repository của vùng mình cho phần đọc và gọi `api/` của module chủ cho phần ghi. Không có giao dịch nào trải hai vùng.
 
 ---
 
 # 5. CÂY `src/main/resources`
+
+Cây dưới là của **`platform-service`** — service duy nhất có `db/` vì chỉ nó chạy Flyway và nạp dữ liệu mẫu (`05` §9.1). Service khác có `application*.yml`, `logback-spring.xml`; `messages/` và `templates/mail/` nằm ở `notification-service`.
 
 ```text
 src/main/resources/
@@ -674,7 +683,7 @@ src/main/resources/
 │   │   └── tenant/                      ─── NHÁNH TENANT — chạy CHO TỪNG CSDL tenant khi khởi tạo và nâng cấp
 │   │       ├── V1__init.sql             31 bảng — 06 §11.2
 │   │       └── V2__seed_catalog.sql     38 quyền · 3 vai trò mẫu · cấp tổ chức mặc định · 1 dòng tenant_settings — 06 §9.2
-│   └── seed/dev/                        KHÔNG phải location Flyway; a_platform/tenant/DevDemoSeeder nạp ở hồ sơ dev
+│   └── seed/dev/                        KHÔNG phải location Flyway; DevDemoSeeder của platform-service nạp ở hồ sơ dev
 │       ├── master_demo.sql
 │       ├── tenant_anphat.sql            3 cấp · gói Cơ bản (06 §9.5)
 │       ├── tenant_minhlong.sql          5 cấp · gói Nâng cao
@@ -700,7 +709,7 @@ src/main/resources/
 - `db/migration/master/` và `db/migration/tenant/` là hai thư mục anh em, không thư mục nào nằm trong thư mục kia. Hai cấu hình Flyway trỏ hai location khác nhau (§4.2) nên **không tệp nào thuộc cả hai nhánh** (`NFR-34`). Số phiên bản `V<n>` tăng **riêng** cho từng nhánh.
 - Không có tệp `R__` nào: mọi thay đổi có số phiên bản để `tenants.schema_version` và SCR-22 so được (`06` §10.1).
 - `db/seed/dev/` không nằm dưới `db/migration/`, nên Flyway của môi trường production không bao giờ quét tới.
-- Không có `static/` hay `public/` phía backend: bản dựng frontend do Caddy phục vụ (`ADR-05`); tệp đính kèm tải qua API (`ADR-16`).
+- Không có `static/` hay `public/` phía backend: bản dựng frontend do ảnh `sflow-web` phục vụ (`ADR-05`); tệp đính kèm tải qua API (`ADR-16`).
 
 ---
 
@@ -712,7 +721,7 @@ Kiểm thử đơn **phản chiếu cây chính**: lớp kiểm thử nằm cùn
 src/test/
 ├── java/com/sflow/
 │   ├── support/                         ─── DỮ LIỆU CỐ ĐỊNH VÀ HẠ TẦNG KIỂM THỬ DÙNG CHUNG
-│   │   ├── MySqlContainerConfig.java    MỘT container MySQL 8.4 đúng bản sản phẩm cho cả bộ IT (ADR-14) — không H2
+│   │   ├── PostgresContainerConfig.java    MỘT container PostgreSQL có pgvector đúng bản của cụm cho cả bộ IT (ADR-14) — không H2
 │   │   ├── TwoTenantFixture.java        dựng tenant A và B THẬT bằng ProvisioningService trên container đó
 │   │   ├── FiveTenantFixture.java       5 tenant cho kiểm thử cô lập sự cố (NFR-24)
 │   │   ├── TenantDataBuilder.java       dựng tổ chức, người dùng, mẫu đơn, quy trình theo 01 Phụ lục E, F
@@ -731,12 +740,12 @@ src/test/
 │   │   ├── RevisionRecalculationTest.java       §5.5 tính lại sau hiệu chỉnh
 │   │   ├── TicketCodeFormatTest.java            §5.6 định dạng mã đơn — tính không trùng ở concurrency/
 │   │   ├── QuotaCheckTest.java                  §5.7 kiểm hạn mức gói
-│   │   └── PlatformEventPullTest.java           §5.8 sinh thông báo cho sự kiện phạm vi nền tảng
+│   │   └── InvoicePullTest.java                 §5.8 sinh thông báo cho sự kiện phạm vi nền tảng
 │   │
 │   ├── infra/ · common/ · module/       ─── KIỂM THỬ ĐƠN KHÁC — *Test, phản chiếu đúng gói của cây main
 │   │                                    ví dụ module/f_ticket/validation/SafePatternMatcherTest.java (ReDoS)
 │   │
-│   ├── integration/                     ─── KIỂM THỬ TÍCH HỢP — *IT · Testcontainers MySQL thật
+│   ├── integration/                     ─── KIỂM THỬ TÍCH HỢP — *IT · Testcontainers PostgreSQL thật
 │   │   ├── tenancy/                     cấp phát CSDL lúc chạy < 60 giây (NFR-03) · định tuyến hai tenant · nâng cấp từng tenant
 │   │   ├── migration/                   nhánh master/ và tenant/ chạy độc lập; ddl-auto validate khớp 41 bảng
 │   │   ├── api/                         một lớp MockMvc mỗi module, theo hợp đồng 07 — ví dụ TicketApiIT.java
@@ -750,7 +759,7 @@ src/test/
 │   │   └── PerEntityGroupIsolationIT.java   ≥ 1 ca cho MỖI nhóm: tổ chức · nhân sự · vai trò · mẫu đơn · quy trình
 │   │                                        · đơn · tệp · tài liệu · báo cáo · nhật ký (03 §3.6) — ca "tài liệu" từ GĐ4
 │   │
-│   ├── concurrency/                     ─── KIỂM THỬ ĐỒNG THỜI — *IT · ExecutorService trên MySQL thật
+│   ├── concurrency/                     ─── KIỂM THỬ ĐỒNG THỜI — *IT · ExecutorService trên PostgreSQL thật
 │   │   ├── RoundRobinConcurrencyIT.java N đơn song song vào một bước chia đều → phân bổ đều, không trùng người (BR-45)
 │   │   ├── TicketCodeConcurrencyIT.java cùng mẫu cùng tháng gửi đồng thời → mã đơn không trùng (BR-49)
 │   │   ├── QueueClaimConcurrencyIT.java hai người cùng nhận một việc ở hàng đợi chung → đúng một người thắng
@@ -802,8 +811,8 @@ sflow-frontend/
 ├── eslint.config.js                     import/no-restricted-paths: cấm feature ↔ feature, cấm dùng chung → feature (§1.3)
 ├── .prettierrc
 ├── playwright.config.ts                 Chrome · Edge · Firefox + khung 360 px (NFR-30, NFR-32)
-├── .env.example                         VITE_API_BASE_URL — chỉ dev; KHÔNG để bí mật trong VITE_* vì lộ ra trình duyệt
-├── Dockerfile                           ảnh web: Node 22 dựng → caddy:2 chứa dist/ + Caddyfile (03 §3.7)
+├── .env.example                         VITE_API_MODE · VITE_DEV_PROXY_TARGET (Traefik của cụm) — KHÔNG để bí mật trong VITE_* vì lộ ra trình duyệt
+├── Dockerfile                           ảnh sflow-web: Node 22 dựng → máy chủ web tĩnh chứa dist/ (03 §3.7)
 ├── public/                              favicon, ảnh tĩnh phục vụ nguyên trạng ở /
 ├── e2e/
 │   ├── journeys/                        6–8 hành trình lõi: khởi tạo tenant · đăng nhập và cô lập · dựng mẫu đơn · khai quy trình
@@ -985,46 +994,47 @@ features/
 
 # 8. THƯ MỤC HẠ TẦNG VÀ VẬN HÀNH
 
-Các tệp dưới đây không thuộc hai cây mã nhưng mang nội dung quan trọng. Nhóm code chung nên cả nhóm cùng chịu trách nhiệm; sửa chúng vẫn đi qua yêu cầu kéo như sửa mã (`ADR-18`). Sao lưu hằng ngày, đẩy bản sao ra kho ngoài và nạp dữ liệu mẫu đều do **ứng dụng** làm (§4.9); `scripts/` chỉ giữ việc phải chạy khi ứng dụng không chạy.
+Manifest của cụm nằm ở `infra/` của repo backend — cây đầy đủ và trạng thái từng thành phần ở **`12` §8**. Nhóm code chung nên cả nhóm cùng chịu trách nhiệm; sửa manifest vẫn đi qua yêu cầu kéo như sửa mã (`ADR-18`). Sao lưu hằng ngày, đẩy bản sao ra kho ngoài và nạp dữ liệu mẫu đều do **`platform-service`** làm (§4.9).
 
 ```text
-sflow/
-├── docker-compose.yml                   ─── MỘT LỆNH KHỞI ĐỘNG (NFR-37) — 4 dịch vụ, 4 volume bền
-│                                        mysql (8.4, mysql-data) · app (ảnh sflow-app, app-uploads) · caddy (ảnh sflow-web, caddy-data)
-│                                        · qdrant (hồ sơ compose "rag", qdrant-data — chỉ bật từ GĐ4)
-├── docker-compose.dev.yml               ghép thêm khi dev: chỉ mysql (+ qdrant) mở cổng; app chạy từ IDE, frontend chạy Vite
-├── .env.example                         tên biến, giá trị trống: khoá ký JWT · khoá AES · SFLOW_ADMIN_* · SMTP · VNPay · Gemini · MySQL · kho sao lưu ngoài
-├── Caddyfile                            / → dist/ · /api/* và /actuator/health → app:8080 · CSP, nosniff, Referrer-Policy, HSTS
+multi-tenant-sflow-backend-infra/
+├── infra/
+│   ├── namespace/                       sflow-postgres-namespace · sflow-shared-infra · sflow-app
+│   ├── cloudflare-tunnel.yaml           Pod cloudflared — token lấy từ Secret tạo ngoài Git (NFR-15)
+│   ├── database/                        CloudNativePG: bản chính + bản sao, pgvector
+│   ├── redis/ · redpanda/               đệm dùng chung · hàng đợi sự kiện
+│   └── app/                             Deployment tám service + sflow-web · ingressroute.yaml — luật sinh ở 07 §1.14
 ├── .github/
 │   ├── workflows/
-│   │   ├── ci.yml                       mỗi yêu cầu kéo — việc backend: biên dịch · *Test · *IT · Dependency-Check · SpotBugs + PMD
-│   │   │                                việc frontend: lint · kiểm kiểu · dựng — mỗi việc chỉ chạy khi thư mục của nó đổi
-│   │   ├── cd.yml                       nhập main: dựng HAI ảnh linux/arm64 sflow-app, sflow-web → GHCR → SSH: compose pull, up -d
-│   │   └── e2e.yml                      chạy tay trước mỗi thẻ: Playwright ba trình duyệt + 360 px, lưu video (04 §9.3)
-│   ├── dependabot.yml                   theo dõi Maven · npm · GitHub Actions · ảnh Docker (03 §4)
-│   └── pull_request_template.md         ô bắt buộc: mã FR-xx / SCR-xx · đã chạy bộ cô lập chưa (05 §6.3)
-├── scripts/                             chạy trên máy ảo hoặc máy dev — KHÔNG thay chức năng sao lưu trong ứng dụng (FR-09)
-│   ├── vm-bootstrap.sh                  lần đầu trên máy ảo ARM64: Docker, tường lửa, thư mục volume (03 §3.8.2)
-│   ├── backup-tenant.sh                 sao lưu tay một tenant khi ứng dụng không chạy — dự phòng cho RTO ≤ 4 giờ (NFR-21)
+│   │   ├── ci.yml                       mỗi yêu cầu kéo — biên dịch · *Test · *IT · Dependency-Check · SpotBugs + PMD; lọc theo service đổi
+│   │   └── cd.yml                       nhập main: dựng ảnh của service đổi → GHCR → cập nhật Deployment
+│   └── dependabot.yml                   theo dõi Maven · GitHub Actions · ảnh Docker (03 §4)
+├── scripts/                             KHÔNG thay chức năng sao lưu trong ứng dụng (FR-09)
+│   ├── backup-tenant.sh                 sao lưu tay một tenant bằng pg_dump khi platform-service không chạy (NFR-21)
 │   └── restore-drill.sh                 diễn tập bấm giờ: xoá tenant thử → phục hồi → đối chiếu số bản ghi từng bảng (NFR-40)
-├── bruno/                               ─── BỘ SƯU TẬP API — lưu trong kho, rà soát qua yêu cầu kéo (03 §4)
-│   ├── <tệp gốc bộ sưu tập>             định dạng OpenCollection YAML — mặc định hiện nay của Bruno
-│   ├── environments/                    local · production — chỉ biến KHÔNG bí mật; bí mật để ở tệp cục bộ ngoài Git
-│   ├── mod01-tenancy/ … mod11-assistant/   một thư mục mỗi module, mỗi yêu cầu đặt tên theo mã EP-xx-yy (244 điểm cuối)
-│   └── flows/                           chuỗi trình diễn: đăng nhập tenant A → gọi định danh tenant B → không tìm thấy
-└── perf/                                ─── k6 — chạy trước nghiệm thu GĐ3 trên môi trường chuẩn đo 01 §7.0
+└── perf/                                ─── k6 trên môi trường chuẩn đo 01 §7.0
     ├── scenarios/                       read-50-users (NFR-01) · write (NFR-07) · list-1000-tickets (NFR-04)
     └── setup/                           dựng 5 tenant · 50 người dùng · 2.000 đơn mỗi tenant
+
+SaaS-Multi-tenant-SFLOW/
+├── bruno/                               ─── BỘ SƯU TẬP API — lưu trong kho, rà soát qua yêu cầu kéo (03 §4)
+│   ├── environments/                    local · cluster — chỉ biến KHÔNG bí mật
+│   ├── mod01-tenancy/ … mod11-assistant/   một thư mục mỗi module, mỗi yêu cầu đặt tên theo mã EP-xx-yy (244 điểm cuối)
+│   └── flows/                           chuỗi trình diễn: đăng nhập tenant A → gọi định danh tenant B → không tìm thấy
+└── .github/workflows/
+    ├── ci.yml                           lint · kiểm kiểu · dựng sflow-frontend
+    ├── cd.yml                           nhập main: dựng ảnh sflow-web → GHCR
+    └── e2e.yml                          chạy tay trước mỗi thẻ: Playwright ba trình duyệt, lưu video (04 §9.3)
 ```
 
-**Hai ảnh Docker** (`03` §3.7):
+**Chín ảnh Docker** (`03` §3.7):
 
 | Ảnh | Dockerfile | Tầng dựng → tầng chạy | Chứa |
 |---|---|---|---|
-| `sflow-app` | `sflow-backend/Dockerfile` | Maven + Temurin 17 → Temurin 17 JRE | tệp JAR · **`mysql-client`** cho `mysqldump` (`TD-22`) · **`rclone`** đẩy bản sao ra kho ngoài (`06` §10.4) · tuỳ chọn JVM `MaxRAMPercentage=50` |
-| `sflow-web` | `sflow-frontend/Dockerfile` | Node 22 dựng Vite → `caddy:2` | `dist/` · `Caddyfile` ở gốc kho *(ngữ cảnh dựng là thư mục gốc)* |
+| `<x>-service` × 8 | `services/<x>-service/Dockerfile` | Maven + Temurin 21 → Temurin 21 JRE | tệp JAR · `-XX:MaxRAMPercentage=65.0`, giới hạn Pod 250 MiB · riêng `platform-service` thêm **`postgresql-client`** cho `pg_dump` (`TD-22`) và **`rclone`** (`06` §10.4) |
+| `sflow-web` | `sflow-frontend/Dockerfile` | Node 22 dựng Vite → máy chủ web tĩnh | `dist/`; đường không khớp tệp nào trả `index.html` |
 
-Cả hai dựng cho `linux/arm64`, vì máy ảo đích là Ampere A1 (`03` §3.8.2). CD đẩy cả hai lên GHCR. Trên máy ảo, `docker compose pull` kéo đúng nhãn đã dựng (§10.12).
+CD đẩy ảnh lên GHCR với nhãn ở §10.12; Deployment trong `infra/app/` trỏ nhãn cụ thể.
 
 ---
 
@@ -1041,23 +1051,23 @@ Cả hai dựng cho `linux/arm64`, vì máy ảo đích là Ampere A1 (`03` §3.
 | 7 | Thêm cách xác định nhóm ứng viên thứ 6 | `module/e_workflow/assignment/candidate/<Tên>Resolver.java` + 1 giá trị `ApproverType` | `strategy/` | `ADR-20` |
 | 8 | Thêm kiểu trường thứ 8 | `components/form-renderer/fields/<Tên>Field.tsx` + **1 dòng** `fieldTypeRegistry.ts` · giá trị `d_form/api/dto/FieldType` · nhánh ở `f_ticket/validation/FieldValueParser.java` · migration tenant nới `CHECK` | Chuỗi `if`/`switch` trong `DynamicForm.tsx` | `NFR-51`, `TD-36` |
 | 9 | Thêm một loại ràng buộc trường (cột mới ở `validation_rules`) | Migration tenant · `d_form/entity/ValidationRule.java` · lớp kiểm mới ở `f_ticket/validation/` · một nhánh ánh xạ ở `buildRules.ts` | Annotation Bean Validation | `TD-09`, `ADR-08` |
-| 10 | Thêm một bảng vào Tenant DB | `db/migration/tenant/V<n>__…sql` · thực thể + repository trong module chủ *(một trong 7 gói §4.11)* · cập nhật `06` · nếu là gói mới thì thêm vào `config/TenantDataSourceConfig.java` | `module/a_platform/` · `db/migration/master/` | `ADR-01`, §4.11 |
-| 11 | Thêm một bảng vào Master DB | `db/migration/master/V<n>__…sql` · `module/a_platform/<tenant\|billing\|ops>/entity/`, `repository/` | Bất kỳ module nào khác | `05` §2 MOD-03 |
+| 10 | Thêm một bảng vào Tenant DB | `platform-service`: `db/migration/tenant/V<n>__…sql` · thực thể + repository trong module chủ ở **service chủ** · cập nhật `06` | Service khác tự thêm migration · `db/migration/master/` | `ADR-01`, §4.11 |
+| 11 | Thêm một bảng vào Master DB | `platform-service`: `db/migration/master/V<n>__…sql` · `a_platform/<tenant\|billing\|ops>/entity/`, `repository/` | Bất kỳ service nào khác | `05` §2 MOD-03 |
 | 12 | Liên kết sang đối tượng ở vùng dữ liệu kia | Cột mã dạng chuỗi, ví dụ `ref_code` | `@ManyToOne` / khoá ngoại xuyên vùng | `03` §3.10.4, `BR-88` |
 | 13 | Thêm một migration | Nhánh của **đúng vùng**, `V<số kế tiếp của nhánh đó>__<mô_tả>.sql`, một tệp một thay đổi cấu trúc | Sửa tệp đã chạy · tệp `R__` · tệp dùng cho cả hai nhánh | `06` §10.1, §10.3, `NFR-34` |
 | 14 | Thêm một mã `MSG-*` | Cấp mã ở `02` §15 *(không tái dùng số)* · `common/exception/MessageCode.java` · `messages_vi`, `messages_en.properties` · `locales/{vi,en}/common.json` · nếu cần hành vi mới thì `lib/api/errorMapping.ts` | Chuỗi cứng trong controller | `NFR-27`, `TD-41` |
 | 15 | Thêm một mẫu thư | `templates/mail/vi/` và `en/` cùng tên `mail-10-<việc>.html` · hằng ở `g_notify/api/MailTemplate.java` · tiêu đề trong `messages_*` · cấp `MAIL-10` | Một ngôn ngữ duy nhất | `FR-60`, `BR-69` |
 | 16 | Thêm một thông báo trong ứng dụng | Giá trị `g_notify/entity/NotificationType.java` · `NOTI-14` · nhãn `g_notify.json` theo tên hằng · migration tenant nới `CHECK` | Đặt khoá dịch tự do | `TD-41` |
-| 17 | Thêm một tác vụ nền | `<Việc>Scheduler.java` trong **module sở hữu bảng nó quét** · cần dữ liệu tenant thì bọc bằng `infra/context/TenantScopedRunner` · ghi vào bảng tác vụ `04` §8.1 | Gói `scheduler/` chung · `config/` | `05` §3.2 vòng 4, §4.10 |
+| 17 | Thêm một tác vụ nền | `<Việc>Scheduler.java` trong **module sở hữu bảng nó quét**, ở service chủ · cần dữ liệu tenant thì bọc bằng `TenantScopedRunner` của `libs/common` · ghi vào bảng tác vụ `04` §8.1 | Gói `scheduler/` chung · `config/` | `05` §3.2 vòng 4, §4.10 |
 | 18 | Thêm một việc `@Async` | Module chủ; dùng bộ thực thi đã có ở `config/AsyncConfig.java` | Tự tạo bộ thực thi riêng không có bộ trang trí ngữ cảnh | `RR-01` |
 | 19 | Thêm một quyền mới | `01` Phụ lục A · migration tenant seed quyền và gán cho vai trò hệ thống · `common/security/PermissionCode.java` · `src/config/permissions.ts` · `@PreAuthorize` ở điểm cuối dùng nó | Màn hình cho tenant tự tạo quyền | `RB-11`, `ADR-19` |
 | 20 | Thêm một mô-đun bật/tắt theo gói | `common/module/ModuleCode.java` · `src/config/modules.ts` · seed `service_packages` nhánh master | Kiểm theo tên gói dịch vụ | `FR-75` |
 | 21 | Thêm một định dạng tài liệu cho trợ lý | `module/i_assistant/ingestion/TextExtractor.java` *(danh sách kiểu Tika)* + danh sách đuôi cho phép ở `knowledge/` | `retrieval/`, `chat/`, `vectorstore/` | `TD-27`, `FR-68` |
-| 22 | Đổi nhà cung cấp mô hình ngôn ngữ | `module/i_assistant/llm/` + khoá cấu hình + `.env.example` | Rải lời gọi HTTP ra `chat/`, `tools/` | Quyết định 07/10/2026, §4.8 |
-| 23 | Đổi kho véc-tơ | Khoá `sflow.assistant.vector-store` · `module/i_assistant/vectorstore/<qdrant\|mysql>/` · hồ sơ compose `rag` | Mọi gói khác của `i_assistant/` | `ADR-13`, bảng §4.8 |
+| 22 | Đổi nhà cung cấp mô hình ngôn ngữ | `rag-service`: `i_assistant/llm/` + khoá cấu hình + Secret | Rải lời gọi HTTP ra `chat/`, `tools/` | Quyết định 07/10/2026, §4.8 |
+| 23 | Đổi kho véc-tơ | Thêm một thư mục bộ điều hợp cạnh `i_assistant/vectorstore/pgvector/` | Mọi gói khác của `i_assistant/` | `ADR-13`, §4.8 |
 | 24 | Thêm một hàm tra cứu cho trợ lý | `module/i_assistant/tools/<Tên>Tool.java` — chỉ đọc, gọi `f_ticket/api/` đã áp quyền | Hàm ghi · truy vấn thẳng `tickets` | `BR-77`, `FR-72` |
-| 25 | Thêm một ca kiểm thử cô lập | `src/test/java/com/sflow/isolation/<Tên>IT.java`, dựng dữ liệu bằng `support/TwoTenantFixture` | `integration/` · hậu tố `*Test` | `NFR-12`, §6 |
-| 26 | Thêm kiểm thử đơn cho thuật toán lõi | `src/test/java/com/sflow/algorithm/` *(luật chọn ở `algorithm/selection/`)* | Kiểm thử có Testcontainers | `03` §3.6 |
+| 25 | Thêm một ca kiểm thử cô lập | `src/test/java/com/doan/sflow/isolation/<Tên>IT.java` của service chứa dữ liệu, dựng dữ liệu bằng `support/TwoTenantFixture` | `integration/` · hậu tố `*Test` | `NFR-12`, §6 |
+| 26 | Thêm kiểm thử đơn cho thuật toán lõi | `src/test/java/com/doan/sflow/algorithm/` *(luật chọn ở `algorithm/selection/`)* | Kiểm thử có Testcontainers | `03` §3.6 |
 | 27 | Thêm một ngôn ngữ giao diện thứ ba | `locales/<lng>/` 10 tệp · `messages_<lng>.properties` · `templates/mail/<lng>/` 9 tệp · `lib/i18n/antdLocale.ts` | Dịch nội dung do tenant nhập | `RB-12`, `OS-09` — chỉ làm khi mở lại `RB-12` |
 | 28 | Thêm một chuỗi giao diện | `locales/{vi,en}/<ns của module>.json`; dùng ở từ 2 module trở lên thì đưa vào `common.json` | Chuỗi cứng trong JSX | `NFR-25` |
 | 29 | Thêm một enum mà module khác cũng đọc | `module/<chủ>/api/dto/` | `common/` *(không chứa nghiệp vụ)* · `entity/` | `05` §2 MOD-02 |
@@ -1065,14 +1075,14 @@ Cả hai dựng cho `linux/arm64`, vì máy ảo đích là Ampere A1 (`03` §3.
 | 31 | Thêm thành phần React | Dùng ở từ 2 feature trở lên → `src/components/` · dùng ở 1 → `features/<f>/components/` | Import chéo giữa feature | §1.3 |
 | 32 | Thêm hook | Dùng chung → `src/hooks/` · của feature → `features/<f>/hooks/` | — | bulletproof-react |
 | 33 | Thêm trạng thái phía client | Phiên và giao diện tạm → `lib/store/` · dữ liệu máy chủ → TanStack Query ở `features/<f>/api/` | Chép dữ liệu máy chủ vào Zustand | `ADR-07` |
-| 34 | Thêm biến môi trường | `.env.example` *(giá trị trống)* · backend đọc qua `config/SflowProperties.java` · frontend `src/config/env.ts` nếu là `VITE_*` không bí mật · CI dùng GitHub Secrets | Giá trị thật trong kho mã | `NFR-15` |
-| 35 | Thêm header bảo mật HTTP | `Caddyfile` | Bộ lọc Spring | `03` §3.7 |
+| 34 | Thêm biến môi trường | Backend: ConfigMap hoặc Secret trong `infra/app/`, đọc qua `config/SflowProperties.java` · frontend: `sflow-frontend/.env.example` + `src/config/env.ts` nếu là `VITE_*` không bí mật · CI dùng GitHub Secrets | Giá trị thật trong kho mã | `NFR-15` |
+| 35 | Thêm header bảo mật HTTP | Middleware `headers` của Traefik trong `infra/app/` | Bộ lọc Spring | `03` §3.7 |
 | 36 | Thêm một tích hợp ngoài | Gói con trong module dùng nó, như `a_platform/billing/vnpay/` · thời hạn chờ ngắn, lỗi không lan vào giao dịch | `common/` | `NFR-22`, `TD-42` |
 | 37 | Thêm hành trình đầu–cuối | `sflow-frontend/e2e/journeys/` · màn 360 px ở `e2e/mobile/` | Chạy mỗi yêu cầu kéo | `04` §9.3 |
 | 38 | Thêm yêu cầu Bruno | `bruno/modNN-<module>/`, tên theo mã `EP-xx-yy` | Bộ sưu tập trên đám mây | `03` §4 |
-| 39 | Thêm kịch bản đo tải | `perf/scenarios/` | `sflow-backend/` | `03` §3.6 |
-| 40 | Thêm dịch vụ chạy kèm | `docker-compose.yml` + volume bền; chỉ dùng ở một giai đoạn thì đặt sau một hồ sơ compose | Chạy tay ngoài compose | `NFR-37` |
-| 41 | Thêm dữ liệu mẫu cho tenant demo | `db/seed/dev/*.sql` — `a_platform/tenant/DevDemoSeeder` nạp lúc khởi động hồ sơ dev | `db/migration/tenant/` *(nhánh tenant không chứa dữ liệu của một doanh nghiệp cụ thể)* | `06` §10.3 quy tắc 5, `NFR-52` |
+| 39 | Thêm kịch bản đo tải | `perf/scenarios/` của repo backend | `services/` | `03` §3.6 |
+| 40 | Thêm dịch vụ chạy kèm | Manifest mới trong `infra/` + ghi vào `12` | Chạy tay ngoài cụm | `NFR-37` |
+| 41 | Thêm dữ liệu mẫu cho tenant demo | `platform-service`: `db/seed/dev/*.sql` — `DevDemoSeeder` nạp lúc khởi động hồ sơ dev | `db/migration/tenant/` *(nhánh tenant không chứa dữ liệu của một doanh nghiệp cụ thể)* | `06` §10.3 quy tắc 5, `NFR-52` |
 | 42 | Thêm cổng đảo phụ thuộc thứ năm | **Không thêm** — `05` §3.3 chốt đúng bốn cổng; phải mở lại quyết định ở `05` trước | — | `05` §3.3 |
 
 ---
@@ -1085,9 +1095,9 @@ Kế thừa `05` §6, `06` §3.1, `ADR-18`; bảng dưới mở rộng cho nhữ
 
 | Quy ước | Ví dụ đúng | Ví dụ sai |
 |---|---|---|
-| Gốc `com.sflow`; module nghiệp vụ dưới `module.` với tiền tố chữ phân hệ | `com.sflow.module.f_ticket.validation` | `com.sflow.ticket.validation` |
+| Gốc `com.doan.sflow`; module nghiệp vụ là gói con của service, giữ tiền tố chữ phân hệ | `com.doan.sflow.f_ticket.validation` | `com.sflow.ticket.validation` |
 | Gói con viết thường, một từ, số ít | `assignment.strategy` | `assignment.Strategies` |
-| Thực thể nằm ở `entity/` của module chủ | `module.e_workflow.entity.WorkflowStep` | `com.sflow.entity.WorkflowStep` |
+| Thực thể nằm ở `entity/` của module chủ, trong service chủ | `e_workflow.entity.WorkflowStep` ở `workflow-service` | `com.doan.sflow.entity.WorkflowStep` |
 
 ## 10.2. Lớp theo vai trò
 
@@ -1110,8 +1120,8 @@ Kế thừa `05` §6, `06` §3.1, `ADR-18`; bảng dưới mở rộng cho nhữ
 | Tác vụ lúc khởi động | `<Việc>Recovery` hoặc `<Việc>Bootstrap` | `InterruptedJobRecovery` | `StartupRunner` |
 | Cổng | `<Vai trò>Port` | `QuotaCounterPort` | `IQuotaCounter` |
 | Hiện thực cổng | `<Module><Vai trò>` trong `api/` | `TicketQuotaCounter` | `QuotaCounterPortImpl` |
-| Bộ điều hợp kho véc-tơ | `<Công nghệ>VectorStore` | `QdrantVectorStore` | `VectorStoreImpl` |
-| Sự kiện | cụm danh từ ở dạng đã xảy ra | `TenantContextEstablished` | `TenantEvent` |
+| Bộ điều hợp kho véc-tơ | `<Công nghệ>VectorStore` | `PgVectorStore` | `VectorStoreImpl` |
+| Topic Redpanda | `<miền>.<việc ở dạng đã xảy ra hoặc yêu cầu>` | `notification.requested` | `topic1`, `NotificationTopic` |
 | Kiểm tra ràng buộc động | `<Nhóm cột>Check` | `LengthCheck` | `Validator3` |
 
 ## 10.3. Tệp migration
@@ -1187,7 +1197,7 @@ Kế thừa `05` §6, `06` §3.1, `ADR-18`; bảng dưới mở rộng cho nhữ
 |---|---|---|---|
 | Mẫu thư | `mail-<2 số>-<việc>.html`, cùng tên ở `vi/` và `en/` | `mail-08-invoice-issued.html` | `invoice_vi.html` |
 | Biến môi trường | chữ hoa, tiền tố `SFLOW_` cho biến riêng của hệ thống | `SFLOW_ADMIN_USERNAME` | `adminUser` |
-| Khoá cấu hình | tiền tố `sflow.`, kebab-case | `sflow.assistant.vector-store` | `vectorStoreType` |
+| Khoá cấu hình | tiền tố `sflow.`, kebab-case | `sflow.assistant.top-k` | `topK` |
 | Kịch bản vận hành | kebab-case `.sh` | `restore-drill.sh` | `RestoreDrill.sh` |
 | Thư mục Bruno | `mod<2 số>-<module>` | `mod08-ticket/` | `Ticket API/` |
 
@@ -1195,10 +1205,10 @@ Kế thừa `05` §6, `06` §3.1, `ADR-18`; bảng dưới mở rộng cho nhữ
 
 | Quy ước | Ví dụ đúng | Ví dụ sai |
 |---|---|---|
-| `ghcr.io/<chủ kho>/sflow-app` và `…/sflow-web` | `ghcr.io/<chủ kho>/sflow-web` | `sflow-frontend-image` |
-| Mỗi lần nhập `main`: nhãn `sha-<7 ký tự ghi nhận>` | `sflow-app:sha-3f9c2ab` | `sflow-app:new` |
-| Mỗi thẻ giai đoạn: nhãn trùng thẻ Git `v0.<số giai đoạn>` | `sflow-app:v0.2` | `sflow-app:final` |
-| Compose production trỏ nhãn cụ thể để quay lại được | `sflow-app:v0.3` | `sflow-app:latest` |
+| `ghcr.io/<chủ kho>/<tên service>` và `…/sflow-web` | `ghcr.io/<chủ kho>/ticket-service` | `sflow-backend-image` |
+| Mỗi lần nhập `main`: nhãn `sha-<7 ký tự ghi nhận>` | `ticket-service:sha-3f9c2ab` | `ticket-service:new` |
+| Mỗi thẻ giai đoạn: nhãn trùng thẻ Git `v0.<số giai đoạn>` | `ticket-service:v0.2` | `ticket-service:final` |
+| Deployment trỏ nhãn cụ thể để quay lại được | `ticket-service:v0.3` | `ticket-service:latest` |
 
 ---
 
@@ -1206,7 +1216,7 @@ Kế thừa `05` §6, `06` §3.1, `ADR-18`; bảng dưới mở rộng cho nhữ
 
 ## 11.1. Module ↔ gói backend ↔ feature frontend
 
-Số liệu đếm lại từ `05` §2, §7 *(FR, SCR, popup, bảng)* và `07` §2 *(điểm cuối)*.
+Cột *Gói backend* là gói của bản một ứng dụng; module đó chạy ở service nào xem bảng đổi chỗ §4 và `05` §9.1. Số liệu đếm lại từ `05` §2, §7 *(FR, SCR, popup, bảng)* và `07` §2 *(điểm cuối)*.
 
 | Module | Phân hệ | Gói backend | Feature frontend | Không gian tên i18n | FR | SCR | Popup | Bảng | Vùng | Điểm cuối | Bruno |
 |---|---|---|---|---|---:|---:|---:|---:|---|---:|---|
@@ -1260,7 +1270,7 @@ Phép kiểm cộng lại: FR 1+4+11+7+12+7+7+17+2+6+6 = **80** · SCR 1+3+16+6+
 | Trạng thái | `04` §5.3 | `src/lib/store/` · `src/lib/query/` · `features/*/api/` |
 | Tầng gọi API | `04` §5.4 | `src/lib/api/` |
 | Tuỳ biến theo tenant | `04` §5.6 | `src/lib/theme/` · `src/components/form-renderer/` · `src/lib/i18n/` |
-| Triển khai | `04` §9 | `docker-compose.yml` · hai `Dockerfile` · `Caddyfile` · `.github/workflows/` |
+| Triển khai | `04` §9, `12` | `infra/` · chín `Dockerfile` · `.github/workflows/` của hai repo |
 
 ---
 
@@ -1270,15 +1280,15 @@ Phép kiểm cộng lại: FR 1+4+11+7+12+7+7+17+2+6+6 = **80** · SCR 1+3+16+6+
 |---:|---|---|---|
 | 1 | Một gói `entity/` và một gói `repository/` chung cho cả ứng dụng | Thực thể và kho nằm trong module chủ, hai vùng tách gói | `ADR-04` *(hai EMF)*, `05` §2 MOD-03 |
 | 2 | Cột `tenant_id` và bộ lọc tenant của Hibernate trong thực thể | Không có ở bảng nào | `ADR-01`, `RB-01`, `03` §3.10.4 |
-| 3 | Cơ sở dữ liệu nhúng H2 và `application-test` trỏ H2 | Mọi `*IT` chạy Testcontainers MySQL 8.4 | `ADR-14`, `TD-20` |
+| 3 | Cơ sở dữ liệu nhúng H2 và `application-test` trỏ H2 | Mọi `*IT` chạy Testcontainers PostgreSQL | `ADR-14`, `TD-20` |
 | 4 | `src/it/` cho kiểm thử tích hợp | Kiểm thử tích hợp ở `src/test/` với hậu tố `*IT` | `ADR-14`; Maven chỉ dành `src/it` cho plugin (§15 nguồn 1) |
-| 5 | Một gói hoặc dịch vụ riêng cho mỗi module (microservices) | Một tiến trình, một `pom.xml` | `ADR-02` |
+| 5 | Mỗi service một cơ sở dữ liệu riêng | Tám service dùng chung Tenant DB của tenant đang phục vụ | `ADR-02`, `04` §1.3 |
 | 6 | Gói `j_*` cho phân hệ J | Phân hệ J nằm ở `common/` và `infra/` | `ADR-02`, `04` §4.2 |
 | 7 | Thư mục `store/` theo Redux: `slices/`, `reducers/` | Zustand trong `lib/store/`, dữ liệu máy chủ ở TanStack Query | `ADR-07` |
 | 8 | Thư mục WebSocket/STOMP, `socket/` phía client | Hỏi vòng 60 giây | `ADR-11`, `TD-16` |
-| 9 | Cấu hình Redis, message broker, thư mục `messaging/` | Caffeine, `@Async`, `@Scheduled` trong tiến trình | `ADR-12` |
+| 9 | Topic Redpanda cho mọi việc giữa các service | Một topic `notification.requested`; đọc chéo đi thẳng Tenant DB, ghi chéo qua HTTP nội bộ | `ADR-12`, `05` §9 |
 | 10 | Cấu trúc `app/` và `pages/` kiểu kết xuất phía máy chủ (Next.js) | SPA Vite tĩnh | `ADR-05`, `TD-26` |
-| 11 | Thư mục `k8s/`, `helm/` | Docker Compose trên một máy ảo | `03` §3.7, `ADR-10`, `NFR-08` |
+| 11 | Biểu đồ Helm tự viết | Manifest YAML thuần trong `infra/`, áp bằng `kubectl apply` | `12` §8 |
 | 12 | Gói refresh token, bảng thu hồi mã thông báo | Một mã thông báo 8 giờ | `ADR-15`, `NFR-18` |
 | 13 | Thư mục `static/` hoặc `uploads/` phục vụ tệp đính kèm trực tiếp | Tải xuống qua `AttachmentController` có kiểm quyền | `ADR-16`, `FR-57` |
 | 14 | Thư mục lược đồ Zod, React Hook Form | Một hệ biểu mẫu antd, `rules` sinh lúc chạy | `ADR-08` |
@@ -1287,9 +1297,9 @@ Phép kiểm cộng lại: FR 1+4+11+7+12+7+7+17+2+6+6 = **80** · SCR 1+3+16+6+
 | 17 | Gói `skill/` và luật phân công theo kỹ năng | Bốn luật chọn ở `assignment/strategy/` | `OS-03`, `ADR-20` |
 | 18 | Gói `impersonate/`, tuyến đăng nhập hộ từ admin sang tenant | Hai cây tuyến không nối nhau | `OS-04`, `04` §5.1 |
 | 19 | Thư mục dịch nội dung do tenant nhập | i18n chỉ cho giao diện, thư, thông báo lỗi | `OS-09`, `RB-12` |
-| 20 | Bộ đếm giới hạn tần suất ở Caddy | Bộ lọc trong ứng dụng ở `common/ratelimit/` | `07` §1.8 |
-| 21 | Thư mục cấu hình Prometheus, Grafana, ELK | Actuator `/actuator/health` + chỉ báo bể tự viết | `03` §3.9 |
-| 22 | Thư viện ngắt mạch (circuit breaker) | Thời hạn chờ ngắn, `@Async`, hàng đợi gửi lại | `TD-42`, `03` §3.5 |
+| 20 | Middleware giới hạn tần suất của Traefik | Bộ lọc ở `libs/common/ratelimit/`, bộ đếm trên Redis | `07` §1.8 |
+| 21 | ELK, Sentry | Prometheus + Loki + Grafana trong cụm *(Phase 3 của `12`)* | `03` §3.9 |
+| 22 | Thư viện ngắt mạch (circuit breaker) | Thời hạn chờ ngắn, Redpanda, hàng đợi gửi lại | `TD-42`, `03` §3.5 |
 
 ---
 
@@ -1302,17 +1312,17 @@ Phép kiểm cộng lại: FR 1+4+11+7+12+7+7+17+2+6+6 = **80** · SCR 1+3+16+6+
 | 3 | `src/stores/` ở cấp một | bulletproof-react | `src/lib/store/` | Chỉ có một kho phiên và một kho giao diện (`04` §5.3), không đủ để thành thư mục cấp một; đặt cạnh `lib/api/`, `lib/query/` vì cùng là hạ tầng phía trình duyệt |
 | 4 | `app/provider.tsx`, `app/router.tsx` | bulletproof-react | `App.tsx` + `routes/index.tsx` | Hai cây tuyến tách biệt là thứ cần nhìn thấy đầu tiên (`04` §5.1, `05` §5) |
 | 5 | Gói miền đặt thẳng dưới gói gốc | Spring Boot — Structuring Your Code *(nguồn 2)* | Gom dưới `module/`, tiền tố chữ phân hệ có gạch dưới (`a_platform`) | Thứ tự `A…I` khớp `01` §5 và `ADR-02`; tách rõ chín module nghiệp vụ khỏi `infra/`, `common/`, `config/`. Gạch dưới hợp lệ trong tên gói Java |
-| 6 | Gói gốc của module là API, gói con là nội bộ | Spring Modulith *(nguồn 5)* | Thư mục `api/` riêng trong mỗi module | Spring Modulith 2.x đòi Spring Boot 4, dự án dùng 3.5; `03` §3.2 đã không chọn Modulith. `api/` kiểm được bằng mắt mà không cần thư viện |
+| 6 | Gói gốc của module là API, gói con là nội bộ | Spring Modulith *(nguồn 5)* | Thư mục `api/` riêng trong mỗi module | `03` §3.2 không chọn Spring Modulith; ranh giới module nay trùng ranh giới service. `api/` kiểm được bằng mắt mà không cần thư viện |
 | 7 | Một `spring.flyway.locations` cho toàn ứng dụng, chạy lúc khởi động | Spring Boot · Reflectoring *(nguồn 17)* | Master tự động; Tenant bằng mã, từng CSDL, chỉ khi khởi tạo hoặc nâng cấp | `NFR-34`, `06` §10.2; bài Reflectoring chạy migrate mọi tenant lúc khởi động — một tenant lỗi làm hỏng cả lần khởi động, trái `NFR-24` |
 | 8 | `AbstractRoutingDataSource` khai sẵn bản đồ nguồn dữ liệu lúc khởi tạo | Javadoc Spring 6.2 *(nguồn 4)* | Ghi đè việc chọn đích để lấy bể từ sổ đăng ký lười | Bản đồ của lớp gốc cố định sau khởi tạo; `NFR-48` đòi thêm tenant không khởi động lại, `NFR-24` đòi bể lỗi không chặn khởi động |
-| 9 | `@ServiceConnection` nối thẳng container vào nguồn dữ liệu | Spring Boot 3.5 Testcontainers *(nguồn 11)* | Chỉ cho nguồn Master; CSDL tenant do `ProvisioningService` tạo trên cùng container | Bản thân việc tạo CSDL lúc chạy là thứ cần kiểm (`ADR-14`, `TD-01`) |
+| 9 | `@ServiceConnection` nối thẳng container vào nguồn dữ liệu | Spring Boot Testcontainers *(nguồn 11)* | Chỉ cho nguồn Master; CSDL tenant do `ProvisioningService` tạo trên cùng container | Bản thân việc tạo CSDL lúc chạy là thứ cần kiểm (`ADR-14`, `TD-01`) |
 | 10 | Một `EntityManagerFactory` do Spring Boot tự cấu hình | Spring Boot | Hai EMF tự khai | `ADR-04` — hai lược đồ hoàn toàn khác nhau |
-| 11 | Tệp `compose.yaml` | Docker *(nguồn 14)* | `docker-compose.yml` | `03` §3.7 và `04` §9.3 đều dùng tên này; Docker vẫn nhận. Đổi tên không đáng hai chỗ sửa tài liệu |
+| 11 | Biểu đồ Helm cho từng ứng dụng | Kubernetes | Manifest YAML thuần | Một cụm một nút, hai người vận hành — Helm thêm một tầng khuôn mà không đổi được gì (`12` §8) |
 | 12 | Tệp dịch nạp lười từ `public/locales/` | react-i18next *(nguồn 13)* | Gộp vào bản dựng từ `src/locales/` | `NFR-26` — đổi ngôn ngữ dưới 2 giây; 10 tệp nhỏ |
 | 13 | Cây `src/test` chỉ phản chiếu cây chính | Maven | Phản chiếu cho kiểm thử đơn, cộng sáu thư mục theo loại kiểm thử | `NFR-12`, `NFR-22`, `NFR-24` cần bằng chứng gom một chỗ để trình bày |
 | 14 | Bí danh khai một lần, Vite tự đọc `tsconfig` | Vite 8 *(nguồn 9)* | Khai ở cả `vite.config.ts` lẫn `tsconfig.app.json` | Dự án dùng Vite 6, chưa có tuỳ chọn đọc `paths` của dòng 8 |
-| 15 | Một ảnh Docker cho một ứng dụng web | — | Hai ảnh `sflow-app`, `sflow-web` | Caddy phục vụ bản dựng tĩnh cùng origin (`ADR-05`, `03` §3.7) |
-| 16 | `VectorStore` của Spring AI | Spring AI *(nguồn 16)* | `VectorStorePort` tự viết, hai bộ điều hợp tự viết | Spring AI 2.x đòi Spring Boot 4; `03` chỉ chốt Tika, Gemini, Qdrant. Mượn tên chặng, không mượn thư viện |
+| 15 | Mỗi service một cơ sở dữ liệu | Microservices | Tám service, một Tenant DB mỗi tenant | Ranh giới cô lập là tenant, không phải service (`ADR-01`, `ADR-02`) |
+| 16 | `VectorStore` của Spring AI | Spring AI *(nguồn 16)* | `VectorStorePort` tự viết, một bộ điều hợp pgvector tự viết | `rag-decisions.md` RAD-02 chốt không dùng Spring AI; `03` chỉ chốt Tika, Gemini, pgvector. Mượn tên chặng, không mượn thư viện |
 
 ---
 
@@ -1322,13 +1332,13 @@ Bám thứ tự module ở `05` §8 và năm giai đoạn ở `01` Phụ lục C
 
 | GĐ | Dựng ở gốc và hạ tầng | Dựng ở backend | Dựng ở frontend | Kiểm thử | Xong khi |
 |---|---|---|---|---|---|
-| **0 — Thăm dò** | `.gitignore` có `.env` **trước ghi nhận đầu** · `.gitattributes`, `.editorconfig` · `docker-compose.dev.yml` *(chỉ mysql)* · `.github/workflows/ci.yml` | `pom.xml`, `SflowApplication` · `config/` hai nguồn dữ liệu, `MasterFlywayConfig`, `SecurityConfig` tối thiểu, `AsyncConfig` · **toàn bộ `infra/`** trừ `health/`, `isolation/` · `common/response/`, `exception/`, `i18n/`, `security/` · `db/migration/master/V1`, `tenant/V1`, `V2` | `package.json`, `vite.config.ts`, `tsconfig*` · `lib/api/`, `lib/i18n/`, `lib/store/` · `routes/` ba nhóm rỗng · `locales/*/common.json` | `support/MySqlContainerConfig`, `TwoTenantFixture` · **`isolation/TenantContextLeakIT` viết ngay khi `TenantFilter` ra đời** (`03` §5.1) | Hai tenant, mỗi bên thấy dữ liệu riêng (`GĐ-01`) |
-| **1 — Lõi đa người thuê** | `docker-compose.yml` · `Caddyfile` · hai `Dockerfile` · `cd.yml` · `scripts/vm-bootstrap.sh` · `bruno/mod01` → `mod05`, `mod09` | Theo `05` §8: `g_notify/` → `a_platform/` *(trừ `billing/vnpay/`)* → `c_org/` → `b_auth/` · `common/quota/`, `module/`, `audit/`, `ratelimit/` · `infra/health/`, `isolation/` · `templates/mail/` MAIL-01, 02, 07 | `features/tenancy`, `common`, `platform`, `auth`, `organization`, `notification` · `components/layout/` · `components/data-table/`, `feedback/` | `isolation/` các nhóm tổ chức, nhân sự, vai trò, nhật ký · `integration/tenancy/`, `migration/` | Tạo tenant qua giao diện, nhận thư, đăng nhập, dựng cây tổ chức, tạo vai trò, thêm nhân viên |
-| **2 — Mẫu đơn và quy trình** | `db/seed/dev/` + `a_platform/tenant/DevDemoSeeder` *(4 quy trình mẫu cần MOD-06, MOD-07)* · `bruno/mod06` → `mod08` | `e_workflow/` gồm `assignment/` → `d_form/` → `f_ticket/` gồm `validation/` · MAIL-03 → 06, 09 | `components/form-renderer/` · `features/workflow`, `form-template`, `ticket` | `algorithm/` đủ 8 · `concurrency/` · `faultisolation/` · `degradation/` · `isolation/` các nhóm mẫu đơn, quy trình, đơn, tệp · `e2e/journeys/` đầu tiên · `e2e.yml` | Dựng mẫu đơn và quy trình, gửi đơn, tự phân công, duyệt, hoàn tất |
+| **0 — Thăm dò** | Cụm K3s, CloudNativePG, Redis, Redpanda, Tunnel *(đã xong — `12` §3)* · Secret tạo ngoài Git · `.github/workflows/ci.yml` | `libs/common` · `platform-service` với `config/` hai nguồn dữ liệu, `MasterFlywayConfig`, `SecurityConfig` tối thiểu, `AsyncConfig` · **toàn bộ phần cô lập** trừ `health/`, `isolation/` · `common/response/`, `exception/`, `i18n/`, `security/` · `db/migration/master/V1`, `tenant/V1`, `V2` | `package.json`, `vite.config.ts`, `tsconfig*` · `lib/api/`, `lib/i18n/`, `lib/store/` · `routes/` ba nhóm rỗng · `locales/*/common.json` | `support/PostgresContainerConfig`, `TwoTenantFixture` · **`isolation/TenantContextLeakIT` viết ngay khi `TenantFilter` ra đời** (`03` §5.1) | Hai tenant, mỗi bên thấy dữ liệu riêng (`GĐ-01`) |
+| **1 — Lõi đa người thuê** | `infra/app/` cho service đã có · `ingressroute.yaml` sinh từ `07` §1.14 · `Dockerfile` từng service · `cd.yml` · `bruno/mod01` → `mod05`, `mod09` | Theo `05` §8: `notification-service` → `platform-service` *(trừ `billing/vnpay/`)* → `org-service` → `auth-service` · `common/quota/`, `module/`, `audit/`, `ratelimit/` · `infra/health/`, `isolation/` · `templates/mail/` MAIL-01, 02, 07 | `features/tenancy`, `common`, `platform`, `auth`, `organization`, `notification` · `components/layout/` · `components/data-table/`, `feedback/` | `isolation/` các nhóm tổ chức, nhân sự, vai trò, nhật ký · `integration/tenancy/`, `migration/` | Tạo tenant qua giao diện, nhận thư, đăng nhập, dựng cây tổ chức, tạo vai trò, thêm nhân viên |
+| **2 — Mẫu đơn và quy trình** | `db/seed/dev/` + `DevDemoSeeder` của `platform-service` *(4 quy trình mẫu cần MOD-06, MOD-07)* · `bruno/mod06` → `mod08` | `e_workflow/` gồm `assignment/` → `d_form/` → `f_ticket/` gồm `validation/` · MAIL-03 → 06, 09 | `components/form-renderer/` · `features/workflow`, `form-template`, `ticket` | `algorithm/` đủ 8 · `concurrency/` · `faultisolation/` · `degradation/` · `isolation/` các nhóm mẫu đơn, quy trình, đơn, tệp · `e2e/journeys/` đầu tiên · `e2e.yml` | Dựng mẫu đơn và quy trình, gửi đơn, tự phân công, duyệt, hoàn tất |
 | **3 — Thương mại và báo cáo** | `perf/` · `scripts/restore-drill.sh`, `backup-tenant.sh` · `bruno/mod10` | `a_platform/billing/vnpay/` · MAIL-08 · `h_report/` · `DailyBackupScheduler` + `OffsiteBackupUploader` (`FR-09`) | Trang thanh toán SCR-19, 20 trong `features/platform` · `features/report` | `isolation/` nhóm báo cáo · k6 · OWASP ZAP | Lập hoá đơn, thanh toán thử, gia hạn, xuất bốn báo cáo |
-| **4 — Trợ lý ảo** | Dịch vụ `qdrant` + volume `qdrant-data` sau hồ sơ `rag` *(nếu chọn Qdrant)* · `bruno/mod11` | **Toàn bộ `module/i_assistant/`** · chỉ dựng **một** bộ điều hợp `vectorstore/` theo lựa chọn đầu GĐ4 (`ADR-13`) | `features/assistant` · `locales/*/i_assistant.json` | `isolation/` nhóm tài liệu · `test/resources/fixtures/rag/` | Hỏi đáp có trích dẫn, tra cứu đơn đúng phạm vi quyền |
+| **4 — Trợ lý ảo** | `pgvector` đã có trong cụm · `bruno/mod11` | **Toàn bộ `rag-service`** · bộ điều hợp `vectorstore/pgvector/` (`ADR-13`) | `features/assistant` · `locales/*/i_assistant.json` | `isolation/` nhóm tài liệu · `test/resources/fixtures/rag/` | Hỏi đáp có trích dẫn, tra cứu đơn đúng phạm vi quyền |
 
-**Chỉ dựng từ Giai đoạn 4:** `module/i_assistant/**` · `features/assistant/**` · `locales/{vi,en}/i_assistant.json` · dịch vụ `qdrant` và volume `qdrant-data` · `bruno/mod11-assistant/` · `src/test/resources/fixtures/rag/` · ca nhóm *tài liệu* trong `PerEntityGroupIsolationIT`. MOD-11 là lá của đồ thị (`05` §3.1), nên **cắt nguyên khối được** nếu tiến độ căng (`RR-14`): xoá các đường dẫn trên không làm vỡ thư mục nào khác.
+**Chỉ dựng từ Giai đoạn 4:** `rag-service` · `features/assistant/**` · `locales/{vi,en}/i_assistant.json` · `bruno/mod11-assistant/` · `src/test/resources/fixtures/rag/` · ca nhóm *tài liệu* trong `PerEntityGroupIsolationIT`. MOD-11 là lá của đồ thị (`05` §3.1), nên **cắt nguyên khối được** nếu tiến độ căng (`RR-14`): xoá các đường dẫn trên không làm vỡ thư mục nào khác.
 
 ---
 
@@ -1358,6 +1368,6 @@ Tra cứu ngày 07/10/2026. Cột *Cảnh báo* ghi rõ nguồn nào không kh�
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Bản nháp đầu.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Bản nháp đầu. · v1.1 — 15/10/2026 — Hai repo, tám service, hạ tầng K3s theo `12`.
 
 *Hết tài liệu PRS-MTA-01 v1.0.*

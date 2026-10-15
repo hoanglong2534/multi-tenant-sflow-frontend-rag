@@ -79,9 +79,11 @@ export default defineConfig(({ command, mode }) => {
     server: {
       port: 5173,
       strictPort: true,
-      // Chỉ dùng khi phát triển: cùng origin như Caddy ở production, nên KHÔNG cấu hình CORS (ADR-05).
+      // Chỉ dùng khi phát triển: cùng origin như Traefik ở cụm, nên KHÔNG cấu hình CORS (ADR-05).
+      // Mọi /api đi tới MỘT địa chỉ — Traefik của cụm tự chia tiếp cho 8 service theo tiền tố (07 §1.14).
+      // changeOrigin = true vì Cloudflare và luật Traefik khớp theo tên miền; giữ Host localhost:5173 thì bị từ chối.
       proxy: {
-        '/api': { target: env.VITE_DEV_PROXY_TARGET || 'http://localhost:8080', changeOrigin: false },
+        '/api': { target: env.VITE_DEV_PROXY_TARGET || 'https://sflow.io.vn', changeOrigin: true },
       },
     },
     preview: { port: 4173, strictPort: true },

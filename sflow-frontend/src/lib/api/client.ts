@@ -1,5 +1,5 @@
 /**
- * MỘT thực thể Axios cho cả ứng dụng (04 §5.4). Cùng origin với API qua Caddy (production) hoặc proxy Vite (dev),
+ * MỘT thực thể Axios cho cả ứng dụng (04 §5.4). Cùng origin với API qua Traefik (cụm) hoặc proxy Vite (dev),
  * nên không cấu hình CORS và không gửi cookie (ADR-05, ADR-15).
  */
 import axios from 'axios';

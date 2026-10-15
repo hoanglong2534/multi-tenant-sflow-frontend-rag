@@ -102,11 +102,11 @@ Chép `.env.example` thành `.env.local`. Các tệp `.env*` thật **không đ�
 | Biến                      | Ý nghĩa                                                             | Mặc định                                        |
 | ------------------------- | ------------------------------------------------------------------- | ----------------------------------------------- |
 | `VITE_API_MODE`           | `mock` = dữ liệu giả · `http` = gọi API thật qua `/api`             | `npm run dev`: `mock` · `npm run build`: `http` |
-| `VITE_DEV_PROXY_TARGET`   | Chỉ khi dev: proxy `/api` chuyển tới địa chỉ backend này            | `http://localhost:8080`                         |
+| `VITE_DEV_PROXY_TARGET`   | Chỉ khi dev: proxy `/api` chuyển tới Traefik của cụm — Traefik chia tiếp cho 8 service | `https://sflow.io.vn`                           |
 | `VITE_MOCK_LATENCY_MS`    | Chỉ mock: độ trễ giả lập mỗi lời gọi (ms)                           | `400`                                           |
 | `VITE_MOCK_TOKEN_TTL_MIN` | Chỉ mock: hạn của mã đăng nhập giả (phút). Đặt `1` để thử hết phiên | `480`                                           |
 
-**Chuyển sang API thật:** đặt `VITE_API_MODE=http`, chạy backend ở `VITE_DEV_PROXY_TARGET`. Không phải sửa dòng mã nào.
+**Chuyển sang API thật:** đặt `VITE_API_MODE=http`; `VITE_DEV_PROXY_TARGET` trỏ vào cụm đang chạy backend. Đường dẫn gọi giữ đúng `07` — không phải sửa dòng mã nào.
 
 ---
 
@@ -410,7 +410,7 @@ Màn mới chưa có trong danh mục thì thêm một dòng vào `src/routes/pa
 | Thông báo lỗi chỉ đi qua mã `MSG-*`, không lộ vết lỗi                                   | `lib/api/errorMapping.ts` · `components/feedback/`     |
 | Mã mock không có trong bản dựng production                                              | `vite.config.ts`                                       |
 
-**Phải cấu hình ở máy chủ web (Caddy)**
+**Phải cấu hình ở cửa vào (Traefik, middleware `headers`)**
 
 Mã đăng nhập đọc được bằng JavaScript, nên các header sau là **bắt buộc**:
 
@@ -425,7 +425,7 @@ Strict-Transport-Security: max-age=31536000
 
 - `style-src 'unsafe-inline'` là bắt buộc vì Ant Design 5 chèn thẻ `<style>` lúc chạy. Muốn bỏ thì truyền nonce qua `ConfigProvider csp`.
 - `Referrer-Policy: no-referrer` vì mã đặt lại mật khẩu nằm trên địa chỉ.
-- **Không cấu hình CORS:** máy chủ web phục vụ bản dựng ở `/` và chuyển tiếp `/api/*` cùng origin. Khi dev, proxy của Vite làm việc này.
+- **Không cấu hình CORS:** Traefik phục vụ bản dựng ở `/` và chuyển tiếp `/api/**` tới các service, cùng origin. Khi dev, proxy của Vite làm việc này.
 
 ---
 

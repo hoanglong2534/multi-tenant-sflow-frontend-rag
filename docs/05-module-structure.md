@@ -5,9 +5,9 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Tài liệu Cấu trúc module (Module Structure) — MOD-MTA-01 |
-| **Phiên bản** | v1.0 |
-| **Ngày** | 07/10/2026 |
-| **Trạng thái** | Approved |
+| **Phiên bản** | v1.1 |
+| **Ngày** | 15/10/2026 |
+| **Trạng thái** | Draft |
 
 > **Phạm vi.** Ranh giới module: ai sở hữu bảng nào, ai gọi được gì của ai, cây thư mục, quy ước đặt tên, ma trận bao phủ, thứ tự phát triển. Đặc tả cột và kiểu dữ liệu ở `06-database-design.md`; đặc tả điểm cuối API ở `07-api-specification.md`.
 
@@ -17,7 +17,7 @@
 
 > **Hai nguyên tắc chi phối toàn bộ tài liệu.**
 > **(1) Mỗi FR có đúng một module chịu trách nhiệm chính.** Module hỗ trợ ghi riêng, không tính trùng vào ma trận §7.
-> **(2) Không module nào đọc hoặc ghi bảng của module khác.** Mọi việc vượt ranh giới đi qua **giao diện công khai** của module chủ sở hữu. Bốn ngoại lệ duy nhất là bốn **cổng đảo phụ thuộc** liệt kê ở §3.3 — không có ngoại lệ thứ năm.
+> **(2) Không module nào đọc hoặc ghi bảng của module khác.** Mọi việc vượt ranh giới đi qua **giao diện công khai** của module chủ sở hữu. Bốn ngoại lệ duy nhất là bốn **cổng đảo phụ thuộc** liệt kê ở §3.3 — không có ngoại lệ thứ năm. *Giữa hai module chạy ở **hai service khác nhau**, nguyên tắc này được nới cho việc **đọc** — §9.2.*
 
 ---
 
@@ -31,6 +31,7 @@
 6. [Quy ước đặt tên](#6-quy-ước-đặt-tên)
 7. [Ma trận bao phủ](#7-ma-trận-bao-phủ)
 8. [Thứ tự phát triển](#8-thứ-tự-phát-triển)
+9. [Ánh xạ module → service và giao tiếp giữa service](#9-ánh-xạ-module--service-và-giao-tiếp-giữa-service)
 
 ---
 
@@ -148,7 +149,7 @@ Mỗi module viết theo cùng bảy phần. Phần **KHÔNG làm** quan trọng
 - Khung ứng dụng `SCR-08` và trang trạng thái hệ thống `SCR-09`
 - Bộ đệm quyền dùng chung — MOD-04 đọc qua đó, MOD-05 xoá qua đó (xem §3.3 ghi chú vòng)
 - Tiện ích kỹ thuật: mã hoá AES-256-GCM, bộ mã hoá mật khẩu BCrypt
-- **Giới hạn tần suất tầng HTTP** — bộ lọc đứng **trước** `JwtAuthFilter`, đếm theo *(địa chỉ IP, nhóm điểm cuối)* trên Caffeine, vượt ngưỡng trả 429 `MSG-17` (`07` §1.8, `NFR-19`)
+- **Giới hạn tần suất tầng HTTP** — bộ lọc đứng **trước** `JwtAuthFilter`, đếm theo *(địa chỉ IP, nhóm điểm cuối)* trên Redis, vượt ngưỡng trả 429 `MSG-17` (`07` §1.8, `NFR-19`)
 - **Bộ ký và kiểm mã thông báo HS256** `JwtCodec` dùng chung: MOD-04 ký khi cấp mã, `JwtAuthFilter` của MOD-01 kiểm ở mỗi yêu cầu. Đặt ở đây vì MOD-01 không được phụ thuộc MOD-04 — cùng lối đã dùng cho bộ đệm quyền (§3.3 ghi chú)
 
 **KHÔNG làm**
@@ -663,7 +664,7 @@ Mỗi module viết theo cùng bảy phần. Phần **KHÔNG làm** quan trọng
 | MOD-08 Ticket | 4 hàm tra cứu của `FR-72` đọc dữ liệu đơn, **qua dịch vụ đã áp quyền** |
 | MOD-02 Common | Kiểm hạn mức lượt gọi và kiểm gói có bật mô-đun; giải mã khoá |
 
-**Tích hợp ngoài.** **Google Gemini API** (`FR-71`, `FR-72`) và **Qdrant** (`FR-68`) — Qdrant có ngưỡng chuyển sang lưu véc-tơ nhúng trong MySQL (`ADR-13`). Chi tiết ở `04` §7.3 và §7.4. Lời gọi Gemini — hội thoại và sinh véc-tơ nhúng — gói trong **một lớp duy nhất**, không đặt giao diện riêng: chỉ kho véc-tơ cần đổi được bằng cấu hình (`ADR-13`); đổi nhà cung cấp mô hình ngôn ngữ là sửa lớp đó (`11` §4.8).
+**Tích hợp ngoài.** **Google Gemini API** (`FR-71`, `FR-72`) và **kho véc-tơ** (`FR-68`) — pgvector trong cụm PostgreSQL (`12` §6.2, `ADR-13`). Chi tiết ở `04` §7.3 và §7.4. Lời gọi Gemini — hội thoại và sinh véc-tơ nhúng — gói trong **một lớp duy nhất**, không đặt giao diện riêng: chỉ kho véc-tơ cần đổi được bằng cấu hình (`ADR-13`); đổi nhà cung cấp mô hình ngôn ngữ là sửa lớp đó (`11` §4.8).
 
 ---
 
@@ -786,7 +787,7 @@ Vòng 1, 2, 3 cắt bằng **đảo phụ thuộc**; vòng 4 và 6 cắt bằng 
 
 ## 4.2. Gói chứa thực thể quyết định vùng dữ liệu
 
-Ranh giới MOD-03 trùng khít Master DB (§2 MOD-03), nên **thực thể Master chỉ nằm dưới `module/a_platform/`**. 31 bảng Tenant nằm ở đúng bảy gói: `common/audit/`, `module/c_org/`, `d_form/`, `e_workflow/`, `f_ticket/`, `g_notify/`, `i_assistant/`. Hai `EntityManagerFactory` quét hai tập gói rời nhau (`ADR-04`); ba gói `infra/`, `b_auth/`, `h_report/` không có `entity/`. Quy tắc đầy đủ ở `11` §4.11.
+Ranh giới MOD-03 trùng khít Master DB (§2 MOD-03), nên **thực thể Master có `@Entity` ghi được chỉ nằm ở `platform-service`**. 31 bảng Tenant thuộc bảy chủ sở hữu: `libs/common` (`tenant_audit_logs`), org-service, form-service, workflow-service, ticket-service, notification-service, rag-service. Service nào cũng có thể có hai `EntityManagerFactory` — Master và Tenant — quét hai tập gói rời nhau (`ADR-04`); auth-service không sở hữu bảng nào. Lớp đọc bảng của service khác đặt ở `readmodel/` (§9.2). Quy tắc đầy đủ ở `11` §4.
 
 ---
 
@@ -947,6 +948,80 @@ Chỉ những module **không có cạnh nối nhau** trong đồ thị §3.1 m�
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt.
+# 9. ÁNH XẠ MODULE → SERVICE VÀ GIAO TIẾP GIỮA SERVICE
 
-*Hết tài liệu MOD-MTA-01 v1.0.*
+Backend chạy thành **tám service** Spring Boot cộng một thư viện dùng chung `libs/common`, trên cụm K3s mô tả ở `12-infra-architecture.md`. Mười một module ở §1 **giữ nguyên ranh giới** — mỗi module nằm trọn trong một service, hoặc trong thư viện. Mục này chốt module nào ở đâu và các module ở hai service khác nhau nói chuyện với nhau bằng cách nào.
+
+## 9.1. Bảng ánh xạ
+
+| Service | Cổng | Module | Bảng sở hữu (§7.1) | Ghi chú |
+|---|---:|---|---|---|
+| `libs/common` | — | **MOD-02** Common · phần **định tuyến** của **MOD-01** Tenancy | `tenant_audit_logs` *(chỉ ghi thêm)* | Envelope, bắt lỗi tập trung, `TenantFilter` + `TenantContext`, bộ định tuyến nguồn dữ liệu, kiểm mã thông báo, bộ đệm quyền, hạn mức, giới hạn tần suất, ghi nhật ký. Mọi service cùng nhúng |
+| `auth-service` | 8081 | **MOD-04** Auth | — | Đăng nhập hai phạm vi, cấp mã thông báo, mật khẩu, `/me` |
+| `org-service` | 8082 | **MOD-05** Organization · điểm cuối tra cứu nhật ký của **MOD-02** (`EP-02-01`, `02`) | 10 bảng Tenant của MOD-05 | Nhật ký tenant do mọi service ghi; org-service chỉ phục vụ màn tra cứu `SCR-38` |
+| `form-service` | 8083 | **MOD-06** FormTemplate | 4 bảng Tenant | |
+| `workflow-service` | 8084 | **MOD-07** Workflow | 3 bảng Tenant | Định nghĩa và kiểm hợp lệ quy trình. Bộ phân công (`assignment/`) đóng gói thành thư viện để ticket-service nhúng — §9.3 |
+| `ticket-service` | 8085 | **MOD-08** Ticket · **MOD-10** Report phạm vi tenant | 9 bảng Tenant | Chạy bộ định thời cảnh báo quá hạn (`FR-61`) |
+| `rag-service` | 8086 | **MOD-11** Assistant | 3 bảng Tenant + kho véc-tơ | |
+| `platform-service` | 8087 | **MOD-03** Platform · phần **cấp phát, nâng cấp, kiểm chứng cô lập** của **MOD-01** · **MOD-10** Report phạm vi nền tảng | 10 bảng Master | **Service duy nhất chạy Flyway** — cả nhánh `master/` lẫn nhánh `tenant/` (`FR-02`, `FR-08`). Service khác không chạy migration, chỉ kiểm cấu trúc lúc khởi động |
+| `notification-service` | 8088 | **MOD-09** Notification | `notifications` | Nhận yêu cầu gửi qua Redpanda; phục vụ chuông và `SCR-07` |
+
+Danh sách đường dẫn mà Traefik chuyển tới từng service sinh tự động ở **`07` §1.14** — phép kiểm 10 của `07` bảo đảm mỗi điểm cuối thuộc đúng một service.
+
+## 9.2. Luật giao tiếp
+
+Mọi service phục vụ tenant đều mở kết nối tới **cùng một Tenant DB** của tenant đang phục vụ — mỗi tenant vẫn một cơ sở dữ liệu riêng (`ADR-01`), service không có cơ sở dữ liệu riêng của nó. Từ đó bốn luật:
+
+1. **Đọc bảng của module khác — được, chỉ đọc**, ngay trên Tenant DB đang mở. Đây là chỗ **nới nguyên tắc (2)** ở đầu tài liệu: trong một ứng dụng nguyên khối, đọc chéo đi qua giao diện công khai trong cùng tiến trình; giữa hai service, đi qua HTTP cho mỗi lần đọc sẽ nhân độ trễ và số đường lỗi lên mà không thêm cô lập nào, vì hai bên vẫn cùng một cơ sở dữ liệu. Lớp đọc chéo đặt trong gói `readmodel/` của service gọi, tách khỏi `repository/` của chính nó, để nhìn là biết chỗ nào đọc bảng người khác.
+2. **Ghi bảng của module khác — không**, trừ hai ngoại lệ ở §9.3. Cần ghi thì gọi **HTTP nội bộ** `/internal/**` của service chủ sở hữu. Đường `/internal/**` chỉ mở trong cụm — Traefik không chuyển tới (`07` §1.14).
+3. **Tác động xảy ra sau** — gửi thư, phát thông báo trong ứng dụng — đi qua **Redpanda**, bên gửi không chờ. Bên gửi **truyền sẵn địa chỉ và ngôn ngữ người nhận** như cách cắt vòng 5 ở §3.2, nên notification-service không phải tra ngược.
+4. **Nhật ký tenant ghi trực tiếp trong cùng giao dịch** bằng `TenantAuditWriter` của `libs/common`, không qua hàng đợi sự kiện: ghi qua sự kiện thì service chết giữa chừng là mất dòng nhật ký, trái `NFR-17`.
+
+## 9.3. Hai mươi hai cạnh và bốn cổng
+
+**Bảy cạnh nằm trong cùng một service hoặc đi xuống thư viện** — gọi trong tiến trình như cũ, không đổi gì: MOD-10 → MOD-08 · MOD-10 → MOD-03 · MOD-03 → MOD-01 · bốn cạnh xuống MOD-02 vẽ ở §3.1 (từ MOD-05, MOD-03, MOD-09, MOD-01). Các cạnh xuống MOD-02 được lược trên hình cũng thuộc loại này.
+
+**Mười lăm cạnh vượt service:**
+
+| Cạnh | Việc cần làm qua cạnh | Cách làm |
+|---|---|---|
+| MOD-10 → MOD-05 · MOD-10 → MOD-06 | Báo cáo lấy tên đơn vị, người, mẫu đơn | Đọc trực tiếp |
+| MOD-11 → MOD-08 · MOD-11 → MOD-05 | Bốn hàm tra cứu của trợ lý, kiểm phạm vi quyền | Đọc trực tiếp — bốn hàm vốn **chỉ đọc** |
+| MOD-08 → MOD-06 | Lấy phiên bản mẫu đơn đang xuất bản khi gửi đơn | Đọc trực tiếp |
+| MOD-08 → MOD-05 | Người gửi, trưởng đơn vị, trạng thái tài khoản | Đọc trực tiếp |
+| MOD-08 → MOD-07 | Sinh `ticket_steps` từ định nghĩa, chọn người xử lý (`BR-44`) | **Thư viện + ngoại lệ ghi 1** — dưới bảng |
+| MOD-06 → MOD-07 · MOD-07 → MOD-05 | Kiểm mẫu đơn gắn quy trình; kiểm chức danh, đơn vị, vai trò trong cấu hình bước | Đọc trực tiếp |
+| MOD-04 → MOD-05 | Đọc tài khoản và vai trò khi đăng nhập; ghi số lần sai, khoá tạm, mật khẩu mới, mốc đăng nhập | Đọc trực tiếp · **ghi qua HTTP nội bộ** của org-service |
+| MOD-04 → MOD-03 | Đăng nhập System Admin, kiểm trạng thái tenant | Đọc Master trực tiếp · ghi `system_admins` qua HTTP nội bộ của platform-service |
+| MOD-04 → MOD-09 · MOD-05 → MOD-09 · MOD-03 → MOD-09 · MOD-08 → MOD-09 | Gửi thư, phát thông báo | Sự kiện Redpanda `notification.requested` |
+
+**Ngoại lệ ghi 1 — con trỏ xoay vòng.** Luật *chia đều* phải khoá dòng `workflow_steps` (`SELECT … FOR UPDATE`) rồi cập nhật `last_assigned_user_id` **trong cùng giao dịch** sinh bước của đơn. Khoá dòng và giao dịch không đi qua HTTP được, nên ticket-service ghi đúng **một cột** này của bảng `workflow_steps`. Mã phân công vẫn do MOD-07 viết, đóng gói thành thư viện `libs/workflow-assignment` (chiến lược của `ADR-20` và `TicketAssignmentContext`) mà ticket-service nhúng — module sở hữu thuật toán, service chạy nó trong giao dịch của đơn.
+
+**Ngoại lệ ghi 2 — siêu dữ liệu vận hành.** Bộ đếm `tenant_usages` (`FR-74`), tự chuyển `EXPIRED` (`BR-85`) và nhật ký nền tảng `system_audit_logs` do `libs/common` ghi thẳng vào Master DB từ bất kỳ service nào. Đây đúng là hai lượt ghi `BR-88` đã gọi tên, cộng nhật ký chỉ ghi thêm.
+
+**Bốn cổng đảo phụ thuộc của §3.3:**
+
+| Cổng | Cách hiện thực khi tách service |
+|---|---|
+| `TenantRegistryPort` | `libs/common` đọc bảng `tenants` của Master, đệm trên **Redis**; platform-service xoá khoá đệm khi đổi trạng thái tenant |
+| `PackageLimitPort` | Như trên, với hạn mức và mô-đun của gói đang dùng |
+| `QuotaCounterPort` | Service tạo bản ghi tự đếm bảng của mình. Riêng **dung lượng** cộng tệp đính kèm (ticket-service) với tài liệu tri thức (rag-service) — mỗi bên đọc trực tiếp phần của bên kia |
+| `PersonalDataContributorPort` | **HTTP nội bộ**: org-service gọi `/internal/personal-data/{userId}` của ticket-service, notification-service, rag-service — `GET` để xuất, `POST …/anonymize` để ẩn danh (`FR-79`). Ẩn danh là **ghi**, nên phải qua service chủ |
+
+**Bộ đệm quyền** (`PermissionCacheService`, cuối §3.3) chuyển lên **Redis**: org-service xoá khoá đệm ở sáu điểm cuối đổi quyền, mọi service thấy ngay — không còn mỗi tiến trình một bản đệm riêng.
+
+**Tenant tự kéo hoá đơn** (vòng 6 ở §3.2, `BR-88`) chạy ở **notification-service** khi phục vụ `EP-09-01`, `EP-09-02`: chuông hỏi mỗi 60 giây (`ADR-11`), nên đây là chỗ mọi phiên tenant chắc chắn đi qua. Service đọc hoá đơn chưa báo ở Master — chỉ đọc — rồi ghi thông báo vào bảng `notifications` của chính nó.
+
+## 9.4. Sự kiện Redpanda
+
+| Topic | Bên gửi | Bên nhận | Nội dung |
+|---|---|---|---|
+| `notification.requested` | auth-service, org-service, ticket-service, platform-service | notification-service | Mã tenant · người nhận kèm địa chỉ và ngôn ngữ · mã `MAIL-*` hoặc `NOTI-*` · tham số |
+
+Một topic là đủ cho đợt đầu. Thêm topic mới thì ghi vào bảng này trước rồi mới viết mã. Bên nhận phải chịu được **nhận lặp** — cùng sự kiện tới hai lần không được sinh hai thông báo — vì Redpanda bảo đảm *ít nhất một lần*.
+
+---
+
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Thêm ánh xạ module → service và luật giao tiếp giữa service (§9).
+
+*Hết tài liệu MOD-MTA-01 v1.1.*
