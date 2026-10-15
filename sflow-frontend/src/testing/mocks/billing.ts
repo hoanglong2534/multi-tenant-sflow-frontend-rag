@@ -194,16 +194,6 @@ export function markInvoicePaid(master: MasterDb, invoice: MockInvoice, now = Da
   return tenant.expireDate;
 }
 
-/** Ghi một sự kiện thanh toán nghi vấn để cảnh báo System Admin (EP-03-49). */
-function raiseSuspicious(master: MasterDb, invoice: MockInvoice, now: number): void {
-  master.platformEvents.push({
-    type: 'PAYMENT_SUSPICIOUS',
-    subject: invoice.invoiceNo,
-    occurredAt: new Date(now).toISOString(),
-    link: `/invoices/${invoice.id}`,
-  });
-}
-
 // ─── Tenant tự kéo thông báo hoá đơn mới (02 §5.8) ───────────────────────────────────────────────
 
 const VND_FORMAT = new Intl.NumberFormat('vi-VN');
@@ -284,8 +274,15 @@ export function applyIpn(master: MasterDb, params: Record<string, string>, now =
       txn.status = 'SUSPICIOUS';
       txn.rawResponse = rawOf(params);
     }
-    recordPlatformAudit(master, { actorAdminId: null, action: 'SECURITY_ALERT', targetType: 'INVOICE', targetId: invoice.invoiceNo, detail: 'IPN sai chữ ký' });
-    raiseSuspicious(master, invoice, now);
+    // Giao dịch SUSPICIOUS và dòng SECURITY_ALERT là nguồn cảnh báo của System Admin (EP-03-49) — không cần ghi thêm
+    recordPlatformAudit(master, {
+      actorAdminId: null,
+      tenantId: invoice.tenantId,
+      action: 'SECURITY_ALERT',
+      targetType: 'INVOICE',
+      targetId: invoice.invoiceNo,
+      detail: 'IPN sai chữ ký',
+    });
     return { rspCode: '97', message: 'Invalid signature' };
   }
   if (txn.status !== 'INITIATED') return { rspCode: '02', message: 'Order already confirmed' };
@@ -300,13 +297,19 @@ export function applyIpn(master: MasterDb, params: Record<string, string>, now =
   const paidAmount = Number(params.vnp_Amount) / 100;
   if (paidAmount !== invoice.amount) {
     txn.status = 'SUSPICIOUS';
-    raiseSuspicious(master, invoice, now);
     return { rspCode: '04', message: 'Invalid amount' };
   }
   if (params.vnp_ResponseCode === '00') {
     txn.status = 'SUCCESS';
     markInvoicePaid(master, invoice, now);
-    recordPlatformAudit(master, { actorAdminId: null, action: 'PAYMENT_RECONCILE', targetType: 'INVOICE', targetId: invoice.invoiceNo, detail: `IPN ${txn.txnRef}` });
+    recordPlatformAudit(master, {
+      actorAdminId: null,
+      tenantId: invoice.tenantId,
+      action: 'PAYMENT_RECONCILE',
+      targetType: 'INVOICE',
+      targetId: invoice.invoiceNo,
+      detail: `IPN ${txn.txnRef}`,
+    });
     return { rspCode: '00', message: 'Confirm Success' };
   }
   txn.status = 'FAILED';

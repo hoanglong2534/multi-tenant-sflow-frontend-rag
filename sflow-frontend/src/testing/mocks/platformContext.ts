@@ -2,6 +2,8 @@
  * Hàm dùng chung của các bộ mock PHẠM VI NỀN TẢNG (`/api/admin/**`): kiểm phiên System Admin, tra tenant / gói theo khoá,
  * và tính mức sử dụng so với hạn mức. Mọi điểm cuối nền tảng chỉ cần tài khoản System Admin còn hoạt động (07 §7, BR-13).
  */
+import type { QuotaKey } from '@/features/platform/types/package';
+import type { UsageMetric } from '@/features/platform/types/tenant';
 import type { EndpointCode } from '@/lib/api/envelope';
 
 import { getDb } from './db';
@@ -118,4 +120,19 @@ export function exceededQuotas(usage: MockUsage | undefined, quotas: MockPackage
     }
   }
   return result;
+}
+
+/**
+ * Bảy cặp *hạn mức / đã dùng / phần trăm* của một tháng theo gói đang dùng (SCR-15 tab Mức sử dụng, SCR-21).
+ * Phần trăm làm tròn tới số nguyên; hạn mức `null` (không giới hạn) hoặc `0` (gói không có mô-đun) thì phần trăm `null`.
+ */
+export function usageMetricsOf(pkg: MockPackageQuotas, usage: MockUsage): Record<QuotaKey, UsageMetric> {
+  const metrics = {} as Record<QuotaKey, UsageMetric>;
+  for (const key of MOCK_QUOTA_KEYS) {
+    const limit = pkg[key];
+    const used = usedAmount(usage, key);
+    const percent = limit === null || limit === 0 ? null : Math.round((used / limit) * 100);
+    metrics[key] = { limit, used, percent };
+  }
+  return metrics;
 }

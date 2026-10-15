@@ -56,6 +56,9 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã cài, ch
 | 20 | CSS `color-mix()` | CSS | Pha loãng màu chủ đạo của tenant làm nền nhạt | Đang dùng — dòng thông báo chưa đọc |
 | 21 | jsPDF (`jspdf`) + html2canvas | Thư viện JavaScript | Sinh tệp PDF ngay ở trình duyệt từ một khối giao diện | Đang dùng — tải hoá đơn PDF ở SCR-19, 20, 66 |
 | 22 | Clipboard API (`navigator.clipboard`) | API trình duyệt | Ghi một chuỗi vào bộ nhớ tạm của hệ điều hành | Đang dùng — sao chép liên kết thanh toán ở SCR-18 |
+| 23 | `File`, `FormData` | API trình duyệt | Giữ tệp người dùng chọn và gửi lên máy chủ dạng `multipart/form-data` | Đang dùng — tệp bản sao ở SCR-23 |
+| 24 | Web Crypto (`crypto.getRandomValues`, `crypto.randomUUID`) | API trình duyệt | Số ngẫu nhiên an toàn: sinh mật khẩu ban đầu, mã định danh | Đang dùng — SCR-25; mock dùng sinh mã lần nâng cấp |
+| 25 | `performance.now()` | API trình duyệt | Đo thời gian chính xác tới phần nghìn giây | Đang dùng — thời gian chạy phép thử SCR-28 |
 
 ---
 
@@ -215,9 +218,9 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 
 | | |
 |---|---|
-| **Tên gói** | `antd` 5.29.3 — đã có từ bản nền; L01 bắt đầu dùng `Table`, `DatePicker.RangePicker`, `Popover`, `Badge`, `Select` chọn nhiều, `Pagination`; L02 thêm `Steps`, `Tabs`, `Progress`, `DatePicker` (chọn ngày, chọn tháng), `InputNumber` có `formatter`/`parser`, `Segmented`, `Descriptions`, cột bảng ghim (`fixed`). MIT |
+| **Tên gói** | `antd` 5.29.3 — đã có từ bản nền; L01 bắt đầu dùng `Table`, `DatePicker.RangePicker`, `Popover`, `Badge`, `Select` chọn nhiều, `Pagination`; L02 thêm `Steps`, `Tabs`, `Progress`, `DatePicker` (chọn ngày, chọn tháng), `InputNumber` có `formatter`/`parser`, `Segmented`, `Descriptions`, cột bảng ghim (`fixed`); L04 thêm `Upload.Dragger` (chỉ qua `components/upload/FileDropInput.tsx`), `Drawer`, `Collapse`, `Spin fullscreen`, `Radio.Group` dạng nút, sắp xếp bảng theo cột. MIT |
 | **Công dụng** | Bảng có phân trang và dòng mở rộng · chọn khoảng ngày · bảng nổi gắn vào một nút · huy hiệu số trên biểu tượng · ô chọn nhiều giá trị |
-| **Cách dùng trong dự án** | `Table` chỉ dùng qua `components/data-table/ServerTable.tsx` (phân trang ở máy chủ, chân bảng 20 · 50 · 100, hai câu rỗng tách bạch); trang và bộ lọc nằm trên địa chỉ qua `components/data-table/useTableParams.ts`. `Badge` với `overflowCount={99}` cho ra `99+` (`02` SCR-08 mục d) và `Popover` mở bảng thả xuống — cả hai ở `components/layout/NotificationBell.tsx`. `RangePicker` ở `features/common/pages/AuditLogPage.tsx` chặn chọn khoảng quá 12 tháng bằng `disabledDate`. Lô L02: `Steps` cho ba bước của SCR-14; `Tabs` cho năm tab của SCR-15; `Progress` chỉ dùng qua `components/status/UsageBar.tsx` (từ 90 % đổi màu cảnh báo, quá 100 % báo vượt; màu bình thường là `colorInfo`, không dùng màu chủ đạo đỏ dễ nhầm với "vượt"); `DatePicker` chọn ngày hiệu lực ở SCR-14 (từ hôm nay tới 90 ngày sau, `disabledDate`) và `picker="month"` chọn kỳ thống kê ở SCR-15; `InputNumber` chỉ dùng qua `components/form/MoneyInput.tsx` (số nguyên, dấu phân cách hàng nghìn theo ngôn ngữ giao diện, hậu tố VND) và `features/platform/components/QuotaInput.tsx`; bảng nhiều cột SCR-11, SCR-13 ghim cột thao tác bên phải với `scroll={{ x: 'max-content' }}` |
+| **Cách dùng trong dự án** | `Table` chỉ dùng qua `components/data-table/ServerTable.tsx` (phân trang ở máy chủ, chân bảng 20 · 50 · 100, hai câu rỗng tách bạch); trang và bộ lọc nằm trên địa chỉ qua `components/data-table/useTableParams.ts`. `Badge` với `overflowCount={99}` cho ra `99+` (`02` SCR-08 mục d) và `Popover` mở bảng thả xuống — cả hai ở `components/layout/NotificationBell.tsx`. `RangePicker` ở `features/common/pages/AuditLogPage.tsx` chặn chọn khoảng quá 12 tháng bằng `disabledDate`. Lô L02: `Steps` cho ba bước của SCR-14; `Tabs` cho năm tab của SCR-15; `Progress` chỉ dùng qua `components/status/UsageBar.tsx` (từ 90 % đổi màu cảnh báo, quá 100 % báo vượt; màu bình thường là `colorInfo`, không dùng màu chủ đạo đỏ dễ nhầm với "vượt"); `DatePicker` chọn ngày hiệu lực ở SCR-14 (từ hôm nay tới 90 ngày sau, `disabledDate`) và `picker="month"` chọn kỳ thống kê ở SCR-15; `InputNumber` chỉ dùng qua `components/form/MoneyInput.tsx` (số nguyên, dấu phân cách hàng nghìn theo ngôn ngữ giao diện, hậu tố VND) và `features/platform/components/QuotaInput.tsx`; bảng nhiều cột SCR-11, SCR-13 ghim cột thao tác bên phải với `scroll={{ x: 'max-content' }}`. Lô L04: `ServerTable` nhận `onSortChange` — cột có `sorter: true` báo `truong,asc|desc` lên địa chỉ trang, máy chủ sắp (SCR-21); `RangePicker` của nhật ký tách thành `components/data-table/LogRangePicker.tsx` dùng chung SCR-24, SCR-38; `Upload.Dragger` với `beforeUpload` trả `false` để antd không tự tải lên — trang tự gửi khi người dùng bấm (SCR-23); `Spin fullscreen` khoá toàn màn trong lúc phục hồi (`02` SCR-23 mục f); `Drawer` cho biểu mẫu tạo tài khoản SCR-25 |
 | **Lưu ý** | **Không gom antd thành một khối riêng** ở `vite.config.ts`: gom thì mọi thành phần của mọi màn (bảng, lịch) vào gói tải đầu — đo 14/10/2026 khi thêm SCR-38, gói tải đầu tăng 385 → 499 kB gzip; bỏ gom còn 369 kB, phần bảng và lịch chỉ tải khi mở SCR-38. Bản trợ năng của `Select` chỉ dựng vài `role="option"` đầu, nên kiểm thử chọn mục theo thuộc tính `title`. Không đặt giá trị cho ô của `Form` bằng `form.setFieldValue` trong `useEffect` khi ô đó phụ thuộc giá trị khác: ở chế độ phát triển `rc-field-form` báo nhầm *"There may be circular references"* (`rc-util` `isEqual` gặp lại cùng một mảng rỗng). Giá chốt ở SCR-16 vì vậy giữ ngoài `Form` và tính ra từ điều khoản. `addonAfter` của `InputNumber` đã lỗi thời — dùng `suffix` |
 | **Tài liệu** | https://ant.design/components/table · https://ant.design/components/date-picker |
 
@@ -269,7 +272,7 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 | **Tên gói** | `jspdf` 4.2.1 (MIT) · `html2canvas` 1.4.1 (MIT). Cả hai đã có trong `package.json` từ bản nền; lô L03 là lần đầu mã dùng tới. jsPDF được nâng từ 3.0.4 lên 4.2.1 vì 3.0.4 có lỗ hổng mức nghiêm trọng (`npm audit`) |
 | **Công dụng** | html2canvas chụp một khối DOM thành ảnh; jsPDF đặt ảnh đó vào trang A4 và lưu thành tệp PDF — không cần máy chủ sinh PDF (`07` §1.10, `03` §3.1) |
 | **Cách dùng trong dự án** | Chỉ qua `lib/export/pdf.ts` → `exportElementToPdf(element, filename)`: **nạp lười** hai thư viện bằng `import()` khi người dùng bấm, nên chúng nằm ở gói riêng, không vào gói tải đầu (đo 14/10/2026: gói tải đầu 373,2 kB gzip, hai thư viện tách ra `jspdf.es.min-*.js`, `html2canvas.esm-*.js`). Khối hoá đơn để chụp là `features/platform/components/InvoicePrintView.tsx` — màu cố định nền trắng, không theo giao diện tối hay màu tenant; nút `InvoicePdfButton.tsx` dựng khối đó ngoài vùng nhìn thấy qua portal, chụp, rồi gỡ đi |
-| **Lưu ý** | Chụp ảnh giữ đúng phông và dấu tiếng Việt mà không phải nhúng phông TTF vào jsPDF (phông mặc định của jsPDF không có dấu tiếng Việt); đổi lại chữ trong PDF là ảnh, không chọn chép được. Lỗi khi sinh tệp hiện một dòng chữ cạnh nút. Sau này sơ đồ tổ chức SCR-31, sơ đồ quy trình SCR-49 dùng lại hàm này |
+| **Lưu ý** | Chụp ảnh giữ đúng phông và dấu tiếng Việt mà không phải nhúng phông TTF vào jsPDF (phông mặc định của jsPDF không có dấu tiếng Việt); đổi lại chữ trong PDF là ảnh, không chọn chép được. Lỗi khi sinh tệp hiện một dòng chữ cạnh nút. Lô L04 dùng lại cho *Xuất biên bản kiểm chứng* ở SCR-28 (chụp cả vùng bốn khối kèm dòng đầu ghi phạm vi, thời điểm). Sau này sơ đồ tổ chức SCR-31, sơ đồ quy trình SCR-49 dùng lại hàm này |
 | **Tài liệu** | https://raw.githack.com/MrRio/jsPDF/master/docs/index.html · https://html2canvas.hertzen.com/documentation |
 
 ## 5.8. Clipboard API
@@ -281,6 +284,36 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 | **Cách dùng trong dự án** | `features/platform/pages/InvoiceDetailPage.tsx`: nút *Sao chép liên kết thanh toán* lấy liên kết có chữ ký (EP-03-31) rồi ghi vào bộ nhớ tạm, báo MSG-06 (`02` SCR-18 mục e) |
 | **Lưu ý** | Chỉ chạy ở ngữ cảnh an toàn (HTTPS hoặc `localhost`) và có thể bị người dùng chặn — khi ghi lỗi, trang hiện liên kết trong hộp thoại kèm nút chép của antd (`Typography.Text copyable`) để tự chép |
 | **Tài liệu** | https://developer.mozilla.org/docs/Web/API/Clipboard/writeText |
+
+## 5.9. `File` và `FormData` — tải tệp lên
+
+| | |
+|---|---|
+| **Loại** | API của trình duyệt, không cần cài |
+| **Công dụng** | `File` giữ tệp người dùng chọn (tên, kích thước, nội dung); `FormData` đóng gói tệp thành thân yêu cầu `multipart/form-data` — Axios tự đặt header khi thân là `FormData` |
+| **Cách dùng trong dự án** | `components/upload/FileDropInput.tsx` nhận một `File`, kiểm đuôi và dung lượng ngay ở trình duyệt (`.sql`/`.zip`, ≤ 2 GB ở SCR-23) trước khi gửi. `features/platform/api/operationsHttpApi.ts` → `inspectRestore()` gói tệp vào `FormData` phần `file` rồi `http.post` tới EP-03-40. Bộ mock đọc nội dung tệp bằng `File.text()` để lấy mã tenant, thời điểm sao lưu ở dòng đầu |
+| **Lưu ý** | Kiểm ở trình duyệt chỉ để báo sớm (MSG-54) — máy chủ vẫn kiểm lại. Kiểm thử tải tệp lên phải đặt đúng tên tệp: tệp tạm Playwright lưu khi tải về không mang đuôi `.sql` nên bị chặn đúng như tệp sai định dạng |
+| **Tài liệu** | https://developer.mozilla.org/docs/Web/API/FormData |
+
+## 5.10. Web Crypto — số ngẫu nhiên an toàn
+
+| | |
+|---|---|
+| **Loại** | API của trình duyệt (`crypto.getRandomValues`, `crypto.randomUUID`), không cần cài |
+| **Công dụng** | Sinh số ngẫu nhiên đủ mạnh cho mục đích bảo mật — khác `Math.random()` vốn đoán trước được |
+| **Cách dùng trong dự án** | `features/platform/components/CreateSystemAdminDrawer.tsx`: nút *Sinh ngẫu nhiên* tạo mật khẩu ban đầu 12 ký tự có cả chữ và số (BR-15), bỏ các ký tự dễ nhầm `l`, `1`, `O`, `0` (`02` SCR-25 mục d). Bộ mock dùng `crypto.randomUUID()` cho mã lần nâng cấp (`run_code`, `06` §3.2.9) |
+| **Lưu ý** | Chỉ có ở ngữ cảnh an toàn (HTTPS hoặc `localhost`) |
+| **Tài liệu** | https://developer.mozilla.org/docs/Web/API/Crypto/getRandomValues |
+
+## 5.11. `performance.now()` — đo thời gian chạy
+
+| | |
+|---|---|
+| **Loại** | API của trình duyệt, không cần cài |
+| **Công dụng** | Mốc thời gian đơn điệu, chính xác dưới mili giây — không bị ảnh hưởng khi đồng hồ hệ thống đổi |
+| **Cách dùng trong dự án** | `features/tenancy/components/useTimedAction.ts`: đo từ lúc bấm tới lúc có kết quả của mỗi phép thử ở SCR-28 (khối ②, ③, ④), hiện *"Thời gian chạy: N ms"* (`02` SCR-28 mục f) |
+| **Lưu ý** | Đo cả thời gian mạng của lời gọi — đủ cho mục đích trình diễn, không dùng làm số đo hiệu năng máy chủ |
+| **Tài liệu** | https://developer.mozilla.org/docs/Web/API/Performance/now |
 
 ---
 
@@ -304,6 +337,6 @@ Khi một lô màn hình đưa vào mã một thư viện, API trình duyệt, t
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01), bổ sung cách dùng ở lô L02 (§5.1, §5.2), thêm §5.7 jsPDF + html2canvas, §5.8 Clipboard API ở lô L03.
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01), bổ sung cách dùng ở lô L02 (§5.1, §5.2), thêm §5.7 jsPDF + html2canvas, §5.8 Clipboard API ở lô L03; 15/10/2026 thêm §5.9 `File` + `FormData`, §5.10 Web Crypto, §5.11 `performance.now()`, bổ sung cách dùng ở lô L04 (§5.2, §5.7).
 
 *Hết tài liệu TEC-MTA-01 v1.0.*

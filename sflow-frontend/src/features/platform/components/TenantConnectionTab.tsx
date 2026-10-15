@@ -41,7 +41,7 @@ export function TenantConnectionTab({ tenantId, connection }: TenantConnectionTa
       {outdated ? (
         <>
           <Typography.Text type="warning">{t('detail.connection.outdated', { latest: connection.latestSchemaVersion })}</Typography.Text>
-          <Button size="small" onClick={() => navigate(pathOf('SCR-22'))}>
+          <Button size="small" onClick={() => navigate(`${pathOf('SCR-22')}?tenantId=${tenantId}`)}>
             {t('detail.connection.toUpgrades')}
           </Button>
         </>
@@ -70,7 +70,7 @@ export function TenantConnectionTab({ tenantId, connection }: TenantConnectionTa
         <Button loading={test.isPending} onClick={() => test.mutate()}>
           {t('detail.connection.test')}
         </Button>
-        <Button onClick={() => navigate(pathOf('SCR-23'))}>{t('detail.connection.backupNow')}</Button>
+        <Button onClick={() => navigate(`${pathOf('SCR-23')}?tenantId=${tenantId}`)}>{t('detail.connection.backupNow')}</Button>
         {result?.reachable ? (
           <Typography.Text type="success">
             <CheckCircleFilled /> {t('detail.connection.reachable', { ms: result.latencyMs ?? 0 })}

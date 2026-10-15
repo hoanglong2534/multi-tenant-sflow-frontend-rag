@@ -2,7 +2,7 @@
  * Ghi nhật ký tenant — như `TenantAuditService.record(action, target, detail)` của MOD-02 (11 §4.4).
  * Chỉ ghi thêm (BR-52): mock không có hàm sửa hay xoá dòng nhật ký nào.
  */
-import type { AuditAction } from '@/types/enums';
+import type { AuditAction, PlatformAuditAction } from '@/types/enums';
 
 import type { MasterDb, MockAuditLog, MockPlatformAuditLog, TenantDb } from './model';
 
@@ -57,14 +57,26 @@ export function recordAudit(db: TenantDb, input: AuditInput): MockAuditLog {
 export interface PlatformAuditInput {
   /** System Admin thực hiện; `null` khi do hệ thống tự chạy. */
   actorAdminId: number | null;
+  /** Doanh nghiệp bị tác động; `null` khi thao tác không gắn tenant. */
+  tenantId: number | null;
   /** Loại thao tác, ví dụ `TENANT_SUSPEND` (06 §5.12). */
-  action: string;
+  action: PlatformAuditAction;
   /** Loại đối tượng, ví dụ `TENANT`, `PACKAGE`. */
   targetType: string;
   /** Mã đối tượng. */
   targetId: string;
-  /** Nội dung, ví dụ lý do. */
+  /** Nội dung, ví dụ lý do hoặc trạng thái *trước → sau*. */
   detail?: string | null;
+  /** Địa chỉ IP; bỏ trống = IP của System Admin đang thao tác, hoặc `null` khi do hệ thống tự chạy. */
+  ipAddress?: string | null;
+  /** Thời điểm ghi; bỏ trống = bây giờ. Seed truyền vào để rải dữ liệu theo thời gian. */
+  createdAt?: string;
+}
+
+/** IP mặc định: thao tác của System Admin dùng IP trình duyệt mock, thao tác của hệ thống không có IP. */
+function defaultPlatformIp(input: PlatformAuditInput): string | null {
+  if (input.ipAddress !== undefined) return input.ipAddress;
+  return input.actorAdminId === null ? null : MOCK_CLIENT_IP;
 }
 
 /** Ghi thêm một dòng vào nhật ký nền tảng (`system_audit_logs`) — chỉ ghi thêm, không sửa, không xoá (BR-52). */
@@ -73,11 +85,13 @@ export function recordPlatformAudit(master: MasterDb, input: PlatformAuditInput)
   const row: MockPlatformAuditLog = {
     id: master.seq.platformAuditLog,
     actorAdminId: input.actorAdminId,
+    tenantId: input.tenantId,
     action: input.action,
     targetType: input.targetType,
     targetId: input.targetId,
     detail: input.detail ?? null,
-    createdAt: new Date().toISOString(),
+    ipAddress: defaultPlatformIp(input),
+    createdAt: input.createdAt ?? new Date().toISOString(),
   };
   master.platformAuditLogs.push(row);
   return row;

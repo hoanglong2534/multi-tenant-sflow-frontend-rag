@@ -315,5 +315,85 @@
     "stay": "Ở lại",
     "leave": "Rời đi không lưu",
     "saveAndLeave": "Lưu và rời đi"
+  },
+  "isolation": {
+    "description": "Chứng minh trực quan rằng dữ liệu mỗi doanh nghiệp được cô lập: phiên đang phục vụ đúng vùng dữ liệu nào, truy cập chéo bị từ chối, trùng tên không xung đột.",
+    "export": "Xuất biên bản kiểm chứng",
+    "exportFailed": "Không tạo được tệp PDF. Thử lại.",
+    "reportHeader": "Biên bản kiểm chứng cô lập dữ liệu · {{scope}} · {{at}}",
+    "scopePlatform": "Phạm vi nền tảng",
+    "scopeTenant": "Doanh nghiệp {{code}}",
+    "checkedAt": "Kiểm lúc {{at}}",
+    "elapsed": "Thời gian chạy: {{ms}} ms",
+    "session": {
+      "title": "Vùng dữ liệu đang phục vụ phiên này",
+      "claim": "Mã doanh nghiệp trong mã thông báo và vùng dữ liệu kết nối thật phải khớp nhau.",
+      "tokenCode": "Mã doanh nghiệp trong mã thông báo",
+      "connectedDb": "Vùng dữ liệu đang kết nối",
+      "user": "Người dùng của phiên",
+      "connections": "Số kết nối đang mở cho doanh nghiệp này",
+      "verdict": "Kết luận",
+      "match": "✓ KHỚP",
+      "noMatch": "✕ KHÔNG KHỚP",
+      "mismatch": "Phát hiện sai lệch ngữ cảnh — sự cố nghiêm trọng, đã ghi nhật ký cảnh báo."
+    },
+    "probe": {
+      "title": "Thử truy cập chéo sang doanh nghiệp khác",
+      "claim": "Nhập một định danh bất kỳ thuộc doanh nghiệp khác — truy vấn chỉ chạy trên vùng dữ liệu của phiên.",
+      "type": "Loại đối tượng",
+      "typeValue": {
+        "TICKET": "Đơn từ",
+        "USER": "Người dùng",
+        "DEPARTMENT": "Đơn vị",
+        "FORM_TEMPLATE": "Mẫu đơn",
+        "DOCUMENT": "Tài liệu tri thức"
+      },
+      "id": "Định danh",
+      "run": "Thử",
+      "ownTenant": "Định danh này thuộc chính doanh nghiệp của bạn",
+      "notFound": "KHÔNG TÌM THẤY",
+      "queriedDb": "Truy vấn đã chạy trên vùng dữ liệu: {{db}}",
+      "noOtherDb": "Hệ thống KHÔNG hề kết nối tới vùng dữ liệu khác ({{n}} vùng).",
+      "noData": "Không có dữ liệu nào của doanh nghiệp khác được trả về."
+    },
+    "path": {
+      "title": "Thử sửa mã doanh nghiệp trên địa chỉ",
+      "claim": "Gửi lại yêu cầu mang mã doanh nghiệp khác trên địa chỉ, giữ nguyên mã thông báo.",
+      "code": "Mã doanh nghiệp trên địa chỉ",
+      "invalidCode": "Mã dài 3–30 ký tự, chỉ chữ thường không dấu, số và gạch nối.",
+      "sameCode": "Nhập mã khác mã doanh nghiệp của phiên.",
+      "run": "Gọi lại",
+      "inPath": "Mã trên địa chỉ",
+      "inToken": "Mã trong mã thông báo",
+      "servedDb": "Vùng dữ liệu thực sự dùng",
+      "ignored": "Hệ thống vẫn phục vụ dữ liệu của {{tenant}}, vì ngữ cảnh lấy từ mã thông báo, không từ địa chỉ.",
+      "notIgnored": "Mã trên địa chỉ đã được dùng — sự cố nghiêm trọng."
+    },
+    "pools": {
+      "title": "Bể kết nối doanh nghiệp đang mở",
+      "claim": "Mỗi doanh nghiệp một bể kết nối riêng, dựng khi có người đăng nhập và thu hồi sau 30 phút nhàn rỗi.",
+      "refresh": "Tải lại",
+      "empty": "Chưa có bể nào — không doanh nghiệp nào có người đăng nhập trong 30 phút qua.",
+      "tenant": "Doanh nghiệp",
+      "active": "Đang dùng",
+      "idle": "Nhàn rỗi",
+      "max": "Tối đa",
+      "lastUsed": "Dùng gần nhất",
+      "evictAfter": "Thu hồi lúc"
+    },
+    "collision": {
+      "title": "Đối chiếu trùng tên giữa các doanh nghiệp",
+      "claim": "Cùng một mã đơn vị, cùng một tên đăng nhập ở nhiều doanh nghiệp vẫn cùng tồn tại, không bên nào nhìn thấy bên kia.",
+      "deptCode": "Mã đơn vị",
+      "username": "Tên đăng nhập",
+      "run": "Đối chiếu",
+      "tenant": "Doanh nghiệp",
+      "deptColumn": "Mã đơn vị {{code}}",
+      "userColumn": "Tên đăng nhập {{username}}",
+      "exists": "Có",
+      "absent": "Không có",
+      "coexist": "Hai bên cùng tồn tại, không xung đột, không bên nào nhìn thấy bên kia (mã đơn vị ở {{dept}} doanh nghiệp, tên đăng nhập ở {{users}} doanh nghiệp).",
+      "noCollision": "Chưa có doanh nghiệp nào trùng — nhập mã hoặc tên khác để đối chiếu."
+    }
   }
 }

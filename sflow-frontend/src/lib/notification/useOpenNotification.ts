@@ -4,7 +4,8 @@
  * thông báo VẪN được đánh dấu đã đọc.
  *
  * `link` do máy chủ ghi, tính từ GỐC CÂY của phạm vi (`/tickets/NGHIPHEP-202609-0001` ở cây tenant, `/tenants/12` ở cây
- * admin) — tầng giao diện ghép tiền tố cây rồi đối chiếu danh mục màn (screens.ts), không tự đoán màn đích.
+ * admin) — tầng giao diện ghép tiền tố cây rồi đối chiếu danh mục màn (screens.ts), không tự đoán màn đích. `link` có thể
+ * kèm tham số truy vấn (`/backups?tenantId=3` mở SCR-23 đã chọn sẵn tenant) — chỉ phần đường dẫn dùng để đối chiếu màn.
  */
 import { pathOf, screenOf, screenOfPathname } from '@/config/screens';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
@@ -46,8 +47,11 @@ export function resolveNotificationLink(
     return null;
   }
   const relative = link.startsWith('/') ? link : `/${link}`;
-  const path = `${treeRoot(tree, tenantCode)}${relative}`.replace(/\/$/, '');
-  const screen = screenOfPathname(path, tree);
+  const queryStart = relative.indexOf('?');
+  const relativePath = queryStart < 0 ? relative : relative.slice(0, queryStart);
+  const query = queryStart < 0 ? '' : relative.slice(queryStart);
+  const pathname = `${treeRoot(tree, tenantCode)}${relativePath}`.replace(/\/$/, '');
+  const screen = screenOfPathname(pathname, tree);
   if (!screen) {
     return { kind: 'gone' };
   }
@@ -55,7 +59,7 @@ export function resolveNotificationLink(
   if (denied) {
     return { kind: 'gone' };
   }
-  return { kind: 'open', path };
+  return { kind: 'open', path: `${pathname}${query}` };
 }
 
 /**

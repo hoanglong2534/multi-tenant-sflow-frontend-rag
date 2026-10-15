@@ -9,12 +9,16 @@ import type { ModuleFlags } from '@/config/modules';
 import { PERMISSIONS, type PermissionCode } from '@/config/permissions';
 import type {
   AuditAction,
+  BackupStatus,
+  BackupType,
   InvoiceStatus,
   Language,
   NotificationType,
   PaymentStatus,
-  PlatformAlertType,
+  PlatformAuditAction,
+  SchemaUpgradeStatus,
   SubscriptionStatus,
+  SystemAdminStatus,
   TenantStatus,
   UserStatus,
 } from '@/types/enums';
@@ -202,22 +206,11 @@ export interface MockSystemAdmin extends MockAccountState {
   /** Thư điện tử. */
   email: string;
   /** Tài khoản còn dùng được hay đã ngừng. */
-  status: 'ACTIVE' | 'INACTIVE';
-}
-
-/**
- * Một sự kiện vận hành mà EP-03-49 dựng cảnh báo từ đó (tenant khởi tạo lỗi, giao dịch đáng ngờ, cảnh báo an ninh,
- * nâng cấp lỗi, sao lưu lỗi). Là chỗ đứng tạm cho các bảng Master tương ứng — lô L02 → L04 thay bằng bảng thật.
- */
-export interface MockPlatformEvent {
-  /** Loại cảnh báo. */
-  type: PlatformAlertType;
-  /** Đối tượng để điền vào câu cảnh báo — tên tenant, số hoá đơn… */
-  subject: string;
-  /** Thời điểm xảy ra, chuỗi ISO 8601. */
-  occurredAt: string;
-  /** Đường dẫn tính từ gốc cây admin; `null` = không nhấp được. */
-  link: string | null;
+  status: SystemAdminStatus;
+  /** Lần đăng nhập gần nhất, chuỗi ISO 8601; `null` = chưa đăng nhập lần nào. */
+  lastLoginAt: string | null;
+  /** Thời điểm tạo, chuỗi ISO 8601. */
+  createdAt: string;
 }
 
 /** Một dòng Master `tenant_subscriptions` — kỳ hợp đồng (06 §3.2.4). Mỗi lần gia hạn, đổi gói tạo dòng mới. */
@@ -278,20 +271,24 @@ export interface MockMail {
   sentAt: string;
 }
 
-/** Một dòng `system_audit_logs` — nhật ký nền tảng, chỉ ghi thêm (BR-52). L04 dựng màn xem. */
+/** Một dòng `system_audit_logs` — nhật ký nền tảng, chỉ ghi thêm (BR-52). Màn xem là SCR-24. */
 export interface MockPlatformAuditLog {
   /** Khoá dòng nhật ký. */
   id: number;
   /** System Admin thực hiện; `null` khi do hệ thống tự chạy. */
   actorAdminId: number | null;
+  /** Doanh nghiệp bị tác động; `null` với thao tác không gắn tenant (đăng nhập, gói, tài khoản quản trị). */
+  tenantId: number | null;
   /** Loại thao tác, ví dụ `TENANT_SUSPEND`, `PACKAGE_CHANGE` (06 §5.12). */
-  action: string;
+  action: PlatformAuditAction;
   /** Loại đối tượng, ví dụ `TENANT`, `PACKAGE`. */
   targetType: string;
   /** Mã đối tượng. */
   targetId: string;
-  /** Nội dung, ví dụ lý do tạm khoá. */
+  /** Nội dung, ví dụ lý do tạm khoá hoặc trạng thái *trước → sau*. */
   detail: string | null;
+  /** Địa chỉ IP của người thực hiện; `null` với thao tác của hệ thống. */
+  ipAddress: string | null;
   /** Lúc ghi, chuỗi ISO 8601. */
   createdAt: string;
 }
@@ -310,6 +307,12 @@ export interface MasterSequences {
   invoice: number;
   /** Khoá giao dịch thanh toán cấp gần nhất. */
   paymentTransaction: number;
+  /** Khoá tài khoản System Admin cấp gần nhất. */
+  systemAdmin: number;
+  /** Khoá dòng nâng cấp cấu trúc cấp gần nhất. */
+  schemaUpgrade: number;
+  /** Khoá bản sao lưu cấp gần nhất. */
+  backup: number;
 }
 
 /** Bảng `invoices` — hoá đơn của một kỳ hợp đồng (06 §3.2.5, FR-05). */
@@ -370,6 +373,97 @@ export interface MockQueuedIpn {
   dueAt: string;
 }
 
+/** Lỗi định sẵn của một lần nâng cấp giả lập — tới mốc kết thúc thì ghi vào dòng nâng cấp. */
+export interface MockUpgradeFailure {
+  /** Tên kịch bản migration bị lỗi, ví dụ `V4__add_sla_hours.sql`. */
+  script: string;
+  /** Thông điệp lỗi cụ thể hiện ở SCR-22. */
+  message: string;
+}
+
+/**
+ * Bảng `tenant_schema_upgrades` — kết quả của MỘT tenant trong MỘT lần nâng cấp (06 §3.2.9, BR-06).
+ * Mock dựng sẵn mọi dòng của lần chạy với mốc bắt đầu nối tiếp nhau; dòng chỉ "hiện ra" khi tới `startedAt`.
+ */
+export interface MockSchemaUpgrade {
+  /** Khoá dòng. */
+  id: number;
+  /** Mã UUID gom các dòng của một lần chạy hàng loạt. */
+  runCode: string;
+  /** Tenant được nâng cấp. */
+  tenantId: number;
+  /** Phiên bản trước khi chạy; `null` khi tenant chưa khởi tạo xong. */
+  fromVersion: string | null;
+  /** Phiên bản đích. */
+  targetVersion: string;
+  /** Phiên bản thực tế sau khi chạy; lỗi thì bằng `fromVersion`; `null` khi đang chạy. */
+  toVersion: string | null;
+  /** Trạng thái. */
+  status: SchemaUpgradeStatus;
+  /** Kịch bản bị lỗi; `null` khi không lỗi. */
+  failedScript: string | null;
+  /** Thông điệp lỗi; `null` khi không lỗi. */
+  errorMessage: string | null;
+  /** Lúc bắt đầu, chuỗi ISO 8601 — có thể nằm ở tương lai với dòng đang xếp hàng. */
+  startedAt: string;
+  /** Lúc kết thúc, chuỗi ISO 8601; `null` khi đang chạy. */
+  finishedAt: string | null;
+  /** Thời gian chạy, mili giây; `null` khi đang chạy. */
+  durationMs: number | null;
+  /** System Admin bấm chạy; `null` khi do hệ thống. */
+  triggeredByAdminId: number | null;
+  /** Chỉ mock: mốc kết thúc dự kiến, mili giây. */
+  plannedEndAt: number;
+  /** Chỉ mock: lỗi sẽ ghi khi tới mốc; `null` = chạy trơn. */
+  plannedFailure: MockUpgradeFailure | null;
+}
+
+/** Bảng `tenant_backups` — một bản sao lưu của một tenant (06 §3.2.10, FR-09, NFR-41). */
+export interface MockBackup {
+  /** Khoá bản sao lưu. */
+  id: number;
+  /** Tenant được sao lưu. */
+  tenantId: number;
+  /** Hằng ngày · bấm tay · tự sao lưu trước khi phục hồi. */
+  backupType: BackupType;
+  /** Trạng thái; `PURGED` = tệp đã bị dọn. */
+  status: BackupStatus;
+  /** Tên tệp, ví dụ `bcphong_20261015T0200Z.sql`; `null` khi sao lưu lỗi. */
+  fileName: string | null;
+  /** Kích thước tệp, byte; `null` khi sao lưu lỗi. */
+  fileSizeBytes: number | null;
+  /** Phiên bản cấu trúc trong tệp. */
+  schemaVersion: string | null;
+  /** Lỗi sao lưu; `null` khi không lỗi. */
+  errorMessage: string | null;
+  /** Lúc bắt đầu, chuỗi ISO 8601. */
+  startedAt: string;
+  /** Lúc kết thúc, chuỗi ISO 8601; `null` khi đang chạy. */
+  finishedAt: string | null;
+  /** System Admin bấm sao lưu; `null` = bộ định thời hằng ngày. */
+  createdByAdminId: number | null;
+  /** Chỉ mock: bản chụp vùng dữ liệu lúc sao lưu — thay cho tệp `pg_dump`; `null` khi lỗi hoặc đã dọn. */
+  snapshot: TenantDb | null;
+}
+
+/** Tệp bản sao vừa tải lên để phục hồi — giữ tạm 30 phút (07 EP-03-40). Chỉ có ở mock, không phải bảng thật. */
+export interface MockRestoreUpload {
+  /** Mã tệp tải lên, gửi lại ở EP-03-41. */
+  uploadId: string;
+  /** Tenant đích đã chọn lúc tải lên. */
+  tenantId: number;
+  /** Tên tệp đã tải lên — ghi vào nhật ký `RESTORE`. */
+  fileName: string;
+  /** Thời điểm sao lưu ghi trong tệp, chuỗi ISO 8601. */
+  backedUpAt: string;
+  /** Phiên bản cấu trúc ghi trong tệp; `null` khi trống. */
+  schemaVersion: string | null;
+  /** Bản chụp vùng dữ liệu đọc từ tệp. */
+  snapshot: TenantDb;
+  /** Hết hạn giữ tạm, mili giây. */
+  expiresAt: number;
+}
+
 /** Toàn bộ Master DB. */
 export interface MasterDb {
   /** Tài khoản System Admin. */
@@ -382,8 +476,6 @@ export interface MasterDb {
   subscriptions: MockSubscription[];
   /** Mức sử dụng theo tháng của mọi tenant. */
   usages: MockUsage[];
-  /** Sự kiện vận hành để tính cảnh báo nền tảng. */
-  platformEvents: MockPlatformEvent[];
   /** Thư đã gửi (giả lập). */
   mailOutbox: MockMail[];
   /** Nhật ký nền tảng. */
@@ -394,6 +486,12 @@ export interface MasterDb {
   paymentTransactions: MockPaymentTransaction[];
   /** Lần gọi ngược đang chờ của cổng giả — không phải bảng thật. */
   gatewayQueue: MockQueuedIpn[];
+  /** Kết quả nâng cấp cấu trúc của từng tenant trong từng lần chạy. */
+  schemaUpgrades: MockSchemaUpgrade[];
+  /** Bản sao lưu của mọi tenant. */
+  backups: MockBackup[];
+  /** Tệp bản sao đang giữ tạm chờ phục hồi — không phải bảng thật. */
+  restoreUploads: MockRestoreUpload[];
   /** Bộ đếm khoá chính. */
   seq: MasterSequences;
 }

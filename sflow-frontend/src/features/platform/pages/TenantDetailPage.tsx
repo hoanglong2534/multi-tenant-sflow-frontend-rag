@@ -11,7 +11,7 @@
 import { Alert, Button, Empty, Flex, Space, Tabs, theme, Tooltip, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 
 import { MessageText } from '@/components/feedback/MessageText';
 import { QueryStateView } from '@/components/feedback/QueryStateView';
@@ -35,6 +35,9 @@ import { TenantStatusModal, type TenantStatusAction, type TenantStatusTarget } f
 import { TenantInvoicesTab } from '../components/TenantInvoicesTab';
 import { TenantUsageTab } from '../components/TenantUsageTab';
 import type { TenantDetail } from '../types/tenant';
+
+/** Khoá năm tab của SCR-15, theo thứ tự hiển thị — giá trị hợp lệ của `?tab=`. */
+const TAB_KEYS = ['info', 'connection', 'subscriptions', 'invoices', 'usage'];
 
 /** Phần đầu trang: tên, trạng thái, mã, gói, hết hạn, các nút chuyển trạng thái. */
 function TenantHeaderActions({
@@ -103,6 +106,10 @@ export function TenantDetailPage() {
   const params = useParams<{ tenantId: string }>();
   const tenantId = Number(params.tenantId);
   const tenant = useTenant(tenantId);
+  // Tab đang mở đọc từ `?tab=` — SCR-21 mở thẳng tab Mức sử dụng, SCR-22 mở tab Kết nối dữ liệu (02 SCR-21, 22 mục e)
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab') ?? '';
+  const activeTab = TAB_KEYS.includes(tabParam) ? tabParam : 'info';
   const [statusAction, setStatusAction] = useState<TenantStatusAction | null>(null);
   const [retryOpen, setRetryOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -204,7 +211,7 @@ export function TenantDetailPage() {
             />
           ) : null}
           <SectionCard>
-            <Tabs items={tabs} />
+            <Tabs items={tabs} activeKey={activeTab} onChange={(key) => setSearchParams({ tab: key }, { replace: true })} />
           </SectionCard>
         </Flex>
       </QueryStateView>

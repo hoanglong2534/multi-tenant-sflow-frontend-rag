@@ -315,5 +315,85 @@
     "stay": "Stay",
     "leave": "Leave without saving",
     "saveAndLeave": "Save and leave"
+  },
+  "isolation": {
+    "description": "Visual proof that every tenant's data is isolated: which data area serves this session, cross-tenant access is refused, duplicate names do not clash.",
+    "export": "Export verification report",
+    "exportFailed": "Could not create the PDF. Try again.",
+    "reportHeader": "Data isolation verification report · {{scope}} · {{at}}",
+    "scopePlatform": "Platform scope",
+    "scopeTenant": "Tenant {{code}}",
+    "checkedAt": "Checked at {{at}}",
+    "elapsed": "Run time: {{ms}} ms",
+    "session": {
+      "title": "Data area serving this session",
+      "claim": "The tenant code in the token and the actually connected data area must match.",
+      "tokenCode": "Tenant code in token",
+      "connectedDb": "Connected data area",
+      "user": "Session user",
+      "connections": "Open connections for this tenant",
+      "verdict": "Verdict",
+      "match": "✓ MATCH",
+      "noMatch": "✕ MISMATCH",
+      "mismatch": "Context mismatch detected — a serious incident, a warning has been logged."
+    },
+    "probe": {
+      "title": "Try cross-tenant access",
+      "claim": "Enter any identifier belonging to another tenant — the query only runs on this session's data area.",
+      "type": "Object type",
+      "typeValue": {
+        "TICKET": "Request",
+        "USER": "User",
+        "DEPARTMENT": "Unit",
+        "FORM_TEMPLATE": "Form template",
+        "DOCUMENT": "Knowledge document"
+      },
+      "id": "Identifier",
+      "run": "Try",
+      "ownTenant": "This identifier belongs to your own tenant",
+      "notFound": "NOT FOUND",
+      "queriedDb": "The query ran on data area: {{db}}",
+      "noOtherDb": "The System did NOT connect to any other data area ({{n}} areas).",
+      "noData": "No data of another tenant was returned."
+    },
+    "path": {
+      "title": "Try changing the tenant code in the address",
+      "claim": "Resend a request with another tenant code in the address while keeping the token.",
+      "code": "Tenant code in the address",
+      "invalidCode": "3–30 characters: lowercase letters, digits and hyphens only.",
+      "sameCode": "Enter a code different from this session's tenant.",
+      "run": "Call again",
+      "inPath": "Code in address",
+      "inToken": "Code in token",
+      "servedDb": "Data area actually used",
+      "ignored": "The System still serves the data of {{tenant}}, because the context comes from the token, not the address.",
+      "notIgnored": "The code in the address was used — a serious incident."
+    },
+    "pools": {
+      "title": "Open tenant connection pools",
+      "claim": "Each tenant has its own pool, created on first sign-in and evicted after 30 idle minutes.",
+      "refresh": "Refresh",
+      "empty": "No pools yet — no tenant has signed in during the last 30 minutes.",
+      "tenant": "Tenant",
+      "active": "Active",
+      "idle": "Idle",
+      "max": "Max",
+      "lastUsed": "Last used",
+      "evictAfter": "Evicted at"
+    },
+    "collision": {
+      "title": "Compare duplicate names across tenants",
+      "claim": "The same unit code or username in several tenants coexists, and no side can see the other.",
+      "deptCode": "Unit code",
+      "username": "Username",
+      "run": "Compare",
+      "tenant": "Tenant",
+      "deptColumn": "Unit code {{code}}",
+      "userColumn": "Username {{username}}",
+      "exists": "Present",
+      "absent": "Absent",
+      "coexist": "Both sides coexist without conflict and cannot see each other (unit code in {{dept}} tenants, username in {{users}} tenants).",
+      "noCollision": "No duplicates found — enter another code or name to compare."
+    }
   }
 }

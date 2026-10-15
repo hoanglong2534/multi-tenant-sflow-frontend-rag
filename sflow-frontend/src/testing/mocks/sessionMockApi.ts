@@ -2,11 +2,22 @@
 import type { SessionApi } from '@/lib/api/sessionApi';
 import type { PlatformMeResponse, TenantMeResponse } from '@/types/session';
 
-import { recordAudit } from './audit';
+import { recordAudit, recordPlatformAudit } from './audit';
 import { getDb, permissionsOf, saveDb } from './db';
 import { delay, fail, requireClaims } from './mockServer';
 import { tenantDisplayName, tenantModules, tenantSession } from './tenantContext';
 
+/** Ghi LOGOUT vào nhật ký nền tảng cho System Admin đang đăng xuất; phiên đã hỏng thì bỏ qua, đăng xuất vẫn xong. */
+function logoutPlatform(): void {
+  const claims = requireClaims('EP-04-02', 'PLATFORM');
+  const master = getDb().master;
+  const admin = master.systemAdmins.find((candidate) => String(candidate.id) === claims.sub);
+  if (!admin) return;
+  recordPlatformAudit(master, { actorAdminId: admin.id, tenantId: null, action: 'LOGOUT', targetType: 'SYSTEM_ADMIN', targetId: admin.username });
+  saveDb();
+}
+
+/** Bộ điều hợp mock của cổng phiên — thông tin phiên, đăng xuất, đổi ngôn ngữ, xác nhận thông báo quyền riêng tư. */
 export const sessionMockApi: SessionApi = {
   async getPlatformMe() {
     await delay();
@@ -57,8 +68,11 @@ export const sessionMockApi: SessionApi = {
 
   async logout(scope) {
     await delay();
-    // EP-04-10 ghi LOGOUT vào nhật ký tenant (02 SCR-08 menu tài khoản). Phạm vi nền tảng ghi nhật ký nền tảng — lô L04
-    if (scope !== 'TENANT') return;
+    // EP-04-10 ghi LOGOUT vào nhật ký của đúng phạm vi: tenant → nhật ký tenant (SCR-38), nền tảng → SCR-24
+    if (scope !== 'TENANT') {
+      logoutPlatform();
+      return;
+    }
     const { db, user } = tenantSession('EP-04-10');
     recordAudit(db, { actorUserId: user.id, action: 'LOGOUT' });
     saveDb();

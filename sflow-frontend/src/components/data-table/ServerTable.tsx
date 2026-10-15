@@ -2,8 +2,10 @@
  * Bảng phân trang Ở MÁY CHỦ dùng chung cho các màn danh sách (02 §13.4 mục c, f, g; 07 §1.5; NFR-04):
  * chân bảng "Tổng N bản ghi ‹ 1 2 3 › [20 ▾] dòng/trang" · đang tải khung xương · lỗi MSG-50 kèm Thử lại (giữ bộ lọc) ·
  * hai câu rỗng tách bạch — chưa có dữ liệu, và rỗng do bộ lọc kèm nút Xoá bộ lọc (02 §15.10).
+ * Cột có `sorter: true` sắp ở máy chủ: bảng báo lên `onSortChange` dạng `truong,asc|desc` (07 §1.5).
  */
 import { Button, Result, Skeleton, Table, type TableProps } from 'antd';
+import type { SorterResult } from 'antd/es/table/interface';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -30,11 +32,26 @@ interface ServerTableProps<T> extends Omit<TableProps<T>, 'dataSource' | 'pagina
   isFiltered: boolean;
   /** Bấm "Xoá bộ lọc" ở trạng thái rỗng do bộ lọc. */
   onClearFilters: () => void;
+  /**
+   * Người dùng bấm tiêu đề cột có `sorter: true`; nhận `truong,asc|desc` theo `key` của cột, `undefined` khi bỏ sắp.
+   * Bỏ trống ở màn không cho sắp theo cột.
+   */
+  onSortChange?: (sort: string | undefined) => void;
+}
+
+/** Đổi lựa chọn sắp của antd thành chuỗi `truong,asc|desc` của 07 §1.5; bỏ sắp → `undefined`. */
+function toSortParam<T>(sorter: SorterResult<T> | SorterResult<T>[]): string | undefined {
+  const single = Array.isArray(sorter) ? sorter[0] : sorter;
+  if (!single?.order || single.columnKey === undefined) {
+    return undefined;
+  }
+  const direction = single.order === 'ascend' ? 'asc' : 'desc';
+  return `${String(single.columnKey)},${direction}`;
 }
 
 /** Bảng antd có sẵn phân trang ở máy chủ, khung xương khi tải, trạng thái lỗi và hai trạng thái rỗng. */
 export function ServerTable<T extends object>(props: ServerTableProps<T>) {
-  const { page, loading, error, onRetry, onPageChange, emptyText, isFiltered, onClearFilters, ...tableProps } = props;
+  const { page, loading, error, onRetry, onPageChange, emptyText, isFiltered, onClearFilters, onSortChange, ...tableProps } = props;
   const { t } = useTranslation('common');
 
   if (error && !page) {
@@ -77,7 +94,11 @@ export function ServerTable<T extends object>(props: ServerTableProps<T>) {
             }
           : false
       }
-      onChange={(pagination) => {
+      onChange={(pagination, _filters, sorter, extra) => {
+        if (extra.action === 'sort') {
+          onSortChange?.(toSortParam(sorter));
+          return;
+        }
         const nextSize = pagination.pageSize ?? page?.meta.size ?? PAGE_SIZES[0];
         const sizeChanged = nextSize !== page?.meta.size;
         // Đổi cỡ trang thì về trang đầu, tránh đứng ở trang không còn tồn tại

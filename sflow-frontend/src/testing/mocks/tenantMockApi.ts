@@ -16,7 +16,7 @@ import type {
   TenantListItem,
   TenantUsage,
 } from '@/features/platform/types/tenant';
-import type { TenantStatus } from '@/types/enums';
+import type { PlatformAuditAction, TenantStatus } from '@/types/enums';
 
 import { recordPlatformAudit } from './audit';
 import { toInvoiceBrief } from './billing';
@@ -26,12 +26,11 @@ import type { MockProvisionStep, MockSystemAdmin } from './model';
 import {
   currentMonth,
   exceededQuotas,
-  MOCK_QUOTA_KEYS,
   packageById,
   requireSystemAdmin,
   tenantById,
+  usageMetricsOf,
   usageOf,
-  usedAmount,
 } from './platformContext';
 import { advanceProvision, PROVISION_STEPS, startProvision } from './provisioning';
 import { matchesQuery, paginate } from './query';
@@ -223,14 +222,7 @@ function toUsage(tenant: MockTenant, month: string): TenantUsage {
     return { periodMonth: month, updatedAt: null, metrics: null };
   }
   const pkg = packageById('EP-03-19', tenant.packageId);
-  const metrics = {} as NonNullable<TenantUsage['metrics']>;
-  for (const key of MOCK_QUOTA_KEYS) {
-    const limit = pkg[key];
-    const used = usedAmount(usage, key);
-    const percent = limit === null || limit === 0 ? null : Math.round((used / limit) * 100);
-    metrics[key] = { limit, used, percent };
-  }
-  return { periodMonth: month, updatedAt: usage.updatedAt, metrics };
+  return { periodMonth: month, updatedAt: usage.updatedAt, metrics: usageMetricsOf(pkg, usage) };
 }
 
 /** Hoá đơn chưa huỷ của một kỳ (mỗi kỳ tối đa một — BR-09); `null` khi kỳ còn lập được hoá đơn. */
@@ -270,8 +262,8 @@ function latestPeriod(tenant: MockTenant): MockSubscription | undefined {
 }
 
 /** Ghi nhật ký nền tảng cho một thao tác trên tenant. */
-function audit(admin: MockSystemAdmin, action: string, tenant: MockTenant, detail: string | null = null): void {
-  recordPlatformAudit(getDb().master, { actorAdminId: admin.id, action, targetType: 'TENANT', targetId: tenant.code, detail });
+function audit(admin: MockSystemAdmin, action: PlatformAuditAction, tenant: MockTenant, detail: string | null = null): void {
+  recordPlatformAudit(getDb().master, { actorAdminId: admin.id, tenantId: tenant.id, action, targetType: 'TENANT', targetId: tenant.code, detail });
 }
 
 /** Bắt đầu lại khởi tạo cho tenant đang `PROVISION_FAILED`, từ bước `fromIndex`. */

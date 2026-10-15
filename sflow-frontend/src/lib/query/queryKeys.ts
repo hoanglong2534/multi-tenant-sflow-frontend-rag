@@ -55,6 +55,29 @@ export const queryKeys = {
     invoice: (invoiceNo: string, sig: string) => ['payment', 'invoice', invoiceNo, sig] as const,
     result: (search: string) => ['payment', 'result', search] as const,
   },
+  // Vận hành nền tảng (SCR-21 → 23) — làm mới cả nhóm bằng `operations.all`
+  operations: {
+    all: ['operations'] as const,
+    usages: (query: object) => ['operations', 'usages', query] as const,
+    schemaVersions: ['operations', 'schema-versions'] as const,
+    upgradeRun: (runCode: string) => ['operations', 'upgrade-run', runCode] as const,
+    backups: (tenantId: number, page: number, size: number) => ['operations', 'backups', tenantId, page, size] as const,
+  },
+  // Nhật ký nền tảng (SCR-24)
+  platformAudit: {
+    all: ['platform-audit'] as const,
+    list: (query: object) => ['platform-audit', 'list', query] as const,
+  },
+  // Tài khoản quản trị nền tảng (SCR-25)
+  systemAdmins: {
+    all: ['system-admins'] as const,
+    list: (query: object) => ['system-admins', 'list', query] as const,
+  },
+  // Kiểm chứng cô lập (SCR-28)
+  isolation: {
+    status: ['isolation', 'status'] as const,
+    pools: ['isolation', 'pools'] as const,
+  },
   // Nhật ký tenant (SCR-38)
   audit: {
     all: ['audit'] as const,

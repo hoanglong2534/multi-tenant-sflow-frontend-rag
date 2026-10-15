@@ -81,7 +81,7 @@ export const packageMockApi: PackageApi = {
     const { acknowledgeOverLimit: _ignored, ...fields } = input;
     const row: MockPackage = { ...fields, id: master.seq.package, packageCode: code, createdAt: new Date().toISOString() };
     master.packages.push(row);
-    recordPlatformAudit(master, { actorAdminId: admin.id, action: 'PACKAGE_CREATE', targetType: 'PACKAGE', targetId: code });
+    recordPlatformAudit(master, { actorAdminId: admin.id, tenantId: null, action: 'PACKAGE_CREATE', targetType: 'PACKAGE', targetId: code });
     saveDb();
     return toPackage(row);
   },
@@ -99,7 +99,7 @@ export const packageMockApi: PackageApi = {
     // Mã gói không sửa được sau lần lưu đầu — bỏ qua giá trị gửi lên (07 §7.1)
     const { acknowledgeOverLimit: _ignored, packageCode: _code, ...fields } = input;
     Object.assign(row, fields);
-    recordPlatformAudit(getDb().master, { actorAdminId: admin.id, action: 'PACKAGE_UPDATE', targetType: 'PACKAGE', targetId: row.packageCode });
+    recordPlatformAudit(getDb().master, { actorAdminId: admin.id, tenantId: null, action: 'PACKAGE_UPDATE', targetType: 'PACKAGE', targetId: row.packageCode });
     saveDb();
     return toPackage(row);
   },

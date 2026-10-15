@@ -1,0 +1,55 @@
+/**
+ * SCR-28 khối ① phạm vi nền tảng — các bể kết nối tenant đang mở (EP-01-04, 04 §4.7): mỗi bể một tenant, dựng lười khi có
+ * người đăng nhập, thu hồi sau 30 phút nhàn rỗi (NFR-06). Trình diễn: mở khối này trước và sau khi tenant thứ hai đăng
+ * nhập — một bể mới xuất hiện.
+ */
+import { Alert, Button, Flex, Table, Typography } from 'antd';
+import { useTranslation } from 'react-i18next';
+
+import { MessageText } from '@/components/feedback/MessageText';
+import { formatDateTime } from '@/utils/format/dateTime';
+
+import { useTenantPools } from '../api/isolationQueries';
+import type { TenantPool } from '../types/isolation';
+
+import { IsolationBlock } from './IsolationBlock';
+
+/** Khối ① của cây quản trị nền tảng. */
+export function TenantPoolsBlock() {
+  const { t } = useTranslation(['common']);
+  const pools = useTenantPools(true);
+
+  return (
+    <IsolationBlock marker="①" title={t('isolation.pools.title')} claim={t('isolation.pools.claim')}>
+      <Flex justify="flex-end">
+        <Button loading={pools.isFetching} onClick={() => void pools.refetch()}>
+          {t('isolation.pools.refresh')}
+        </Button>
+      </Flex>
+      {pools.error ? (
+        <Alert type="error" showIcon message={<MessageText code="MSG-50" />} />
+      ) : (
+        <Table<TenantPool>
+          rowKey="tenantCode"
+          size="small"
+          pagination={false}
+          loading={pools.isLoading}
+          dataSource={pools.data ?? []}
+          locale={{ emptyText: t('isolation.pools.empty') }}
+          columns={[
+            {
+              key: 'tenant',
+              title: t('isolation.pools.tenant'),
+              render: (_value, row) => <Typography.Text code>{row.tenantCode}</Typography.Text>,
+            },
+            { key: 'active', title: t('isolation.pools.active'), dataIndex: 'activeConnections' },
+            { key: 'idle', title: t('isolation.pools.idle'), dataIndex: 'idleConnections' },
+            { key: 'max', title: t('isolation.pools.max'), dataIndex: 'maxConnections' },
+            { key: 'lastUsed', title: t('isolation.pools.lastUsed'), render: (_value, row) => formatDateTime(row.lastUsedAt, { seconds: true }) },
+            { key: 'evict', title: t('isolation.pools.evictAfter'), render: (_value, row) => formatDateTime(row.evictAfter) },
+          ]}
+        />
+      )}
+    </IsolationBlock>
+  );
+}

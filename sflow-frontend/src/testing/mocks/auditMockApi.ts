@@ -14,16 +14,11 @@ import { toCsvFile } from './csv';
 import { requirePermission } from './guard';
 import { delay, fail } from './mockServer';
 import type { MockAuditLog, TenantDb } from './model';
-import { paginate } from './query';
+import { paginate, toUtcDayRange } from './query';
 import { tenantSession } from './tenantContext';
 
-/** Khoảng tra cứu tối đa, tính bằng ngày — 12 tháng của thời hạn giữ nhật ký (NFR-42), lấy năm nhuận cho rộng tay. */
-const MAX_RANGE_DAYS = 366;
 /** Trần số dòng một lần xuất tệp (07 EP-02-02). */
 const MAX_EXPORT_ROWS = 50_000;
-const DAY_MS = 86_400_000;
-/** Lệch giờ Việt Nam so với UTC — ngày lọc là ngày theo giờ Việt Nam. */
-const VIETNAM_OFFSET = '+07:00';
 const ACTION_LABELS = viCommon.audit.action as Record<AuditAction, string>;
 const CSV_HEADER = [
   'Thời điểm (UTC)',
@@ -36,25 +31,9 @@ const CSV_HEADER = [
   'Địa chỉ truy cập',
 ];
 
-/**
- * Đổi khoảng ngày lọc thành hai mốc UTC [00:00 ngày đầu, 00:00 ngày sau ngày cuối) theo giờ Việt Nam.
- * Khoảng sai (ngày đầu sau ngày cuối, quá 12 tháng) → 400 MSG-58.
- */
-function toUtcRange(endpoint: EndpointCode, { from, to }: AuditLogFilter): [string, string] {
-  const start = new Date(`${from}T00:00:00${VIETNAM_OFFSET}`);
-  const lastDayStart = new Date(`${to}T00:00:00${VIETNAM_OFFSET}`);
-  const end = new Date(lastDayStart.getTime() + DAY_MS);
-  const days = (end.getTime() - start.getTime()) / DAY_MS;
-  const isValid = !Number.isNaN(days) && days >= 1 && days <= MAX_RANGE_DAYS;
-  if (!isValid) {
-    fail(endpoint, 400, 'MSG-58', { params: { n: 1 }, fields: [{ key: 'to', message: '' }] });
-  }
-  return [start.toISOString(), end.toISOString()];
-}
-
 /** Lọc nhật ký của tenant theo khoảng ngày, người thực hiện, loại thao tác; trả về mới nhất trước. */
 function filterRows(endpoint: EndpointCode, db: TenantDb, filter: AuditLogFilter): MockAuditLog[] {
-  const [start, end] = toUtcRange(endpoint, filter);
+  const [start, end] = toUtcDayRange(endpoint, filter.from, filter.to);
   return db.auditLogs
     .filter((row) => row.createdAt >= start && row.createdAt < end)
     .filter((row) => filter.actorUserId === undefined || row.actorUserId === filter.actorUserId)

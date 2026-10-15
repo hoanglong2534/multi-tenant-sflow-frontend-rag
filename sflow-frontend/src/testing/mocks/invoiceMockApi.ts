@@ -8,7 +8,7 @@ import type { InvoiceApi } from '@/features/platform/api/invoiceApi';
 import type { InvoiceDetail, InvoiceListItem, InvoiceListQuery, InvoiceSummary } from '@/features/platform/types/invoice';
 import type { EndpointCode } from '@/lib/api/envelope';
 import viPlatform from '@/locales/vi/a_platform.json';
-import type { InvoiceStatus } from '@/types/enums';
+import type { InvoiceStatus, PlatformAuditAction } from '@/types/enums';
 
 import { recordPlatformAudit } from './audit';
 import {
@@ -106,8 +106,15 @@ function summarize(rows: MockInvoice[]): InvoiceSummary {
 }
 
 /** Ghi nhật ký nền tảng cho một thao tác trên hoá đơn. */
-function audit(admin: MockSystemAdmin, action: string, invoice: MockInvoice, detail: string | null = null): void {
-  recordPlatformAudit(getDb().master, { actorAdminId: admin.id, action, targetType: 'INVOICE', targetId: invoice.invoiceNo, detail });
+function audit(admin: MockSystemAdmin, action: PlatformAuditAction, invoice: MockInvoice, detail: string | null = null): void {
+  recordPlatformAudit(getDb().master, {
+    actorAdminId: admin.id,
+    tenantId: invoice.tenantId,
+    action,
+    targetType: 'INVOICE',
+    targetId: invoice.invoiceNo,
+    detail,
+  });
 }
 
 /** Ghi chú hoặc lý do bắt buộc 5–500 ký tự. */

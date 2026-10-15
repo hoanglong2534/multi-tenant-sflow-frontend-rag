@@ -11,7 +11,9 @@ import { minutesAgo } from './random';
 
 const DAY_MS = 86_400_000;
 /** Phiên bản cấu trúc hiện hành của vùng dữ liệu tenant (SCR-15 tab Kết nối, SCR-22). */
-export const LATEST_SCHEMA_VERSION = '3';
+export const LATEST_SCHEMA_VERSION = '4';
+/** Phiên bản liền trước — các tenant chưa chạy lần nâng cấp V4 ở seed vận hành. */
+const PREVIOUS_SCHEMA_VERSION = '3';
 const DEMO_CREATED_AT = '2026-08-25T02:00:00Z';
 
 /** Trạng thái đăng nhập mặc định của tài khoản mẫu: mật khẩu chung, chưa sai lần nào, không bị khoá. */
@@ -64,13 +66,19 @@ function seedTenants(now: number): MockTenant[] {
     tenant(2, 'hoanglong', 'Công ty Cổ phần Hoàng Long', 2, { taxCode: '0109876543', address: '88 Láng Hạ, Đống Đa, Hà Nội' }),
     tenant(3, 'congphong', 'Tập đoàn Công Phong', 3, { taxCode: '0401234567-001', address: '25 Bạch Đằng, Hải Châu, Đà Nẵng' }),
     // Chỉ để thử nhánh lỗi — trạng thái chỉ được nói SAU khi mật khẩu đúng (BR-11)
-    tenant(4, 'tamkhoa', 'Công ty TNHH Tạm Khoá', 1, { status: 'SUSPENDED' }),
+    tenant(4, 'tamkhoa', 'Công ty TNHH Tạm Khoá', 1, { status: 'SUSPENDED', schemaVersion: PREVIOUS_SCHEMA_VERSION }),
     // Còn ACTIVE nhưng đã quá hạn → tự chuyển EXPIRED khi có người đăng nhập đúng (BR-85)
-    tenant(5, 'hethan', 'Công ty TNHH Hết Hạn', 1, { effectiveDate: '2025-10-01', expireDate: '2026-09-30' }),
+    tenant(5, 'hethan', 'Công ty TNHH Hết Hạn', 1, {
+      effectiveDate: '2025-10-01',
+      expireDate: '2026-09-30',
+      schemaVersion: PREVIOUS_SCHEMA_VERSION,
+    }),
     // Chấm dứt 10 ngày trước — chưa đủ 90 ngày để xoá dữ liệu (MSG-65)
     tenant(6, 'chamdut', 'Công ty TNHH Chấm Dứt', 1, { status: 'TERMINATED', terminatedAt: minutesAgo(10 * 24 * 60, now) }),
-    tenant(7, 'sapmo', 'Công ty TNHH Sắp Mở', 1, { effectiveDate: '2027-01-01', expireDate: '2027-12-31' }),
-    tenant(8, 'matketnoi', 'Công ty TNHH Mất Kết Nối', 1, { unreachable: true }),
+    // Cũ hai bản — SCR-22 sắp tenant cũ nhất lên đầu
+    tenant(7, 'sapmo', 'Công ty TNHH Sắp Mở', 1, { effectiveDate: '2027-01-01', expireDate: '2027-12-31', schemaVersion: '2' }),
+    // Không kết nối được → nâng cấp V4 luôn lỗi, sao lưu MSG-51 (BR-06: lỗi không lan sang tenant khác)
+    tenant(8, 'matketnoi', 'Công ty TNHH Mất Kết Nối', 1, { unreachable: true, schemaVersion: PREVIOUS_SCHEMA_VERSION }),
     // Khởi tạo hỏng ở bước nạp dữ liệu nền — vùng dữ liệu còn đó, chạy lại được (UC-A02 E3)
     tenant(9, 'minhkhang', 'Công ty TNHH Minh Khang', 2, {
       status: 'PROVISION_FAILED',
@@ -119,7 +127,10 @@ function seedSubscriptions(tenants: MockTenant[], prices: Map<number, number>): 
   return rows;
 }
 
-/** Dựng Master DB mẫu: gói, tenant, kỳ hợp đồng, hoá đơn và giao dịch, 3 System Admin, sự kiện vận hành cho cảnh báo nền tảng. */
+/**
+ * Dựng Master DB mẫu: gói, tenant, kỳ hợp đồng, hoá đơn và giao dịch, 3 System Admin. Lịch sử vận hành (nâng cấp, sao
+ * lưu, nhật ký nền tảng) seed riêng ở `seedOperations` vì sao lưu cần vùng dữ liệu tenant đã dựng.
+ */
 export function seedMaster(now = Date.now()): MasterDb {
   const packages = seedPackages();
   const tenants = seedTenants(now);
@@ -128,7 +139,16 @@ export function seedMaster(now = Date.now()): MasterDb {
   const { invoices, paymentTransactions } = seedInvoices(now);
 
   const systemAdmins = [
-    { ...account(), id: 1, username: 'sysadmin', fullName: 'Quản trị nền tảng', email: 'sysadmin@sflow.local', status: 'ACTIVE' as const },
+    {
+      ...account(),
+      id: 1,
+      username: 'sysadmin',
+      fullName: 'Quản trị nền tảng',
+      email: 'sysadmin@sflow.local',
+      status: 'ACTIVE' as const,
+      lastLoginAt: minutesAgo(60 * 20, now),
+      createdAt: DEMO_CREATED_AT,
+    },
     {
       ...account({ mustChangePassword: true }),
       id: 2,
@@ -136,18 +156,19 @@ export function seedMaster(now = Date.now()): MasterDb {
       fullName: 'Quản trị viên mới',
       email: 'sa.new@sflow.local',
       status: 'ACTIVE' as const,
+      lastLoginAt: null,
+      createdAt: minutesAgo(60 * 24 * 2, now),
     },
-    { ...account(), id: 3, username: 'sa.ngung', fullName: 'Quản trị đã ngừng', email: 'sa.old@sflow.local', status: 'INACTIVE' as const },
-  ];
-
-  // Nguồn của EP-03-49 — đường dẫn tính từ gốc cây admin, trỏ SCR-15, 18, 22, 23 (07 §7)
-  const platformEvents: MasterDb['platformEvents'] = [
-    { type: 'SECURITY_ALERT', subject: 'hoanglong', occurredAt: minutesAgo(35, now), link: '/tenants/2' },
-    { type: 'PAYMENT_SUSPICIOUS', subject: 'HD-202610-0003', occurredAt: minutesAgo(60 * 5, now), link: '/invoices/3' },
-    { type: 'BACKUP_FAILED', subject: 'congphong', occurredAt: minutesAgo(60 * 26, now), link: '/backups' },
-    { type: 'SCHEMA_UPGRADE_FAILED', subject: 'V7__ticket_index', occurredAt: minutesAgo(60 * 24 * 3, now), link: '/schema-upgrades' },
-    { type: 'TENANT_PROVISION_FAILED', subject: 'Công ty TNHH Minh Khang', occurredAt: minutesAgo(60 * 24 * 12, now), link: '/tenants/9' },
-    { type: 'BACKUP_FAILED', subject: 'bcphong', occurredAt: minutesAgo(60 * 24 * 20, now), link: '/backups' },
+    {
+      ...account(),
+      id: 3,
+      username: 'sa.ngung',
+      fullName: 'Quản trị đã ngừng',
+      email: 'sa.old@sflow.local',
+      status: 'INACTIVE' as const,
+      lastLoginAt: '2026-08-30T03:00:00Z',
+      createdAt: DEMO_CREATED_AT,
+    },
   ];
 
   return {
@@ -156,12 +177,14 @@ export function seedMaster(now = Date.now()): MasterDb {
     tenants,
     subscriptions,
     usages: [],
-    platformEvents,
     mailOutbox: [],
     platformAuditLogs: [],
     invoices,
     paymentTransactions,
     gatewayQueue: [],
+    schemaUpgrades: [],
+    backups: [],
+    restoreUploads: [],
     seq: {
       package: packages.length,
       tenant: tenants.length,
@@ -169,6 +192,9 @@ export function seedMaster(now = Date.now()): MasterDb {
       platformAuditLog: 0,
       invoice: invoices.length,
       paymentTransaction: paymentTransactions.length,
+      systemAdmin: systemAdmins.length,
+      schemaUpgrade: 0,
+      backup: 0,
     },
   };
 }
@@ -176,9 +202,12 @@ export function seedMaster(now = Date.now()): MasterDb {
 /** Số mẫu cho các mức không đếm được từ vùng dữ liệu: [MB lưu trữ, mẫu đơn, đơn/tháng, lượt trợ lý, đoạn tri thức]. */
 const SAMPLE_USAGE: Record<string, [number, number, number, number, number]> = {
   bcphong: [620, 6, 140, 0, 0],
-  hoanglong: [2_350, 18, 820, 310, 3_200],
+  // 460/500 lượt trợ lý = 92 % — SCR-21 bộ lọc "Sắp chạm"
+  hoanglong: [2_350, 18, 820, 460, 3_200],
   // Đơn/tháng vượt hạn mức gói Cơ bản (200) — để thử cảnh báo khi hạ gói (SCR-16-M1)
   congphong: [9_800, 42, 640, 900, 12_500],
+  // 230/200 đơn trong tháng — SCR-21 bộ lọc "Đã vượt", đề xuất nâng gói Nâng cao
+  hethan: [40, 1, 230, 0, 0],
 };
 
 /**

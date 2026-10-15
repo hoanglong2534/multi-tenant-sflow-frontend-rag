@@ -1,9 +1,11 @@
 /**
- * Ô tìm doanh nghiệp có gợi ý (02 SCR-17 bộ lọc doanh nghiệp, SCR-17-M1): gõ mã hoặc tên, máy chủ trả tối đa 20 gợi ý
- * (EP-03-08 `q`). Là ô điều khiển của antd Form — giá trị là khoá tenant.
+ * Ô tìm doanh nghiệp có gợi ý (02 SCR-17 bộ lọc doanh nghiệp, SCR-17-M1, SCR-23, SCR-24): gõ mã hoặc tên, máy chủ trả tối
+ * đa 20 gợi ý (EP-03-08 `q`). Là ô điều khiển của antd Form — giá trị là khoá tenant.
  */
 import { Select } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
+
+import type { TenantStatus } from '@/types/enums';
 
 import { useTenants } from '../api/platformQueries';
 import type { TenantListItem } from '../types/tenant';
@@ -31,10 +33,13 @@ interface TenantSelectProps {
   disabled?: boolean;
   /** Cho xoá chọn bằng nút ×. */
   allowClear?: boolean;
+  /** Chỉ gợi ý tenant ở các trạng thái này; bỏ trống = mọi trạng thái (SCR-23 chỉ nhận tenant đã khởi tạo xong). */
+  statuses?: TenantStatus[];
 }
 
 /** Ô chọn một doanh nghiệp, tìm theo mã hoặc tên. */
-export function TenantSelect({ id, value, onChange, placeholder, ariaLabel, disabled, allowClear }: TenantSelectProps) {
+export function TenantSelect(props: TenantSelectProps) {
+  const { id, value, onChange, placeholder, ariaLabel, disabled, allowClear, statuses } = props;
   const [typed, setTyped] = useState('');
   const [query, setQuery] = useState('');
 
@@ -43,7 +48,7 @@ export function TenantSelect({ id, value, onChange, placeholder, ariaLabel, disa
     return () => window.clearTimeout(timer);
   }, [typed]);
 
-  const tenants = useTenants({ q: query || undefined, page: 0, size: SUGGESTION_LIMIT, sort: ['tenantCode,asc'] });
+  const tenants = useTenants({ q: query || undefined, status: statuses, page: 0, size: SUGGESTION_LIMIT, sort: ['tenantCode,asc'] });
   const items = useMemo(() => tenants.data?.items ?? [], [tenants.data]);
   const options = items.map((tenant) => ({ value: tenant.id, label: `${tenant.tenantName} (${tenant.tenantCode})` }));
 

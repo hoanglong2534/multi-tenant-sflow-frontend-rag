@@ -10,7 +10,7 @@
 import { Alert, Button, Col, Descriptions, Flex, Form, Input, Radio, Result, Row, Select, theme } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router-dom';
 
 import { MessageText } from '@/components/feedback/MessageText';
 import { QueryStateView } from '@/components/feedback/QueryStateView';
@@ -52,6 +52,16 @@ interface SubscriptionFormValues {
 }
 
 const INITIAL_VALUES: SubscriptionFormValues = { kind: 'RENEW', cycles: 1 };
+
+/**
+ * Giá trị ban đầu của khối tạo kỳ mới. SCR-21 *Đề xuất nâng gói* mở màn kèm `?packageId=` → vào sẵn kiểu *Chuyển sang gói
+ * khác* với gói đã chọn (02 SCR-21 mục e). Đặt qua `initialValues`, không đặt bằng mã trong effect (bài học L02).
+ */
+function initialValuesOf(suggestedPackageParam: string | null): SubscriptionFormValues {
+  const suggestedId = Number(suggestedPackageParam);
+  if (!suggestedPackageParam || !Number.isInteger(suggestedId)) return INITIAL_VALUES;
+  return { kind: 'CHANGE_PACKAGE', packageId: suggestedId, cycles: 1 };
+}
 /** `id` của ô giá chốt, để nhãn trỏ đúng ô. */
 const PRICE_INPUT_ID = 'subscription-price';
 
@@ -69,6 +79,8 @@ export function SubscriptionPage() {
   const { token } = theme.useToken();
   const navigate = useAppNavigate();
   const tenantId = Number(useParams<{ tenantId: string }>().tenantId);
+  const [searchParams] = useSearchParams();
+  const initialValues = initialValuesOf(searchParams.get('packageId'));
   const tenant = useTenant(tenantId);
   const subscriptions = useSubscriptions(tenantId);
   const activePackages = useActivePackages();
@@ -158,7 +170,7 @@ export function SubscriptionPage() {
               <Form<SubscriptionFormValues>
                 form={form}
                 layout="vertical"
-                initialValues={INITIAL_VALUES}
+                initialValues={initialValues}
                 onFinish={submit}
                 onFinishFailed={() => setTriedSubmit(true)}
                 disabled={createSubscription.isPending}

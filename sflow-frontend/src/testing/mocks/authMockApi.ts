@@ -10,7 +10,7 @@ import type { AuthApi } from '@/features/auth/api/authApi';
 import type { AuthTarget, ChangePasswordRequest, ResetPasswordRequest } from '@/features/auth/types/auth';
 import type { EndpointCode } from '@/lib/api/envelope';
 
-import { recordAudit } from './audit';
+import { recordAudit, recordPlatformAudit } from './audit';
 import { getDb, saveDb, type MockAccountState } from './db';
 import { delay, displayDate, enforceRateLimit, fail, requireClaims, today } from './mockServer';
 import { issueMockToken } from './mockToken';
@@ -68,12 +68,14 @@ function checkResetToken(endpoint: EndpointCode, token: string): void {
   if (token !== 'mock-valid-token') fail(endpoint, 400, 'MSG-21');
 }
 
+/** Mã ba điểm cuối quên / kiểm / đặt lại mật khẩu theo phạm vi — để lỗi ghi đúng mã điểm cuối. */
 function endpointsOf(target: AuthTarget) {
   return target.scope === 'PLATFORM'
     ? { forgot: 'EP-04-03', verify: 'EP-04-04', reset: 'EP-04-05' }
     : { forgot: 'EP-04-11', verify: 'EP-04-12', reset: 'EP-04-13' };
 }
 
+/** Bộ điều hợp mock của cổng xác thực — đăng nhập hai phạm vi, quên và đặt lại mật khẩu, đổi mật khẩu (07 §9). */
 export const authMockApi: AuthApi = {
   async loginPlatform(body) {
     await delay();
@@ -83,6 +85,10 @@ export const authMockApi: AuthApi = {
     const admin = getDb().master.systemAdmins.find((a) => a.username === body.username.trim());
     checkPassword(ep, admin, body.password);
     if (admin!.status !== 'ACTIVE') fail(ep, 403, 'MSG-12');
+    // Đăng nhập thành công: ghi mốc cho SCR-25 và một dòng LOGIN cho SCR-24 (06 §5.12)
+    admin!.lastLoginAt = new Date().toISOString();
+    const master = getDb().master;
+    recordPlatformAudit(master, { actorAdminId: admin!.id, tenantId: null, action: 'LOGIN', targetType: 'SYSTEM_ADMIN', targetId: admin!.username });
     saveDb();
     const { token, expiresAt } = issueMockToken(admin!.id, null);
     return { token, expiresAt, user: { id: admin!.id, username: admin!.username, fullName: admin!.fullName, scope: 'PLATFORM' } };

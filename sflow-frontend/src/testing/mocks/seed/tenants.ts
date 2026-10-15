@@ -96,6 +96,8 @@ export function seedTenantDbs(): Record<string, TenantDb> {
       { id: 3, code: 'PKT', name: 'Phòng Kỹ thuật', levelOrder: 3, parentId: 2 },
       { id: 4, code: 'BPCK', name: 'Bộ phận Cơ khí', levelOrder: 4, parentId: 3 },
       { id: 5, code: 'NHAN1', name: 'Nhóm Hàn 1', levelOrder: 5, parentId: 4 },
+      // Trùng mã `KD` với bcphong — SCR-28 khối ④ minh hoạ hai tenant cùng mã vẫn không xung đột (NT-01)
+      { id: 6, code: 'KD', name: 'Phòng Kinh doanh', levelOrder: 2, parentId: 1 },
     ]),
     // 4 cấp, gói Doanh nghiệp đủ mô-đun
     congphong: emptyTenantDb(

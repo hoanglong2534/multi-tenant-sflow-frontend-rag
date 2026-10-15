@@ -114,3 +114,25 @@ export function paginate<T>(
     },
   };
 }
+
+/** Khoảng tra cứu nhật ký tối đa, tính bằng ngày — 12 tháng của thời hạn giữ nhật ký (NFR-42), lấy năm nhuận cho rộng tay. */
+const MAX_LOG_RANGE_DAYS = 366;
+const DAY_MS = 86_400_000;
+/** Lệch giờ Việt Nam so với UTC — ngày lọc là ngày theo giờ Việt Nam. */
+const VIETNAM_OFFSET = '+07:00';
+
+/**
+ * Đổi khoảng ngày lọc `yyyy-MM-dd` thành hai mốc UTC [00:00 ngày đầu, 00:00 ngày sau ngày cuối) theo giờ Việt Nam.
+ * Khoảng sai (ngày đầu sau ngày cuối, quá 12 tháng) → 400 MSG-58. Dùng cho nhật ký tenant (SCR-38) và nền tảng (SCR-24).
+ */
+export function toUtcDayRange(endpoint: EndpointCode, from: string, to: string): [string, string] {
+  const start = new Date(`${from}T00:00:00${VIETNAM_OFFSET}`);
+  const lastDayStart = new Date(`${to}T00:00:00${VIETNAM_OFFSET}`);
+  const end = new Date(lastDayStart.getTime() + DAY_MS);
+  const days = (end.getTime() - start.getTime()) / DAY_MS;
+  const isValid = !Number.isNaN(days) && days >= 1 && days <= MAX_LOG_RANGE_DAYS;
+  if (!isValid) {
+    fail(endpoint, 400, 'MSG-58', { params: { n: 1 }, fields: [{ key: 'to', message: '' }] });
+  }
+  return [start.toISOString(), end.toISOString()];
+}

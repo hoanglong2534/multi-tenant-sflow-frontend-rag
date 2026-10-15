@@ -113,3 +113,53 @@ export const TENANT_STATUSES = [
   'EXPIRED',
   'TERMINATED',
 ] as const satisfies readonly TenantStatus[];
+
+/**
+ * Loại thao tác của nhật ký nền tảng `system_audit_logs` (SCR-24). 17 giá trị đầu đúng `06` §5.12; 6 giá trị sau là thao
+ * tác mock L02, L03 đang ghi mà danh mục chưa có (lệch tài liệu — chờ người dùng xem).
+ */
+export const PLATFORM_AUDIT_ACTIONS = [
+  'LOGIN',
+  'LOGOUT',
+  'TENANT_CREATE',
+  'TENANT_SUSPEND',
+  'TENANT_RESUME',
+  'TENANT_TERMINATE',
+  'PACKAGE_CHANGE',
+  'INVOICE_CREATE',
+  'PAYMENT_RECONCILE',
+  'SECURITY_ALERT',
+  'SCHEMA_UPGRADE',
+  'BACKUP',
+  'RESTORE',
+  'DATA_DELETE',
+  'ADMIN_CREATE',
+  'ADMIN_LOCK',
+  'LOG_PURGE',
+  'TENANT_UPDATE',
+  'TENANT_PROVISION_RETRY',
+  'TENANT_PROVISION_RESET',
+  'PACKAGE_CREATE',
+  'PACKAGE_UPDATE',
+  'INVOICE_CANCEL',
+] as const;
+/** Một loại thao tác của nhật ký nền tảng, lấy từ `PLATFORM_AUDIT_ACTIONS`. */
+export type PlatformAuditAction = (typeof PLATFORM_AUDIT_ACTIONS)[number];
+
+/** Trạng thái một lần nâng cấp cấu trúc của một tenant (06 §3.2.9, §5.8). */
+export const SCHEMA_UPGRADE_STATUSES = ['RUNNING', 'SUCCESS', 'FAILED'] as const;
+/** Một trạng thái nâng cấp cấu trúc, lấy từ `SCHEMA_UPGRADE_STATUSES`. */
+export type SchemaUpgradeStatus = (typeof SCHEMA_UPGRADE_STATUSES)[number];
+
+/** Loại bản sao lưu: hằng ngày · bấm tay ở SCR-23 · tự sao lưu ngay trước khi phục hồi (06 §3.2.10). */
+export const BACKUP_TYPES = ['SCHEDULED', 'MANUAL', 'PRE_RESTORE'] as const;
+/** Một loại bản sao lưu, lấy từ `BACKUP_TYPES`. */
+export type BackupType = (typeof BACKUP_TYPES)[number];
+
+/** Trạng thái bản sao lưu; `PURGED` = tệp đã bị dọn theo chính sách giữ 7 bản (06 §3.2.10, NFR-41). */
+export const BACKUP_STATUSES = ['RUNNING', 'SUCCESS', 'FAILED', 'PURGED'] as const;
+/** Một trạng thái bản sao lưu, lấy từ `BACKUP_STATUSES`. */
+export type BackupStatus = (typeof BACKUP_STATUSES)[number];
+
+/** Trạng thái tài khoản System Admin (06 §3.2.1). */
+export type SystemAdminStatus = 'ACTIVE' | 'INACTIVE';

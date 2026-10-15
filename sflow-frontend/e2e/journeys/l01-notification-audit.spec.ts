@@ -224,7 +224,7 @@ test('System Admin: chuông không có số (không trạng thái đọc), bản
   await page.getByText('30 ngày gần nhất').click();
   await expect(list.getByRole('listitem')).toHaveCount(6);
 
-  // Nhấp cảnh báo → mở màn đích của cây admin (SCR-23 sao lưu)
+  // Nhấp cảnh báo → mở màn đích của cây admin (SCR-23 sao lưu, chọn sẵn đúng tenant từ L04)
   await list.getByRole('button', { name: /Sao lưu vùng dữ liệu congphong/ }).click();
-  await expect(page).toHaveURL(/\/admin\/backups$/);
+  await expect(page).toHaveURL(/\/admin\/backups\?tenantId=3$/);
 });

@@ -12,6 +12,7 @@ import { ROLE_PERMISSIONS, type MockDb, type MockUser } from './model';
 import { seedAuditLogs } from './seed/auditLogs';
 import { seedMaster, seedUsages } from './seed/master';
 import { seedNotifications } from './seed/notifications';
+import { seedOperations } from './seed/operations';
 import { seedTenantDbs } from './seed/tenants';
 
 /** Kiểu dữ liệu mock — xuất lại để bộ điều hợp mock chỉ cần import từ db.ts. */
@@ -31,11 +32,16 @@ export type {
 } from './model';
 export { MOCK_PASSWORD } from './model';
 
-/** v5 (L03): thêm hoá đơn, giao dịch thanh toán, hàng đợi cổng giả; vùng tenant có mốc kéo hoá đơn. v4 (L02): gói, kỳ hợp đồng, mức sử dụng. */
-const DB_VERSION = 5;
+/**
+ * Phiên bản hình dạng dữ liệu mock.
+ * v6 (L04): nâng cấp cấu trúc, sao lưu, nhật ký nền tảng có seed; bỏ bảng tạm cảnh báo.
+ * v5 (L03): hoá đơn, giao dịch thanh toán, hàng đợi cổng giả; vùng tenant có mốc kéo hoá đơn.
+ * v4 (L02): gói, kỳ hợp đồng, mức sử dụng.
+ */
+const DB_VERSION = 6;
 const STORAGE_KEY = 'sflow.mock.db';
 
-/** Dựng toàn bộ dữ liệu mẫu từ đầu: Master, vùng dữ liệu từng tenant, rồi thông báo và nhật ký. */
+/** Dựng toàn bộ dữ liệu mẫu từ đầu: Master, vùng dữ liệu từng tenant, thông báo, nhật ký, mức sử dụng, lịch sử vận hành. */
 function seed(): MockDb {
   const master = seedMaster();
   const tenantDbs = seedTenantDbs();
@@ -47,6 +53,8 @@ function seed(): MockDb {
   seedNotifications(tenantDbs, displayNames);
   seedAuditLogs(tenantDbs);
   seedUsages(master, tenantDbs);
+  // Sau cùng: bản sao lưu mẫu chụp lại vùng dữ liệu đã có đủ thông báo, nhật ký
+  seedOperations(master, tenantDbs);
   return { version: DB_VERSION, master, tenantDbs };
 }
 

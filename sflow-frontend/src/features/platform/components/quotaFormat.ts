@@ -41,7 +41,9 @@ export function formatQuotaValue(key: QuotaKey, value: number | null, language: 
     return unlimitedLabel;
   }
   if (key === 'storageLimitGb') {
-    return `${formatNumber(value, language, 1)} GB`;
+    // Dưới 1 GB giữ hai chữ số lẻ — một chữ số thì 40 MB hiện thành "0 GB", dễ hiểu nhầm là chưa dùng gì
+    const fractionDigits = value > 0 && value < 1 ? 2 : 1;
+    return `${formatNumber(value, language, fractionDigits)} GB`;
   }
   return formatNumber(value, language);
 }
