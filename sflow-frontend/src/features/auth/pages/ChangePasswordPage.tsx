@@ -22,10 +22,10 @@ import { isAppError } from '@/lib/api/envelope';
 import { displayCodeOf } from '@/lib/api/errorMapping';
 import { refreshSession } from '@/lib/store/sessionActions';
 import { useSessionStore } from '@/lib/store/sessionStore';
+import { PasswordInput, unmetPasswordRules } from '@/components/form/PasswordInput';
 
 import { useChangePasswordMutation } from '../api/authQueries';
 import { AuthShell } from '../components/AuthShell';
-import { PasswordInput, unmetPasswordRules } from '../components/PasswordInput';
 import { usePostLoginRedirect } from '../hooks/usePostLoginRedirect';
 import type { ChangePasswordRequest } from '../types/auth';
 

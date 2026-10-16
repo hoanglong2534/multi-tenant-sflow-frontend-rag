@@ -7,9 +7,9 @@ import type { ModuleCode } from '@/config/modules';
 import type { PermissionCode } from '@/config/permissions';
 import type { EndpointCode } from '@/lib/api/envelope';
 
-import { permissionsOf } from './db';
-import type { MockTenant, MockUser } from './model';
+import type { MockTenant, MockUser, TenantDb } from './model';
 import { fail } from './mockServer';
+import { isTenantAdmin, permissionsOf } from './rbac';
 import { tenantModules } from './tenantContext';
 
 /** Chặn bằng 403 "mô-đun ngoài gói" khi gói dịch vụ của doanh nghiệp không bật mô-đun này. */
@@ -20,8 +20,8 @@ export function requireModule(endpoint: EndpointCode, tenant: MockTenant, module
 }
 
 /** Chặn bằng 403 "không đủ quyền" khi người dùng không có ít nhất một trong các quyền được liệt kê. */
-export function requirePermission(endpoint: EndpointCode, user: MockUser, ...anyOf: PermissionCode[]): void {
-  const granted = permissionsOf(user);
+export function requirePermission(endpoint: EndpointCode, db: TenantDb, user: MockUser, ...anyOf: PermissionCode[]): void {
+  const granted = permissionsOf(db, user);
   const hasOne = anyOf.some((code) => granted.includes(code));
   if (!hasOne) {
     fail(endpoint, 403, 'MSG-30');
@@ -32,8 +32,8 @@ export function requirePermission(endpoint: EndpointCode, user: MockUser, ...any
  * Chặn bằng 403 "không đủ quyền" khi người dùng không giữ vai trò hệ thống Quản trị doanh nghiệp — điều kiện của các điểm
  * cuối hợp đồng và hoá đơn phía doanh nghiệp, vốn không gắn mã quyền nào trong 38 quyền.
  */
-export function requireTenantAdmin(endpoint: EndpointCode, user: MockUser): void {
-  if (!user.roles.includes('TENANT_ADMIN')) {
+export function requireTenantAdmin(endpoint: EndpointCode, db: TenantDb, user: MockUser): void {
+  if (!isTenantAdmin(db, user)) {
     fail(endpoint, 403, 'MSG-30');
   }
 }

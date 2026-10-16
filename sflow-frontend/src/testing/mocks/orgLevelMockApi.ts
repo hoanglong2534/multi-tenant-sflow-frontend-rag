@@ -80,14 +80,14 @@ export const orgLevelMockApi: OrgLevelApi = {
   async listOrgLevels() {
     await delay();
     const { db, user } = tenantSession('EP-05-01');
-    requirePermission('EP-05-01', user, 'ORG_VIEW', 'ORG_LEVEL_EDIT');
+    requirePermission('EP-05-01', db, user, 'ORG_VIEW', 'ORG_LEVEL_EDIT');
     return sortedLevels(db);
   },
 
   async createOrgLevel(input) {
     await delay();
     const { db, user } = tenantSession('EP-05-02');
-    requirePermission('EP-05-02', user, 'ORG_LEVEL_EDIT');
+    requirePermission('EP-05-02', db, user, 'ORG_LEVEL_EDIT');
     if (db.orgLevels.length >= MAX_ORG_LEVELS) fail('EP-05-02', 422, 'MSG-72');
     const clean = validateInput('EP-05-02', db, input, null);
     db.seq.orgLevel += 1;
@@ -111,7 +111,7 @@ export const orgLevelMockApi: OrgLevelApi = {
   async updateOrgLevel(id, input) {
     await delay();
     const { db, user } = tenantSession('EP-05-03');
-    requirePermission('EP-05-03', user, 'ORG_LEVEL_EDIT');
+    requirePermission('EP-05-03', db, user, 'ORG_LEVEL_EDIT');
     const level = findLevel('EP-05-03', db, id);
     const clean = validateInput('EP-05-03', db, input, id);
     const before = level.name;
@@ -130,7 +130,7 @@ export const orgLevelMockApi: OrgLevelApi = {
   async reorderOrgLevels(orderedIds) {
     await delay();
     const { db, user } = tenantSession('EP-05-04');
-    requirePermission('EP-05-04', user, 'ORG_LEVEL_EDIT');
+    requirePermission('EP-05-04', db, user, 'ORG_LEVEL_EDIT');
     // Phải đủ mọi cấp, mỗi cấp đúng một lần
     const hasEveryLevel = orderedIds.length === db.orgLevels.length && new Set(orderedIds).size === orderedIds.length;
     const allKnown = orderedIds.every((id) => db.orgLevels.some((level) => level.id === id));
@@ -156,7 +156,7 @@ export const orgLevelMockApi: OrgLevelApi = {
   async deleteOrgLevel(id) {
     await delay();
     const { db, user } = tenantSession('EP-05-05');
-    requirePermission('EP-05-05', user, 'ORG_LEVEL_EDIT');
+    requirePermission('EP-05-05', db, user, 'ORG_LEVEL_EDIT');
     const level = findLevel('EP-05-05', db, id);
     const usedBy = db.departments.filter((department) => department.levelId === id).length;
     if (usedBy > 0) fail('EP-05-05', 422, 'MSG-74', { params: { tenCap: level.name, n: usedBy } });

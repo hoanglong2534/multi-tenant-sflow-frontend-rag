@@ -254,7 +254,8 @@
   "table": {
     "total": "Tổng {{n}} bản ghi",
     "filtering": "Đang lọc",
-    "emptyFiltered": "Không có bản ghi nào khớp bộ lọc hiện tại."
+    "emptyFiltered": "Không có bản ghi nào khớp bộ lọc hiện tại.",
+    "columns": "Cột"
   },
   "audit": {
     "description": "Tra cứu thao tác nhạy cảm trong doanh nghiệp — căn cứ đối chứng nội bộ khi có tranh chấp. Nhật ký chỉ ghi thêm, không sửa, không xoá.",
@@ -396,5 +397,24 @@
       "coexist": "Hai bên cùng tồn tại, không xung đột, không bên nào nhìn thấy bên kia (mã đơn vị ở {{dept}} doanh nghiệp, tên đăng nhập ở {{users}} doanh nghiệp).",
       "noCollision": "Chưa có doanh nghiệp nào trùng — nhập mã hoặc tên khác để đối chiếu."
     }
+  },
+  "passwordRule": {
+    "length": "Từ 8 đến 100 ký tự",
+    "letter": "Có ít nhất một chữ cái",
+    "digit": "Có ít nhất một chữ số"
+  },
+  "permissionGroup": {
+    "organization": "Tổ chức",
+    "people": "Nhân sự",
+    "access": "Phân quyền",
+    "form": "Mẫu đơn",
+    "workflow": "Quy trình",
+    "ticket": "Đơn từ",
+    "report": "Báo cáo",
+    "assistant": "Trợ lý ảo",
+    "system": "Hệ thống"
+  },
+  "permissionList": {
+    "groupToggle": "Chọn cả nhóm {{name}}"
   }
 }

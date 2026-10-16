@@ -35,12 +35,7 @@
   "password": {
     "current": "Mật khẩu hiện tại",
     "new": "Mật khẩu mới",
-    "confirm": "Xác nhận mật khẩu mới",
-    "rule": {
-      "length": "Từ 8 đến 100 ký tự",
-      "letter": "Có ít nhất một chữ cái",
-      "digit": "Có ít nhất một chữ số"
-    }
+    "confirm": "Xác nhận mật khẩu mới"
   },
   "change": {
     "title": "Đổi mật khẩu",
@@ -83,5 +78,17 @@
     "SCR-04": "Đặt lại mật khẩu",
     "SCR-05": "Đổi mật khẩu",
     "SCR-06": "Hồ sơ cá nhân"
+  },
+  "profile": {
+    "description": "Xem thông tin của bạn và cập nhật các trường được phép sửa.",
+    "changeAvatar": "Đổi ảnh",
+    "removeAvatar": "Xoá ảnh",
+    "changePassword": "Đổi mật khẩu",
+    "accountSection": "Tài khoản và vị trí",
+    "readOnlyNote": "Họ tên, thư điện tử, đơn vị, chức danh và vai trò do quản trị doanh nghiệp quản lý. Cần sửa thì liên hệ quản trị doanh nghiệp.",
+    "personalSection": "Thông tin cá nhân",
+    "save": "Lưu thay đổi",
+    "languageSection": "Ngôn ngữ giao diện",
+    "languageHint": "Đổi là áp dụng ngay, không cần đăng nhập lại. Nội dung do doanh nghiệp nhập giữ nguyên ngôn ngữ gốc."
   }
 }

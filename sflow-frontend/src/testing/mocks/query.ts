@@ -49,6 +49,39 @@ function buildComparator<T>(endpoint: EndpointCode, spec: string, getters: SortG
 }
 
 /**
+ * Sắp các dòng theo danh sách `truong,asc|desc` — so lần lượt từng tiêu chí, tiêu chí trước bằng nhau mới xét tiêu chí sau.
+ * Dùng cho trang danh sách (qua `paginate`) và cho xuất tệp (sắp hết mọi dòng, không cắt trang).
+ * @param defaultSort cách sắp khi không truyền `sort`; `null` = giữ nguyên thứ tự `rows`.
+ * @returns các dòng đã sắp và chuỗi cách sắp đã áp.
+ */
+export function sortRows<T>(
+  endpoint: EndpointCode,
+  rows: readonly T[],
+  sort: string[] | undefined,
+  getters: SortGetters<T>,
+  defaultSort: string | null,
+): { sorted: T[]; sortSpecs: string[] } {
+  let sortSpecs: string[] = [];
+  if (sort?.length) {
+    sortSpecs = sort;
+  } else if (defaultSort) {
+    sortSpecs = [defaultSort];
+  }
+  const comparators = sortSpecs.map((spec) => buildComparator(endpoint, spec, getters));
+  const sorted = [...rows];
+  if (comparators.length > 0) {
+    sorted.sort((a, b) => {
+      for (const compare of comparators) {
+        const result = compare(a, b);
+        if (result !== 0) return result;
+      }
+      return 0;
+    });
+  }
+  return { sorted, sortSpecs };
+}
+
+/**
  * Sắp xếp rồi cắt đúng một trang, trả về `Page<T>` như máy chủ thật.
  * @param getters các trường được phép sắp — ví dụ `{ fullName: (u) => u.fullName }`.
  * @param defaultSort cách sắp khi không truyền `sort`; `null` = giữ nguyên thứ tự `rows`.
@@ -68,25 +101,7 @@ export function paginate<T>(
     fail(endpoint, 400, 'MSG-58', { params: { n: 1 } });
   }
 
-  let sortSpecs: string[] = [];
-  if (input.sort?.length) {
-    sortSpecs = input.sort;
-  } else if (defaultSort) {
-    sortSpecs = [defaultSort];
-  }
-  const comparators = sortSpecs.map((spec) => buildComparator(endpoint, spec, getters));
-  const sorted = [...rows];
-  if (comparators.length > 0) {
-    // So lần lượt theo từng tiêu chí; tiêu chí trước bằng nhau mới xét tiêu chí sau
-    sorted.sort((a, b) => {
-      for (const compare of comparators) {
-        const result = compare(a, b);
-        if (result !== 0) return result;
-      }
-      return 0;
-    });
-  }
-
+  const { sorted, sortSpecs } = sortRows(endpoint, rows, input.sort, getters, defaultSort);
   const start = page * size;
   return {
     items: sorted.slice(start, start + size),

@@ -114,14 +114,14 @@ export const departmentMockApi: DepartmentApi = {
   async getDepartmentTree() {
     await delay();
     const { db, user } = tenantSession('EP-05-07');
-    requirePermission('EP-05-07', user, 'ORG_VIEW', 'ORG_EDIT');
+    requirePermission('EP-05-07', db, user, 'ORG_VIEW', 'ORG_EDIT');
     return buildDepartmentTree(db);
   },
 
   async listDepartments({ levelId, withoutManager, q, ...page }) {
     await delay();
     const { db, user } = tenantSession('EP-05-06');
-    requirePermission('EP-05-06', user, 'ORG_VIEW', 'ORG_EDIT');
+    requirePermission('EP-05-06', db, user, 'ORG_VIEW', 'ORG_EDIT');
     const rows = db.departments
       .filter((department) => levelId === undefined || department.levelId === levelId)
       .filter((department) => !withoutManager || department.managerId === null)
@@ -139,7 +139,7 @@ export const departmentMockApi: DepartmentApi = {
   async createDepartment(input) {
     await delay();
     const { tenant, db, user } = tenantSession('EP-05-08');
-    requirePermission('EP-05-08', user, 'ORG_EDIT');
+    requirePermission('EP-05-08', db, user, 'ORG_EDIT');
     const deptCode = input.deptCode?.trim() ?? '';
     const isValidCode = deptCode.length >= CODE_MIN && deptCode.length <= CODE_MAX && CODE_PATTERN.test(deptCode);
     if (!isValidCode) failField('EP-05-08', 'deptCode');
@@ -171,7 +171,7 @@ export const departmentMockApi: DepartmentApi = {
   async updateDepartment(id, input) {
     await delay();
     const { db, user } = tenantSession('EP-05-09');
-    requirePermission('EP-05-09', user, 'ORG_EDIT');
+    requirePermission('EP-05-09', db, user, 'ORG_EDIT');
     const department = departmentById('EP-05-09', db, id);
     const clean = validateCommon('EP-05-09', db, input);
     const isMoved = clean.parentId !== department.parentId || clean.levelId !== department.levelId;
@@ -195,7 +195,7 @@ export const departmentMockApi: DepartmentApi = {
   async moveDepartment(id, input) {
     await delay();
     const { db, user } = tenantSession('EP-05-10');
-    requirePermission('EP-05-10', user, 'ORG_EDIT');
+    requirePermission('EP-05-10', db, user, 'ORG_EDIT');
     const department = departmentById('EP-05-10', db, id);
     const newParent = departmentById('EP-05-10', db, input.parentId);
     const oldParentName = db.departments.find((candidate) => candidate.id === department.parentId)?.name ?? '—';
@@ -208,7 +208,7 @@ export const departmentMockApi: DepartmentApi = {
   async deleteDepartment(id) {
     await delay();
     const { db, user } = tenantSession('EP-05-11');
-    requirePermission('EP-05-11', user, 'ORG_EDIT');
+    requirePermission('EP-05-11', db, user, 'ORG_EDIT');
     const department = departmentById('EP-05-11', db, id);
     const row = toDepartmentRow(db, department);
     if (row.memberCount > 0 || row.childCount > 0) {

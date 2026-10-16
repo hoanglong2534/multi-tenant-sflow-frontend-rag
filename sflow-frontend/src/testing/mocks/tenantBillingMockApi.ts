@@ -17,8 +17,8 @@ import { packageOf, tenantSession } from './tenantContext';
 
 /** Kiểm phiên tenant và vai trò Quản trị doanh nghiệp; trả tenant của phiên. */
 function billingTenant(endpoint: EndpointCode): MockTenant {
-  const { tenant, user } = tenantSession(endpoint);
-  requireTenantAdmin(endpoint, user);
+  const { tenant, db, user } = tenantSession(endpoint);
+  requireTenantAdmin(endpoint, db, user);
   return tenant;
 }
 

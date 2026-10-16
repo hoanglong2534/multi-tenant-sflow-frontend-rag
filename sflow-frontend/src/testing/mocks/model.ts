@@ -6,11 +6,12 @@
  * Bộ mock phạm vi tenant chỉ chạm vùng của tenant trong mã thông báo, qua `tenantSession()` ở tenantContext.ts.
  */
 import type { ModuleFlags } from '@/config/modules';
-import { PERMISSIONS, type PermissionCode } from '@/config/permissions';
+import type { PermissionCode } from '@/config/permissions';
 import type {
   AuditAction,
   BackupStatus,
   BackupType,
+  Gender,
   InvoiceStatus,
   Language,
   NotificationType,
@@ -25,32 +26,6 @@ import type {
 
 /** Mật khẩu chung của mọi tài khoản mẫu — chỉ đúng ở chế độ mock. */
 export const MOCK_PASSWORD = 'Sflow@2026';
-
-/** Ba vai trò mẫu seed sẵn cho mỗi doanh nghiệp. */
-export type RoleCode = 'TENANT_ADMIN' | 'MANAGER' | 'STAFF';
-
-/** Tập quyền của từng vai trò mẫu — phải khớp dữ liệu mẫu `V2__seed_catalog.sql` của tài liệu CSDL. */
-export const ROLE_PERMISSIONS: Record<RoleCode, readonly PermissionCode[]> = {
-  TENANT_ADMIN: PERMISSIONS,
-  MANAGER: [
-    'ORG_VIEW',
-    'USER_VIEW',
-    'FORM_VIEW',
-    'WORKFLOW_VIEW',
-    'TICKET_CREATE',
-    'TICKET_VIEW_OWN',
-    'TICKET_VIEW_DEPT',
-    'TICKET_APPROVE',
-    'TICKET_PROCESS',
-    'TICKET_FORWARD',
-    'TICKET_REASSIGN',
-    'DELEGATION_MANAGE',
-    'REPORT_VIEW',
-    'REPORT_EXPORT',
-    'KNOWLEDGE_QUERY',
-  ],
-  STAFF: ['ORG_VIEW', 'FORM_VIEW', 'TICKET_CREATE', 'TICKET_VIEW_OWN', 'TICKET_PROCESS', 'KNOWLEDGE_QUERY'],
-};
 
 // ─── Master DB ────────────────────────────────────────────────────────────────────────────────────────
 
@@ -506,7 +481,7 @@ export interface MockTenantSettings {
   primaryColor: string | null;
   /**
    * Địa chỉ logo; `null` khi chưa tải logo. Ở mock là địa chỉ giả `mock-logo:…` — nội dung ảnh lưu ở khoá riêng
-   * (logoStore.ts) để dữ liệu mock chính không phình theo ảnh.
+   * (imageStore.ts) để dữ liệu mock chính không phình theo ảnh.
    */
   logoUrl: string | null;
   /** Ngôn ngữ mặc định của màn đăng nhập. */
@@ -563,18 +538,22 @@ export interface MockPosition {
   defaultRoleIds: number[];
 }
 
-/** Bảng `roles` — vai trò của doanh nghiệp. Tập quyền của từng vai trò mẫu ở `ROLE_PERMISSIONS`. */
+/** Bảng `roles` — vai trò của doanh nghiệp, kèm tập quyền (bảng `role_permissions`). */
 export interface MockRole {
   /** Khoá vai trò. */
   id: number;
-  /** Mã vai trò. */
-  code: RoleCode;
+  /** Mã vai trò, chữ hoa — không sửa sau khi lưu. */
+  code: string;
   /** Tên vai trò. */
   name: string;
   /** Mô tả; `null` khi bỏ trống. */
   description: string | null;
-  /** `true` với vai trò hệ thống Quản trị doanh nghiệp — không sửa, không xoá được. */
+  /** `true` với vai trò hệ thống Quản trị doanh nghiệp — giữ đủ mọi quyền, không sửa, không xoá được. */
   isSystem: boolean;
+  /** Tập mã quyền của vai trò, chỉ gồm mã trong danh mục quyền cố định. */
+  permissionCodes: PermissionCode[];
+  /** Thời điểm tạo, chuỗi ISO 8601. */
+  createdAt: string;
 }
 
 /** Một người dùng trong vùng dữ liệu của tenant. */
@@ -589,8 +568,8 @@ export interface MockUser extends MockAccountState {
   email: string;
   /** Trạng thái tài khoản. */
   status: UserStatus;
-  /** Vai trò đang giữ. */
-  roles: RoleCode[];
+  /** Khoá các vai trò đang giữ (bảng `user_roles`) — quyền hiệu lực là hợp tập quyền của các vai trò này. */
+  roleIds: number[];
   /** Đơn vị đang thuộc; `null` khi chưa xếp đơn vị. */
   departmentId: number | null;
   /** Chức danh đang giữ; `null` khi chưa xếp chức danh. */
@@ -599,6 +578,23 @@ export interface MockUser extends MockAccountState {
   language: Language;
   /** Lúc xác nhận thông báo xử lý dữ liệu cá nhân; `null` = chưa xác nhận. */
   privacyAckAt: string | null;
+  /** Số điện thoại; `null` khi bỏ trống. */
+  phone: string | null;
+  /** Giới tính; `null` khi bỏ trống. */
+  gender: Gender | null;
+  /** Ngày sinh, dạng `yyyy-MM-dd`; `null` khi bỏ trống. */
+  dob: string | null;
+  /**
+   * Địa chỉ ảnh đại diện; `null` khi chưa có. Ở mock là địa chỉ giả `mock-avatar:…` — nội dung ảnh lưu ở khoá riêng
+   * (imageStore.ts).
+   */
+  avatarUrl: string | null;
+  /** Lần đăng nhập gần nhất, chuỗi ISO 8601; `null` = chưa đăng nhập lần nào. */
+  lastLoginAt: string | null;
+  /** Lúc xoá mềm hoặc ẩn danh, chuỗi ISO 8601; `null` = còn trong danh sách nhân viên. */
+  deletedAt: string | null;
+  /** Thời điểm tạo tài khoản, chuỗi ISO 8601. */
+  createdAt: string;
 }
 
 /** Bảng `notifications` — thông báo trong ứng dụng của người dùng. */

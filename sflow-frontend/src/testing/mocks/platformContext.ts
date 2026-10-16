@@ -73,7 +73,9 @@ export function usageOf(tenant: MockTenant, month = currentMonth()): MockUsage |
   if (month !== currentMonth() || !db) {
     return row;
   }
-  return { ...row, userCount: db.users.length, departmentCount: db.departments.length };
+  // Người đã xoá mềm không tính vào hạn mức số người dùng
+  const listedUsers = db.users.filter((user) => user.deletedAt === null);
+  return { ...row, userCount: listedUsers.length, departmentCount: db.departments.length };
 }
 
 /** Mức đang dùng ứng với một hạn mức. Dung lượng đổi MB → GB, giữ hai chữ số thập phân. */

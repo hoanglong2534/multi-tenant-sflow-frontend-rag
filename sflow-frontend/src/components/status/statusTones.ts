@@ -1,6 +1,7 @@
 /**
  * Sắc thái nhãn `StatusTag` cho các trạng thái dùng ở nhiều màn — một bảng, để cùng trạng thái luôn cùng màu.
- * Gồm trạng thái doanh nghiệp, kỳ hợp đồng, hoá đơn, giao dịch, nâng cấp cấu trúc, sao lưu, tài khoản quản trị nền tảng.
+ * Gồm trạng thái doanh nghiệp, kỳ hợp đồng, hoá đơn, giao dịch, nâng cấp cấu trúc, sao lưu, tài khoản quản trị nền tảng,
+ * tài khoản nhân viên.
  */
 import type {
   BackupStatus,
@@ -10,6 +11,7 @@ import type {
   SubscriptionStatus,
   SystemAdminStatus,
   TenantStatus,
+  UserStatus,
 } from '@/types/enums';
 
 import type { StatusTone } from './StatusTag';
@@ -68,5 +70,12 @@ export const BACKUP_STATUS_TONE: Record<BackupStatus, StatusTone> = {
 /** Sắc thái trạng thái tài khoản quản trị nền tảng. */
 export const SYSTEM_ADMIN_STATUS_TONE: Record<SystemAdminStatus, StatusTone> = {
   ACTIVE: 'success',
+  INACTIVE: 'neutral',
+};
+
+/** Sắc thái của 3 trạng thái tài khoản nhân viên: hoạt động xanh lá · bị khoá vàng · đã nghỉ việc xám. */
+export const USER_STATUS_TONE: Record<UserStatus, StatusTone> = {
+  ACTIVE: 'success',
+  LOCKED: 'warning',
   INACTIVE: 'neutral',
 };

@@ -4,21 +4,71 @@
  * nhập (hai doanh nghiệp được trùng tên đăng nhập vì dữ liệu tách riêng). Năm doanh nghiệp thử nhánh lỗi chỉ có một tài
  * khoản quản trị.
  */
-import type { MockDepartment, MockPosition, MockRole, MockTenantSettings, MockUser, RoleCode, TenantDb } from '../model';
+import { PERMISSIONS, type PermissionCode } from '@/config/permissions';
+
+import type { MockDepartment, MockPosition, MockRole, MockTenantSettings, MockUser, TenantDb } from '../model';
 
 import { account } from './master';
 
 const ACK = '2026-09-01T02:00:00Z';
+/** Mốc tạo của dữ liệu mẫu — ngày doanh nghiệp demo lên hệ thống. */
+const SEEDED_AT = '2026-09-01T02:00:00Z';
+
+/** Mã ba vai trò mẫu seed sẵn cho mỗi doanh nghiệp. */
+export type SeedRoleCode = 'TENANT_ADMIN' | 'MANAGER' | 'STAFF';
+
+/** Tập quyền của vai trò mẫu Quản lý — phải khớp dữ liệu mẫu `V2__seed_catalog.sql` của tài liệu CSDL. */
+const MANAGER_PERMISSIONS: PermissionCode[] = [
+  'ORG_VIEW',
+  'USER_VIEW',
+  'FORM_VIEW',
+  'WORKFLOW_VIEW',
+  'TICKET_CREATE',
+  'TICKET_VIEW_OWN',
+  'TICKET_VIEW_DEPT',
+  'TICKET_APPROVE',
+  'TICKET_PROCESS',
+  'TICKET_FORWARD',
+  'TICKET_REASSIGN',
+  'DELEGATION_MANAGE',
+  'REPORT_VIEW',
+  'REPORT_EXPORT',
+  'KNOWLEDGE_QUERY',
+];
+
+/** Tập quyền của vai trò mẫu Nhân viên. */
+const STAFF_PERMISSIONS: PermissionCode[] = ['ORG_VIEW', 'FORM_VIEW', 'TICKET_CREATE', 'TICKET_VIEW_OWN', 'TICKET_PROCESS', 'KNOWLEDGE_QUERY'];
 
 /** Ba vai trò mẫu mọi doanh nghiệp có sẵn khi khởi tạo; khoá vai trò theo đúng thứ tự này (1, 2, 3). */
 const SEED_ROLES: Omit<MockRole, 'id'>[] = [
-  { code: 'TENANT_ADMIN', name: 'Quản trị doanh nghiệp', description: 'Toàn quyền trong doanh nghiệp', isSystem: true },
-  { code: 'MANAGER', name: 'Quản lý', description: 'Duyệt đơn và xem báo cáo của đơn vị', isSystem: false },
-  { code: 'STAFF', name: 'Nhân viên', description: 'Gửi đơn và xử lý việc được giao', isSystem: false },
+  {
+    code: 'TENANT_ADMIN',
+    name: 'Quản trị doanh nghiệp',
+    description: 'Toàn quyền trong doanh nghiệp',
+    isSystem: true,
+    permissionCodes: [...PERMISSIONS],
+    createdAt: SEEDED_AT,
+  },
+  {
+    code: 'MANAGER',
+    name: 'Quản lý',
+    description: 'Duyệt đơn và xem báo cáo của đơn vị',
+    isSystem: false,
+    permissionCodes: MANAGER_PERMISSIONS,
+    createdAt: SEEDED_AT,
+  },
+  {
+    code: 'STAFF',
+    name: 'Nhân viên',
+    description: 'Gửi đơn và xử lý việc được giao',
+    isSystem: false,
+    permissionCodes: STAFF_PERMISSIONS,
+    createdAt: SEEDED_AT,
+  },
 ];
 
 /** Khoá vai trò mẫu theo mã — dùng khi seed vai trò mặc định của chức danh. */
-const ROLE_ID: Record<RoleCode, number> = { TENANT_ADMIN: 1, MANAGER: 2, STAFF: 3 };
+const ROLE_ID: Record<SeedRoleCode, number> = { TENANT_ADMIN: 1, MANAGER: 2, STAFF: 3 };
 
 /** Vùng dữ liệu tenant mới: cấp tổ chức, đơn vị gốc cấp 1 mang tên doanh nghiệp, ba vai trò mẫu; chưa có người dùng. */
 export function emptyTenantDb(settings: Partial<MockTenantSettings>, levelNames: string[], rootName: string): TenantDb {
@@ -41,7 +91,7 @@ export function emptyTenantDb(settings: Partial<MockTenantSettings>, levelNames:
   });
   for (const role of SEED_ROLES) {
     db.seq.role += 1;
-    db.roles.push({ ...role, id: db.seq.role });
+    db.roles.push({ ...role, id: db.seq.role, permissionCodes: [...role.permissionCodes] });
   }
   addDepartment(db, 'ROOT', rootName, 1, null);
   return db;
@@ -71,9 +121,20 @@ export function addDepartment(db: TenantDb, code: string, name: string, levelOrd
   return department;
 }
 
-/** Thêm một người dùng đang hoạt động vào vùng dữ liệu; `extra` ghi đè từng trường. Khởi tạo tenant (provisioning.ts) dùng lại. */
-export function addUser(db: TenantDb, tenantCode: string, username: string, fullName: string, roles: RoleCode[], extra: Partial<MockUser> = {}) {
+/**
+ * Thêm một người dùng đang hoạt động vào vùng dữ liệu; vai trò truyền bằng mã vai trò mẫu cho dễ đọc, khoá vai trò tra từ
+ * bảng vai trò. `extra` ghi đè từng trường. Khởi tạo tenant (provisioning.ts) dùng lại.
+ */
+export function addUser(
+  db: TenantDb,
+  tenantCode: string,
+  username: string,
+  fullName: string,
+  roleCodes: SeedRoleCode[],
+  extra: Partial<MockUser> = {},
+) {
   db.seq.user += 1;
+  const roleIds = db.roles.filter((role) => (roleCodes as string[]).includes(role.code)).map((role) => role.id);
   const user: MockUser = {
     ...account(),
     id: db.seq.user,
@@ -81,11 +142,18 @@ export function addUser(db: TenantDb, tenantCode: string, username: string, full
     fullName,
     email: `${username}@${tenantCode}.local`,
     status: 'ACTIVE',
-    roles,
+    roleIds,
     departmentId: 1,
     positionId: null,
     language: 'vi',
     privacyAckAt: ACK,
+    phone: null,
+    gender: null,
+    dob: null,
+    avatarUrl: null,
+    lastLoginAt: null,
+    deletedAt: null,
+    createdAt: SEEDED_AT,
     ...extra,
   };
   db.users.push(user);
@@ -126,23 +194,58 @@ const EXTRA_STAFF: Record<string, string[]> = {
   congphong: ['Doãn Thanh Hải', 'Âu Thị Thảo', 'Hà Văn Phúc', 'La Kim Oanh'],
 };
 
+/** Khoảng khoá tạm của tài khoản demo đang bị khoá tạm vì nhập sai mật khẩu, mili giây — đủ dài cho một buổi xem thử. */
+const DEMO_TEMP_LOCK_MS = 2 * 60 * 60 * 1000;
+
+/** Lần đăng nhập gần nhất của người demo, tính từ lúc dựng dữ liệu, theo giờ. */
+const LAST_LOGIN_HOURS_AGO = { admin: 1, manager: 3, staff: 26 };
+
+/** Mốc ISO cách hiện tại `hours` giờ. */
+function hoursAgo(hours: number): string {
+  return new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+}
+
 /**
  * Thêm sáu tài khoản demo và bốn nhân viên phụ vào một tenant demo, rồi gán trưởng đơn vị: quản trị làm trưởng đơn vị
  * gốc, `quanly` làm trưởng đơn vị số 2. Các đơn vị còn lại cố ý để chưa có trưởng — trang Sơ đồ tổ chức có cảnh báo để xem.
+ * Nhân viên phụ cuối cùng đang bị khoá tạm vì nhập sai mật khẩu — để thử nút gỡ khoá tạm.
  */
 function seedDemoUsers(db: TenantDb, code: string): void {
   const names = PEOPLE[code];
   if (!names) return;
   const staff = { positionId: POSITION_ID.NV };
-  const admin = addUser(db, code, 'admin', names[0], ['TENANT_ADMIN'], { positionId: POSITION_ID.TP });
-  const manager = addUser(db, code, 'quanly', names[1], ['MANAGER'], { departmentId: 2, positionId: POSITION_ID.TP });
-  addUser(db, code, 'nhanvien', names[2], ['STAFF'], { ...staff, departmentId: 2 });
+  const admin = addUser(db, code, 'admin', names[0], ['TENANT_ADMIN'], {
+    positionId: POSITION_ID.TP,
+    phone: '0901 234 567',
+    gender: 'FEMALE',
+    dob: '1985-03-15',
+    lastLoginAt: hoursAgo(LAST_LOGIN_HOURS_AGO.admin),
+  });
+  const manager = addUser(db, code, 'quanly', names[1], ['MANAGER'], {
+    departmentId: 2,
+    positionId: POSITION_ID.TP,
+    phone: '0912 345 678',
+    gender: 'FEMALE',
+    dob: '1988-07-02',
+    lastLoginAt: hoursAgo(LAST_LOGIN_HOURS_AGO.manager),
+  });
+  addUser(db, code, 'nhanvien', names[2], ['STAFF'], {
+    ...staff,
+    departmentId: 2,
+    phone: '0987 654 321',
+    gender: 'MALE',
+    dob: '1996-11-20',
+    lastLoginAt: hoursAgo(LAST_LOGIN_HOURS_AGO.staff),
+  });
   // Lần đăng nhập đầu: phải đổi mật khẩu, rồi xác nhận quyền riêng tư
   addUser(db, code, 'moi.vaolam', names[3], ['STAFF'], { ...staff, mustChangePassword: true, privacyAckAt: null });
   addUser(db, code, 'chua.xacnhan', names[4], ['STAFF'], { ...staff, privacyAckAt: null });
   addUser(db, code, 'bi.khoa', names[5], ['STAFF'], { ...staff, status: 'LOCKED' });
-  (EXTRA_STAFF[code] ?? []).forEach((fullName, index) => {
-    addUser(db, code, `nv${String(index + 1).padStart(2, '0')}`, fullName, ['STAFF'], { ...staff, departmentId: 2 });
+  const extraStaff = EXTRA_STAFF[code] ?? [];
+  extraStaff.forEach((fullName, index) => {
+    const isLast = index === extraStaff.length - 1;
+    const tempLock = isLast ? { failedAttempts: 5, lockedUntil: Date.now() + DEMO_TEMP_LOCK_MS } : {};
+    addUser(db, code, `nv${String(index + 1).padStart(2, '0')}`, fullName, ['STAFF'], { ...staff, departmentId: 2, ...tempLock });
   });
 
   const rootDepartment = db.departments.find((department) => department.id === 1);

@@ -26,8 +26,15 @@ export type TenantStatus =
   | 'EXPIRED'
   | 'TERMINATED';
 
-/** Trạng thái tài khoản người dùng: đang hoạt động, ngừng, bị khoá. */
-export type UserStatus = 'ACTIVE' | 'INACTIVE' | 'LOCKED';
+/** Trạng thái tài khoản người dùng: đang hoạt động, đã nghỉ việc (xoá mềm), bị khoá. */
+export const USER_STATUSES = ['ACTIVE', 'INACTIVE', 'LOCKED'] as const;
+/** Một trạng thái tài khoản người dùng, lấy từ `USER_STATUSES`. */
+export type UserStatus = (typeof USER_STATUSES)[number];
+
+/** Giới tính ghi trong hồ sơ người dùng. */
+export const GENDERS = ['MALE', 'FEMALE', 'OTHER'] as const;
+/** Một giá trị giới tính, lấy từ `GENDERS`. */
+export type Gender = (typeof GENDERS)[number];
 
 /** Các loại thông báo trong ứng dụng — 13 giá trị, mỗi giá trị ứng với một mẫu câu thông báo. */
 export const NOTIFICATION_TYPES = [

@@ -254,7 +254,8 @@
   "table": {
     "total": "{{n}} records in total",
     "filtering": "Filtering",
-    "emptyFiltered": "No records match the current filters."
+    "emptyFiltered": "No records match the current filters.",
+    "columns": "Columns"
   },
   "audit": {
     "description": "Look up sensitive actions within your organization — the internal record of evidence in case of disputes. The log is append-only: nothing can be edited or deleted.",
@@ -396,5 +397,24 @@
       "coexist": "Both sides coexist without conflict and cannot see each other (unit code in {{dept}} tenants, username in {{users}} tenants).",
       "noCollision": "No duplicates found — enter another code or name to compare."
     }
+  },
+  "passwordRule": {
+    "length": "8 to 100 characters",
+    "letter": "At least one letter",
+    "digit": "At least one digit"
+  },
+  "permissionGroup": {
+    "organization": "Organization",
+    "people": "Employees",
+    "access": "Access control",
+    "form": "Forms",
+    "workflow": "Workflows",
+    "ticket": "Requests",
+    "report": "Reports",
+    "assistant": "Assistant",
+    "system": "System"
+  },
+  "permissionList": {
+    "groupToggle": "Select the whole {{name}} group"
   }
 }

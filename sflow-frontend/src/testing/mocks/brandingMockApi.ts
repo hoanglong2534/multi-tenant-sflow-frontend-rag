@@ -11,7 +11,7 @@ import { BYTES_PER_MB, fileExtension, readFileAsDataUrl, readImageSize } from '@
 
 import { recordAudit } from './audit';
 import { saveDb } from './db';
-import { removeLogo, resolveLogoUrl, storeLogo } from './logoStore';
+import { removeLogo, resolveLogoUrl, storeLogo } from './imageStore';
 import type { MockTenant, TenantDb } from './model';
 import { delay, fail } from './mockServer';
 import { requirePermission } from './guard';
@@ -84,14 +84,14 @@ export const brandingMockApi: BrandingApi = {
   async getBranding() {
     await delay();
     const { tenant, db, user } = tenantSession('EP-05-38');
-    requirePermission('EP-05-38', user, 'BRANDING_EDIT');
+    requirePermission('EP-05-38', db, user, 'BRANDING_EDIT');
     return toSettings(tenant, db);
   },
 
   async saveBranding(input) {
     await delay();
     const { tenant, db, user } = tenantSession('EP-05-39');
-    requirePermission('EP-05-39', user, 'BRANDING_EDIT');
+    requirePermission('EP-05-39', db, user, 'BRANDING_EDIT');
     const primaryColor = input.primaryColor?.trim() || null;
     const displayName = input.displayName?.trim() || null;
     if (primaryColor && !HEX_COLOR.test(primaryColor)) {
@@ -113,7 +113,7 @@ export const brandingMockApi: BrandingApi = {
   async uploadLogo(file) {
     await delay();
     const { tenant, db, user } = tenantSession('EP-05-40');
-    requirePermission('EP-05-40', user, 'BRANDING_EDIT');
+    requirePermission('EP-05-40', db, user, 'BRANDING_EDIT');
     const dataUrl = await readValidLogo('EP-05-40', file);
     try {
       db.settings.logoUrl = storeLogo(tenant.code, dataUrl);
@@ -129,7 +129,7 @@ export const brandingMockApi: BrandingApi = {
   async resetBranding() {
     await delay();
     const { tenant, db, user } = tenantSession('EP-05-41');
-    requirePermission('EP-05-41', user, 'BRANDING_EDIT');
+    requirePermission('EP-05-41', db, user, 'BRANDING_EDIT');
     db.settings.logoUrl = null;
     db.settings.primaryColor = null;
     db.settings.displayName = null;

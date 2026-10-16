@@ -1,7 +1,7 @@
 /** Bộ điều hợp MOCK của cổng nhận diện màn đăng nhập. Không có trạng thái doanh nghiệp trong phản hồi. */
 import type { TenantBrandingApi } from '@/features/auth/api/tenantBrandingApi';
 
-import { resolveLogoUrl } from './logoStore';
+import { resolveLogoUrl } from './imageStore';
 import { delay, fail } from './mockServer';
 import { masterTenantOf, tenantDbOf, tenantDisplayName } from './tenantContext';
 

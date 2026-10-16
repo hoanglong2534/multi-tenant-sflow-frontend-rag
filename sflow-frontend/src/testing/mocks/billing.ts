@@ -8,9 +8,11 @@
 import type { InvoiceBrief } from '@/features/platform/types/invoice';
 
 import { recordPlatformAudit } from './audit';
+import { MAIL_FAILURE_MARK } from './mail';
 import { displayDate } from './mockServer';
 import type { MasterDb, MockInvoice, MockPaymentTransaction, MockSubscription, MockTenant, TenantDb } from './model';
 import { pushNotification } from './notify';
+import { activeAdminIds } from './rbac';
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
@@ -165,7 +167,7 @@ export function canStartPayment(master: MasterDb, invoice: MockInvoice, now = Da
 /** Gửi thư báo hoá đơn kèm liên kết thanh toán. Địa chỉ quản trị có chữ `loimail` giả lập dịch vụ thư lỗi. */
 export function sendInvoiceMail(master: MasterDb, invoice: MockInvoice, now = Date.now()): boolean {
   const tenant = tenantOfInvoice(master, invoice);
-  if (tenant.adminEmail.includes('loimail')) return false;
+  if (tenant.adminEmail.includes(MAIL_FAILURE_MARK)) return false;
   master.mailOutbox.push({
     template: 'MAIL-08',
     to: tenant.adminEmail,
@@ -207,7 +209,8 @@ export function pullInvoiceNotifications(master: MasterDb, tenant: MockTenant, d
     .filter((invoice) => invoice.tenantId === tenant.id && invoice.createdAt > db.invoicesPulledUntil)
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   if (fresh.length === 0) return;
-  const admins = db.users.filter((user) => user.roles.includes('TENANT_ADMIN') && user.status === 'ACTIVE');
+  const adminIds = activeAdminIds(db);
+  const admins = db.users.filter((user) => adminIds.includes(user.id));
   for (const invoice of fresh) {
     const subscription = subscriptionOf(master, invoice);
     const pkg = master.packages.find((item) => item.id === subscription.packageId);

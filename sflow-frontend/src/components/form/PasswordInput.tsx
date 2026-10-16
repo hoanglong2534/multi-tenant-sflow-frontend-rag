@@ -1,6 +1,6 @@
 /**
  * Ô mật khẩu mới kèm thanh đo độ mạnh và danh sách ĐIỀU KIỆN CÒN THIẾU (ít nhất 8 ký tự, có chữ cái, có chữ số) —
- * dùng ở trang đặt lại và đổi mật khẩu. Kiểm ở trình duyệt chỉ để báo sớm; máy chủ kiểm lại.
+ * dùng ở trang đặt lại, đổi mật khẩu và popup đặt lại mật khẩu cho nhân viên. Kiểm ở trình duyệt chỉ để báo sớm; máy chủ kiểm lại.
  */
 import { CheckCircleOutlined, MinusCircleOutlined } from '@ant-design/icons';
 import { Flex, Input, Progress, theme, Typography } from 'antd';
@@ -23,7 +23,7 @@ export function unmetPasswordRules(value: string): PasswordRule[] {
 
 /** Ô nhập mật khẩu mới kèm độ mạnh và điều kiện còn thiếu; dùng như ô của antd Form. */
 export function PasswordInput({ value = '', ...props }: InputProps & { value?: string }) {
-  const { t } = useTranslation('b_auth');
+  const { t } = useTranslation('common');
   const { token } = theme.useToken();
   const unmet = unmetPasswordRules(value);
   const met = 3 - unmet.length;
@@ -33,7 +33,7 @@ export function PasswordInput({ value = '', ...props }: InputProps & { value?: s
       <Progress percent={(met / 3) * 100} steps={3} showInfo={false} size="small" />
       {(Object.keys(RULES) as PasswordRule[]).map((rule) => (
         <Typography.Text key={rule} type={unmet.includes(rule) ? 'secondary' : 'success'} style={{ fontSize: token.fontSizeSM }}>
-          {unmet.includes(rule) ? <MinusCircleOutlined /> : <CheckCircleOutlined />} {t(`password.rule.${rule}`)}
+          {unmet.includes(rule) ? <MinusCircleOutlined /> : <CheckCircleOutlined />} {t(`passwordRule.${rule}`)}
         </Typography.Text>
       ))}
     </Flex>

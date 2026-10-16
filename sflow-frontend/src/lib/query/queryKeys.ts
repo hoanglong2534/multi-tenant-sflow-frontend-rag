@@ -78,7 +78,8 @@ export const queryKeys = {
     status: ['isolation', 'status'] as const,
     pools: ['isolation', 'pools'] as const,
   },
-  // Cơ cấu tổ chức: cấp, cây và bảng đơn vị, chức danh, vai trò — một thay đổi làm mới cả nhóm bằng `organization.all`
+  // Cơ cấu tổ chức: cấp, cây và bảng đơn vị, chức danh, vai trò, nhân viên — một thay đổi làm mới cả nhóm bằng
+  // `organization.all`, vì số người giữ chức danh, số nhân viên của đơn vị, số người giữ vai trò đều liên quan nhau
   organization: {
     all: ['organization'] as const,
     levels: ['organization', 'levels'] as const,
@@ -86,7 +87,14 @@ export const queryKeys = {
     departments: (query: object) => ['organization', 'departments', query] as const,
     positions: (query: object) => ['organization', 'positions', query] as const,
     roles: ['organization', 'roles'] as const,
+    roleList: (query: object) => ['organization', 'roles', 'list', query] as const,
+    role: (id: number) => ['organization', 'roles', 'detail', id] as const,
+    permissions: (language: string) => ['organization', 'permissions', language] as const,
+    users: (query: object) => ['organization', 'users', 'list', query] as const,
+    user: (id: number) => ['organization', 'users', 'detail', id] as const,
   },
+  // Hồ sơ cá nhân của người đang đăng nhập
+  profile: ['profile'] as const,
   // Nhận diện doanh nghiệp
   branding: ['branding'] as const,
   // Nhật ký hoạt động của doanh nghiệp

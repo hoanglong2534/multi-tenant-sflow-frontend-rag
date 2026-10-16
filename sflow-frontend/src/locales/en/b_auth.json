@@ -35,12 +35,7 @@
   "password": {
     "current": "Current password",
     "new": "New password",
-    "confirm": "Confirm new password",
-    "rule": {
-      "length": "8 to 100 characters",
-      "letter": "At least one letter",
-      "digit": "At least one digit"
-    }
+    "confirm": "Confirm new password"
   },
   "change": {
     "title": "Change password",
@@ -83,5 +78,17 @@
     "SCR-04": "Reset password",
     "SCR-05": "Change password",
     "SCR-06": "Personal profile"
+  },
+  "profile": {
+    "description": "View your information and update the fields you may change.",
+    "changeAvatar": "Change photo",
+    "removeAvatar": "Remove photo",
+    "changePassword": "Change password",
+    "accountSection": "Account and position",
+    "readOnlyNote": "Full name, email, unit, job title and roles are managed by the company administrator. Contact them to change these.",
+    "personalSection": "Personal information",
+    "save": "Save changes",
+    "languageSection": "Interface language",
+    "languageHint": "Applies immediately, no need to sign in again. Content entered by your company keeps its original language."
   }
 }

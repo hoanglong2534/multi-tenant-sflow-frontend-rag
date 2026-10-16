@@ -77,7 +77,7 @@ export const auditMockApi: AuditApi = {
   async listAuditLogs({ page, size, ...filter }) {
     await delay();
     const { db, user } = tenantSession('EP-02-01');
-    requirePermission('EP-02-01', user, 'AUDIT_VIEW');
+    requirePermission('EP-02-01', db, user, 'AUDIT_VIEW');
     const rows = filterRows('EP-02-01', db, filter).map((row) => toRow(db, row));
     const result = paginate('EP-02-01', rows, { page, size }, {}, null);
     return { ...result, meta: { ...result.meta, sort: 'createdAt,desc' } };
@@ -86,7 +86,7 @@ export const auditMockApi: AuditApi = {
   async exportAuditLogs(filter) {
     await delay();
     const { db, user } = tenantSession('EP-02-02');
-    requirePermission('EP-02-02', user, 'AUDIT_VIEW');
+    requirePermission('EP-02-02', db, user, 'AUDIT_VIEW');
     const rows = filterRows('EP-02-02', db, filter);
     if (rows.length > MAX_EXPORT_ROWS) {
       fail('EP-02-02', 400, 'MSG-58', { params: { n: 1 } });

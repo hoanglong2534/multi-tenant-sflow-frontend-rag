@@ -17,11 +17,11 @@ import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { useTenantCode } from '@/hooks/useTenantCode';
 import { isAppError } from '@/lib/api/envelope';
 import { displayCodeOf } from '@/lib/api/errorMapping';
+import { PasswordInput, unmetPasswordRules } from '@/components/form/PasswordInput';
 
 import { useResetPasswordMutation, useVerifyResetToken } from '../api/authQueries';
 import { AuthHeader } from '../components/AuthHeader';
 import { AuthShell } from '../components/AuthShell';
-import { PasswordInput, unmetPasswordRules } from '../components/PasswordInput';
 import { useApplyLoginBranding } from '../hooks/useLoginBranding';
 import type { AuthTarget, ResetPasswordRequest } from '../types/auth';
 

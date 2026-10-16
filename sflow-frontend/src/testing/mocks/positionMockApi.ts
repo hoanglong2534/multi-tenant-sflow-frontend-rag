@@ -87,7 +87,7 @@ export const positionMockApi: PositionApi = {
   async listPositions({ departmentId, q, ...page }) {
     await delay();
     const { db, user } = tenantSession('EP-05-12');
-    requirePermission('EP-05-12', user, 'POSITION_VIEW', 'POSITION_EDIT');
+    requirePermission('EP-05-12', db, user, 'POSITION_VIEW', 'POSITION_EDIT');
     const rows = db.positions
       .filter((position) => departmentId === undefined || position.departmentId === departmentId)
       .filter((position) => matchesQuery(q, position.code, position.name))
@@ -103,7 +103,7 @@ export const positionMockApi: PositionApi = {
   async createPosition(input) {
     await delay();
     const { db, user } = tenantSession('EP-05-13');
-    requirePermission('EP-05-13', user, 'POSITION_EDIT');
+    requirePermission('EP-05-13', db, user, 'POSITION_EDIT');
     const positionCode = input.positionCode?.trim() ?? '';
     const isValidCode = positionCode.length >= CODE_MIN && positionCode.length <= CODE_MAX && CODE_PATTERN.test(positionCode);
     if (!isValidCode) failField('EP-05-13', 'positionCode');
@@ -135,7 +135,7 @@ export const positionMockApi: PositionApi = {
   async updatePosition(id, input) {
     await delay();
     const { db, user } = tenantSession('EP-05-14');
-    requirePermission('EP-05-14', user, 'POSITION_EDIT');
+    requirePermission('EP-05-14', db, user, 'POSITION_EDIT');
     const position = findPosition('EP-05-14', db, id);
     const clean = validateCommon('EP-05-14', db, input);
     const rankBefore = position.rankLevel;
@@ -158,7 +158,7 @@ export const positionMockApi: PositionApi = {
   async deletePosition(id) {
     await delay();
     const { db, user } = tenantSession('EP-05-15');
-    requirePermission('EP-05-15', user, 'POSITION_EDIT');
+    requirePermission('EP-05-15', db, user, 'POSITION_EDIT');
     const position = findPosition('EP-05-15', db, id);
     const holders = holderCountOf(db, id);
     if (holders > 0) fail('EP-05-15', 422, 'MSG-78', { params: { ten: position.name, n: holders } });

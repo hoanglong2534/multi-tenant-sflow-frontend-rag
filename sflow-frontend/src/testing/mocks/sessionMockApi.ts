@@ -3,9 +3,10 @@ import type { SessionApi } from '@/lib/api/sessionApi';
 import type { PlatformMeResponse, TenantMeResponse } from '@/types/session';
 
 import { recordAudit, recordPlatformAudit } from './audit';
-import { getDb, permissionsOf, saveDb } from './db';
-import { resolveLogoUrl } from './logoStore';
+import { getDb, saveDb } from './db';
+import { resolveAvatarUrl, resolveLogoUrl } from './imageStore';
 import { delay, fail, requireClaims } from './mockServer';
+import { isTenantAdmin, permissionsOf } from './rbac';
 import { tenantDisplayName, tenantModules, tenantSession } from './tenantContext';
 
 /** Ghi LOGOUT vào nhật ký nền tảng cho System Admin đang đăng xuất; phiên đã hỏng thì bỏ qua, đăng xuất vẫn xong. */
@@ -40,13 +41,13 @@ export const sessionMockApi: SessionApi = {
   async getTenantMe() {
     await delay();
     const { tenant, db, user } = tenantSession('EP-04-15');
-    const permissions = permissionsOf(user);
+    const permissions = permissionsOf(db, user);
     const me: TenantMeResponse = {
       user: {
         id: user.id,
         username: user.username,
         fullName: user.fullName,
-        avatarUrl: null,
+        avatarUrl: resolveAvatarUrl(tenant.code, user.id, user.avatarUrl),
         language: user.language,
         departmentId: user.departmentId,
         positionId: user.positionId,
@@ -58,7 +59,7 @@ export const sessionMockApi: SessionApi = {
         primaryColor: db.settings.primaryColor,
       },
       permissions,
-      isTenantAdmin: user.roles.includes('TENANT_ADMIN'),
+      isTenantAdmin: isTenantAdmin(db, user),
       // Đơn vị người này đang làm trưởng — vị trí quản lý trong cây tổ chức, không phụ thuộc vai trò
       managedDepartmentIds: db.departments.filter((department) => department.managerId === user.id).map((department) => department.id),
       modules: tenantModules(tenant),

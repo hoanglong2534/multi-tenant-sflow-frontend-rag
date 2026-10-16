@@ -72,7 +72,7 @@ export const isolationMockApi: IsolationApi = {
   async getIsolationStatus() {
     await delay();
     const { tenant, db, user } = tenantSession('EP-01-01');
-    requireTenantAdmin('EP-01-01', user);
+    requireTenantAdmin('EP-01-01', db, user);
     // Vùng dữ liệu "đang kết nối" là chính vùng mà tenantSession vừa mở theo mã trong mã thông báo
     const connected = tenantDbOf(tenant.code) === db ? tenant.dbName : 'unknown';
     const pool = poolOf(tenant, db, Date.now());
@@ -91,7 +91,7 @@ export const isolationMockApi: IsolationApi = {
   async probe(type, id) {
     await delay();
     const { tenant, db, user } = tenantSession('EP-01-02');
-    requireTenantAdmin('EP-01-02', user);
+    requireTenantAdmin('EP-01-02', db, user);
     requireProbeInput('EP-01-02', type, id);
     const label = findInOwnDb(db, type, id);
     // Luôn 200: "không thấy" chính là kết quả cần chứng minh, không phải lỗi
@@ -101,8 +101,8 @@ export const isolationMockApi: IsolationApi = {
   async callWithPathTenant(fakeTenantCode) {
     await delay();
     // Mã trên đường dẫn KHÔNG được dùng để chọn tenant — chỉ trả lại để giao diện đặt cạnh mã trong mã thông báo
-    const { tenant, user } = tenantSession('EP-01-03');
-    requireTenantAdmin('EP-01-03', user);
+    const { tenant, db, user } = tenantSession('EP-01-03');
+    requireTenantAdmin('EP-01-03', db, user);
     return {
       tenantCodeInPath: fakeTenantCode,
       tenantCodeInToken: tenant.code,

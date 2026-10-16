@@ -10,6 +10,7 @@ import type { EndpointCode } from '@/lib/api/envelope';
 
 import { recordPlatformAudit } from './audit';
 import { getDb, saveDb } from './db';
+import { generatePassword, isStrongPassword, sendMail } from './mail';
 import { delay, fail } from './mockServer';
 import type { MasterDb, MockSystemAdmin } from './model';
 import { requireSystemAdmin } from './platformContext';
@@ -22,13 +23,6 @@ const EMAIL_MIN = 6;
 const EMAIL_MAX = 100;
 const NAME_MIN = 3;
 const NAME_MAX = 100;
-/** Độ dài mật khẩu sinh ngẫu nhiên. */
-const GENERATED_PASSWORD_LENGTH = 12;
-const PASSWORD_LETTERS = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
-const PASSWORD_DIGITS = '23456789';
-/** Chữ trong địa chỉ thư giả lập dịch vụ thư lỗi. */
-const MAIL_FAILURE_MARK = 'loimail';
-
 /** Tài khoản đổi sang dòng phản hồi — bỏ mật khẩu, đổi mốc khoá tạm sang ISO khi còn hiệu lực. */
 function toRow(admin: MockSystemAdmin): SystemAdminRow {
   const isTempLocked = admin.lockedUntil !== null && admin.lockedUntil > Date.now();
@@ -42,23 +36,6 @@ function toRow(admin: MockSystemAdmin): SystemAdminRow {
     lockedUntil: isTempLocked && admin.lockedUntil !== null ? new Date(admin.lockedUntil).toISOString() : null,
     createdAt: admin.createdAt,
   };
-}
-
-/** Mật khẩu ngẫu nhiên 12 ký tự có cả chữ và số — bỏ các ký tự dễ nhầm như `l`, `1`, `O`, `0`. */
-function generatePassword(): string {
-  const all = PASSWORD_LETTERS + PASSWORD_DIGITS;
-  const random = new Uint32Array(GENERATED_PASSWORD_LENGTH);
-  crypto.getRandomValues(random);
-  const chars = [...random].map((value) => all[value % all.length] ?? 'a');
-  // Bảo đảm có ít nhất một chữ và một số ở hai vị trí đầu
-  chars[0] = PASSWORD_LETTERS[(random[0] ?? 0) % PASSWORD_LETTERS.length] ?? 'a';
-  chars[1] = PASSWORD_DIGITS[(random[1] ?? 0) % PASSWORD_DIGITS.length] ?? '2';
-  return chars.join('');
-}
-
-/** `true` khi mật khẩu đủ mạnh: từ 8 ký tự, có ít nhất một chữ cái và một chữ số. */
-function isStrongPassword(password: string): boolean {
-  return password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
 }
 
 /** Kiểm dữ liệu biểu mẫu tạo tài khoản; sai ô nào → 400 kèm tên ô. */
@@ -77,14 +54,7 @@ function validateInput(endpoint: EndpointCode, input: SystemAdminCreateInput): v
 
 /** Gửi thư báo tài khoản kèm mật khẩu; `false` khi dịch vụ thư lỗi — mật khẩu vẫn có hiệu lực. */
 function sendAccountMail(master: MasterDb, admin: MockSystemAdmin): boolean {
-  if (admin.email.includes(MAIL_FAILURE_MARK)) return false;
-  master.mailOutbox.push({
-    template: 'MAIL-07',
-    to: admin.email,
-    subject: 'Thông tin tài khoản quản trị nền tảng',
-    sentAt: new Date().toISOString(),
-  });
-  return true;
+  return sendMail(master, { template: 'MAIL-07', to: admin.email, subject: 'Thông tin tài khoản quản trị nền tảng' });
 }
 
 /** Tìm tài khoản theo khoá; không có → 404. */

@@ -1,6 +1,6 @@
 /**
  * Popup xác nhận có ô LÝ DO và ô GÕ LẠI MÃ — dùng chung cho các thao tác hệ trọng: tạm khoá, chấm dứt, xoá dữ liệu
- * doanh nghiệp; sau này từ chối, huỷ đơn.
+ * doanh nghiệp; khoá, xoá, ẩn danh nhân viên; sau này từ chối, huỷ đơn.
  * - Lý do 5–500 ký tự, bắt buộc hoặc tuỳ chọn theo thao tác.
  * - Gõ lại mã: nút xác nhận chỉ bật khi gõ khớp khít.
  * - Hai bước: bước 1 chỉ hiện nội dung cảnh báo + "Tiếp tục", bước 2 mới hiện ô nhập (dùng cho xoá dữ liệu doanh nghiệp).
@@ -42,6 +42,8 @@ interface ReasonModalProps {
   reasonLabel?: string;
   /** Mã phải gõ lại để xác nhận; bỏ trống thì không có ô gõ lại. */
   confirmCode?: string;
+  /** Nhãn của ô gõ lại, ví dụ "Gõ lại họ tên để xác nhận"; mặc định "Gõ lại mã … để xác nhận". */
+  confirmCodeLabel?: string;
   /** Có bước 1 riêng chỉ để đọc cảnh báo. */
   twoStep?: boolean;
   /** Chữ trên nút xác nhận. */
@@ -58,7 +60,8 @@ interface ReasonModalProps {
 
 /** Popup xác nhận có lý do, gõ lại mã, tuỳ chọn hai bước. */
 export function ReasonModal(props: ReasonModalProps) {
-  const { open, title, description, danger, reason, reasonLabel, confirmCode, twoStep, confirmLabel, loading, error, onConfirm, onCancel } = props;
+  const { open, title, description, danger, reason, reasonLabel, confirmCode, confirmCodeLabel, twoStep, confirmLabel, loading, error, onConfirm, onCancel } =
+    props;
   const { t } = useTranslation('common');
   const { token } = theme.useToken();
   const [form] = Form.useForm<ReasonModalValues>();
@@ -127,7 +130,7 @@ export function ReasonModal(props: ReasonModalProps) {
               </Form.Item>
             ) : null}
             {confirmCode ? (
-              <Form.Item name="confirmCode" label={t('reasonModal.retypeCode', { code: confirmCode })} required>
+              <Form.Item name="confirmCode" label={confirmCodeLabel ?? t('reasonModal.retypeCode', { code: confirmCode })} required>
                 <Input autoComplete="off" spellCheck={false} />
               </Form.Item>
             ) : null}

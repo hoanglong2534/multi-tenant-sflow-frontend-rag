@@ -119,8 +119,9 @@ export const authMockApi: AuthApi = {
     if (tenant.effectiveDate > today()) fail(ep, 403, 'MSG-18', { params: { ten: name, ngay: displayDate(tenant.effectiveDate) } });
     // 6. Trạng thái tài khoản
     if (user!.status !== 'ACTIVE') fail(ep, 403, 'MSG-12');
-    // 7. Ghi LOGIN vào nhật ký của chính doanh nghiệp
+    // 7. Ghi LOGIN vào nhật ký của chính doanh nghiệp và mốc đăng nhập gần nhất ở hồ sơ
     recordAudit(db, { actorUserId: user!.id, action: 'LOGIN' });
+    user!.lastLoginAt = new Date().toISOString();
     saveDb();
     // 8. Mã đăng nhập { sub, tenant, iat, exp } — KHÔNG kèm tập quyền
     const { token, expiresAt } = issueMockToken(user!.id, tenant.code);

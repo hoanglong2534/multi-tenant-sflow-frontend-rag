@@ -83,7 +83,12 @@ export function handleGlobalError(error: unknown, { operation, mode }: ErrorCont
     expireSession('MSG-12');
     return;
   }
-  if (mode !== 'global') return;
+  if (mode !== 'global') {
+    // Bị từ chối vì thiếu quyền: tập quyền có thể vừa bị gỡ — vẫn nạp lại phiên để menu và bộ chặn tuyến đổi theo ngay,
+    // dù trang tự hiển thị lỗi tại chỗ
+    if (action.type === 'status-page' && action.refreshSession) void refreshSession().catch(() => undefined);
+    return;
+  }
 
   switch (action.type) {
     case 'status-page':

@@ -7,10 +7,10 @@ import type { AuditAction } from '@/types/enums';
 
 import { recordAudit, type AuditInput } from '../audit';
 import type { MockUser, TenantDb } from '../model';
+import { rolesOf } from '../rbac';
 
 import { minutesAgo, seededRandom, type SeededRandom } from './random';
 
-const ROLE_NAMES = { TENANT_ADMIN: 'Quản trị doanh nghiệp', MANAGER: 'Quản lý', STAFF: 'Nhân viên' } as const;
 const FORMS = ['NGHIPHEP', 'TAMUNG', 'CONGTAC', 'MUASAM'];
 const WORKFLOWS = ['Quy trình nghỉ phép', 'Quy trình tạm ứng', 'Quy trình công tác', 'Quy trình mua sắm'];
 
@@ -26,11 +26,11 @@ type Make = (ctx: { random: SeededRandom; actor: MockUser; subject: MockUser; db
 const MAKERS: Record<AuditAction, Make> = {
   LOGIN: ({ actor, random }) => ({ actorUserId: actor.id, action: 'LOGIN', ipAddress: ip(random) }),
   LOGOUT: ({ actor, random }) => ({ actorUserId: actor.id, action: 'LOGOUT', ipAddress: ip(random) }),
-  USER_CREATE: ({ subject }) => ({
+  USER_CREATE: ({ subject, db }) => ({
     actorUserId: 1,
     action: 'USER_CREATE',
     target: { type: 'USER', id: String(subject.id), label: subject.fullName },
-    detail: `Tạo tài khoản ${subject.username} · vai trò ${ROLE_NAMES[subject.roles[0] ?? 'STAFF']}`,
+    detail: `Tạo tài khoản ${subject.username} · vai trò ${rolesOf(db, subject)[0]?.name ?? 'Nhân viên'}`,
   }),
   USER_IMPORT: ({ random }) => {
     const total = random.int(12, 40);
