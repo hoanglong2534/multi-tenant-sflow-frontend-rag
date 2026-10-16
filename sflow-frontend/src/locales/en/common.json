@@ -19,7 +19,8 @@
     "continue": "Continue",
     "edit": "Edit",
     "delete": "Delete",
-    "close": "Close"
+    "close": "Close",
+    "save": "Save"
   },
   "language": {
     "label": "Language",

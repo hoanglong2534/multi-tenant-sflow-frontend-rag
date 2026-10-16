@@ -28,14 +28,23 @@ export async function loginTenantAdmin(page: Page, code: string) {
   await expect(page).toHaveURL(new RegExp(`/t/${code}$`));
 }
 
-/** Đăng xuất qua menu tài khoản; chờ về màn đăng nhập. */
+/** Thời gian chờ một lần bấm "Đăng xuất" đưa về màn đăng nhập trước khi thử bấm lại, mili giây. */
+const LOGOUT_ATTEMPT_TIMEOUT = 3_000;
+
+/**
+ * Đăng xuất qua menu tài khoản; chờ về màn đăng nhập. Bấm lúc menu còn đang hiện dần thì Firefox có lúc bỏ qua cú bấm —
+ * khi đó mở lại menu và bấm lần nữa.
+ */
 export async function logout(page: Page) {
-  await page.getByRole('button', { name: 'Tài khoản', exact: true }).click();
-  const logoutItem = page.getByRole('menuitem', { name: 'Đăng xuất' });
-  // Chờ menu mở hẳn — bấm lúc menu còn đang hiện dần thì Firefox có lúc bỏ qua cú bấm
-  await expect(logoutItem).toBeVisible();
-  await logoutItem.click();
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(async () => {
+    const logoutItem = page.getByRole('menuitem', { name: 'Đăng xuất' });
+    if (!(await logoutItem.isVisible())) {
+      await page.getByRole('button', { name: 'Tài khoản', exact: true }).click();
+    }
+    await expect(logoutItem).toBeVisible();
+    await logoutItem.click();
+    await expect(page).toHaveURL(/\/login$/, { timeout: LOGOUT_ATTEMPT_TIMEOUT });
+  }).toPass();
 }
 
 /**

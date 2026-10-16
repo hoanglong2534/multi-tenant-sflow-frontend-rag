@@ -504,24 +504,77 @@ export interface MockTenantSettings {
   displayName: string | null;
   /** Màu chủ đạo dạng `#RRGGBB`; `null` thì dùng màu mặc định của nền tảng. */
   primaryColor: string | null;
-  /** Địa chỉ logo; `null` khi chưa tải logo. */
+  /**
+   * Địa chỉ logo; `null` khi chưa tải logo. Ở mock là địa chỉ giả `mock-logo:…` — nội dung ảnh lưu ở khoá riêng
+   * (logoStore.ts) để dữ liệu mock chính không phình theo ảnh.
+   */
   logoUrl: string | null;
   /** Ngôn ngữ mặc định của màn đăng nhập. */
   defaultLanguage: Language;
 }
 
-/** Một đơn vị trong cây tổ chức. */
+/** Bảng `org_levels` — một cấp của cây tổ chức do doanh nghiệp tự đặt tên. */
+export interface MockOrgLevel {
+  /** Khoá cấp. */
+  id: number;
+  /** Thứ tự cấp, 1 → 5; số nhỏ là cấp cao, cấp 1 là cấp gốc mang tên doanh nghiệp. */
+  levelOrder: number;
+  /** Tên cấp, ví dụ `Phòng ban`. */
+  name: string;
+  /** Mô tả; `null` khi bỏ trống. */
+  description: string | null;
+}
+
+/** Bảng `departments` — một đơn vị trong cây tổ chức. */
 export interface MockDepartment {
   /** Khoá đơn vị. */
   id: number;
-  /** Mã đơn vị, ví dụ `KD`. */
+  /** Mã đơn vị, ví dụ `KD` — không sửa sau khi lưu. */
   code: string;
   /** Tên đơn vị. */
   name: string;
-  /** Cấp của đơn vị, cấp 1 là gốc mang tên doanh nghiệp. */
-  levelOrder: number;
+  /** Mô tả chức năng; `null` khi bỏ trống. */
+  description: string | null;
+  /** Cấp của đơn vị (khoá `org_levels`) — đổi thứ tự cấp không phải sửa đơn vị. */
+  levelId: number;
   /** Đơn vị cha; `null` với đơn vị gốc. */
   parentId: number | null;
+  /** Trưởng đơn vị; `null` khi chưa gán. */
+  managerId: number | null;
+  /** Phó đơn vị; `null` khi chưa gán. */
+  deputyManagerId: number | null;
+}
+
+/** Bảng `positions` — một chức danh kèm thứ bậc. */
+export interface MockPosition {
+  /** Khoá chức danh. */
+  id: number;
+  /** Mã chức danh, chữ hoa — không sửa sau khi lưu. */
+  code: string;
+  /** Tên chức danh. */
+  name: string;
+  /** Thứ bậc 1 → 99; số nhỏ là bậc cao. Nhiều chức danh được cùng bậc. */
+  rankLevel: number;
+  /** Đơn vị áp dụng; `null` = dùng chung toàn doanh nghiệp. */
+  departmentId: number | null;
+  /** Mô tả; `null` khi bỏ trống. */
+  description: string | null;
+  /** Vai trò tự gán cho người được đặt vào chức danh này (bảng `position_roles`). */
+  defaultRoleIds: number[];
+}
+
+/** Bảng `roles` — vai trò của doanh nghiệp. Tập quyền của từng vai trò mẫu ở `ROLE_PERMISSIONS`. */
+export interface MockRole {
+  /** Khoá vai trò. */
+  id: number;
+  /** Mã vai trò. */
+  code: RoleCode;
+  /** Tên vai trò. */
+  name: string;
+  /** Mô tả; `null` khi bỏ trống. */
+  description: string | null;
+  /** `true` với vai trò hệ thống Quản trị doanh nghiệp — không sửa, không xoá được. */
+  isSystem: boolean;
 }
 
 /** Một người dùng trong vùng dữ liệu của tenant. */
@@ -540,6 +593,8 @@ export interface MockUser extends MockAccountState {
   roles: RoleCode[];
   /** Đơn vị đang thuộc; `null` khi chưa xếp đơn vị. */
   departmentId: number | null;
+  /** Chức danh đang giữ; `null` khi chưa xếp chức danh. */
+  positionId: number | null;
   /** Ngôn ngữ giao diện người này chọn. */
   language: Language;
   /** Lúc xác nhận thông báo xử lý dữ liệu cá nhân; `null` = chưa xác nhận. */
@@ -598,16 +653,28 @@ export interface TenantSequences {
   notification: number;
   /** Khoá dòng nhật ký cấp gần nhất. */
   auditLog: number;
+  /** Khoá cấp tổ chức cấp gần nhất. */
+  orgLevel: number;
+  /** Khoá đơn vị cấp gần nhất. */
+  department: number;
+  /** Khoá chức danh cấp gần nhất. */
+  position: number;
+  /** Khoá vai trò cấp gần nhất. */
+  role: number;
 }
 
 /** Toàn bộ vùng dữ liệu của MỘT tenant. */
 export interface TenantDb {
   /** Cấu hình tự quản. */
   settings: MockTenantSettings;
-  /** Tên các cấp tổ chức, phần tử đầu là cấp gốc. */
-  orgLevels: string[];
+  /** Các cấp tổ chức. */
+  orgLevels: MockOrgLevel[];
   /** Cây tổ chức dạng danh sách phẳng. */
   departments: MockDepartment[];
+  /** Danh mục chức danh. */
+  positions: MockPosition[];
+  /** Vai trò. */
+  roles: MockRole[];
   /** Người dùng. */
   users: MockUser[];
   /** Thông báo của mọi người dùng trong tenant. */

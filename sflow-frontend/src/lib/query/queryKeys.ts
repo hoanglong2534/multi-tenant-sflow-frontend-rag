@@ -78,6 +78,17 @@ export const queryKeys = {
     status: ['isolation', 'status'] as const,
     pools: ['isolation', 'pools'] as const,
   },
+  // Cơ cấu tổ chức: cấp, cây và bảng đơn vị, chức danh, vai trò — một thay đổi làm mới cả nhóm bằng `organization.all`
+  organization: {
+    all: ['organization'] as const,
+    levels: ['organization', 'levels'] as const,
+    tree: ['organization', 'tree'] as const,
+    departments: (query: object) => ['organization', 'departments', query] as const,
+    positions: (query: object) => ['organization', 'positions', query] as const,
+    roles: ['organization', 'roles'] as const,
+  },
+  // Nhận diện doanh nghiệp
+  branding: ['branding'] as const,
   // Nhật ký hoạt động của doanh nghiệp
   audit: {
     all: ['audit'] as const,

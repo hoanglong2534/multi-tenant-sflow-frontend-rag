@@ -1,6 +1,7 @@
 /** Bộ điều hợp MOCK của cổng nhận diện màn đăng nhập. Không có trạng thái doanh nghiệp trong phản hồi. */
 import type { TenantBrandingApi } from '@/features/auth/api/tenantBrandingApi';
 
+import { resolveLogoUrl } from './logoStore';
 import { delay, fail } from './mockServer';
 import { masterTenantOf, tenantDbOf, tenantDisplayName } from './tenantContext';
 
@@ -17,7 +18,7 @@ export const tenantBrandingMockApi: TenantBrandingApi = {
       tenantCode: tenant.code,
       // display_name rỗng thì dùng tenant_name
       displayName: tenantDisplayName(tenant),
-      logoUrl: settings.logoUrl,
+      logoUrl: resolveLogoUrl(tenant.code, settings.logoUrl),
       primaryColor: settings.primaryColor,
       defaultLanguage: settings.defaultLanguage,
     };

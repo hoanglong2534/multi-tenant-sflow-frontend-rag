@@ -12,7 +12,7 @@
  */
 import type { MasterDb, MockProvisionRun, MockProvisionStep, MockTenant, ProvisionStepName, TenantDb } from './model';
 import { LATEST_SCHEMA_VERSION } from './seed/master';
-import { addUser, emptyTenantDb, root } from './seed/tenants';
+import { addUser, emptyTenantDb } from './seed/tenants';
 
 /** Sáu bước con theo đúng thứ tự. */
 export const PROVISION_STEPS: readonly ProvisionStepName[] = [
@@ -82,7 +82,7 @@ export function startProvision(tenant: MockTenant, options: StartProvisionOption
 
 /** Tạo vùng dữ liệu và tài khoản quản trị đầu tiên, rồi kích hoạt tenant — bước cuối của khởi tạo. */
 function activateTenant(master: MasterDb, tenantDbs: Record<string, TenantDb>, tenant: MockTenant, run: MockProvisionRun): void {
-  const db = tenantDbs[tenant.code] ?? emptyTenantDb({ defaultLanguage: 'vi' }, ['Công ty'], [root(tenant.name)]);
+  const db = tenantDbs[tenant.code] ?? emptyTenantDb({ defaultLanguage: 'vi' }, ['Công ty'], tenant.name);
   tenantDbs[tenant.code] = db;
   const adminExists = db.users.some((user) => user.username === run.adminUsername);
   if (!adminExists) {

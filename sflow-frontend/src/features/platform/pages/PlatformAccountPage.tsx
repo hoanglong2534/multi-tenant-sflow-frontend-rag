@@ -3,7 +3,7 @@
  * mật khẩu. Không có nút Xoá — chỉ khoá, để giữ tham chiếu từ nhật ký. Nền tảng không bao giờ được mất hết quản trị viên:
  * không khoá được tài khoản đang hoạt động cuối cùng, và không tự khoá chính mình.
  */
-import { App, Button, Flex, Select, Space, theme, Tooltip, Typography } from 'antd';
+import { App, Button, Flex, Select, Space, theme, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +12,7 @@ import { FilterBar, type FilterChip } from '@/components/data-table/FilterBar';
 import { SearchInput } from '@/components/data-table/SearchInput';
 import { ServerTable } from '@/components/data-table/ServerTable';
 import { useTableParams } from '@/components/data-table/useTableParams';
+import { DisabledReason } from '@/components/feedback/DisabledReason';
 import { useNotify } from '@/components/feedback/useNotify';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
@@ -94,7 +95,7 @@ function RowActions({ row, isSelf }: { row: SystemAdminRow; isSelf: boolean }) {
 
   return (
     <Space size="small" wrap>
-      {row.status === 'ACTIVE' && isSelf ? <Tooltip title={t('accounts.cannotLockSelf')}>{lockButton}</Tooltip> : null}
+      {row.status === 'ACTIVE' && isSelf ? <DisabledReason reason={t('accounts.cannotLockSelf')}>{lockButton}</DisabledReason> : null}
       {row.status === 'ACTIVE' && !isSelf ? lockButton : null}
       {row.status === 'INACTIVE' ? (
         <Button size="small" loading={setStatus.isPending} onClick={() => setStatus.mutate({ id: row.id, targetStatus: 'ACTIVE' })}>

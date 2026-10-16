@@ -24,7 +24,8 @@
 3. [Chuyển động — công cụ kiểm thử](#3-chuyển-động--công-cụ-kiểm-thử)
 4. [Chuyển động — đã xét, không dùng](#4-chuyển-động--đã-xét-không-dùng)
 5. [Dữ liệu, định dạng và tệp](#5-dữ-liệu-định-dạng-và-tệp)
-6. [Cách thêm một công nghệ vào danh mục](#6-cách-thêm-một-công-nghệ-vào-danh-mục)
+6. [Kéo thả và sơ đồ](#6-kéo-thả-và-sơ-đồ)
+7. [Cách thêm một công nghệ vào danh mục](#7-cách-thêm-một-công-nghệ-vào-danh-mục)
 
 ---
 
@@ -54,11 +55,17 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã cài, ch
 | 18 | `Intl` — định dạng ngày, giờ, số | API trình duyệt | Giờ Việt Nam, "5 phút trước", số và tiền theo ngôn ngữ giao diện | Đang dùng |
 | 19 | Blob và `URL.createObjectURL` | API trình duyệt | Lưu tệp xuất từ máy chủ về máy người dùng | Đang dùng — xuất tệp SCR-38 |
 | 20 | CSS `color-mix()` | CSS | Pha loãng màu chủ đạo của tenant làm nền nhạt | Đang dùng — dòng thông báo chưa đọc |
-| 21 | jsPDF (`jspdf`) + html2canvas | Thư viện JavaScript | Sinh tệp PDF ngay ở trình duyệt từ một khối giao diện | Đang dùng — tải hoá đơn PDF ở SCR-19, 20, 66 |
+| 21 | jsPDF (`jspdf`) + html2canvas | Thư viện JavaScript | Sinh tệp PDF, PNG ngay ở trình duyệt từ một khối giao diện | Đang dùng — tải hoá đơn PDF ở SCR-19, 20, 66; xuất sơ đồ tổ chức PNG, PDF nhiều trang ở SCR-31 |
 | 22 | Clipboard API (`navigator.clipboard`) | API trình duyệt | Ghi một chuỗi vào bộ nhớ tạm của hệ điều hành | Đang dùng — sao chép liên kết thanh toán ở SCR-18 |
-| 23 | `File`, `FormData` | API trình duyệt | Giữ tệp người dùng chọn và gửi lên máy chủ dạng `multipart/form-data` | Đang dùng — tệp bản sao ở SCR-23 |
+| 23 | `File`, `FormData` | API trình duyệt | Giữ tệp người dùng chọn và gửi lên máy chủ dạng `multipart/form-data` | Đang dùng — tệp bản sao ở SCR-23, logo ở SCR-37 |
 | 24 | Web Crypto (`crypto.getRandomValues`, `crypto.randomUUID`) | API trình duyệt | Số ngẫu nhiên an toàn: sinh mật khẩu ban đầu, mã định danh | Đang dùng — SCR-25; mock dùng sinh mã lần nâng cấp |
 | 25 | `performance.now()` | API trình duyệt | Đo thời gian chính xác tới phần nghìn giây | Đang dùng — thời gian chạy phép thử SCR-28 |
+| 26 | `FileReader`, `Image`, `DOMParser` | API trình duyệt | Đọc kích thước ảnh và nội dung ảnh trước khi tải lên; làm sạch tệp SVG | Đang dùng — logo SCR-37 |
+| 27 | Độ tương phản màu theo WCAG | Công thức, không thư viện | Đo màu chủ đạo có đọc được với chữ trắng không | Đang dùng — SCR-37 |
+| 28 | dnd-kit (`@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`) | Thư viện React | Kéo thả sắp xếp lại danh sách, có hỗ trợ bàn phím | Đang dùng — đổi thứ tự cấp SCR-30 |
+| 29 | Kéo thả của antd Tree (HTML Drag and Drop) | Thư viện React + API trình duyệt | Kéo một nút cây thả lên nút khác | Đang dùng — đổi đơn vị cha SCR-31 |
+| 30 | Sơ đồ cây vẽ bằng HTML + SVG | Kỹ thuật, không thư viện | Xếp chỗ và vẽ sơ đồ cây trên–xuống để xuất ảnh | Đang dùng — xuất sơ đồ tổ chức SCR-31 |
+| 31 | dagre | Thư viện JavaScript | Xếp chỗ đồ thị có hướng | Đã cài, không dùng cho sơ đồ cây — xem §6.4 |
 
 ---
 
@@ -272,7 +279,7 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 | **Tên gói** | `jspdf` 4.2.1 (MIT) · `html2canvas` 1.4.1 (MIT). Cả hai đã có trong `package.json` từ bản nền; lô L03 là lần đầu mã dùng tới. jsPDF được nâng từ 3.0.4 lên 4.2.1 vì 3.0.4 có lỗ hổng mức nghiêm trọng (`npm audit`) |
 | **Công dụng** | html2canvas chụp một khối DOM thành ảnh; jsPDF đặt ảnh đó vào trang A4 và lưu thành tệp PDF — không cần máy chủ sinh PDF (`07` §1.10, `03` §3.1) |
 | **Cách dùng trong dự án** | Chỉ qua `lib/export/pdf.ts` → `exportElementToPdf(element, filename)`: **nạp lười** hai thư viện bằng `import()` khi người dùng bấm, nên chúng nằm ở gói riêng, không vào gói tải đầu (đo 14/10/2026: gói tải đầu 373,2 kB gzip, hai thư viện tách ra `jspdf.es.min-*.js`, `html2canvas.esm-*.js`). Khối hoá đơn để chụp là `features/platform/components/InvoicePrintView.tsx` — màu cố định nền trắng, không theo giao diện tối hay màu tenant; nút `InvoicePdfButton.tsx` dựng khối đó ngoài vùng nhìn thấy qua portal, chụp, rồi gỡ đi |
-| **Lưu ý** | Chụp ảnh giữ đúng phông và dấu tiếng Việt mà không phải nhúng phông TTF vào jsPDF (phông mặc định của jsPDF không có dấu tiếng Việt); đổi lại chữ trong PDF là ảnh, không chọn chép được. Lỗi khi sinh tệp hiện một dòng chữ cạnh nút. Lô L04 dùng lại cho *Xuất biên bản kiểm chứng* ở SCR-28 (chụp cả vùng bốn khối kèm dòng đầu ghi phạm vi, thời điểm). Sau này sơ đồ tổ chức SCR-31, sơ đồ quy trình SCR-49 dùng lại hàm này |
+| **Lưu ý** | Chụp ảnh giữ đúng phông và dấu tiếng Việt mà không phải nhúng phông TTF vào jsPDF (phông mặc định của jsPDF không có dấu tiếng Việt); đổi lại chữ trong PDF là ảnh, không chọn chép được. Lỗi khi sinh tệp hiện một dòng chữ cạnh nút. Lô L04 dùng lại cho *Xuất biên bản kiểm chứng* ở SCR-28 (chụp cả vùng bốn khối kèm dòng đầu ghi phạm vi, thời điểm). Lô L05 thêm `exportElementToPng` (ảnh PNG) và `exportElementToPdfPages` (A4 ngang, chia nhiều trang khi sơ đồ lớn) cho xuất sơ đồ tổ chức SCR-31 — chi tiết §6.3; chụp với cửa sổ ảo đủ rộng (`windowWidth`, `windowHeight`) để sơ đồ rộng hơn màn hình vẫn trọn. Sau này sơ đồ quy trình SCR-49 dùng lại |
 | **Tài liệu** | https://raw.githack.com/MrRio/jsPDF/master/docs/index.html · https://html2canvas.hertzen.com/documentation |
 
 ## 5.8. Clipboard API
@@ -291,7 +298,7 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 |---|---|
 | **Loại** | API của trình duyệt, không cần cài |
 | **Công dụng** | `File` giữ tệp người dùng chọn (tên, kích thước, nội dung); `FormData` đóng gói tệp thành thân yêu cầu `multipart/form-data` — Axios tự đặt header khi thân là `FormData` |
-| **Cách dùng trong dự án** | `components/upload/FileDropInput.tsx` nhận một `File`, kiểm đuôi và dung lượng ngay ở trình duyệt (`.sql`/`.zip`, ≤ 2 GB ở SCR-23) trước khi gửi. `features/platform/api/operationsHttpApi.ts` → `inspectRestore()` gói tệp vào `FormData` phần `file` rồi `http.post` tới EP-03-40. Bộ mock đọc nội dung tệp bằng `File.text()` để lấy mã tenant, thời điểm sao lưu ở dòng đầu |
+| **Cách dùng trong dự án** | `components/upload/FileDropInput.tsx` nhận một `File`, kiểm đuôi và dung lượng ngay ở trình duyệt (`.sql`/`.zip`, ≤ 2 GB ở SCR-23) trước khi gửi. `features/platform/api/operationsHttpApi.ts` → `inspectRestore()` gói tệp vào `FormData` phần `file` rồi `http.post` tới EP-03-40. Bộ mock đọc nội dung tệp bằng `File.text()` để lấy mã tenant, thời điểm sao lưu ở dòng đầu. Lô L05: logo ở SCR-37 cũng qua `FileDropInput` (`png`, `jpg`, `jpeg`, `svg`, ≤ 1 MB), `features/organization/api/brandingHttpApi.ts` → `uploadLogo()` gửi `FormData` bằng `http.put` tới EP-05-40 ngay khi chọn tệp |
 | **Lưu ý** | Kiểm ở trình duyệt chỉ để báo sớm (MSG-54) — máy chủ vẫn kiểm lại. Kiểm thử tải tệp lên phải đặt đúng tên tệp: tệp tạm Playwright lưu khi tải về không mang đuôi `.sql` nên bị chặn đúng như tệp sai định dạng |
 | **Tài liệu** | https://developer.mozilla.org/docs/Web/API/FormData |
 
@@ -315,9 +322,67 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 | **Lưu ý** | Đo cả thời gian mạng của lời gọi — đủ cho mục đích trình diễn, không dùng làm số đo hiệu năng máy chủ |
 | **Tài liệu** | https://developer.mozilla.org/docs/Web/API/Performance/now |
 
+## 5.12. `FileReader`, `Image`, `DOMParser` — kiểm và làm sạch ảnh
+
+| | |
+|---|---|
+| **Loại** | API của trình duyệt, không cần cài |
+| **Công dụng** | `Image` + `URL.createObjectURL` đọc kích thước điểm ảnh của tệp ảnh (cả SVG có `viewBox`); `FileReader.readAsDataURL` đọc nội dung ảnh thành chuỗi `data:`; `DOMParser` + `XMLSerializer` phân tích tệp SVG để gỡ phần nguy hiểm |
+| **Cách dùng trong dự án** | `utils/file/imageFile.ts`: `fileExtension`, `readImageSize`, `readFileAsDataUrl`. Trang Nhận diện doanh nghiệp (`features/organization/pages/BrandingPage.tsx`) kiểm cạnh dài ≤ 1024 px trước khi gửi; quá thì báo MSG-84, không gửi. Bộ mock (`testing/mocks/brandingMockApi.ts`) kiểm lại đuôi, dung lượng, kích thước như máy chủ, và làm sạch SVG: gỡ thẻ `script`, `foreignObject`, `iframe`, `object`, `embed`, mọi thuộc tính `on…` và liên kết `javascript:` |
+| **Lưu ý** | Máy chủ thật vẫn phải tự làm sạch SVG (`07` EP-05-40) — kiểm ở trình duyệt chỉ để báo lỗi sớm. Logo ở mock lưu ở khoá `localStorage` riêng từng doanh nghiệp (`testing/mocks/logoStore.ts`) để dữ liệu mock chính không phình |
+| **Tài liệu** | https://developer.mozilla.org/docs/Web/API/FileReader · https://developer.mozilla.org/docs/Web/API/DOMParser |
+
+## 5.13. Độ tương phản màu theo WCAG
+
+| | |
+|---|---|
+| **Loại** | Công thức của chuẩn trợ năng WCAG 2.x, tự viết, không thư viện |
+| **Công dụng** | Tính độ sáng tương đối của màu rồi tỷ lệ tương phản với chữ trắng, từ 1 tới 21 |
+| **Cách dùng trong dự án** | `utils/color/contrast.ts`: `contrastWithWhite`, ngưỡng `MIN_READABLE_CONTRAST` = 4.5. SCR-37 hiện cảnh báo khi màu chủ đạo dưới ngưỡng nhưng vẫn cho lưu (`02` SCR-37); bộ mock trả cùng số đo ở `contrastRatio` |
+| **Tài liệu** | https://www.w3.org/TR/WCAG21/#dfn-contrast-ratio |
+
 ---
 
-# 6. Cách thêm một công nghệ vào danh mục
+# 6. Kéo thả và sơ đồ
+
+## 6.1. dnd-kit
+
+| | |
+|---|---|
+| **Tên gói** | `@dnd-kit/core` 6.3.1 · `@dnd-kit/sortable` 10.0.0 · `@dnd-kit/utilities` 3.2.2 — MIT, miễn phí. Đã có trong `03` §3.1 |
+| **Công dụng** | Kéo thả cho React, chạy bằng chuột lẫn bàn phím (Space để nhấc, mũi tên để dời, Space để thả); `sortable` lo phần sắp xếp lại danh sách |
+| **Cách dùng trong dự án** | `features/organization/components/OrgLevelTable.tsx`: bảng antd có dòng kéo được — `DndContext` + `SortableContext` (`verticalListSortingStrategy`), mỗi dòng dùng `useSortable`, tay kéo ⠿ gắn `setActivatorNodeRef`. Thả xong chỉ báo thứ tự mới lên trang; trang gọi máy chủ và hiện ngay thứ tự vừa kéo, lỗi thì về thứ tự cũ. Có thêm nút lên, xuống cho người không dùng chuột |
+| **Dự kiến** | Trình dựng bố cục mẫu đơn SCR-42 |
+| **Tài liệu** | https://docs.dndkit.com |
+
+## 6.2. Kéo thả của antd Tree
+
+| | |
+|---|---|
+| **Loại** | Thành phần `Tree` của antd, chạy trên HTML Drag and Drop của trình duyệt |
+| **Cách dùng trong dự án** | `features/organization/components/DepartmentTreeView.tsx`: `draggable` chỉ bật cho người có quyền sửa. Quy tắc riêng: **thả lên đơn vị nào thì làm con đơn vị đó** — đơn vị đích lấy theo phần tử dưới con trỏ (`data-dept-id`), không theo cách antd tự suy "thả vào khe, lùi một bậc" từ khoảng kéo ngang. antd tự chặn thả một nút vào chính nhánh con của nó |
+| **Lưu ý** | Kéo thả không có bàn phím — người dùng bàn phím đổi đơn vị cha trong hộp *Sửa đơn vị* |
+| **Tài liệu** | https://ant.design/components/tree |
+
+## 6.3. Sơ đồ cây vẽ bằng HTML + SVG
+
+| | |
+|---|---|
+| **Loại** | Kỹ thuật tự viết, không thư viện |
+| **Cách dùng trong dự án** | `components/diagram/layoutTree.ts` xếp chỗ cây trên–xuống: nút cha nằm giữa phía trên các nút con, nhánh không chồng nhau. `components/diagram/TreeDiagram.tsx` vẽ mỗi nút là một ô HTML, đường nối gấp khúc bằng SVG, màu lấy từ `lib/theme/tokens.ts`. SCR-31 (`OrgChartExportButton.tsx`) vẽ sơ đồ ở lớp ẩn sau nội dung trang rồi chụp bằng html2canvas: `exportElementToPng`, `exportElementToPdfPages` ở `lib/export/pdf.ts` |
+| **PDF nhiều trang** | A4 ngang; tỷ lệ in không nhỏ hơn 0,2 mm cho mỗi điểm ảnh (chữ 14 px in ra khoảng 8 pt). Sơ đồ rộng hơn thì chia ô theo hàng, cột và báo số trang |
+| **Lưu ý** | Khối chụp phải nằm trong khung nhìn — đẩy ra ngoài màn hình thì html2canvas chụp ra ảnh trắng; vì vậy khối nằm ở lớp `z-index` âm |
+
+## 6.4. dagre — đã cài, không dùng cho sơ đồ cây
+
+| | |
+|---|---|
+| **Tên gói** | `dagre` 0.8.5 — MIT, có trong `03` §3.1 cho sơ đồ quy trình |
+| **Vì sao chưa dùng ở SCR-31** | Không có kiểu TypeScript đi kèm, kéo theo lodash và graphlib; với cây (mỗi nút một cha) thuật toán tự viết ở §6.3 ngắn, dễ đọc hơn. Xét lại khi dựng sơ đồ quy trình SCR-49 |
+
+---
+
+# 7. Cách thêm một công nghệ vào danh mục
 
 Khi một lô màn hình đưa vào mã một thư viện, API trình duyệt, tính năng CSS hay công cụ chưa có ở đây:
 
@@ -337,6 +402,6 @@ Khi một lô màn hình đưa vào mã một thư viện, API trình duyệt, t
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01), bổ sung cách dùng ở lô L02 (§5.1, §5.2), thêm §5.7 jsPDF + html2canvas, §5.8 Clipboard API ở lô L03; 15/10/2026 thêm §5.9 `File` + `FormData`, §5.10 Web Crypto, §5.11 `performance.now()`, bổ sung cách dùng ở lô L04 (§5.2, §5.7).
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01), bổ sung cách dùng ở lô L02 (§5.1, §5.2), thêm §5.7 jsPDF + html2canvas, §5.8 Clipboard API ở lô L03; 15/10/2026 thêm §5.9 `File` + `FormData`, §5.10 Web Crypto, §5.11 `performance.now()`, bổ sung cách dùng ở lô L04 (§5.2, §5.7); 16/10/2026 thêm §5.12 đọc và làm sạch ảnh, §5.13 độ tương phản màu, nhóm §6 Kéo thả và sơ đồ (dnd-kit, kéo thả antd Tree, sơ đồ cây tự vẽ, dagre chưa dùng), bổ sung cách dùng ở lô L05 (§5.7, §5.9).
 
 *Hết tài liệu TEC-MTA-01 v1.0.*

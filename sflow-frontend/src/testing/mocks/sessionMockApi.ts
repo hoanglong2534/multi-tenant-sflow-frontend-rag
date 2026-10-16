@@ -4,6 +4,7 @@ import type { PlatformMeResponse, TenantMeResponse } from '@/types/session';
 
 import { recordAudit, recordPlatformAudit } from './audit';
 import { getDb, permissionsOf, saveDb } from './db';
+import { resolveLogoUrl } from './logoStore';
 import { delay, fail, requireClaims } from './mockServer';
 import { tenantDisplayName, tenantModules, tenantSession } from './tenantContext';
 
@@ -48,17 +49,18 @@ export const sessionMockApi: SessionApi = {
         avatarUrl: null,
         language: user.language,
         departmentId: user.departmentId,
-        positionId: null,
+        positionId: user.positionId,
       },
       tenant: {
         code: tenant.code,
         displayName: tenantDisplayName(tenant),
-        logoUrl: db.settings.logoUrl,
+        logoUrl: resolveLogoUrl(tenant.code, db.settings.logoUrl),
         primaryColor: db.settings.primaryColor,
       },
       permissions,
       isTenantAdmin: user.roles.includes('TENANT_ADMIN'),
-      managedDepartmentIds: user.roles.includes('MANAGER') && user.departmentId ? [user.departmentId] : [],
+      // Đơn vị người này đang làm trưởng — vị trí quản lý trong cây tổ chức, không phụ thuộc vai trò
+      managedDepartmentIds: db.departments.filter((department) => department.managerId === user.id).map((department) => department.id),
       modules: tenantModules(tenant),
       mustChangePassword: user.mustChangePassword,
       privacyNoticeRequired: user.privacyAckAt === null,

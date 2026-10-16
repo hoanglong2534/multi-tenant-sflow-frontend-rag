@@ -104,8 +104,10 @@ export default defineConfig(({ command, mode }) => {
           },
         },
       },
-      // Khối chính chứa phần lõi antd dùng ở khung trang và màn đăng nhập (~830 kB, 265 kB gzip) — chấp nhận
-      chunkSizeWarningLimit: 900,
+      // Khối chính chứa phần lõi antd dùng ở khung trang và màn đăng nhập — chấp nhận. Lớn dần theo số thành phần antd
+      // các trang dùng (mã của chúng nằm sẵn trong khối chính, chỉ không bị lược bỏ khi có trang dùng): ~830 kB lúc đầu,
+      // ~910 kB (282 kB gzip) khi có các trang tổ chức dùng cây, ô chọn dạng cây — đo 16/10/2026
+      chunkSizeWarningLimit: 950,
     },
   };
 });

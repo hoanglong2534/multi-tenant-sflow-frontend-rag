@@ -2,7 +2,7 @@
  * Sinh tệp PDF ở trình duyệt từ một khối giao diện: chụp khối bằng html2canvas rồi đặt ảnh vào trang
  * A4 của jsPDF. Hai thư viện chỉ NẠP LƯỜI khi người dùng bấm xuất, nên không nằm trong gói tải đầu.
  * Chụp ảnh giữ đúng phông và dấu tiếng Việt mà không phải nhúng phông TTF vào jsPDF; đổi lại chữ trong PDF là ảnh.
- * Dùng cho hoá đơn (trang thanh toán, kết quả thanh toán, hoá đơn của doanh nghiệp); sau này sơ đồ tổ chức, sơ đồ quy trình.
+ * Dùng cho hoá đơn (một trang dọc) và sơ đồ tổ chức (nhiều trang ngang, chia ô khi sơ đồ lớn); kèm xuất ảnh PNG.
  */
 import { saveFile } from '@/lib/api/download';
 
@@ -31,4 +31,75 @@ export async function exportElementToPdf(element: HTMLElement, filename: string)
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   pdf.addImage(canvas.toDataURL('image/png'), 'PNG', PAGE_MARGIN_MM, PAGE_MARGIN_MM, imageWidth, imageHeight);
   saveFile({ blob: pdf.output('blob'), filename });
+}
+
+/** Khổ A4 ngang, mm — sơ đồ thường rộng hơn cao. */
+const A4_LANDSCAPE_WIDTH_MM = A4_HEIGHT_MM;
+const A4_LANDSCAPE_HEIGHT_MM = A4_WIDTH_MM;
+/**
+ * Tỷ lệ in nhỏ nhất, mm cho mỗi điểm ảnh của khối gốc. Ở 0,2 mm/điểm ảnh, chữ 14 px in ra khoảng 8 pt — còn đọc được.
+ * Sơ đồ rộng hơn khổ giấy ở tỷ lệ này thì chia thành nhiều trang thay vì thu nhỏ thêm.
+ */
+const MIN_MM_PER_PX = 0.2;
+
+/** Chụp `element` thành ảnh nền trắng ở độ phân giải gấp đôi màn hình. */
+async function captureElement(element: HTMLElement): Promise<HTMLCanvasElement> {
+  const { default: html2canvas } = await import('html2canvas');
+  // Khối rộng hơn cửa sổ (sơ đồ lớn) vẫn được chụp trọn: dựng bản sao với cửa sổ ảo đủ rộng, đủ cao
+  return html2canvas(element, {
+    scale: CAPTURE_SCALE,
+    backgroundColor: '#ffffff',
+    useCORS: true,
+    windowWidth: Math.max(window.innerWidth, element.scrollWidth),
+    windowHeight: Math.max(window.innerHeight, element.scrollHeight),
+  });
+}
+
+/**
+ * Chụp `element` và lưu thành ảnh PNG.
+ * @param filename tên tệp tải về, có đuôi `.png`.
+ */
+export async function exportElementToPng(element: HTMLElement, filename: string): Promise<void> {
+  const canvas = await captureElement(element);
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
+  if (!blob) throw new Error(`Trình duyệt không tạo được ảnh PNG cho tệp ${filename}`);
+  saveFile({ blob, filename });
+}
+
+/**
+ * Chụp `element` và lưu thành PDF khổ A4 ngang. Khối vừa một trang ở tỷ lệ đọc được thì đặt trọn một trang; lớn hơn thì
+ * giữ tỷ lệ đọc được và chia thành nhiều trang theo hàng, cột.
+ * @param filename tên tệp tải về, có đuôi `.pdf`.
+ * @returns số trang đã tạo — trang gọi dùng để báo người dùng khi sơ đồ bị chia trang.
+ */
+export async function exportElementToPdfPages(element: HTMLElement, filename: string): Promise<number> {
+  const [canvas, { jsPDF }] = await Promise.all([captureElement(element), import('jspdf')]);
+  const pageWidth = A4_LANDSCAPE_WIDTH_MM - PAGE_MARGIN_MM * 2;
+  const pageHeight = A4_LANDSCAPE_HEIGHT_MM - PAGE_MARGIN_MM * 2;
+  // Ảnh chụp gấp đôi điểm ảnh của khối gốc — đổi về điểm ảnh gốc để tính tỷ lệ in
+  const sourceWidth = canvas.width / CAPTURE_SCALE;
+  const sourceHeight = canvas.height / CAPTURE_SCALE;
+  const fitScale = Math.min(pageWidth / sourceWidth, pageHeight / sourceHeight);
+  const mmPerPx = Math.max(fitScale, MIN_MM_PER_PX);
+  // Mỗi trang chứa được bao nhiêu điểm ảnh của ảnh chụp
+  const sliceWidth = Math.floor((pageWidth / mmPerPx) * CAPTURE_SCALE);
+  const sliceHeight = Math.floor((pageHeight / mmPerPx) * CAPTURE_SCALE);
+  const columns = Math.ceil(canvas.width / sliceWidth);
+  const rows = Math.ceil(canvas.height / sliceHeight);
+
+  const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  for (let row = 0; row < rows; row += 1) {
+    for (let column = 0; column < columns; column += 1) {
+      if (row > 0 || column > 0) pdf.addPage('a4', 'landscape');
+      const slice = document.createElement('canvas');
+      slice.width = Math.min(sliceWidth, canvas.width - column * sliceWidth);
+      slice.height = Math.min(sliceHeight, canvas.height - row * sliceHeight);
+      slice.getContext('2d')?.drawImage(canvas, column * sliceWidth, row * sliceHeight, slice.width, slice.height, 0, 0, slice.width, slice.height);
+      const imageWidth = (slice.width / CAPTURE_SCALE) * mmPerPx;
+      const imageHeight = (slice.height / CAPTURE_SCALE) * mmPerPx;
+      pdf.addImage(slice.toDataURL('image/png'), 'PNG', PAGE_MARGIN_MM, PAGE_MARGIN_MM, imageWidth, imageHeight);
+    }
+  }
+  saveFile({ blob: pdf.output('blob'), filename });
+  return rows * columns;
 }
