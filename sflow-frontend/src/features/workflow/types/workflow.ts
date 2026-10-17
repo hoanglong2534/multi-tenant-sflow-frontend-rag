@@ -5,6 +5,7 @@ import type {
   AssignmentRuleType,
   ConditionOperator,
   FieldType,
+  FormStatus,
   LogicOperator,
   StepType,
   WorkflowStatus,
@@ -249,7 +250,7 @@ export interface AssignedForm {
   /** Tên mẫu đơn. */
   formName: string;
   /** Trạng thái phiên bản. */
-  status: WorkflowStatus;
+  status: FormStatus;
   /** Số phiên bản. */
   version: number;
 }

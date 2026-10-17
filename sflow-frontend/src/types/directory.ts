@@ -51,3 +51,15 @@ export interface DirectoryPosition {
   /** Thứ bậc 1 → 99; số nhỏ là bậc cao. */
   rankLevel: number;
 }
+
+/** Một quy trình đang dùng rút gọn — đủ cho ô chọn quy trình áp dụng của mẫu đơn. */
+export interface DirectoryWorkflow {
+  /** Khoá quy trình. */
+  id: number;
+  /** Mã quy trình. */
+  workflowCode: string;
+  /** Tên quy trình. */
+  workflowName: string;
+  /** Số bước. */
+  stepCount: number;
+}

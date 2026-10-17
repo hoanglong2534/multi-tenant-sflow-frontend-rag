@@ -9,6 +9,7 @@ import { PERMISSIONS, type PermissionCode } from '@/config/permissions';
 import type { MockDepartment, MockPosition, MockRole, MockTenantSettings, MockUser, TenantDb } from '../model';
 
 import { account } from './master';
+import { seedForms } from './forms';
 import { seedWorkflows } from './workflows';
 
 const ACK = '2026-09-01T02:00:00Z';
@@ -85,6 +86,7 @@ export function emptyTenantDb(settings: Partial<MockTenantSettings>, levelNames:
     workflows: [],
     workflowSteps: [],
     stepConditions: [],
+    formCategories: [],
     formTemplates: [],
     formFields: [],
     // Hoá đơn có từ trước khi vùng dữ liệu được dựng không sinh thông báo — chỉ hoá đơn lập sau mốc này
@@ -102,6 +104,7 @@ export function emptyTenantDb(settings: Partial<MockTenantSettings>, levelNames:
       condition: 0,
       formTemplate: 0,
       formField: 0,
+      formCategory: 0,
     },
   };
   levelNames.forEach((name, index) => {
@@ -375,5 +378,6 @@ export function seedTenantDbs(): Record<string, TenantDb> {
   // Chỉ BC Phong có sẵn quy trình và mẫu đơn mẫu; hai doanh nghiệp demo kia dùng nút "quy trình gợi ý" trên màn trống
   seedBcPhongStaff(bcPhong);
   seedWorkflows(bcPhong);
+  seedForms(bcPhong);
   return dbs;
 }

@@ -195,7 +195,7 @@
     "MSG-84": "Tệp không hợp lệ. Chỉ chấp nhận {{danhSachDuoi}}, dung lượng tối đa {{n}} MB. Tệp bạn chọn là {{duoiThat}}, {{kichThuocThat}} MB.",
     "MSG-85": "Không xoá được lĩnh vực <b>{{ten}}</b> vì còn <b>{{n}}</b> mẫu đơn thuộc lĩnh vực này.",
     "MSG-86": "Mã mẫu đơn <b>{{ma}}</b> đã tồn tại. Mã mẫu đơn là thành phần của mã đơn nên phải duy nhất trong doanh nghiệp.",
-    "MSG-87": "Quy trình <b>{{ten}}</b> có điều kiện không giải được với mẫu đơn này: Bước 2 có điều kiện `so_tien > 5000000` nhưng mẫu đơn không có trường `so_tien`.",
+    "MSG-87": "Quy trình <b>{{ten}}</b> có điều kiện không giải được với mẫu đơn này:",
     "MSG-88": "Mã trường <b>{{ma}}</b> đã tồn tại trong mẫu đơn này. Mã trường phải duy nhất vì điều kiện quy trình tham chiếu tới nó.",
     "MSG-89": "Không xoá được quy trình <b>{{ten}}</b> vì <b>{{n}}</b> mẫu đơn đang tham chiếu: {{danhSach}}.",
     "MSG-90": "Đã đạt giới hạn 7 bước mỗi quy trình. Nếu cần nhiều bước hơn, hãy xem lại có thể gộp bước nào không.",
@@ -423,5 +423,27 @@
     "pdf": "Tệp PDF khổ A4",
     "failed": "Không tạo được tệp sơ đồ. Thử lại.",
     "pages": "Sơ đồ lớn nên được chia thành {{n}} trang A4."
+  },
+  "yes": "Có",
+  "no": "Không",
+  "fieldRule": {
+    "required": "Vui lòng nhập {{label}}.",
+    "minLength": "Nhập ít nhất {{min}} ký tự.",
+    "maxLength": "Nhập tối đa {{max}} ký tự.",
+    "pattern": "Giá trị chưa đúng định dạng.",
+    "notNumber": "Vui lòng nhập một số.",
+    "minValue": "Giá trị nhỏ nhất là {{min}}.",
+    "maxValue": "Giá trị lớn nhất là {{max}}.",
+    "notDate": "Ngày không hợp lệ.",
+    "option": "Lựa chọn {{value}} không có trong danh sách.",
+    "extension": "Tệp {{name}} không đúng định dạng. Chỉ nhận: {{extensions}}.",
+    "fileSize": "Tệp {{name}} vượt quá {{max}} MB."
+  },
+  "formRenderer": {
+    "pickFile": "Chọn tệp",
+    "fileHint": "Nhận {{extensions}}, tối đa {{max}} MB mỗi tệp",
+    "choose": "Chọn",
+    "chooseDate": "Chọn ngày",
+    "yes": "Có"
   }
 }

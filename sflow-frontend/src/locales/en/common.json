@@ -195,7 +195,7 @@
     "MSG-84": "Invalid file. Only {{danhSachDuoi}} up to {{n}} MB are accepted. The file you chose is {{duoiThat}}, {{kichThuocThat}} MB.",
     "MSG-85": "Cannot delete category <b>{{ten}}</b> because <b>{{n}}</b> forms belong to it.",
     "MSG-86": "Form code <b>{{ma}}</b> already exists. The form code is part of every request code, so it must be unique within the company.",
-    "MSG-87": "Workflow <b>{{ten}}</b> has a condition that cannot be resolved with this form: step 2 has the condition `so_tien > 5000000` but the form has no `so_tien` field.",
+    "MSG-87": "Workflow <b>{{ten}}</b> has conditions that cannot be resolved with this form:",
     "MSG-88": "Field code <b>{{ma}}</b> already exists in this form. Field codes must be unique because workflow conditions refer to them.",
     "MSG-89": "Cannot delete workflow <b>{{ten}}</b> because <b>{{n}}</b> forms refer to it: {{danhSach}}.",
     "MSG-90": "The limit of 7 steps per workflow has been reached. If you need more steps, check whether some can be merged.",
@@ -423,5 +423,27 @@
     "pdf": "A4 PDF",
     "failed": "Could not create the chart file. Try again.",
     "pages": "The chart is large, so it was split into {{n}} A4 pages."
+  },
+  "yes": "Yes",
+  "no": "No",
+  "fieldRule": {
+    "required": "Please fill in {{label}}.",
+    "minLength": "Enter at least {{min}} characters.",
+    "maxLength": "Enter at most {{max}} characters.",
+    "pattern": "The value does not match the required format.",
+    "notNumber": "Please enter a number.",
+    "minValue": "The minimum is {{min}}.",
+    "maxValue": "The maximum is {{max}}.",
+    "notDate": "Invalid date.",
+    "option": "Option {{value}} is not in the list.",
+    "extension": "File {{name}} has an unsupported type. Allowed: {{extensions}}.",
+    "fileSize": "File {{name}} exceeds {{max}} MB."
+  },
+  "formRenderer": {
+    "pickFile": "Choose files",
+    "fileHint": "Accepts {{extensions}}, up to {{max}} MB per file",
+    "choose": "Select",
+    "chooseDate": "Pick a date",
+    "yes": "Yes"
   }
 }

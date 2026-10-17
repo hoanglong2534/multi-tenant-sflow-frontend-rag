@@ -15,6 +15,9 @@ import type {
   BackupType,
   ConditionOperator,
   FieldType,
+  FormArchiveReason,
+  FormStatus,
+  FormType,
   Gender,
   InvoiceStatus,
   Language,
@@ -30,6 +33,7 @@ import type {
   UserStatus,
   WorkflowStatus,
 } from '@/types/enums';
+import type { FieldValidation } from '@/types/form';
 
 /** Mật khẩu chung của mọi tài khoản mẫu — chỉ đúng ở chế độ mock. */
 export const MOCK_PASSWORD = 'Sflow@2026';
@@ -724,38 +728,62 @@ export interface MockStepCondition {
   orderIndex: number;
 }
 
+/** Bảng `form_categories` — lĩnh vực phân loại mẫu đơn (Nhân sự, Tài chính…), giúp nhân viên tìm đúng loại đơn. */
+export interface MockFormCategory {
+  /** Khoá lĩnh vực. */
+  id: number;
+  /** Mã lĩnh vực, chữ hoa — không sửa sau khi lưu. */
+  categoryCode: string;
+  /** Tên lĩnh vực. */
+  categoryName: string;
+  /** Tên biểu tượng trong bộ biểu tượng có sẵn; `null` = biểu tượng thư mục mặc định. */
+  icon: string | null;
+  /** Thứ tự hiển thị, 1 → n liên tục. */
+  orderIndex: number;
+  /** Mô tả; `null` khi bỏ trống. */
+  description: string | null;
+}
+
 /**
- * Bảng `form_templates` — một phiên bản mẫu đơn. Ở mock mới có phần đủ cho trang quy trình (mã, tên, quy trình gán, trạng
- * thái); các trang mẫu đơn sẽ mở rộng thêm.
+ * Bảng `form_templates` — MỘT phiên bản mẫu đơn. Các phiên bản cùng `formCode` là các bản ghi riêng; đơn trỏ thẳng vào bản
+ * ghi phiên bản nên mở lại đơn cũ vẫn đúng cấu trúc cũ. Mỗi mã tối đa một bản đang dùng và một bản nháp.
  */
 export interface MockFormTemplate {
   /** Khoá phiên bản mẫu đơn. */
   id: number;
-  /** Mã mẫu đơn, giữ nguyên qua các phiên bản. */
+  /** Mã mẫu đơn, giữ nguyên qua các phiên bản — là phần đầu của mã đơn. */
   formCode: string;
   /** Tên mẫu đơn. */
   formName: string;
+  /** Mô tả ngắn cho nhân viên chọn đúng loại đơn; `null` khi bỏ trống. */
+  description: string | null;
+  /** Lĩnh vực; `null` = chưa phân loại. */
+  categoryId: number | null;
   /** Loại mẫu đơn — chỉ để gợi ý cách phân công: đơn phê duyệt hay yêu cầu dịch vụ. */
-  formType: 'APPROVAL' | 'SERVICE';
+  formType: FormType;
   /** Số phiên bản, từ 1. */
   version: number;
   /** Quy trình áp dụng; `null` khi chưa gán. */
   workflowId: number | null;
   /** Trạng thái phiên bản. */
-  status: WorkflowStatus;
+  status: FormStatus;
+  /** Người tạo phiên bản. */
+  createdBy: number;
+  /** Thời điểm tạo phiên bản, chuỗi ISO 8601. */
+  createdAt: string;
+  /** Lần sửa gần nhất, chuỗi ISO 8601. */
+  updatedAt: string;
+  /** Thời điểm chuyển sang lưu trữ; `null` khi chưa lưu trữ. */
+  archivedAt: string | null;
+  /** Lý do lưu trữ: thu hồi hay bị phiên bản mới thay; `null` khi chưa lưu trữ. */
+  archiveReason: FormArchiveReason | null;
 }
 
-/** Ràng buộc của một trường mẫu đơn — bảng `validation_rules` (1–1 với trường), gộp vào trường cho gọn ở mock. */
-export interface MockFieldRules {
-  /** Giá trị nhỏ nhất (số) hoặc mốc ngày sớm nhất; `null` = không giới hạn. */
-  minValue: number | null;
-  /** Giá trị lớn nhất (số) hoặc mốc ngày muộn nhất; `null` = không giới hạn. */
-  maxValue: number | null;
-  /** Độ dài tối thiểu của chữ; `null` = không giới hạn. */
-  minLength: number | null;
-  /** Độ dài tối đa của chữ; `null` = không giới hạn. */
-  maxLength: number | null;
-}
+/**
+ * Ràng buộc của một trường mẫu đơn — bảng `validation_rules` (1–1 với trường), gộp vào trường cho gọn ở mock. Cùng hình
+ * dạng với ràng buộc API trả về; mốc ngày lưu dạng số `yyyyMMdd`.
+ */
+export type MockFieldRules = FieldValidation;
 
 /** Bảng `form_fields` — một trường của một phiên bản mẫu đơn. */
 export interface MockFormField {
@@ -769,9 +797,15 @@ export interface MockFormField {
   fieldLabel: string;
   /** Kiểu trường. */
   fieldType: FieldType;
-  /** Thứ tự trên biểu mẫu. */
+  /** Thứ tự trên biểu mẫu, 1 → n. */
   orderIndex: number;
-  /** Các lựa chọn của trường chọn; `null` với kiểu khác. */
+  /** Gợi ý trong ô nhập; `null` khi bỏ trống. */
+  placeholder: string | null;
+  /** Chú thích dưới ô; `null` khi bỏ trống. */
+  helpText: string | null;
+  /** Giá trị điền sẵn; `null` khi bỏ trống. */
+  defaultValue: string | null;
+  /** Các lựa chọn của trường chọn và hộp kiểm nhiều ô; `null` với kiểu khác và hộp kiểm một ô có/không. */
   options: string[] | null;
   /** Ràng buộc giá trị. */
   rules: MockFieldRules;
@@ -803,6 +837,8 @@ export interface TenantSequences {
   formTemplate: number;
   /** Khoá trường mẫu đơn cấp gần nhất. */
   formField: number;
+  /** Khoá lĩnh vực mẫu đơn cấp gần nhất. */
+  formCategory: number;
 }
 
 /** Toàn bộ vùng dữ liệu của MỘT tenant. */
@@ -829,6 +865,8 @@ export interface TenantDb {
   workflowSteps: MockWorkflowStep[];
   /** Điều kiện áp dụng của mọi bước. */
   stepConditions: MockStepCondition[];
+  /** Lĩnh vực mẫu đơn. */
+  formCategories: MockFormCategory[];
   /** Phiên bản mẫu đơn. */
   formTemplates: MockFormTemplate[];
   /** Trường của mọi phiên bản mẫu đơn. */

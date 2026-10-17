@@ -47,8 +47,12 @@ function poolOf(tenant: MockTenant, db: TenantDb, now: number): TenantPool | nul
   };
 }
 
-/** Tìm định danh TRONG vùng dữ liệu của phiên; trả tên ngắn khi thấy. Mock chưa có bảng đơn, mẫu đơn, tài liệu. */
+/** Tìm định danh TRONG vùng dữ liệu của phiên; trả tên ngắn khi thấy. Mock chưa có bảng đơn, tài liệu. */
 function findInOwnDb(db: TenantDb, type: ProbeResult['type'], id: number): string | null {
+  if (type === 'FORM_TEMPLATE') {
+    const form = db.formTemplates.find((candidate) => candidate.id === id);
+    return form ? `${form.formName} (${form.formCode} v${form.version})` : null;
+  }
   if (type === 'USER') {
     const user = db.users.find((candidate) => candidate.id === id);
     return user ? `${user.fullName} (${user.username})` : null;

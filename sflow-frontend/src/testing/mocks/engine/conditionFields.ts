@@ -1,10 +1,15 @@
 /**
  * Trường dùng được trong điều kiện áp dụng bước của "máy chủ mock": lấy trường có mặt ở MỌI mẫu đơn đang gán quy trình
  * (giao của các danh sách trường), toán tử lọc theo kiểu trường, và kiểm một giá trị có hợp ràng buộc của trường không.
+ * Trường tệp và hộp kiểm nhiều ô không so sánh được nên không bao giờ có trong danh sách.
  */
+import { checkFieldValue, isCheckboxGroup } from '@/lib/forms/fieldRules';
 import type { ConditionOperator, FieldType } from '@/types/enums';
+import type { FormFieldDefinition } from '@/types/form';
 
-import type { MockFormField, TenantDb } from '../model';
+import type { MockFormField, MockFormTemplate, TenantDb } from '../model';
+
+import { fieldsOf, liveFormsOfWorkflow } from './formVersions';
 
 /** Toán tử dùng được theo kiểu trường. Số và ngày không có "có chứa"; hộp kiểm chỉ "bằng", "khác"; chữ không so lớn nhỏ. */
 const OPERATORS_BY_TYPE: Record<FieldType, ConditionOperator[]> = {
@@ -31,9 +36,29 @@ export function operatorsFor(fieldType: FieldType): ConditionOperator[] {
   return OPERATORS_BY_TYPE[fieldType];
 }
 
-/** Các phiên bản mẫu đơn đang gán quy trình (bỏ phiên bản đã lưu trữ). */
-export function formsOfWorkflow(db: TenantDb, workflowId: number) {
-  return db.formTemplates.filter((form) => form.workflowId === workflowId && form.status !== 'ARCHIVED');
+/** Mẫu đơn đang gán quy trình — mỗi mã mẫu đơn một bản, không đếm trùng phiên bản cũ. */
+export function formsOfWorkflow(db: TenantDb, workflowId: number): MockFormTemplate[] {
+  return liveFormsOfWorkflow(db, workflowId);
+}
+
+/** `true` khi trường so sánh được trong điều kiện: không phải tệp, không phải hộp kiểm nhiều ô. */
+export function isComparableField(field: Pick<MockFormField, 'fieldType' | 'options'>): boolean {
+  return field.fieldType !== 'FILE' && !isCheckboxGroup(field);
+}
+
+/** Đổi bản ghi trường của mock thành định nghĩa trường dùng chung (ràng buộc đổi tên `rules` → `validation`). */
+export function toFieldDefinition(field: MockFormField): FormFieldDefinition {
+  return {
+    id: field.id,
+    fieldKey: field.fieldKey,
+    fieldLabel: field.fieldLabel,
+    fieldType: field.fieldType,
+    placeholder: field.placeholder,
+    helpText: field.helpText,
+    defaultValue: field.defaultValue,
+    options: field.options,
+    validation: field.rules,
+  };
 }
 
 /**
@@ -44,33 +69,31 @@ export function usableFields(db: TenantDb, workflowId: number): UsableField[] {
   const forms = formsOfWorkflow(db, workflowId);
   const [firstForm, ...otherForms] = forms;
   if (!firstForm) return [];
-  const fieldsOf = (formId: number) => db.formFields.filter((field) => field.formId === formId);
-  const firstFields = fieldsOf(firstForm.id).sort((a, b) => a.orderIndex - b.orderIndex);
+  const firstFields = fieldsOf(db, firstForm.id);
   return firstFields
-    .filter((field) => field.fieldType !== 'FILE')
+    .filter(isComparableField)
     .filter((field) =>
-      otherForms.every((form) => fieldsOf(form.id).some((other) => other.fieldKey === field.fieldKey && other.fieldType === field.fieldType)),
+      otherForms.every((form) => fieldsOf(db, form.id).some((other) => other.fieldKey === field.fieldKey && other.fieldType === field.fieldType)),
     )
     .map((field) => ({ field, operators: operatorsFor(field.fieldType) }));
 }
 
-/** Kiểm một giá trị đơn lẻ theo kiểu và ràng buộc của trường. */
+/**
+ * Kiểm một giá trị so sánh đơn lẻ theo kiểu và ràng buộc của trường (bỏ qua "bắt buộc"): số trong khoảng, ngày có thật,
+ * lựa chọn thuộc danh sách, hộp kiểm một ô chỉ nhận `true`/`false`, chữ không quá dài.
+ */
 function isValidSingle(raw: string, field: MockFormField): boolean {
   const value = raw.trim();
   if (value === '') return false;
-  const { rules } = field;
-  if (field.fieldType === 'NUMBER') {
-    const number = Number(value);
-    if (Number.isNaN(number)) return false;
-    if (rules.minValue !== null && number < rules.minValue) return false;
-    if (rules.maxValue !== null && number > rules.maxValue) return false;
-    return true;
-  }
-  if (field.fieldType === 'DATE') return !Number.isNaN(Date.parse(value));
-  if (field.fieldType === 'SELECT') return (field.options ?? []).includes(value);
   if (field.fieldType === 'CHECKBOX') return value === 'true' || value === 'false';
-  if (rules.maxLength !== null && value.length > rules.maxLength) return false;
-  return true;
+  const definition = toFieldDefinition(field);
+  // Giá trị so sánh không phải dữ liệu người dùng nhập — không áp độ dài tối thiểu và biểu thức định dạng
+  const relaxed: FormFieldDefinition = {
+    ...definition,
+    validation: { ...definition.validation, isRequired: false, minLength: null, customPattern: null },
+  };
+  const typed = field.fieldType === 'NUMBER' ? Number(value) : value;
+  return checkFieldValue(relaxed, typed) === null;
 }
 
 /**

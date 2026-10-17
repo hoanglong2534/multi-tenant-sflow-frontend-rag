@@ -3,7 +3,7 @@
  * và trang; gửi đường dẫn cho đồng nghiệp là thấy đúng kết quả.
  * Giá trị bằng mặc định thì không ghi lên địa chỉ. `page` trên địa chỉ đếm từ 1 cho người đọc; hook trả ra đếm từ 0 như máy chủ.
  */
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { DEFAULT_PAGE_SIZE, PAGE_SIZES } from '@/lib/api/pagination';
@@ -72,17 +72,23 @@ export function useTableParams<S extends FilterSchema>(schema: S, options: Table
     return values as FilterValues<S>;
   }, [schema, defaults, searchParams]);
 
+  // Bản địa chỉ mới nhất đã ghi. Hàm cập nhật của React Router 6 đọc địa chỉ của lần vẽ trước — đổi hai bộ lọc liên tiếp
+  // trước khi trang kịp vẽ lại thì lần sau ghi đè mất thay đổi của lần trước. Giữ bản đã ghi ở đây để lần sau dựa vào nó;
+  // khi trang vẽ lại với địa chỉ khác (người dùng bấm Quay lại, mở liên kết) thì lấy theo địa chỉ thật.
+  const latestRef = useRef(searchParams);
+  const seenRef = useRef(searchParams.toString());
+  if (searchParams.toString() !== seenRef.current) {
+    seenRef.current = searchParams.toString();
+    latestRef.current = searchParams;
+  }
+
   /** Sửa địa chỉ bằng `replace` — đổi bộ lọc không tạo thêm mục lịch sử cho nút Quay lại */
   const updateUrl = useCallback(
     (change: (next: URLSearchParams) => void) => {
-      setSearchParams(
-        (current) => {
-          const next = new URLSearchParams(current);
-          change(next);
-          return next;
-        },
-        { replace: true },
-      );
+      const next = new URLSearchParams(latestRef.current);
+      change(next);
+      latestRef.current = next;
+      setSearchParams(next, { replace: true });
     },
     [setSearchParams],
   );

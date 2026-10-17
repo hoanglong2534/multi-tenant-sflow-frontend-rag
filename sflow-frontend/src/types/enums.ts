@@ -172,7 +172,7 @@ export type BackupStatus = (typeof BACKUP_STATUSES)[number];
 /** Trạng thái tài khoản quản trị viên nền tảng. */
 export type SystemAdminStatus = 'ACTIVE' | 'INACTIVE';
 
-/** Trạng thái quy trình (và mẫu đơn): nháp · đang dùng · lưu trữ. */
+/** Trạng thái quy trình: nháp · đang dùng · lưu trữ. */
 export const WORKFLOW_STATUSES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
 /** Một trạng thái quy trình, lấy từ `WORKFLOW_STATUSES`. */
 export type WorkflowStatus = (typeof WORKFLOW_STATUSES)[number];
@@ -212,3 +212,38 @@ export type LogicOperator = (typeof LOGIC_OPERATORS)[number];
 export const FIELD_TYPES = ['TEXT', 'TEXTAREA', 'NUMBER', 'DATE', 'SELECT', 'CHECKBOX', 'FILE'] as const;
 /** Một kiểu trường, lấy từ `FIELD_TYPES`. */
 export type FieldType = (typeof FIELD_TYPES)[number];
+
+/** Trạng thái một phiên bản mẫu đơn: nháp · đang dùng (nhân viên chọn được để gửi đơn) · đã thu hồi hoặc lưu trữ. */
+export const FORM_STATUSES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
+/** Một trạng thái mẫu đơn, lấy từ `FORM_STATUSES`. */
+export type FormStatus = (typeof FORM_STATUSES)[number];
+
+/** Loại mẫu đơn — chỉ để gợi ý cách phân công: đơn phê duyệt · yêu cầu dịch vụ. */
+export const FORM_TYPES = ['APPROVAL', 'SERVICE'] as const;
+/** Một loại mẫu đơn, lấy từ `FORM_TYPES`. */
+export type FormType = (typeof FORM_TYPES)[number];
+
+/** Lý do một phiên bản mẫu đơn bị lưu trữ: người quản trị thu hồi · bị phiên bản mới thay thế khi xuất bản. */
+export const FORM_ARCHIVE_REASONS = ['WITHDRAWN', 'SUPERSEDED'] as const;
+/** Một lý do lưu trữ mẫu đơn, lấy từ `FORM_ARCHIVE_REASONS`. */
+export type FormArchiveReason = (typeof FORM_ARCHIVE_REASONS)[number];
+
+/** Bộ biểu tượng chọn được cho lĩnh vực mẫu đơn; `folder` là biểu tượng mặc định khi bỏ trống. */
+export const FORM_CATEGORY_ICONS = [
+  'folder',
+  'team',
+  'wallet',
+  'file',
+  'laptop',
+  'car',
+  'calendar',
+  'tool',
+  'shopping',
+  'medicine',
+  'book',
+  'home',
+  'safety',
+  'support',
+] as const;
+/** Một biểu tượng lĩnh vực, lấy từ `FORM_CATEGORY_ICONS`. */
+export type FormCategoryIcon = (typeof FORM_CATEGORY_ICONS)[number];

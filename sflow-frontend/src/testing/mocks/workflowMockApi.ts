@@ -300,7 +300,7 @@ function session(endpoint: EndpointCode, ...anyOf: PermissionCode[]) {
 export const workflowMockApi: WorkflowApi = {
   async listWorkflows({ status, q, ...page }) {
     await delay();
-    const { db } = session('EP-07-01', 'WORKFLOW_VIEW', 'FORM_EDIT');
+    const { db } = session('EP-07-01', 'WORKFLOW_VIEW', 'FORM_CREATE', 'FORM_EDIT');
     const statuses = status?.length ? status : DEFAULT_STATUSES;
     if (!statuses.every((value) => WORKFLOW_STATUSES.includes(value))) failFields('EP-07-01', ['status']);
     // Mặc định: đang dùng lên trước, rồi quy trình được nhiều mẫu đơn dùng hơn, rồi theo tên
@@ -351,10 +351,11 @@ export const workflowMockApi: WorkflowApi = {
     const { db } = session('EP-07-05', 'WORKFLOW_EDIT');
     const workflow = findWorkflow('EP-07-05', db, id);
     if (workflow.status !== 'DRAFT') failWrongStatus('EP-07-05', workflow);
+    // Mọi phiên bản (kể cả bản đã lưu trữ) đều giữ khoá tới quy trình — còn phiên bản nào trỏ tới là không xoá được
     const forms = db.formTemplates.filter((form) => form.workflowId === workflow.id);
     if (forms.length > 0) {
-      const names = forms.map((form) => form.formName).join(', ');
-      fail('EP-07-05', 422, 'MSG-89', { params: { ten: workflow.workflowName, n: forms.length, danhSach: names } });
+      const names = [...new Set(forms.map((form) => form.formName))];
+      fail('EP-07-05', 422, 'MSG-89', { params: { ten: workflow.workflowName, n: names.length, danhSach: names.join(', ') } });
     }
     const stepIds = stepsOf(db, workflow.id).map((step) => step.id);
     db.stepConditions = db.stepConditions.filter((condition) => !stepIds.includes(condition.stepId));

@@ -5,6 +5,7 @@
  */
 import type {
   BackupStatus,
+  FormStatus,
   InvoiceStatus,
   PaymentStatus,
   SchemaUpgradeStatus,
@@ -81,8 +82,15 @@ export const USER_STATUS_TONE: Record<UserStatus, StatusTone> = {
   INACTIVE: 'neutral',
 };
 
-/** Sắc thái của 3 trạng thái quy trình (và mẫu đơn): nháp xanh dương · đang dùng xanh lá · lưu trữ xám. */
+/** Sắc thái của 3 trạng thái quy trình: nháp xanh dương · đang dùng xanh lá · lưu trữ xám. */
 export const WORKFLOW_STATUS_TONE: Record<WorkflowStatus, StatusTone> = {
+  DRAFT: 'info',
+  PUBLISHED: 'success',
+  ARCHIVED: 'neutral',
+};
+
+/** Sắc thái của 3 trạng thái mẫu đơn: nháp xanh dương · đang dùng xanh lá · đã thu hồi hoặc lưu trữ xám. */
+export const FORM_STATUS_TONE: Record<FormStatus, StatusTone> = {
   DRAFT: 'info',
   PUBLISHED: 'success',
   ARCHIVED: 'neutral',

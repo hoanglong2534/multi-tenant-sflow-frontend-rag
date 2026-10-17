@@ -203,7 +203,7 @@ export function seedMaster(now = Date.now()): MasterDb {
 
 /** Số mẫu cho các mức không đếm được từ vùng dữ liệu: [MB lưu trữ, mẫu đơn, đơn/tháng, lượt trợ lý, đoạn tri thức]. */
 const SAMPLE_USAGE: Record<string, [number, number, number, number, number]> = {
-  bcphong: [620, 6, 140, 0, 0],
+  bcphong: [620, 5, 140, 0, 0],
   // 460/500 lượt trợ lý = 92 % — để thử bộ lọc "Sắp chạm" của trang giám sát
   hoanglong: [2_350, 18, 820, 460, 3_200],
   // Đơn/tháng vượt hạn mức gói Cơ bản (200) — để thử popup cảnh báo khi hạ gói

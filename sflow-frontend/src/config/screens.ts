@@ -183,7 +183,8 @@ export const SCREENS = {
     routes: [ten('forms/new'), ten('forms/:formId')],
     access: { anyOf: ['FORM_VIEW', 'FORM_CREATE', 'FORM_EDIT'] },
   },
-  'SCR-42': { ns: 'd_form', routes: [ten('forms/:formId/builder')], access: { anyOf: ['FORM_EDIT'] } },
+  // Người chỉ có quyền xem mẫu đơn vẫn mở được trình dựng ở chế độ chỉ đọc (SCR-42)
+  'SCR-42': { ns: 'd_form', routes: [ten('forms/:formId/builder')], access: { anyOf: ['FORM_VIEW', 'FORM_EDIT'] } },
   'SCR-43': { ns: 'd_form', routes: [ten('forms/:formId/preview')], access: { anyOf: ['FORM_VIEW'] } },
   'SCR-44': { ns: 'd_form', routes: [ten('forms/:formId/versions')], access: { anyOf: ['FORM_VIEW'] } },
 

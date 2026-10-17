@@ -21,6 +21,7 @@ export const queryKeys = {
     departmentTree: ['directory', 'department-tree'] as const,
     roles: ['directory', 'roles'] as const,
     positions: ['directory', 'positions'] as const,
+    publishedWorkflows: ['directory', 'published-workflows'] as const,
   },
   // Gói dịch vụ — làm mới cả nhóm bằng `packages.all`
   packages: {
@@ -105,6 +106,20 @@ export const queryKeys = {
     forms: (id: number) => ['workflows', 'forms', id] as const,
     conditionFields: (id: number) => ['workflows', 'condition-fields', id] as const,
     candidates: (id: number, input: object) => ['workflows', 'candidates', id, input] as const,
+  },
+  // Lĩnh vực mẫu đơn
+  formCategories: {
+    all: ['form-categories'] as const,
+  },
+  // Mẫu đơn, phiên bản, trường, kiểm xuất bản — mọi thay đổi làm mới cả nhóm bằng `forms.all`
+  forms: {
+    all: ['forms'] as const,
+    list: (query: object) => ['forms', 'list', query] as const,
+    detail: (id: number) => ['forms', 'detail', id] as const,
+    versions: (id: number) => ['forms', 'versions', id] as const,
+    workflowCheck: (id: number, workflowId: number) => ['forms', 'workflow-check', id, workflowId] as const,
+    publishCheck: (id: number) => ['forms', 'publish-check', id] as const,
+    fieldReferences: (id: number, fieldKey: string) => ['forms', 'field-references', id, fieldKey] as const,
   },
   // Hồ sơ cá nhân của người đang đăng nhập
   profile: ['profile'] as const,
