@@ -1,18 +1,28 @@
 /**
  * Cổng đơn từ: danh mục mẫu đơn gửi được, cấu trúc mẫu đơn để soạn, lưu nháp, xoá nháp, xem trước đường đi, gửi đơn, năm
- * danh sách đơn theo phạm vi, xuất danh sách, chi tiết và dòng thời gian, thu hồi, đề nghị huỷ, tệp đính kèm.
+ * danh sách đơn theo phạm vi, xuất danh sách, chi tiết và dòng thời gian, xử lý bước (duyệt, từ chối, yêu cầu hiệu chỉnh,
+ * chuyển tiếp, ghi đè, xin chuyển việc), gửi lại sau hiệu chỉnh, tự huỷ, thu hồi, đề nghị huỷ, hàng đợi chung, tệp đính kèm.
  */
 import type { DownloadedFile } from '@/lib/api/download';
 import type { Page } from '@/lib/api/pagination';
 import { selectAdapter } from '@/lib/api/selectAdapter';
 
 import type {
+  ApproveInput,
+  CandidatePerson,
   CatalogQuery,
   ComposeForm,
+  ForwardInput,
+  ForwardMode,
   FormCatalog,
   PathPreview,
   PathPreviewInput,
+  QueuePage,
+  QueueQuery,
+  ReasonInput,
+  ReassignInput,
   RecallInput,
+  ResubmitInput,
   TicketAttachment,
   TicketCreateInput,
   TicketDetail,
@@ -22,6 +32,7 @@ import type {
   TicketSubmitInput,
   TicketUpdateInput,
   TimelineEntry,
+  TransferRequestInput,
 } from '../types/ticket';
 
 import { ticketHttpApi } from './ticketHttpApi';
@@ -54,6 +65,34 @@ export interface TicketApi {
   recallTicket(id: number, input: RecallInput): Promise<TicketDetail>;
   /** Gửi đề nghị huỷ đơn đã có bước được xử lý. */
   requestCancel(id: number, reason: string): Promise<void>;
+  /** Duyệt hoặc hoàn tất bước đang giữ; không còn bước nào thì đơn được duyệt. */
+  approveStep(id: number, input: ApproveInput): Promise<TicketDetail>;
+  /** Từ chối — đơn kết thúc ngay. */
+  rejectTicket(id: number, input: ReasonInput): Promise<TicketDetail>;
+  /** Yêu cầu người gửi hiệu chỉnh; lần thứ tư đơn tự chuyển bị từ chối. */
+  requestRevision(id: number, input: ReasonInput): Promise<TicketDetail>;
+  /** Người nhận chuyển tiếp hợp lệ; `q` tìm theo họ tên. */
+  getForwardCandidates(id: number, mode: ForwardMode, q: string): Promise<CandidatePerson[]>;
+  /** Chuyển tiếp hoặc trình cấp trên — chèn một bước mới. */
+  forwardStep(id: number, input: ForwardInput): Promise<TicketDetail>;
+  /** Người nhận mới khi ghi đè hoặc giao tay, kèm số việc đang tồn. */
+  getReassignCandidates(id: number, q: string): Promise<CandidatePerson[]>;
+  /** Ghi đè người xử lý, hoặc giao tay bước đang chờ phân công. */
+  reassignStep(id: number, input: ReassignInput): Promise<TicketDetail>;
+  /** Người cùng đơn vị để đề xuất nhận việc. */
+  getTransferCandidates(id: number, q: string): Promise<CandidatePerson[]>;
+  /** Xin chuyển việc được giao — trưởng đơn vị quyết. */
+  requestTransfer(id: number, input: TransferRequestInput): Promise<void>;
+  /** Gửi lại sau hiệu chỉnh — đơn quay về đúng bước đã yêu cầu. */
+  resubmitTicket(id: number, input: ResubmitInput): Promise<TicketDetail>;
+  /** Người gửi tự huỷ đơn đang chờ hiệu chỉnh. */
+  cancelOwnTicket(id: number, version: number): Promise<TicketDetail>;
+  /** Một trang việc chưa có người nhận trong hàng đợi chung mà người xem thuộc nhóm ứng viên. */
+  getQueue(query: QueueQuery): Promise<QueuePage>;
+  /** Nhận việc từ hàng đợi chung. */
+  claimStep(id: number, version: number): Promise<TicketDetail>;
+  /** Trả việc đã nhận mà chưa xử lý về hàng đợi. */
+  releaseStep(id: number, version: number): Promise<TicketDetail>;
   /** Đính kèm một tệp vào trường tệp của đơn. */
   uploadAttachment(id: number, fieldKey: string, file: File): Promise<TicketAttachment>;
   /** Tải một tệp đính kèm về; `fileName` là tên dùng khi máy chủ không gửi tên tệp. */

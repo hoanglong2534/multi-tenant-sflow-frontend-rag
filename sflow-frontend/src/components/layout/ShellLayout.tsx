@@ -21,15 +21,22 @@ import { TopBar } from './TopBar';
 import { useCurrentScreen } from './useCurrentScreen';
 import { useRouteFocus } from './useRouteFocus';
 
+/** Props của `ShellLayout`. */
 interface ShellLayoutProps {
+  /** Khu nền tảng hay khu doanh nghiệp. */
   tree: 'admin' | 'tenant';
+  /** Nhận diện ở đầu thanh bên. */
   brand: ReactNode;
+  /** Các mục menu đã lọc theo quyền. */
   menu: readonly MenuEntry[];
+  /** Mã doanh nghiệp của phiên; `null` ở khu nền tảng. */
   tenantCode: string | null;
+  /** Dải báo chung hiện trên mọi màn, trên nội dung màn — ví dụ đang xử lý thay theo uỷ quyền. */
+  notice?: ReactNode;
 }
 
 /** Khung trang: thanh bên, thanh trên, vùng nội dung chứa màn đang mở. */
-export function ShellLayout({ tree, brand, menu, tenantCode }: ShellLayoutProps) {
+export function ShellLayout({ tree, brand, menu, tenantCode, notice }: ShellLayoutProps) {
   const { token } = theme.useToken();
   const screens = Grid.useBreakpoint();
   const isDesktop = screens.md ?? true;
@@ -99,6 +106,7 @@ export function ShellLayout({ tree, brand, menu, tenantCode }: ShellLayoutProps)
           />
         </Layout.Header>
         <Layout.Content ref={contentRef} className="sflow-vt-content">
+          {notice}
           <Outlet />
         </Layout.Content>
       </Layout>

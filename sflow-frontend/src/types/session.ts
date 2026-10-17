@@ -35,6 +35,14 @@ export interface TenantBrandingInfo {
   primaryColor: string | null;
 }
 
+/** Một người đang uỷ quyền cho người dùng hiện tại. */
+export interface ActingFor {
+  /** Họ tên người uỷ quyền. */
+  fullName: string;
+  /** Ngày kết thúc uỷ quyền, `yyyy-MM-dd`. */
+  toDate: string;
+}
+
 /** Thông tin người dùng doanh nghiệp đang đăng nhập (`GET /api/t/me`): danh tính, TẬP QUYỀN, mô-đun, nhận diện. Mã đăng nhập không mang quyền nên phải lấy ở đây. */
 export interface TenantMeResponse {
   /** Danh tính người dùng. */
@@ -62,6 +70,11 @@ export interface TenantMeResponse {
   isTenantAdmin: boolean;
   /** Các đơn vị người dùng đang làm quản lý. */
   managedDepartmentIds: number[];
+  /**
+   * Uỷ quyền người khác giao cho người dùng đang có hiệu lực hôm nay — để mọi màn hiện dải "Bạn đang thay mặt … duyệt đơn
+   * tới hết ngày …". Tài liệu API chưa có trường này — giao diện tự thêm, đang chờ duyệt (EP-04-15).
+   */
+  actingFor: ActingFor[];
   /** Mô-đun đang bật theo gói. */
   modules: ModuleFlags;
   /** `true` khi phải đổi mật khẩu trước khi dùng tiếp. */

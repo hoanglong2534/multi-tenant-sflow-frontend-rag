@@ -1,7 +1,8 @@
 /**
  * Trang Chi tiết đơn và dòng thời gian: đầu trang (mã đơn, trạng thái, mẫu đơn đúng phiên bản, người gửi, vòng nộp), khối
- * tình trạng và hành động, ba tab Nội dung đơn · Tiến độ xử lý · Tệp đính kèm. Đơn nháp mở thẳng trang soạn; đơn không tồn
- * tại hoặc ngoài phạm vi xem mở trang "không tìm thấy" (do bộ xử lý lỗi chung). Dữ liệu lấy qua hook ở ticketQueries.ts.
+ * tình trạng và hành động cùng các popup xử lý (duyệt, từ chối, hiệu chỉnh, chuyển tiếp, ghi đè, xin chuyển việc, thu hồi,
+ * đề nghị huỷ), ba tab Nội dung đơn · Tiến độ xử lý · Tệp đính kèm. Đơn nháp mở thẳng trang soạn; đơn không tồn tại hoặc
+ * ngoài phạm vi xem mở trang "không tìm thấy" (do bộ xử lý lỗi chung). Dữ liệu lấy qua hook ở ticketQueries.ts.
  */
 import { Flex, Skeleton, Space, Tabs, Typography, theme } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
@@ -20,15 +21,14 @@ import { goToStatusPage } from '@/lib/api/errorHandler';
 import { formatDateTime } from '@/utils/format/dateTime';
 
 import { useTicket, useTicketTimeline } from '../api/ticketQueries';
-import { TicketActionPanel } from '../components/TicketActionPanel';
+import { ForwardStepModal, ReassignStepModal, TransferRequestModal } from '../components/StepAssignModals';
+import { ApproveStepModal, RejectTicketModal, RevisionRequestModal } from '../components/StepDecisionModals';
+import { TicketActionPanel, type TicketModal } from '../components/TicketActionPanel';
 import { TicketAttachmentsView, TicketFieldsView } from '../components/TicketContent';
 import { CancelRequestModal, RecallTicketModal } from '../components/TicketRequestModals';
 import { PriorityTag, TicketStatusTag } from '../components/TicketTags';
 import { TicketTimeline } from '../components/TicketTimeline';
 import type { TicketDetail } from '../types/ticket';
-
-/** Popup đang mở của trang. */
-type OpenModal = 'recall' | 'cancel' | null;
 
 /** Đọc khoá đơn trên địa chỉ; sai dạng → `null`. */
 function parseId(raw: string | undefined): number | null {
@@ -60,12 +60,13 @@ function TicketView({ ticket }: { ticket: TicketDetail }) {
   const { token } = theme.useToken();
   const now = useMemo(() => Date.now(), []);
   const [round, setRound] = useState<number | null>(null);
-  const [openModal, setOpenModal] = useState<OpenModal>(null);
+  const [openModal, setOpenModal] = useState<TicketModal>(null);
   const allEntries = useTicketTimeline(ticket.id, null);
   const roundEntries = useTicketTimeline(ticket.id, round);
   const current = ticket.steps.find((step) => step.id === ticket.currentStepId) ?? null;
   const holderName = current?.assignee?.fullName ?? '';
   const processedSteps = ticket.steps.filter((step) => step.status === 'DONE').length;
+  const closeModal = () => setOpenModal(null);
   const isOverdue = ticket.status === 'PENDING' && current?.dueDate !== null && current?.dueDate !== undefined && Date.parse(current.dueDate) < now;
 
   const tabs = [
@@ -95,25 +96,30 @@ function TicketView({ ticket }: { ticket: TicketDetail }) {
       />
       <Flex vertical gap={token.margin}>
         <SectionCard>
-          <TicketActionPanel
-            ticket={ticket}
-            entries={allEntries.data ?? []}
-            now={now}
-            onRecall={() => setOpenModal('recall')}
-            onCancelRequest={() => setOpenModal('cancel')}
-          />
+          <TicketActionPanel ticket={ticket} entries={allEntries.data ?? []} now={now} onOpen={setOpenModal} />
         </SectionCard>
         <SectionCard>
           <Tabs items={tabs} />
         </SectionCard>
       </Flex>
-      <RecallTicketModal ticket={ticket} open={openModal === 'recall'} holderName={holderName} onClose={() => setOpenModal(null)} onSwitch={() => setOpenModal('cancel')} />
+      <ApproveStepModal ticket={ticket} open={openModal === 'approve'} onClose={closeModal} />
+      <RejectTicketModal
+        ticket={ticket}
+        open={openModal === 'reject'}
+        onClose={closeModal}
+        onSwitchToRevision={ticket.allowedActions.includes('REQUEST_REVISION') ? () => setOpenModal('revision') : null}
+      />
+      <RevisionRequestModal ticket={ticket} open={openModal === 'revision'} onClose={closeModal} />
+      <ForwardStepModal ticket={ticket} open={openModal === 'forward'} onClose={closeModal} />
+      <ReassignStepModal ticket={ticket} open={openModal === 'reassign'} onClose={closeModal} />
+      <TransferRequestModal ticket={ticket} open={openModal === 'transfer'} onClose={closeModal} />
+      <RecallTicketModal ticket={ticket} open={openModal === 'recall'} holderName={holderName} onClose={closeModal} onSwitch={() => setOpenModal('cancel')} />
       <CancelRequestModal
         ticket={ticket}
         open={openModal === 'cancel'}
         holderName={holderName}
         processedSteps={processedSteps}
-        onClose={() => setOpenModal(null)}
+        onClose={closeModal}
         onSwitch={() => setOpenModal('recall')}
       />
     </>

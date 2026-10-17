@@ -1,21 +1,29 @@
 /**
- * Khối tình trạng và hành động ở đầu trang chi tiết đơn: người đang giữ bước thấy "Bạn đang giữ bước này" kèm hạn; người
- * khác thấy đơn đang chờ ai ở bước nào; đơn đã kết thúc thấy câu kết luận. Người gửi có nút Thu hồi hoặc Đề nghị huỷ, Sửa và
- * gửi lại — chỉ hiện nút có trong danh sách thao tác máy chủ cho phép. Nút In đơn luôn có.
+ * Khối tình trạng và hành động ở đầu trang chi tiết đơn: người đang giữ bước thấy "Bạn đang giữ bước này" kèm hạn và các
+ * nút xử lý; người khác thấy đơn đang chờ ai ở bước nào; đơn đã kết thúc thấy câu kết luận. Chỉ hiện nút có trong danh sách
+ * thao tác máy chủ cho phép — duyệt / hoàn tất, từ chối, yêu cầu hiệu chỉnh, chuyển tiếp, ghi đè hoặc giao việc, xin chuyển
+ * việc, nhận việc, trả việc; người gửi có thu hồi hoặc đề nghị huỷ, sửa và gửi lại. Nút In đơn luôn có. Đang gửi một thao
+ * tác thì cả khối khoá lại để không bấm hai lần.
  */
-import { ThunderboltFilled } from '@ant-design/icons';
-import { Alert, Button, Flex, Space, theme } from 'antd';
+import { CheckOutlined, CloseOutlined, MoreOutlined, RollbackOutlined, SendOutlined, ThunderboltFilled, UserSwitchOutlined } from '@ant-design/icons';
+import { Alert, App, Button, Dropdown, Flex, Space, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
 
+import { FormErrorAlert } from '@/components/form/FormErrorAlert';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { formatDate, formatDateTime } from '@/utils/format/dateTime';
 
+import { useClaimStep, useReleaseStep } from '../api/ticketQueries';
 import type { TicketDetail, TimelineEntry } from '../types/ticket';
+import { refreshOnConflict } from '../utils/conflict';
 import { durationBetween } from '../utils/ticketTime';
 
 import { TicketPrintButton } from './TicketPrintButton';
+
+/** Popup trên trang chi tiết đơn. */
+export type TicketModal = 'approve' | 'reject' | 'revision' | 'forward' | 'reassign' | 'transfer' | 'recall' | 'cancel' | null;
 
 /** Props của `TicketActionPanel`. */
 interface TicketActionPanelProps {
@@ -25,10 +33,8 @@ interface TicketActionPanelProps {
   entries: TimelineEntry[];
   /** Mốc so sánh, mili giây. */
   now: number;
-  /** Mở popup thu hồi. */
-  onRecall: () => void;
-  /** Mở popup đề nghị huỷ. */
-  onCancelRequest: () => void;
+  /** Mở một popup. */
+  onOpen: (modal: TicketModal) => void;
 }
 
 /** Câu kết luận của đơn đã kết thúc hoặc đã thu hồi; `null` khi đơn còn đang chạy. */
@@ -48,26 +54,15 @@ function useConclusion(ticket: TicketDetail, entries: TimelineEntry[], now: numb
   return null;
 }
 
-/** Khối tình trạng, hành động của đơn. */
-export function TicketActionPanel({ ticket, entries, now, onRecall, onCancelRequest }: TicketActionPanelProps) {
+/** Dải tình trạng: kết luận, chờ hiệu chỉnh, đang giữ bước, hoặc đơn đang chờ ai. */
+function StatusBanner({ ticket, conclusion, isHolder }: { ticket: TicketDetail; conclusion: string | null; isHolder: boolean }) {
   const { t } = useTranslation('f_ticket');
-  const { token } = theme.useToken();
-  const userId = useSessionStore((state) => state.user?.id);
-  const screenPath = useTenantScreenPath();
-  const navigate = useAppNavigate();
-  const conclusion = useConclusion(ticket, entries, now);
   const current = ticket.steps.find((step) => step.id === ticket.currentStepId) ?? null;
-  const isHolder = ticket.status === 'PENDING' && current?.assignee?.id === userId;
-  const isCreator = ticket.creator.id === userId;
-  const allowed = new Set(ticket.allowedActions);
-
-  let state = null;
-  if (conclusion) {
-    state = <Alert type={ticket.status === 'REJECTED' ? 'error' : 'info'} showIcon message={conclusion} data-testid="ticket-conclusion" />;
-  } else if (ticket.status === 'REVISION_REQUESTED') {
-    state = <Alert type="warning" showIcon message={t('detail.revisionConclusion')} />;
-  } else if (isHolder && current) {
-    state = (
+  if (conclusion) return <Alert type={ticket.status === 'REJECTED' ? 'error' : 'info'} showIcon message={conclusion} data-testid="ticket-conclusion" />;
+  if (ticket.status === 'REVISION_REQUESTED') return <Alert type="warning" showIcon message={t('detail.revisionConclusion')} />;
+  if (!current) return null;
+  if (isHolder) {
+    return (
       <Alert
         type="info"
         icon={<ThunderboltFilled />}
@@ -77,21 +72,96 @@ export function TicketActionPanel({ ticket, entries, now, onRecall, onCancelRequ
         description={current.dueDate ? t('detail.holdingDue', { time: formatDateTime(current.dueDate) }) : t('detail.holdingNoDue')}
       />
     );
-  } else if (current) {
-    const message = current.assignee ? t('detail.waitingFor', { name: current.assignee.fullName, step: current.stepName }) : t('detail.waitingQueue', { step: current.stepName });
-    state = <Alert type="info" showIcon message={message} data-testid="waiting-banner" />;
   }
+  let message = t('detail.waitingQueue', { step: current.stepName });
+  if (current.assignee) message = t('detail.waitingFor', { name: current.assignee.fullName, step: current.stepName });
+  else if (current.assignedByRule === 'MANUAL') message = t('detail.waitingManual', { step: current.stepName });
+  return <Alert type="info" showIcon message={message} data-testid="waiting-banner" />;
+}
+
+/** Khối tình trạng, hành động của đơn. */
+export function TicketActionPanel({ ticket, entries, now, onOpen }: TicketActionPanelProps) {
+  const { t } = useTranslation(['f_ticket', 'common']);
+  const { token } = theme.useToken();
+  const { modal } = App.useApp();
+  const userId = useSessionStore((state) => state.user?.id);
+  const screenPath = useTenantScreenPath();
+  const navigate = useAppNavigate();
+  const claim = useClaimStep();
+  const release = useReleaseStep();
+  const conclusion = useConclusion(ticket, entries, now);
+  const current = ticket.steps.find((step) => step.id === ticket.currentStepId) ?? null;
+  const isHolder = ticket.status === 'PENDING' && current?.status === 'IN_PROGRESS' && current.assignee?.id === userId;
+  const isCreator = ticket.creator.id === userId;
+  const allowed = new Set(ticket.allowedActions);
+  const busy = claim.isPending || release.isPending;
+  const isTask = current?.stepType === 'TASK';
+
+  const onRelease = () =>
+    modal.confirm({
+      title: t('detail.releaseTitle'),
+      content: t('detail.releaseConfirm'),
+      okText: t('detail.release'),
+      cancelText: t('common:action.cancel'),
+      onOk: () => release.mutateAsync({ id: ticket.id, version: ticket.version }).catch(refreshOnConflict),
+    });
+
+  // Nút ít dùng gom vào menu "Thêm" để hàng nút chính không quá dài
+  const moreItems = [
+    allowed.has('TRANSFER_REQUEST') ? { key: 'transfer', label: t('detail.transferRequest'), onClick: () => onOpen('transfer') } : null,
+    allowed.has('RELEASE') ? { key: 'release', label: t('detail.release'), onClick: onRelease } : null,
+  ].filter((item) => item !== null);
 
   return (
     <Flex vertical gap={token.marginSM}>
-      {state}
+      <StatusBanner ticket={ticket} conclusion={conclusion} isHolder={isHolder} />
       {ticket.pendingRequests.cancelRequest ? (
         <Alert type="warning" showIcon message={t('detail.pendingCancel', { name: current?.assignee?.fullName ?? '' })} data-testid="pending-cancel" />
       ) : null}
       {ticket.pendingRequests.transferRequest ? <Alert type="warning" showIcon message={t('detail.pendingTransfer')} /> : null}
-      <Space wrap>
-        {allowed.has('RECALL') ? <Button onClick={onRecall}>{t('detail.recall')}</Button> : null}
-        {allowed.has('CANCEL_REQUEST') ? <Button onClick={onCancelRequest}>{t('detail.cancelRequest')}</Button> : null}
+      <FormErrorAlert error={claim.error ?? release.error} />
+      <Space wrap data-testid="ticket-actions">
+        {allowed.has('APPROVE') ? (
+          <Button type="primary" icon={<CheckOutlined />} disabled={busy} onClick={() => onOpen('approve')}>
+            {t(isTask ? 'detail.complete' : 'detail.approve')}
+          </Button>
+        ) : null}
+        {allowed.has('REJECT') ? (
+          <Button danger icon={<CloseOutlined />} disabled={busy} onClick={() => onOpen('reject')}>
+            {t('detail.reject')}
+          </Button>
+        ) : null}
+        {allowed.has('REQUEST_REVISION') ? (
+          <Button icon={<RollbackOutlined />} disabled={busy} onClick={() => onOpen('revision')}>
+            {t('detail.requestRevision')}
+          </Button>
+        ) : null}
+        {allowed.has('FORWARD') ? (
+          <Button icon={<SendOutlined />} disabled={busy} onClick={() => onOpen('forward')}>
+            {t('detail.forward')}
+          </Button>
+        ) : null}
+        {allowed.has('REASSIGN') ? (
+          <Button icon={<UserSwitchOutlined />} disabled={busy} onClick={() => onOpen('reassign')}>
+            {t(current?.assignee ? 'detail.reassign' : 'detail.assignManual')}
+          </Button>
+        ) : null}
+        {allowed.has('CLAIM') ? (
+          <Button
+            type="primary"
+            loading={claim.isPending}
+            onClick={() => claim.mutate({ id: ticket.id, version: ticket.version }, { onError: refreshOnConflict })}
+          >
+            {t('detail.claim')}
+          </Button>
+        ) : null}
+        {moreItems.length > 0 ? (
+          <Dropdown menu={{ items: moreItems }} trigger={['click']} disabled={busy}>
+            <Button icon={<MoreOutlined />}>{t('detail.more')}</Button>
+          </Dropdown>
+        ) : null}
+        {allowed.has('RECALL') ? <Button onClick={() => onOpen('recall')}>{t('detail.recall')}</Button> : null}
+        {allowed.has('CANCEL_REQUEST') ? <Button onClick={() => onOpen('cancel')}>{t('detail.cancelRequest')}</Button> : null}
         {allowed.has('RESUBMIT') ? (
           <Button type="primary" onClick={() => navigate(screenPath('SCR-55', { ticketId: ticket.id }))}>
             {t('detail.resubmit')}

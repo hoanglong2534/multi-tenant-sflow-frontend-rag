@@ -2,11 +2,14 @@
  * Seed đơn mẫu của BC Phong — dựng bằng chính bộ máy gửi đơn (sinh bước, phân công bốn giai đoạn, mã đơn) với đồng hồ lùi,
  * mốc tính tương đối từ lúc dựng nên luôn có đơn quá hạn, sắp hạn. Đủ bảy trạng thái đơn, một bước xử lý thay theo uỷ quyền,
  * một đơn vòng nộp 2, một đơn neo phiên bản mẫu đơn cũ, một bước chờ giao tay, một bước rơi về quản trị doanh nghiệp, đơn có
- * đề nghị huỷ đang chờ, hai đơn nháp (một của mẫu đơn đã thu hồi). Không phát thông báo — seed/notifications.ts tự dựng.
+ * đề nghị huỷ đang chờ, đơn có đề nghị chuyển việc đang chờ, đơn đã bị yêu cầu hiệu chỉnh đủ 3 lần, hai đơn hỗ trợ kỹ thuật
+ * nằm ở hàng đợi chung, hai đơn nháp (một của mẫu đơn đã thu hồi); cùng uỷ quyền đã kết thúc, đang hiệu lực, sắp tới. Không
+ * phát thông báo — seed/notifications.ts tự dựng.
  */
 import type { Priority } from '@/types/enums';
 
 import { completeCurrentStep, currentStepOf, cancelTicket, logAction, recallTicket, rejectTicket, requestRevision, resubmitTicket, submitTicket } from '../engine/ticketFlow';
+import { createTransferRequest } from '../engine/ticketProcessing';
 import type { MockTicket, MockTicketValue, TenantDb } from '../model';
 import { vietnamDateOf } from '../mockServer';
 import { activeAdminIds } from '../rbac';
@@ -18,7 +21,7 @@ const KB = 1024;
 /** Một thao tác trên đơn mẫu sau khi gửi; người làm là người đang giữ bước (trừ thu hồi, đề nghị huỷ — người gửi làm). */
 interface ActionSeed {
   /** Loại thao tác. */
-  kind: 'approve' | 'reject' | 'revise' | 'resubmit' | 'recall' | 'cancelRequest' | 'cancel';
+  kind: 'approve' | 'reject' | 'revise' | 'resubmit' | 'recall' | 'cancelRequest' | 'cancel' | 'transfer';
   /** Số giờ trước lúc dựng. */
   hoursAgo: number;
   /** Ý kiến, lý do. */
@@ -265,6 +268,42 @@ function ticketSeeds(now: number): TicketSeed[] {
   ];
 }
 
+/**
+ * Đơn mẫu cho các màn xử lý đơn — dựng SAU các đơn trên để khoá và mã của các đơn cũ giữ nguyên (ca kiểm thử tự động mở
+ * đơn theo khoá), nên mã của hai đơn này đứng sau dù gửi sớm hơn.
+ */
+function processingSeeds(now: number): TicketSeed[] {
+  return [
+    {
+      // Bước chi tiền về ketoan01 (kế toán trưởng đã duyệt bước trước) — ketoan01 xin chuyển việc, kế toán trưởng quyết
+      creator: 'nv02',
+      form: 'TAMUNG',
+      values: advance(now, 3_500_000, 'Tạm ứng chi phí in ấn tài liệu hội thảo khách hàng.'),
+      hoursAgo: 50,
+      actions: [
+        { kind: 'approve', hoursAgo: 46 },
+        { kind: 'approve', hoursAgo: 30, comment: 'Đủ chứng từ.' },
+        { kind: 'transfer', hoursAgo: 6, comment: 'Tôi nghỉ phép chiều nay, nhờ chị phân công người khác chi khoản này.' },
+      ],
+    },
+    {
+      // Đã bị yêu cầu hiệu chỉnh đủ 3 lần và gửi lại — lần yêu cầu hiệu chỉnh kế tiếp sẽ làm đơn tự bị từ chối
+      creator: 'nv01',
+      form: 'NGHIPHEP',
+      values: leave(now, 2, 9, 'Việc gia đình.'),
+      hoursAgo: 72,
+      actions: [
+        { kind: 'revise', hoursAgo: 68, comment: 'Ghi rõ việc gia đình gì để sắp xếp người thay.' },
+        { kind: 'resubmit', hoursAgo: 60, values: { ly_do: 'Đám cưới em gái ở quê.' } },
+        { kind: 'revise', hoursAgo: 50, comment: 'Bổ sung người bàn giao công việc trong thời gian nghỉ.' },
+        { kind: 'resubmit', hoursAgo: 40, values: { ly_do: 'Đám cưới em gái ở quê, bàn giao việc cho anh Bảo.' } },
+        { kind: 'revise', hoursAgo: 30, comment: 'Ngày nghỉ trùng lịch trực, đề nghị kiểm tra lại.' },
+        { kind: 'resubmit', hoursAgo: 20, values: { ly_do: 'Đám cưới em gái ở quê, bàn giao việc cho anh Bảo, đã đổi lịch trực.' } },
+      ],
+    },
+  ];
+}
+
 /** Tìm người dùng theo tên đăng nhập; không có là seed hỏng. */
 function userIdOf(db: TenantDb, username: string): number {
   const user = db.users.find((candidate) => candidate.username === username);
@@ -303,7 +342,7 @@ function applyAction(db: TenantDb, ticket: MockTicket, action: ActionSeed, at: n
       requestRevision(db, ticket, holderOf(db, ticket), comment ?? '', at);
       return;
     case 'resubmit':
-      resubmitTicket(db, ticket, { ...ticket.values, ...action.values }, at);
+      resubmitTicket(db, ticket, { ...ticket.values, ...action.values }, activeAdminIds(db)[0] ?? null, at);
       return;
     case 'recall':
       recallTicket(db, ticket, comment, at);
@@ -323,6 +362,13 @@ function applyAction(db: TenantDb, ticket: MockTicket, action: ActionSeed, at: n
       });
       logAction(db, ticket, { action: 'CANCEL_REQUEST', actorUserId: ticket.creatorUserId, stepId: ticket.currentStepId, comment, at });
       return;
+    case 'transfer': {
+      // Người giữ bước xin chuyển việc, để trưởng đơn vị tự chọn người nhận
+      const holder = db.users.find((user) => user.id === holderOf(db, ticket));
+      const step = currentStepOf(db, ticket);
+      if (holder && step) createTransferRequest(db, ticket, step, holder, null, comment ?? '', at);
+      return;
+    }
     case 'cancel': {
       const holder = holderOf(db, ticket);
       const request = db.ticketCancelRequests.find((candidate) => candidate.ticketId === ticket.id && candidate.status === 'PENDING');
@@ -412,4 +458,30 @@ export function seedTickets(db: TenantDb, now = Date.now()): void {
   const adminId = activeAdminIds(db)[0] ?? null;
   const seeds = ticketSeeds(now).sort((a, b) => b.hoursAgo - a.hoursAgo);
   for (const seed of seeds) seedTicket(db, seed, now, adminId);
+  for (const seed of processingSeeds(now)) seedTicket(db, seed, now, adminId);
+  seedCurrentDelegations(db, now);
+}
+
+/**
+ * Hai uỷ quyền còn hiệu lực, ghi SAU khi dựng đơn để không đổi người nhận của đơn mẫu: nhân sự đang uỷ quyền cho một nhân
+ * viên kinh doanh (bước "Nhân sự lưu hồ sơ" từ nay về người thay), và trưởng phòng Kinh doanh khai sẵn một kỳ đi vắng sắp tới.
+ */
+function seedCurrentDelegations(db: TenantDb, now: number): void {
+  const delegations = [
+    { from: 'nhansu01', to: 'nv02', fromDays: -1, toDays: 5, reason: 'Nghỉ phép năm' },
+    { from: 'quanly', to: 'phogiamdoc', fromDays: 10, toDays: 14, reason: 'Đi công tác Đà Nẵng' },
+  ];
+  for (const item of delegations) {
+    db.seq.delegation += 1;
+    db.approvalDelegations.push({
+      id: db.seq.delegation,
+      fromUserId: userIdOf(db, item.from),
+      toUserId: userIdOf(db, item.to),
+      fromDate: dayFrom(now, item.fromDays),
+      toDate: dayFrom(now, item.toDays),
+      reason: item.reason,
+      isActive: true,
+      createdAt: new Date(now - 2 * DAY_HOURS * HOUR_MS).toISOString(),
+    });
+  }
 }

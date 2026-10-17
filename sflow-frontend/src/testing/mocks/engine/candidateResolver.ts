@@ -36,17 +36,31 @@ export function isWorking(user: MockUser): boolean {
   return isListed(user) && user.status === 'ACTIVE';
 }
 
-/** Trưởng đơn vị của người gửi: đơn vị chưa có trưởng hoặc trưởng chính là người gửi thì đi ngược lên đơn vị cha. */
-function managerOf(db: TenantDb, requester: MockUser): MockUser[] {
-  let departmentId = requester.departmentId;
-  while (departmentId !== null) {
-    const department = db.departments.find((candidate) => candidate.id === departmentId);
-    if (!department) return [];
+/**
+ * Trưởng đơn vị gần nhất tính từ một đơn vị: đơn vị chưa có trưởng, trưởng đã nghỉ hoặc nằm trong tập bỏ qua thì đi ngược
+ * lên đơn vị cha.
+ * @param skippedIds người không được chọn (chính người hỏi, người đã xử lý đơn) — gặp thì leo tiếp lên cấp trên.
+ * @returns trưởng đơn vị; `undefined` khi cả nhánh lên tới gốc không có ai hợp lệ.
+ */
+export function nearestManagerFrom(db: TenantDb, departmentId: number | null, skippedIds: Set<number> = new Set()): MockUser | undefined {
+  let currentId = departmentId;
+  while (currentId !== null) {
+    const department = db.departments.find((candidate) => candidate.id === currentId);
+    if (!department) return undefined;
     const manager = db.users.find((user) => user.id === department.managerId);
-    if (manager && manager.id !== requester.id && isWorking(manager)) return [manager];
-    departmentId = department.parentId;
+    if (manager && isWorking(manager) && !skippedIds.has(manager.id)) return manager;
+    currentId = department.parentId;
   }
-  return [];
+  return undefined;
+}
+
+/**
+ * Trưởng đơn vị gần nhất của một người (bỏ qua chính người đó) — bước "trưởng đơn vị của người gửi", người quyết đề nghị
+ * chuyển việc.
+ * @param skippedIds người không được chọn thêm, ví dụ người đã xử lý đơn.
+ */
+export function nearestManagerOf(db: TenantDb, person: MockUser, skippedIds: Set<number> = new Set()): MockUser | undefined {
+  return nearestManagerFrom(db, person.departmentId, new Set([...skippedIds, person.id]));
 }
 
 /** Bậc chức danh của một người; `null` khi chưa xếp chức danh. */
@@ -57,12 +71,16 @@ function rankOf(db: TenantDb, user: MockUser): number | null {
 /**
  * Giai đoạn 1 — giải nhóm theo cách xác định người xử lý. Chỉ lấy người đang làm việc.
  * @param requester người gửi đơn (hoặc người gửi giả định khi xem trước); cần cho cách "trưởng đơn vị của người gửi".
+ * @param processedIds người đã xử lý đơn — với cách "trưởng đơn vị", trưởng đã xử lý thì leo lên trưởng đơn vị cấp trên
+ *   thay vì để giai đoạn loại trừ làm nhóm rỗng.
  */
-export function resolveCandidates(db: TenantDb, config: ApproverConfig, requester: MockUser | null): MockUser[] {
+export function resolveCandidates(db: TenantDb, config: ApproverConfig, requester: MockUser | null, processedIds: Set<number> = new Set()): MockUser[] {
   const working = db.users.filter(isWorking);
   switch (config.approverType) {
-    case 'DEPARTMENT_MANAGER':
-      return requester ? managerOf(db, requester) : [];
+    case 'DEPARTMENT_MANAGER': {
+      const manager = requester ? nearestManagerOf(db, requester, processedIds) : undefined;
+      return manager ? [manager] : [];
+    }
     case 'RANK_THRESHOLD': {
       const threshold = config.approverRankLevel;
       if (threshold === null) return [];

@@ -2,7 +2,7 @@
  * Hai tab nội dung của trang chi tiết đơn: "Nội dung đơn" — các trường dựng theo đúng phiên bản mẫu đơn của đơn, chỉ đọc,
  * ô đã đổi so với vòng nộp trước có dấu "Đã đổi" (rê chuột xem giá trị cũ); và "Tệp đính kèm" — bảng tệp, nhấp tên để tải.
  */
-import { Button, Descriptions, Table, Tag, Tooltip, Typography } from 'antd';
+import { Button, Descriptions, Table, Tag, Tooltip, Typography, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
 
 import { EmptyState } from '@/components/feedback/EmptyState';
@@ -13,36 +13,48 @@ import { formatDateTime } from '@/utils/format/dateTime';
 import { formatBytes, formatNumber } from '@/utils/format/number';
 
 import { useDownloadAttachment } from '../api/ticketQueries';
-import type { TicketAttachment, TicketDetail, TicketValue } from '../types/ticket';
+import type { FormFieldDefinition } from '@/types/form';
 
-/** `true` khi hai giá trị một trường khác nhau. */
-function isChanged(current: TicketValue | undefined, previous: TicketValue | undefined): boolean {
-  return JSON.stringify(current ?? null) !== JSON.stringify(previous ?? null);
+import type { TicketAttachment, TicketDetail, TicketValue, TicketValues } from '../types/ticket';
+import { isValueChanged } from '../utils/ticketForm';
+
+/** Props của `ChangedMark`. */
+interface ChangedMarkProps {
+  /** Trường. */
+  field: FormFieldDefinition;
+  /** Giá trị hiện tại. */
+  current: TicketValue | undefined;
+  /** Giá trị lần nộp trước; `null` khi không có lần nộp trước. */
+  previous: TicketValues | null;
+}
+
+/** Dấu "Đã đổi" cạnh ô có giá trị khác lần nộp trước — rê chuột xem giá trị cũ. Không đổi, hoặc trường tệp, thì không hiện gì. */
+export function ChangedMark({ field, current, previous }: ChangedMarkProps) {
+  const { t } = useTranslation(['f_ticket', 'common']);
+  const { token } = theme.useToken();
+  const language = useSessionStore((state) => state.language);
+  if (previous === null || field.fieldType === 'FILE' || !isValueChanged(current, previous[field.fieldKey])) return null;
+  const oldText =
+    displayText(field, previous[field.fieldKey], { yes: t('common:yes'), no: t('common:no') }, (n) => formatNumber(n, language, 2)) ?? t('common:formRenderer.noValue');
+  return (
+    <Tooltip title={t('detail.previousValue', { value: oldText })}>
+      <Tag color="gold" style={{ marginLeft: token.marginXS }} data-testid="changed-mark">
+        {t('detail.changed')}
+      </Tag>
+    </Tooltip>
+  );
 }
 
 /** Tab nội dung đơn: các trường chỉ đọc theo đúng phiên bản mẫu đơn. */
 export function TicketFieldsView({ ticket }: { ticket: TicketDetail }) {
-  const { t } = useTranslation(['f_ticket', 'common']);
-  const language = useSessionStore((state) => state.language);
-  const previous = ticket.previousValues;
   return (
     <Descriptions bordered column={1} size="small" data-testid="ticket-fields">
       {ticket.fields.map((field) => {
         const fileNames = ticket.attachments.filter((attachment) => attachment.fieldKey === field.fieldKey).map((attachment) => attachment.fileName);
-        const changed = previous !== null && field.fieldType !== 'FILE' && isChanged(ticket.values[field.fieldKey], previous[field.fieldKey]);
-        const oldText = changed
-          ? (displayText(field, previous?.[field.fieldKey], { yes: t('common:yes'), no: t('common:no') }, (n) => formatNumber(n, language, 2)) ?? t('common:formRenderer.noValue'))
-          : '';
         return (
           <Descriptions.Item key={field.fieldKey} label={field.fieldLabel}>
             <FieldValueView field={field} value={ticket.values[field.fieldKey]} fileNames={fileNames} />
-            {changed ? (
-              <Tooltip title={t('detail.previousValue', { value: oldText })}>
-                <Tag color="gold" style={{ marginLeft: 8 }} data-testid="changed-mark">
-                  {t('detail.changed')}
-                </Tag>
-              </Tooltip>
-            ) : null}
+            <ChangedMark field={field} current={ticket.values[field.fieldKey]} previous={ticket.previousValues} />
           </Descriptions.Item>
         );
       })}

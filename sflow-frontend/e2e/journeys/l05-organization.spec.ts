@@ -309,7 +309,7 @@ test('Chức danh: thêm kèm vai trò mặc định, mã trùng báo dưới ô
   const heldDelete = rowOf(page, 'Nhân viên').getByRole('button', { name: 'Xoá' });
   await expect(heldDelete).toBeDisabled();
   await wrapperOf(heldDelete).hover();
-  await expect(msg(page, 'MSG-78')).toContainText('vì 11 nhân viên đang giữ chức danh này');
+  await expect(msg(page, 'MSG-78')).toContainText('vì 12 nhân viên đang giữ chức danh này');
 
   // Mọi chức danh mẫu đều có người giữ — xoá chức danh vừa thêm, chưa ai giữ
   await rowOf(page, 'Trưởng nhóm').getByRole('button', { name: 'Xoá' }).click();

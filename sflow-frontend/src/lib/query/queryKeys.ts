@@ -130,6 +130,11 @@ export const queryKeys = {
     list: (scope: string, query: object) => ['tickets', 'list', scope, query] as const,
     detail: (id: number) => ['tickets', 'detail', id] as const,
     timeline: (id: number, round: number | null) => ['tickets', 'timeline', id, round] as const,
+    candidates: (kind: string, id: number, mode: string, q: string) => ['tickets', 'candidates', kind, id, mode, q] as const,
+    queue: (query: object) => ['tickets', 'queue', query] as const,
+    requests: (kind: string, query: object) => ['tickets', 'requests', kind, query] as const,
+    delegations: ['tickets', 'delegations'] as const,
+    delegationCandidates: (q: string) => ['tickets', 'delegation-candidates', q] as const,
   },
   // Hồ sơ cá nhân của người đang đăng nhập
   profile: ['profile'] as const,

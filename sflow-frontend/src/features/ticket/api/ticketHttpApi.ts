@@ -5,9 +5,12 @@ import { toPageParams } from '@/lib/api/pagination';
 import { apiPaths } from '@/lib/api/paths';
 
 import type {
+  CandidatePerson,
   CatalogGroup,
   ComposeForm,
   PathPreview,
+  QueueFilters,
+  QueueRow,
   TicketAttachment,
   TicketDetail,
   TicketListQuery,
@@ -18,6 +21,9 @@ import type {
 } from '../types/ticket';
 
 import type { TicketApi } from './ticketApi';
+
+/** Số người tối đa trả về cho một ô chọn người nhận việc. */
+const CANDIDATE_PAGE_SIZE = 50;
 
 /** Đường dẫn một đơn. */
 const ticketPath = (id: number, rest = '') => apiPaths.tenant(`/tickets/${id}${rest}`);
@@ -32,7 +38,7 @@ const LIST_ENDPOINTS: Record<TicketScope, { endpoint: EndpointCode; path: string
 };
 
 /** Dựng tham số truy vấn của danh sách đơn; bộ lọc nhiều giá trị viết lặp. */
-function listParams({ status, categoryId, formId, submittedFrom, submittedTo, departmentId, overdueOnly, ...page }: TicketListQuery) {
+function listParams({ status, categoryId, formId, submittedFrom, submittedTo, departmentId, overdueOnly, delegationId, ...page }: TicketListQuery) {
   return toPageParams(page, {
     status,
     categoryId: categoryId?.map(String),
@@ -41,6 +47,7 @@ function listParams({ status, categoryId, formId, submittedFrom, submittedTo, de
     submittedTo,
     departmentId: departmentId === undefined ? undefined : String(departmentId),
     overdueOnly: overdueOnly ? 'true' : undefined,
+    delegationId: delegationId === undefined ? undefined : String(delegationId),
   });
 }
 
@@ -72,6 +79,38 @@ export const ticketHttpApi: TicketApi = {
   getTimeline: (id, round) => http.get<TimelineEntry[]>('EP-08-15', ticketPath(id, '/timeline'), { params: { round } }),
   recallTicket: (id, input) => http.post<TicketDetail>('EP-08-23', ticketPath(id, '/recall'), input),
   requestCancel: (id, reason) => http.post<void>('EP-08-24', ticketPath(id, '/cancel-requests'), { reason }),
+  approveStep: (id, input) => http.post<TicketDetail>('EP-08-16', ticketPath(id, '/approve'), input),
+  rejectTicket: (id, input) => http.post<TicketDetail>('EP-08-17', ticketPath(id, '/reject'), input),
+  requestRevision: (id, input) => http.post<TicketDetail>('EP-08-18', ticketPath(id, '/request-revision'), input),
+  getForwardCandidates: async (id, mode, q) => {
+    const params = { mode, q: q.trim() || undefined, size: CANDIDATE_PAGE_SIZE };
+    const page = await http.getPage<CandidatePerson>('EP-08-19', ticketPath(id, '/forward-candidates'), { params });
+    return page.items;
+  },
+  forwardStep: (id, input) => http.post<TicketDetail>('EP-08-20', ticketPath(id, '/forward'), input),
+  getReassignCandidates: async (id, q) => {
+    const params = { q: q.trim() || undefined, size: CANDIDATE_PAGE_SIZE };
+    const page = await http.getPage<CandidatePerson>('EP-08-21', ticketPath(id, '/reassign-candidates'), { params });
+    return page.items;
+  },
+  reassignStep: (id, input) => http.post<TicketDetail>('EP-08-22', ticketPath(id, '/reassign'), input),
+  getTransferCandidates: (id, q) => http.get<CandidatePerson[]>('EP-08-25', ticketPath(id, '/transfer-candidates'), { params: { q: q.trim() || undefined } }),
+  requestTransfer: (id, input) => http.post<void>('EP-08-26', ticketPath(id, '/transfer-requests'), input),
+  resubmitTicket: (id, input) => http.post<TicketDetail>('EP-08-27', ticketPath(id, '/resubmit'), input),
+  cancelOwnTicket: (id, version) => http.post<TicketDetail>('EP-08-46', ticketPath(id, '/cancel'), { version }),
+  getQueue: async ({ departmentId, formId, nearDueOnly, ...page }) => {
+    const params = toPageParams(page, {
+      departmentId: departmentId?.map(String),
+      formId: formId?.map(String),
+      nearDueOnly: nearDueOnly ? 'true' : undefined,
+    });
+    const result = await http.getPage<QueueRow>('EP-08-28', apiPaths.tenant('/tickets/queue'), { params });
+    // Lựa chọn bộ lọc và cờ thuộc nhóm đi trong `meta` — tài liệu API chưa có, giao diện tự thêm, đang chờ duyệt (EP-08-28)
+    const meta = result.meta as PageMeta & { filters: QueueFilters };
+    return { ...result, filters: meta.filters };
+  },
+  claimStep: (id, version) => http.post<TicketDetail>('EP-08-29', ticketPath(id, '/claim'), { version }),
+  releaseStep: (id, version) => http.post<TicketDetail>('EP-08-30', ticketPath(id, '/release'), { version }),
   uploadAttachment: (id, fieldKey, file) => {
     const body = new FormData();
     body.append('file', file);

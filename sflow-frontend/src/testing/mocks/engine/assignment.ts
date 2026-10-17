@@ -48,7 +48,7 @@ export function processedUserIds(db: TenantDb, ticketId: number): Set<number> {
  * @param onDate ngày giao việc `yyyy-MM-dd`, để tra uỷ quyền đang hiệu lực.
  */
 export function eligibleCandidates(db: TenantDb, definition: MockWorkflowStep, creator: MockUser, excludedIds: Set<number>, onDate: string): EligibleCandidates {
-  const resolved = resolveCandidates(db, definition, creator);
+  const resolved = resolveCandidates(db, definition, creator, excludedIds);
   const { candidates, delegationsApplied } = applyDelegations(db, resolved, onDate);
   const eligible = candidates.filter((user) => isWorking(user) && user.id !== creator.id && !excludedIds.has(user.id));
   eligible.sort((a, b) => a.id - b.id);
@@ -56,7 +56,7 @@ export function eligibleCandidates(db: TenantDb, definition: MockWorkflowStep, c
 }
 
 /** Số việc đang tồn của một người: bước đang giữ mà chưa xong. */
-function openStepCount(db: TenantDb, userId: number): number {
+export function openStepCount(db: TenantDb, userId: number): number {
   return db.ticketSteps.filter((step) => step.assigneeUserId === userId && (step.status === 'WAITING' || step.status === 'IN_PROGRESS')).length;
 }
 

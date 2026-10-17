@@ -10,7 +10,7 @@ import type { PermissionCode } from '@/config/permissions';
 import { DEFAULT_LANGUAGE } from '@/lib/i18n/i18n';
 import type { Branding } from '@/lib/theme/tenantTheme';
 import type { Language, Scope } from '@/types/enums';
-import type { PlatformMeResponse, TenantMeResponse } from '@/types/session';
+import type { ActingFor, PlatformMeResponse, TenantMeResponse } from '@/types/session';
 
 /** unknown — đang kiểm phiên lúc mở trang; anonymous — chưa đăng nhập; authenticated — đã nạp xong tập quyền */
 export type SessionStatus = 'unknown' | 'anonymous' | 'authenticated';
@@ -43,6 +43,8 @@ export interface SessionState {
   isTenantAdmin: boolean;
   /** Các đơn vị người dùng đang làm quản lý. */
   managedDepartmentIds: readonly number[];
+  /** Uỷ quyền người khác giao cho người dùng đang có hiệu lực hôm nay. */
+  actingFor: readonly ActingFor[];
   /** Mô-đun đang bật theo gói dịch vụ; `null` ở phạm vi nền tảng. */
   modules: ModuleFlags | null;
   /** Nhận diện (logo, màu) của doanh nghiệp trong phiên; `null` = mặc định nền tảng. */
@@ -77,6 +79,7 @@ const initialState: SessionState = {
   permissions: [],
   isTenantAdmin: false,
   managedDepartmentIds: [],
+  actingFor: [],
   modules: null,
   branding: null,
   loginBranding: null,
@@ -98,6 +101,7 @@ export const useSessionStore = create<SessionState & SessionSetters>()((set) => 
       permissions: [],
       isTenantAdmin: false,
       managedDepartmentIds: [],
+      actingFor: [],
       modules: null,
       branding: null,
       mustChangePassword: me.mustChangePassword,
@@ -113,6 +117,7 @@ export const useSessionStore = create<SessionState & SessionSetters>()((set) => 
       permissions: me.permissions,
       isTenantAdmin: me.isTenantAdmin,
       managedDepartmentIds: me.managedDepartmentIds,
+      actingFor: me.actingFor,
       modules: me.modules,
       branding: { displayName: me.tenant.displayName, logoUrl: me.tenant.logoUrl, primaryColor: me.tenant.primaryColor },
       language: me.user.language,

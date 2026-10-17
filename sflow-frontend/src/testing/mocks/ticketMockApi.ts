@@ -1,70 +1,71 @@
 /**
  * Bộ điều hợp MOCK của đơn từ — cùng hành vi máy chủ thật: danh mục mẫu đơn gửi được (chỉ bản đang dùng), lưu nháp không
  * kiểm đủ ràng buộc, gửi đơn kiểm đủ rồi cấp mã, sinh bước theo điều kiện, phân công bốn giai đoạn, đếm hạn mức đơn tháng ·
- * năm danh sách theo phạm vi xem · chi tiết ngoài phạm vi trả "không tìm thấy" như đơn không tồn tại · thu hồi, đề nghị
- * huỷ · tệp đính kèm kiểm đuôi, dung lượng, hạn mức dung lượng gói. Phần sinh bước, phân công nằm ở engine/.
+ * năm danh sách theo phạm vi xem · chi tiết ngoài phạm vi trả "không tìm thấy" như đơn không tồn tại · gửi lại sau hiệu
+ * chỉnh (tính lại các bước chưa xử lý), tự huỷ đơn chờ hiệu chỉnh · thu hồi, đề nghị huỷ · tệp đính kèm kiểm đuôi, dung
+ * lượng, hạn mức dung lượng gói. Các thao tác xử lý bước nằm ở ticketProcessMockApi.ts; phần dựng dữ liệu trả về ở
+ * ticketView.ts; sinh bước, phân công ở engine/.
  */
-import type { PermissionCode } from '@/config/permissions';
 import type { TicketApi } from '@/features/ticket/api/ticketApi';
 import type {
   CatalogForm,
   CatalogGroup,
   ComposeForm,
-  TicketAttachment,
-  TicketCreator,
-  TicketDetail,
+  PathPreview,
   TicketListQuery,
-  TicketPerson,
   TicketRow,
   TicketScope,
-  TicketStepView,
   TicketValues,
   TimelineEntry,
 } from '@/features/ticket/types/ticket';
 import type { DownloadedFile } from '@/lib/api/download';
 import type { EndpointCode } from '@/lib/api/envelope';
 import { checkFieldValue, extensionOf } from '@/lib/forms/fieldRules';
-import { FORM_CATEGORY_ICONS, PRIORITIES, type FieldType, type TicketAction, type TicketStatus } from '@/types/enums';
+import { FORM_CATEGORY_ICONS, PRIORITIES, type FieldType } from '@/types/enums';
 import type { FormFieldDefinition } from '@/types/form';
 
 import { toCsvFile } from './csv';
-import { getDb, saveDb } from './db';
+import { saveDb } from './db';
 import { toFieldDefinition } from './engine/conditionFields';
 import { fieldsOf } from './engine/formVersions';
 import { addStorageBytes, countSubmittedTicket, isTicketQuotaReached, storageOf, ticketQuotaOf } from './engine/ticketQuota';
-import { currentStepOf, hasProcessedStep, logAction, recallTicket, stepsOfTicket, submitTicket, touch, type StepActivation } from './engine/ticketFlow';
-import { canViewTicket, departmentWithChildren, involvedUserIds, isHolder, managedDepartmentTree, overdueOf } from './engine/ticketScope';
-import { previewPath } from './engine/ticketSteps';
+import { cancelTicket, currentStepOf, hasProcessedStep, logAction, previewRevision, recallTicket, resubmitTicket, stepsOfTicket, submitTicket, touch } from './engine/ticketFlow';
+import { departmentWithChildren, involvedUserIds, isHolder, managedDepartmentTree, overdueOf } from './engine/ticketScope';
+import { MAX_TICKET_STEPS, previewPath } from './engine/ticketSteps';
 import { readFile, removeFile, storeFile } from './fileStore';
 import { requirePermission } from './guard';
-import { resolveAvatarUrl } from './imageStore';
-import { sendMail } from './mail';
 import type { MockFormTemplate, MockTenant, MockTicket, MockTicketValue, MockUser, TenantDb } from './model';
-import { delay, displayDate, fail, today, vietnamDateOf } from './mockServer';
+import { delay, fail, today, vietnamDateOf } from './mockServer';
 import { pushNotification } from './notify';
 import { matchesQuery, paginate, sortRows } from './query';
-import { activeAdminIds, permissionsOf } from './rbac';
-import { tenantSession } from './tenantContext';
+import { activeAdminIds } from './rbac';
+import { notifyTicketApproved, ticketProcessMockApi } from './ticketProcessMockApi';
+import {
+  announceActivation,
+  codeOf,
+  creatorOf,
+  displayDateTime,
+  EDITABLE_STATUSES,
+  failWrongStatus,
+  findOwnTicket,
+  findVisibleTicket,
+  formOf,
+  NOTI_EXCERPT_LENGTH,
+  personOf,
+  session,
+  STATUS_LABELS,
+  toAttachment,
+  toDetail,
+  toRow,
+  ticketLink,
+  userById,
+} from './ticketView';
 
-/** Tên trạng thái đơn trong câu báo "đang ở trạng thái …". */
-const STATUS_LABELS: Record<TicketStatus, string> = {
-  DRAFT: 'Nháp',
-  PENDING: 'Chờ xử lý',
-  REVISION_REQUESTED: 'Chờ hiệu chỉnh',
-  APPROVED: 'Đã duyệt',
-  REJECTED: 'Bị từ chối',
-  CANCELLED: 'Đã huỷ',
-  RECALLED: 'Đã thu hồi',
-};
-/** Trạng thái đơn còn sửa được giá trị và tệp. */
-const EDITABLE_STATUSES: TicketStatus[] = ['DRAFT', 'REVISION_REQUESTED', 'RECALLED'];
 /** Độ dài lý do đề nghị huỷ, ký tự. */
 const CANCEL_REASON_MIN = 5;
 const CANCEL_REASON_MAX = 2000;
 /** Độ dài tối đa lý do thu hồi, ký tự. */
 const RECALL_REASON_MAX = 500;
-/** Số ký tự đầu của lý do đưa vào thông báo. */
-const NOTI_EXCERPT_LENGTH = 100;
 const BYTES_PER_MB = 1024 * 1024;
 const MB_PER_GB = 1024;
 /** Thời gian ước tính điền một trường theo kiểu, phút. */
@@ -79,68 +80,6 @@ const MINUTES_PER_FIELD: Record<FieldType, number> = {
 };
 /** Thứ tự độ ưu tiên khi sắp, khẩn lớn nhất. */
 const PRIORITY_RANK = { LOW: 0, NORMAL: 1, HIGH: 2, URGENT: 3 } as const;
-
-// ─── Phiên, tra cứu ───
-
-/** Đọc phiên của lời gọi và kiểm quyền (khi có liệt kê quyền). */
-function session(endpoint: EndpointCode, ...anyOf: PermissionCode[]) {
-  const context = tenantSession(endpoint);
-  if (anyOf.length > 0) requirePermission(endpoint, context.db, context.user, ...anyOf);
-  return context;
-}
-
-/** Tìm đơn người gọi được xem; không có hoặc ngoài phạm vi → 404 như nhau, không để lộ đơn nào tồn tại. */
-function findVisibleTicket(endpoint: EndpointCode, db: TenantDb, user: MockUser, id: number): MockTicket {
-  const ticket = db.tickets.find((candidate) => candidate.id === id);
-  if (!ticket || !canViewTicket(db, user, ticket)) fail(endpoint, 404, 'MSG-32');
-  return ticket;
-}
-
-/** Tìm đơn của chính người gọi; xem được mà không phải người gửi → 403. */
-function findOwnTicket(endpoint: EndpointCode, db: TenantDb, user: MockUser, id: number): MockTicket {
-  const ticket = findVisibleTicket(endpoint, db, user, id);
-  if (ticket.creatorUserId !== user.id) fail(endpoint, 403, 'MSG-30');
-  return ticket;
-}
-
-/** Phiên bản mẫu đơn của đơn. */
-function formOf(db: TenantDb, ticket: MockTicket): MockFormTemplate {
-  const form = db.formTemplates.find((candidate) => candidate.id === ticket.formId);
-  if (!form) throw new Error(`Dữ liệu mock hỏng: đơn ${ticket.id} trỏ tới mẫu đơn ${ticket.formId} không tồn tại`);
-  return form;
-}
-
-/** Tên hiển thị của đơn trong câu báo: mã đơn, hoặc tên mẫu đơn khi còn nháp. */
-function ticketLabel(db: TenantDb, ticket: MockTicket): string {
-  return ticket.ticketCode ?? formOf(db, ticket).formName;
-}
-
-/** Đơn không ở trạng thái cần → 409 "đang ở trạng thái …". */
-function failWrongStatus(endpoint: EndpointCode, db: TenantDb, ticket: MockTicket): never {
-  fail(endpoint, 409, 'MSG-34', { params: { doiTuong: 'Đơn', ten: ticketLabel(db, ticket), trangThai: STATUS_LABELS[ticket.status] } });
-}
-
-/** Người trên đơn kèm ảnh đại diện; `null` khi không có. */
-function personOf(db: TenantDb, tenantCode: string, userId: number | null): TicketPerson | null {
-  const user = db.users.find((candidate) => candidate.id === userId);
-  if (!user) return null;
-  return { id: user.id, fullName: user.fullName, avatarUrl: resolveAvatarUrl(tenantCode, user.id, user.avatarUrl) };
-}
-
-/** Người gửi kèm tên đơn vị, chức danh. */
-function creatorOf(db: TenantDb, tenantCode: string, userId: number): TicketCreator {
-  const user = db.users.find((candidate) => candidate.id === userId);
-  return {
-    ...requiredPerson(db, tenantCode, userId),
-    departmentName: db.departments.find((department) => department.id === user?.departmentId)?.name ?? null,
-    positionName: db.positions.find((position) => position.id === user?.positionId)?.name ?? null,
-  };
-}
-
-/** Như `personOf` nhưng luôn trả một người — dùng cho người gửi (luôn tồn tại vì không xoá cứng người dùng). */
-function requiredPerson(db: TenantDb, tenantCode: string, userId: number): TicketPerson {
-  return personOf(db, tenantCode, userId) ?? { id: userId, fullName: '', avatarUrl: null };
-}
 
 // ─── Giá trị trường ───
 
@@ -211,124 +150,6 @@ function cleanPriority(endpoint: EndpointCode, priority: unknown) {
   return found;
 }
 
-// ─── Dựng dữ liệu trả về ───
-
-/** Một dòng của danh sách đơn lúc `now`. */
-function toRow(db: TenantDb, tenantCode: string, ticket: MockTicket, now: number): TicketRow {
-  const form = formOf(db, ticket);
-  const steps = stepsOfTicket(db, ticket.id);
-  const current = currentStepOf(db, ticket);
-  const lastRevision = [...db.ticketLogs].reverse().find((log) => log.ticketId === ticket.id && log.action === 'REQUEST_REVISION');
-  return {
-    id: ticket.id,
-    ticketCode: ticket.ticketCode,
-    form: { id: form.id, formName: form.formName, version: form.version },
-    creator: requiredPerson(db, tenantCode, ticket.creatorUserId),
-    submittedAt: ticket.submittedAt,
-    updatedAt: ticket.updatedAt,
-    completedAt: ticket.completedAt,
-    status: ticket.status,
-    currentStep: current ? { stepNo: current.stepNo, stepCount: steps.length, stepName: current.stepName } : null,
-    assignee: current ? personOf(db, tenantCode, current.assigneeUserId) : null,
-    dueDate: ticket.dueDate,
-    overdue: overdueOf(db, ticket, now),
-    priority: ticket.priority,
-    revisionsLeft: Math.max(0, 3 - ticket.revisionCount),
-    lastRevisionComment: ticket.status === 'REVISION_REQUESTED' ? (lastRevision?.comment ?? null) : null,
-  };
-}
-
-/** Thao tác người xem làm được ngay lúc này trên đơn (phần thu hồi, đề nghị huỷ, tệp — phần xử lý bước làm cùng các màn xử lý). */
-function allowedActionsOf(db: TenantDb, user: MockUser, ticket: MockTicket): TicketAction[] {
-  if (ticket.creatorUserId !== user.id) return [];
-  const actions: TicketAction[] = [];
-  const permissions = permissionsOf(db, user);
-  if (ticket.status === 'PENDING') {
-    const processed = hasProcessedStep(db, ticket);
-    const hasPendingCancel = db.ticketCancelRequests.some((request) => request.ticketId === ticket.id && request.status === 'PENDING');
-    if (!processed && permissions.includes('TICKET_CREATE')) actions.push('RECALL');
-    if (processed && !hasPendingCancel && permissions.includes('TICKET_CANCEL')) actions.push('CANCEL_REQUEST');
-  }
-  if (ticket.status === 'REVISION_REQUESTED') actions.push('RESUBMIT');
-  if (EDITABLE_STATUSES.includes(ticket.status)) actions.push('ADD_ATTACHMENT');
-  return actions;
-}
-
-/** Một bước của đơn trên chi tiết đơn. */
-function toStepView(db: TenantDb, tenantCode: string, stepId: number): TicketStepView | null {
-  const step = db.ticketSteps.find((candidate) => candidate.id === stepId);
-  if (!step) return null;
-  return {
-    id: step.id,
-    stepNo: step.stepNo,
-    stepName: step.stepName,
-    stepType: step.stepType,
-    status: step.status,
-    assignee: personOf(db, tenantCode, step.assigneeUserId),
-    delegatedFrom: personOf(db, tenantCode, step.delegatedFromUserId),
-    assignedByRule: step.assignedByRule,
-    createdFrom: step.createdFrom,
-    startedAt: step.startedAt,
-    completedAt: step.completedAt,
-    dueDate: step.dueDate,
-  };
-}
-
-/** Thông tin một tệp đính kèm. */
-function toAttachment(db: TenantDb, tenantCode: string, attachmentId: number): TicketAttachment | null {
-  const attachment = db.ticketAttachments.find((candidate) => candidate.id === attachmentId);
-  if (!attachment) return null;
-  const field = db.formFields.find((candidate) => candidate.id === attachment.fieldId);
-  return {
-    id: attachment.id,
-    fileName: attachment.fileName,
-    fileSize: attachment.fileSize,
-    fieldKey: field?.fieldKey ?? null,
-    uploadedBy: personOf(db, tenantCode, attachment.uploadedBy),
-    uploadedAt: attachment.uploadedAt,
-  };
-}
-
-/** Chi tiết một đơn cho người xem. */
-function toDetail(db: TenantDb, tenantCode: string, user: MockUser, ticket: MockTicket): TicketDetail {
-  const form = formOf(db, ticket);
-  const creator = db.users.find((candidate) => candidate.id === ticket.creatorUserId);
-  const pendingCancel = db.ticketCancelRequests.find((request) => request.ticketId === ticket.id && request.status === 'PENDING');
-  const steps = stepsOfTicket(db, ticket.id)
-    .map((step) => toStepView(db, tenantCode, step.id))
-    .filter((step): step is TicketStepView => step !== null);
-  const attachments = db.ticketAttachments
-    .filter((attachment) => attachment.ticketId === ticket.id)
-    .map((attachment) => toAttachment(db, tenantCode, attachment.id))
-    .filter((attachment): attachment is TicketAttachment => attachment !== null);
-  const pendingTransfer = db.ticketTransferRequests.some((request) => request.ticketStepId === ticket.currentStepId && request.status === 'PENDING');
-  return {
-    id: ticket.id,
-    ticketCode: ticket.ticketCode,
-    status: ticket.status,
-    priority: ticket.priority,
-    version: ticket.version,
-    revisionCount: ticket.revisionCount,
-    submissionRound: ticket.submissionRound,
-    form: { id: form.id, formCode: form.formCode, formName: form.formName, version: form.version, archiveReason: form.archiveReason },
-    creator: creatorOf(db, tenantCode, ticket.creatorUserId),
-    createdAt: ticket.createdAt,
-    submittedAt: ticket.submittedAt,
-    completedAt: ticket.completedAt,
-    fields: fieldsOf(db, form.id).map(toFieldDefinition),
-    values: ticket.values,
-    previousValues: ticket.previousValues,
-    steps,
-    currentStepId: ticket.currentStepId,
-    attachments,
-    pendingRequests: {
-      cancelRequest: pendingCancel ? { requesterName: creator?.fullName ?? '', createdAt: pendingCancel.createdAt } : null,
-      transferRequest: pendingTransfer,
-    },
-    allowedActions: allowedActionsOf(db, user, ticket),
-  };
-}
-
 // ─── Danh mục mẫu đơn ───
 
 /** Thời gian điền ước tính của một phiên bản mẫu đơn, phút, ít nhất 1. */
@@ -370,10 +191,37 @@ function groupByCategory(db: TenantDb, user: MockUser, forms: MockFormTemplate[]
   return groups;
 }
 
+/**
+ * Xem trước đường đi lúc hiệu chỉnh: chỉ các bước chưa xử lý, kèm bước sẽ thêm, bỏ. Số bước tính cả các bước đã xử lý xong
+ * để so với giới hạn 7 bước.
+ */
+function revisionPreviewOf(db: TenantDb, user: MockUser, ticketId: number, values: Record<string, MockTicketValue>): PathPreview {
+  const ticket = findOwnTicket('EP-08-06', db, user, ticketId);
+  if (ticket.status !== 'REVISION_REQUESTED') return { steps: [], stepCount: 0, exceedsLimit: false };
+  const steps = previewRevision(db, ticket, values, today());
+  const finished = stepsOfTicket(db, ticket.id).filter((step) => step.status === 'DONE' || step.status === 'FORWARDED').length;
+  const stepCount = finished + steps.filter((step) => step.applies).length;
+  return { steps, stepCount, exceedsLimit: stepCount > MAX_TICKET_STEPS };
+}
+
 // ─── Danh sách đơn ───
 
+/**
+ * `true` khi bước hiện tại về tay người gọi do một uỷ quyền cụ thể (người uỷ quyền khớp, nhận trong khoảng ngày); không
+ * lọc theo uỷ quyền thì luôn đúng.
+ */
+function matchesDelegation(db: TenantDb, user: MockUser, ticket: MockTicket, delegationId: number | undefined): boolean {
+  if (delegationId === undefined) return true;
+  const delegation = db.approvalDelegations.find((candidate) => candidate.id === delegationId && candidate.toUserId === user.id);
+  const current = currentStepOf(db, ticket);
+  if (!delegation || !current?.startedAt) return false;
+  const day = vietnamDateOf(Date.parse(current.startedAt));
+  return current.delegatedFromUserId === delegation.fromUserId && delegation.fromDate <= day && day <= delegation.toDate;
+}
+
 /** Các đơn thuộc một phạm vi của người gọi (chưa áp bộ lọc phụ). */
-function ticketsInScope(endpoint: EndpointCode, db: TenantDb, user: MockUser, scope: TicketScope, departmentId: number | undefined): MockTicket[] {
+function ticketsInScope(endpoint: EndpointCode, db: TenantDb, user: MockUser, scope: TicketScope, query: TicketListQuery): MockTicket[] {
+  const { departmentId, delegationId } = query;
   const submitted = db.tickets.filter((ticket) => ticket.status !== 'DRAFT');
   const creatorDepartment = (ticket: MockTicket) => db.users.find((candidate) => candidate.id === ticket.creatorUserId)?.departmentId ?? null;
   switch (scope) {
@@ -381,7 +229,7 @@ function ticketsInScope(endpoint: EndpointCode, db: TenantDb, user: MockUser, sc
       requirePermission(endpoint, db, user, 'TICKET_VIEW_OWN');
       return db.tickets.filter((ticket) => ticket.creatorUserId === user.id);
     case 'assigned':
-      return submitted.filter((ticket) => isHolder(db, user, ticket));
+      return submitted.filter((ticket) => isHolder(db, user, ticket) && matchesDelegation(db, user, ticket, delegationId));
     case 'related':
       return submitted.filter((ticket) => ticket.creatorUserId === user.id || involvedUserIds(db, ticket.id).has(user.id));
     case 'department': {
@@ -462,7 +310,7 @@ const LIST_ENDPOINT: Record<TicketScope, EndpointCode> = {
 function filteredRows(endpoint: EndpointCode, scope: TicketScope, query: TicketListQuery): TicketRow[] {
   const { db, user, tenant } = session(endpoint);
   const now = Date.now();
-  const tickets = applyFilters(db, ticketsInScope(endpoint, db, user, scope, query.departmentId), query, now);
+  const tickets = applyFilters(db, ticketsInScope(endpoint, db, user, scope, query), query, now);
   return tickets.map((ticket) => toRow(db, tenant.code, ticket, now));
 }
 
@@ -521,46 +369,16 @@ function assertStorageLeft(endpoint: EndpointCode, tenant: MockTenant, bytes: nu
 
 // ─── Gửi đơn ───
 
-/** Báo người nhận bước vừa giao: thông báo được giao xử lý (kèm thư), hoặc cảnh báo cấu hình cho quản trị doanh nghiệp. */
-function announceActivation(db: TenantDb, tenant: MockTenant, ticket: MockTicket, activation: StepActivation | null): void {
-  if (!activation || activation.step.assigneeUserId === null) return;
-  const form = formOf(db, ticket);
-  const workflow = db.workflows.find((candidate) => candidate.id === ticket.workflowId);
-  const creator = db.users.find((candidate) => candidate.id === ticket.creatorUserId);
-  const assignee = db.users.find((candidate) => candidate.id === activation.step.assigneeUserId);
-  const link = `/tickets/${ticket.id}`;
-  const code = ticket.ticketCode ?? '';
-  if (activation.configWarning) {
-    pushNotification(db, {
-      userId: activation.step.assigneeUserId,
-      type: 'CONFIG_WARNING',
-      params: { maDon: code, tenBuoc: activation.step.stepName, tenQuyTrinh: workflow?.workflowName ?? '' },
-      contentKey: activation.stepLimitExceeded ? 'contentStepLimit' : undefined,
-      link,
-    });
-    return;
-  }
-  const dueText = activation.step.dueDate ? displayDate(vietnamDateOf(Date.parse(activation.step.dueDate))) : 'không đặt hạn';
-  pushNotification(db, {
-    userId: activation.step.assigneeUserId,
-    type: 'TICKET_ASSIGNED',
-    params: {
-      maDon: code,
-      tenMauDon: form.formName,
-      hoTenNguoiGui: creator?.fullName ?? '',
-      k: activation.step.stepNo,
-      n: stepsOfTicket(db, ticket.id).length,
-      tenBuoc: activation.step.stepName,
-      thoiDiem: dueText,
-    },
-    link,
-  });
-  // Thư gửi sau khi ghi xong; thư lỗi không làm hỏng việc gửi đơn
-  if (assignee) sendMail(getDb().master, { template: 'MAIL-03', to: assignee.email, subject: `[${tenant.name}] Đơn ${code} chờ bạn xử lý` });
+/** Người đã yêu cầu hiệu chỉnh gần nhất của đơn — người nhận thông báo khi người gửi gửi lại hoặc tự huỷ. */
+function lastRevisionRequesterOf(db: TenantDb, ticket: MockTicket): MockUser | undefined {
+  const log = [...db.ticketLogs].reverse().find((candidate) => candidate.ticketId === ticket.id && candidate.action === 'REQUEST_REVISION');
+  return userById(db, log?.actorUserId);
 }
 
-/** Bộ điều hợp mock của cổng đơn từ. */
+/** Bộ điều hợp mock của cổng đơn từ — phần xử lý bước lấy từ ticketProcessMockApi.ts. */
 export const ticketMockApi: TicketApi = {
+  ...ticketProcessMockApi,
+
   async getCatalog({ q, categoryId }) {
     await delay();
     const { db, user, tenant } = session('EP-08-01', 'TICKET_CREATE');
@@ -655,14 +473,16 @@ export const ticketMockApi: TicketApi = {
     const { db, user } = session('EP-08-06', 'TICKET_CREATE');
     const form = db.formTemplates.find((candidate) => candidate.id === input.formId);
     if (!form) fail('EP-08-06', 404, 'MSG-32');
-    if (form.workflowId === null) return { steps: [], stepCount: 0, exceedsLimit: false };
     // Bỏ giá trị sai kiểu thay vì báo lỗi — đây chỉ là xem trước trong lúc người dùng còn đang gõ
     const values: Record<string, MockTicketValue> = {};
     for (const field of fieldsOf(db, form.id).map(toFieldDefinition)) {
       const value = coerceValue(field, input.values[field.fieldKey]);
       if (value !== undefined) values[field.fieldKey] = value;
     }
-    return previewPath(db, form.workflowId, form.id, values, user, today());
+    if (input.ticketId !== null) return revisionPreviewOf(db, user, input.ticketId, values);
+    if (form.workflowId === null) return { steps: [], stepCount: 0, exceedsLimit: false };
+    const preview = previewPath(db, form.workflowId, form.id, values, user, today());
+    return { ...preview, steps: preview.steps.map((step) => ({ ...step, change: null })) };
   },
 
   async submitTicket(id, input) {
@@ -750,6 +570,7 @@ export const ticketMockApi: TicketApi = {
         action: log.action,
         actor: personOf(db, tenant.code, log.actorUserId),
         onBehalfOf: personOf(db, tenant.code, log.onBehalfOfUserId),
+        target: personOf(db, tenant.code, log.targetUserId),
         comment: log.comment,
         actionDate: log.actionDate,
         ticketStepId: log.ticketStepId,
@@ -757,6 +578,47 @@ export const ticketMockApi: TicketApi = {
         submissionRound: log.submissionRound,
       }),
     );
+  },
+
+  async resubmitTicket(id, input) {
+    await delay();
+    const { db, user, tenant } = session('EP-08-27', 'TICKET_CREATE');
+    const ticket = findOwnTicket('EP-08-27', db, user, id);
+    if (ticket.status !== 'REVISION_REQUESTED' || input.version !== ticket.version) {
+      fail('EP-08-27', 409, 'MSG-104', { params: { trangThai: STATUS_LABELS[ticket.status] } });
+    }
+    const fields = fieldsOf(db, ticket.formId).map(toFieldDefinition);
+    const values = cleanValues('EP-08-27', fields, input.values);
+    // Kiểm trên bản giá trị mới trước khi ghi — sai thì đơn giữ nguyên dữ liệu cũ, vẫn chờ hiệu chỉnh
+    assertValuesValid('EP-08-27', db, { ...ticket, values }, fields);
+    const { activation } = resubmitTicket(db, ticket, values, activeAdminIds(db)[0] ?? null, Date.now());
+    // Gửi lại làm đơn hết bước chưa xử lý thì đơn được duyệt ngay — báo người gửi như lúc duyệt bước cuối
+    if (activation) announceActivation(db, tenant, ticket, activation);
+    else notifyTicketApproved(db, tenant, ticket, null);
+    saveDb();
+    return toDetail(db, tenant.code, user, ticket);
+  },
+
+  async cancelOwnTicket(id, version) {
+    await delay();
+    const { db, user, tenant } = session('EP-08-46', 'TICKET_CREATE');
+    const ticket = findOwnTicket('EP-08-46', db, user, id);
+    if (ticket.status !== 'REVISION_REQUESTED' || version !== ticket.version) {
+      fail('EP-08-46', 409, 'MSG-104', { params: { trangThai: STATUS_LABELS[ticket.status] } });
+    }
+    const now = Date.now();
+    const reviser = lastRevisionRequesterOf(db, ticket);
+    cancelTicket(db, ticket, user.id, null, now);
+    if (reviser) {
+      pushNotification(db, {
+        userId: reviser.id,
+        type: 'TICKET_CANCELLED',
+        params: { maDon: codeOf(ticket), hoTenNguoiGui: user.fullName, thoiDiem: displayDateTime(new Date(now).toISOString()) },
+        link: ticketLink(ticket),
+      });
+    }
+    saveDb();
+    return toDetail(db, tenant.code, user, ticket);
   },
 
   async recallTicket(id, input) {

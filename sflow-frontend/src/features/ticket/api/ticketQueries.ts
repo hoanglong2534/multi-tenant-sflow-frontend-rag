@@ -1,7 +1,8 @@
 /**
  * Hook dữ liệu của các trang đơn từ: danh mục mẫu đơn, cấu trúc mẫu đơn để soạn, xem trước đường đi, danh sách và số đếm
- * theo phạm vi, chi tiết, dòng thời gian và các thao tác ghi. Mọi thao tác ghi làm mới cả nhóm đơn, chuông thông báo, số
- * đơn ở trang mẫu đơn và quy trình.
+ * theo phạm vi, chi tiết, dòng thời gian, người nhận việc cho các ô chọn, hàng đợi chung và các thao tác ghi (soạn, gửi, xử
+ * lý bước, gửi lại, huỷ, nhận việc). Mọi thao tác ghi làm mới cả nhóm đơn, chuông thông báo, số đơn ở trang mẫu đơn và quy
+ * trình.
  */
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
@@ -9,7 +10,21 @@ import { queryKeys } from '@/lib/query/queryKeys';
 import { useAppMutation } from '@/lib/query/useAppMutation';
 import type { Priority } from '@/types/enums';
 
-import type { CatalogQuery, PathPreviewInput, TicketListQuery, TicketScope, TicketValues } from '../types/ticket';
+import type {
+  ApproveInput,
+  CatalogQuery,
+  ForwardInput,
+  ForwardMode,
+  PathPreviewInput,
+  QueueQuery,
+  ReasonInput,
+  ReassignInput,
+  ResubmitInput,
+  TicketListQuery,
+  TicketScope,
+  TicketValues,
+  TransferRequestInput,
+} from '../types/ticket';
 
 import { ticketApi } from './ticketApi';
 
@@ -180,4 +195,96 @@ export function useDownloadAttachment() {
     mutationFn: ({ id, attachmentId, fileName }: { id: number; attachmentId: number; fileName: string }) =>
       ticketApi.downloadAttachment(id, attachmentId, fileName),
   });
+}
+
+/** Loại ô chọn người nhận việc: chuyển tiếp · ghi đè hoặc giao tay · đề xuất nhận khi xin chuyển việc. */
+export type CandidateKind = 'forward' | 'reassign' | 'transfer';
+
+/**
+ * Người nhận việc hợp lệ cho một ô chọn, lọc theo họ tên; `enabled` `false` = popup chưa mở, không tải.
+ * @param mode kiểu chuyển — chỉ dùng với ô chuyển tiếp.
+ */
+export function useCandidates(kind: CandidateKind, ticketId: number, mode: ForwardMode, q: string, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.tickets.candidates(kind, ticketId, kind === 'forward' ? mode : '', q),
+    queryFn: () => {
+      if (kind === 'forward') return ticketApi.getForwardCandidates(ticketId, mode, q);
+      if (kind === 'reassign') return ticketApi.getReassignCandidates(ticketId, q);
+      return ticketApi.getTransferCandidates(ticketId, q);
+    },
+    enabled,
+    placeholderData: keepPreviousData,
+    meta: { errorMode: 'inline' },
+  });
+}
+
+/** Một trang hàng đợi việc chung kèm lựa chọn bộ lọc. */
+export function useQueue(query: QueueQuery) {
+  return useQuery({
+    queryKey: queryKeys.tickets.queue(query),
+    queryFn: () => ticketApi.getQueue(query),
+    placeholderData: keepPreviousData,
+    meta: { errorMode: 'inline' },
+  });
+}
+
+/** Tuỳ chọn chung của các thao tác xử lý bước: báo đã lưu, làm mới cả nhóm đơn, lỗi trả về để popup hiện. */
+const PROCESS_OPTIONS = { successCode: 'MSG-01', invalidate: TICKET_KEYS, errorMode: 'inline' } as const;
+
+/** Duyệt hoặc hoàn tất bước. */
+export function useApproveStep() {
+  return useAppMutation({ mutationFn: ({ id, ...input }: ApproveInput & { id: number }) => ticketApi.approveStep(id, input), ...PROCESS_OPTIONS });
+}
+
+/** Từ chối đơn. */
+export function useRejectTicket() {
+  return useAppMutation({ mutationFn: ({ id, ...input }: ReasonInput & { id: number }) => ticketApi.rejectTicket(id, input), ...PROCESS_OPTIONS });
+}
+
+/** Yêu cầu hiệu chỉnh. */
+export function useRequestRevision() {
+  return useAppMutation({ mutationFn: ({ id, ...input }: ReasonInput & { id: number }) => ticketApi.requestRevision(id, input), ...PROCESS_OPTIONS });
+}
+
+/** Chuyển tiếp hoặc trình cấp trên. */
+export function useForwardStep() {
+  return useAppMutation({ mutationFn: ({ id, ...input }: ForwardInput & { id: number }) => ticketApi.forwardStep(id, input), ...PROCESS_OPTIONS });
+}
+
+/** Ghi đè người xử lý, hoặc giao tay bước chờ phân công. */
+export function useReassignStep() {
+  return useAppMutation({ mutationFn: ({ id, ...input }: ReassignInput & { id: number }) => ticketApi.reassignStep(id, input), ...PROCESS_OPTIONS });
+}
+
+/** Xin chuyển việc được giao. */
+export function useRequestTransfer() {
+  return useAppMutation({ mutationFn: ({ id, ...input }: TransferRequestInput & { id: number }) => ticketApi.requestTransfer(id, input), ...PROCESS_OPTIONS });
+}
+
+/** Gửi lại sau hiệu chỉnh; lỗi trả về để trang hiện dưới ô hoặc ở đầu biểu mẫu. */
+export function useResubmitTicket() {
+  return useAppMutation({
+    mutationFn: ({ id, ...input }: ResubmitInput & { id: number }) => ticketApi.resubmitTicket(id, input),
+    invalidate: TICKET_KEYS,
+    errorMode: 'inline',
+  });
+}
+
+/** Người gửi tự huỷ đơn đang chờ hiệu chỉnh. */
+export function useCancelOwnTicket() {
+  return useAppMutation({ mutationFn: ({ id, version }: { id: number; version: number }) => ticketApi.cancelOwnTicket(id, version), ...PROCESS_OPTIONS });
+}
+
+/** Nhận việc từ hàng đợi chung; lỗi (người khác nhận trước) trả về để trang hiện. */
+export function useClaimStep() {
+  return useAppMutation({
+    mutationFn: ({ id, version }: { id: number; version: number }) => ticketApi.claimStep(id, version),
+    invalidate: TICKET_KEYS,
+    errorMode: 'inline',
+  });
+}
+
+/** Trả việc về hàng đợi. */
+export function useReleaseStep() {
+  return useAppMutation({ mutationFn: ({ id, version }: { id: number; version: number }) => ticketApi.releaseStep(id, version), ...PROCESS_OPTIONS });
 }

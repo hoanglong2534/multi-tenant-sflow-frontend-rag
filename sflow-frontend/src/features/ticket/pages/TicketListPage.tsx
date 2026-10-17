@@ -2,13 +2,14 @@
  * Trang Danh sách đơn: các tab "Đơn tôi gửi", "Chờ tôi xử lý", "Liên quan tới tôi" và tab thứ tư "Đơn của đơn vị" (trưởng
  * đơn vị) hoặc "Toàn bộ đơn" (người xem được mọi đơn). Mỗi dòng ba tầng: mã đơn và chỉ báo hạn · loại đơn, người gửi, thời
  * điểm · bước đang xử lý và người đang giữ. Bộ lọc, tab, trang nằm trên địa chỉ trang; đổi tab giữ nguyên bộ lọc phụ.
- * Dữ liệu lấy qua hook ở ticketQueries.ts.
+ * Ở tab "Chờ tôi xử lý" mỗi dòng có nút duyệt nhanh mở popup duyệt mà không phải vào trang chi tiết; tab này còn lọc được
+ * các bước về tay mình do một uỷ quyền (mở từ trang Uỷ quyền). Dữ liệu lấy qua hook ở ticketQueries.ts.
  */
 import { CheckCircleFilled, ClockCircleOutlined, ExclamationCircleFilled } from '@ant-design/icons';
 import { Button, Checkbox, DatePicker, Flex, Select, Space, Tabs, TreeSelect, Typography, theme } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs, { type Dayjs } from 'dayjs';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ExportButton } from '@/components/data-table/ExportButton';
@@ -30,7 +31,8 @@ import { TICKET_STATUSES, type TicketStatus } from '@/types/enums';
 import { formatDate, formatRelativeTime, toApiDate } from '@/utils/format/dateTime';
 
 import { ticketApi } from '../api/ticketApi';
-import { useFormCatalog, useTicketCount, useTicketList } from '../api/ticketQueries';
+import { useFormCatalog, useTicket, useTicketCount, useTicketList } from '../api/ticketQueries';
+import { ApproveStepModal } from '../components/StepDecisionModals';
 import { DeadlineTag, PriorityTag, TicketStatusTag } from '../components/TicketTags';
 import type { TicketListQuery, TicketRow, TicketScope } from '../types/ticket';
 
@@ -45,6 +47,7 @@ const FILTERS = {
   to: 'text',
   departmentId: 'text',
   overdue: 'text',
+  delegationId: 'text',
   sort: 'text',
 } as const;
 /** Giá trị bộ lọc "chỉ quá hạn" trên địa chỉ. */
@@ -121,19 +124,41 @@ function DeadlineCell({ row, now }: { row: TicketRow; now: number }) {
   return null;
 }
 
-/** Nút trên dòng: tiếp tục soạn nháp, sửa và gửi lại đơn chờ hiệu chỉnh — chỉ cho người gửi. */
-function RowAction({ row }: { row: TicketRow }) {
+/**
+ * Nút trên dòng: duyệt nhanh việc đang chờ mình (chỉ ở tab "Chờ tôi xử lý"); với người gửi thì tiếp tục soạn nháp, sửa và
+ * gửi lại đơn chờ hiệu chỉnh.
+ */
+function RowAction({ row, onQuickApprove }: { row: TicketRow; onQuickApprove: ((ticketId: number) => void) | null }) {
   const { t } = useTranslation('f_ticket');
   const userId = useSessionStore((state) => state.user?.id);
   const screenPath = useTenantScreenPath();
+  const isMine = row.status === 'PENDING' && row.assignee?.id === userId;
+  if (onQuickApprove && isMine) {
+    return (
+      <Button size="small" onClick={() => onQuickApprove(row.id)} data-testid="quick-approve">
+        {t('list.quickApprove')}
+      </Button>
+    );
+  }
   if (row.creator.id !== userId) return null;
   if (row.status === 'DRAFT') return <TransitionLink to={screenPath('SCR-52', { ticketId: row.id })}>{t('list.continueDraft')}</TransitionLink>;
   if (row.status === 'REVISION_REQUESTED') return <TransitionLink to={screenPath('SCR-55', { ticketId: row.id })}>{t('list.resubmit')}</TransitionLink>;
   return null;
 }
 
+/**
+ * Popup duyệt nhanh một đơn từ danh sách: tải chi tiết đơn rồi mở popup duyệt; đơn không còn duyệt được (đã có người quyết,
+ * bước là bước thực hiện mà thiếu quyền) thì không mở.
+ */
+function QuickApprove({ ticketId, onClose }: { ticketId: number; onClose: () => void }) {
+  const ticketQuery = useTicket(ticketId);
+  const ticket = ticketQuery.data;
+  if (!ticket || !ticket.allowedActions.includes('APPROVE')) return null;
+  return <ApproveStepModal ticket={ticket} open onClose={onClose} />;
+}
+
 /** Các cột của bảng đơn. */
-function useColumns(now: number): ColumnsType<TicketRow> {
+function useColumns(now: number, onQuickApprove: ((ticketId: number) => void) | null): ColumnsType<TicketRow> {
   const { t } = useTranslation('f_ticket');
   return [
     { key: 'submittedAt', title: t('list.ticket'), sorter: true, render: (_value, row) => <TicketCell row={row} /> },
@@ -150,7 +175,7 @@ function useColumns(now: number): ColumnsType<TicketRow> {
       ),
     },
     { key: 'dueDate', title: t('list.deadline'), sorter: true, width: 150, render: (_value, row) => <DeadlineCell row={row} now={now} /> },
-    { key: 'actions', title: t('list.actions'), width: 140, render: (_value, row) => <RowAction row={row} /> },
+    { key: 'actions', title: t('list.actions'), width: 140, render: (_value, row) => <RowAction row={row} onQuickApprove={onQuickApprove} /> },
   ];
 }
 
@@ -181,6 +206,7 @@ export function TicketListPage() {
   const tabs = useAvailableTabs();
   const assignedCount = useTicketCount('assigned', {});
   const now = useMemo(() => Date.now(), []);
+  const [quickApproveId, setQuickApproveId] = useState<number | null>(null);
 
   // Chưa chọn tab: có việc đang chờ thì mở "Chờ tôi xử lý", không thì "Đơn tôi gửi"
   const requestedTab = tabs.find((tab) => tab === params.filters.tab);
@@ -191,6 +217,7 @@ export function TicketListPage() {
   }
   const isWideTab = scope === 'department' || scope === 'all';
   const departmentId = isWideTab && params.filters.departmentId ? Number.parseInt(params.filters.departmentId, 10) : undefined;
+  const delegationId = scope === 'assigned' && params.filters.delegationId ? Number.parseInt(params.filters.delegationId, 10) : undefined;
 
   const query: TicketListQuery = {
     page: params.page,
@@ -203,6 +230,7 @@ export function TicketListPage() {
     submittedTo: params.filters.to,
     departmentId: Number.isInteger(departmentId) ? departmentId : undefined,
     overdueOnly: params.filters.overdue === OVERDUE_ON,
+    delegationId: Number.isInteger(delegationId) ? delegationId : undefined,
     sort: params.filters.sort ? [params.filters.sort] : undefined,
   };
   const list = useTicketList(scope ?? 'mine', query, scope !== null);
@@ -215,7 +243,7 @@ export function TicketListPage() {
   };
   const catalog = useFormCatalog({});
   const departments = useDirectoryDepartmentTree();
-  const columns = useColumns(now);
+  const columns = useColumns(now, scope === 'assigned' ? setQuickApproveId : null);
 
   const categoryOptions = (catalog.data?.groups ?? [])
     .filter((group) => group.category !== null)
@@ -225,7 +253,7 @@ export function TicketListPage() {
   const departmentOptions = scope === 'department' ? managedBranches(allDepartmentOptions, new Set(managed)) : allDepartmentOptions;
 
   const clearFilters = () =>
-    params.setFilters({ q: undefined, status: [], categoryId: [], formId: [], from: undefined, to: undefined, departmentId: undefined, overdue: undefined });
+    params.setFilters({ q: undefined, status: [], categoryId: [], formId: [], from: undefined, to: undefined, departmentId: undefined, overdue: undefined, delegationId: undefined });
   const isFiltered =
     Boolean(params.filters.q) ||
     params.filters.status.length > 0 ||
@@ -233,6 +261,7 @@ export function TicketListPage() {
     params.filters.formId.length > 0 ||
     Boolean(params.filters.from) ||
     Boolean(departmentId) ||
+    Boolean(delegationId) ||
     params.filters.overdue === OVERDUE_ON;
 
   const labelOf = (options: { value: string; label: string }[], ids: string[]) => ids.map((id) => options.find((option) => option.value === id)?.label ?? `#${id}`).join(', ');
@@ -254,6 +283,7 @@ export function TicketListPage() {
     chips.push({ key: 'range', label: `${formatDate(params.filters.from)} – ${formatDate(params.filters.to)}`, onRemove: () => params.setFilters({ from: undefined, to: undefined }) });
   }
   if (params.filters.overdue === OVERDUE_ON) chips.push({ key: 'overdue', label: t('list.overdueOnly'), onRemove: () => params.setFilters({ overdue: undefined }) });
+  if (delegationId) chips.push({ key: 'delegation', label: t('list.delegationChip'), onRemove: () => params.setFilters({ delegationId: undefined }) });
 
   const rangeValue: [Dayjs, Dayjs] | null = params.filters.from && params.filters.to ? [dayjs(params.filters.from), dayjs(params.filters.to)] : null;
   const today = dayjs(toApiDate(new Date()));
@@ -281,7 +311,11 @@ export function TicketListPage() {
         }
       />
       <SectionCard>
-        <Tabs activeKey={scope ?? undefined} items={tabItems} onChange={(key) => params.setFilters({ tab: key, departmentId: undefined, sort: undefined })} />
+        <Tabs
+          activeKey={scope ?? undefined}
+          items={tabItems}
+          onChange={(key) => params.setFilters({ tab: key, departmentId: undefined, delegationId: undefined, sort: undefined })}
+        />
         <FilterBar
           chips={chips}
           onClearAll={clearFilters}
@@ -375,6 +409,7 @@ export function TicketListPage() {
           style={{ marginTop: token.margin }}
         />
       </SectionCard>
+      {quickApproveId !== null ? <QuickApprove key={quickApproveId} ticketId={quickApproveId} onClose={() => setQuickApproveId(null)} /> : null}
     </PageContainer>
   );
 }

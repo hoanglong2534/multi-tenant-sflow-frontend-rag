@@ -57,7 +57,8 @@
     "account": "Tài khoản",
     "notifications": "Thông báo",
     "openMenu": "Mở menu",
-    "searchTicket": "Tìm theo mã đơn…"
+    "searchTicket": "Tìm theo mã đơn…",
+    "actingFor": "Bạn đang thay mặt {{name}} duyệt đơn tới hết ngày {{date}}."
   },
   "menu": {
     "group": {

@@ -57,7 +57,8 @@
     "account": "Account",
     "notifications": "Notifications",
     "openMenu": "Open menu",
-    "searchTicket": "Search by request code…"
+    "searchTicket": "Search by request code…",
+    "actingFor": "You are approving on behalf of {{name}} until {{date}}."
   },
   "menu": {
     "group": {

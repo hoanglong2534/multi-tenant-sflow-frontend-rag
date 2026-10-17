@@ -311,9 +311,10 @@ const DEPARTMENT_ID = { ROOT: 1, KD: 2, KT: 3, NS: 4, CNTT: 5, HTKT: 6 };
 const HR_PERMISSIONS: PermissionCode[] = [...STAFF_PERMISSIONS, 'USER_VIEW'];
 
 /**
- * Thêm vai trò Nhân sự và bảy người cho các phòng của BC Phong, đủ để các quy trình mẫu giải ra người thật: ban giám đốc
- * (bậc 1, 2), kế toán trưởng, kế toán, nhân sự, công nghệ thông tin, hỗ trợ kỹ thuật. Không chuyển người cũ sang phòng khác,
- * để số người của Phòng Kinh doanh giữ nguyên; tổng 17/20 người, dưới ngưỡng cảnh báo hạn mức 90 %.
+ * Thêm vai trò Nhân sự và tám người cho các phòng của BC Phong, đủ để các quy trình mẫu giải ra người thật: ban giám đốc
+ * (bậc 1, 2), kế toán trưởng, kế toán, nhân sự, công nghệ thông tin, hai người hỗ trợ kỹ thuật (để hàng đợi chung có nhiều
+ * người nhận). Không chuyển người cũ sang phòng khác, để số người của Phòng Kinh doanh giữ nguyên; tổng 18/20 người, đúng
+ * ngưỡng cảnh báo hạn mức 90 %.
  */
 function seedBcPhongStaff(db: TenantDb): void {
   db.seq.role += 1;
@@ -337,6 +338,7 @@ function seedBcPhongStaff(db: TenantDb): void {
   hrStaff.roleIds.push(hrRole.id);
   const itLead = addUser(db, 'bcphong', 'cntt01', 'Trịnh Văn Dũng', ['MANAGER'], at(DEPARTMENT_ID.CNTT, POSITION_ID.TP));
   addUser(db, 'bcphong', 'hotro01', 'Lưu Gia Khang', ['STAFF'], at(DEPARTMENT_ID.HTKT, POSITION_ID.NV));
+  addUser(db, 'bcphong', 'hotro02', 'Phan Thị Thu', ['STAFF'], at(DEPARTMENT_ID.HTKT, POSITION_ID.NV));
 
   const accounting = db.departments.find((department) => department.id === DEPARTMENT_ID.KT);
   const it = db.departments.find((department) => department.id === DEPARTMENT_ID.CNTT);

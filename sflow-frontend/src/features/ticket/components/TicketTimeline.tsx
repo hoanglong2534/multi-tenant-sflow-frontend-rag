@@ -16,6 +16,8 @@ import { DeadlineTag, StepStatusTag } from './TicketTags';
 
 /** Hành động không hiện thành dòng nhật ký riêng — việc giao đã hiện ở dòng người giữ bước. */
 const HIDDEN_ACTIONS = ['AUTO_ASSIGN'];
+/** Hành động có người nhận việc cần ghi rõ "→ người nhận". */
+const TARGET_ACTIONS = ['FORWARD', 'REASSIGN', 'TRANSFER_REQUEST'];
 const AVATAR_SIZE = 20;
 const ROUND_SELECT_WIDTH = 180;
 
@@ -53,7 +55,8 @@ function LogLine({ entry }: { entry: TimelineEntry }) {
     <Flex vertical gap={2} style={{ fontSize: token.fontSizeSM }} data-testid="timeline-log">
       <Typography.Text style={{ fontSize: token.fontSizeSM }}>
         <Tag bordered={false}>{t(`action.${entry.action}`)}</Tag>
-        {who} · {formatDateTime(entry.actionDate)}
+        {who}
+        {entry.target && TARGET_ACTIONS.includes(entry.action) ? ` → ${entry.target.fullName}` : ''} · {formatDateTime(entry.actionDate)}
       </Typography.Text>
       {entry.comment ? <Typography.Text italic style={{ fontSize: token.fontSizeSM }}>💬 “{entry.comment}”</Typography.Text> : null}
     </Flex>

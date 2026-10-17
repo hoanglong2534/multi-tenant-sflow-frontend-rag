@@ -1,13 +1,22 @@
 /** Bộ điều hợp MOCK của cổng phiên — cùng giao diện SessionApi với bản HTTP, cùng mã lỗi như máy chủ thật. */
 import type { SessionApi } from '@/lib/api/sessionApi';
-import type { PlatformMeResponse, TenantMeResponse } from '@/types/session';
+import type { ActingFor, PlatformMeResponse, TenantMeResponse } from '@/types/session';
 
 import { recordAudit, recordPlatformAudit } from './audit';
 import { getDb, saveDb } from './db';
 import { resolveAvatarUrl, resolveLogoUrl } from './imageStore';
-import { delay, fail, requireClaims } from './mockServer';
+import { delegationStateOf } from './engine/delegations';
+import type { TenantDb } from './model';
+import { delay, fail, requireClaims, today } from './mockServer';
 import { isTenantAdmin, permissionsOf } from './rbac';
 import { tenantDisplayName, tenantModules, tenantSession } from './tenantContext';
+
+/** Uỷ quyền người khác giao cho người này đang có hiệu lực hôm nay. */
+function actingForOf(db: TenantDb, userId: number): ActingFor[] {
+  return db.approvalDelegations
+    .filter((delegation) => delegation.toUserId === userId && delegationStateOf(delegation, today()) === 'ACTIVE')
+    .map((delegation) => ({ fullName: db.users.find((user) => user.id === delegation.fromUserId)?.fullName ?? '', toDate: delegation.toDate }));
+}
 
 /** Ghi LOGOUT vào nhật ký nền tảng cho System Admin đang đăng xuất; phiên đã hỏng thì bỏ qua, đăng xuất vẫn xong. */
 function logoutPlatform(): void {
@@ -62,6 +71,7 @@ export const sessionMockApi: SessionApi = {
       isTenantAdmin: isTenantAdmin(db, user),
       // Đơn vị người này đang làm trưởng — vị trí quản lý trong cây tổ chức, không phụ thuộc vai trò
       managedDepartmentIds: db.departments.filter((department) => department.managerId === user.id).map((department) => department.id),
+      actingFor: actingForOf(db, user.id),
       modules: tenantModules(tenant),
       mustChangePassword: user.mustChangePassword,
       privacyNoticeRequired: user.privacyAckAt === null,

@@ -54,16 +54,37 @@ interface DynamicFormProps {
    * biểu mẫu như mọi ô khác; giá trị phải là danh sách có `name`, `size` để luật kiểm đuôi và dung lượng chạy được.
    */
   renderFileField?: (field: FormFieldDefinition) => ReactNode;
+  /** Nội dung thêm cạnh nhãn của từng ô — ví dụ dấu "Đã đổi" ở trang hiệu chỉnh đơn; trả `null` thì không thêm gì. */
+  labelExtra?: (field: FormFieldDefinition) => ReactNode;
+}
+
+/** Props của một ô biểu mẫu. */
+interface FieldItemProps {
+  /** Trường. */
+  field: FormFieldDefinition;
+  /** Dựng ô tệp thay ô mặc định. */
+  renderFileField?: (field: FormFieldDefinition) => ReactNode;
+  /** Nội dung thêm cạnh nhãn. */
+  labelExtra?: (field: FormFieldDefinition) => ReactNode;
 }
 
 /** Một ô của biểu mẫu kèm nhãn, chú thích và luật kiểm. */
-function FieldItem({ field, renderFileField }: { field: FormFieldDefinition; renderFileField?: (field: FormFieldDefinition) => ReactNode }) {
+function FieldItem({ field, renderFileField, labelExtra }: FieldItemProps) {
   const { t } = useTranslation('common');
   const control = field.fieldType === 'FILE' && renderFileField ? renderFileField(field) : <FieldControl field={field} />;
   return (
     <Form.Item
       name={field.fieldKey}
-      label={field.fieldLabel}
+      label={
+        labelExtra ? (
+          <>
+            {field.fieldLabel}
+            {labelExtra(field)}
+          </>
+        ) : (
+          field.fieldLabel
+        )
+      }
       extra={field.helpText ?? undefined}
       required={field.validation.isRequired}
       rules={[fieldRule(field, t)]}
@@ -98,7 +119,7 @@ function chunkFields(fields: FormFieldDefinition[]): FormFieldDefinition[][] {
 }
 
 /** Biểu mẫu nhập dữ liệu theo cấu hình mẫu đơn. */
-export function DynamicForm({ fields, form, disabled, onFieldChange, initialValues, renderFileField }: DynamicFormProps) {
+export function DynamicForm({ fields, form, disabled, onFieldChange, initialValues, renderFileField, labelExtra }: DynamicFormProps) {
   const { t } = useTranslation('common');
   const startValues = useMemo(() => ({ ...initialFieldValues(fields), ...initialValues }), [fields, initialValues]);
   const isGrouped = fields.length > GROUPING_THRESHOLD;
@@ -121,11 +142,11 @@ export function DynamicForm({ fields, form, disabled, onFieldChange, initialValu
               defaultOpen={index === 0}
             >
               {group.map((field) => (
-                <FieldItem key={field.fieldKey} field={field} renderFileField={renderFileField} />
+                <FieldItem key={field.fieldKey} field={field} renderFileField={renderFileField} labelExtra={labelExtra} />
               ))}
             </FieldGroup>
           ))
-        : fields.map((field) => <FieldItem key={field.fieldKey} field={field} renderFileField={renderFileField} />)}
+        : fields.map((field) => <FieldItem key={field.fieldKey} field={field} renderFileField={renderFileField} labelExtra={labelExtra} />)}
     </Form>
   );
 }

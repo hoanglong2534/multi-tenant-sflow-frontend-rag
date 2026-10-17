@@ -28,10 +28,12 @@ import { formatDate } from '@/utils/format/dateTime';
 
 import { ticketApi } from '../api/ticketApi';
 import { useComposeForm, useDeleteDraft, useDeleteAttachment, useSaveDraft, useSubmitTicket, useTicket } from '../api/ticketQueries';
+import { ErrorSummary } from '../components/ErrorSummary';
 import { PathPreviewBox } from '../components/PathPreviewBox';
-import { TicketFileField, type TicketFileItem } from '../components/TicketFileField';
+import { TicketFileField } from '../components/TicketFileField';
 import { TicketStatusTag } from '../components/TicketTags';
-import type { TicketCreator, TicketDetail, TicketValue, TicketValues } from '../types/ticket';
+import type { TicketCreator, TicketDetail } from '../types/ticket';
+import { savedFormValues, toTicketValues, uploadPendingFiles } from '../utils/ticketForm';
 
 /** Trạng thái đơn còn mở được ở trang soạn. */
 const EDITABLE_HERE = ['DRAFT', 'RECALLED'];
@@ -59,31 +61,6 @@ function parseId(raw: string | undefined): number | null {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-/** Tách giá trị biểu mẫu thành giá trị gửi máy chủ — bỏ trường tệp (tệp tải riêng), ô chưa nhập thành `null`. */
-function toTicketValues(fields: FormFieldDefinition[], raw: Record<string, FieldValue | TicketFileItem[] | undefined>): TicketValues {
-  const values: TicketValues = {};
-  for (const field of fields) {
-    if (field.fieldType === 'FILE') continue;
-    const value = raw[field.fieldKey];
-    values[field.fieldKey] = value === undefined ? null : (value as TicketValue);
-  }
-  return values;
-}
-
-/** Giá trị ban đầu của biểu mẫu từ đơn đã lưu: giá trị trường cộng các tệp đã đính kèm theo trường. */
-function savedFormValues(source: ComposeSource): Record<string, FieldValue> | undefined {
-  if (!source.ticket) return undefined;
-  const result: Record<string, FieldValue> = { ...source.ticket.values };
-  for (const field of source.fields) {
-    if (field.fieldType !== 'FILE') continue;
-    const items: TicketFileItem[] = source.ticket.attachments
-      .filter((attachment) => attachment.fieldKey === field.fieldKey)
-      .map((attachment) => ({ name: attachment.fileName, size: attachment.fileSize, attachmentId: attachment.id, file: null }));
-    result[field.fieldKey] = items;
-  }
-  return result;
-}
-
 /** Khối người gửi tự điền: họ tên · chức danh · đơn vị, ngày tạo. */
 function SenderBlock({ requester, createdAt }: { requester: TicketCreator; createdAt: string }) {
   const { t } = useTranslation('f_ticket');
@@ -93,30 +70,6 @@ function SenderBlock({ requester, createdAt }: { requester: TicketCreator; creat
       <Descriptions.Item label={t('compose.senderLabel')}>{parts.join(' · ')}</Descriptions.Item>
       <Descriptions.Item label={t('compose.createdOn')}>{formatDate(createdAt)}</Descriptions.Item>
     </Descriptions>
-  );
-}
-
-/** Tóm tắt các ô còn lỗi ở đầu biểu mẫu, mỗi ô một liên kết nhảy tới ô đó. */
-function ErrorSummary({ fields, onJump }: { fields: FormFieldDefinition[]; onJump: (fieldKey: string) => void }) {
-  const { t } = useTranslation('f_ticket');
-  if (fields.length === 0) return null;
-  return (
-    <Alert
-      type="error"
-      showIcon
-      role="alert"
-      data-testid="error-summary"
-      message={t('compose.errorSummary', { n: fields.length })}
-      description={
-        <Space wrap>
-          {fields.map((field) => (
-            <Button key={field.fieldKey} type="link" size="small" style={{ paddingInline: 0 }} onClick={() => onJump(field.fieldKey)}>
-              {field.fieldLabel}
-            </Button>
-          ))}
-        </Space>
-      }
-    />
   );
 }
 
@@ -142,7 +95,7 @@ function ComposeEditor({ source }: { source: ComposeSource }) {
   const [generalError, setGeneralError] = useState<unknown>(null);
   // Khoá và số phiên bản dòng của đơn đã lưu — đơn mới lưu lần đầu ở đây để lần bấm sau không tạo thêm một đơn nháp
   const [saved, setSaved] = useState<{ id: number; version: number } | null>(ticket ? { id: ticket.id, version: ticket.version } : null);
-  const initialValues = useMemo(() => savedFormValues(source), [source]);
+  const initialValues = useMemo(() => (source.ticket ? savedFormValues(source.fields, source.ticket) : undefined), [source]);
   const watched = (Form.useWatch([], form) ?? {}) as Record<string, FieldValue>;
   const previewValues = toTicketValues(source.fields, watched);
   const isWithdrawn = ticket?.form.archiveReason === 'WITHDRAWN';
@@ -165,27 +118,10 @@ function ComposeEditor({ source }: { source: ComposeSource }) {
 
   /** Tải các tệp đang chờ lên đơn; lỗi gắn dưới đúng ô tệp. @returns `false` khi có tệp lỗi. */
   const uploadPending = async (ticketId: number): Promise<boolean> => {
-    for (const field of source.fields) {
-      if (field.fieldType !== 'FILE') continue;
-      const items = (form.getFieldValue(field.fieldKey) as TicketFileItem[] | undefined) ?? [];
-      const next: TicketFileItem[] = [];
-      for (const item of items) {
-        if (item.file === null) {
-          next.push(item);
-          continue;
-        }
-        try {
-          const attachment = await ticketApi.uploadAttachment(ticketId, field.fieldKey, item.file);
-          next.push({ name: attachment.fileName, size: attachment.fileSize, attachmentId: attachment.id, file: null });
-        } catch (error) {
-          form.setFieldValue(field.fieldKey, [...next, ...items.slice(next.length)]);
-          if (!applyFieldErrors(error)) setGeneralError(error);
-          return false;
-        }
-      }
-      form.setFieldValue(field.fieldKey, next);
-    }
-    return true;
+    const error = await uploadPendingFiles(form, source.fields, ticketId);
+    if (error === null) return true;
+    if (!applyFieldErrors(error)) setGeneralError(error);
+    return false;
   };
 
   /**

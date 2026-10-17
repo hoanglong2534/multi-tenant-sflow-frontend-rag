@@ -1,6 +1,6 @@
 /**
  * Kiểm thử Vai trò và quyền, Nhân viên (danh sách, hồ sơ, các popup), Nhập nhân viên hàng loạt và Hồ sơ cá nhân. Chạy trên
- * dữ liệu mock. Dữ liệu mẫu BC Phong (testing/mocks/seed/tenants.ts): gói Cơ bản tối đa 20 người, đang có 17 · bốn vai trò
+ * dữ liệu mock. Dữ liệu mẫu BC Phong (testing/mocks/seed/tenants.ts): gói Cơ bản tối đa 20 người, đang có 18 · bốn vai trò
  * mẫu — Quản trị doanh nghiệp (hệ thống, 38 quyền), Quản lý (15 quyền, chỉ `quanly` giữ), Nhân viên (6 quyền), Nhân sự · `admin`
  * trưởng đơn vị gốc, `quanly` trưởng Phòng Kinh doanh · `bi.khoa` đang bị khoá · `nv04` đang khoá tạm.
  * Mỗi ca chạy trong ngữ cảnh trình duyệt mới nên dữ liệu luôn bắt đầu từ bản seed.
@@ -223,17 +223,17 @@ test('Thêm nhân viên: tên đăng nhập gợi ý, vai trò mặc định the
 test('Hết hạn mức số người dùng: nút "Thêm nhân viên" và "Nhập từ tệp" bị khoá, đầu trang nêu hạn mức', async ({ page }) => {
   await loginTenantAdmin(page, 'bcphong');
   await page.goto('/t/bcphong/users');
-  await expect(page.getByTestId('user-quota')).toHaveText('17/20 người');
-  await mutateMockDb(page, `master.packages.find((p) => p.id === 1).maxUsers = 17;`);
+  await expect(page.getByTestId('user-quota')).toHaveText('18/20 người');
+  await mutateMockDb(page, `master.packages.find((p) => p.id === 1).maxUsers = 18;`);
   await page.reload();
-  await expect(page.getByTestId('user-quota')).toHaveText('17/17 người');
+  await expect(page.getByTestId('user-quota')).toHaveText('18/18 người');
   await expect(page.getByRole('button', { name: 'Thêm nhân viên', exact: true })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Nhập từ tệp bảng tính' })).toBeDisabled();
   // Firefox có lúc bỏ qua lần rê chuột đầu khi trang vừa vẽ lại — rời chuột ra rồi rê lại tới khi chú giải hiện
   await expect(async () => {
     await page.mouse.move(0, 0);
     await wrapperOf(page, 'Thêm nhân viên').hover();
-    await expect(page.getByRole('tooltip')).toContainText('cho phép tối đa 17 người dùng', { timeout: 1_500 });
+    await expect(page.getByRole('tooltip')).toContainText('cho phép tối đa 18 người dùng', { timeout: 1_500 });
   }).toPass();
 });
 
@@ -365,7 +365,7 @@ test('Nhập hàng loạt: sai cấu trúc cột bị báo; có dòng lỗi thì
 
   const tooMany = [IMPORT_HEADER, ...Array.from({ length: 11 }, (_value, index) => importLine(index + 1))];
   await fileInput.setInputFiles(csvFile('qua-han-muc.csv', tooMany));
-  await expect(page.getByTestId('import-remaining')).toHaveText('Gói của bạn còn 3 suất người dùng.');
+  await expect(page.getByTestId('import-remaining')).toHaveText('Gói của bạn còn 2 suất người dùng.');
   await expect(msg(page, 'MSG-112')).toBeVisible();
   await expect(page.getByRole('button', { name: /Xác nhận nhập/ })).toBeDisabled();
 
@@ -377,7 +377,7 @@ test('Nhập hàng loạt: sai cấu trúc cột bị báo; có dòng lỗi thì
   await page.getByRole('button', { name: 'Xác nhận nhập 2 dòng' }).click();
   await expect(page).toHaveURL(/\/users\?sort=createdAt,desc$/);
   await expect(tableRows(page).first()).toContainText('Người nhập');
-  await expect(page.getByTestId('user-quota')).toHaveText('19/20 người');
+  await expect(page.getByTestId('user-quota')).toHaveText('20/20 người');
 });
 
 test('Hồ sơ cá nhân: sửa điện thoại được, đơn vị và chức danh chỉ đọc; đổi ngôn ngữ áp dụng ngay; ảnh sai đuôi bị báo', async ({ page }) => {

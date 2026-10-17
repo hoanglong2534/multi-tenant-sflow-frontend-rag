@@ -2,7 +2,7 @@
  * Kiểu dữ liệu đơn từ — dùng chung cho trang chọn mẫu đơn, soạn đơn, danh sách đơn, chi tiết đơn và lớp gọi API.
  * Giá trị các trường của đơn là bản đồ theo mã trường do doanh nghiệp tự đặt, nên giao diện không viết cứng tên trường nào.
  */
-import type { PageQuery } from '@/lib/api/pagination';
+import type { Page, PageQuery } from '@/lib/api/pagination';
 import type {
   ApprovalAction,
   AssignmentRuleType,
@@ -173,6 +173,11 @@ export interface PathPreviewStep {
   applies: boolean;
   /** Tên người sẽ nhận khi chỉ có đúng một người; `null` khi chưa biết. */
   expectedAssignee: string | null;
+  /**
+   * Khi xem trước lúc hiệu chỉnh: bước sẽ được thêm (`ADDED`) hoặc bị bỏ (`REMOVED`) so với đường đi hiện tại; `null` khi
+   * không đổi hoặc khi soạn đơn mới. Tài liệu API chưa có trường này — giao diện cần để nêu bước thêm, bước bỏ (EP-08-06).
+   */
+  change: 'ADDED' | 'REMOVED' | null;
 }
 
 /** Đường đi xem trước của đơn. */
@@ -261,6 +266,8 @@ export interface TicketListQuery extends PageQuery {
   departmentId?: number;
   /** Chỉ đơn đã quá hạn. */
   overdueOnly?: boolean;
+  /** Chỉ bước về tay mình do một uỷ quyền — đích của "số bước đã chuyển" ở trang Uỷ quyền; chỉ ở mục chờ tôi xử lý. */
+  delegationId?: number;
 }
 
 /** Thông tin người gửi trên chi tiết đơn. */
@@ -391,6 +398,11 @@ export interface TimelineEntry {
   actor: TicketPerson | null;
   /** Người được thay mặt; `null` khi tự xử lý. */
   onBehalfOf: TicketPerson | null;
+  /**
+   * Người nhận việc của hành động chuyển tiếp, ghi đè, nhận việc, xin chuyển việc; `null` với hành động khác. Tài liệu
+   * API chưa có trường này — giao diện cần để ghi "giao lại cho …" trên dòng thời gian (EP-08-15).
+   */
+  target: TicketPerson | null;
   /** Ý kiến, lý do; `null` khi bỏ trống. */
   comment: string | null;
   /** Thời điểm. */
@@ -409,4 +421,134 @@ export interface RecallInput {
   version: number;
   /** Lý do, tuỳ chọn, tối đa 500 ký tự. */
   reason: string | null;
+}
+
+/** Dữ liệu duyệt hoặc hoàn tất bước. */
+export interface ApproveInput {
+  /** Số phiên bản dòng. */
+  version: number;
+  /** Ý kiến, tuỳ chọn, tối đa 2000 ký tự. */
+  comment: string | null;
+}
+
+/** Dữ liệu của thao tác cần lý do bắt buộc: từ chối, yêu cầu hiệu chỉnh. */
+export interface ReasonInput {
+  /** Số phiên bản dòng. */
+  version: number;
+  /** Lý do, 5–2000 ký tự. */
+  reason: string;
+}
+
+/** Kiểu chuyển tiếp: trình cấp trên trong cây tổ chức · chuyển cho người khác đủ thẩm quyền. */
+export type ForwardMode = 'ESCALATE' | 'ANY';
+
+/** Dữ liệu chuyển tiếp hoặc trình cấp trên. */
+export interface ForwardInput {
+  /** Số phiên bản dòng. */
+  version: number;
+  /** Kiểu chuyển. */
+  mode: ForwardMode;
+  /** Người nhận. */
+  toUserId: number;
+  /** Lý do, 5–2000 ký tự. */
+  reason: string;
+  /** Hạn của bước mới, giờ (1 → 8760); `null` = không đặt hạn. */
+  slaHours: number | null;
+}
+
+/** Dữ liệu ghi đè người xử lý (hoặc giao tay bước chờ phân công). */
+export interface ReassignInput {
+  /** Số phiên bản dòng. */
+  version: number;
+  /** Người nhận mới. */
+  toUserId: number;
+  /** Lý do, 5–2000 ký tự. */
+  reason: string;
+}
+
+/** Dữ liệu xin chuyển việc được giao. */
+export interface TransferRequestInput {
+  /** Người đề xuất nhận; `null` = để trưởng đơn vị tự chọn. */
+  proposedUserId: number | null;
+  /** Lý do, 5–2000 ký tự. */
+  reason: string;
+}
+
+/** Một người trong ô chọn người nhận việc, kèm đơn vị, chức danh và số việc đang tồn. */
+export interface CandidatePerson extends TicketPerson {
+  /** Tên đơn vị; `null` khi chưa xếp. */
+  departmentName: string | null;
+  /** Tên chức danh; `null` khi chưa xếp. */
+  positionName: string | null;
+  /** Số bước đang giữ mà chưa xong. */
+  openStepCount: number;
+}
+
+/** Bộ lọc của hàng đợi việc chung. */
+export interface QueueQuery extends PageQuery {
+  /** Bộ phận phụ trách, chọn nhiều. */
+  departmentId?: number[];
+  /** Mẫu đơn, chọn nhiều. */
+  formId?: number[];
+  /** Chỉ việc sắp quá hạn (còn dưới một phần tư thời hạn) hoặc đã quá hạn. */
+  nearDueOnly?: boolean;
+}
+
+/** Một việc chưa có người nhận trong hàng đợi chung. */
+export interface QueueRow {
+  /** Khoá đơn. */
+  ticketId: number;
+  /** Mã đơn. */
+  ticketCode: string;
+  /** Số phiên bản dòng của đơn — gửi kèm khi nhận việc. */
+  version: number;
+  /** Tên mẫu đơn. */
+  formName: string;
+  /** Người gửi. */
+  creator: TicketPerson;
+  /** Lúc gửi đơn. */
+  submittedAt: string | null;
+  /** Lúc bước vào hàng đợi. */
+  enteredAt: string;
+  /** Tên bước. */
+  stepName: string;
+  /** Bộ phận phụ trách bước; `null` khi bước không gắn bộ phận. */
+  department: { id: number; name: string } | null;
+  /** Một dòng tóm tắt nội dung — trường chữ đầu tiên của đơn; `null` khi không có. */
+  summary: string | null;
+  /** Hạn của bước; `null` khi không đặt hạn. */
+  dueDate: string | null;
+  /** Mức gấp về hạn. */
+  overdue: TicketOverdue | null;
+  /** Độ ưu tiên. */
+  priority: Priority;
+  /** Số người trong nhóm ứng viên — tính lại mỗi lần đọc. */
+  candidateCount: number;
+}
+
+/** Lựa chọn của bộ lọc hàng đợi và cờ thuộc nhóm — đi trong `meta` của danh sách hàng đợi. */
+export interface QueueFilters {
+  /** Bộ phận mà người xem thuộc nhóm ứng viên. */
+  departments: { id: number; name: string }[];
+  /** Mẫu đơn đang có việc trong hàng đợi của người xem. */
+  forms: { id: number; formName: string }[];
+  /** `false` khi người xem không thuộc nhóm xử lý nào có dùng hàng đợi chung. */
+  isQueueMember: boolean;
+}
+
+/**
+ * Một trang hàng đợi kèm lựa chọn bộ lọc. Tài liệu API chưa trả lựa chọn bộ lọc và cờ thuộc nhóm — giao diện cần để chỉ
+ * hiện bộ phận mình thuộc nhóm và phân biệt "hàng đợi trống" với "không thuộc nhóm nào" (EP-08-28).
+ */
+export interface QueuePage extends Page<QueueRow> {
+  /** Lựa chọn bộ lọc và cờ thuộc nhóm. */
+  filters: QueueFilters;
+}
+
+/** Dữ liệu gửi lại sau hiệu chỉnh. */
+export interface ResubmitInput {
+  /** Số phiên bản dòng. */
+  version: number;
+  /** Giá trị mới của các trường. */
+  values: TicketValues;
 }

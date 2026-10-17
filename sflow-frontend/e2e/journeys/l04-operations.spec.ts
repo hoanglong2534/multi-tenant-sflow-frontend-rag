@@ -21,7 +21,7 @@ test('Giám sát tài nguyên: lọc Đã vượt, đề xuất nâng gói mở 
   await loginPlatform(page);
   await page.goto('/admin/monitoring');
   await expect(page.getByTestId('usage-summary')).toContainText('Đã vượt: 1 doanh nghiệp');
-  await expect(page.getByTestId('usage-summary')).toContainText('Sắp chạm (≥ 90%): 1');
+  await expect(page.getByTestId('usage-summary')).toContainText('Sắp chạm (≥ 90%): 2');
   // Mặc định tenant nguy cấp nhất lên đầu
   await expect(tableRows(page).first()).toContainText('Công ty TNHH Hết Hạn');
 
@@ -34,8 +34,9 @@ test('Giám sát tài nguyên: lọc Đã vượt, đề xuất nâng gói mở 
   await expect(page.getByLabel('Chuyển sang gói khác')).toBeChecked();
   await expect(page.locator('.ant-select-selection-item').filter({ hasText: 'Nâng cao' })).toBeVisible();
 
+  // Sắp chạm: Hoàng Long và BC Phong (18/20 người)
   await page.goto('/admin/monitoring?level=NEAR');
-  await expect(tableRows(page)).toHaveCount(1);
+  await expect(tableRows(page)).toHaveCount(2);
   await rowOf(page, 'hoanglong').getByRole('link', { name: 'Công ty Cổ phần Hoàng Long' }).click();
   await expect(page).toHaveURL(/\/admin\/tenants\/2\?tab=usage$/);
   await expect(page.getByRole('tab', { name: 'Mức sử dụng' })).toHaveAttribute('aria-selected', 'true');

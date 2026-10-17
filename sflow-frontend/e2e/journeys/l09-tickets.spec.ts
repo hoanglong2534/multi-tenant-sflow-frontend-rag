@@ -6,31 +6,16 @@
  * đốc (Lê Minh Châu) · 17 tạm ứng 30 triệu chờ giao tay · 19 đơn của Phòng Kế toán · 21 nghỉ phép vừa gửi, chưa ai xử lý.
  * Mẫu đơn nghỉ phép đang dùng có khoá 3. Mỗi ca chạy trong ngữ cảnh trình duyệt mới nên dữ liệu luôn bắt đầu từ bản seed.
  */
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { USERS } from '../fixtures/accounts';
-import { login, tenantLogin } from '../fixtures/session';
+import { loginBcPhong, mutateMockDb, openTicket, pickInSelect, selectById, ticketCodeOf } from '../fixtures/tickets';
 import { loginTenantAdmin, logout, msg, tableRows } from '../fixtures/ui';
 
 /** Mẫu câu mã đơn: `<MÃ_MẪU>-<yyyyMM>-<4 chữ số>`. */
 const LEAVE_CODE = /NGHIPHEP-\d{6}-\d{4}/;
 /** Khoá mẫu đơn nghỉ phép đang dùng. */
 const LEAVE_FORM_ID = 3;
-
-/** Danh sách thả xuống đang mở — danh sách của ô chọn trước vẫn nằm ẩn trong trang nên phải chọn đúng cái đang hiện. */
-const openDropdown = (page: Page) => page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)');
-
-/** Ô chọn antd bọc ô có mã phần tử cho trước. */
-const selectById = (page: Page, id: string) => page.locator('.ant-select').filter({ has: page.locator(`#${id}`) });
-
-/** Bấm một mục trong ô chọn (mở ô nếu chưa mở). */
-async function pickInSelect(page: Page, select: Locator, optionText: string) {
-  await expect(async () => {
-    if ((await openDropdown(page).count()) === 0) await select.click();
-    await openDropdown(page).locator('.ant-select-item-option').filter({ hasText: optionText }).first().click({ timeout: 2_000 });
-    await expect(select).toContainText(optionText, { timeout: 1_000 });
-  }).toPass();
-}
 
 /** Gõ một ngày `dd/MM/yyyy` vào ô chọn ngày có mã phần tử cho trước. */
 async function typeDate(page: Page, id: string, date: string) {
@@ -47,39 +32,6 @@ async function fillLeave(page: Page, days: number) {
   await page.locator('#so_ngay').fill(String(days));
   await typeDate(page, 'tu_ngay', '20/12/2026');
   await typeDate(page, 'den_ngay', '24/12/2026');
-}
-
-/** Đăng nhập một người của BC Phong. */
-async function loginBcPhong(page: Page, username: string) {
-  await login(page, tenantLogin('bcphong'), username);
-  await expect(page).toHaveURL(/\/t\/bcphong$/);
-}
-
-/**
- * Sửa thẳng dữ liệu mock của trình duyệt (như một người khác vừa thao tác ở nơi khác) rồi ghi xuống bộ nhớ trình duyệt để
- * lần đọc sau thấy ngay. `script` nhận `tenant` (vùng dữ liệu BC Phong) và `master` (dữ liệu nền tảng).
- */
-async function mutateMockDb(page: Page, script: string) {
-  await page.evaluate((body) => {
-    const probe = (window as unknown as { __sflowDebug: { db(): { master: unknown; tenantDbs: Record<string, unknown> } } }).__sflowDebug;
-    const db = probe.db();
-    new Function('tenant', 'master', body)(db.tenantDbs.bcphong, db.master);
-    window.localStorage.setItem('sflow.mock.db', JSON.stringify(db));
-  }, script);
-}
-
-/** Đọc mã một đơn mẫu từ dữ liệu mock. */
-async function ticketCodeOf(page: Page, ticketId: number): Promise<string> {
-  return page.evaluate((id) => {
-    const probe = (window as unknown as { __sflowDebug: { db(): { tenantDbs: Record<string, { tickets: { id: number; ticketCode: string }[] }> } } }).__sflowDebug;
-    return probe.db().tenantDbs.bcphong?.tickets.find((ticket) => ticket.id === id)?.ticketCode ?? '';
-  }, ticketId);
-}
-
-/** Mở chi tiết một đơn và chờ đầu trang hiện. */
-async function openTicket(page: Page, ticketId: number) {
-  await page.goto(`/t/bcphong/tickets/${ticketId}`);
-  await expect(page.getByTestId('ticket-subtitle')).toBeVisible();
 }
 
 test('Chọn mẫu đơn: chỉ hiện lĩnh vực có mẫu đơn đang dùng; tìm không thấy thì có câu hướng dẫn và nút xoá bộ lọc; khối đơn nháp nhắc hai đơn còn dở', async ({ page }) => {

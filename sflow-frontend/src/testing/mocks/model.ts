@@ -917,6 +917,8 @@ export interface MockTicketLog {
   actorUserId: number;
   /** Người được thay mặt khi xử lý theo uỷ quyền; `null` khi tự xử lý. */
   onBehalfOfUserId: number | null;
+  /** Người nhận việc của hành động chuyển tiếp, ghi đè, nhận việc; `null` với hành động khác. */
+  targetUserId: number | null;
   /** Hành động. */
   action: ApprovalAction;
   /** Ý kiến, lý do; `null` khi bỏ trống. */

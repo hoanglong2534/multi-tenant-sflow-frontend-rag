@@ -8,10 +8,10 @@ import { useTranslation } from 'react-i18next';
 
 import { ReasonModal } from '@/components/modal/ReasonModal';
 import { usePermission } from '@/hooks/usePermission';
-import { isAppError } from '@/lib/api/envelope';
 
 import { useRecallTicket, useRequestCancel } from '../api/ticketQueries';
 import type { TicketDetail } from '../types/ticket';
+import { hasCode } from '../utils/conflict';
 
 /** Độ dài lý do thu hồi tối đa, ký tự. */
 const RECALL_REASON_MAX = 500;
@@ -31,11 +31,6 @@ interface RequestModalProps {
   onClose: () => void;
   /** Chuyển sang popup kia (thu hồi ↔ đề nghị huỷ). */
   onSwitch: () => void;
-}
-
-/** `true` khi lỗi của máy chủ có đúng mã này. */
-function hasCode(error: unknown, code: string): boolean {
-  return isAppError(error) && error.code === code;
 }
 
 /** Popup thu hồi đơn chưa ai xử lý. */
