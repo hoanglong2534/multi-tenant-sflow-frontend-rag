@@ -26,6 +26,7 @@ import { recordAudit } from './audit';
 import { getDb, saveDb } from './db';
 import { toFieldDefinition } from './engine/conditionFields';
 import { fieldKeysOf, formQuotaOf, missingConditions, publishChecks, referencesTo } from './engine/formChecks';
+import { runningTicketCountOfCode, ticketCountOfCode, ticketCountOfVersion } from './engine/ticketCounts';
 import { draftVersionOf, fieldsOf, formCodes, latestVersionOf, publishedFormCount, publishedVersionOf, versionsOf } from './engine/formVersions';
 import { requirePermission } from './guard';
 import type { MockFormField, MockFormTemplate, MockTenant, MockUser, TenantDb } from './model';
@@ -94,7 +95,7 @@ function workflowRef(db: TenantDb, workflowId: number | null): FormWorkflow | nu
   return { id: workflow.id, workflowName: workflow.workflowName, stepCount, status: workflow.status };
 }
 
-/** Đổi bản ghi phiên bản thành dữ liệu trang sửa, xem trước. Chưa có đơn từ nên số đơn luôn 0. */
+/** Đổi bản ghi phiên bản thành dữ liệu trang sửa, xem trước. */
 function toDetail(db: TenantDb, form: MockFormTemplate): FormDetail {
   const versions = versionsOf(db, form.formCode);
   const latest = versions.at(-1) ?? form;
@@ -115,8 +116,8 @@ function toDetail(db: TenantDb, form: MockFormTemplate): FormDetail {
     latestVersionId: latest.id,
     versionCount: versions.length,
     publishedVersion: publishedVersionOf(db, form.formCode)?.version ?? null,
-    ticketCount: 0,
-    ticketCountOfCode: 0,
+    ticketCount: ticketCountOfVersion(db, form.id),
+    ticketCountOfCode: ticketCountOfCode(db, form.formCode),
   };
 }
 
@@ -140,7 +141,8 @@ function toRow(db: TenantDb, formCode: string): FormRow | null {
     publishedId: published?.id ?? null,
     hasDraft: draftVersionOf(db, formCode) !== undefined,
     fieldCount: fieldsOf(db, latest.id).length,
-    ticketCount: 0,
+    ticketCount: ticketCountOfCode(db, formCode),
+    runningTicketCount: runningTicketCountOfCode(db, formCode),
     createdBy: personRef(db, latest.createdBy),
     createdAt: latest.createdAt,
   };
@@ -415,7 +417,7 @@ export const formTemplateMockApi: FormApi = {
     await delay();
     const { db } = session('EP-06-10', 'FORM_EDIT');
     const form = findForm('EP-06-10', db, id);
-    // Chưa có đơn từ nên bản nháp nào cũng chưa có đơn tham chiếu; bản đang dùng, đã thu hồi không có đường xoá cứng
+    // Đơn chỉ tạo được từ bản đang dùng nên bản nháp không có đơn tham chiếu; bản đang dùng, đã thu hồi không có đường xoá cứng
     if (form.status !== 'DRAFT') failWrongStatus('EP-06-10', form);
     db.formFields = db.formFields.filter((field) => field.formId !== form.id);
     db.formTemplates = db.formTemplates.filter((candidate) => candidate.id !== form.id);
@@ -542,7 +544,7 @@ export const formTemplateMockApi: FormApi = {
           createdBy: personRef(db, version.createdBy),
           fieldCount: fieldsOf(db, version.id).length,
         };
-        if (canSeeTickets) row.ticketCount = 0;
+        if (canSeeTickets) row.ticketCount = ticketCountOfVersion(db, version.id);
         return row;
       });
   },

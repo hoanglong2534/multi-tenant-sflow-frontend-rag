@@ -1,7 +1,380 @@
-/** Trang giữ chỗ của màn Danh sách đơn; chưa dựng. */
-import { ScreenPlaceholder } from '@/components/feedback/ScreenPlaceholder';
+/**
+ * Trang Danh sách đơn: các tab "Đơn tôi gửi", "Chờ tôi xử lý", "Liên quan tới tôi" và tab thứ tư "Đơn của đơn vị" (trưởng
+ * đơn vị) hoặc "Toàn bộ đơn" (người xem được mọi đơn). Mỗi dòng ba tầng: mã đơn và chỉ báo hạn · loại đơn, người gửi, thời
+ * điểm · bước đang xử lý và người đang giữ. Bộ lọc, tab, trang nằm trên địa chỉ trang; đổi tab giữ nguyên bộ lọc phụ.
+ * Dữ liệu lấy qua hook ở ticketQueries.ts.
+ */
+import { CheckCircleFilled, ClockCircleOutlined, ExclamationCircleFilled } from '@ant-design/icons';
+import { Button, Checkbox, DatePicker, Flex, Select, Space, Tabs, TreeSelect, Typography, theme } from 'antd';
+import type { ColumnsType } from 'antd/es/table';
+import dayjs, { type Dayjs } from 'dayjs';
+import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
-/** Màn Danh sách đơn — hiện đang là trang giữ chỗ. */
+import { ExportButton } from '@/components/data-table/ExportButton';
+import { FilterBar, type FilterChip } from '@/components/data-table/FilterBar';
+import { SearchInput } from '@/components/data-table/SearchInput';
+import { ServerTable } from '@/components/data-table/ServerTable';
+import { useTableParams } from '@/components/data-table/useTableParams';
+import { TransitionLink } from '@/components/motion/TransitionLink';
+import { toDepartmentOptions, type DepartmentOption } from '@/components/org/departmentOptions';
+import { PageContainer } from '@/components/page/PageContainer';
+import { PageHeader } from '@/components/page/PageHeader';
+import { SectionCard } from '@/components/page/SectionCard';
+import { useAppNavigate } from '@/hooks/useAppNavigate';
+import { usePermission } from '@/hooks/usePermission';
+import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
+import { useDirectoryDepartmentTree } from '@/lib/directory/orgDirectoryQueries';
+import { useSessionStore } from '@/lib/store/sessionStore';
+import { TICKET_STATUSES, type TicketStatus } from '@/types/enums';
+import { formatDate, formatRelativeTime, toApiDate } from '@/utils/format/dateTime';
+
+import { ticketApi } from '../api/ticketApi';
+import { useFormCatalog, useTicketCount, useTicketList } from '../api/ticketQueries';
+import { DeadlineTag, PriorityTag, TicketStatusTag } from '../components/TicketTags';
+import type { TicketListQuery, TicketRow, TicketScope } from '../types/ticket';
+
+/** Khai báo bộ lọc của trang — tên trên địa chỉ trang. */
+const FILTERS = {
+  tab: 'text',
+  q: 'text',
+  status: 'list',
+  categoryId: 'list',
+  formId: 'list',
+  from: 'text',
+  to: 'text',
+  departmentId: 'text',
+  overdue: 'text',
+  sort: 'text',
+} as const;
+/** Giá trị bộ lọc "chỉ quá hạn" trên địa chỉ. */
+const OVERDUE_ON = '1';
+const FILTER_WIDTH = 200;
+const API_DATE = 'YYYY-MM-DD';
+/** Số ngày của hai nút nhanh "7 ngày", "30 ngày". */
+const QUICK_RANGES = [7, 30];
+
+/** Đổi danh sách chuỗi trên địa chỉ thành danh sách số, bỏ giá trị sai. */
+function toIds(values: string[]): number[] {
+  return values.map((value) => Number.parseInt(value, 10)).filter((value) => Number.isInteger(value));
+}
+
+/** Lọc bỏ trạng thái lạ trên địa chỉ. */
+function toStatuses(values: string[]): TicketStatus[] {
+  return values.filter((value): value is TicketStatus => (TICKET_STATUSES as readonly string[]).includes(value));
+}
+
+/** Giữ lại các nhánh cây đơn vị mà người xem làm trưởng (cả nhánh con), bỏ phần còn lại. */
+function managedBranches(options: DepartmentOption[], managed: ReadonlySet<number>): DepartmentOption[] {
+  const result: DepartmentOption[] = [];
+  for (const option of options) {
+    if (managed.has(option.value)) result.push(option);
+    else result.push(...managedBranches(option.children, managed));
+  }
+  return result;
+}
+
+/** Ô đơn ba tầng: mã đơn kèm chỉ báo hạn · loại đơn, người gửi, thời điểm · bước đang xử lý và người giữ. */
+function TicketCell({ row }: { row: TicketRow }) {
+  const { t } = useTranslation('f_ticket');
+  const { token } = theme.useToken();
+  const language = useSessionStore((state) => state.language);
+  const screenPath = useTenantScreenPath();
+  const isDraft = row.status === 'DRAFT';
+  const target = isDraft ? screenPath('SCR-52', { ticketId: row.id }) : screenPath('SCR-54', { ticketId: row.id });
+  const sentText = row.submittedAt ? t('list.sent', { time: formatRelativeTime(row.submittedAt, language) }) : t('list.edited', { time: formatRelativeTime(row.updatedAt, language) });
+  let signal = null;
+  if (row.overdue === 'OVERDUE') signal = <ExclamationCircleFilled aria-label={t('list.overdueIcon')} style={{ color: token.colorError }} />;
+  else if (row.overdue === 'NEAR') signal = <ClockCircleOutlined aria-label={t('list.nearIcon')} style={{ color: token.colorWarning }} />;
+  const holder = row.assignee?.fullName ?? t('list.noHolder');
+  return (
+    <Flex vertical gap={2} data-testid="ticket-row">
+      <Space size={token.marginXS}>
+        {signal}
+        <TransitionLink to={target} style={{ fontFamily: token.fontFamilyCode }}>
+          {row.ticketCode ?? t('list.draftCode')}
+        </TransitionLink>
+      </Space>
+      <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
+        {row.form.formName} · {row.creator.fullName} · {sentText}
+      </Typography.Text>
+      {row.currentStep && row.status === 'PENDING' ? (
+        <Typography.Text style={{ fontSize: token.fontSizeSM }}>
+          {t('list.at', { k: row.currentStep.stepNo, n: row.currentStep.stepCount, step: row.currentStep.stepName })} — {holder}
+        </Typography.Text>
+      ) : null}
+      {row.lastRevisionComment ? (
+        <Typography.Text type="warning" style={{ fontSize: token.fontSizeSM }}>
+          “{row.lastRevisionComment}”
+        </Typography.Text>
+      ) : null}
+    </Flex>
+  );
+}
+
+/** Ô hạn: còn bao lâu / quá hạn bao lâu với đơn đang chờ; ngày xong với đơn đã kết thúc; số lần hiệu chỉnh còn lại. */
+function DeadlineCell({ row, now }: { row: TicketRow; now: number }) {
+  const { t } = useTranslation('f_ticket');
+  if (row.status === 'PENDING' && row.dueDate) return <DeadlineTag dueDate={row.dueDate} isNear={row.overdue === 'NEAR'} now={now} />;
+  if (row.status === 'REVISION_REQUESTED') return <Typography.Text type="warning">{t('list.revisionsLeft', { n: row.revisionsLeft })}</Typography.Text>;
+  if (row.completedAt) return <Typography.Text type="secondary">{t('deadline.doneOn', { date: formatDate(row.completedAt) })}</Typography.Text>;
+  return null;
+}
+
+/** Nút trên dòng: tiếp tục soạn nháp, sửa và gửi lại đơn chờ hiệu chỉnh — chỉ cho người gửi. */
+function RowAction({ row }: { row: TicketRow }) {
+  const { t } = useTranslation('f_ticket');
+  const userId = useSessionStore((state) => state.user?.id);
+  const screenPath = useTenantScreenPath();
+  if (row.creator.id !== userId) return null;
+  if (row.status === 'DRAFT') return <TransitionLink to={screenPath('SCR-52', { ticketId: row.id })}>{t('list.continueDraft')}</TransitionLink>;
+  if (row.status === 'REVISION_REQUESTED') return <TransitionLink to={screenPath('SCR-55', { ticketId: row.id })}>{t('list.resubmit')}</TransitionLink>;
+  return null;
+}
+
+/** Các cột của bảng đơn. */
+function useColumns(now: number): ColumnsType<TicketRow> {
+  const { t } = useTranslation('f_ticket');
+  return [
+    { key: 'submittedAt', title: t('list.ticket'), sorter: true, render: (_value, row) => <TicketCell row={row} /> },
+    {
+      key: 'priority',
+      title: t('list.status'),
+      sorter: true,
+      width: 170,
+      render: (_value, row) => (
+        <Space size={4} wrap>
+          <TicketStatusTag status={row.status} />
+          <PriorityTag priority={row.priority} />
+        </Space>
+      ),
+    },
+    { key: 'dueDate', title: t('list.deadline'), sorter: true, width: 150, render: (_value, row) => <DeadlineCell row={row} now={now} /> },
+    { key: 'actions', title: t('list.actions'), width: 140, render: (_value, row) => <RowAction row={row} /> },
+  ];
+}
+
+/** Các tab người xem có được, theo quyền. */
+function useAvailableTabs(): TicketScope[] {
+  const canViewOwn = usePermission('TICKET_VIEW_OWN');
+  const canViewAll = usePermission('TICKET_VIEW_ALL');
+  const canViewDept = usePermission('TICKET_VIEW_DEPT');
+  const managed = useSessionStore((state) => state.managedDepartmentIds);
+  const tabs: TicketScope[] = [];
+  if (canViewOwn) tabs.push('mine');
+  tabs.push('assigned', 'related');
+  if (canViewAll) tabs.push('all');
+  else if (canViewDept && managed.length > 0) tabs.push('department');
+  return tabs;
+}
+
+/** Trang danh sách đơn. */
 export function TicketListPage() {
-  return <ScreenPlaceholder code="SCR-53" />;
+  const { t } = useTranslation(['f_ticket', 'common']);
+  const { token } = theme.useToken();
+  const navigate = useAppNavigate();
+  const screenPath = useTenantScreenPath();
+  const canCreate = usePermission('TICKET_CREATE');
+  const canExport = usePermission('REPORT_EXPORT');
+  const managed = useSessionStore((state) => state.managedDepartmentIds);
+  const params = useTableParams(FILTERS);
+  const tabs = useAvailableTabs();
+  const assignedCount = useTicketCount('assigned', {});
+  const now = useMemo(() => Date.now(), []);
+
+  // Chưa chọn tab: có việc đang chờ thì mở "Chờ tôi xử lý", không thì "Đơn tôi gửi"
+  const requestedTab = tabs.find((tab) => tab === params.filters.tab);
+  let scope: TicketScope | null = requestedTab ?? null;
+  if (scope === null && assignedCount.isFetched) {
+    const fallback = tabs.includes('mine') ? 'mine' : 'related';
+    scope = (assignedCount.data ?? 0) > 0 ? 'assigned' : fallback;
+  }
+  const isWideTab = scope === 'department' || scope === 'all';
+  const departmentId = isWideTab && params.filters.departmentId ? Number.parseInt(params.filters.departmentId, 10) : undefined;
+
+  const query: TicketListQuery = {
+    page: params.page,
+    size: params.size,
+    q: params.filters.q,
+    status: toStatuses(params.filters.status),
+    categoryId: toIds(params.filters.categoryId),
+    formId: toIds(params.filters.formId),
+    submittedFrom: params.filters.from,
+    submittedTo: params.filters.to,
+    departmentId: Number.isInteger(departmentId) ? departmentId : undefined,
+    overdueOnly: params.filters.overdue === OVERDUE_ON,
+    sort: params.filters.sort ? [params.filters.sort] : undefined,
+  };
+  const list = useTicketList(scope ?? 'mine', query, scope !== null);
+  const counts = {
+    mine: useTicketCount('mine', {}, tabs.includes('mine')),
+    assigned: assignedCount,
+    related: useTicketCount('related', {}),
+    department: useTicketCount('department', {}, tabs.includes('department')),
+    all: useTicketCount('all', {}, tabs.includes('all')),
+  };
+  const catalog = useFormCatalog({});
+  const departments = useDirectoryDepartmentTree();
+  const columns = useColumns(now);
+
+  const categoryOptions = (catalog.data?.groups ?? [])
+    .filter((group) => group.category !== null)
+    .map((group) => ({ value: String(group.category?.id), label: group.category?.categoryName ?? '' }));
+  const formOptions = (catalog.data?.groups ?? []).flatMap((group) => group.forms.map((form) => ({ value: String(form.id), label: form.formName })));
+  const allDepartmentOptions = toDepartmentOptions(departments.data ?? []);
+  const departmentOptions = scope === 'department' ? managedBranches(allDepartmentOptions, new Set(managed)) : allDepartmentOptions;
+
+  const clearFilters = () =>
+    params.setFilters({ q: undefined, status: [], categoryId: [], formId: [], from: undefined, to: undefined, departmentId: undefined, overdue: undefined });
+  const isFiltered =
+    Boolean(params.filters.q) ||
+    params.filters.status.length > 0 ||
+    params.filters.categoryId.length > 0 ||
+    params.filters.formId.length > 0 ||
+    Boolean(params.filters.from) ||
+    Boolean(departmentId) ||
+    params.filters.overdue === OVERDUE_ON;
+
+  const labelOf = (options: { value: string; label: string }[], ids: string[]) => ids.map((id) => options.find((option) => option.value === id)?.label ?? `#${id}`).join(', ');
+  const chips: FilterChip[] = [];
+  if (params.filters.q) chips.push({ key: 'q', label: `"${params.filters.q}"`, onRemove: () => params.setFilters({ q: undefined }) });
+  if (params.filters.status.length > 0) {
+    const label = toStatuses(params.filters.status)
+      .map((status) => t(`status.${status}`))
+      .join(', ');
+    chips.push({ key: 'status', label: t('list.statusChip', { value: label }), onRemove: () => params.setFilters({ status: [] }) });
+  }
+  if (params.filters.categoryId.length > 0) {
+    chips.push({ key: 'categoryId', label: t('list.categoryChip', { value: labelOf(categoryOptions, params.filters.categoryId) }), onRemove: () => params.setFilters({ categoryId: [] }) });
+  }
+  if (params.filters.formId.length > 0) {
+    chips.push({ key: 'formId', label: t('list.formChip', { value: labelOf(formOptions, params.filters.formId) }), onRemove: () => params.setFilters({ formId: [] }) });
+  }
+  if (params.filters.from && params.filters.to) {
+    chips.push({ key: 'range', label: `${formatDate(params.filters.from)} – ${formatDate(params.filters.to)}`, onRemove: () => params.setFilters({ from: undefined, to: undefined }) });
+  }
+  if (params.filters.overdue === OVERDUE_ON) chips.push({ key: 'overdue', label: t('list.overdueOnly'), onRemove: () => params.setFilters({ overdue: undefined }) });
+
+  const rangeValue: [Dayjs, Dayjs] | null = params.filters.from && params.filters.to ? [dayjs(params.filters.from), dayjs(params.filters.to)] : null;
+  const today = dayjs(toApiDate(new Date()));
+  const rangePresets = [
+    ...QUICK_RANGES.map((days) => ({ label: t('list.lastDays', { n: days }), value: [today.subtract(days - 1, 'day'), today] as [Dayjs, Dayjs] })),
+    { label: t('list.thisMonth'), value: [today.startOf('month'), today] as [Dayjs, Dayjs] },
+  ];
+
+  const emptyKey = scope ?? 'mine';
+  const tabItems = tabs.map((tab) => {
+    const count = counts[tab].data;
+    return { key: tab, label: count === undefined ? t(`list.tabs.${tab}`) : `${t(`list.tabs.${tab}`)} (${count})` };
+  });
+
+  return (
+    <PageContainer>
+      <PageHeader
+        title={t('screens.SCR-53')}
+        extra={
+          canCreate ? (
+            <Button type="primary" onClick={() => navigate(screenPath('SCR-51'))}>
+              {t('list.create')}
+            </Button>
+          ) : null
+        }
+      />
+      <SectionCard>
+        <Tabs activeKey={scope ?? undefined} items={tabItems} onChange={(key) => params.setFilters({ tab: key, departmentId: undefined, sort: undefined })} />
+        <FilterBar
+          chips={chips}
+          onClearAll={clearFilters}
+          extra={canExport && scope ? <ExportButton onExport={() => ticketApi.exportTickets(scope, query)} /> : null}
+        >
+          <SearchInput
+            value={params.filters.q ?? ''}
+            onSearch={(q) => params.setFilters({ q: q || undefined })}
+            placeholder={t('list.searchPlaceholder')}
+            ariaLabel={t('list.searchPlaceholder')}
+          />
+          <Select<TicketStatus[]>
+            mode="multiple"
+            optionFilterProp="label"
+            aria-label={t('list.statusFilter')}
+            placeholder={t('list.statusFilter')}
+            value={toStatuses(params.filters.status)}
+            onChange={(values) => params.setFilters({ status: values })}
+            options={TICKET_STATUSES.map((status) => ({ value: status, label: t(`status.${status}`) }))}
+            style={{ minWidth: FILTER_WIDTH }}
+            maxTagCount="responsive"
+          />
+          <Select<string[]>
+            mode="multiple"
+            optionFilterProp="label"
+            aria-label={t('list.categoryFilter')}
+            placeholder={t('list.categoryFilter')}
+            value={params.filters.categoryId}
+            onChange={(values) => params.setFilters({ categoryId: values })}
+            options={categoryOptions}
+            style={{ minWidth: FILTER_WIDTH }}
+            maxTagCount="responsive"
+          />
+          <Select<string[]>
+            mode="multiple"
+            optionFilterProp="label"
+            aria-label={t('list.formFilter')}
+            placeholder={t('list.formFilter')}
+            value={params.filters.formId}
+            onChange={(values) => params.setFilters({ formId: values })}
+            options={formOptions}
+            style={{ minWidth: FILTER_WIDTH }}
+            maxTagCount="responsive"
+          />
+          <DatePicker.RangePicker
+            aria-label={t('list.rangeLabel')}
+            format="DD/MM/YYYY"
+            value={rangeValue}
+            presets={rangePresets}
+            allowClear
+            onChange={(range) =>
+              params.setFilters({ from: range?.[0]?.format(API_DATE) ?? undefined, to: range?.[1]?.format(API_DATE) ?? undefined })
+            }
+          />
+          {isWideTab ? (
+            <TreeSelect<number>
+              aria-label={t('list.departmentFilter')}
+              placeholder={t('list.departmentFilter')}
+              value={Number.isInteger(departmentId) ? departmentId : undefined}
+              treeData={departmentOptions}
+              treeDefaultExpandAll
+              allowClear
+              showSearch
+              treeNodeFilterProp="title"
+              style={{ minWidth: FILTER_WIDTH }}
+              onChange={(value) => params.setFilters({ departmentId: value === undefined ? undefined : String(value) })}
+            />
+          ) : null}
+          <Checkbox checked={params.filters.overdue === OVERDUE_ON} onChange={(event) => params.setFilters({ overdue: event.target.checked ? OVERDUE_ON : undefined })}>
+            {t('list.overdueOnly')}
+          </Checkbox>
+        </FilterBar>
+        <ServerTable<TicketRow>
+          rowKey="id"
+          size="middle"
+          columns={columns}
+          page={list.data}
+          loading={list.isFetching || scope === null}
+          error={list.error}
+          onRetry={() => void list.refetch()}
+          onPageChange={params.setPage}
+          onSortChange={(sort) => params.setFilters({ sort })}
+          emptyText={
+            <span data-testid="ticket-empty">
+              {emptyKey === 'assigned' ? <CheckCircleFilled style={{ color: token.colorSuccess, marginRight: token.marginXS }} /> : null}
+              {t(`list.empty.${emptyKey}`)}
+            </span>
+          }
+          isFiltered={isFiltered}
+          onClearFilters={clearFilters}
+          style={{ marginTop: token.margin }}
+        />
+      </SectionCard>
+    </PageContainer>
+  );
 }

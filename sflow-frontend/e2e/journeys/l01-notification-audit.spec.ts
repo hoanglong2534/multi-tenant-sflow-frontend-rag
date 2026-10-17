@@ -1,7 +1,7 @@
 /**
  * Kiểm thử Thông báo (chuông, Trung tâm thông báo) và Nhật ký hoạt động của doanh nghiệp. Chạy trên dữ liệu mock.
  * Dữ liệu mẫu (testing/mocks/seed): `nhanvien` của bcphong có 6 thông báo chưa đọc, hai cái mới nhất là một việc được giao
- * (mở được) và một đề nghị huỷ trỏ màn mà Nhân viên không có quyền mở (→ "không còn truy cập được"); `admin` của bcphong có 8 chưa đọc
+ * (đơn của mình đã được duyệt, mở được) và một uỷ quyền trỏ màn mà Nhân viên không có quyền mở (→ "không còn truy cập được"); `admin` của bcphong có 8 chưa đọc
  * trên tổng 23; `admin` của hoanglong có hơn 99 chưa đọc.
  */
 import { readFileSync } from 'node:fs';
@@ -26,18 +26,18 @@ test('chuông hiện số chưa đọc; nhấp một thông báo → đánh dấ
   await expect(bell(page)).toHaveAccessibleName('Thông báo — 6 chưa đọc');
 
   await bell(page).click();
-  const assigned = bellPanel(page).getByRole('button', { name: /Bạn được giao xử lý đơn/ }).first();
-  await expect(assigned).toBeVisible();
-  await assigned.click();
+  const approved = bellPanel(page).getByRole('button', { name: /đã được duyệt/ }).first();
+  await expect(approved).toBeVisible();
+  await approved.click();
 
-  await expect(page).toHaveURL(/\/t\/bcphong\/tickets\/[A-Z]+-\d{6}-\d{4}$/);
+  await expect(page).toHaveURL(/\/t\/bcphong\/tickets\/\d+$/);
   await expect(bell(page)).toHaveAccessibleName('Thông báo — 5 chưa đọc');
 });
 
 test('thông báo trỏ tới nội dung không còn quyền xem → báo "không còn truy cập được", vẫn được đánh dấu đã đọc', async ({ page }) => {
   await loginTenant(page, TENANTS.bcphong.code, USERS.staff);
   await bell(page).click();
-  await bellPanel(page).getByRole('button', { name: /đề nghị huỷ đơn/ }).first().click();
+  await bellPanel(page).getByRole('button', { name: /uỷ quyền phê duyệt cho bạn/ }).first().click();
 
   await expect(page).toHaveURL(/\/t\/bcphong\/status\/gone$/);
   await expect(page.locator('[data-msg-code="MSG-33"]')).toBeVisible();

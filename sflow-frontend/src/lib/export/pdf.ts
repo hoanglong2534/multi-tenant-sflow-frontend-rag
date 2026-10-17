@@ -67,15 +67,19 @@ export async function exportElementToPng(element: HTMLElement, filename: string)
 }
 
 /**
- * Chụp `element` và lưu thành PDF khổ A4 ngang. Khối vừa một trang ở tỷ lệ đọc được thì đặt trọn một trang; lớn hơn thì
- * giữ tỷ lệ đọc được và chia thành nhiều trang theo hàng, cột.
+ * Chụp `element` và lưu thành PDF khổ A4 (mặc định ngang, cho sơ đồ; dọc cho bản in đơn). Khối vừa một trang ở tỷ lệ đọc
+ * được thì đặt trọn một trang; lớn hơn thì giữ tỷ lệ đọc được và chia thành nhiều trang theo hàng, cột.
  * @param filename tên tệp tải về, có đuôi `.pdf`.
+ * @param orientation hướng trang: `landscape` ngang, `portrait` dọc.
  * @returns số trang đã tạo — trang gọi dùng để báo người dùng khi sơ đồ bị chia trang.
  */
-export async function exportElementToPdfPages(element: HTMLElement, filename: string): Promise<number> {
+export async function exportElementToPdfPages(element: HTMLElement, filename: string, orientation: 'landscape' | 'portrait' = 'landscape'): Promise<number> {
   const [canvas, { jsPDF }] = await Promise.all([captureElement(element), import('jspdf')]);
-  const pageWidth = A4_LANDSCAPE_WIDTH_MM - PAGE_MARGIN_MM * 2;
-  const pageHeight = A4_LANDSCAPE_HEIGHT_MM - PAGE_MARGIN_MM * 2;
+  const isLandscape = orientation === 'landscape';
+  const paperWidth = isLandscape ? A4_LANDSCAPE_WIDTH_MM : A4_LANDSCAPE_HEIGHT_MM;
+  const paperHeight = isLandscape ? A4_LANDSCAPE_HEIGHT_MM : A4_LANDSCAPE_WIDTH_MM;
+  const pageWidth = paperWidth - PAGE_MARGIN_MM * 2;
+  const pageHeight = paperHeight - PAGE_MARGIN_MM * 2;
   // Ảnh chụp gấp đôi điểm ảnh của khối gốc — đổi về điểm ảnh gốc để tính tỷ lệ in
   const sourceWidth = canvas.width / CAPTURE_SCALE;
   const sourceHeight = canvas.height / CAPTURE_SCALE;
@@ -87,10 +91,10 @@ export async function exportElementToPdfPages(element: HTMLElement, filename: st
   const columns = Math.ceil(canvas.width / sliceWidth);
   const rows = Math.ceil(canvas.height / sliceHeight);
 
-  const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const pdf = new jsPDF({ orientation, unit: 'mm', format: 'a4' });
   for (let row = 0; row < rows; row += 1) {
     for (let column = 0; column < columns; column += 1) {
-      if (row > 0 || column > 0) pdf.addPage('a4', 'landscape');
+      if (row > 0 || column > 0) pdf.addPage('a4', orientation);
       const slice = document.createElement('canvas');
       slice.width = Math.min(sliceWidth, canvas.width - column * sliceWidth);
       slice.height = Math.min(sliceHeight, canvas.height - row * sliceHeight);

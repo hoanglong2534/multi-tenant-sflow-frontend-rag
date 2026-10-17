@@ -1,17 +1,20 @@
 /**
  * Sắc thái nhãn `StatusTag` cho các trạng thái dùng ở nhiều màn — một bảng, để cùng trạng thái luôn cùng màu.
  * Gồm trạng thái doanh nghiệp, kỳ hợp đồng, hoá đơn, giao dịch, nâng cấp cấu trúc, sao lưu, tài khoản quản trị nền tảng,
- * tài khoản nhân viên, quy trình và mẫu đơn.
+ * tài khoản nhân viên, quy trình, mẫu đơn, đơn và bước của đơn, độ ưu tiên.
  */
 import type {
   BackupStatus,
   FormStatus,
   InvoiceStatus,
   PaymentStatus,
+  Priority,
   SchemaUpgradeStatus,
   SubscriptionStatus,
   SystemAdminStatus,
   TenantStatus,
+  TicketStatus,
+  TicketStepStatus,
   UserStatus,
   WorkflowStatus,
 } from '@/types/enums';
@@ -94,4 +97,32 @@ export const FORM_STATUS_TONE: Record<FormStatus, StatusTone> = {
   DRAFT: 'info',
   PUBLISHED: 'success',
   ARCHIVED: 'neutral',
+};
+
+/** Sắc thái 7 trạng thái đơn: đang chạy xanh dương · chờ hiệu chỉnh vàng · duyệt xanh lá · từ chối đỏ · nháp, huỷ, thu hồi xám. */
+export const TICKET_STATUS_TONE: Record<TicketStatus, StatusTone> = {
+  DRAFT: 'neutral',
+  PENDING: 'info',
+  REVISION_REQUESTED: 'warning',
+  APPROVED: 'success',
+  REJECTED: 'error',
+  CANCELLED: 'neutral',
+  RECALLED: 'neutral',
+};
+
+/** Sắc thái 5 trạng thái bước của đơn: đang xử lý xanh dương · xong xanh lá · chuyển tiếp vàng · chờ, bỏ qua xám. */
+export const TICKET_STEP_STATUS_TONE: Record<TicketStepStatus, StatusTone> = {
+  WAITING: 'neutral',
+  IN_PROGRESS: 'info',
+  DONE: 'success',
+  FORWARDED: 'warning',
+  SKIPPED: 'neutral',
+};
+
+/** Sắc thái độ ưu tiên — chỉ hiện khi khác bình thường: thấp xám · cao vàng · khẩn đỏ. */
+export const PRIORITY_TONE: Record<Priority, StatusTone> = {
+  LOW: 'neutral',
+  NORMAL: 'neutral',
+  HIGH: 'warning',
+  URGENT: 'error',
 };

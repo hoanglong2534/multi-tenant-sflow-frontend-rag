@@ -54,7 +54,7 @@ function VersionBanner({ form }: { form: FormDetail }) {
         type="warning"
         showIcon
         data-testid="published-banner"
-        message={t('editor.publishedBanner', { next: form.version + 1, n: form.ticketCountOfCode, version: form.version })}
+        message={t('editor.publishedBanner', { next: form.version + 1, n: form.ticketCount, version: form.version })}
       />
     );
   }

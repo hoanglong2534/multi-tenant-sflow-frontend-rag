@@ -4,13 +4,17 @@
  *
  * Đường dẫn tính từ gốc cây doanh nghiệp, khớp tuyến của screens.ts: đơn → chi tiết đơn, hiệu chỉnh → trang hiệu chỉnh,
  * đề nghị → đề nghị chờ quyết định, uỷ quyền → trang uỷ quyền, tài khoản → hồ sơ cá nhân, hoá đơn → hoá đơn của doanh nghiệp.
+ * Thông báo loại đơn trỏ vào đơn mẫu thật mà người nhận xem được (doanh nghiệp có đơn mẫu); doanh nghiệp chưa có đơn thì
+ * trỏ một khoá đơn không tồn tại — mở ra gặp trang "không tìm thấy", như đơn đã bị xoá.
  * Trường hợp riêng để kiểm thử:
- * - `nhanvien` có một thông báo đề nghị huỷ đơn trỏ trang mà vai trò Nhân viên không có quyền mở → báo "không còn truy cập được";
+ * - `nhanvien` có một thông báo uỷ quyền trỏ trang Uỷ quyền mà vai trò Nhân viên không có quyền mở → báo "không còn truy
+ *   cập được";
  * - `admin` của hoanglong có hơn 99 thông báo chưa đọc → chuông hiện `99+`.
  */
 import type { NotificationType } from '@/types/enums';
 
-import type { TenantDb } from '../model';
+import { canViewTicket } from '../engine/ticketScope';
+import type { MockUser, TenantDb } from '../model';
 import { vietnamDateOf } from '../mockServer';
 import { pushNotification, type NotiParams, type NotiVariant } from '../notify';
 
@@ -79,6 +83,19 @@ const COUNTS: Record<string, Record<DemoRole, [number, number]>> = {
   congphong: { admin: [20, 7], quanly: [16, 5], nhanvien: [14, 3] },
 };
 
+/** Khoá đơn bắt đầu của đơn không tồn tại ở doanh nghiệp chưa có đơn mẫu — đủ lớn để không trùng đơn thật. */
+const MISSING_TICKET_ID_BASE = 9000;
+
+/** Đơn mà một thông báo nhắc tới. */
+interface TicketRef {
+  /** Khoá đơn — phần cuối đường dẫn. */
+  id: number;
+  /** Mã đơn. */
+  code: string;
+  /** Tên mẫu đơn. */
+  formName: string;
+}
+
 /** Ngày `dd/MM/yyyy` của một mốc mili giây. */
 function dateVn(ms: number): string {
   const [year, month, day] = vietnamDateOf(ms).split('-');
@@ -108,11 +125,11 @@ function dueOf(spec: Spec, atMs: number, random: SeededRandom): { dueMs: number;
   return { dueMs: atMs + random.int(4, 72) * HOUR_MS, n: random.int(2, 4) };
 }
 
-/** Đường dẫn tới đối tượng của từng loại thông báo, tính từ gốc cây tenant. */
-function linkOf(type: NotificationType, ticket: string): string {
+/** Đường dẫn tới đối tượng của từng loại thông báo, tính từ gốc cây tenant; `ticketId` là khoá đơn. */
+function linkOf(type: NotificationType, ticketId: number): string {
   switch (type) {
     case 'TICKET_REVISION':
-      return `/tickets/${ticket}/revise`;
+      return `/tickets/${ticketId}/revise`;
     case 'DELEGATION_RECEIVED':
       return '/delegations';
     case 'ACCOUNT_CREATED':
@@ -123,14 +140,24 @@ function linkOf(type: NotificationType, ticket: string): string {
     case 'CANCEL_REQUESTED':
       return '/requests';
     default:
-      return `/tickets/${ticket}`;
+      return `/tickets/${ticketId}`;
   }
 }
 
-/** Sinh tham số, đường dẫn, số hoá đơn cho một thông báo mẫu tạo lúc `atMs`. */
-function buildNotification(spec: Spec, random: SeededRandom, people: string[], tenantName: string, atMs: number) {
+/** Chọn đơn cho một thông báo: một đơn thật người nhận xem được, không có thì một đơn giả không tồn tại. */
+function pickTicket(pool: TicketRef[], random: SeededRandom, atMs: number): TicketRef {
+  if (pool.length > 0) return random.pick(pool);
   const form = random.pick(FORMS);
-  const ticket = ticketCode(form.code, atMs, random);
+  return { id: MISSING_TICKET_ID_BASE + random.int(1, 500), code: ticketCode(form.code, atMs, random), formName: form.name };
+}
+
+/**
+ * Sinh tham số, đường dẫn, số hoá đơn cho một thông báo mẫu tạo lúc `atMs`.
+ * @param pool các đơn người nhận xem được; rỗng khi doanh nghiệp chưa có đơn mẫu.
+ */
+function buildNotification(spec: Spec, random: SeededRandom, people: string[], tenantName: string, atMs: number, pool: TicketRef[]) {
+  const picked = pickTicket(pool, random, atMs);
+  const ticket = picked.code;
   const sender = random.pick(people);
   const receiver = random.pick(people);
   const { dueMs, n } = dueOf(spec, atMs, random);
@@ -139,7 +166,7 @@ function buildNotification(spec: Spec, random: SeededRandom, people: string[], t
   const invoiceNo = `HD-${month}-${String(random.int(1, 40)).padStart(4, '0')}`;
   const params: NotiParams = {
     maDon: ticket,
-    tenMauDon: form.name,
+    tenMauDon: picked.formName,
     hoTenNguoiGui: sender,
     hoTen: sender,
     hoTenNguoiNhan: receiver,
@@ -159,10 +186,10 @@ function buildNotification(spec: Spec, random: SeededRandom, people: string[], t
     soTien: '4.500.000',
     loaiDeNghi: spec.contentKey === 'contentCancelApproved' ? 'huỷ' : 'chuyển việc',
     ketQua: spec.contentKey === 'contentRejected' ? 'từ chối' : 'chấp thuận',
-    tenQuyTrinh: `Quy trình ${form.name.toLowerCase()}`,
+    tenQuyTrinh: `Quy trình ${picked.formName.toLowerCase()}`,
   };
   const refCode = spec.type === 'INVOICE_CREATED' ? invoiceNo : null;
-  return { params, link: linkOf(spec.type, ticket), refCode };
+  return { params, link: linkOf(spec.type, picked.id), refCode };
 }
 
 /** Số phút về trước của thông báo thứ `index` (0 = mới nhất): vài phút → vài giờ → vài tuần. */
@@ -183,12 +210,13 @@ function seedForUser(
   now: number,
 ) {
   const people = db.users.filter((user) => user.id !== userId).map((user) => user.fullName);
+  const pool = viewableTickets(db, userId);
   const specs = SPECS_BY_ROLE[role];
   // Tạo từ cũ tới mới để khoá tăng theo thời gian, giống bảng thật
   for (let index = total - 1; index >= 0; index -= 1) {
     const spec = specs[index % specs.length] as Spec;
     const atMs = now - minutesAgoOf(index, random) * 60_000;
-    const built = buildNotification(spec, random, people, tenantName, atMs);
+    const built = buildNotification(spec, random, people, tenantName, atMs, pool);
     pushNotification(db, {
       ...built,
       ...spec,
@@ -199,13 +227,30 @@ function seedForUser(
   }
 }
 
-/** Hai thông báo mới nhất của `nhanvien`: một việc được giao (mở được) và một đề nghị huỷ không còn quyền xem. */
+/** Các đơn đã gửi mà một người xem được — thông báo loại đơn của người đó trỏ vào các đơn này. */
+function viewableTickets(db: TenantDb, userId: number): TicketRef[] {
+  const user: MockUser | undefined = db.users.find((candidate) => candidate.id === userId);
+  if (!user) return [];
+  return db.tickets
+    .filter((ticket) => ticket.ticketCode !== null && canViewTicket(db, user, ticket))
+    .map((ticket) => ({
+      id: ticket.id,
+      code: ticket.ticketCode ?? '',
+      formName: db.formTemplates.find((form) => form.id === ticket.formId)?.formName ?? '',
+    }));
+}
+
+/**
+ * Hai thông báo mới nhất của `nhanvien`: một đơn của mình đã được duyệt (mở được) và một uỷ quyền trỏ trang mà vai trò
+ * Nhân viên không có quyền mở.
+ */
 function seedStaffTestCases(db: TenantDb, staffId: number, random: SeededRandom, tenantName: string, now: number) {
   const people = db.users.filter((user) => user.id !== staffId).map((user) => user.fullName);
-  const assigned = buildNotification({ type: 'TICKET_ASSIGNED' }, random, people, tenantName, now - 2 * 60_000);
-  pushNotification(db, { ...assigned, userId: staffId, type: 'TICKET_ASSIGNED', createdAt: minutesAgo(2, now) });
-  const cancel = buildNotification({ type: 'CANCEL_REQUESTED' }, random, people, tenantName, now - 60_000);
-  pushNotification(db, { ...cancel, userId: staffId, type: 'CANCEL_REQUESTED', createdAt: minutesAgo(1, now) });
+  const pool = viewableTickets(db, staffId);
+  const approved = buildNotification({ type: 'TICKET_APPROVED' }, random, people, tenantName, now - 2 * 60_000, pool);
+  pushNotification(db, { ...approved, userId: staffId, type: 'TICKET_APPROVED', createdAt: minutesAgo(2, now) });
+  const delegation = buildNotification({ type: 'DELEGATION_RECEIVED' }, random, people, tenantName, now - 60_000, pool);
+  pushNotification(db, { ...delegation, userId: staffId, type: 'DELEGATION_RECEIVED', createdAt: minutesAgo(1, now) });
 }
 
 /**

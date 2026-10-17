@@ -31,10 +31,11 @@ import { saveDb } from './db';
 import { applyDelegations, mayResolveMany, resolveCandidates } from './engine/candidateResolver';
 import { evaluateConditions } from './engine/conditionEvaluator';
 import { formsOfWorkflow, isValidConditionValue, usableFields } from './engine/conditionFields';
+import { runningTicketCountOfWorkflow } from './engine/ticketCounts';
 import { hasConditions, stepsOf, validateWorkflow } from './engine/workflowValidation';
 import { requirePermission } from './guard';
 import type { MockStepCondition, MockUser, MockWorkflow, MockWorkflowStep, TenantDb } from './model';
-import { delay, fail } from './mockServer';
+import { delay, fail, today } from './mockServer';
 import { matchesQuery, paginate } from './query';
 import { isListed } from './rbac';
 import { tenantSession } from './tenantContext';
@@ -134,8 +135,7 @@ function toDetail(db: TenantDb, workflow: MockWorkflow): WorkflowDetail {
     description: workflow.description,
     status: workflow.status,
     formCount: formsOfWorkflow(db, workflow.id).length,
-    // Chưa có đơn từ — số đơn đang chạy luôn 0 cho tới khi có các màn đơn
-    runningTicketCount: 0,
+    runningTicketCount: runningTicketCountOfWorkflow(db, workflow.id),
     steps: stepsOf(db, workflow.id).map((step) => toStep(db, step)),
   };
 }
@@ -521,7 +521,7 @@ export const workflowMockApi: WorkflowApi = {
     const { db } = session('EP-07-17', 'WORKFLOW_EDIT');
     findWorkflow('EP-07-17', db, workflowId);
     const requester = db.users.find((user) => user.id === input.sampleRequesterId) ?? null;
-    const resolved = applyDelegations(resolveCandidates(db, input, requester));
+    const resolved = applyDelegations(db, resolveCandidates(db, input, requester), today());
     const candidates = resolved.candidates.map((user) => ({
       userId: user.id,
       fullName: user.fullName,

@@ -12,6 +12,7 @@ import type { EndpointCode } from '@/lib/api/envelope';
 import { recordAudit } from './audit';
 import { toCsvFile } from './csv';
 import { getDb, saveDb } from './db';
+import { ticketStatsOf } from './engine/ticketCounts';
 import { requirePermission } from './guard';
 import { removeAvatar, resolveAvatarUrl } from './imageStore';
 import { generatePassword, isStrongPassword, sendMail } from './mail';
@@ -108,7 +109,7 @@ function toProfile(tenantCode: string, db: TenantDb, user: MockUser): UserProfil
     roles: row.roles,
     effectivePermissions: permissionsOf(db, user),
     managedDepartments,
-    ticketStats: { submitted: 0, processed: 0, pending: 0 },
+    ticketStats: ticketStatsOf(db, user.id),
   };
 }
 
@@ -224,7 +225,18 @@ function validRoleIds(endpoint: EndpointCode, db: TenantDb, roleIds: number[] | 
   return unique;
 }
 
-/** Dữ liệu cá nhân dạng có cấu trúc của một người. Chưa có đơn từ nên danh sách đơn rỗng. */
+/** Các đơn một người đã gửi — mã đơn, tên mẫu đơn, lúc gửi — cho bản xuất dữ liệu cá nhân. */
+function personalTickets(db: TenantDb, userId: number): PersonalData['tickets'] {
+  return db.tickets
+    .filter((ticket) => ticket.creatorUserId === userId && ticket.ticketCode !== null && ticket.submittedAt !== null)
+    .map((ticket) => ({
+      ticketCode: ticket.ticketCode ?? '',
+      title: db.formTemplates.find((form) => form.id === ticket.formId)?.formName ?? '',
+      submittedAt: ticket.submittedAt ?? '',
+    }));
+}
+
+/** Dữ liệu cá nhân dạng có cấu trúc của một người, kèm các đơn người đó đã gửi. */
 function personalDataOf(db: TenantDb, user: MockUser): PersonalData {
   const department = db.departments.find((candidate) => candidate.id === user.departmentId);
   const position = db.positions.find((candidate) => candidate.id === user.positionId);
@@ -233,8 +245,8 @@ function personalDataOf(db: TenantDb, user: MockUser): PersonalData {
     contact: { email: user.email, phone: user.phone },
     organization: { departmentName: department?.name ?? null, positionName: position?.name ?? null },
     roles: rolesOf(db, user).map((role) => role.name),
-    tickets: [],
-    processedStepCount: 0,
+    tickets: personalTickets(db, user.id),
+    processedStepCount: ticketStatsOf(db, user.id).processed,
     exportedAt: new Date().toISOString(),
   };
 }

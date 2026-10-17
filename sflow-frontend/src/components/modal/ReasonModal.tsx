@@ -1,7 +1,8 @@
 /**
  * Popup xác nhận có ô LÝ DO và ô GÕ LẠI MÃ — dùng chung cho các thao tác hệ trọng: tạm khoá, chấm dứt, xoá dữ liệu
  * doanh nghiệp; khoá, xoá, ẩn danh nhân viên; sau này từ chối, huỷ đơn.
- * - Lý do 5–500 ký tự, bắt buộc hoặc tuỳ chọn theo thao tác.
+ * - Lý do mặc định 5–500 ký tự, bắt buộc hoặc tuỳ chọn theo thao tác; thao tác cần giới hạn khác thì truyền `reasonMin`,
+ *   `reasonMax` (ví dụ đề nghị huỷ đơn 5–2000).
  * - Gõ lại mã: nút xác nhận chỉ bật khi gõ khớp khít.
  * - Hai bước: bước 1 chỉ hiện nội dung cảnh báo + "Tiếp tục", bước 2 mới hiện ô nhập (dùng cho xoá dữ liệu doanh nghiệp).
  * Lỗi máy chủ hiện ngay trong popup: lỗi theo ô gắn dưới ô, lỗi chung hiện thành câu báo ở đầu.
@@ -15,8 +16,9 @@ import { useServerFieldErrors } from '@/components/form/useServerFieldErrors';
 import { isMsgCode } from '@/config/messages';
 import { isAppError } from '@/lib/api/envelope';
 
-const REASON_MIN = 5;
-const REASON_MAX = 500;
+/** Độ dài lý do mặc định, ký tự. */
+const DEFAULT_REASON_MIN = 5;
+const DEFAULT_REASON_MAX = 500;
 
 /** Giá trị người dùng đã nhập. */
 export interface ReasonModalValues {
@@ -40,6 +42,12 @@ interface ReasonModalProps {
   reason: 'required' | 'optional' | 'none';
   /** Nhãn của ô lý do, ví dụ "Ghi chú đối soát"; mặc định "Lý do". */
   reasonLabel?: string;
+  /** Số ký tự tối thiểu của lý do khi có nhập; mặc định 5. */
+  reasonMin?: number;
+  /** Số ký tự tối đa của lý do; mặc định 500. */
+  reasonMax?: number;
+  /** Nội dung thêm dưới câu báo lỗi — ví dụ nút chuyển sang thao tác khác khi máy chủ từ chối. */
+  extra?: ReactNode;
   /** Mã phải gõ lại để xác nhận; bỏ trống thì không có ô gõ lại. */
   confirmCode?: string;
   /** Nhãn của ô gõ lại, ví dụ "Gõ lại họ tên để xác nhận"; mặc định "Gõ lại mã … để xác nhận". */
@@ -62,6 +70,8 @@ interface ReasonModalProps {
 export function ReasonModal(props: ReasonModalProps) {
   const { open, title, description, danger, reason, reasonLabel, confirmCode, confirmCodeLabel, twoStep, confirmLabel, loading, error, onConfirm, onCancel } =
     props;
+  const reasonMin = props.reasonMin ?? DEFAULT_REASON_MIN;
+  const reasonMax = props.reasonMax ?? DEFAULT_REASON_MAX;
   const { t } = useTranslation('common');
   const { token } = theme.useToken();
   const [form] = Form.useForm<ReasonModalValues>();
@@ -115,6 +125,7 @@ export function ReasonModal(props: ReasonModalProps) {
         {generalError?.code && isMsgCode(generalError.code) ? (
           <Alert type="error" showIcon message={<MessageText code={generalError.code} params={generalError.params} />} />
         ) : null}
+        {props.extra}
         {step === 2 ? (
           <Form form={form} layout="vertical" onFinish={submit} requiredMark>
             {reason !== 'none' ? (
@@ -123,10 +134,10 @@ export function ReasonModal(props: ReasonModalProps) {
                 label={reasonLabel ?? t('reasonModal.reason')}
                 rules={[
                   { required: reason === 'required', whitespace: true, message: t('reasonModal.reasonRequired') },
-                  { min: REASON_MIN, max: REASON_MAX, message: t('reasonModal.reasonLength', { min: REASON_MIN, max: REASON_MAX }) },
+                  { min: reasonMin, max: reasonMax, message: t('reasonModal.reasonLength', { min: reasonMin, max: reasonMax }) },
                 ]}
               >
-                <Input.TextArea rows={3} maxLength={REASON_MAX} showCount />
+                <Input.TextArea rows={3} maxLength={reasonMax} showCount />
               </Form.Item>
             ) : null}
             {confirmCode ? (

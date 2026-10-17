@@ -9,6 +9,7 @@ import type { ModuleFlags } from '@/config/modules';
 import type { PermissionCode } from '@/config/permissions';
 import type {
   ApproverType,
+  ApprovalAction,
   AssignmentRuleType,
   AuditAction,
   BackupStatus,
@@ -25,11 +26,16 @@ import type {
   NotificationType,
   PaymentStatus,
   PlatformAuditAction,
+  Priority,
+  RequestStatus,
   SchemaUpgradeStatus,
+  StepCreatedFrom,
   StepType,
   SubscriptionStatus,
   SystemAdminStatus,
   TenantStatus,
+  TicketStatus,
+  TicketStepStatus,
   UserStatus,
   WorkflowStatus,
 } from '@/types/enums';
@@ -811,6 +817,204 @@ export interface MockFormField {
   rules: MockFieldRules;
 }
 
+/**
+ * Giá trị một trường của đơn: chữ (chữ, chữ dài, chọn, ngày `yyyy-MM-dd`) · số · có/không · danh sách lựa chọn · `null` khi
+ * bỏ trống. Trường tệp không có giá trị ở đây — tệp nằm ở bảng tệp đính kèm.
+ */
+export type MockTicketValue = string | number | boolean | string[] | null;
+
+/**
+ * Bảng `tickets` — một đơn. Trỏ thẳng vào bản ghi phiên bản mẫu đơn nên mở lại vẫn đúng cấu trúc lúc tạo.
+ * Giá trị các trường (bảng `ticket_field_values`) gộp vào đơn dạng bản đồ theo mã trường cho gọn ở mock.
+ */
+export interface MockTicket {
+  /** Khoá đơn. */
+  id: number;
+  /** Mã đơn `<MÃ_MẪU>-<yyyyMM>-<4 chữ số>`; `null` khi còn nháp — mã chỉ sinh lúc gửi. */
+  ticketCode: string | null;
+  /** Phiên bản mẫu đơn của đơn. */
+  formId: number;
+  /** Quy trình đã dùng để sinh bước lúc gửi; `null` khi còn nháp. */
+  workflowId: number | null;
+  /** Người gửi. */
+  creatorUserId: number;
+  /** Trạng thái đơn. */
+  status: TicketStatus;
+  /** Độ ưu tiên. */
+  priority: Priority;
+  /** Vòng nộp, từ 1 — tăng mỗi lần gửi lại sau hiệu chỉnh. */
+  submissionRound: number;
+  /** Số lần đã bị yêu cầu hiệu chỉnh, 0 → 3. */
+  revisionCount: number;
+  /** Số phiên bản dòng cho khoá lạc quan — tăng mỗi lần ghi; người gửi kèm số cũ thì bị từ chối. */
+  version: number;
+  /** Giá trị các trường theo mã trường. */
+  values: Record<string, MockTicketValue>;
+  /** Giá trị của vòng nộp trước — để đánh dấu ô đã đổi; `null` khi mới nộp một vòng. */
+  previousValues: Record<string, MockTicketValue> | null;
+  /** Bước đang xử lý; `null` khi chưa gửi hoặc đã kết thúc. */
+  currentStepId: number | null;
+  /** Hạn của bước đang xử lý, chuỗi ISO 8601; `null` khi không đặt hạn. */
+  dueDate: string | null;
+  /** Lúc gửi lần đầu, chuỗi ISO 8601; `null` khi còn nháp. */
+  submittedAt: string | null;
+  /** Lúc kết thúc (duyệt xong, từ chối, huỷ); `null` khi chưa kết thúc. */
+  completedAt: string | null;
+  /** Lúc tạo, chuỗi ISO 8601. */
+  createdAt: string;
+  /** Lần ghi gần nhất, chuỗi ISO 8601. */
+  updatedAt: string;
+}
+
+/**
+ * Bảng `ticket_steps` — một bước của RIÊNG một đơn, sinh lúc gửi từ bước quy trình. Đơn chạy trên bản sao này nên sửa quy
+ * trình sau đó không ảnh hưởng đơn đang chạy.
+ */
+export interface MockTicketStep {
+  /** Khoá bước của đơn. */
+  id: number;
+  /** Đơn chứa bước. */
+  ticketId: number;
+  /** Thứ tự bước trong đơn, 1 → n liên tục. */
+  stepNo: number;
+  /** Bước quy trình sinh ra bước này; `null` với bước do chuyển tiếp. */
+  workflowStepId: number | null;
+  /** Tên bước — chép lúc gửi, không đổi theo quy trình. */
+  stepName: string;
+  /** Loại bước. */
+  stepType: StepType;
+  /** Người đang giữ bước; `null` khi bước ở hàng đợi chung, chờ giao tay hoặc chưa tới lượt. */
+  assigneeUserId: number | null;
+  /** Người lẽ ra giữ bước nhưng đang uỷ quyền đi vắng; `null` khi không xử lý thay. */
+  delegatedFromUserId: number | null;
+  /** Luật chọn đã dùng khi nhóm có nhiều người; `null` khi nhóm chỉ có một người. */
+  assignedByRule: AssignmentRuleType | null;
+  /** Nguồn sinh bước. */
+  createdFrom: StepCreatedFrom;
+  /** Người tạo bước do chuyển tiếp; `null` với bước theo quy trình. */
+  createdByUserId: number | null;
+  /** Trạng thái bước. */
+  status: TicketStepStatus;
+  /** Hạn xử lý, chuỗi ISO 8601; `null` khi không đặt hạn. */
+  dueDate: string | null;
+  /** Lúc nhận bước; `null` khi chưa tới lượt. */
+  startedAt: string | null;
+  /** Lúc xong bước; `null` khi chưa xong. */
+  completedAt: string | null;
+}
+
+/** Bảng `ticket_approval_logs` — nhật ký xử lý đơn, chỉ ghi thêm, không sửa, không xoá. */
+export interface MockTicketLog {
+  /** Khoá dòng nhật ký. */
+  id: number;
+  /** Đơn. */
+  ticketId: number;
+  /** Bước liên quan; `null` với hành động trên cả đơn (gửi, thu hồi). */
+  ticketStepId: number | null;
+  /** Vòng nộp lúc ghi. */
+  submissionRound: number;
+  /** Người thực hiện. */
+  actorUserId: number;
+  /** Người được thay mặt khi xử lý theo uỷ quyền; `null` khi tự xử lý. */
+  onBehalfOfUserId: number | null;
+  /** Hành động. */
+  action: ApprovalAction;
+  /** Ý kiến, lý do; `null` khi bỏ trống. */
+  comment: string | null;
+  /** Thời điểm, chuỗi ISO 8601. */
+  actionDate: string;
+}
+
+/** Bảng `ticket_attachments` — thông tin một tệp đính kèm; nội dung tệp lưu riêng ở fileStore.ts. */
+export interface MockTicketAttachment {
+  /** Khoá tệp. */
+  id: number;
+  /** Đơn. */
+  ticketId: number;
+  /** Trường tệp của mẫu đơn mà tệp thuộc về; `null` khi không gắn trường. */
+  fieldId: number | null;
+  /** Tên tệp gốc. */
+  fileName: string;
+  /** Kiểu nội dung, ví dụ `application/pdf`. */
+  fileType: string;
+  /** Kích thước, byte. */
+  fileSize: number;
+  /** Người tải lên. */
+  uploadedBy: number;
+  /** Lúc tải lên, chuỗi ISO 8601. */
+  uploadedAt: string;
+  /** Khoá nội dung tệp trong kho tệp của mock. */
+  storageKey: string;
+}
+
+/** Bảng `approval_delegations` — uỷ quyền phê duyệt trong một khoảng ngày. */
+export interface MockDelegation {
+  /** Khoá uỷ quyền. */
+  id: number;
+  /** Người uỷ quyền (đi vắng). */
+  fromUserId: number;
+  /** Người được uỷ quyền (xử lý thay). */
+  toUserId: number;
+  /** Ngày bắt đầu, `yyyy-MM-dd`. */
+  fromDate: string;
+  /** Ngày kết thúc, `yyyy-MM-dd`, tính cả ngày đó. */
+  toDate: string;
+  /** Lý do; `null` khi bỏ trống. */
+  reason: string | null;
+  /** `false` khi đã huỷ sớm. */
+  isActive: boolean;
+  /** Lúc khai, chuỗi ISO 8601. */
+  createdAt: string;
+}
+
+/** Bảng `ticket_cancel_requests` — người gửi đề nghị huỷ đơn đã có bước được xử lý; người đang giữ đơn quyết. */
+export interface MockCancelRequest {
+  /** Khoá đề nghị. */
+  id: number;
+  /** Đơn. */
+  ticketId: number;
+  /** Người đề nghị (người gửi đơn). */
+  requesterUserId: number;
+  /** Lý do, 5–2000 ký tự. */
+  reason: string;
+  /** Trạng thái đề nghị — mỗi đơn tối đa một đề nghị đang chờ. */
+  status: RequestStatus;
+  /** Người quyết; `null` khi chưa quyết. */
+  decidedByUserId: number | null;
+  /** Ghi chú khi quyết; bắt buộc khi từ chối. */
+  decisionNote: string | null;
+  /** Lúc quyết; `null` khi chưa quyết. */
+  decidedAt: string | null;
+  /** Lúc gửi đề nghị, chuỗi ISO 8601. */
+  createdAt: string;
+}
+
+/** Bảng `ticket_transfer_requests` — người giữ bước xin chuyển việc cho người khác; trưởng đơn vị quyết. */
+export interface MockTransferRequest {
+  /** Khoá đề nghị. */
+  id: number;
+  /** Bước của đơn cần chuyển. */
+  ticketStepId: number;
+  /** Người đề nghị (đang giữ bước). */
+  requesterUserId: number;
+  /** Người được đề xuất nhận; `null` = để trưởng đơn vị tự chọn. */
+  proposedUserId: number | null;
+  /** Lý do, 5–2000 ký tự. */
+  reason: string;
+  /** Trạng thái đề nghị — mỗi bước tối đa một đề nghị đang chờ. */
+  status: RequestStatus;
+  /** Người quyết; `null` khi chưa quyết. */
+  decidedByUserId: number | null;
+  /** Người nhận thực tế khi chấp thuận. */
+  assignedUserId: number | null;
+  /** Ghi chú khi quyết; bắt buộc khi từ chối. */
+  decisionNote: string | null;
+  /** Lúc quyết; `null` khi chưa quyết. */
+  decidedAt: string | null;
+  /** Lúc gửi đề nghị, chuỗi ISO 8601. */
+  createdAt: string;
+}
+
 /** Bộ đếm khoá chính của một vùng dữ liệu — mỗi tenant tự đếm. */
 export interface TenantSequences {
   /** Khoá người dùng cấp gần nhất. */
@@ -839,6 +1043,24 @@ export interface TenantSequences {
   formField: number;
   /** Khoá lĩnh vực mẫu đơn cấp gần nhất. */
   formCategory: number;
+  /** Khoá đơn cấp gần nhất. */
+  ticket: number;
+  /** Khoá bước của đơn cấp gần nhất. */
+  ticketStep: number;
+  /** Khoá dòng nhật ký xử lý đơn cấp gần nhất. */
+  ticketLog: number;
+  /** Khoá tệp đính kèm cấp gần nhất. */
+  attachment: number;
+  /** Khoá uỷ quyền cấp gần nhất. */
+  delegation: number;
+  /** Khoá đề nghị huỷ cấp gần nhất. */
+  cancelRequest: number;
+  /** Khoá đề nghị chuyển việc cấp gần nhất. */
+  transferRequest: number;
+  /**
+   * Số thứ tự mã đơn đã cấp theo `<MÃ_MẪU>-<yyyyMM>` — thay bảng `code_sequences`; tối đa 9999 mỗi mẫu đơn mỗi tháng.
+   */
+  ticketCodes: Record<string, number>;
 }
 
 /** Toàn bộ vùng dữ liệu của MỘT tenant. */
@@ -871,6 +1093,20 @@ export interface TenantDb {
   formTemplates: MockFormTemplate[];
   /** Trường của mọi phiên bản mẫu đơn. */
   formFields: MockFormField[];
+  /** Đơn. */
+  tickets: MockTicket[];
+  /** Bước của mọi đơn. */
+  ticketSteps: MockTicketStep[];
+  /** Nhật ký xử lý của mọi đơn. */
+  ticketLogs: MockTicketLog[];
+  /** Thông tin tệp đính kèm của mọi đơn. */
+  ticketAttachments: MockTicketAttachment[];
+  /** Uỷ quyền phê duyệt. */
+  approvalDelegations: MockDelegation[];
+  /** Đề nghị huỷ đơn. */
+  ticketCancelRequests: MockCancelRequest[];
+  /** Đề nghị chuyển việc. */
+  ticketTransferRequests: MockTransferRequest[];
   /**
    * Mốc tạo của hoá đơn mới nhất đã kéo về thành thông báo, chuỗi ISO 8601. Tenant tự tra Master và tự ghi thông báo
    * `INVOICE_CREATED` cho hoá đơn tạo sau mốc này — nền tảng không ghi thẳng vào vùng dữ liệu doanh nghiệp.

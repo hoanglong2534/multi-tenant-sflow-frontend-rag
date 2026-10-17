@@ -247,3 +247,70 @@ export const FORM_CATEGORY_ICONS = [
 ] as const;
 /** Một biểu tượng lĩnh vực, lấy từ `FORM_CATEGORY_ICONS`. */
 export type FormCategoryIcon = (typeof FORM_CATEGORY_ICONS)[number];
+
+/** Trạng thái đơn: nháp · chờ xử lý · chờ hiệu chỉnh · đã duyệt · bị từ chối · đã huỷ · đã thu hồi. */
+export const TICKET_STATUSES = ['DRAFT', 'PENDING', 'REVISION_REQUESTED', 'APPROVED', 'REJECTED', 'CANCELLED', 'RECALLED'] as const;
+/** Một trạng thái đơn, lấy từ `TICKET_STATUSES`. */
+export type TicketStatus = (typeof TICKET_STATUSES)[number];
+
+/** Trạng thái một bước của đơn: chờ tới lượt · đang xử lý · hoàn tất · đã chuyển tiếp · bỏ qua. */
+export const TICKET_STEP_STATUSES = ['WAITING', 'IN_PROGRESS', 'DONE', 'FORWARDED', 'SKIPPED'] as const;
+/** Một trạng thái bước của đơn, lấy từ `TICKET_STEP_STATUSES`. */
+export type TicketStepStatus = (typeof TICKET_STEP_STATUSES)[number];
+
+/** Độ ưu tiên của đơn, từ thấp tới khẩn; mặc định `NORMAL`. */
+export const PRIORITIES = ['LOW', 'NORMAL', 'HIGH', 'URGENT'] as const;
+/** Một độ ưu tiên, lấy từ `PRIORITIES`. */
+export type Priority = (typeof PRIORITIES)[number];
+
+/** Loại hành động ghi vào nhật ký xử lý của đơn — mỗi thao tác trên đơn là một dòng, chỉ ghi thêm. */
+export const APPROVAL_ACTIONS = [
+  'SUBMIT',
+  'RESUBMIT',
+  'APPROVE',
+  'REJECT',
+  'REQUEST_REVISION',
+  'FORWARD',
+  'REASSIGN',
+  'RECALL',
+  'CANCEL',
+  'AUTO_ASSIGN',
+  'CLAIM',
+  'TRANSFER_REQUEST',
+  'CANCEL_REQUEST',
+  'REQUEST_DECLINED',
+  'RELEASE',
+] as const;
+/** Một loại hành động trên đơn, lấy từ `APPROVAL_ACTIONS`. */
+export type ApprovalAction = (typeof APPROVAL_ACTIONS)[number];
+
+/** Nguồn sinh một bước của đơn: theo quy trình · do người xử lý chuyển tiếp · do uỷ quyền. */
+export const STEP_CREATED_FROM = ['RULE', 'MANUAL_FORWARD', 'DELEGATION'] as const;
+/** Một nguồn sinh bước, lấy từ `STEP_CREATED_FROM`. */
+export type StepCreatedFrom = (typeof STEP_CREATED_FROM)[number];
+
+/** Trạng thái đề nghị huỷ đơn và đề nghị chuyển việc: đang chờ · chấp thuận · từ chối · tự huỷ do đơn đã kết thúc. */
+export const REQUEST_STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'] as const;
+/** Một trạng thái đề nghị, lấy từ `REQUEST_STATUSES`. */
+export type RequestStatus = (typeof REQUEST_STATUSES)[number];
+
+/**
+ * Thao tác người xem làm được trên đơn ngay lúc này — máy chủ trả kèm chi tiết đơn, giao diện chỉ hiện nút có trong danh
+ * sách, không tự suy điều kiện.
+ */
+export const TICKET_ACTIONS = [
+  'APPROVE',
+  'REJECT',
+  'REQUEST_REVISION',
+  'FORWARD',
+  'REASSIGN',
+  'RECALL',
+  'CANCEL_REQUEST',
+  'TRANSFER_REQUEST',
+  'RESUBMIT',
+  'CLAIM',
+  'RELEASE',
+  'ADD_ATTACHMENT',
+] as const;
+/** Một thao tác trên đơn, lấy từ `TICKET_ACTIONS`. */
+export type TicketAction = (typeof TICKET_ACTIONS)[number];

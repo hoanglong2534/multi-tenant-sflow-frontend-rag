@@ -111,7 +111,7 @@ function NameCell({ row }: { row: FormRow }) {
       <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM, maxWidth: DESCRIPTION_WIDTH }}>
         <CategoryIcon icon={row.category?.icon ?? null} /> {row.category?.categoryName ?? t('list.uncategorized')} · {t(`formType.${row.formType}`)} ·{' '}
         {t('list.fieldCount', { n: row.fieldCount })} ·{' '}
-        {canSeeTickets ? <TransitionLink to={`${screenPath('SCR-53')}?formCode=${row.formCode}`}>{ticketText}</TransitionLink> : ticketText}
+        {canSeeTickets ? <TransitionLink to={`${screenPath('SCR-53')}?tab=all&formId=${row.publishedId ?? row.id}`}>{ticketText}</TransitionLink> : ticketText}
       </Typography.Text>
     </Flex>
   );
@@ -298,7 +298,7 @@ function ArchiveFormModal({ row, onClose }: { row: FormRow | null; onClose: () =
     <ReasonModal
       open={row !== null}
       title={t('archive.title', { name: row?.formName ?? '' })}
-      description={t('archive.body', { name: row?.formName ?? '', n: row?.ticketCount ?? 0 })}
+      description={t('archive.body', { name: row?.formName ?? '', n: row?.runningTicketCount ?? 0 })}
       reason="optional"
       reasonLabel={t('archive.reason')}
       confirmLabel={t('archive.submit')}

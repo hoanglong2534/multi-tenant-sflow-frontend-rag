@@ -57,8 +57,7 @@
     "account": "Account",
     "notifications": "Notifications",
     "openMenu": "Open menu",
-    "searchTicket": "Search by request code…",
-    "notBuiltYet": "Coming in a later batch"
+    "searchTicket": "Search by request code…"
   },
   "menu": {
     "group": {
@@ -444,6 +443,8 @@
     "fileHint": "Accepts {{extensions}}, up to {{max}} MB per file",
     "choose": "Select",
     "chooseDate": "Pick a date",
-    "yes": "Yes"
+    "yes": "Yes",
+    "noValue": "(Empty)",
+    "group": "Fields {{from}}–{{to}}"
   }
 }

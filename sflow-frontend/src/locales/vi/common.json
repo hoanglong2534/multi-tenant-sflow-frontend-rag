@@ -57,8 +57,7 @@
     "account": "Tài khoản",
     "notifications": "Thông báo",
     "openMenu": "Mở menu",
-    "searchTicket": "Tìm theo mã đơn…",
-    "notBuiltYet": "Chức năng sẽ có ở lô sau"
+    "searchTicket": "Tìm theo mã đơn…"
   },
   "menu": {
     "group": {
@@ -444,6 +443,8 @@
     "fileHint": "Nhận {{extensions}}, tối đa {{max}} MB mỗi tệp",
     "choose": "Chọn",
     "chooseDate": "Chọn ngày",
-    "yes": "Có"
+    "yes": "Có",
+    "noValue": "(Bỏ trống)",
+    "group": "Trường {{from}}–{{to}}"
   }
 }

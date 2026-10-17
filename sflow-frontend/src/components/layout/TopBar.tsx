@@ -1,9 +1,9 @@
 /**
  * Thanh trên cùng của khung trang (mẫu Figma): nút menu (điện thoại) · đường dẫn phân cấp · ô tìm mã đơn · chuông ·
- * ngôn ngữ · tài khoản. Ô tìm mã đơn hiện chỉ GIỮ CHỖ, dựng cùng các màn đơn từ. Chuông: NotificationBell.
+ * ngôn ngữ · tài khoản. Ô tìm mã đơn: TicketCodeSearch (chỉ khu doanh nghiệp). Chuông: NotificationBell.
  */
-import { MenuOutlined, SearchOutlined } from '@ant-design/icons';
-import { Breadcrumb, Button, Flex, Grid, Input, theme, Tooltip } from 'antd';
+import { MenuOutlined } from '@ant-design/icons';
+import { Breadcrumb, Button, Flex, Grid, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
 
 import { screenOf, type MenuGroup, type ScreenCode } from '@/config/screens';
@@ -12,6 +12,7 @@ import { layoutSize } from '@/lib/theme/tokens';
 import { AccountMenu } from './AccountMenu';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { NotificationBell } from './NotificationBell';
+import { TicketCodeSearch } from './TicketCodeSearch';
 
 interface TopBarProps {
   tree: 'admin' | 'tenant';
@@ -40,16 +41,7 @@ export function TopBar({ tree, tenantCode, current, currentGroup, onOpenMenu }: 
         {screens.md ? <Breadcrumb items={crumbs} /> : null}
       </Flex>
       <Flex align="center" gap={token.marginXS}>
-        {tree === 'tenant' && screens.lg ? (
-          <Tooltip title={t('common:layout.notBuiltYet')}>
-            <Input
-              disabled
-              prefix={<SearchOutlined />}
-              placeholder={t('common:layout.searchTicket')}
-              style={{ width: layoutSize.topBarSearchWidth }}
-            />
-          </Tooltip>
-        ) : null}
+        {tree === 'tenant' && screens.lg ? <TicketCodeSearch width={layoutSize.topBarSearchWidth} /> : null}
         <NotificationBell tree={tree} tenantCode={tenantCode} />
         <LanguageSwitcher compact />
         <AccountMenu tree={tree} />

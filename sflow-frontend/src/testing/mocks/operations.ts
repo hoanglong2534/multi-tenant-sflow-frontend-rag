@@ -196,12 +196,13 @@ export interface ParsedBackupFile {
 function looksLikeTenantDb(value: unknown): value is TenantDb {
   if (typeof value !== 'object' || value === null) return false;
   const candidate = value as Partial<TenantDb>;
-  // Tệp sao lưu tải về từ bản dữ liệu mock cũ (chưa có bảng quy trình, lĩnh vực mẫu đơn) bị coi là sai định dạng, không phục hồi dở dang
+  // Tệp sao lưu tải về từ bản dữ liệu mock cũ (chưa có bảng quy trình, lĩnh vực mẫu đơn, đơn) bị coi là sai định dạng, không phục hồi dở dang
   return (
     Array.isArray(candidate.users) &&
     Array.isArray(candidate.departments) &&
     Array.isArray(candidate.workflows) &&
     Array.isArray(candidate.formCategories) &&
+    Array.isArray(candidate.tickets) &&
     typeof candidate.settings === 'object'
   );
 }
@@ -303,7 +304,7 @@ function purgeOldBackups(master: MasterDb, tenantId: number): void {
 export interface DataSummary {
   /** Số người dùng. */
   users: number;
-  /** Số đơn — mock chưa có bảng đơn (dựng cùng các màn đơn từ) nên luôn 0. */
+  /** Số đơn đã gửi (không tính nháp). */
   tickets: number;
   /** Số tài liệu tri thức — mock chưa có bảng tài liệu (dựng cùng các màn kho tri thức) nên luôn 0. */
   documents: number;
@@ -311,5 +312,6 @@ export interface DataSummary {
 
 /** Đếm người dùng, đơn, tài liệu của một vùng dữ liệu. */
 export function summarize(db: TenantDb): DataSummary {
-  return { users: db.users.length, tickets: 0, documents: 0 };
+  const submittedTickets = db.tickets.filter((ticket) => ticket.status !== 'DRAFT');
+  return { users: db.users.length, tickets: submittedTickets.length, documents: 0 };
 }

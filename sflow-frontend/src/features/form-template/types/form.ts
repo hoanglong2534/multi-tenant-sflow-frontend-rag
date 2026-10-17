@@ -94,6 +94,11 @@ export interface FormRow {
   fieldCount: number;
   /** Số đơn đã tạo, cộng mọi phiên bản của mã. */
   ticketCount: number;
+  /**
+   * Số đơn đang chạy (chờ xử lý, chờ hiệu chỉnh) của mọi phiên bản — hiện ở hộp thu hồi mẫu đơn. Tài liệu API chưa có
+   * trường này — giao diện tự thêm (EP-06-06).
+   */
+  runningTicketCount: number;
   /** Người tạo phiên bản; `null` khi tài khoản đã bị ẩn danh. */
   createdBy: PersonRef | null;
   /** Thời điểm tạo phiên bản, chuỗi ISO 8601. */

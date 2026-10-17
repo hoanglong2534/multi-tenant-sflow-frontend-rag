@@ -121,6 +121,16 @@ export const queryKeys = {
     publishCheck: (id: number) => ['forms', 'publish-check', id] as const,
     fieldReferences: (id: number, fieldKey: string) => ['forms', 'field-references', id, fieldKey] as const,
   },
+  // Đơn từ — mọi thao tác ghi làm mới cả nhóm bằng `tickets.all`
+  tickets: {
+    all: ['tickets'] as const,
+    catalog: (query: object) => ['tickets', 'catalog', query] as const,
+    composeForm: (formId: number) => ['tickets', 'compose-form', formId] as const,
+    pathPreview: (input: object) => ['tickets', 'path-preview', input] as const,
+    list: (scope: string, query: object) => ['tickets', 'list', scope, query] as const,
+    detail: (id: number) => ['tickets', 'detail', id] as const,
+    timeline: (id: number, round: number | null) => ['tickets', 'timeline', id, round] as const,
+  },
   // Hồ sơ cá nhân của người đang đăng nhập
   profile: ['profile'] as const,
   // Nhận diện doanh nghiệp

@@ -97,7 +97,7 @@ export function FormVersionHistoryPage() {
       key: 'ticketCount',
       title: t('versions.ticketCount'),
       align: 'right',
-      render: (_value, row) => <TransitionLink to={`${screenPath('SCR-53')}?formId=${row.id}`}>{t('versions.tickets', { n: row.ticketCount ?? 0 })}</TransitionLink>,
+      render: (_value, row) => <TransitionLink to={`${screenPath('SCR-53')}?tab=all&formId=${row.id}`}>{t('versions.tickets', { n: row.ticketCount ?? 0 })}</TransitionLink>,
     });
   }
   if (visibleOptional.includes(WORKFLOW_COLUMN)) {

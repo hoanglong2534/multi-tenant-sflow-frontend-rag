@@ -1,11 +1,11 @@
 /**
  * Giải nhóm người có thể xử lý một bước của "máy chủ mock" — hai giai đoạn đầu của thứ tự phân công: (1) giải nhóm theo
  * cách xác định người xử lý, (2) thay người đang uỷ quyền đi vắng bằng người được uỷ quyền. Xem trước ở trang cấu hình bước
- * và lúc gửi đơn cùng dùng hàm này. Uỷ quyền chưa có dữ liệu nên giai đoạn 2 hiện chưa thay ai.
+ * và lúc gửi đơn (assignment.ts) cùng dùng hàm này, nên kết quả xem trước không lệch kết quả thật.
  */
 import type { ApproverType } from '@/types/enums';
 
-import type { MockUser, TenantDb } from '../model';
+import type { MockDelegation, MockUser, TenantDb } from '../model';
 import { isListed } from '../rbac';
 
 /** Cấu hình người xử lý cần giải. */
@@ -32,7 +32,7 @@ export function mayResolveMany(approverType: ApproverType): boolean {
 }
 
 /** Người còn làm việc: đang hoạt động và chưa bị xoá khỏi danh sách nhân viên. */
-function isWorking(user: MockUser): boolean {
+export function isWorking(user: MockUser): boolean {
   return isListed(user) && user.status === 'ACTIVE';
 }
 
@@ -80,7 +80,36 @@ export function resolveCandidates(db: TenantDb, config: ApproverConfig, requeste
   }
 }
 
-/** Giai đoạn 2 — thay người đang uỷ quyền đi vắng. Chưa có bảng uỷ quyền nên trả nguyên nhóm, không thay ai. */
-export function applyDelegations(candidates: MockUser[]): { candidates: MockUser[]; delegationsApplied: { fromUserId: number; toUserId: number }[] } {
-  return { candidates, delegationsApplied: [] };
+/** Một lần thay người theo uỷ quyền. */
+export interface DelegationSwap {
+  /** Người lẽ ra nhận việc nhưng đang uỷ quyền đi vắng. */
+  fromUserId: number;
+  /** Người được uỷ quyền, nhận việc thay. */
+  toUserId: number;
+}
+
+/** Uỷ quyền đang có hiệu lực của một người vào ngày `onDate` (`yyyy-MM-dd`); `undefined` khi không có. */
+export function activeDelegationOf(db: TenantDb, fromUserId: number, onDate: string): MockDelegation | undefined {
+  return db.approvalDelegations.find(
+    (delegation) => delegation.isActive && delegation.fromUserId === fromUserId && delegation.fromDate <= onDate && onDate <= delegation.toDate,
+  );
+}
+
+/**
+ * Giai đoạn 2 — thay người đang uỷ quyền đi vắng bằng người được uỷ quyền. Chỉ thay một tầng (người được uỷ quyền cũng đang
+ * vắng thì vẫn giữ người đó, không đuổi tiếp để tránh vòng lặp); người thay không còn làm việc thì giữ người cũ. Hai người
+ * cùng uỷ quyền cho một người thì người đó chỉ có một lần trong nhóm.
+ * @param onDate ngày giao việc, `yyyy-MM-dd` theo giờ Việt Nam.
+ */
+export function applyDelegations(db: TenantDb, candidates: MockUser[], onDate: string): { candidates: MockUser[]; delegationsApplied: DelegationSwap[] } {
+  const result: MockUser[] = [];
+  const delegationsApplied: DelegationSwap[] = [];
+  for (const candidate of candidates) {
+    const delegation = activeDelegationOf(db, candidate.id, onDate);
+    const substitute = delegation ? db.users.find((user) => user.id === delegation.toUserId) : undefined;
+    const chosen = substitute && isWorking(substitute) ? substitute : candidate;
+    if (chosen !== candidate) delegationsApplied.push({ fromUserId: candidate.id, toUserId: chosen.id });
+    if (!result.some((user) => user.id === chosen.id)) result.push(chosen);
+  }
+  return { candidates: result, delegationsApplied };
 }

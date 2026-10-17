@@ -10,6 +10,7 @@ import type { MockDepartment, MockPosition, MockRole, MockTenantSettings, MockUs
 
 import { account } from './master';
 import { seedForms } from './forms';
+import { seedTickets } from './tickets';
 import { seedWorkflows } from './workflows';
 
 const ACK = '2026-09-01T02:00:00Z';
@@ -19,7 +20,10 @@ const SEEDED_AT = '2026-09-01T02:00:00Z';
 /** Mã ba vai trò mẫu seed sẵn cho mỗi doanh nghiệp. */
 export type SeedRoleCode = 'TENANT_ADMIN' | 'MANAGER' | 'STAFF';
 
-/** Tập quyền của vai trò mẫu Quản lý — phải khớp dữ liệu mẫu `V2__seed_catalog.sql` của tài liệu CSDL. */
+/**
+ * Tập quyền của vai trò mẫu Quản lý — theo dữ liệu mẫu `V2__seed_catalog.sql` của tài liệu CSDL, thêm quyền huỷ đơn theo
+ * ma trận phân quyền của tài liệu đặc tả (dữ liệu mẫu tài liệu CSDL thiếu, chờ sửa tài liệu — SCR-54-M7).
+ */
 const MANAGER_PERMISSIONS: PermissionCode[] = [
   'ORG_VIEW',
   'USER_VIEW',
@@ -32,14 +36,23 @@ const MANAGER_PERMISSIONS: PermissionCode[] = [
   'TICKET_PROCESS',
   'TICKET_FORWARD',
   'TICKET_REASSIGN',
+  'TICKET_CANCEL',
   'DELEGATION_MANAGE',
   'REPORT_VIEW',
   'REPORT_EXPORT',
   'KNOWLEDGE_QUERY',
 ];
 
-/** Tập quyền của vai trò mẫu Nhân viên. */
-const STAFF_PERMISSIONS: PermissionCode[] = ['ORG_VIEW', 'FORM_VIEW', 'TICKET_CREATE', 'TICKET_VIEW_OWN', 'TICKET_PROCESS', 'KNOWLEDGE_QUERY'];
+/** Tập quyền của vai trò mẫu Nhân viên — có quyền đề nghị huỷ đơn của mình như vai trò Quản lý. */
+const STAFF_PERMISSIONS: PermissionCode[] = [
+  'ORG_VIEW',
+  'FORM_VIEW',
+  'TICKET_CREATE',
+  'TICKET_VIEW_OWN',
+  'TICKET_PROCESS',
+  'TICKET_CANCEL',
+  'KNOWLEDGE_QUERY',
+];
 
 /** Ba vai trò mẫu mọi doanh nghiệp có sẵn khi khởi tạo; khoá vai trò theo đúng thứ tự này (1, 2, 3). */
 const SEED_ROLES: Omit<MockRole, 'id'>[] = [
@@ -89,6 +102,13 @@ export function emptyTenantDb(settings: Partial<MockTenantSettings>, levelNames:
     formCategories: [],
     formTemplates: [],
     formFields: [],
+    tickets: [],
+    ticketSteps: [],
+    ticketLogs: [],
+    ticketAttachments: [],
+    approvalDelegations: [],
+    ticketCancelRequests: [],
+    ticketTransferRequests: [],
     // Hoá đơn có từ trước khi vùng dữ liệu được dựng không sinh thông báo — chỉ hoá đơn lập sau mốc này
     invoicesPulledUntil: new Date().toISOString(),
     seq: {
@@ -105,6 +125,14 @@ export function emptyTenantDb(settings: Partial<MockTenantSettings>, levelNames:
       formTemplate: 0,
       formField: 0,
       formCategory: 0,
+      ticket: 0,
+      ticketStep: 0,
+      ticketLog: 0,
+      attachment: 0,
+      delegation: 0,
+      cancelRequest: 0,
+      transferRequest: 0,
+      ticketCodes: {},
     },
   };
   levelNames.forEach((name, index) => {
@@ -379,5 +407,6 @@ export function seedTenantDbs(): Record<string, TenantDb> {
   seedBcPhongStaff(bcPhong);
   seedWorkflows(bcPhong);
   seedForms(bcPhong);
+  seedTickets(bcPhong);
   return dbs;
 }
