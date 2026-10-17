@@ -1,7 +1,7 @@
 /**
  * Kiểm thử Vai trò và quyền, Nhân viên (danh sách, hồ sơ, các popup), Nhập nhân viên hàng loạt và Hồ sơ cá nhân. Chạy trên
- * dữ liệu mock. Dữ liệu mẫu BC Phong (testing/mocks/seed/tenants.ts): gói Cơ bản tối đa 20 người, đang có 10 · ba vai trò
- * mẫu — Quản trị doanh nghiệp (hệ thống, 38 quyền), Quản lý (15 quyền, chỉ `quanly` giữ), Nhân viên (6 quyền) · `admin`
+ * dữ liệu mock. Dữ liệu mẫu BC Phong (testing/mocks/seed/tenants.ts): gói Cơ bản tối đa 20 người, đang có 17 · bốn vai trò
+ * mẫu — Quản trị doanh nghiệp (hệ thống, 38 quyền), Quản lý (15 quyền, chỉ `quanly` giữ), Nhân viên (6 quyền), Nhân sự · `admin`
  * trưởng đơn vị gốc, `quanly` trưởng Phòng Kinh doanh · `bi.khoa` đang bị khoá · `nv04` đang khoá tạm.
  * Mỗi ca chạy trong ngữ cảnh trình duyệt mới nên dữ liệu luôn bắt đầu từ bản seed.
  */
@@ -76,7 +76,7 @@ const importLine = (index: number) => `nhap${index},Người nhập ${index},nha
 test('Vai trò hệ thống có biểu tượng khoá, không có nút sửa, xoá; mở ra là chế độ chỉ xem kèm dải giải thích', async ({ page }) => {
   await loginTenantAdmin(page, 'bcphong');
   await page.goto('/t/bcphong/roles');
-  await expect(tableRows(page)).toHaveCount(3);
+  await expect(tableRows(page)).toHaveCount(4);
   const systemRow = rowOf(page, 'TENANT_ADMIN');
   await expect(systemRow.getByRole('button', { name: 'Sửa' })).toHaveCount(0);
   await expect(systemRow.getByRole('button', { name: 'Xoá' })).toHaveCount(0);
@@ -135,17 +135,17 @@ test('Nhân bản vai trò: biểu mẫu chép sẵn tập quyền, tên thêm "
 test('Xoá vai trò: còn người giữ thì bị từ chối kèm tên người giữ; vai trò trống thì xoá được; số người giữ mở danh sách đã lọc', async ({ page }) => {
   await loginTenantAdmin(page, 'bcphong');
   await page.goto('/t/bcphong/roles');
-  await expect(tableRows(page)).toHaveCount(3);
+  await expect(tableRows(page)).toHaveCount(4);
   await mutateMockDb(
     page,
-    `tenant.roles.push({ id: 4, code: 'TAM_A', name: 'Tạm A', description: null, isSystem: false, permissionCodes: ['REPORT_VIEW'], createdAt: new Date().toISOString() });
-     tenant.roles.push({ id: 5, code: 'TAM_B', name: 'Tạm B', description: null, isSystem: false, permissionCodes: [], createdAt: new Date().toISOString() });
-     tenant.seq.role = 5;`,
+    `tenant.roles.push({ id: 5, code: 'TAM_A', name: 'Tạm A', description: null, isSystem: false, permissionCodes: ['REPORT_VIEW'], createdAt: new Date().toISOString() });
+     tenant.roles.push({ id: 6, code: 'TAM_B', name: 'Tạm B', description: null, isSystem: false, permissionCodes: [], createdAt: new Date().toISOString() });
+     tenant.seq.role = 6;`,
   );
   await page.reload();
-  await expect(tableRows(page)).toHaveCount(5);
+  await expect(tableRows(page)).toHaveCount(6);
   // Có người vừa được gán vai trò A ở nơi khác trong lúc trang chưa làm mới
-  await mutateMockDb(page, `tenant.users.find((u) => u.username === 'nv01').roleIds.push(4);`);
+  await mutateMockDb(page, `tenant.users.find((u) => u.username === 'nv01').roleIds.push(5);`);
   await rowOf(page, 'TAM_A').getByRole('button', { name: 'Xoá' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Xoá' }).click();
   await expect(msg(page, 'MSG-79')).toContainText('Hoàng Gia Bảo');
@@ -156,10 +156,10 @@ test('Xoá vai trò: còn người giữ thì bị từ chối kèm tên ngườ
   await expect(msg(page, 'MSG-03')).toBeVisible();
   await expect(rowOf(page, 'TAM_B')).toHaveCount(0);
 
-  await rowOf(page, 'MANAGER').getByRole('link', { name: /Xem 1 người/ }).click();
+  await rowOf(page, 'MANAGER').getByRole('link', { name: /Xem 5 người/ }).click();
   await expect(page).toHaveURL(/\/users\?roleId=2/);
-  await expect(tableRows(page)).toHaveCount(1);
-  await expect(tableRows(page)).toContainText('Trần Thị Bình');
+  await expect(tableRows(page)).toHaveCount(5);
+  await expect(rowOf(page, 'Trần Thị Bình')).toHaveCount(1);
 });
 
 test('Gỡ quyền có hiệu lực ngay: quản lý đang xem danh sách nhân viên bị gỡ quyền thì thao tác kế tiếp bị chặn, menu mất mục', async ({ page }) => {
@@ -223,14 +223,18 @@ test('Thêm nhân viên: tên đăng nhập gợi ý, vai trò mặc định the
 test('Hết hạn mức số người dùng: nút "Thêm nhân viên" và "Nhập từ tệp" bị khoá, đầu trang nêu hạn mức', async ({ page }) => {
   await loginTenantAdmin(page, 'bcphong');
   await page.goto('/t/bcphong/users');
-  await expect(page.getByTestId('user-quota')).toHaveText('10/20 người');
-  await mutateMockDb(page, `master.packages.find((p) => p.id === 1).maxUsers = 10;`);
+  await expect(page.getByTestId('user-quota')).toHaveText('17/20 người');
+  await mutateMockDb(page, `master.packages.find((p) => p.id === 1).maxUsers = 17;`);
   await page.reload();
-  await expect(page.getByTestId('user-quota')).toHaveText('10/10 người');
+  await expect(page.getByTestId('user-quota')).toHaveText('17/17 người');
   await expect(page.getByRole('button', { name: 'Thêm nhân viên', exact: true })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Nhập từ tệp bảng tính' })).toBeDisabled();
-  await wrapperOf(page, 'Thêm nhân viên').hover();
-  await expect(page.getByRole('tooltip')).toContainText('cho phép tối đa 10 người dùng');
+  // Firefox có lúc bỏ qua lần rê chuột đầu khi trang vừa vẽ lại — rời chuột ra rồi rê lại tới khi chú giải hiện
+  await expect(async () => {
+    await page.mouse.move(0, 0);
+    await wrapperOf(page, 'Thêm nhân viên').hover();
+    await expect(page.getByRole('tooltip')).toContainText('cho phép tối đa 17 người dùng', { timeout: 1_500 });
+  }).toPass();
 });
 
 test('Khoá tài khoản: người bị khoá không đăng nhập được; khoá quản trị viên cuối cùng bị từ chối; gỡ khoá tạm', async ({ page }) => {
@@ -361,7 +365,7 @@ test('Nhập hàng loạt: sai cấu trúc cột bị báo; có dòng lỗi thì
 
   const tooMany = [IMPORT_HEADER, ...Array.from({ length: 11 }, (_value, index) => importLine(index + 1))];
   await fileInput.setInputFiles(csvFile('qua-han-muc.csv', tooMany));
-  await expect(page.getByTestId('import-remaining')).toHaveText('Gói của bạn còn 10 suất người dùng.');
+  await expect(page.getByTestId('import-remaining')).toHaveText('Gói của bạn còn 3 suất người dùng.');
   await expect(msg(page, 'MSG-112')).toBeVisible();
   await expect(page.getByRole('button', { name: /Xác nhận nhập/ })).toBeDisabled();
 
@@ -373,7 +377,7 @@ test('Nhập hàng loạt: sai cấu trúc cột bị báo; có dòng lỗi thì
   await page.getByRole('button', { name: 'Xác nhận nhập 2 dòng' }).click();
   await expect(page).toHaveURL(/\/users\?sort=createdAt,desc$/);
   await expect(tableRows(page).first()).toContainText('Người nhập');
-  await expect(page.getByTestId('user-quota')).toHaveText('12/20 người');
+  await expect(page.getByTestId('user-quota')).toHaveText('19/20 người');
 });
 
 test('Hồ sơ cá nhân: sửa điện thoại được, đơn vị và chức danh chỉ đọc; đổi ngôn ngữ áp dụng ngay; ảnh sai đuôi bị báo', async ({ page }) => {

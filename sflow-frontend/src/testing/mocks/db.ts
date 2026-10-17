@@ -31,13 +31,14 @@ export { MOCK_PASSWORD } from './model';
 
 /**
  * Phiên bản hình dạng dữ liệu mock.
+ * v9: quy trình, bước, điều kiện áp dụng bước, mẫu đơn tối thiểu; BC Phong thêm vai trò Nhân sự và người cho các phòng.
  * v8: vai trò mang tập quyền, người dùng giữ khoá vai trò; hồ sơ người dùng có điện thoại, giới tính, ngày sinh, ảnh, xoá mềm.
  * v7: cấp tổ chức, đơn vị có trưởng và phó, chức danh, vai trò thành bảng; logo lưu khoá riêng.
  * v6: nâng cấp cấu trúc, sao lưu, nhật ký nền tảng có seed; bỏ bảng tạm cảnh báo.
  * v5: hoá đơn, giao dịch thanh toán, hàng đợi cổng giả; vùng dữ liệu doanh nghiệp có mốc kéo hoá đơn.
  * v4: gói, kỳ hợp đồng, mức sử dụng.
  */
-const DB_VERSION = 8;
+const DB_VERSION = 9;
 const STORAGE_KEY = 'sflow.mock.db';
 
 /** Dựng toàn bộ dữ liệu mẫu từ đầu: Master, vùng dữ liệu từng tenant, thông báo, nhật ký, mức sử dụng, lịch sử vận hành. */

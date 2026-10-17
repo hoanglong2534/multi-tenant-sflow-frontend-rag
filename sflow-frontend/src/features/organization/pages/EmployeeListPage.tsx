@@ -33,13 +33,14 @@ import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { USER_STATUSES, type UserStatus } from '@/types/enums';
 import { formatDateTime, formatRelativeTime } from '@/utils/format/dateTime';
+import { toDepartmentOptions } from '@/components/org/departmentOptions';
 
 import { useDepartmentTree, usePositionLadder } from '../api/organizationQueries';
 import { useAllRoles } from '../api/roleQueries';
 import { useUnlockLogin, useUsers } from '../api/userQueries';
 import { userApi } from '../api/userApi';
 import { AssignRolesModal, type RoleAssignTarget } from '../components/AssignRolesModal';
-import { findById, toDepartmentOptions } from '../components/departmentTree';
+import { findById } from '../components/departmentTree';
 import { LockUserModal, type LockTarget } from '../components/LockUserModal';
 import { ResetPasswordModal, type ResetPasswordTarget } from '../components/ResetPasswordModal';
 import type { UserQuota, UserQuery, UserRow } from '../types/user';

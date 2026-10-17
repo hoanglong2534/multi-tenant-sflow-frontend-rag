@@ -21,7 +21,7 @@ import type { PlatformAuditAction, TenantStatus } from '@/types/enums';
 import { recordPlatformAudit } from './audit';
 import { toInvoiceBrief } from './billing';
 import { getDb, saveDb, type MockSubscription, type MockTenant } from './db';
-import { delay, fail } from './mockServer';
+import { delay, fail, today } from './mockServer';
 import type { MockProvisionStep, MockSystemAdmin } from './model';
 import {
   currentMonth,
@@ -67,10 +67,6 @@ const STATUS_LABELS: Record<TenantStatus, string> = {
 
 // ─── Ngày tháng ───────────────────────────────────────────────────────────────────────────────────────
 
-/** Hôm nay dạng `yyyy-MM-dd`. */
-function today(): string {
-  return new Date().toISOString().slice(0, 10);
-}
 
 /** Cộng `days` ngày vào một ngày `yyyy-MM-dd`. */
 function addDays(date: string, days: number): string {

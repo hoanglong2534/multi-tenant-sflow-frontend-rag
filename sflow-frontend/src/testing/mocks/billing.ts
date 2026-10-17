@@ -9,7 +9,7 @@ import type { InvoiceBrief } from '@/features/platform/types/invoice';
 
 import { recordPlatformAudit } from './audit';
 import { MAIL_FAILURE_MARK } from './mail';
-import { displayDate } from './mockServer';
+import { displayDate, vietnamDateOf } from './mockServer';
 import type { MasterDb, MockInvoice, MockPaymentTransaction, MockSubscription, MockTenant, TenantDb } from './model';
 import { pushNotification } from './notify';
 import { activeAdminIds } from './rbac';
@@ -39,9 +39,9 @@ function mockHash(text: string): string {
   return hash.toString(16).padStart(8, '0');
 }
 
-/** Ngày `yyyy-MM-dd` (giờ UTC) của một mốc thời gian. */
+/** Ngày `yyyy-MM-dd` (giờ Việt Nam) của một mốc thời gian. */
 function dateOf(ms: number): string {
-  return new Date(ms).toISOString().slice(0, 10);
+  return vietnamDateOf(ms);
 }
 
 // ─── Liên kết thanh toán có chữ ký ─────────────────────────────────────────────────────────

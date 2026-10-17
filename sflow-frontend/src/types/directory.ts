@@ -17,3 +17,37 @@ export interface UserSummary {
   /** Trạng thái tài khoản — đang hoạt động, ngừng hay bị khoá. */
   status: UserStatus;
 }
+
+/** Một đơn vị trong cây đơn vị rút gọn — đủ cho ô chọn đơn vị. */
+export interface DirectoryDepartment {
+  /** Khoá đơn vị. */
+  id: number;
+  /** Mã đơn vị. */
+  deptCode: string;
+  /** Tên đơn vị. */
+  deptName: string;
+  /** Các đơn vị con. */
+  children: DirectoryDepartment[];
+}
+
+/** Một vai trò rút gọn — đủ cho ô chọn vai trò. */
+export interface DirectoryRole {
+  /** Khoá vai trò. */
+  id: number;
+  /** Mã vai trò. */
+  roleCode: string;
+  /** Tên vai trò. */
+  roleName: string;
+}
+
+/** Một chức danh rút gọn kèm thứ bậc. */
+export interface DirectoryPosition {
+  /** Khoá chức danh. */
+  id: number;
+  /** Mã chức danh. */
+  positionCode: string;
+  /** Tên chức danh. */
+  positionName: string;
+  /** Thứ bậc 1 → 99; số nhỏ là bậc cao. */
+  rankLevel: number;
+}

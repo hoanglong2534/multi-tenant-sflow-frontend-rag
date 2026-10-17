@@ -15,9 +15,12 @@ export const queryKeys = {
     unreadCount: ['notification', 'unread-count'] as const,
     platformAlerts: (days: number) => ['notification', 'platform-alerts', days] as const,
   },
-  // Danh bạ người dùng cho ô chọn người
+  // Danh bạ người dùng và danh mục tổ chức rút gọn cho ô chọn ở feature khác
   directory: {
     users: (query: object) => ['directory', 'users', query] as const,
+    departmentTree: ['directory', 'department-tree'] as const,
+    roles: ['directory', 'roles'] as const,
+    positions: ['directory', 'positions'] as const,
   },
   // Gói dịch vụ — làm mới cả nhóm bằng `packages.all`
   packages: {
@@ -92,6 +95,16 @@ export const queryKeys = {
     permissions: (language: string) => ['organization', 'permissions', language] as const,
     users: (query: object) => ['organization', 'users', 'list', query] as const,
     user: (id: number) => ['organization', 'users', 'detail', id] as const,
+  },
+  // Quy trình, bước, điều kiện — mọi thay đổi làm mới cả nhóm bằng `workflows.all` (số bước, kết quả kiểm hợp lệ liên quan nhau)
+  workflows: {
+    all: ['workflows'] as const,
+    list: (query: object) => ['workflows', 'list', query] as const,
+    detail: (id: number) => ['workflows', 'detail', id] as const,
+    validation: (id: number) => ['workflows', 'validation', id] as const,
+    forms: (id: number) => ['workflows', 'forms', id] as const,
+    conditionFields: (id: number) => ['workflows', 'condition-fields', id] as const,
+    candidates: (id: number, input: object) => ['workflows', 'candidates', id, input] as const,
   },
   // Hồ sơ cá nhân của người đang đăng nhập
   profile: ['profile'] as const,

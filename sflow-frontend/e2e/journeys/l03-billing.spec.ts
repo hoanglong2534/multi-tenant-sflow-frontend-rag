@@ -186,8 +186,9 @@ test('trang thanh toán: sửa chữ ký → báo "không tìm thấy" (không n
 test('Danh sách hoá đơn: quá hạn lên đầu, lọc trạng thái, gửi lại thư → báo đã gửi, thẻ Thất bại lọc đúng', async ({ page }) => {
   await loginPlatform(page);
   await page.goto(ALL_INVOICES);
-  await expect(tableRows(page).first()).toContainText('HD-202609-0002');
+  // Hoá đơn mẫu có ngày cố định nên hoá đơn nào quá hạn tuỳ ngày chạy — chỉ kiểm dòng đầu là hoá đơn quá hạn
   await expect(tableRows(page).first()).toContainText('Quá hạn');
+  await expect(rowOf(page, 'HD-202609-0002')).toContainText('Quá hạn');
 
   await rowOf(page, 'HD-202610-0001').getByRole('button', { name: 'Gửi lại thư thanh toán hoá đơn HD-202610-0001' }).click();
   await expect(msg(page, 'MSG-04')).toContainText('quantri@bcphong.vn');

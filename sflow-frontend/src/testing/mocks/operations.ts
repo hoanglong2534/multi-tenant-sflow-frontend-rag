@@ -196,7 +196,13 @@ export interface ParsedBackupFile {
 function looksLikeTenantDb(value: unknown): value is TenantDb {
   if (typeof value !== 'object' || value === null) return false;
   const candidate = value as Partial<TenantDb>;
-  return Array.isArray(candidate.users) && Array.isArray(candidate.departments) && typeof candidate.settings === 'object';
+  // Tệp sao lưu tải về từ bản dữ liệu mock cũ (chưa có bảng quy trình) bị coi là sai định dạng, không phục hồi dở dang
+  return (
+    Array.isArray(candidate.users) &&
+    Array.isArray(candidate.departments) &&
+    Array.isArray(candidate.workflows) &&
+    typeof candidate.settings === 'object'
+  );
 }
 
 /** Đọc tệp bản sao; sai định dạng → `null`. */

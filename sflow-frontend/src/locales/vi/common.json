@@ -416,5 +416,12 @@
   },
   "permissionList": {
     "groupToggle": "Chọn cả nhóm {{name}}"
+  },
+  "diagramExport": {
+    "button": "Xuất sơ đồ",
+    "png": "Tệp ảnh PNG",
+    "pdf": "Tệp PDF khổ A4",
+    "failed": "Không tạo được tệp sơ đồ. Thử lại.",
+    "pages": "Sơ đồ lớn nên được chia thành {{n}} trang A4."
   }
 }

@@ -11,6 +11,7 @@
  * Đầu dò thử nhánh lỗi (chỉ chế độ mock): mã doanh nghiệp bắt đầu bằng `loi-` hỏng ở bước SEED_CATALOG trong lần chạy đầu.
  */
 import type { MasterDb, MockProvisionRun, MockProvisionStep, MockTenant, ProvisionStepName, TenantDb } from './model';
+import { today } from './mockServer';
 import { LATEST_SCHEMA_VERSION } from './seed/master';
 import { addUser, emptyTenantDb } from './seed/tenants';
 
@@ -97,15 +98,15 @@ function activateTenant(master: MasterDb, tenantDbs: Record<string, TenantDb>, t
   tenant.schemaVersion = LATEST_SCHEMA_VERSION;
   tenant.provisionError = null;
 
-  const today = new Date().toISOString().slice(0, 10);
+  const todayDate = today();
   for (const subscription of master.subscriptions) {
     const isFirstPeriod = subscription.tenantId === tenant.id && subscription.status === 'PENDING';
-    if (isFirstPeriod && subscription.startDate <= today) {
+    if (isFirstPeriod && subscription.startDate <= todayDate) {
       subscription.status = 'ACTIVE';
     }
   }
 
-  const thisMonth = today.slice(0, 7);
+  const thisMonth = todayDate.slice(0, 7);
   master.usages.push({
     tenantId: tenant.id,
     periodMonth: thisMonth,

@@ -5,6 +5,7 @@
  * Ba tài khoản System Admin. Mức sử dụng seed riêng ở `seedUsages` vì cần vùng dữ liệu tenant đã dựng.
  */
 import { MOCK_PASSWORD, type MasterDb, type MockAccountState, type MockSubscription, type MockTenant, type MockUsage, type TenantDb } from '../model';
+import { vietnamDateOf } from '../mockServer';
 
 import { seedInvoices } from './invoices';
 import { seedPackages } from './packages';
@@ -211,16 +212,20 @@ const SAMPLE_USAGE: Record<string, [number, number, number, number, number]> = {
   hethan: [40, 1, 230, 0, 0],
 };
 
+/** Tháng liền trước của một tháng `yyyy-MM`, ví dụ `2026-01` → `2025-12`. */
+function previousMonth(month: string): string {
+  const [year = 0, monthNumber = 1] = month.split('-').map(Number);
+  const previous = new Date(Date.UTC(year, monthNumber - 2, 1));
+  return previous.toISOString().slice(0, 7);
+}
+
 /**
  * Seed `tenant_usages` cho tháng hiện tại và tháng trước. Số người dùng, số đơn vị đếm thẳng từ vùng dữ liệu của tenant;
  * các mức còn lại lấy số mẫu.
  */
 export function seedUsages(master: MasterDb, tenantDbs: Record<string, TenantDb>, now = Date.now()): void {
-  const thisMonth = new Date(now).toISOString().slice(0, 7);
-  const lastMonthDate = new Date(now);
-  lastMonthDate.setUTCDate(1);
-  lastMonthDate.setUTCMonth(lastMonthDate.getUTCMonth() - 1);
-  const lastMonth = lastMonthDate.toISOString().slice(0, 7);
+  const thisMonth = vietnamDateOf(now).slice(0, 7);
+  const lastMonth = previousMonth(thisMonth);
 
   for (const item of master.tenants) {
     const db = tenantDbs[item.code];

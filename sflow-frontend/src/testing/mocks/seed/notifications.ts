@@ -11,6 +11,7 @@
 import type { NotificationType } from '@/types/enums';
 
 import type { TenantDb } from '../model';
+import { vietnamDateOf } from '../mockServer';
 import { pushNotification, type NotiParams, type NotiVariant } from '../notify';
 
 import { minutesAgo, seededRandom, type SeededRandom } from './random';
@@ -80,13 +81,13 @@ const COUNTS: Record<string, Record<DemoRole, [number, number]>> = {
 
 /** Ngày `dd/MM/yyyy` của một mốc mili giây. */
 function dateVn(ms: number): string {
-  const [year, month, day] = new Date(ms).toISOString().slice(0, 10).split('-');
+  const [year, month, day] = vietnamDateOf(ms).split('-');
   return `${day}/${month}/${year}`;
 }
 
 /** Mã đơn dạng `<MÃ_MẪU>-<yyyyMM>-<4 chữ số>`. */
 function ticketCode(formCode: string, atMs: number, random: SeededRandom): string {
-  const month = new Date(atMs).toISOString().slice(0, 7).replace('-', '');
+  const month = vietnamDateOf(atMs).slice(0, 7).replace('-', '');
   const sequence = String(random.int(1, 120)).padStart(4, '0');
   return `${formCode}-${month}-${sequence}`;
 }

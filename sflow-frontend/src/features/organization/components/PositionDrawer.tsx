@@ -10,11 +10,11 @@ import { useTranslation } from 'react-i18next';
 import { FormActions } from '@/components/form/FormActions';
 import { FormErrorAlert } from '@/components/form/FormErrorAlert';
 import { useServerFieldErrors } from '@/components/form/useServerFieldErrors';
+import { toDepartmentOptions } from '@/components/org/departmentOptions';
 
 import { useCreatePosition, useRoleOptions, useUpdatePosition } from '../api/organizationQueries';
 import type { DepartmentNode, PositionInput, PositionRow, PositionSaveResult } from '../types/organization';
 
-import { toDepartmentOptions } from './departmentTree';
 
 const CODE_PATTERN = /^[A-Z0-9_-]+$/;
 const CODE_MIN = 2;

@@ -12,11 +12,12 @@ import { FormErrorAlert } from '@/components/form/FormErrorAlert';
 import { UserPicker } from '@/components/form/UserPicker';
 import { useServerFieldErrors } from '@/components/form/useServerFieldErrors';
 import { UnsavedChangesDialog } from '@/components/modal/UnsavedChangesDialog';
+import { toDepartmentOptions } from '@/components/org/departmentOptions';
 
 import { useCreateDepartment, useUpdateDepartment } from '../api/organizationQueries';
 import type { DepartmentInput, DepartmentNode, DepartmentRow, OrgLevel } from '../types/organization';
 
-import { branchIds, findById, toDepartmentOptions } from './departmentTree';
+import { branchIds, findById } from './departmentTree';
 
 const CODE_PATTERN = /^[A-Z0-9_-]+$/;
 const CODE_MIN = 2;

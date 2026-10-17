@@ -16,13 +16,13 @@ import { TransitionLink } from '@/components/motion/TransitionLink';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { GENDERS, LANGUAGES, type Gender, type Language } from '@/types/enums';
 import { suggestUsername } from '@/utils/text/suggest';
+import { toDepartmentOptions } from '@/components/org/departmentOptions';
 
 import { useDepartmentTree, usePositionLadder } from '../api/organizationQueries';
 import { useAssignRoles, useCreateUser, useUpdateUser } from '../api/userQueries';
 import type { PositionRow } from '../types/organization';
 import type { UserCreateResult, UserInput, UserProfile } from '../types/user';
 
-import { toDepartmentOptions } from './departmentTree';
 
 /** Giá trị các ô của biểu mẫu. */
 interface EmployeeFormValues {

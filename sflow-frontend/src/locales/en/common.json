@@ -416,5 +416,12 @@
   },
   "permissionList": {
     "groupToggle": "Select the whole {{name}} group"
+  },
+  "diagramExport": {
+    "button": "Export chart",
+    "png": "PNG image",
+    "pdf": "A4 PDF",
+    "failed": "Could not create the chart file. Try again.",
+    "pages": "The chart is large, so it was split into {{n}} A4 pages."
   }
 }

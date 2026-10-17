@@ -171,3 +171,44 @@ export type BackupStatus = (typeof BACKUP_STATUSES)[number];
 
 /** Trạng thái tài khoản quản trị viên nền tảng. */
 export type SystemAdminStatus = 'ACTIVE' | 'INACTIVE';
+
+/** Trạng thái quy trình (và mẫu đơn): nháp · đang dùng · lưu trữ. */
+export const WORKFLOW_STATUSES = ['DRAFT', 'PUBLISHED', 'ARCHIVED'] as const;
+/** Một trạng thái quy trình, lấy từ `WORKFLOW_STATUSES`. */
+export type WorkflowStatus = (typeof WORKFLOW_STATUSES)[number];
+
+/** Loại bước: phê duyệt (duyệt, từ chối, yêu cầu hiệu chỉnh) · thực hiện (đánh dấu hoàn tất). */
+export const STEP_TYPES = ['APPROVAL', 'TASK'] as const;
+/** Một loại bước, lấy từ `STEP_TYPES`. */
+export type StepType = (typeof STEP_TYPES)[number];
+
+/**
+ * Cách xác định nhóm người có thể xử lý một bước: trưởng đơn vị của người gửi · người có chức danh từ một bậc trở lên ·
+ * một người cụ thể · người giữ một vai trò · bất kỳ ai trong một bộ phận.
+ */
+export const APPROVER_TYPES = ['DEPARTMENT_MANAGER', 'RANK_THRESHOLD', 'SPECIFIC_USER', 'SPECIFIC_ROLE', 'DEPARTMENT_POOL'] as const;
+/** Một cách xác định nhóm người xử lý, lấy từ `APPROVER_TYPES`. */
+export type ApproverType = (typeof APPROVER_TYPES)[number];
+
+/**
+ * Luật chọn một người khi nhóm người xử lý có nhiều hơn một người: chia đều xoay vòng · ít việc nhất · hàng đợi chung ai cũng
+ * nhận được · trưởng đơn vị giao tay.
+ */
+export const ASSIGNMENT_RULE_TYPES = ['ROUND_ROBIN', 'LOAD_BALANCING', 'QUEUE', 'MANUAL'] as const;
+/** Một luật chọn, lấy từ `ASSIGNMENT_RULE_TYPES`. */
+export type AssignmentRuleType = (typeof ASSIGNMENT_RULE_TYPES)[number];
+
+/** Toán tử so sánh của điều kiện áp dụng bước. */
+export const CONDITION_OPERATORS = ['EQ', 'NE', 'GT', 'GTE', 'LT', 'LTE', 'CONTAINS', 'IN'] as const;
+/** Một toán tử so sánh, lấy từ `CONDITION_OPERATORS`. */
+export type ConditionOperator = (typeof CONDITION_OPERATORS)[number];
+
+/** Cách nối hai điều kiện liền nhau: VÀ · HOẶC. */
+export const LOGIC_OPERATORS = ['AND', 'OR'] as const;
+/** Một cách nối điều kiện, lấy từ `LOGIC_OPERATORS`. */
+export type LogicOperator = (typeof LOGIC_OPERATORS)[number];
+
+/** Bảy kiểu trường của mẫu đơn. */
+export const FIELD_TYPES = ['TEXT', 'TEXTAREA', 'NUMBER', 'DATE', 'SELECT', 'CHECKBOX', 'FILE'] as const;
+/** Một kiểu trường, lấy từ `FIELD_TYPES`. */
+export type FieldType = (typeof FIELD_TYPES)[number];

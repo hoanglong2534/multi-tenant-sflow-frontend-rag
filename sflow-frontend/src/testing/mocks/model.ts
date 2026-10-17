@@ -8,20 +8,27 @@
 import type { ModuleFlags } from '@/config/modules';
 import type { PermissionCode } from '@/config/permissions';
 import type {
+  ApproverType,
+  AssignmentRuleType,
   AuditAction,
   BackupStatus,
   BackupType,
+  ConditionOperator,
+  FieldType,
   Gender,
   InvoiceStatus,
   Language,
+  LogicOperator,
   NotificationType,
   PaymentStatus,
   PlatformAuditAction,
   SchemaUpgradeStatus,
+  StepType,
   SubscriptionStatus,
   SystemAdminStatus,
   TenantStatus,
   UserStatus,
+  WorkflowStatus,
 } from '@/types/enums';
 
 /** Mật khẩu chung của mọi tài khoản mẫu — chỉ đúng ở chế độ mock. */
@@ -641,6 +648,135 @@ export interface MockAuditLog {
   createdAt: string;
 }
 
+/** Bảng `workflows` — định nghĩa quy trình. Không đánh phiên bản: đơn chạy trên bản sao bước của riêng nó. */
+export interface MockWorkflow {
+  /** Khoá quy trình. */
+  id: number;
+  /** Mã quy trình, chữ hoa — không sửa sau khi lưu. */
+  workflowCode: string;
+  /** Tên quy trình. */
+  workflowName: string;
+  /** Mô tả; `null` khi bỏ trống. */
+  description: string | null;
+  /** Trạng thái: nháp, đang dùng, lưu trữ. */
+  status: WorkflowStatus;
+  /** Người tạo quy trình. */
+  createdBy: number;
+  /** Thời điểm tạo, chuỗi ISO 8601. */
+  createdAt: string;
+  /** Lần sửa gần nhất, chuỗi ISO 8601. */
+  updatedAt: string;
+}
+
+/**
+ * Bảng `workflow_steps` — một bước của quy trình, nối tiếp nhau theo `stepOrder`. Phân công hai chiều: `approverType` và các
+ * ô đi kèm xác định nhóm người có thể xử lý; `assignmentRuleType` chọn một người khi nhóm có nhiều hơn một người.
+ * Không có cờ "bước cuối" — bước cuối của mỗi đơn đổi theo dữ liệu người gửi điền.
+ */
+export interface MockWorkflowStep {
+  /** Khoá bước. */
+  id: number;
+  /** Quy trình chứa bước. */
+  workflowId: number;
+  /** Thứ tự, 1 → 7, liên tục trong quy trình. */
+  stepOrder: number;
+  /** Mã bước, chữ hoa — duy nhất trong quy trình. */
+  stepCode: string;
+  /** Tên bước, hiện trên dòng thời gian của đơn. */
+  stepName: string;
+  /** Loại bước. */
+  stepType: StepType;
+  /** Cách xác định nhóm người xử lý. */
+  approverType: ApproverType;
+  /** Người xử lý cố định khi chọn "một người cụ thể"; `null` với cách khác. */
+  approverUserId: number | null;
+  /** Vai trò khi chọn "người giữ vai trò"; `null` với cách khác. */
+  approverRoleId: number | null;
+  /** Ngưỡng bậc khi chọn "theo cấp bậc" — lấy người có bậc chức danh nhỏ hơn hoặc bằng; `null` với cách khác. */
+  approverRankLevel: number | null;
+  /** Bộ phận khi chọn "bất kỳ ai trong bộ phận"; `null` với cách khác. */
+  handlingDepartmentId: number | null;
+  /** Luật chọn khi nhóm có nhiều hơn một người; `null` = chưa chọn (không có luật mặc định). */
+  assignmentRuleType: AssignmentRuleType | null;
+  /** Người được giao gần nhất của luật chia đều — con trỏ xoay vòng; `null` = chưa giao ai. */
+  lastAssignedUserId: number | null;
+  /** Người nhận khi nhóm không còn ai; `null` = chuyển về quản trị doanh nghiệp kèm cảnh báo cấu hình. */
+  fallbackUserId: number | null;
+  /** Thời hạn xử lý, giờ; `null` = không đặt hạn. */
+  slaHours: number | null;
+}
+
+/** Bảng `workflow_step_conditions` — một vế điều kiện có cấu trúc (trường · toán tử · giá trị), không có biểu thức tự do. */
+export interface MockStepCondition {
+  /** Khoá điều kiện. */
+  id: number;
+  /** Bước được áp điều kiện. */
+  stepId: number;
+  /** Mã trường của mẫu đơn — lưu dạng chuỗi, không khoá ngoại, vì quy trình dùng chung cho nhiều mẫu đơn. */
+  fieldKey: string;
+  /** Toán tử so sánh. */
+  operator: ConditionOperator;
+  /** Giá trị so sánh; toán tử "thuộc danh sách" dùng các giá trị cách nhau bằng dấu phẩy. */
+  value: string;
+  /** Cách nối với điều kiện liền trước; `null` ở điều kiện đầu tiên. */
+  logicOperator: LogicOperator | null;
+  /** Thứ tự đánh giá, 1 → 10. */
+  orderIndex: number;
+}
+
+/**
+ * Bảng `form_templates` — một phiên bản mẫu đơn. Ở mock mới có phần đủ cho trang quy trình (mã, tên, quy trình gán, trạng
+ * thái); các trang mẫu đơn sẽ mở rộng thêm.
+ */
+export interface MockFormTemplate {
+  /** Khoá phiên bản mẫu đơn. */
+  id: number;
+  /** Mã mẫu đơn, giữ nguyên qua các phiên bản. */
+  formCode: string;
+  /** Tên mẫu đơn. */
+  formName: string;
+  /** Loại mẫu đơn — chỉ để gợi ý cách phân công: đơn phê duyệt hay yêu cầu dịch vụ. */
+  formType: 'APPROVAL' | 'SERVICE';
+  /** Số phiên bản, từ 1. */
+  version: number;
+  /** Quy trình áp dụng; `null` khi chưa gán. */
+  workflowId: number | null;
+  /** Trạng thái phiên bản. */
+  status: WorkflowStatus;
+}
+
+/** Ràng buộc của một trường mẫu đơn — bảng `validation_rules` (1–1 với trường), gộp vào trường cho gọn ở mock. */
+export interface MockFieldRules {
+  /** Giá trị nhỏ nhất (số) hoặc mốc ngày sớm nhất; `null` = không giới hạn. */
+  minValue: number | null;
+  /** Giá trị lớn nhất (số) hoặc mốc ngày muộn nhất; `null` = không giới hạn. */
+  maxValue: number | null;
+  /** Độ dài tối thiểu của chữ; `null` = không giới hạn. */
+  minLength: number | null;
+  /** Độ dài tối đa của chữ; `null` = không giới hạn. */
+  maxLength: number | null;
+}
+
+/** Bảng `form_fields` — một trường của một phiên bản mẫu đơn. */
+export interface MockFormField {
+  /** Khoá trường. */
+  id: number;
+  /** Phiên bản mẫu đơn chứa trường. */
+  formId: number;
+  /** Mã trường, chữ thường — điều kiện của quy trình tham chiếu tới mã này. */
+  fieldKey: string;
+  /** Nhãn hiển thị. */
+  fieldLabel: string;
+  /** Kiểu trường. */
+  fieldType: FieldType;
+  /** Thứ tự trên biểu mẫu. */
+  orderIndex: number;
+  /** Các lựa chọn của trường chọn; `null` với kiểu khác. */
+  options: string[] | null;
+  /** Ràng buộc giá trị. */
+  rules: MockFieldRules;
+}
+
 /** Bộ đếm khoá chính của một vùng dữ liệu — mỗi tenant tự đếm. */
 export interface TenantSequences {
   /** Khoá người dùng cấp gần nhất. */
@@ -657,6 +793,16 @@ export interface TenantSequences {
   position: number;
   /** Khoá vai trò cấp gần nhất. */
   role: number;
+  /** Khoá quy trình cấp gần nhất. */
+  workflow: number;
+  /** Khoá bước quy trình cấp gần nhất. */
+  workflowStep: number;
+  /** Khoá điều kiện áp dụng bước cấp gần nhất. */
+  condition: number;
+  /** Khoá phiên bản mẫu đơn cấp gần nhất. */
+  formTemplate: number;
+  /** Khoá trường mẫu đơn cấp gần nhất. */
+  formField: number;
 }
 
 /** Toàn bộ vùng dữ liệu của MỘT tenant. */
@@ -677,6 +823,16 @@ export interface TenantDb {
   notifications: MockNotification[];
   /** Nhật ký thao tác nhạy cảm. */
   auditLogs: MockAuditLog[];
+  /** Quy trình. */
+  workflows: MockWorkflow[];
+  /** Bước của mọi quy trình. */
+  workflowSteps: MockWorkflowStep[];
+  /** Điều kiện áp dụng của mọi bước. */
+  stepConditions: MockStepCondition[];
+  /** Phiên bản mẫu đơn. */
+  formTemplates: MockFormTemplate[];
+  /** Trường của mọi phiên bản mẫu đơn. */
+  formFields: MockFormField[];
   /**
    * Mốc tạo của hoá đơn mới nhất đã kéo về thành thông báo, chuỗi ISO 8601. Tenant tự tra Master và tự ghi thông báo
    * `INVOICE_CREATED` cho hoá đơn tạo sau mốc này — nền tảng không ghi thẳng vào vùng dữ liệu doanh nghiệp.

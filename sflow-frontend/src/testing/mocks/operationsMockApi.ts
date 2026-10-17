@@ -20,7 +20,7 @@ import viPlatform from '@/locales/vi/a_platform.json';
 import { recordPlatformAudit } from './audit';
 import { toCsvFile } from './csv';
 import { getDb, saveDb } from './db';
-import { delay, fail } from './mockServer';
+import { currentMonth, delay, fail } from './mockServer';
 import type { MasterDb, MockBackup, MockSchemaUpgrade, MockTenant } from './model';
 import {
   advanceUpgrades,
@@ -105,7 +105,7 @@ function filterUsageRows(rows: UsageRow[], filter: UsageFilter): UsageRow[] {
 
 /** Kiểm kỳ `yyyy-MM`, không vượt tháng hiện tại → sai thì 400. */
 function requireMonth(endpoint: EndpointCode, month: string): void {
-  const isValid = /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && month <= new Date().toISOString().slice(0, 7);
+  const isValid = /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && month <= currentMonth();
   if (!isValid) fail(endpoint, 400, 'MSG-58', { params: { n: 1 }, fields: [{ key: 'month', message: '' }] });
 }
 

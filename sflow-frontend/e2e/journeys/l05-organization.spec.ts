@@ -219,11 +219,18 @@ test('Xoá đơn vị: còn nhân viên thì hộp từ chối nêu số ngườ
   await dialog.getByRole('button', { name: 'Đã hiểu' }).click();
   await expect(dialog).toBeHidden();
 
-  await page.getByRole('button', { name: 'Xoá Phòng Nhân sự' }).click();
+  // Mọi phòng mẫu đều có người — thêm một tổ trống ngay dưới đơn vị gốc rồi xoá
+  await page.getByRole('button', { name: 'Thêm đơn vị' }).click();
+  const addDialog = page.getByRole('dialog');
+  await addDialog.getByLabel('Mã đơn vị').fill('TAM');
+  await addDialog.getByLabel('Tên đơn vị').fill('Tổ tạm');
+  await addDialog.getByRole('button', { name: 'Lưu', exact: true }).click();
+  await expect(addDialog).toBeHidden();
+  await page.getByRole('button', { name: 'Xoá Tổ tạm' }).click();
   await expect(dialog).toContainText('Thao tác này không hoàn tác được');
   await dialog.getByRole('button', { name: 'Xoá' }).click();
-  await expect(msg(page, 'MSG-03')).toContainText('Đã xoá đơn vị Phòng Nhân sự');
-  await expect(page.getByTestId('dept-node-NS')).toHaveCount(0);
+  await expect(msg(page, 'MSG-03')).toContainText('Đã xoá đơn vị Tổ tạm');
+  await expect(page.getByTestId('dept-node-TAM')).toHaveCount(0);
 });
 
 test('Thêm đơn vị quá hạn mức của gói: câu báo nêu tên gói, hạn mức và số đang có', async ({ page }) => {
@@ -257,7 +264,7 @@ test('Tìm đơn vị tự mở nhánh; chế độ bảng lọc đơn vị chư
   await page.getByText('Bảng', { exact: true }).click();
   await expect(tableRows(page)).toHaveCount(6);
   await page.getByText('Chỉ đơn vị chưa gán trưởng').click();
-  await expect(tableRows(page)).toHaveCount(4);
+  await expect(tableRows(page)).toHaveCount(2);
   await expect(page).toHaveURL(/view=table.*withoutManager=true/);
 
   for (const [label, pattern] of [
@@ -302,12 +309,13 @@ test('Chức danh: thêm kèm vai trò mặc định, mã trùng báo dưới ô
   const heldDelete = rowOf(page, 'Nhân viên').getByRole('button', { name: 'Xoá' });
   await expect(heldDelete).toBeDisabled();
   await wrapperOf(heldDelete).hover();
-  await expect(msg(page, 'MSG-78')).toContainText('vì 8 nhân viên đang giữ chức danh này');
+  await expect(msg(page, 'MSG-78')).toContainText('vì 11 nhân viên đang giữ chức danh này');
 
-  await rowOf(page, 'Phó giám đốc').getByRole('button', { name: 'Xoá' }).click();
+  // Mọi chức danh mẫu đều có người giữ — xoá chức danh vừa thêm, chưa ai giữ
+  await rowOf(page, 'Trưởng nhóm').getByRole('button', { name: 'Xoá' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Xoá' }).click();
-  await expect(msg(page, 'MSG-03')).toContainText('Đã xoá chức danh Phó giám đốc');
-  await expect(page.getByTestId('rank-ladder')).not.toContainText('Phó giám đốc');
+  await expect(msg(page, 'MSG-03')).toContainText('Đã xoá chức danh Trưởng nhóm');
+  await expect(page.getByTestId('rank-ladder')).not.toContainText('Trưởng nhóm');
 });
 
 test('Nhận diện doanh nghiệp: logo sai đuôi bị báo; logo đúng hiện ngay; màu khó đọc có nhắc nhưng vẫn lưu và thanh bên đổi màu ngay; doanh nghiệp khác không đổi; khôi phục mặc định', async ({ page }) => {

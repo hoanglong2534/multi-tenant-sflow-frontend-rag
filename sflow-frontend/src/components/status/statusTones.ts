@@ -1,7 +1,7 @@
 /**
  * Sắc thái nhãn `StatusTag` cho các trạng thái dùng ở nhiều màn — một bảng, để cùng trạng thái luôn cùng màu.
  * Gồm trạng thái doanh nghiệp, kỳ hợp đồng, hoá đơn, giao dịch, nâng cấp cấu trúc, sao lưu, tài khoản quản trị nền tảng,
- * tài khoản nhân viên.
+ * tài khoản nhân viên, quy trình và mẫu đơn.
  */
 import type {
   BackupStatus,
@@ -12,6 +12,7 @@ import type {
   SystemAdminStatus,
   TenantStatus,
   UserStatus,
+  WorkflowStatus,
 } from '@/types/enums';
 
 import type { StatusTone } from './StatusTag';
@@ -78,4 +79,11 @@ export const USER_STATUS_TONE: Record<UserStatus, StatusTone> = {
   ACTIVE: 'success',
   LOCKED: 'warning',
   INACTIVE: 'neutral',
+};
+
+/** Sắc thái của 3 trạng thái quy trình (và mẫu đơn): nháp xanh dương · đang dùng xanh lá · lưu trữ xám. */
+export const WORKFLOW_STATUS_TONE: Record<WorkflowStatus, StatusTone> = {
+  DRAFT: 'info',
+  PUBLISHED: 'success',
+  ARCHIVED: 'neutral',
 };

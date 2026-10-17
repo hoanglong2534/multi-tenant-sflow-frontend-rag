@@ -6,6 +6,7 @@ import { env } from '@/config/env';
 import { AppError, type EndpointCode } from '@/lib/api/envelope';
 import { isExpired } from '@/lib/store/token';
 import type { MessageParams } from '@/types/common';
+import { toApiDate } from '@/utils/format/dateTime';
 
 import { currentMockClaims } from './mockToken';
 
@@ -77,9 +78,22 @@ export function requireClaims(endpoint: EndpointCode, scope: 'PLATFORM' | 'TENAN
   return claims;
 }
 
-/** Ngày hôm nay dạng `yyyy-MM-dd` (giờ UTC). */
+/**
+ * Ngày `yyyy-MM-dd` theo giờ Việt Nam của một mốc thời gian — như máy chủ thật đặt múi giờ Việt Nam. Không lấy theo giờ UTC:
+ * từ 0 giờ tới 7 giờ sáng ngày UTC còn là hôm trước, lệch với ngày giao diện gửi lên.
+ */
+export function vietnamDateOf(ms: number): string {
+  return toApiDate(new Date(ms));
+}
+
+/** Ngày hôm nay dạng `yyyy-MM-dd` theo giờ Việt Nam. */
 export function today(): string {
-  return new Date().toISOString().slice(0, 10);
+  return vietnamDateOf(Date.now());
+}
+
+/** Tháng hiện tại dạng `yyyy-MM` theo giờ Việt Nam. */
+export function currentMonth(): string {
+  return today().slice(0, 7);
 }
 
 /** Đổi `yyyy-MM-dd` sang `dd/MM/yyyy` để điền vào câu thông báo. */

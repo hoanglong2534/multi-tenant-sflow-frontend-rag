@@ -62,10 +62,13 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã cài, ch
 | 25 | `performance.now()` | API trình duyệt | Đo thời gian chính xác tới phần nghìn giây | Đang dùng — thời gian chạy phép thử SCR-28 |
 | 26 | `FileReader`, `Image`, `DOMParser` | API trình duyệt | Đọc kích thước ảnh và nội dung ảnh trước khi tải lên; làm sạch tệp SVG | Đang dùng — logo SCR-37 |
 | 27 | Độ tương phản màu theo WCAG | Công thức, không thư viện | Đo màu chủ đạo có đọc được với chữ trắng không | Đang dùng — SCR-37 |
-| 28 | dnd-kit (`@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`) | Thư viện React | Kéo thả sắp xếp lại danh sách, có hỗ trợ bàn phím | Đang dùng — đổi thứ tự cấp SCR-30 |
+| 28 | dnd-kit (`@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities`) | Thư viện React | Kéo thả sắp xếp lại danh sách, có hỗ trợ bàn phím | Đang dùng — đổi thứ tự cấp SCR-30, đổi thứ tự bước SCR-46 |
 | 29 | Kéo thả của antd Tree (HTML Drag and Drop) | Thư viện React + API trình duyệt | Kéo một nút cây thả lên nút khác | Đang dùng — đổi đơn vị cha SCR-31 |
 | 30 | Sơ đồ cây vẽ bằng HTML + SVG | Kỹ thuật, không thư viện | Xếp chỗ và vẽ sơ đồ cây trên–xuống để xuất ảnh | Đang dùng — xuất sơ đồ tổ chức SCR-31 |
-| 31 | dagre | Thư viện JavaScript | Xếp chỗ đồ thị có hướng | Đã cài, không dùng cho sơ đồ cây — xem §6.4 |
+| 31 | dagre | Thư viện JavaScript | Xếp chỗ đồ thị có hướng | Không dùng — đã gỡ khỏi `package.json` (§6.6) |
+| 32 | Sơ đồ dòng chảy dọc vẽ bằng HTML + SVG | Kỹ thuật, không thư viện | Vẽ sơ đồ quy trình tự sinh: ô bước, hình thoi điều kiện, đường vòng bỏ qua bước | Đang dùng — SCR-49 |
+| 33 | Pointer Events (`setPointerCapture`) | API trình duyệt | Kéo khung nhìn sơ đồ bằng chuột, bút, cảm ứng chung một đường xử lý | Đang dùng — thu phóng, kéo sơ đồ SCR-49 |
+| 34 | React Flow (`@xyflow/react`) | Thư viện React | Canvas sơ đồ có thu phóng, kéo, bản đồ thu nhỏ | Không dùng — đã gỡ khỏi `package.json` (§6.6) |
 
 ---
 
@@ -227,7 +230,7 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 |---|---|
 | **Tên gói** | `antd` 5.29.3 — đã có từ bản nền; L01 bắt đầu dùng `Table`, `DatePicker.RangePicker`, `Popover`, `Badge`, `Select` chọn nhiều, `Pagination`; L02 thêm `Steps`, `Tabs`, `Progress`, `DatePicker` (chọn ngày, chọn tháng), `InputNumber` có `formatter`/`parser`, `Segmented`, `Descriptions`, cột bảng ghim (`fixed`); L04 thêm `Upload.Dragger` (chỉ qua `components/upload/FileDropInput.tsx`), `Drawer`, `Collapse`, `Spin fullscreen`, `Radio.Group` dạng nút, sắp xếp bảng theo cột. MIT |
 | **Công dụng** | Bảng có phân trang và dòng mở rộng · chọn khoảng ngày · bảng nổi gắn vào một nút · huy hiệu số trên biểu tượng · ô chọn nhiều giá trị |
-| **Cách dùng trong dự án** | `Table` chỉ dùng qua `components/data-table/ServerTable.tsx` (phân trang ở máy chủ, chân bảng 20 · 50 · 100, hai câu rỗng tách bạch); trang và bộ lọc nằm trên địa chỉ qua `components/data-table/useTableParams.ts`. `Badge` với `overflowCount={99}` cho ra `99+` (`02` SCR-08 mục d) và `Popover` mở bảng thả xuống — cả hai ở `components/layout/NotificationBell.tsx`. `RangePicker` ở `features/common/pages/AuditLogPage.tsx` chặn chọn khoảng quá 12 tháng bằng `disabledDate`. Lô L02: `Steps` cho ba bước của SCR-14; `Tabs` cho năm tab của SCR-15; `Progress` chỉ dùng qua `components/status/UsageBar.tsx` (từ 90 % đổi màu cảnh báo, quá 100 % báo vượt; màu bình thường là `colorInfo`, không dùng màu chủ đạo đỏ dễ nhầm với "vượt"); `DatePicker` chọn ngày hiệu lực ở SCR-14 (từ hôm nay tới 90 ngày sau, `disabledDate`) và `picker="month"` chọn kỳ thống kê ở SCR-15; `InputNumber` chỉ dùng qua `components/form/MoneyInput.tsx` (số nguyên, dấu phân cách hàng nghìn theo ngôn ngữ giao diện, hậu tố VND) và `features/platform/components/QuotaInput.tsx`; bảng nhiều cột SCR-11, SCR-13 ghim cột thao tác bên phải với `scroll={{ x: 'max-content' }}`. Lô L04: `ServerTable` nhận `onSortChange` — cột có `sorter: true` báo `truong,asc|desc` lên địa chỉ trang, máy chủ sắp (SCR-21); `RangePicker` của nhật ký tách thành `components/data-table/LogRangePicker.tsx` dùng chung SCR-24, SCR-38; `Upload.Dragger` với `beforeUpload` trả `false` để antd không tự tải lên — trang tự gửi khi người dùng bấm (SCR-23); `Spin fullscreen` khoá toàn màn trong lúc phục hồi (`02` SCR-23 mục f); `Drawer` cho biểu mẫu tạo tài khoản SCR-25 |
+| **Cách dùng trong dự án** | `Table` chỉ dùng qua `components/data-table/ServerTable.tsx` (phân trang ở máy chủ, chân bảng 20 · 50 · 100, hai câu rỗng tách bạch); trang và bộ lọc nằm trên địa chỉ qua `components/data-table/useTableParams.ts`. `Badge` với `overflowCount={99}` cho ra `99+` (`02` SCR-08 mục d) và `Popover` mở bảng thả xuống — cả hai ở `components/layout/NotificationBell.tsx`. `RangePicker` ở `features/common/pages/AuditLogPage.tsx` chặn chọn khoảng quá 12 tháng bằng `disabledDate`. Lô L02: `Steps` cho ba bước của SCR-14; `Tabs` cho năm tab của SCR-15; `Progress` chỉ dùng qua `components/status/UsageBar.tsx` (từ 90 % đổi màu cảnh báo, quá 100 % báo vượt; màu bình thường là `colorInfo`, không dùng màu chủ đạo đỏ dễ nhầm với "vượt"); `DatePicker` chọn ngày hiệu lực ở SCR-14 (từ hôm nay tới 90 ngày sau, `disabledDate`) và `picker="month"` chọn kỳ thống kê ở SCR-15; `InputNumber` chỉ dùng qua `components/form/MoneyInput.tsx` (số nguyên, dấu phân cách hàng nghìn theo ngôn ngữ giao diện, hậu tố VND) và `features/platform/components/QuotaInput.tsx`; bảng nhiều cột SCR-11, SCR-13 ghim cột thao tác bên phải với `scroll={{ x: 'max-content' }}`. Lô L04: `ServerTable` nhận `onSortChange` — cột có `sorter: true` báo `truong,asc|desc` lên địa chỉ trang, máy chủ sắp (SCR-21); `RangePicker` của nhật ký tách thành `components/data-table/LogRangePicker.tsx` dùng chung SCR-24, SCR-38; `Upload.Dragger` với `beforeUpload` trả `false` để antd không tự tải lên — trang tự gửi khi người dùng bấm (SCR-23); `Spin fullscreen` khoá toàn màn trong lúc phục hồi (`02` SCR-23 mục f); `Drawer` cho biểu mẫu tạo tài khoản SCR-25. Lô L07: `Typography` có `editable` để sửa tên, mô tả quy trình tại chỗ (SCR-46); `Radio.Group` dạng nút cho luật chọn và cách nối VÀ/HOẶC (SCR-47, 48); `Select mode="tags"` nhập nhiều giá trị cho toán tử *thuộc danh sách* (SCR-48); `Slider` chọn mức thu phóng 50–200 % và `Drawer` + `Descriptions` cho bảng thông tin bước trên sơ đồ (SCR-49) |
 | **Lưu ý** | **Không gom antd thành một khối riêng** ở `vite.config.ts`: gom thì mọi thành phần của mọi màn (bảng, lịch) vào gói tải đầu — đo 14/10/2026 khi thêm SCR-38, gói tải đầu tăng 385 → 499 kB gzip; bỏ gom còn 369 kB, phần bảng và lịch chỉ tải khi mở SCR-38. Bản trợ năng của `Select` chỉ dựng vài `role="option"` đầu, nên kiểm thử chọn mục theo thuộc tính `title`. Không đặt giá trị cho ô của `Form` bằng `form.setFieldValue` trong `useEffect` khi ô đó phụ thuộc giá trị khác: ở chế độ phát triển `rc-field-form` báo nhầm *"There may be circular references"* (`rc-util` `isEqual` gặp lại cùng một mảng rỗng). Giá chốt ở SCR-16 vì vậy giữ ngoài `Form` và tính ra từ điều khoản. `addonAfter` của `InputNumber` đã lỗi thời — dùng `suffix` |
 | **Tài liệu** | https://ant.design/components/table · https://ant.design/components/date-picker |
 
@@ -279,7 +282,7 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 | **Tên gói** | `jspdf` 4.2.1 (MIT) · `html2canvas` 1.4.1 (MIT). Cả hai đã có trong `package.json` từ bản nền; lô L03 là lần đầu mã dùng tới. jsPDF được nâng từ 3.0.4 lên 4.2.1 vì 3.0.4 có lỗ hổng mức nghiêm trọng (`npm audit`) |
 | **Công dụng** | html2canvas chụp một khối DOM thành ảnh; jsPDF đặt ảnh đó vào trang A4 và lưu thành tệp PDF — không cần máy chủ sinh PDF (`07` §1.10, `03` §3.1) |
 | **Cách dùng trong dự án** | Chỉ qua `lib/export/pdf.ts` → `exportElementToPdf(element, filename)`: **nạp lười** hai thư viện bằng `import()` khi người dùng bấm, nên chúng nằm ở gói riêng, không vào gói tải đầu (đo 14/10/2026: gói tải đầu 373,2 kB gzip, hai thư viện tách ra `jspdf.es.min-*.js`, `html2canvas.esm-*.js`). Khối hoá đơn để chụp là `features/platform/components/InvoicePrintView.tsx` — màu cố định nền trắng, không theo giao diện tối hay màu tenant; nút `InvoicePdfButton.tsx` dựng khối đó ngoài vùng nhìn thấy qua portal, chụp, rồi gỡ đi |
-| **Lưu ý** | Chụp ảnh giữ đúng phông và dấu tiếng Việt mà không phải nhúng phông TTF vào jsPDF (phông mặc định của jsPDF không có dấu tiếng Việt); đổi lại chữ trong PDF là ảnh, không chọn chép được. Lỗi khi sinh tệp hiện một dòng chữ cạnh nút. Lô L04 dùng lại cho *Xuất biên bản kiểm chứng* ở SCR-28 (chụp cả vùng bốn khối kèm dòng đầu ghi phạm vi, thời điểm). Lô L05 thêm `exportElementToPng` (ảnh PNG) và `exportElementToPdfPages` (A4 ngang, chia nhiều trang khi sơ đồ lớn) cho xuất sơ đồ tổ chức SCR-31 — chi tiết §6.3; chụp với cửa sổ ảo đủ rộng (`windowWidth`, `windowHeight`) để sơ đồ rộng hơn màn hình vẫn trọn. Sau này sơ đồ quy trình SCR-49 dùng lại |
+| **Lưu ý** | Chụp ảnh giữ đúng phông và dấu tiếng Việt mà không phải nhúng phông TTF vào jsPDF (phông mặc định của jsPDF không có dấu tiếng Việt); đổi lại chữ trong PDF là ảnh, không chọn chép được. Lỗi khi sinh tệp hiện một dòng chữ cạnh nút. Lô L04 dùng lại cho *Xuất biên bản kiểm chứng* ở SCR-28 (chụp cả vùng bốn khối kèm dòng đầu ghi phạm vi, thời điểm). Lô L05 thêm `exportElementToPng` (ảnh PNG) và `exportElementToPdfPages` (A4 ngang, chia nhiều trang khi sơ đồ lớn) cho xuất sơ đồ tổ chức SCR-31 — chi tiết §6.3; chụp với cửa sổ ảo đủ rộng (`windowWidth`, `windowHeight`) để sơ đồ rộng hơn màn hình vẫn trọn. Lô L07 tách phần nút xuất thành `components/diagram/DiagramExportButton.tsx` dùng chung — sơ đồ tổ chức SCR-31 và sơ đồ quy trình SCR-49 cùng dùng |
 | **Tài liệu** | https://raw.githack.com/MrRio/jsPDF/master/docs/index.html · https://html2canvas.hertzen.com/documentation |
 
 ## 5.8. Clipboard API
@@ -329,7 +332,7 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 | **Loại** | API của trình duyệt, không cần cài |
 | **Công dụng** | `Image` + `URL.createObjectURL` đọc kích thước điểm ảnh của tệp ảnh (cả SVG có `viewBox`); `FileReader.readAsDataURL` đọc nội dung ảnh thành chuỗi `data:`; `DOMParser` + `XMLSerializer` phân tích tệp SVG để gỡ phần nguy hiểm |
 | **Cách dùng trong dự án** | `utils/file/imageFile.ts`: `fileExtension`, `readImageSize`, `readFileAsDataUrl`. Trang Nhận diện doanh nghiệp (`features/organization/pages/BrandingPage.tsx`) kiểm cạnh dài ≤ 1024 px trước khi gửi; quá thì báo MSG-84, không gửi. Bộ mock (`testing/mocks/brandingMockApi.ts`) kiểm lại đuôi, dung lượng, kích thước như máy chủ, và làm sạch SVG: gỡ thẻ `script`, `foreignObject`, `iframe`, `object`, `embed`, mọi thuộc tính `on…` và liên kết `javascript:` |
-| **Lưu ý** | Máy chủ thật vẫn phải tự làm sạch SVG (`07` EP-05-40) — kiểm ở trình duyệt chỉ để báo lỗi sớm. Logo ở mock lưu ở khoá `localStorage` riêng từng doanh nghiệp (`testing/mocks/logoStore.ts`) để dữ liệu mock chính không phình |
+| **Lưu ý** | Máy chủ thật vẫn phải tự làm sạch SVG (`07` EP-05-40) — kiểm ở trình duyệt chỉ để báo lỗi sớm. Logo ở mock lưu ở khoá `localStorage` riêng từng doanh nghiệp (`testing/mocks/imageStore.ts`, dùng chung với ảnh đại diện) để dữ liệu mock chính không phình |
 | **Tài liệu** | https://developer.mozilla.org/docs/Web/API/FileReader · https://developer.mozilla.org/docs/Web/API/DOMParser |
 
 ## 5.13. Độ tương phản màu theo WCAG
@@ -351,7 +354,7 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 |---|---|
 | **Tên gói** | `@dnd-kit/core` 6.3.1 · `@dnd-kit/sortable` 10.0.0 · `@dnd-kit/utilities` 3.2.2 — MIT, miễn phí. Đã có trong `03` §3.1 |
 | **Công dụng** | Kéo thả cho React, chạy bằng chuột lẫn bàn phím (Space để nhấc, mũi tên để dời, Space để thả); `sortable` lo phần sắp xếp lại danh sách |
-| **Cách dùng trong dự án** | `features/organization/components/OrgLevelTable.tsx`: bảng antd có dòng kéo được — `DndContext` + `SortableContext` (`verticalListSortingStrategy`), mỗi dòng dùng `useSortable`, tay kéo ⠿ gắn `setActivatorNodeRef`. Thả xong chỉ báo thứ tự mới lên trang; trang gọi máy chủ và hiện ngay thứ tự vừa kéo, lỗi thì về thứ tự cũ. Có thêm nút lên, xuống cho người không dùng chuột |
+| **Cách dùng trong dự án** | `features/organization/components/OrgLevelTable.tsx`: bảng antd có dòng kéo được — `DndContext` + `SortableContext` (`verticalListSortingStrategy`), mỗi dòng dùng `useSortable`, tay kéo ⠿ gắn `setActivatorNodeRef`. Thả xong chỉ báo thứ tự mới lên trang; trang gọi máy chủ và hiện ngay thứ tự vừa kéo, lỗi thì về thứ tự cũ. Có thêm nút lên, xuống cho người không dùng chuột. Lô L07: `features/workflow/components/StepList.tsx` — danh sách thẻ bước (`antd Card`) kéo được ở SCR-46, cùng khuôn `useSortable` + tay kéo + nút lên, xuống; kéo bị khoá trong lúc đang lưu thứ tự (`disabled` của `useSortable`), trang hiện thứ tự tạm cho tới khi máy chủ trả về |
 | **Dự kiến** | Trình dựng bố cục mẫu đơn SCR-42 |
 | **Tài liệu** | https://docs.dndkit.com |
 
@@ -371,14 +374,33 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 | **Loại** | Kỹ thuật tự viết, không thư viện |
 | **Cách dùng trong dự án** | `components/diagram/layoutTree.ts` xếp chỗ cây trên–xuống: nút cha nằm giữa phía trên các nút con, nhánh không chồng nhau. `components/diagram/TreeDiagram.tsx` vẽ mỗi nút là một ô HTML, đường nối gấp khúc bằng SVG, màu lấy từ `lib/theme/tokens.ts`. SCR-31 (`OrgChartExportButton.tsx`) vẽ sơ đồ ở lớp ẩn sau nội dung trang rồi chụp bằng html2canvas: `exportElementToPng`, `exportElementToPdfPages` ở `lib/export/pdf.ts` |
 | **PDF nhiều trang** | A4 ngang; tỷ lệ in không nhỏ hơn 0,2 mm cho mỗi điểm ảnh (chữ 14 px in ra khoảng 8 pt). Sơ đồ rộng hơn thì chia ô theo hàng, cột và báo số trang |
-| **Lưu ý** | Khối chụp phải nằm trong khung nhìn — đẩy ra ngoài màn hình thì html2canvas chụp ra ảnh trắng; vì vậy khối nằm ở lớp `z-index` âm |
+| **Lưu ý** | Khối chụp phải nằm trong khung nhìn — đẩy ra ngoài màn hình thì html2canvas chụp ra ảnh trắng; vì vậy khối nằm ở lớp `z-index` âm. Từ lô L07 phần dựng lớp ẩn, chụp, báo số trang nằm ở `components/diagram/DiagramExportButton.tsx` |
 
-## 6.4. dagre — đã cài, không dùng cho sơ đồ cây
+## 6.4. Sơ đồ dòng chảy dọc vẽ bằng HTML + SVG
 
 | | |
 |---|---|
-| **Tên gói** | `dagre` 0.8.5 — MIT, có trong `03` §3.1 cho sơ đồ quy trình |
-| **Vì sao chưa dùng ở SCR-31** | Không có kiểu TypeScript đi kèm, kéo theo lodash và graphlib; với cây (mỗi nút một cha) thuật toán tự viết ở §6.3 ngắn, dễ đọc hơn. Xét lại khi dựng sơ đồ quy trình SCR-49 |
+| **Loại** | Kỹ thuật tự viết, không thư viện |
+| **Công dụng** | Vẽ sơ đồ quy trình tự sinh, chỉ xem: nút *Gửi đơn*, các ô bước nối tiếp, nút *Hoàn tất*; bước có điều kiện thêm một hình thoi phía trên, nhánh *Thoả* đi thẳng xuống ô bước, nhánh *Không thoả → bỏ qua bước N* (nét đứt) vòng sang phải rồi nhập lại ngay dưới ô bước |
+| **Cách dùng trong dự án** | `components/diagram/layoutFlow.ts` — hàm thuần tính toạ độ ô, hình thoi, đường nối (một cột, vì bước luôn nối tiếp, không nhánh song song); kích thước khối ở `FLOW_SIZES`. `components/diagram/FlowDiagram.tsx` — ô, nhãn bằng HTML, đường nối và hình thoi bằng SVG, mũi tên là `marker` SVG có khoá riêng mỗi sơ đồ (`useId`) vì trang vẽ hai bản (bản xem và bản ẩn để xuất). Màu cố định từ `lib/theme/tokens.ts` để ảnh xuất giống hệt màn hình. Ô bước là `button` khi trang truyền `onStepClick` — bấm hoặc Enter mở bảng thông tin (SCR-49) |
+| **Lưu ý** | Một bản vẽ dùng chung cho màn hình và tệp xuất: không có bước "vẽ lại cho in" nên không lệch nhau. Bố cục chỉ một cột — đủ vì quy trình tối đa 7 bước nối tiếp |
+
+## 6.5. Pointer Events — thu phóng và kéo khung nhìn
+
+| | |
+|---|---|
+| **Loại** | API của trình duyệt (`pointerdown`, `pointermove`, `pointerup`, `setPointerCapture`), không cần cài |
+| **Công dụng** | Một đường xử lý chung cho chuột, bút và cảm ứng; `setPointerCapture` giữ sự kiện cho vùng đang kéo kể cả khi con trỏ ra ngoài vùng |
+| **Cách dùng trong dự án** | `components/diagram/ZoomPanViewport.tsx`: kéo nền để di chuyển khung nhìn (bấm vào ô bước thì không kéo — để còn chọn bước), CSS `transform: translate() scale()` với `transform-origin: 0 0`; thanh trượt antd 50–200 %, nút thu nhỏ, phóng to (giữ điểm giữa khung), *Vừa khung* (không phóng quá 100 %). Bàn phím khi vùng xem được chọn: `+` `-` `0`, phím mũi tên. `touch-action: none` để kéo trên màn cảm ứng không cuộn trang |
+| **Lưu ý** | Chỉ đổi cách nhìn, không đổi sơ đồ — đúng yêu cầu sơ đồ chỉ xem. Không bắt con lăn chuột để thu phóng, tránh giành con lăn với cuộn trang |
+| **Tài liệu** | https://developer.mozilla.org/docs/Web/API/Pointer_events |
+
+## 6.6. Đã xét, không dùng
+
+| Tên | Công dụng | Vì sao không dùng |
+|---|---|---|
+| **React Flow** (`@xyflow/react` 12.12.0, MIT) | Canvas sơ đồ: thu phóng, kéo, bản đồ thu nhỏ, kéo nút để sửa | Thế mạnh chính (kéo nút sửa sơ đồ) đã loại khỏi phạm vi — sơ đồ quy trình chỉ xem. Xuất ảnh, PDF phải vẽ thêm một bản tĩnh để chụp vì React Flow vẽ trong khung đang thu phóng, ảnh xuất dễ lệch màn hình; trang sơ đồ nặng thêm khoảng 50 kB gzip. Tự vẽ (§6.4) dùng một bản vẽ cho cả màn hình và tệp xuất, cùng cách với sơ đồ tổ chức. Đã gỡ khỏi `package.json` ở lô L07 (người dùng duyệt 17/10/2026). Có trong `03` §3.1 — nợ cập nhật |
+| **dagre** (0.8.5, MIT) | Xếp chỗ đồ thị có hướng | Không có kiểu TypeScript đi kèm, kéo theo lodash và graphlib. Sơ đồ tổ chức là cây, sơ đồ quy trình là một cột nối tiếp — cả hai xếp chỗ bằng hàm tự viết ngắn (§6.3, §6.4). Đã gỡ cùng React Flow. Có trong `03` §3.1 — nợ cập nhật |
 
 ---
 
@@ -402,6 +424,6 @@ Khi một lô màn hình đưa vào mã một thư viện, API trình duyệt, t
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01), bổ sung cách dùng ở lô L02 (§5.1, §5.2), thêm §5.7 jsPDF + html2canvas, §5.8 Clipboard API ở lô L03; 15/10/2026 thêm §5.9 `File` + `FormData`, §5.10 Web Crypto, §5.11 `performance.now()`, bổ sung cách dùng ở lô L04 (§5.2, §5.7); 16/10/2026 thêm §5.12 đọc và làm sạch ảnh, §5.13 độ tương phản màu, nhóm §6 Kéo thả và sơ đồ (dnd-kit, kéo thả antd Tree, sơ đồ cây tự vẽ, dagre chưa dùng), bổ sung cách dùng ở lô L05 (§5.7, §5.9).
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01), bổ sung cách dùng ở lô L02 (§5.1, §5.2), thêm §5.7 jsPDF + html2canvas, §5.8 Clipboard API ở lô L03; 15/10/2026 thêm §5.9 `File` + `FormData`, §5.10 Web Crypto, §5.11 `performance.now()`, bổ sung cách dùng ở lô L04 (§5.2, §5.7); 16/10/2026 thêm §5.12 đọc và làm sạch ảnh, §5.13 độ tương phản màu, nhóm §6 Kéo thả và sơ đồ (dnd-kit, kéo thả antd Tree, sơ đồ cây tự vẽ, dagre chưa dùng), bổ sung cách dùng ở lô L05 (§5.7, §5.9); 17/10/2026 thêm §6.4 sơ đồ dòng chảy dọc tự vẽ, §6.5 Pointer Events, §6.6 đã xét không dùng (React Flow, dagre — đã gỡ), bổ sung cách dùng ở lô L07 (§5.2, §5.7, §6.1, §6.3), sửa tên kho ảnh mock ở §5.12.
 
 *Hết tài liệu TEC-MTA-01 v1.0.*

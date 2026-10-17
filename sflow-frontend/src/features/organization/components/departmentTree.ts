@@ -49,28 +49,3 @@ export function keysToReveal(tree: DepartmentNode[], search: string): { matchCou
 export function branchIds(node: DepartmentNode): number[] {
   return [node.id, ...node.children.flatMap(branchIds)];
 }
-
-/** Một ô của cây chọn đơn vị (antd TreeSelect). */
-export interface DepartmentOption {
-  /** Khoá đơn vị. */
-  value: number;
-  /** Chữ hiện trên ô: tên kèm mã. */
-  title: string;
-  /** Không chọn được. */
-  disabled: boolean;
-  /** Các ô con. */
-  children: DepartmentOption[];
-}
-
-/**
- * Dựng dữ liệu cho ô chọn đơn vị dạng cây.
- * @param blocked khoá các đơn vị không được chọn (ví dụ chính đơn vị đang sửa và nhánh con của nó).
- */
-export function toDepartmentOptions(tree: DepartmentNode[], blocked: ReadonlySet<number> = new Set()): DepartmentOption[] {
-  return tree.map((node) => ({
-    value: node.id,
-    title: `${node.deptName} (${node.deptCode})`,
-    disabled: blocked.has(node.id),
-    children: toDepartmentOptions(node.children, blocked),
-  }));
-}

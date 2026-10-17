@@ -8,7 +8,7 @@ import type { EndpointCode } from '@/lib/api/envelope';
 
 import { getDb } from './db';
 import type { MockPackage, MockPackageQuotas, MockSystemAdmin, MockTenant, MockUsage } from './model';
-import { fail, requireClaims } from './mockServer';
+import { currentMonth as currentVietnamMonth, fail, requireClaims } from './mockServer';
 import { tenantDbOf } from './tenantContext';
 
 const MB_PER_GB = 1024;
@@ -55,9 +55,9 @@ export function packageById(endpoint: EndpointCode, id: number): MockPackage {
   return found;
 }
 
-/** Tháng hiện tại dạng `yyyy-MM`. */
+/** Tháng hiện tại dạng `yyyy-MM` theo giờ Việt Nam. */
 export function currentMonth(): string {
-  return new Date().toISOString().slice(0, 7);
+  return currentVietnamMonth();
 }
 
 /**

@@ -1,14 +1,15 @@
 /**
  * Seed các VÙNG DỮ LIỆU DOANH NGHIỆP theo dữ liệu mẫu của tài liệu yêu cầu và tài liệu CSDL: ba doanh nghiệp demo khác số
  * cấp tổ chức, ba vai trò mẫu đúng tổ hợp quyền, danh mục chức danh có thứ bậc; mỗi doanh nghiệp demo có cùng sáu tên đăng
- * nhập (hai doanh nghiệp được trùng tên đăng nhập vì dữ liệu tách riêng). Năm doanh nghiệp thử nhánh lỗi chỉ có một tài
- * khoản quản trị.
+ * nhập (hai doanh nghiệp được trùng tên đăng nhập vì dữ liệu tách riêng). BC Phong có thêm vai trò Nhân sự, người cho các
+ * phòng và bộ quy trình, mẫu đơn mẫu. Năm doanh nghiệp thử nhánh lỗi chỉ có một tài khoản quản trị.
  */
 import { PERMISSIONS, type PermissionCode } from '@/config/permissions';
 
 import type { MockDepartment, MockPosition, MockRole, MockTenantSettings, MockUser, TenantDb } from '../model';
 
 import { account } from './master';
+import { seedWorkflows } from './workflows';
 
 const ACK = '2026-09-01T02:00:00Z';
 /** Mốc tạo của dữ liệu mẫu — ngày doanh nghiệp demo lên hệ thống. */
@@ -81,9 +82,27 @@ export function emptyTenantDb(settings: Partial<MockTenantSettings>, levelNames:
     users: [],
     notifications: [],
     auditLogs: [],
+    workflows: [],
+    workflowSteps: [],
+    stepConditions: [],
+    formTemplates: [],
+    formFields: [],
     // Hoá đơn có từ trước khi vùng dữ liệu được dựng không sinh thông báo — chỉ hoá đơn lập sau mốc này
     invoicesPulledUntil: new Date().toISOString(),
-    seq: { user: 0, notification: 0, auditLog: 0, orgLevel: 0, department: 0, position: 0, role: 0 },
+    seq: {
+      user: 0,
+      notification: 0,
+      auditLog: 0,
+      orgLevel: 0,
+      department: 0,
+      position: 0,
+      role: 0,
+      workflow: 0,
+      workflowStep: 0,
+      condition: 0,
+      formTemplate: 0,
+      formField: 0,
+    },
   };
   levelNames.forEach((name, index) => {
     db.seq.orgLevel += 1;
@@ -170,7 +189,7 @@ const SEED_POSITIONS: Omit<MockPosition, 'id'>[] = [
 ];
 
 /** Khoá chức danh mẫu dùng khi xếp người dùng demo. */
-const POSITION_ID = { TP: 3, NV: 5 };
+const POSITION_ID = { GD: 1, PGD: 2, TP: 3, KTT: 4, NV: 5 };
 
 /** Thêm danh mục chức danh mẫu vào một doanh nghiệp demo. */
 function seedPositions(db: TenantDb): void {
@@ -254,6 +273,46 @@ function seedDemoUsers(db: TenantDb, code: string): void {
   if (secondDepartment) secondDepartment.managerId = manager.id;
 }
 
+/** Khoá các đơn vị của BC Phong theo đúng thứ tự thêm ở `seedBcPhong`. */
+const DEPARTMENT_ID = { ROOT: 1, KD: 2, KT: 3, NS: 4, CNTT: 5, HTKT: 6 };
+
+/** Tập quyền của vai trò Nhân sự chỉ BC Phong có: như Nhân viên, thêm quyền xem danh sách nhân viên. */
+const HR_PERMISSIONS: PermissionCode[] = [...STAFF_PERMISSIONS, 'USER_VIEW'];
+
+/**
+ * Thêm vai trò Nhân sự và bảy người cho các phòng của BC Phong, đủ để các quy trình mẫu giải ra người thật: ban giám đốc
+ * (bậc 1, 2), kế toán trưởng, kế toán, nhân sự, công nghệ thông tin, hỗ trợ kỹ thuật. Không chuyển người cũ sang phòng khác,
+ * để số người của Phòng Kinh doanh giữ nguyên; tổng 17/20 người, dưới ngưỡng cảnh báo hạn mức 90 %.
+ */
+function seedBcPhongStaff(db: TenantDb): void {
+  db.seq.role += 1;
+  const hrRole: MockRole = {
+    id: db.seq.role,
+    code: 'HR',
+    name: 'Nhân sự',
+    description: 'Lưu hồ sơ nhân sự, xem danh sách nhân viên',
+    isSystem: false,
+    permissionCodes: HR_PERMISSIONS,
+    createdAt: SEEDED_AT,
+  };
+  db.roles.push(hrRole);
+
+  const at = (departmentId: number, positionId: number) => ({ departmentId, positionId });
+  addUser(db, 'bcphong', 'giamdoc', 'Phạm Quốc Hùng', ['MANAGER'], at(DEPARTMENT_ID.ROOT, POSITION_ID.GD));
+  addUser(db, 'bcphong', 'phogiamdoc', 'Lê Minh Châu', ['MANAGER'], at(DEPARTMENT_ID.ROOT, POSITION_ID.PGD));
+  const chiefAccountant = addUser(db, 'bcphong', 'ketoan.truong', 'Đặng Thu Trang', ['MANAGER'], at(DEPARTMENT_ID.KT, POSITION_ID.KTT));
+  addUser(db, 'bcphong', 'ketoan01', 'Võ Hải Yến', ['STAFF'], at(DEPARTMENT_ID.KT, POSITION_ID.NV));
+  const hrStaff = addUser(db, 'bcphong', 'nhansu01', 'Bùi Thanh Nga', ['STAFF'], at(DEPARTMENT_ID.NS, POSITION_ID.NV));
+  hrStaff.roleIds.push(hrRole.id);
+  const itLead = addUser(db, 'bcphong', 'cntt01', 'Trịnh Văn Dũng', ['MANAGER'], at(DEPARTMENT_ID.CNTT, POSITION_ID.TP));
+  addUser(db, 'bcphong', 'hotro01', 'Lưu Gia Khang', ['STAFF'], at(DEPARTMENT_ID.HTKT, POSITION_ID.NV));
+
+  const accounting = db.departments.find((department) => department.id === DEPARTMENT_ID.KT);
+  const it = db.departments.find((department) => department.id === DEPARTMENT_ID.CNTT);
+  if (accounting) accounting.managerId = chiefAccountant.id;
+  if (it) it.managerId = itLead.id;
+}
+
 /** Dựng cây mẫu của BC Phong: 3 cấp, chưa cấu hình màu (dùng mặc định nền tảng). */
 function seedBcPhong(): TenantDb {
   const db = emptyTenantDb({}, ['Công ty', 'Phòng ban', 'Nhóm'], 'Công ty TNHH BC Phong');
@@ -292,8 +351,9 @@ function seedCongPhong(): TenantDb {
 
 /** Dựng vùng dữ liệu mẫu cho các tenant đã khởi tạo xong: cấu hình, cây tổ chức, chức danh, người dùng. */
 export function seedTenantDbs(): Record<string, TenantDb> {
+  const bcPhong = seedBcPhong();
   const dbs: Record<string, TenantDb> = {
-    bcphong: seedBcPhong(),
+    bcphong: bcPhong,
     hoanglong: seedHoangLong(),
     congphong: seedCongPhong(),
     tamkhoa: emptyTenantDb({}, ['Công ty'], 'Công ty TNHH Tạm Khoá'),
@@ -312,5 +372,8 @@ export function seedTenantDbs(): Record<string, TenantDb> {
       addUser(db, code, 'admin', 'Quản trị doanh nghiệp', ['TENANT_ADMIN']);
     }
   }
+  // Chỉ BC Phong có sẵn quy trình và mẫu đơn mẫu; hai doanh nghiệp demo kia dùng nút "quy trình gợi ý" trên màn trống
+  seedBcPhongStaff(bcPhong);
+  seedWorkflows(bcPhong);
   return dbs;
 }
