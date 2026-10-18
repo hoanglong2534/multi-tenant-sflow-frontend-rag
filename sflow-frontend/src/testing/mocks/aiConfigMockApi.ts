@@ -14,7 +14,7 @@ import { indexedChunkTotal, knowledgeStorageBytes } from './engine/knowledgeCoun
 import { advanceKnowledge } from './engine/knowledgeIndexing';
 import { requireModule, requirePermission } from './guard';
 import type { MockTenant, TenantDb } from './model';
-import { currentMonth, delay, fail, today } from './mockServer';
+import { currentMonth, delay, fail, firstDayOfNextMonth, today } from './mockServer';
 import { seededRandom } from './seed/random';
 import { packageOf, tenantSession } from './tenantContext';
 
@@ -54,13 +54,6 @@ function toConfig(db: TenantDb): AiKeyConfig {
   const key = db.settings.llmApiKey;
   if (!key) return { mode: 'PLATFORM_KEY', maskedKey: null, updatedAt: null };
   return { mode: 'TENANT_KEY', maskedKey: maskKey(key), updatedAt: db.settings.llmKeyUpdatedAt };
-}
-
-/** Ngày đầu tháng kế tiếp của tháng `yyyy-MM`, dạng `yyyy-MM-dd`. */
-function firstDayOfNextMonth(month: string): string {
-  const [year = 0, monthNumber = 1] = month.split('-').map(Number);
-  const next = new Date(Date.UTC(year, monthNumber, 1));
-  return next.toISOString().slice(0, 10);
 }
 
 /** Số ngày của tháng `yyyy-MM`. */

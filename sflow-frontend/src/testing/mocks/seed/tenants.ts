@@ -10,6 +10,7 @@ import type { MockDepartment, MockPosition, MockRole, MockTenantSettings, MockUs
 
 import { account } from './master';
 import { seedForms } from './forms';
+import { seedHoangLongProcess } from './hoangLongProcess';
 import { seedTickets } from './tickets';
 import { seedWorkflows } from './workflows';
 
@@ -112,6 +113,8 @@ export function emptyTenantDb(settings: Partial<MockTenantSettings>, levelNames:
     knowledgeDocuments: [],
     knowledgeRuns: [],
     knowledgeChunks: [],
+    chatSessions: [],
+    chatMessages: [],
     // Hoá đơn có từ trước khi vùng dữ liệu được dựng không sinh thông báo — chỉ hoá đơn lập sau mốc này
     invoicesPulledUntil: new Date().toISOString(),
     seq: {
@@ -137,6 +140,8 @@ export function emptyTenantDb(settings: Partial<MockTenantSettings>, levelNames:
       transferRequest: 0,
       knowledgeDocument: 0,
       knowledgeRun: 0,
+      chatSession: 0,
+      chatMessage: 0,
       ticketCodes: {},
     },
   };
@@ -415,5 +420,7 @@ export function seedTenantDbs(): Record<string, TenantDb> {
   seedWorkflows(bcPhong);
   seedForms(bcPhong);
   seedTickets(bcPhong);
+  // Hoàng Long có kho tri thức — thêm bộ quy trình, mẫu đơn, đơn nhỏ để trợ lý tra cứu được đơn thật
+  if (dbs.hoanglong) seedHoangLongProcess(dbs.hoanglong);
   return dbs;
 }

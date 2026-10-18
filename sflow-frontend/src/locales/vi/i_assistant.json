@@ -260,5 +260,70 @@
     "chartSummary": "Tổng {{total}} lượt hỏi trong tháng; nhiều nhất ngày {{peakDate}} với {{peak}} lượt.",
     "viewPlan": "Xem gói và hợp đồng",
     "noData": "Chưa có số liệu cho tháng {{month}}."
+  },
+  "chat": {
+    "quota": "Lượt hỏi tháng này: {{used}}/{{limit}}",
+    "ownKey": "Dùng khoá riêng — không tính vào hạn mức gói",
+    "sessions": "Phiên hỏi đáp",
+    "newSession": "Phiên mới",
+    "untitled": "Phiên chưa có câu hỏi",
+    "noSessions": "Chưa có phiên nào.",
+    "viewHistory": "Xem tất cả lịch sử →",
+    "deleteSession": "Xoá phiên",
+    "deleteSessionNamed": "Xoá phiên {{name}}",
+    "deleteTitle": "Xoá phiên hỏi đáp?",
+    "deleteConfirm": "Xoá phiên «{{name}}» cùng mọi câu hỏi và câu trả lời trong đó? Không khôi phục được.",
+    "sessionObject": "phiên «{{name}}»",
+    "loadOlder": "Xem tin nhắn cũ hơn",
+    "welcomeTitle": "Trợ lý ảo",
+    "welcome": "Hỏi về quy định nội bộ — trợ lý trả lời kèm nguồn mở được; hoặc tra cứu đơn của bạn. Trợ lý chỉ tra cứu, không thao tác thay bạn.",
+    "suggestion": {
+      "myTickets": "Đơn của tôi đến đâu rồi?",
+      "myTasks": "Tôi có việc gì đang chờ xử lý?",
+      "leaveDays": "Nghỉ phép năm được bao nhiêu ngày?",
+      "advance": "Thủ tục xin tạm ứng thế nào?"
+    },
+    "emptyKnowledge": "Doanh nghiệp chưa nạp tài liệu nội bộ nào. Trợ lý hiện chỉ tra cứu được dữ liệu đơn từ của bạn.",
+    "placeholder": "Nhập câu hỏi của bạn...",
+    "questionLabel": "Câu hỏi cho trợ lý",
+    "send": "Gửi",
+    "enterHint": "Enter để gửi, Shift+Enter để xuống dòng.",
+    "citationLabel": "Nguồn {{n}}: {{name}}",
+    "sourceLine": "[{{n}}] {{name}} › {{location}}",
+    "helpful": "Hữu ích",
+    "notHelpful": "Không hữu ích",
+    "noGroundHint": "Thử hỏi cụ thể hơn hoặc dùng từ có trong tên tài liệu.",
+    "functionUsed": "Đã tra cứu: {{name}}",
+    "function": {
+      "MY_TICKETS": "Danh sách đơn của tôi",
+      "TICKET_DETAIL": "Chi tiết một đơn",
+      "MY_PENDING_STEPS": "Việc đang chờ tôi xử lý",
+      "DEPARTMENT_TICKETS": "Đơn của đơn vị tôi quản lý"
+    },
+    "retry": "Thử lại",
+    "resend": "Gửi lại",
+    "composing": "Trợ lý đang soạn câu trả lời",
+    "stopWaiting": "Dừng chờ",
+    "searching": "Đang tìm trong tài liệu nội bộ…"
+  },
+  "history": {
+    "description": "Tìm lại những gì bạn đã hỏi và câu trả lời kèm nguồn đã nhận. Chỉ hiện phiên của chính bạn.",
+    "titleLabel": "Tiêu đề phiên",
+    "titleRequired": "Tiêu đề không được để trống.",
+    "column": {
+      "session": "Phiên",
+      "updatedAt": "Cập nhật lần cuối",
+      "notHelpful": "Không hữu ích"
+    },
+    "questionCount": "{{n}} câu hỏi",
+    "notHelpfulCount": "{{n}} câu trả lời bị đánh giá không hữu ích",
+    "rename": "Đổi tên",
+    "moreFor": "Thao tác khác với phiên {{name}}",
+    "search": "Tìm kiếm",
+    "searchPlaceholder": "Từ khoá trong câu hỏi hoặc câu trả lời",
+    "range": "Khoảng ngày",
+    "rangeChip": "Từ {{from}} đến {{to}}",
+    "ask": "Hỏi trợ lý",
+    "empty": "Bạn chưa đặt câu hỏi nào cho trợ lý ảo. Trợ lý trả lời câu hỏi về quy định nội bộ kèm nguồn, và tra cứu được đơn của bạn."
   }
 }

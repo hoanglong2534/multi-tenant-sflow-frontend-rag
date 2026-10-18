@@ -347,3 +347,29 @@ export type KnowledgeFailureReason = (typeof KNOWLEDGE_FAILURE_REASONS)[number];
 export const LLM_KEY_MODES = ['PLATFORM_KEY', 'TENANT_KEY'] as const;
 /** Một nguồn khoá, lấy từ `LLM_KEY_MODES`. */
 export type LlmKeyMode = (typeof LLM_KEY_MODES)[number];
+
+/** Người gửi một tin nhắn hỏi đáp: người hỏi · trợ lý. */
+export const SENDER_TYPES = ['USER', 'ASSISTANT'] as const;
+/** Một người gửi tin nhắn, lấy từ `SENDER_TYPES`. */
+export type SenderType = (typeof SENDER_TYPES)[number];
+
+/** Đánh giá một câu trả lời của trợ lý: hữu ích · không hữu ích. */
+export const MESSAGE_RATINGS = ['HELPFUL', 'NOT_HELPFUL'] as const;
+/** Một đánh giá câu trả lời, lấy từ `MESSAGE_RATINGS`. */
+export type MessageRating = (typeof MESSAGE_RATINGS)[number];
+
+/**
+ * Loại câu trả lời của trợ lý — quyết cách hiện: có nguồn tài liệu · tra cứu đơn · từ chối (không có căn cứ hoặc yêu cầu
+ * ngoài khả năng) · lời chào (không tính lượt).
+ */
+export const ANSWER_KINDS = ['SOURCED', 'TICKET_LOOKUP', 'REFUSED', 'GREETING'] as const;
+/** Một loại câu trả lời, lấy từ `ANSWER_KINDS`. */
+export type AnswerKind = (typeof ANSWER_KINDS)[number];
+
+/**
+ * Bốn hàm tra cứu đơn chỉ đọc của trợ lý: đơn của tôi · chi tiết một đơn · việc đang chờ tôi xử lý · đơn của đơn vị tôi phụ
+ * trách. Không có hàm ghi nào.
+ */
+export const ASSISTANT_FUNCTIONS = ['MY_TICKETS', 'TICKET_DETAIL', 'MY_PENDING_STEPS', 'DEPARTMENT_TICKETS'] as const;
+/** Một hàm tra cứu, lấy từ `ASSISTANT_FUNCTIONS`. */
+export type AssistantFunction = (typeof ASSISTANT_FUNCTIONS)[number];

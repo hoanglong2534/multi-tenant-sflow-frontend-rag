@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 
 import { QueryStateView } from '@/components/feedback/QueryStateView';
+import { WithRelatedDocuments } from '@/components/knowledge/RelatedDocumentsPanel';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
 import { SectionCard } from '@/components/page/SectionCard';
@@ -95,9 +96,11 @@ function TicketView({ ticket }: { ticket: TicketDetail }) {
         description={<TicketSubtitle ticket={ticket} />}
       />
       <Flex vertical gap={token.margin}>
-        <SectionCard>
-          <TicketActionPanel ticket={ticket} entries={allEntries.data ?? []} now={now} onOpen={setOpenModal} />
-        </SectionCard>
+        <WithRelatedDocuments target={{ ticketId: ticket.id }}>
+          <SectionCard>
+            <TicketActionPanel ticket={ticket} entries={allEntries.data ?? []} now={now} onOpen={setOpenModal} />
+          </SectionCard>
+        </WithRelatedDocuments>
         <SectionCard>
           <Tabs items={tabs} />
         </SectionCard>

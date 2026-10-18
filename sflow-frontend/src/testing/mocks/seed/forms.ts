@@ -10,7 +10,7 @@ import type { FieldValidation } from '@/types/form';
 import type { TenantDb } from '../model';
 
 /** Mô tả gọn một lĩnh vực khi seed. */
-interface CategorySeed {
+export interface CategorySeed {
   code: string;
   name: string;
   icon: FormCategoryIcon;
@@ -18,7 +18,7 @@ interface CategorySeed {
 }
 
 /** Mô tả gọn một trường khi seed; ràng buộc chỉ ghi phần khác mặc định. */
-interface FieldSeed {
+export interface FieldSeed {
   key: string;
   label: string;
   type: FieldType;
@@ -29,7 +29,7 @@ interface FieldSeed {
 }
 
 /** Mô tả gọn một phiên bản mẫu đơn khi seed. */
-interface VersionSeed {
+export interface VersionSeed {
   status: FormStatus;
   createdAt: string;
   archivedAt?: string;
@@ -38,7 +38,7 @@ interface VersionSeed {
 }
 
 /** Mô tả gọn một mẫu đơn khi seed — các phiên bản xếp từ cũ tới mới. */
-interface FormSeed {
+export interface FormSeed {
   code: string;
   name: string;
   description: string;
@@ -302,7 +302,15 @@ function addForm(db: TenantDb, seed: FormSeed, adminId: number): void {
 
 /** Thêm lĩnh vực và mẫu đơn mẫu vào vùng dữ liệu của BC Phong. */
 export function seedForms(db: TenantDb): void {
-  CATEGORIES.forEach((seed, index) => {
+  seedFormCatalog(db, CATEGORIES, FORMS);
+}
+
+/**
+ * Thêm một bộ lĩnh vực và mẫu đơn vào vùng dữ liệu của một doanh nghiệp. Quy trình mà mẫu đơn gán phải có sẵn; người tạo là
+ * tài khoản `admin`.
+ */
+export function seedFormCatalog(db: TenantDb, categories: CategorySeed[], forms: FormSeed[]): void {
+  categories.forEach((seed, index) => {
     db.seq.formCategory += 1;
     db.formCategories.push({
       id: db.seq.formCategory,
@@ -314,5 +322,5 @@ export function seedForms(db: TenantDb): void {
     });
   });
   const adminId = idOf(db.users, (user) => user.username === 'admin', 'tài khoản quản trị');
-  FORMS.forEach((seed) => addForm(db, seed, adminId));
+  forms.forEach((seed) => addForm(db, seed, adminId));
 }

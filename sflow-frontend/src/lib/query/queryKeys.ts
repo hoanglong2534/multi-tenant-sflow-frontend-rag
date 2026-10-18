@@ -145,6 +145,18 @@ export const queryKeys = {
     aiConfig: ['knowledge', 'ai-config'] as const,
     usage: (month: string) => ['knowledge', 'usage', month] as const,
   },
+  // Hỏi đáp với trợ lý — hỏi, đánh giá, đổi tên, xoá làm mới cả nhóm bằng `chat.all`
+  chat: {
+    all: ['chat'] as const,
+    sessions: (query: object) => ['chat', 'sessions', query] as const,
+    messages: (sessionId: number) => ['chat', 'messages', sessionId] as const,
+  },
+  // Nguồn tri thức dùng chung: kiểm lại nguồn, tài liệu liên quan tới loại đơn
+  knowledgeSource: {
+    all: ['knowledge-source'] as const,
+    check: (documentId: number, generation: number) => ['knowledge-source', 'check', documentId, generation] as const,
+    related: (target: object) => ['knowledge-source', 'related', target] as const,
+  },
   // Hồ sơ cá nhân của người đang đăng nhập
   profile: ['profile'] as const,
   // Nhận diện doanh nghiệp

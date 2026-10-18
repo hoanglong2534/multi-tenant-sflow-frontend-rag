@@ -13,14 +13,14 @@ import type { MockWorkflow, TenantDb } from '../model';
 const SEEDED_AT = '2026-09-02T02:00:00Z';
 
 /** Một vế điều kiện khi seed; các vế nối bằng VÀ. */
-interface ConditionSeed {
+export interface ConditionSeed {
   field: string;
   operator: ConditionOperator;
   value: string;
 }
 
 /** Mô tả gọn một bước khi seed — người, vai trò, bộ phận ghi bằng tên đăng nhập, mã vai trò, mã đơn vị. */
-interface StepSeed {
+export interface StepSeed {
   code: string;
   name: string;
   type: StepType;
@@ -35,7 +35,7 @@ interface StepSeed {
 }
 
 /** Mô tả gọn một quy trình khi seed. */
-interface WorkflowSeed {
+export interface WorkflowSeed {
   code: string;
   name: string;
   description: string;
@@ -164,7 +164,7 @@ function idOf<T extends { id: number }>(items: T[], matches: (item: T) => boolea
 }
 
 /** Thêm một quy trình kèm các bước và điều kiện; trả về bản ghi quy trình. */
-function addWorkflow(db: TenantDb, seed: WorkflowSeed, adminId: number): MockWorkflow {
+export function addWorkflow(db: TenantDb, seed: WorkflowSeed, adminId: number): MockWorkflow {
   db.seq.workflow += 1;
   const workflow: MockWorkflow = {
     id: db.seq.workflow,

@@ -76,6 +76,11 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã cài, ch
 | 38 | Nhận diện loại tệp theo nội dung (`Blob.arrayBuffer`, `TextDecoder`) | API trình duyệt | Xác định tệp là PDF, DOCX, XLSX hay chữ thuần theo byte đầu tệp, không theo đuôi; đếm trang PDF | Đang dùng — tải tài liệu tri thức SCR-62 |
 | 39 | Tiến trình tải lên (`onUploadProgress` của Axios) | Cấu hình thư viện | Phần trăm đã gửi của từng tệp trong lúc tải lên | Đang dùng — SCR-62 |
 | 40 | Recharts (`recharts`) | Thư viện React | Biểu đồ cột, đường, tròn khai báo bằng thành phần React, vẽ SVG | Đang dùng — biểu đồ lượt hỏi theo ngày SCR-69 |
+| 41 | Tải theo lô bằng TanStack Query (`useInfiniteQuery`) | Cấu hình thư viện | Tải 50 tin nhắn gần nhất, cuộn lên thì tải lô cũ hơn | Đang dùng — SCR-64 |
+| 42 | Mở PDF đúng trang (`window.open` + Blob URL + `#page=`) | API trình duyệt | Mở tệp gốc ở thẻ mới, nhảy tới trang chứa đoạn được trích | Đang dùng — popup nguồn SCR-64-M1 |
+| 43 | `KeyboardEvent.isComposing` | API trình duyệt | Enter để gửi nhưng không gửi khi bộ gõ tiếng Việt đang ghép chữ | Đang dùng — ô nhập câu hỏi SCR-64 |
+| 44 | Hiển thị định dạng cơ bản tự dựng | Kỹ thuật, không thư viện | Đậm, danh sách, bảng, dấu trích dẫn, mã đơn trong câu trả lời — dựng thành phần React, không chèn HTML | Đang dùng — SCR-64 |
+| 45 | react-markdown, marked | Thư viện JavaScript | — | Không dùng (§5.22) |
 
 ---
 
@@ -114,7 +119,7 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã cài, ch
 | **Loại** | Tính năng CSS chuẩn |
 | **Công dụng** | `@keyframes` + `animation` cho hoạt cảnh tự chạy; `transition` cho chuyển đổi giữa hai trạng thái. Chạy trên luồng hiển thị, không tốn JavaScript |
 | **Cách dùng trong dự án** | Tất cả ở `lib/motion/motion.css`, thời lượng lấy từ biến `--motion-*`. Năm khung hình dùng chung: `sflow-rise-in` (trồi lên 8 px và rõ dần), `sflow-fade-in`, `sflow-fade-out`, `sflow-show`, `sflow-hide` |
-| **Nơi dùng** | Hiệu ứng vào dự phòng của màn (`.sflow-page-enter`, do `components/motion/PageEnter.tsx` gắn và gỡ khi nhận sự kiện `animationend`) · hoạt cảnh của View Transitions · màn chờ (`.sflow-boot`, `.sflow-boot-brand`, `.sflow-boot-progress`) · thanh trên khi trình duyệt chưa có scroll-driven |
+| **Nơi dùng** | Hiệu ứng vào dự phòng của màn (`.sflow-page-enter`, do `components/motion/PageEnter.tsx` gắn và gỡ khi nhận sự kiện `animationend`) · hoạt cảnh của View Transitions · màn chờ (`.sflow-boot`, `.sflow-boot-brand`, `.sflow-boot-progress`) · thanh trên khi trình duyệt chưa có scroll-driven · chỉ báo "đang soạn câu trả lời" ở trang hỏi đáp (`.sflow-typing-dot`, khung hình `sflow-typing-blink`: ba chấm sáng lần lượt, chỉ đổi `opacity`, nhịp `--motion-ui` × 4, lệch `--motion-micro`; giảm chuyển động thì đứng yên) |
 | **Quy tắc** | Dùng `animation-fill-mode: backwards`, không `both` — `both` để lại `transform` vĩnh viễn. Chỉ animate `transform`, `opacity`, `clip-path`. Phương án giảm chuyển động viết bằng bộ chọn `:root[data-motion='reduce']` |
 | **Tài liệu** | https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_animations |
 
@@ -402,6 +407,45 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 | **Cách dùng trong dự án** | `features/assistant/api/knowledgeHttpApi.ts` truyền `onUploadProgress` qua tuỳ chọn của `http.post` / `http.put`, đổi thành phần trăm cho trang (kiểu sự kiện khai riêng, không nhập Axios ngoài `lib/api/` — luật ESLint). Thanh tiến trình riêng từng dòng tệp ở SCR-62; tệp lỗi không dừng tệp khác. Bộ mock giả lập các mốc 20 → 100 % |
 | **Tài liệu** | https://axios-http.com/docs/req_config |
 
+## 5.19. Tải theo lô bằng TanStack Query
+
+| | |
+|---|---|
+| **Tên gói** | `@tanstack/react-query` — đã có từ bản nền; mục này ghi cách dùng mới. MIT |
+| **Công dụng** | `useInfiniteQuery` giữ nhiều trang của cùng một danh sách trong một khoá truy vấn, tải trang kế bằng `fetchNextPage()`, biết còn trang hay không qua `getNextPageParam` |
+| **Cách dùng trong dự án** | `features/assistant/api/chatQueries.ts` — `useChatMessages(sessionId)`: mỗi lô 50 tin (`MESSAGE_BATCH_SIZE`), máy chủ trả mới nhất trước nên lô đầu là các tin gần nhất; trang ghép các lô rồi xếp lại theo khoá tin (`utils/chatThread.ts` → `toExchanges()` ghép câu hỏi với câu trả lời của nó). Cuộn lên gần đỉnh khung hội thoại (dưới 40 px) hoặc bấm *Xem tin nhắn cũ hơn* thì tải lô kế (`AssistantChatPage.tsx`) |
+| **Lưu ý** | Hỏi trợ lý dùng `useMutation` với `onSettled` làm mới cả nhóm `chat` — cả khi dịch vụ trả lời lỗi (máy chủ đã giữ câu hỏi) và khi câu trả lời về muộn sau lúc người hỏi bấm *Dừng chờ* |
+| **Tài liệu** | https://tanstack.com/query/v5/docs/framework/react/guides/infinite-queries |
+
+## 5.20. Mở PDF đúng trang
+
+| | |
+|---|---|
+| **Loại** | API của trình duyệt (`window.open`, `URL.createObjectURL`, đoạn `#page=N` của trình xem PDF dựng sẵn), không cần cài |
+| **Công dụng** | Mở tệp gốc ở thẻ mới và nhảy thẳng tới trang chứa đoạn được trích |
+| **Cách dùng trong dự án** | `components/knowledge/SourceModal.tsx` → nút *Mở tài liệu gốc*: với PDF có số trang, mở thẻ trống **ngay trong cú bấm**, tải tệp qua `lib/knowledge/knowledgeSourceApi.ts` (điểm cuối tải tệp gốc), rồi đặt địa chỉ thẻ thành `blob:…#page=N`; thu hồi địa chỉ tạm sau 60 giây. Loại tệp khác (DOCX, TXT, XLSX) tải về bằng `saveFile()` (§5.5). Tải lỗi (tài liệu vừa bị xoá, vừa mất quyền) thì đóng thẻ trống và báo MSG-135 |
+| **Lưu ý** | Mở thẻ sau khi chờ tải xong thì trình duyệt coi là cửa sổ tự bật và chặn — vì vậy mở trước rồi mới tải. Đoạn `#page=` là quy ước của trình xem PDF của Chromium, Firefox, Safari; trình xem khác có thể bỏ qua và mở trang 1 |
+| **Tài liệu** | https://developer.mozilla.org/docs/Web/API/Window/open · https://datatracker.ietf.org/doc/html/rfc8118#section-3 |
+
+## 5.21. `KeyboardEvent.isComposing`
+
+| | |
+|---|---|
+| **Loại** | Thuộc tính của sự kiện bàn phím, không cần cài |
+| **Công dụng** | Cho biết phím vừa bấm thuộc một lượt ghép chữ của bộ gõ (IME) — với bộ gõ tiếng Việt, Enter lúc đó là chốt chữ có dấu chứ không phải gửi |
+| **Cách dùng trong dự án** | `features/assistant/components/chat/QuestionComposer.tsx`: Enter gửi câu hỏi, Shift+Enter xuống dòng, `event.nativeEvent.isComposing` đúng thì bỏ qua. Ô nhập tự giãn 1–6 dòng (`Input.TextArea autoSize` của antd); kiểm độ dài 3–2.000 ký tự trước khi gửi, bộ đếm hiện khi còn dưới 200 ký tự |
+| **Tài liệu** | https://developer.mozilla.org/docs/Web/API/KeyboardEvent/isComposing |
+
+## 5.22. Hiển thị định dạng cơ bản tự dựng
+
+| | |
+|---|---|
+| **Loại** | Kỹ thuật, không thư viện |
+| **Công dụng** | Hiện câu trả lời của trợ lý có định dạng cơ bản — đoạn văn, chữ đậm `**…**`, danh sách (dòng bắt đầu `- `), bảng (dòng `| … |`) — mà không chèn HTML từ máy chủ |
+| **Cách dùng trong dự án** | `features/assistant/components/chat/AnswerContent.tsx`: `parseBlocks()` chia nội dung theo dòng thành khối; mỗi dòng tách bằng một biểu thức chính quy thành mẩu chữ đậm, dấu trích dẫn `[n]` (thành nút mở popup nguồn), mã đơn có trong `ticketRefs` của câu trả lời (thành liên kết tới trang chi tiết đơn), chữ thường — tất cả dựng thành phần React. Không có ảnh, không có liên kết ra ngoài |
+| **Vì sao không dùng thư viện markdown** | `react-markdown`, `marked` hiểu đủ cú pháp markdown (liên kết, ảnh, HTML thô) — rộng hơn mức tài liệu đặc tả cho phép, lại thêm một thư viện vào gói. Câu trả lời của máy chủ chỉ dùng bốn dạng trên nên tự dựng vừa đủ và không có đường chèn mã |
+| **Tài liệu** | https://react.dev/reference/react-dom/components/common#dangerously-setting-the-inner-html (lý do tránh chèn HTML) |
+
 ---
 
 # 6. Kéo thả và sơ đồ
@@ -499,6 +543,6 @@ Khi một lô màn hình đưa vào mã một thư viện, API trình duyệt, t
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01), bổ sung cách dùng ở lô L02 (§5.1, §5.2), thêm §5.7 jsPDF + html2canvas, §5.8 Clipboard API ở lô L03; 15/10/2026 thêm §5.9 `File` + `FormData`, §5.10 Web Crypto, §5.11 `performance.now()`, bổ sung cách dùng ở lô L04 (§5.2, §5.7); 16/10/2026 thêm §5.12 đọc và làm sạch ảnh, §5.13 độ tương phản màu, nhóm §6 Kéo thả và sơ đồ (dnd-kit, kéo thả antd Tree, sơ đồ cây tự vẽ, dagre chưa dùng), bổ sung cách dùng ở lô L05 (§5.7, §5.9); 17/10/2026 thêm §6.4 sơ đồ dòng chảy dọc tự vẽ, §6.5 Pointer Events, §6.6 đã xét không dùng (React Flow, dagre — đã gỡ), bổ sung cách dùng ở lô L07 (§5.2, §5.7, §6.1, §6.3), sửa tên kho ảnh mock ở §5.12; 17/10/2026 thêm §5.14 biểu mẫu động dựng từ cấu hình, bổ sung cách dùng ở lô L08 (§5.2, §6.1); 17/10/2026 thêm §5.15 IndexedDB (kho tệp của dữ liệu mock), §5.16 phím tắt bàn phím toàn cục, bổ sung cách dùng ở lô L09 (§5.2, §5.7, §5.14); 18/10/2026 thêm §5.17 nhận diện loại tệp theo nội dung, §5.18 tiến trình tải lên, nhóm §7 Biểu đồ (Recharts), mục cách thêm thành §8, bổ sung cách dùng ở lô L11 (§5.1, §5.2, §5.9, §5.15).
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01), bổ sung cách dùng ở lô L02 (§5.1, §5.2), thêm §5.7 jsPDF + html2canvas, §5.8 Clipboard API ở lô L03; 15/10/2026 thêm §5.9 `File` + `FormData`, §5.10 Web Crypto, §5.11 `performance.now()`, bổ sung cách dùng ở lô L04 (§5.2, §5.7); 16/10/2026 thêm §5.12 đọc và làm sạch ảnh, §5.13 độ tương phản màu, nhóm §6 Kéo thả và sơ đồ (dnd-kit, kéo thả antd Tree, sơ đồ cây tự vẽ, dagre chưa dùng), bổ sung cách dùng ở lô L05 (§5.7, §5.9); 17/10/2026 thêm §6.4 sơ đồ dòng chảy dọc tự vẽ, §6.5 Pointer Events, §6.6 đã xét không dùng (React Flow, dagre — đã gỡ), bổ sung cách dùng ở lô L07 (§5.2, §5.7, §6.1, §6.3), sửa tên kho ảnh mock ở §5.12; 17/10/2026 thêm §5.14 biểu mẫu động dựng từ cấu hình, bổ sung cách dùng ở lô L08 (§5.2, §6.1); 17/10/2026 thêm §5.15 IndexedDB (kho tệp của dữ liệu mock), §5.16 phím tắt bàn phím toàn cục, bổ sung cách dùng ở lô L09 (§5.2, §5.7, §5.14); 18/10/2026 thêm §5.17 nhận diện loại tệp theo nội dung, §5.18 tiến trình tải lên, nhóm §7 Biểu đồ (Recharts), mục cách thêm thành §8, bổ sung cách dùng ở lô L11 (§5.1, §5.2, §5.9, §5.15); 18/10/2026 thêm §5.19 tải theo lô bằng TanStack Query, §5.20 mở PDF đúng trang, §5.21 `KeyboardEvent.isComposing`, §5.22 hiển thị định dạng cơ bản tự dựng (react-markdown, marked đã xét không dùng), bổ sung cách dùng ở lô hỏi đáp (§2.3 chỉ báo đang soạn).
 
 *Hết tài liệu TEC-MTA-01 v1.0.*

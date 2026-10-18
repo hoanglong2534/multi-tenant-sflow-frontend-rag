@@ -260,5 +260,70 @@
     "chartSummary": "{{total}} questions this month; the busiest day was {{peakDate}} with {{peak}} questions.",
     "viewPlan": "View plan and contract",
     "noData": "No data for {{month}} yet."
+  },
+  "chat": {
+    "quota": "Questions this month: {{used}}/{{limit}}",
+    "ownKey": "Using your own key — not counted against the plan",
+    "sessions": "Conversations",
+    "newSession": "New conversation",
+    "untitled": "Conversation with no questions",
+    "noSessions": "No conversations yet.",
+    "viewHistory": "View full history →",
+    "deleteSession": "Delete conversation",
+    "deleteSessionNamed": "Delete conversation {{name}}",
+    "deleteTitle": "Delete conversation?",
+    "deleteConfirm": "Delete conversation «{{name}}» with all its questions and answers? This cannot be undone.",
+    "sessionObject": "conversation «{{name}}»",
+    "loadOlder": "Show older messages",
+    "welcomeTitle": "Virtual assistant",
+    "welcome": "Ask about internal rules — the assistant answers with sources you can open; or look up your requests. The assistant only looks things up and never acts on your behalf.",
+    "suggestion": {
+      "myTickets": "Where is my request now?",
+      "myTasks": "What is waiting for me to process?",
+      "leaveDays": "How many days of annual leave do I get?",
+      "advance": "How do I request a cash advance?"
+    },
+    "emptyKnowledge": "Your company has not uploaded any internal documents yet. The assistant can only look up your requests for now.",
+    "placeholder": "Type your question...",
+    "questionLabel": "Question for the assistant",
+    "send": "Send",
+    "enterHint": "Enter to send, Shift+Enter for a new line.",
+    "citationLabel": "Source {{n}}: {{name}}",
+    "sourceLine": "[{{n}}] {{name}} › {{location}}",
+    "helpful": "Helpful",
+    "notHelpful": "Not helpful",
+    "noGroundHint": "Try asking more specifically, or use words from the document title.",
+    "functionUsed": "Looked up: {{name}}",
+    "function": {
+      "MY_TICKETS": "My requests",
+      "TICKET_DETAIL": "Request details",
+      "MY_PENDING_STEPS": "Tasks waiting for me",
+      "DEPARTMENT_TICKETS": "Requests of the units I manage"
+    },
+    "retry": "Try again",
+    "resend": "Send again",
+    "composing": "The assistant is writing an answer",
+    "stopWaiting": "Stop waiting",
+    "searching": "Searching internal documents…"
+  },
+  "history": {
+    "description": "Find what you asked before and the answers with sources you received. Only your own conversations are shown.",
+    "titleLabel": "Conversation title",
+    "titleRequired": "The title cannot be empty.",
+    "column": {
+      "session": "Conversation",
+      "updatedAt": "Last updated",
+      "notHelpful": "Not helpful"
+    },
+    "questionCount": "{{n}} question(s)",
+    "notHelpfulCount": "{{n}} answer(s) rated not helpful",
+    "rename": "Rename",
+    "moreFor": "More actions for conversation {{name}}",
+    "search": "Search",
+    "searchPlaceholder": "Keyword in a question or answer",
+    "range": "Date range",
+    "rangeChip": "From {{from}} to {{to}}",
+    "ask": "Ask the assistant",
+    "empty": "You have not asked the virtual assistant anything yet. It answers questions about internal rules with sources, and can look up your requests."
   }
 }

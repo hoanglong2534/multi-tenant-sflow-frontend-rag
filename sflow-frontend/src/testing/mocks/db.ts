@@ -8,6 +8,7 @@
  */
 import type { MockDb } from './model';
 import { seedAuditLogs } from './seed/auditLogs';
+import { seedChats } from './seed/chats';
 import { seedKnowledge } from './seed/knowledge';
 import { seedMaster, seedUsages } from './seed/master';
 import { seedNotifications } from './seed/notifications';
@@ -32,6 +33,7 @@ export { MOCK_PASSWORD } from './model';
 
 /**
  * Phiên bản hình dạng dữ liệu mock.
+ * v14: phiên hỏi đáp và tin nhắn; Hoàng Long có thêm quy trình, mẫu đơn, đơn mẫu và phiên hỏi đáp mẫu.
  * v13: kho tri thức — tài liệu, các lần thử đánh chỉ mục, đoạn của tệp chữ thuần; khoá riêng mô hình ngôn ngữ.
  * v11: đơn, bước của đơn, nhật ký xử lý, tệp đính kèm, uỷ quyền, đề nghị huỷ và chuyển việc; vai trò mẫu có quyền huỷ đơn.
  * v10: lĩnh vực mẫu đơn, phiên bản mẫu đơn sao chép khi sửa, ràng buộc trường đầy đủ.
@@ -42,7 +44,7 @@ export { MOCK_PASSWORD } from './model';
  * v5: hoá đơn, giao dịch thanh toán, hàng đợi cổng giả; vùng dữ liệu doanh nghiệp có mốc kéo hoá đơn.
  * v4: gói, kỳ hợp đồng, mức sử dụng.
  */
-const DB_VERSION = 13;
+const DB_VERSION = 14;
 const STORAGE_KEY = 'sflow.mock.db';
 
 /** Dựng toàn bộ dữ liệu mẫu từ đầu: Master, vùng dữ liệu từng tenant, thông báo, nhật ký, mức sử dụng, lịch sử vận hành. */
@@ -57,6 +59,7 @@ function seed(): MockDb {
   seedNotifications(tenantDbs, displayNames);
   seedAuditLogs(tenantDbs);
   seedKnowledge(tenantDbs);
+  seedChats(tenantDbs);
   seedUsages(master, tenantDbs);
   // Sau cùng: bản sao lưu mẫu chụp lại vùng dữ liệu đã có đủ thông báo, nhật ký
   seedOperations(master, tenantDbs);

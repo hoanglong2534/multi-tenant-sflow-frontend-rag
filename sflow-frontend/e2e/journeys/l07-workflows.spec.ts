@@ -358,8 +358,8 @@ test('Sơ đồ: đúng số ô bước và hình thoi điều kiện; thu phón
 });
 
 test('Doanh nghiệp chưa có quy trình: dùng quy trình gợi ý tạo 4 bản nháp và báo những bước bỏ qua vì chưa có bộ phận, vai trò', async ({ page }) => {
-  await loginTenantAdmin(page, 'hoanglong');
-  await page.goto('/t/hoanglong/workflows');
+  await loginTenantAdmin(page, 'congphong');
+  await page.goto('/t/congphong/workflows');
   await expect(page.getByText('Chưa có quy trình nào. Quy trình định nghĩa chuỗi người')).toBeVisible();
   await page.getByRole('button', { name: 'Dùng 4 quy trình gợi ý' }).click();
   const dialog = page.getByRole('dialog');

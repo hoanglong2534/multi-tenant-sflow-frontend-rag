@@ -101,3 +101,16 @@ export function displayDate(isoDate: string): string {
   const [year, month, day] = isoDate.split('-');
   return `${day}/${month}/${year}`;
 }
+
+/** Ngày đầu tháng kế tiếp của tháng `yyyy-MM`, dạng `yyyy-MM-dd` — ngày đặt lại các bộ đếm theo tháng. */
+export function firstDayOfNextMonth(month: string): string {
+  const [year = 0, monthNumber = 1] = month.split('-').map(Number);
+  const next = new Date(Date.UTC(year, monthNumber, 1));
+  return next.toISOString().slice(0, 10);
+}
+
+/** Mốc 0 giờ ngày mai theo giờ Việt Nam, chuỗi ISO 8601. */
+export function startOfTomorrow(): string {
+  const tomorrow = vietnamDateOf(Date.now() + 86_400_000);
+  return new Date(`${tomorrow}T00:00:00+07:00`).toISOString();
+}

@@ -447,5 +447,22 @@
     "yes": "Có",
     "noValue": "(Bỏ trống)",
     "group": "Trường {{from}}–{{to}}"
+  },
+  "knowledgeSource": {
+    "page": "trang {{n}}",
+    "noPosition": "Không xác định được vị trí",
+    "scope": {
+      "ALL": "Toàn doanh nghiệp",
+      "DEPARTMENT": "Đơn vị: {{name}} (gồm đơn vị con)",
+      "ROLE": "Vai trò: {{name}}"
+    },
+    "openOriginal": "Mở tài liệu gốc",
+    "snapshotNote": "Đoạn trích tại thời điểm trả lời:",
+    "currentNote": "Đoạn liên quan nhất trong tài liệu:",
+    "relatedTitle": "Tài liệu liên quan",
+    "relatedEmpty": "Chưa có tài liệu nội bộ liên quan tới loại đơn này.",
+    "relatedCount": "{{n}} tài liệu",
+    "collapse": "Thu gọn",
+    "expand": "Mở rộng"
   }
 }

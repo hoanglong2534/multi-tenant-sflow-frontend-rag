@@ -5,6 +5,7 @@
 import { queryClient } from '@/lib/query/queryClient';
 import { useSessionStore } from '@/lib/store/sessionStore';
 
+import { setAiFault, type AiFault } from './aiFaults';
 import { getDb, resetMockDb } from './db';
 
 /** Các hàm gỡ lỗi gắn lên `window.__sflowDebug`. */
@@ -19,6 +20,8 @@ export interface SflowDebug {
   db(): unknown;
   /** Xoá dữ liệu mock đã lưu và dựng lại từ bản seed. */
   resetDb(): void;
+  /** Giả lập sự cố của dịch vụ trả lời (không phản hồi, chậm, hết lượt chung trong ngày); `null` để trở lại bình thường. */
+  aiFault(fault: AiFault | null): void;
 }
 
 declare global {
@@ -39,5 +42,6 @@ export function installDebugProbe(): void {
     },
     db: () => getDb(),
     resetDb: resetMockDb,
+    aiFault: setAiFault,
   };
 }

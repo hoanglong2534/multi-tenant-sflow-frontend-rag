@@ -19,7 +19,7 @@ const DAY_HOURS = 24;
 const KB = 1024;
 
 /** Một thao tác trên đơn mẫu sau khi gửi; người làm là người đang giữ bước (trừ thu hồi, đề nghị huỷ — người gửi làm). */
-interface ActionSeed {
+export interface ActionSeed {
   /** Loại thao tác. */
   kind: 'approve' | 'reject' | 'revise' | 'resubmit' | 'recall' | 'cancelRequest' | 'cancel' | 'transfer';
   /** Số giờ trước lúc dựng. */
@@ -31,7 +31,7 @@ interface ActionSeed {
 }
 
 /** Một tệp đính kèm mẫu — nội dung tải về là tệp mẫu dựng sẵn. */
-interface AttachmentSeed {
+export interface AttachmentSeed {
   /** Mã trường tệp. */
   fieldKey: string;
   /** Tên tệp. */
@@ -41,7 +41,7 @@ interface AttachmentSeed {
 }
 
 /** Một đơn mẫu. */
-interface TicketSeed {
+export interface TicketSeed {
   /** Tên đăng nhập người gửi. */
   creator: string;
   /** Mã mẫu đơn. */
@@ -404,7 +404,7 @@ function addAttachments(db: TenantDb, ticket: MockTicket, attachments: Attachmen
 }
 
 /** Dựng một đơn mẫu: tạo nháp, gửi (trừ đơn nháp), rồi áp lần lượt các thao tác. */
-function seedTicket(db: TenantDb, seed: TicketSeed, now: number, adminId: number | null): void {
+export function seedTicket(db: TenantDb, seed: TicketSeed, now: number, adminId: number | null): void {
   const form = formVersionOf(db, seed.form, seed.version);
   const at = now - seed.hoursAgo * HOUR_MS;
   const iso = new Date(at).toISOString();

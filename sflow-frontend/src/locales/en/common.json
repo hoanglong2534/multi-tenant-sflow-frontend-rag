@@ -447,5 +447,22 @@
     "yes": "Yes",
     "noValue": "(Empty)",
     "group": "Fields {{from}}–{{to}}"
+  },
+  "knowledgeSource": {
+    "page": "page {{n}}",
+    "noPosition": "Position unknown",
+    "scope": {
+      "ALL": "Whole company",
+      "DEPARTMENT": "Unit: {{name}} (incl. sub-units)",
+      "ROLE": "Role: {{name}}"
+    },
+    "openOriginal": "Open original document",
+    "snapshotNote": "Excerpt as it was when the answer was given:",
+    "currentNote": "Most relevant passage in the document:",
+    "relatedTitle": "Related documents",
+    "relatedEmpty": "No internal document related to this request type yet.",
+    "relatedCount": "{{n}} document(s)",
+    "collapse": "Collapse",
+    "expand": "Expand"
   }
 }

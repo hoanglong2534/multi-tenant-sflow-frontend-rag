@@ -300,7 +300,7 @@ function discardFile(db: TenantDb, tenant: MockTenant, documentId: number, file:
 }
 
 /** Nội dung tải về: tệp thật đã lưu; tệp chữ thuần mẫu ghép lại từ đoạn; còn lại là tệp PDF mẫu. */
-async function downloadContent(db: TenantDb, document: MockKnowledgeDocument): Promise<DownloadedFile> {
+export async function downloadContent(db: TenantDb, document: MockKnowledgeDocument): Promise<DownloadedFile> {
   const file = document.file;
   const stored = file.fileKey ? await readFile(file.fileKey) : null;
   if (stored) return { blob: stored, filename: file.fileName };

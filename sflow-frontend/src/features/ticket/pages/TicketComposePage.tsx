@@ -13,6 +13,7 @@ import { useParams } from 'react-router-dom';
 import { notifier } from '@/components/feedback/notifier';
 import { QueryStateView } from '@/components/feedback/QueryStateView';
 import { FormActions } from '@/components/form/FormActions';
+import { WithRelatedDocuments } from '@/components/knowledge/RelatedDocumentsPanel';
 import { FormErrorAlert } from '@/components/form/FormErrorAlert';
 import { useServerFieldErrors } from '@/components/form/useServerFieldErrors';
 import { DynamicForm } from '@/components/form-renderer/DynamicForm';
@@ -238,61 +239,63 @@ function ComposeEditor({ source }: { source: ComposeSource }) {
         }
         description={ticket?.ticketCode ? t('compose.recalledNote', { code: ticket.ticketCode }) : t('compose.version', { version: source.version })}
       />
-      <Flex vertical gap={token.margin}>
-        {isWithdrawn ? <Alert type="warning" showIcon message={t('compose.withdrawn')} data-testid="withdrawn-banner" /> : null}
-        <FormErrorAlert error={generalError} />
-        <SectionCard>
-          <SenderBlock requester={source.requester} createdAt={ticket?.createdAt ?? new Date().toISOString()} />
-        </SectionCard>
-        <SectionCard title={t('compose.content')}>
-          <Flex vertical gap={token.margin}>
-            <ErrorSummary fields={invalidFields} onJump={jumpTo} />
-            {hasNoFields ? (
-              <Alert type="info" showIcon message={t('compose.noFields')} />
-            ) : (
-              <DynamicForm
-                fields={source.fields}
-                form={form}
-                disabled={busy}
-                initialValues={initialValues}
-                onFieldChange={() => setDirty(true)}
-                renderFileField={(field) => <TicketFileField field={field} disabled={busy} onRemoveSaved={removeSaved} />}
-              />
-            )}
-            <Flex vertical gap={token.marginXXS}>
-              <Typography.Text>{t('compose.priority')}</Typography.Text>
-              <Select<Priority>
-                aria-label={t('compose.priority')}
-                value={priority}
-                disabled={busy}
-                style={{ width: PRIORITY_WIDTH }}
-                onChange={(next) => {
-                  setPriority(next);
-                  setDirty(true);
-                }}
-                options={PRIORITIES.map((value) => ({ value, label: t(`priority.${value}`) }))}
-              />
+      <WithRelatedDocuments target={{ formId: source.formId }}>
+        <Flex vertical gap={token.margin}>
+          {isWithdrawn ? <Alert type="warning" showIcon message={t('compose.withdrawn')} data-testid="withdrawn-banner" /> : null}
+          <FormErrorAlert error={generalError} />
+          <SectionCard>
+            <SenderBlock requester={source.requester} createdAt={ticket?.createdAt ?? new Date().toISOString()} />
+          </SectionCard>
+          <SectionCard title={t('compose.content')}>
+            <Flex vertical gap={token.margin}>
+              <ErrorSummary fields={invalidFields} onJump={jumpTo} />
+              {hasNoFields ? (
+                <Alert type="info" showIcon message={t('compose.noFields')} />
+              ) : (
+                <DynamicForm
+                  fields={source.fields}
+                  form={form}
+                  disabled={busy}
+                  initialValues={initialValues}
+                  onFieldChange={() => setDirty(true)}
+                  renderFileField={(field) => <TicketFileField field={field} disabled={busy} onRemoveSaved={removeSaved} />}
+                />
+              )}
+              <Flex vertical gap={token.marginXXS}>
+                <Typography.Text>{t('compose.priority')}</Typography.Text>
+                <Select<Priority>
+                  aria-label={t('compose.priority')}
+                  value={priority}
+                  disabled={busy}
+                  style={{ width: PRIORITY_WIDTH }}
+                  onChange={(next) => {
+                    setPriority(next);
+                    setDirty(true);
+                  }}
+                  options={PRIORITIES.map((value) => ({ value, label: t(`priority.${value}`) }))}
+                />
+              </Flex>
             </Flex>
-          </Flex>
-        </SectionCard>
-        {hasNoFields ? null : <PathPreviewBox formId={source.formId} values={previewValues} ticketId={null} />}
-        <FormActions>
-          {ticket?.status === 'DRAFT' ? (
-            <Button danger icon={<DeleteOutlined />} disabled={busy} onClick={onDelete}>
-              {t('compose.deleteDraft')}
+          </SectionCard>
+          {hasNoFields ? null : <PathPreviewBox formId={source.formId} values={previewValues} ticketId={null} />}
+          <FormActions>
+            {ticket?.status === 'DRAFT' ? (
+              <Button danger icon={<DeleteOutlined />} disabled={busy} onClick={onDelete}>
+                {t('compose.deleteDraft')}
+              </Button>
+            ) : null}
+            <Button disabled={busy} onClick={() => leaveTo(backTarget)}>
+              {t('common:action.cancel')}
             </Button>
-          ) : null}
-          <Button disabled={busy} onClick={() => leaveTo(backTarget)}>
-            {t('common:action.cancel')}
-          </Button>
-          <Button disabled={busy || hasNoFields} loading={busy && !submit.isPending} onClick={() => void onSaveDraft()}>
-            {t('compose.saveDraft')}
-          </Button>
-          <Button type="primary" disabled={busy || hasNoFields} loading={submit.isPending} onClick={() => void onSubmit()}>
-            {t('compose.submit')}
-          </Button>
-        </FormActions>
-      </Flex>
+            <Button disabled={busy || hasNoFields} loading={busy && !submit.isPending} onClick={() => void onSaveDraft()}>
+              {t('compose.saveDraft')}
+            </Button>
+            <Button type="primary" disabled={busy || hasNoFields} loading={submit.isPending} onClick={() => void onSubmit()}>
+              {t('compose.submit')}
+            </Button>
+          </FormActions>
+        </Flex>
+      </WithRelatedDocuments>
       <UnsavedChangesDialog
         open={leaveTarget !== null}
         saving={busy}

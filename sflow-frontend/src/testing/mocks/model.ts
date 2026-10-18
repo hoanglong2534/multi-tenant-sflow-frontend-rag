@@ -7,9 +7,13 @@
  */
 import type { ModuleFlags } from '@/config/modules';
 import type { PermissionCode } from '@/config/permissions';
+import type { TicketRef } from '@/features/assistant/types/chat';
+import type { KnowledgeSource } from '@/lib/knowledge/sourceTypes';
 import type {
+  AnswerKind,
   ApproverType,
   ApprovalAction,
+  AssistantFunction,
   AssignmentRuleType,
   AuditAction,
   BackupStatus,
@@ -28,12 +32,14 @@ import type {
   KnowledgeStage,
   Language,
   LogicOperator,
+  MessageRating,
   NotificationType,
   PaymentStatus,
   PlatformAuditAction,
   Priority,
   RequestStatus,
   SchemaUpgradeStatus,
+  SenderType,
   StepCreatedFrom,
   StepType,
   SubscriptionStatus,
@@ -1159,6 +1165,50 @@ export interface MockKnowledgeChunk {
   flagged: boolean;
 }
 
+/** Bảng `chat_sessions` — một phiên hỏi đáp của một người dùng. */
+export interface MockChatSession {
+  /** Khoá phiên. */
+  id: number;
+  /** Chủ phiên — chỉ chủ phiên xem, đổi tên, xoá được. */
+  userId: number;
+  /** Tiêu đề; `null` khi chưa có câu hỏi nào. */
+  title: string | null;
+  /** Lúc mở phiên, chuỗi ISO 8601. */
+  createdAt: string;
+  /** Lần cập nhật cuối, chuỗi ISO 8601. */
+  updatedAt: string;
+}
+
+/** Bảng `chat_messages` — một câu hỏi hoặc một câu trả lời trong phiên. */
+export interface MockChatMessage {
+  /** Khoá tin nhắn. */
+  id: number;
+  /** Phiên chứa tin nhắn. */
+  sessionId: number;
+  /** Người gửi. */
+  senderType: SenderType;
+  /** Nội dung. */
+  content: string;
+  /** Nguồn trích dẫn, đoạn trích chụp lại lúc trả lời (cột `sources` lưu dạng JSON). */
+  sources: KnowledgeSource[];
+  /** Hàm tra cứu đơn đã dùng; `null` khi không tra cứu. */
+  functionCalled: AssistantFunction | null;
+  /** Đánh giá; `null` khi chưa đánh giá. */
+  rating: MessageRating | null;
+  /** Loại câu trả lời; `null` với câu hỏi (tài liệu CSDL chưa có cột). */
+  answerKind: AnswerKind | null;
+  /** Câu báo cố định thay nội dung; `null` khi hiện nội dung (tài liệu CSDL chưa có cột). */
+  messageCode: 'MSG-123' | 'MSG-124' | null;
+  /** Mã đơn nhắc tới kèm khoá đơn (tài liệu CSDL chưa có cột). */
+  ticketRefs: TicketRef[];
+  /** Câu hỏi mà câu trả lời này đáp; `null` với câu hỏi (tài liệu CSDL chưa có cột). */
+  replyToMessageId: number | null;
+  /** Lúc gửi, chuỗi ISO 8601. */
+  createdAt: string;
+  /** Lần sửa cuối (đánh giá), chuỗi ISO 8601. */
+  updatedAt: string;
+}
+
 /** Bộ đếm khoá chính của một vùng dữ liệu — mỗi tenant tự đếm. */
 export interface TenantSequences {
   /** Khoá người dùng cấp gần nhất. */
@@ -1205,6 +1255,10 @@ export interface TenantSequences {
   knowledgeDocument: number;
   /** Khoá lần thử đánh chỉ mục cấp gần nhất. */
   knowledgeRun: number;
+  /** Khoá phiên hỏi đáp cấp gần nhất. */
+  chatSession: number;
+  /** Khoá tin nhắn hỏi đáp cấp gần nhất. */
+  chatMessage: number;
   /**
    * Số thứ tự mã đơn đã cấp theo `<MÃ_MẪU>-<yyyyMM>` — thay bảng `code_sequences`; tối đa 9999 mỗi mẫu đơn mỗi tháng.
    */
@@ -1261,6 +1315,10 @@ export interface TenantDb {
   knowledgeRuns: MockKnowledgeRun[];
   /** Đoạn thật của tài liệu chữ thuần. */
   knowledgeChunks: MockKnowledgeChunk[];
+  /** Phiên hỏi đáp của mọi người dùng. */
+  chatSessions: MockChatSession[];
+  /** Tin nhắn của mọi phiên. */
+  chatMessages: MockChatMessage[];
   /**
    * Mốc tạo của hoá đơn mới nhất đã kéo về thành thông báo, chuỗi ISO 8601. Tenant tự tra Master và tự ghi thông báo
    * `INVOICE_CREATED` cho hoá đơn tạo sau mốc này — nền tảng không ghi thẳng vào vùng dữ liệu doanh nghiệp.
