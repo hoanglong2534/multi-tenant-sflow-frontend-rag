@@ -28,13 +28,14 @@ import { toCsvFile } from './csv';
 import { saveDb } from './db';
 import { toFieldDefinition } from './engine/conditionFields';
 import { fieldsOf } from './engine/formVersions';
-import { addStorageBytes, countSubmittedTicket, isTicketQuotaReached, storageOf, ticketQuotaOf } from './engine/ticketQuota';
+import { placeholderPdf } from './placeholderFile';
+import { addStorageBytes, assertStorageLeft, countSubmittedTicket, isTicketQuotaReached, ticketQuotaOf } from './engine/ticketQuota';
 import { cancelTicket, currentStepOf, hasProcessedStep, logAction, previewRevision, recallTicket, resubmitTicket, stepsOfTicket, submitTicket, touch } from './engine/ticketFlow';
 import { departmentWithChildren, involvedUserIds, isHolder, managedDepartmentTree, overdueOf } from './engine/ticketScope';
 import { MAX_TICKET_STEPS, previewPath } from './engine/ticketSteps';
 import { readFile, removeFile, storeFile } from './fileStore';
 import { requirePermission } from './guard';
-import type { MockFormTemplate, MockTenant, MockTicket, MockTicketValue, MockUser, TenantDb } from './model';
+import type { MockFormTemplate, MockTicket, MockTicketValue, MockUser, TenantDb } from './model';
 import { delay, fail, today, vietnamDateOf } from './mockServer';
 import { pushNotification } from './notify';
 import { matchesQuery, paginate, sortRows } from './query';
@@ -67,7 +68,6 @@ const CANCEL_REASON_MAX = 2000;
 /** Độ dài tối đa lý do thu hồi, ký tự. */
 const RECALL_REASON_MAX = 500;
 const BYTES_PER_MB = 1024 * 1024;
-const MB_PER_GB = 1024;
 /** Thời gian ước tính điền một trường theo kiểu, phút. */
 const MINUTES_PER_FIELD: Record<FieldType, number> = {
   TEXT: 0.3,
@@ -316,25 +316,6 @@ function filteredRows(endpoint: EndpointCode, scope: TicketScope, query: TicketL
 
 // ─── Tệp ───
 
-/** Một tệp PDF tối giản một trang ghi tên tệp — nội dung của tệp mẫu và tệp không còn trong kho. */
-function placeholderPdf(fileName: string): Blob {
-  const text = `Tep mau cua du lieu mock: ${fileName.replace(/[^\x20-\x7E]/g, '?')}`;
-  const stream = `BT /F1 12 Tf 40 780 Td (${text.replace(/[()\\]/g, '')}) Tj ET`;
-  const pdf = [
-    '%PDF-1.4',
-    '1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj',
-    '2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj',
-    '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj',
-    `4 0 obj << /Length ${stream.length} >> stream`,
-    stream,
-    'endstream endobj',
-    '5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj',
-    'trailer << /Root 1 0 R >>',
-    '%%EOF',
-  ].join('\n');
-  return new Blob([pdf], { type: 'application/pdf' });
-}
-
 /** Khoá lưu nội dung tệp: theo doanh nghiệp, đơn, tệp — như cây thư mục tách tenant của máy chủ thật. */
 function storageKeyOf(tenantCode: string, ticketId: number, attachmentId: number): string {
   return `${tenantCode}/${ticketId}/${attachmentId}`;
@@ -352,17 +333,6 @@ function assertFileAllowed(endpoint: EndpointCode, field: FormFieldDefinition, f
     fail(endpoint, 400, 'MSG-84', {
       params: { danhSachDuoi: allowed.join(', '), n: maxMb ?? '', duoiThat: extension || '?', kichThuocThat: sizeMb.toFixed(1) },
       fields: [{ key: field.fieldKey, message: '' }],
-    });
-  }
-}
-
-/** Kiểm dung lượng gói còn đủ cho tệp; vượt → 429. */
-function assertStorageLeft(endpoint: EndpointCode, tenant: MockTenant, bytes: number): void {
-  const storage = storageOf(tenant);
-  if (storage.limitMb === null) return;
-  if (storage.usedMb + bytes / BYTES_PER_MB > storage.limitMb) {
-    fail(endpoint, 429, 'MSG-41', {
-      params: { tenGoi: storage.packageName, hanMuc: storage.limitMb / MB_PER_GB, hienTai: (storage.usedMb / MB_PER_GB).toFixed(2) },
     });
   }
 }

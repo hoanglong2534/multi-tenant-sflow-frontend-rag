@@ -314,3 +314,36 @@ export const TICKET_ACTIONS = [
 ] as const;
 /** Một thao tác trên đơn, lấy từ `TICKET_ACTIONS`. */
 export type TicketAction = (typeof TICKET_ACTIONS)[number];
+
+/** Trạng thái xử lý tài liệu tri thức: chờ xử lý · đang xử lý · dùng được · lỗi. */
+export const DOC_STATUSES = ['UPLOADED', 'PROCESSING', 'INDEXED', 'FAILED'] as const;
+/** Một trạng thái tài liệu tri thức, lấy từ `DOC_STATUSES`. */
+export type DocStatus = (typeof DOC_STATUSES)[number];
+
+/** Phạm vi được đọc một tài liệu tri thức: toàn doanh nghiệp · một đơn vị và các đơn vị con · một vai trò. */
+export const DOC_SCOPE_TYPES = ['ALL', 'DEPARTMENT', 'ROLE'] as const;
+/** Một loại phạm vi tài liệu, lấy từ `DOC_SCOPE_TYPES`. */
+export type DocScopeType = (typeof DOC_SCOPE_TYPES)[number];
+
+/** Bốn loại tệp kho tri thức nhận. */
+export const KNOWLEDGE_FILE_TYPES = ['PDF', 'DOCX', 'TXT', 'XLSX'] as const;
+/** Một loại tệp tri thức, lấy từ `KNOWLEDGE_FILE_TYPES`. */
+export type KnowledgeFileType = (typeof KNOWLEDGE_FILE_TYPES)[number];
+
+/** Năm giai đoạn đánh chỉ mục một tài liệu, theo thứ tự: đọc chữ · chia đoạn · nhúng · ghi chỉ mục · kích hoạt. */
+export const KNOWLEDGE_STAGES = ['EXTRACT', 'CHUNK', 'EMBED', 'INDEX', 'ACTIVATE'] as const;
+/** Một giai đoạn đánh chỉ mục, lấy từ `KNOWLEDGE_STAGES`. */
+export type KnowledgeStage = (typeof KNOWLEDGE_STAGES)[number];
+
+/**
+ * Lý do một tài liệu xử lý lỗi: bản quét ảnh không có chữ · vượt trần số đoạn của gói · hết số lần thử · vượt số trang hoặc
+ * số dòng.
+ */
+export const KNOWLEDGE_FAILURE_REASONS = ['SCANNED', 'CHUNK_LIMIT', 'RETRY_EXHAUSTED', 'TOO_LARGE'] as const;
+/** Một lý do lỗi tài liệu, lấy từ `KNOWLEDGE_FAILURE_REASONS`. */
+export type KnowledgeFailureReason = (typeof KNOWLEDGE_FAILURE_REASONS)[number];
+
+/** Nguồn khoá dịch vụ mô hình ngôn ngữ: khoá của nền tảng · khoá riêng của doanh nghiệp. */
+export const LLM_KEY_MODES = ['PLATFORM_KEY', 'TENANT_KEY'] as const;
+/** Một nguồn khoá, lấy từ `LLM_KEY_MODES`. */
+export type LlmKeyMode = (typeof LLM_KEY_MODES)[number];

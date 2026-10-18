@@ -136,6 +136,15 @@ export const queryKeys = {
     delegations: ['tickets', 'delegations'] as const,
     delegationCandidates: (q: string) => ['tickets', 'delegation-candidates', q] as const,
   },
+  // Kho tri thức, khoá mô hình ngôn ngữ, mức dùng trợ lý — thao tác ghi làm mới cả nhóm bằng `knowledge.all`
+  knowledge: {
+    all: ['knowledge'] as const,
+    list: (query: object) => ['knowledge', 'list', query] as const,
+    detail: (id: number) => ['knowledge', 'detail', id] as const,
+    chunks: (id: number, query: object) => ['knowledge', 'chunks', id, query] as const,
+    aiConfig: ['knowledge', 'ai-config'] as const,
+    usage: (month: string) => ['knowledge', 'usage', month] as const,
+  },
   // Hồ sơ cá nhân của người đang đăng nhập
   profile: ['profile'] as const,
   // Nhận diện doanh nghiệp

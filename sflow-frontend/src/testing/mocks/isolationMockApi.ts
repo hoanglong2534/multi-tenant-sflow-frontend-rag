@@ -47,7 +47,7 @@ function poolOf(tenant: MockTenant, db: TenantDb, now: number): TenantPool | nul
   };
 }
 
-/** Tìm định danh TRONG vùng dữ liệu của phiên; trả tên ngắn khi thấy. Mock chưa có bảng tài liệu tri thức. */
+/** Tìm định danh TRONG vùng dữ liệu của phiên; trả tên ngắn khi thấy. */
 function findInOwnDb(db: TenantDb, type: ProbeResult['type'], id: number): string | null {
   if (type === 'TICKET') {
     const ticket = db.tickets.find((candidate) => candidate.id === id);
@@ -66,6 +66,10 @@ function findInOwnDb(db: TenantDb, type: ProbeResult['type'], id: number): strin
   if (type === 'DEPARTMENT') {
     const department = db.departments.find((candidate) => candidate.id === id);
     return department ? `${department.name} (${department.code})` : null;
+  }
+  if (type === 'DOCUMENT') {
+    const document = db.knowledgeDocuments.find((candidate) => candidate.id === id);
+    return document ? `${document.docName} (${document.file.fileType})` : null;
   }
   return null;
 }

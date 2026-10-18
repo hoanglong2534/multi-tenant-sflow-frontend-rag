@@ -5,6 +5,7 @@
  * Ba tài khoản System Admin. Mức sử dụng seed riêng ở `seedUsages` vì cần vùng dữ liệu tenant đã dựng.
  */
 import { MOCK_PASSWORD, type MasterDb, type MockAccountState, type MockSubscription, type MockTenant, type MockUsage, type TenantDb } from '../model';
+import { indexedChunkTotal } from '../engine/knowledgeCounts';
 import { vietnamDateOf } from '../mockServer';
 
 import { seedInvoices } from './invoices';
@@ -201,15 +202,15 @@ export function seedMaster(now = Date.now()): MasterDb {
   };
 }
 
-/** Số mẫu cho các mức không đếm được từ vùng dữ liệu: [MB lưu trữ, mẫu đơn, đơn/tháng, lượt trợ lý, đoạn tri thức]. */
-const SAMPLE_USAGE: Record<string, [number, number, number, number, number]> = {
-  bcphong: [620, 5, 140, 0, 0],
+/** Số mẫu cho các mức không đếm được từ vùng dữ liệu: [MB lưu trữ, mẫu đơn, đơn/tháng, lượt trợ lý]. */
+const SAMPLE_USAGE: Record<string, [number, number, number, number]> = {
+  bcphong: [620, 5, 140, 0],
   // 460/500 lượt trợ lý = 92 % — để thử bộ lọc "Sắp chạm" của trang giám sát
-  hoanglong: [2_350, 18, 820, 460, 3_200],
+  hoanglong: [2_350, 18, 820, 460],
   // Đơn/tháng vượt hạn mức gói Cơ bản (200) — để thử popup cảnh báo khi hạ gói
-  congphong: [9_800, 42, 640, 900, 12_500],
+  congphong: [9_800, 42, 640, 900],
   // 230/200 đơn trong tháng — để thử bộ lọc "Đã vượt" và đề xuất nâng gói Nâng cao
-  hethan: [40, 1, 230, 0, 0],
+  hethan: [40, 1, 230, 0],
 };
 
 /** Tháng liền trước của một tháng `yyyy-MM`, ví dụ `2026-01` → `2025-12`. */
@@ -230,7 +231,7 @@ export function seedUsages(master: MasterDb, tenantDbs: Record<string, TenantDb>
   for (const item of master.tenants) {
     const db = tenantDbs[item.code];
     if (!db || item.status === 'TERMINATED') continue;
-    const [storageMb, forms, tickets, aiCalls, chunks] = SAMPLE_USAGE[item.code] ?? [40, 1, 5, 0, 0];
+    const [storageMb, forms, tickets, aiCalls] = SAMPLE_USAGE[item.code] ?? [40, 1, 5, 0];
     const base: Omit<MockUsage, 'periodMonth' | 'updatedAt'> = {
       tenantId: item.id,
       userCount: db.users.length,
@@ -239,7 +240,8 @@ export function seedUsages(master: MasterDb, tenantDbs: Record<string, TenantDb>
       formTemplateCount: forms,
       ticketCount: tickets,
       aiCallCount: aiCalls,
-      knowledgeChunkCount: chunks,
+      // Số đoạn đếm thẳng từ kho tri thức của doanh nghiệp, không lấy số mẫu
+      knowledgeChunkCount: indexedChunkTotal(db),
     };
     master.usages.push({ ...base, periodMonth: thisMonth, updatedAt: new Date(now - 3_600_000).toISOString() });
     // Tháng trước ít hơn một chút — để chọn tháng ở tab Mức sử dụng thấy số khác

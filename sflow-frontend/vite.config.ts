@@ -104,12 +104,9 @@ export default defineConfig(({ command, mode }) => {
           },
         },
       },
-      // Khối chính chứa phần lõi antd dùng ở khung trang và màn đăng nhập — chấp nhận. Lớn dần theo số thành phần antd
-      // các trang dùng (mã của chúng nằm sẵn trong khối chính, chỉ không bị lược bỏ khi có trang dùng): ~830 kB lúc đầu,
-      // ~910 kB (282 kB gzip) khi có các trang tổ chức dùng cây, ô chọn dạng cây — đo 16/10/2026. Chữ dịch vi, en cũng nằm ở
-      // khối chính: ~936 kB sau các trang nhân viên, vai trò; ~971 kB (309 kB gzip) khi thêm các trang quy trình — đo 17/10/2026;
-      // ~1007 kB (321 kB gzip) khi thêm các trang mẫu đơn (riêng chữ dịch mẫu đơn vi + en ~41 kB) — đo 17/10/2026
-      chunkSizeWarningLimit: 1050,
+      // Khối chính chứa lõi antd và toàn bộ chữ dịch vi, en nên lớn dần theo số màn (~1067 kB, 338 kB gzip — 18/10/2026).
+      // Ngưỡng đặt rộng để không phải nâng lại mỗi lần thêm màn; tách chữ dịch theo trang nếu cần gọn hơn
+      chunkSizeWarningLimit: 1500,
     },
   };
 });

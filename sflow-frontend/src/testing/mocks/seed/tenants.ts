@@ -88,7 +88,7 @@ const ROLE_ID: Record<SeedRoleCode, number> = { TENANT_ADMIN: 1, MANAGER: 2, STA
 /** Vùng dữ liệu tenant mới: cấp tổ chức, đơn vị gốc cấp 1 mang tên doanh nghiệp, ba vai trò mẫu; chưa có người dùng. */
 export function emptyTenantDb(settings: Partial<MockTenantSettings>, levelNames: string[], rootName: string): TenantDb {
   const db: TenantDb = {
-    settings: { displayName: null, primaryColor: null, logoUrl: null, defaultLanguage: 'vi', ...settings },
+    settings: { displayName: null, primaryColor: null, logoUrl: null, defaultLanguage: 'vi', llmApiKey: null, llmKeyUpdatedAt: null, ...settings },
     orgLevels: [],
     departments: [],
     positions: [],
@@ -109,6 +109,9 @@ export function emptyTenantDb(settings: Partial<MockTenantSettings>, levelNames:
     approvalDelegations: [],
     ticketCancelRequests: [],
     ticketTransferRequests: [],
+    knowledgeDocuments: [],
+    knowledgeRuns: [],
+    knowledgeChunks: [],
     // Hoá đơn có từ trước khi vùng dữ liệu được dựng không sinh thông báo — chỉ hoá đơn lập sau mốc này
     invoicesPulledUntil: new Date().toISOString(),
     seq: {
@@ -132,6 +135,8 @@ export function emptyTenantDb(settings: Partial<MockTenantSettings>, levelNames:
       delegation: 0,
       cancelRequest: 0,
       transferRequest: 0,
+      knowledgeDocument: 0,
+      knowledgeRun: 0,
       ticketCodes: {},
     },
   };

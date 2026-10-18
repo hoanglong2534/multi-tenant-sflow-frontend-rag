@@ -1,10 +1,11 @@
 /**
  * Sắc thái nhãn `StatusTag` cho các trạng thái dùng ở nhiều màn — một bảng, để cùng trạng thái luôn cùng màu.
  * Gồm trạng thái doanh nghiệp, kỳ hợp đồng, hoá đơn, giao dịch, nâng cấp cấu trúc, sao lưu, tài khoản quản trị nền tảng,
- * tài khoản nhân viên, quy trình, mẫu đơn, đơn và bước của đơn, độ ưu tiên, đề nghị chuyển việc / huỷ đơn.
+ * tài khoản nhân viên, quy trình, mẫu đơn, đơn và bước của đơn, độ ưu tiên, đề nghị chuyển việc / huỷ đơn, tài liệu tri thức.
  */
 import type {
   BackupStatus,
+  DocStatus,
   FormStatus,
   InvoiceStatus,
   PaymentStatus,
@@ -134,4 +135,12 @@ export const REQUEST_STATUS_TONE: Record<RequestStatus, StatusTone> = {
   APPROVED: 'success',
   REJECTED: 'error',
   CANCELLED: 'neutral',
+};
+
+/** Sắc thái 4 trạng thái tài liệu tri thức: chờ xử lý xám · đang xử lý xanh dương · dùng được xanh lá · lỗi đỏ. */
+export const DOC_STATUS_TONE: Record<DocStatus, StatusTone> = {
+  UPLOADED: 'neutral',
+  PROCESSING: 'info',
+  INDEXED: 'success',
+  FAILED: 'error',
 };

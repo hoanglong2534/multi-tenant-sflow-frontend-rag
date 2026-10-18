@@ -11,7 +11,7 @@
 
 > **Phạm vi.** Mỗi công nghệ mà mã `sflow-frontend/` thật sự dùng — thư viện, API của trình duyệt, tính năng CSS, công cụ kiểm thử — được ghi một mục gồm: **tên · công dụng · cách dùng trong dự án** (tệp nào, gọi API nào, quy tắc gì). Lý do *chọn* công nghệ vẫn thuộc `03-tech-stack.md`; tài liệu này trả lời *đang dùng nó ở đâu và như thế nào*.
 >
-> **Hiện có.** Nhóm 1 — Chuyển động (§2 → §4). Nhóm 2 — Dữ liệu, định dạng và tệp (§5), từ lô L01. Nhóm khác được thêm khi lô màn hình đưa công nghệ đó vào mã (§6).
+> **Hiện có.** Nhóm 1 — Chuyển động (§2 → §4). Nhóm 2 — Dữ liệu, định dạng và tệp (§5), từ lô L01. Nhóm 3 — Kéo thả và sơ đồ (§6), từ lô L05. Nhóm 4 — Biểu đồ (§7), từ lô L11. Nhóm khác được thêm khi lô màn hình đưa công nghệ đó vào mã (§8).
 >
 > **Cách đọc.** Tra nhanh ở bảng tổng hợp §1. Chi tiết từng công nghệ ở §2 → §5. Hiệu ứng `HU-xx` được nói tới ở đây đặc tả trong `motion-language.md`.
 
@@ -25,7 +25,8 @@
 4. [Chuyển động — đã xét, không dùng](#4-chuyển-động--đã-xét-không-dùng)
 5. [Dữ liệu, định dạng và tệp](#5-dữ-liệu-định-dạng-và-tệp)
 6. [Kéo thả và sơ đồ](#6-kéo-thả-và-sơ-đồ)
-7. [Cách thêm một công nghệ vào danh mục](#7-cách-thêm-một-công-nghệ-vào-danh-mục)
+7. [Biểu đồ](#7-biểu-đồ)
+8. [Cách thêm một công nghệ vào danh mục](#8-cách-thêm-một-công-nghệ-vào-danh-mục)
 
 ---
 
@@ -72,6 +73,9 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã cài, ch
 | 35 | Biểu mẫu động dựng từ cấu hình (antd `Form` + bộ kiểm tự viết) | Kỹ thuật, không thư viện | Dựng ô nhập và luật kiểm từ danh sách trường do quản trị doanh nghiệp tự khai | Đang dùng — xem trước mẫu đơn SCR-43, khối thử ở SCR-42, soạn đơn SCR-52 |
 | 36 | IndexedDB | API trình duyệt | Kho dữ liệu lớn trong trình duyệt — giữ nội dung tệp đính kèm của dữ liệu mock | Đang dùng — chỉ chế độ mock (tệp đính kèm SCR-52, 54) |
 | 37 | Phím tắt bàn phím toàn cục (`keydown`) | API trình duyệt | Ctrl+K / ⌘K đưa con trỏ vào ô tìm mã đơn ở thanh trên | Đang dùng — thanh trên khu doanh nghiệp |
+| 38 | Nhận diện loại tệp theo nội dung (`Blob.arrayBuffer`, `TextDecoder`) | API trình duyệt | Xác định tệp là PDF, DOCX, XLSX hay chữ thuần theo byte đầu tệp, không theo đuôi; đếm trang PDF | Đang dùng — tải tài liệu tri thức SCR-62 |
+| 39 | Tiến trình tải lên (`onUploadProgress` của Axios) | Cấu hình thư viện | Phần trăm đã gửi của từng tệp trong lúc tải lên | Đang dùng — SCR-62 |
+| 40 | Recharts (`recharts`) | Thư viện React | Biểu đồ cột, đường, tròn khai báo bằng thành phần React, vẽ SVG | Đang dùng — biểu đồ lượt hỏi theo ngày SCR-69 |
 
 ---
 
@@ -223,7 +227,7 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 |---|---|
 | **Tên gói** | `@tanstack/react-query` 5.104.0 — đã có từ bản nền; mục này ghi cách dùng mới. MIT |
 | **Công dụng** | Gọi lại một truy vấn theo chu kỳ (`refetchInterval`); giữ dữ liệu trang cũ trên màn trong lúc tải trang mới (`placeholderData: keepPreviousData`) |
-| **Cách dùng trong dự án** | `lib/notification/notificationQueries.ts`: `useUnreadCount()` hỏi EP-09-02 mỗi `UNREAD_POLL_MS` = 60 000 ms — đúng một dòng cấu hình như `04` §5.3, không WebSocket, không SSE (ADR-11). Lỗi tải để `errorMode: 'silent'`: chuông giữ số cũ (`02` SCR-07 mục f). `useNotificationList()`, `useAuditLogs()` dùng `keepPreviousData` để chuyển trang không nháy khung xương. `features/platform/api/platformQueries.ts`: `useProvisioning()` hỏi EP-03-13 mỗi `PROVISION_POLL_MS` = 1 000 ms bằng `refetchInterval` dạng hàm — chỉ hỏi khi tiến trình còn `PENDING`/`PROVISIONING`, xong hoặc lỗi thì tự dừng (`02` SCR-14 bước 3, SCR-15-M2) |
+| **Cách dùng trong dự án** | Lô L11: `features/assistant/api/knowledgeQueries.ts` — `useKnowledgeList()` và `useKnowledgeDocument()` hỏi lại mỗi `KNOWLEDGE_REFRESH_MS` = 5 000 ms bằng `refetchInterval` dạng hàm, chỉ khi còn tài liệu chờ hoặc đang xử lý (`02` SCR-61, SCR-67 mục f); bảng không bật vòng quay ở các lần tự làm mới (`loading` chỉ khi `isPlaceholderData`). `lib/notification/notificationQueries.ts`: `useUnreadCount()` hỏi EP-09-02 mỗi `UNREAD_POLL_MS` = 60 000 ms — đúng một dòng cấu hình như `04` §5.3, không WebSocket, không SSE (ADR-11). Lỗi tải để `errorMode: 'silent'`: chuông giữ số cũ (`02` SCR-07 mục f). `useNotificationList()`, `useAuditLogs()` dùng `keepPreviousData` để chuyển trang không nháy khung xương. `features/platform/api/platformQueries.ts`: `useProvisioning()` hỏi EP-03-13 mỗi `PROVISION_POLL_MS` = 1 000 ms bằng `refetchInterval` dạng hàm — chỉ hỏi khi tiến trình còn `PENDING`/`PROVISIONING`, xong hoặc lỗi thì tự dừng (`02` SCR-14 bước 3, SCR-15-M2) |
 | **Lưu ý** | TanStack Query mặc định ngừng hỏi vòng khi tab bị ẩn và hỏi lại khi tab hiện — giữ nguyên mặc định đó |
 | **Tài liệu** | https://tanstack.com/query/v5/docs/framework/react/reference/useQuery |
 
@@ -233,7 +237,7 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 |---|---|
 | **Tên gói** | `antd` 5.29.3 — đã có từ bản nền; L01 bắt đầu dùng `Table`, `DatePicker.RangePicker`, `Popover`, `Badge`, `Select` chọn nhiều, `Pagination`; L02 thêm `Steps`, `Tabs`, `Progress`, `DatePicker` (chọn ngày, chọn tháng), `InputNumber` có `formatter`/`parser`, `Segmented`, `Descriptions`, cột bảng ghim (`fixed`); L04 thêm `Upload.Dragger` (chỉ qua `components/upload/FileDropInput.tsx`), `Drawer`, `Collapse`, `Spin fullscreen`, `Radio.Group` dạng nút, sắp xếp bảng theo cột. MIT |
 | **Công dụng** | Bảng có phân trang và dòng mở rộng · chọn khoảng ngày · bảng nổi gắn vào một nút · huy hiệu số trên biểu tượng · ô chọn nhiều giá trị |
-| **Cách dùng trong dự án** | `Table` chỉ dùng qua `components/data-table/ServerTable.tsx` (phân trang ở máy chủ, chân bảng 20 · 50 · 100, hai câu rỗng tách bạch); trang và bộ lọc nằm trên địa chỉ qua `components/data-table/useTableParams.ts`. `Badge` với `overflowCount={99}` cho ra `99+` (`02` SCR-08 mục d) và `Popover` mở bảng thả xuống — cả hai ở `components/layout/NotificationBell.tsx`. `RangePicker` ở `features/common/pages/AuditLogPage.tsx` chặn chọn khoảng quá 12 tháng bằng `disabledDate`. Lô L02: `Steps` cho ba bước của SCR-14; `Tabs` cho năm tab của SCR-15; `Progress` chỉ dùng qua `components/status/UsageBar.tsx` (từ 90 % đổi màu cảnh báo, quá 100 % báo vượt; màu bình thường là `colorInfo`, không dùng màu chủ đạo đỏ dễ nhầm với "vượt"); `DatePicker` chọn ngày hiệu lực ở SCR-14 (từ hôm nay tới 90 ngày sau, `disabledDate`) và `picker="month"` chọn kỳ thống kê ở SCR-15; `InputNumber` chỉ dùng qua `components/form/MoneyInput.tsx` (số nguyên, dấu phân cách hàng nghìn theo ngôn ngữ giao diện, hậu tố VND) và `features/platform/components/QuotaInput.tsx`; bảng nhiều cột SCR-11, SCR-13 ghim cột thao tác bên phải với `scroll={{ x: 'max-content' }}`. Lô L04: `ServerTable` nhận `onSortChange` — cột có `sorter: true` báo `truong,asc|desc` lên địa chỉ trang, máy chủ sắp (SCR-21); `RangePicker` của nhật ký tách thành `components/data-table/LogRangePicker.tsx` dùng chung SCR-24, SCR-38; `Upload.Dragger` với `beforeUpload` trả `false` để antd không tự tải lên — trang tự gửi khi người dùng bấm (SCR-23); `Spin fullscreen` khoá toàn màn trong lúc phục hồi (`02` SCR-23 mục f); `Drawer` cho biểu mẫu tạo tài khoản SCR-25. Lô L07: `Typography` có `editable` để sửa tên, mô tả quy trình tại chỗ (SCR-46); `Radio.Group` dạng nút cho luật chọn và cách nối VÀ/HOẶC (SCR-47, 48); `Select mode="tags"` nhập nhiều giá trị cho toán tử *thuộc danh sách* (SCR-48); `Slider` chọn mức thu phóng 50–200 % và `Drawer` + `Descriptions` cho bảng thông tin bước trên sơ đồ (SCR-49). Lô L08: `Steps type="navigation"` cho thanh bốn bước soạn mẫu đơn (SCR-41 → 43); `Form.List` cho danh sách lựa chọn của trường; `Select mode="tags"` nhập đuôi tệp cho phép; `Segmented` chọn loại mẫu đơn ở bộ lọc SCR-40 và khung máy tính / điện thoại ở SCR-43; `Empty` cho cột thuộc tính khi chưa chọn trường (SCR-42); `Table` không phân trang cho lịch sử phiên bản (SCR-44) — ô nhập của biểu mẫu động xem §5.14. Lô L09: `Timeline` cho dòng thời gian xử lý đơn (SCR-54, `features/ticket/components/TicketTimeline.tsx`, màu chấm theo trạng thái bước); `Tabs` ba tab chi tiết đơn và bốn tab danh sách đơn (tab nằm trên địa chỉ trang, `?tab=`); `Descriptions bordered` cho nội dung đơn chỉ đọc; `RangePicker` có `presets` *7 ngày · 30 ngày · Tháng này*; `TreeSelect` lọc đơn vị người gửi (chỉ nhánh mình phụ trách ở tab đơn của đơn vị); `Card` xếp lưới `repeat(auto-fill, minmax(260px, 1fr))` cho thẻ mẫu đơn (SCR-51); `Tooltip` mở theo điều kiện (`open`) báo không tìm thấy mã đơn dưới ô tìm |
+| **Cách dùng trong dự án** | `Table` chỉ dùng qua `components/data-table/ServerTable.tsx` (phân trang ở máy chủ, chân bảng 20 · 50 · 100, hai câu rỗng tách bạch); trang và bộ lọc nằm trên địa chỉ qua `components/data-table/useTableParams.ts`. `Badge` với `overflowCount={99}` cho ra `99+` (`02` SCR-08 mục d) và `Popover` mở bảng thả xuống — cả hai ở `components/layout/NotificationBell.tsx`. `RangePicker` ở `features/common/pages/AuditLogPage.tsx` chặn chọn khoảng quá 12 tháng bằng `disabledDate`. Lô L02: `Steps` cho ba bước của SCR-14; `Tabs` cho năm tab của SCR-15; `Progress` chỉ dùng qua `components/status/UsageBar.tsx` (từ 90 % đổi màu cảnh báo, quá 100 % báo vượt; màu bình thường là `colorInfo`, không dùng màu chủ đạo đỏ dễ nhầm với "vượt"); `DatePicker` chọn ngày hiệu lực ở SCR-14 (từ hôm nay tới 90 ngày sau, `disabledDate`) và `picker="month"` chọn kỳ thống kê ở SCR-15; `InputNumber` chỉ dùng qua `components/form/MoneyInput.tsx` (số nguyên, dấu phân cách hàng nghìn theo ngôn ngữ giao diện, hậu tố VND) và `features/platform/components/QuotaInput.tsx`; bảng nhiều cột SCR-11, SCR-13 ghim cột thao tác bên phải với `scroll={{ x: 'max-content' }}`. Lô L04: `ServerTable` nhận `onSortChange` — cột có `sorter: true` báo `truong,asc|desc` lên địa chỉ trang, máy chủ sắp (SCR-21); `RangePicker` của nhật ký tách thành `components/data-table/LogRangePicker.tsx` dùng chung SCR-24, SCR-38; `Upload.Dragger` với `beforeUpload` trả `false` để antd không tự tải lên — trang tự gửi khi người dùng bấm (SCR-23); `Spin fullscreen` khoá toàn màn trong lúc phục hồi (`02` SCR-23 mục f); `Drawer` cho biểu mẫu tạo tài khoản SCR-25. Lô L07: `Typography` có `editable` để sửa tên, mô tả quy trình tại chỗ (SCR-46); `Radio.Group` dạng nút cho luật chọn và cách nối VÀ/HOẶC (SCR-47, 48); `Select mode="tags"` nhập nhiều giá trị cho toán tử *thuộc danh sách* (SCR-48); `Slider` chọn mức thu phóng 50–200 % và `Drawer` + `Descriptions` cho bảng thông tin bước trên sơ đồ (SCR-49). Lô L08: `Steps type="navigation"` cho thanh bốn bước soạn mẫu đơn (SCR-41 → 43); `Form.List` cho danh sách lựa chọn của trường; `Select mode="tags"` nhập đuôi tệp cho phép; `Segmented` chọn loại mẫu đơn ở bộ lọc SCR-40 và khung máy tính / điện thoại ở SCR-43; `Empty` cho cột thuộc tính khi chưa chọn trường (SCR-42); `Table` không phân trang cho lịch sử phiên bản (SCR-44) — ô nhập của biểu mẫu động xem §5.14. Lô L09: `Timeline` cho dòng thời gian xử lý đơn (SCR-54, `features/ticket/components/TicketTimeline.tsx`, màu chấm theo trạng thái bước); `Tabs` ba tab chi tiết đơn và bốn tab danh sách đơn (tab nằm trên địa chỉ trang, `?tab=`); `Descriptions bordered` cho nội dung đơn chỉ đọc; `RangePicker` có `presets` *7 ngày · 30 ngày · Tháng này*; `TreeSelect` lọc đơn vị người gửi (chỉ nhánh mình phụ trách ở tab đơn của đơn vị); `Card` xếp lưới `repeat(auto-fill, minmax(260px, 1fr))` cho thẻ mẫu đơn (SCR-51); `Tooltip` mở theo điều kiện (`open`) báo không tìm thấy mã đơn dưới ô tìm. Lô L11: `Upload.Dragger` nhận nhiều tệp qua `components/upload/MultiFileDropInput.tsx` (`multiple`, `showUploadList={false}` — trang tự vẽ dòng tệp; `beforeUpload` gọi cho từng tệp kèm cả lượt nên chỉ trao danh sách ở tệp đầu); `Progress` nhỏ trên từng dòng tệp; `Steps` năm giai đoạn đánh chỉ mục với biểu tượng riêng cho giai đoạn đang chạy và đang chờ thử lại; `Table` có dòng mở rộng (`expandable.expandRowByClick`) để xem toàn văn một đoạn, phân trang 50 đoạn mỗi trang (SCR-67); `Descriptions` dùng `styles={{ label }}` (`labelStyle` đã lỗi thời) |
 | **Lưu ý** | **Không gom antd thành một khối riêng** ở `vite.config.ts`: gom thì mọi thành phần của mọi màn (bảng, lịch) vào gói tải đầu — đo 14/10/2026 khi thêm SCR-38, gói tải đầu tăng 385 → 499 kB gzip; bỏ gom còn 369 kB, phần bảng và lịch chỉ tải khi mở SCR-38. Bản trợ năng của `Select` chỉ dựng vài `role="option"` đầu, nên kiểm thử chọn mục theo thuộc tính `title`. Không đặt giá trị cho ô của `Form` bằng `form.setFieldValue` trong `useEffect` khi ô đó phụ thuộc giá trị khác: ở chế độ phát triển `rc-field-form` báo nhầm *"There may be circular references"* (`rc-util` `isEqual` gặp lại cùng một mảng rỗng). Giá chốt ở SCR-16 vì vậy giữ ngoài `Form` và tính ra từ điều khoản. `addonAfter` của `InputNumber` đã lỗi thời — dùng `suffix` |
 | **Tài liệu** | https://ant.design/components/table · https://ant.design/components/date-picker |
 
@@ -304,7 +308,7 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 |---|---|
 | **Loại** | API của trình duyệt, không cần cài |
 | **Công dụng** | `File` giữ tệp người dùng chọn (tên, kích thước, nội dung); `FormData` đóng gói tệp thành thân yêu cầu `multipart/form-data` — Axios tự đặt header khi thân là `FormData` |
-| **Cách dùng trong dự án** | `components/upload/FileDropInput.tsx` nhận một `File`, kiểm đuôi và dung lượng ngay ở trình duyệt (`.sql`/`.zip`, ≤ 2 GB ở SCR-23) trước khi gửi. `features/platform/api/operationsHttpApi.ts` → `inspectRestore()` gói tệp vào `FormData` phần `file` rồi `http.post` tới EP-03-40. Bộ mock đọc nội dung tệp bằng `File.text()` để lấy mã tenant, thời điểm sao lưu ở dòng đầu. Lô L05: logo ở SCR-37 cũng qua `FileDropInput` (`png`, `jpg`, `jpeg`, `svg`, ≤ 1 MB), `features/organization/api/brandingHttpApi.ts` → `uploadLogo()` gửi `FormData` bằng `http.put` tới EP-05-40 ngay khi chọn tệp |
+| **Cách dùng trong dự án** | `components/upload/FileDropInput.tsx` nhận một `File`, kiểm đuôi và dung lượng ngay ở trình duyệt (`.sql`/`.zip`, ≤ 2 GB ở SCR-23) trước khi gửi. `features/platform/api/operationsHttpApi.ts` → `inspectRestore()` gói tệp vào `FormData` phần `file` rồi `http.post` tới EP-03-40. Bộ mock đọc nội dung tệp bằng `File.text()` để lấy mã tenant, thời điểm sao lưu ở dòng đầu. Lô L05: logo ở SCR-37 cũng qua `FileDropInput` (`png`, `jpg`, `jpeg`, `svg`, ≤ 1 MB), `features/organization/api/brandingHttpApi.ts` → `uploadLogo()` gửi `FormData` bằng `http.put` tới EP-05-40 ngay khi chọn tệp. Lô L11: `features/assistant/api/knowledgeHttpApi.ts` → `uploadDocument()` gửi mỗi tệp một yêu cầu riêng, `FormData` gồm phần `file` và phần `meta` là `Blob` JSON (tên, mô tả, phạm vi) tới EP-11-02; `replaceFile()` gửi phần `file` tới EP-11-06. Bộ mock đọc tệp chữ thuần bằng `File.text()` để chia đoạn thật |
 | **Lưu ý** | Kiểm ở trình duyệt chỉ để báo sớm (MSG-54) — máy chủ vẫn kiểm lại. Kiểm thử tải tệp lên phải đặt đúng tên tệp: tệp tạm Playwright lưu khi tải về không mang đuôi `.sql` nên bị chặn đúng như tệp sai định dạng |
 | **Tài liệu** | https://developer.mozilla.org/docs/Web/API/FormData |
 
@@ -363,7 +367,7 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 |---|---|
 | **Loại** | API của trình duyệt (`indexedDB.open`, giao dịch, `IDBObjectStore.put/get/delete`), không cần cài |
 | **Công dụng** | Lưu dữ liệu lớn (kể cả `Blob`) trong trình duyệt, theo từng khoá, sống qua lần tải lại trang |
-| **Cách dùng trong dự án** | **Chỉ chế độ mock** — `testing/mocks/fileStore.ts` (bị loại khỏi bản dựng http). Cơ sở dữ liệu `sflow-mock-files`, một kho `files`: khoá `<mã doanh nghiệp>/<khoá đơn>/<khoá tệp>` → nội dung tệp đính kèm. Vùng dữ liệu mock (localStorage) chỉ giữ thông tin tệp và khoá kho, nên dữ liệu chính và bản sao lưu không phình theo tệp. Tệp của đơn mẫu không có trong kho (khoá `seed:`) — tải về nhận một tệp PDF mẫu dựng sẵn |
+| **Cách dùng trong dự án** | **Chỉ chế độ mock** — `testing/mocks/fileStore.ts` (bị loại khỏi bản dựng http). Cơ sở dữ liệu `sflow-mock-files`, một kho `files`: khoá `<mã doanh nghiệp>/<khoá đơn>/<khoá tệp>` → nội dung tệp đính kèm. Vùng dữ liệu mock (localStorage) chỉ giữ thông tin tệp và khoá kho, nên dữ liệu chính và bản sao lưu không phình theo tệp. Tệp của đơn mẫu không có trong kho (khoá `seed:`) — tải về nhận một tệp PDF mẫu dựng sẵn (`testing/mocks/placeholderFile.ts`). Lô L11: tệp tài liệu tri thức lưu ở khoá `<mã doanh nghiệp>/knowledge/<khoá tài liệu>/<thế hệ tệp>` — mỗi lần thay tệp một thế hệ mới, bản cũ bị xoá khi bản mới kích hoạt |
 | **Lưu ý** | localStorage chỉ chứa khoảng 5 MB nên không dùng được cho tệp tới 5 MB mỗi tệp. Trình duyệt chặn IndexedDB (cửa sổ ẩn danh…) thì đọc trả rỗng và tải về nhận tệp mẫu thay thế — lỗi không chặn nghiệp vụ. Máy chủ thật lưu tệp ngoài thư mục web, đường dẫn tách theo doanh nghiệp |
 | **Tài liệu** | https://developer.mozilla.org/docs/Web/API/IndexedDB_API |
 
@@ -376,6 +380,27 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 | **Cách dùng trong dự án** | `components/layout/TicketCodeSearch.tsx`: đăng ký trong `useEffect`, gỡ khi thành phần rời trang; chặn hành vi mặc định của trình duyệt (Ctrl+K là ô tìm của thanh địa chỉ). Ô tìm tra đúng mã đơn qua cổng `lib/directory/ticketLookupApi.ts` (dùng lại các danh sách đơn theo quyền, không có điểm cuối riêng) |
 | **Lưu ý** | Nhãn `Ctrl K` hiện ở cuối ô cho người dùng biết phím tắt. Không thêm phím tắt nào khác để tránh đụng phím của trình đọc màn hình |
 | **Tài liệu** | https://developer.mozilla.org/docs/Web/API/Element/keydown_event |
+
+---
+
+## 5.17. Nhận diện loại tệp theo nội dung
+
+| | |
+|---|---|
+| **Loại** | API của trình duyệt (`Blob.arrayBuffer`, `TextDecoder` với `fatal` và bảng mã `latin1`), không cần cài |
+| **Công dụng** | Đọc byte của tệp để biết loại thật thay vì tin đuôi tệp: PDF bắt đầu bằng `%PDF-`; DOCX, XLSX là tệp nén bắt đầu bằng `PK` và chứa mục `word/document.xml` hoặc `xl/workbook.xml` (tên mục trong tệp nén nằm ở dạng chữ, đọc thẳng được); chữ thuần là UTF-8 hợp lệ, không có byte 0. Đếm trang PDF bằng số đối tượng `/Type /Page`; PDF không có `/Font` coi như bản quét ảnh |
+| **Cách dùng trong dự án** | `lib/knowledge/fileRules.ts` — `inspectKnowledgeFile(file, name)` trả loại thật, đuôi thật để báo lỗi, số trang, có lớp chữ hay không, lý do bị loại (`TYPE`, `SIZE`, `EMPTY`, `PAGES`). Trang tải tài liệu (`features/assistant/pages/KnowledgeUploadPage.tsx`) kiểm từng tệp ngay khi chọn và báo trên dòng tệp (MSG-84, MSG-120); bộ mock (`testing/mocks/knowledgeMockApi.ts`) gọi cùng hàm như máy chủ kiểm lại |
+| **Lưu ý** | Chỉ để báo lỗi sớm — máy chủ thật kiểm lại bằng thư viện đọc tệp (Apache POI, bộ đọc PDF). Không đếm được số dòng XLSX ở trình duyệt (nội dung nén), giới hạn 10.000 dòng do máy chủ kiểm. Đọc cả tệp vào bộ nhớ (tối đa 20 MB) |
+| **Tài liệu** | https://developer.mozilla.org/docs/Web/API/Blob/arrayBuffer · https://developer.mozilla.org/docs/Web/API/TextDecoder |
+
+## 5.18. Tiến trình tải lên
+
+| | |
+|---|---|
+| **Tên gói** | `axios` — đã có từ bản nền, chỉ dùng trong `lib/api/`; mục này ghi cách dùng mới. MIT |
+| **Công dụng** | `onUploadProgress` báo số byte đã gửi trên tổng số byte trong lúc gửi thân yêu cầu |
+| **Cách dùng trong dự án** | `features/assistant/api/knowledgeHttpApi.ts` truyền `onUploadProgress` qua tuỳ chọn của `http.post` / `http.put`, đổi thành phần trăm cho trang (kiểu sự kiện khai riêng, không nhập Axios ngoài `lib/api/` — luật ESLint). Thanh tiến trình riêng từng dòng tệp ở SCR-62; tệp lỗi không dừng tệp khác. Bộ mock giả lập các mốc 20 → 100 % |
+| **Tài liệu** | https://axios-http.com/docs/req_config |
 
 ---
 
@@ -438,7 +463,23 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 
 ---
 
-# 7. Cách thêm một công nghệ vào danh mục
+# 7. Biểu đồ
+
+Nhóm này ra đời ở lô L11 — trang Mức dùng trợ lý (SCR-69); các trang báo cáo dùng lại.
+
+## 7.1. Recharts
+
+| | |
+|---|---|
+| **Tên gói** | `recharts` 2.15.4 — đã cài từ bản nền, lô L11 bắt đầu dùng. MIT |
+| **Công dụng** | Vẽ biểu đồ bằng thành phần React (`BarChart`, `Bar`, `XAxis`, `YAxis`, `Tooltip`, `ResponsiveContainer`), xuất SVG |
+| **Cách dùng trong dự án** | Chỉ dùng qua `components/chart/DailyBarChart.tsx` — biểu đồ cột theo ngày: màu lấy từ theme antd (`colorInfo`, `colorBorderSecondary`), chú giải khi rê chuột ghi ngày đầy đủ, số định dạng theo ngôn ngữ giao diện; khung bọc có `role="img"` kèm câu tóm tắt cho trình đọc màn hình. Hoạt cảnh vẽ cột của thư viện tắt (`isAnimationActive={false}`) — chuyển động chỉ theo 12 hiệu ứng của tài liệu chuyển động |
+| **Lưu ý** | Thư viện nằm ở gói riêng của trang dùng nó (`AssistantUsagePage` ≈ 108 kB gzip, đo 18/10/2026), không vào gói tải đầu — chỉ import trong `components/chart/` và các trang nạp lười |
+| **Tài liệu** | https://recharts.org/en-US/api |
+
+---
+
+# 8. Cách thêm một công nghệ vào danh mục
 
 Khi một lô màn hình đưa vào mã một thư viện, API trình duyệt, tính năng CSS hay công cụ chưa có ở đây:
 
@@ -458,6 +499,6 @@ Khi một lô màn hình đưa vào mã một thư viện, API trình duyệt, t
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01), bổ sung cách dùng ở lô L02 (§5.1, §5.2), thêm §5.7 jsPDF + html2canvas, §5.8 Clipboard API ở lô L03; 15/10/2026 thêm §5.9 `File` + `FormData`, §5.10 Web Crypto, §5.11 `performance.now()`, bổ sung cách dùng ở lô L04 (§5.2, §5.7); 16/10/2026 thêm §5.12 đọc và làm sạch ảnh, §5.13 độ tương phản màu, nhóm §6 Kéo thả và sơ đồ (dnd-kit, kéo thả antd Tree, sơ đồ cây tự vẽ, dagre chưa dùng), bổ sung cách dùng ở lô L05 (§5.7, §5.9); 17/10/2026 thêm §6.4 sơ đồ dòng chảy dọc tự vẽ, §6.5 Pointer Events, §6.6 đã xét không dùng (React Flow, dagre — đã gỡ), bổ sung cách dùng ở lô L07 (§5.2, §5.7, §6.1, §6.3), sửa tên kho ảnh mock ở §5.12; 17/10/2026 thêm §5.14 biểu mẫu động dựng từ cấu hình, bổ sung cách dùng ở lô L08 (§5.2, §6.1); 17/10/2026 thêm §5.15 IndexedDB (kho tệp của dữ liệu mock), §5.16 phím tắt bàn phím toàn cục, bổ sung cách dùng ở lô L09 (§5.2, §5.7, §5.14).
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01), bổ sung cách dùng ở lô L02 (§5.1, §5.2), thêm §5.7 jsPDF + html2canvas, §5.8 Clipboard API ở lô L03; 15/10/2026 thêm §5.9 `File` + `FormData`, §5.10 Web Crypto, §5.11 `performance.now()`, bổ sung cách dùng ở lô L04 (§5.2, §5.7); 16/10/2026 thêm §5.12 đọc và làm sạch ảnh, §5.13 độ tương phản màu, nhóm §6 Kéo thả và sơ đồ (dnd-kit, kéo thả antd Tree, sơ đồ cây tự vẽ, dagre chưa dùng), bổ sung cách dùng ở lô L05 (§5.7, §5.9); 17/10/2026 thêm §6.4 sơ đồ dòng chảy dọc tự vẽ, §6.5 Pointer Events, §6.6 đã xét không dùng (React Flow, dagre — đã gỡ), bổ sung cách dùng ở lô L07 (§5.2, §5.7, §6.1, §6.3), sửa tên kho ảnh mock ở §5.12; 17/10/2026 thêm §5.14 biểu mẫu động dựng từ cấu hình, bổ sung cách dùng ở lô L08 (§5.2, §6.1); 17/10/2026 thêm §5.15 IndexedDB (kho tệp của dữ liệu mock), §5.16 phím tắt bàn phím toàn cục, bổ sung cách dùng ở lô L09 (§5.2, §5.7, §5.14); 18/10/2026 thêm §5.17 nhận diện loại tệp theo nội dung, §5.18 tiến trình tải lên, nhóm §7 Biểu đồ (Recharts), mục cách thêm thành §8, bổ sung cách dùng ở lô L11 (§5.1, §5.2, §5.9, §5.15).
 
 *Hết tài liệu TEC-MTA-01 v1.0.*

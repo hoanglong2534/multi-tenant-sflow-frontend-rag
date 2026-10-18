@@ -15,12 +15,17 @@ import type {
   BackupStatus,
   BackupType,
   ConditionOperator,
+  DocScopeType,
+  DocStatus,
   FieldType,
   FormArchiveReason,
   FormStatus,
   FormType,
   Gender,
   InvoiceStatus,
+  KnowledgeFailureReason,
+  KnowledgeFileType,
+  KnowledgeStage,
   Language,
   LogicOperator,
   NotificationType,
@@ -503,6 +508,13 @@ export interface MockTenantSettings {
   logoUrl: string | null;
   /** Ngôn ngữ mặc định của màn đăng nhập. */
   defaultLanguage: Language;
+  /**
+   * Khoá riêng của dịch vụ mô hình ngôn ngữ; `null` = dùng khoá của nền tảng. Máy chủ thật mã hoá trước khi lưu — mock lưu
+   * thẳng nhưng không bao giờ trả giá trị đầy đủ ra ngoài.
+   */
+  llmApiKey: string | null;
+  /** Lúc lưu khoá riêng, chuỗi ISO 8601; `null` khi chưa có khoá riêng. */
+  llmKeyUpdatedAt: string | null;
 }
 
 /** Bảng `org_levels` — một cấp của cây tổ chức do doanh nghiệp tự đặt tên. */
@@ -1017,6 +1029,136 @@ export interface MockTransferRequest {
   createdAt: string;
 }
 
+/** Một bản tệp của tài liệu tri thức — bản đang dùng hoặc bản mới đang xử lý để thay. */
+export interface MockKnowledgeFile {
+  /** Tên tệp gốc. */
+  fileName: string;
+  /** Loại tệp. */
+  fileType: KnowledgeFileType;
+  /** Dung lượng, byte. */
+  fileSize: number;
+  /** Khoá nội dung tệp ở IndexedDB (fileStore.ts); `null` với tệp của dữ liệu mẫu — tải về là tệp mẫu. */
+  fileKey: string | null;
+  /** Số trang — chỉ với PDF. */
+  pageCount: number | null;
+  /** `false` khi tệp PDF chỉ chứa ảnh quét, không có lớp chữ — bước đọc chữ sẽ lỗi. */
+  hasText: boolean;
+  /** Số đoạn sẽ có sau khi chia. */
+  plannedChunks: number;
+  /** Số đoạn sẽ bị gắn cờ nghi chứa câu ra lệnh cho trợ lý. */
+  plannedFlagged: number;
+  /**
+   * `true` khi các đoạn được sinh theo công thức lúc đọc (tài liệu mẫu, tệp không phải chữ thuần) để dữ liệu mock không
+   * phình; `false` khi đoạn thật đã lưu ở bảng `knowledgeChunks` (tệp chữ thuần tải lên).
+   */
+  synthetic: boolean;
+  /** Số thế hệ tệp của tài liệu, tăng mỗi lần thay tệp — đoạn thật gắn theo thế hệ. */
+  generation: number;
+}
+
+/** Lý do tài liệu lỗi kèm tham số điền vào câu báo. */
+export interface MockKnowledgeFailure {
+  /** Loại lỗi. */
+  reason: KnowledgeFailureReason;
+  /** Tham số câu báo. */
+  params: Record<string, string | number>;
+}
+
+/** Bản tệp mới đang xử lý để thay bản đang dùng của một tài liệu. */
+export interface MockKnowledgeReplacement {
+  /** Tệp mới. */
+  file: MockKnowledgeFile;
+  /** Trạng thái xử lý bản mới. */
+  status: DocStatus;
+  /** Lý do bản mới lỗi; `null` khi chưa lỗi. */
+  failure: MockKnowledgeFailure | null;
+  /** Lúc tải bản mới lên, chuỗi ISO 8601. */
+  createdAt: string;
+}
+
+/** Bảng `knowledge_documents` — một tài liệu trong kho tri thức của doanh nghiệp. */
+export interface MockKnowledgeDocument {
+  /** Khoá tài liệu. */
+  id: number;
+  /** Tên tài liệu — tên trợ lý trích dẫn. */
+  docName: string;
+  /** Mô tả; `null` khi bỏ trống. */
+  description: string | null;
+  /** Tệp đang dùng. */
+  file: MockKnowledgeFile;
+  /** Loại phạm vi được đọc. */
+  scopeType: DocScopeType;
+  /** Đơn vị được đọc (gồm đơn vị con) khi phạm vi theo đơn vị. */
+  scopeDeptId: number | null;
+  /** Vai trò được đọc khi phạm vi theo vai trò. */
+  scopeRoleId: number | null;
+  /** Trạng thái xử lý của tệp đang dùng. */
+  status: DocStatus;
+  /** Số đoạn của tệp đang dùng; `null` khi chưa đánh chỉ mục xong lần nào. */
+  chunkCount: number | null;
+  /** Số đoạn bị gắn cờ của tệp đang dùng. */
+  flaggedChunkCount: number;
+  /** Tên kho véc-tơ của doanh nghiệp. */
+  vectorCollection: string;
+  /** Lúc dùng được, chuỗi ISO 8601. */
+  indexedAt: string | null;
+  /** Lý do lỗi; `null` khi không lỗi. */
+  failure: MockKnowledgeFailure | null;
+  /** Phiên bản chỉ mục đã dùng; `null` khi chưa đánh chỉ mục xong. */
+  indexVersion: string | null;
+  /**
+   * Số lần thử đầu tiên sẽ lỗi tạm ở bước nhúng — giả lập dịch vụ bên ngoài quá tải. Bấm Xử lý lại đặt về 0 (dịch vụ đã
+   * hồi lại).
+   */
+  transientFailures: number;
+  /** Người nạp. */
+  uploadedBy: number;
+  /** Lúc tải lên, chuỗi ISO 8601. */
+  createdAt: string;
+  /** Lần sửa cuối, chuỗi ISO 8601. */
+  updatedAt: string;
+  /** Bản tệp mới đang xử lý để thay; `null` khi không thay tệp. */
+  replacement: MockKnowledgeReplacement | null;
+}
+
+/** Một lần thử đánh chỉ mục (bảng tiến trình — tài liệu CSDL chưa có). Lần thử có mốc bắt đầu ở tương lai là đang chờ thử lại. */
+export interface MockKnowledgeRun {
+  /** Khoá lần thử. */
+  id: number;
+  /** Tài liệu. */
+  documentId: number;
+  /** `true` khi lần thử xử lý bản tệp mới đang thay. */
+  forReplacement: boolean;
+  /** Lần thử, đếm từ 1. */
+  attempt: number;
+  /** Lúc bắt đầu, chuỗi ISO 8601. */
+  startedAt: string;
+  /** Lúc kết thúc; `null` khi chưa xong. */
+  endedAt: string | null;
+  /** Giai đoạn dừng lại; `null` khi chạy hết hoặc chưa dừng. */
+  stoppedStage: KnowledgeStage | null;
+  /** Kết quả; `RUNNING` khi chưa xong (kể cả đang chờ bắt đầu). */
+  result: 'RUNNING' | 'SUCCESS' | 'RETRY' | 'FAILED';
+  /** Lý do dừng. */
+  reason: 'SERVICE_BUSY' | KnowledgeFailureReason | null;
+}
+
+/** Một đoạn thật của tài liệu chữ thuần đã tải lên (bảng đoạn của kho véc-tơ). */
+export interface MockKnowledgeChunk {
+  /** Tài liệu. */
+  documentId: number;
+  /** Thế hệ tệp của tài liệu mà đoạn thuộc về. */
+  generation: number;
+  /** Số thứ tự, đếm từ 1. */
+  seq: number;
+  /** Vị trí trong tài liệu, ví dụ tiêu đề mục gần nhất; `null` khi không có. */
+  position: string | null;
+  /** Nội dung đoạn. */
+  content: string;
+  /** `true` khi nghi chứa câu ra lệnh cho trợ lý. */
+  flagged: boolean;
+}
+
 /** Bộ đếm khoá chính của một vùng dữ liệu — mỗi tenant tự đếm. */
 export interface TenantSequences {
   /** Khoá người dùng cấp gần nhất. */
@@ -1059,6 +1201,10 @@ export interface TenantSequences {
   cancelRequest: number;
   /** Khoá đề nghị chuyển việc cấp gần nhất. */
   transferRequest: number;
+  /** Khoá tài liệu tri thức cấp gần nhất. */
+  knowledgeDocument: number;
+  /** Khoá lần thử đánh chỉ mục cấp gần nhất. */
+  knowledgeRun: number;
   /**
    * Số thứ tự mã đơn đã cấp theo `<MÃ_MẪU>-<yyyyMM>` — thay bảng `code_sequences`; tối đa 9999 mỗi mẫu đơn mỗi tháng.
    */
@@ -1109,6 +1255,12 @@ export interface TenantDb {
   ticketCancelRequests: MockCancelRequest[];
   /** Đề nghị chuyển việc. */
   ticketTransferRequests: MockTransferRequest[];
+  /** Tài liệu tri thức. */
+  knowledgeDocuments: MockKnowledgeDocument[];
+  /** Các lần thử đánh chỉ mục. */
+  knowledgeRuns: MockKnowledgeRun[];
+  /** Đoạn thật của tài liệu chữ thuần. */
+  knowledgeChunks: MockKnowledgeChunk[];
   /**
    * Mốc tạo của hoá đơn mới nhất đã kéo về thành thông báo, chuỗi ISO 8601. Tenant tự tra Master và tự ghi thông báo
    * `INVOICE_CREATED` cho hoá đơn tạo sau mốc này — nền tảng không ghi thẳng vào vùng dữ liệu doanh nghiệp.

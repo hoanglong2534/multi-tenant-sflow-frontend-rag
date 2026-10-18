@@ -3,10 +3,11 @@
  * Bộ đếm do hệ thống tự cập nhật trong phiên doanh nghiệp (siêu dữ liệu vận hành), đặt lại theo tháng dương lịch.
  */
 import type { TicketQuota } from '@/features/ticket/types/ticket';
+import type { EndpointCode } from '@/lib/api/envelope';
 
 import { getDb } from '../db';
 import type { MockTenant, MockUsage } from '../model';
-import { currentMonth } from '../mockServer';
+import { currentMonth, fail } from '../mockServer';
 import { packageOf } from '../tenantContext';
 
 const MB_PER_GB = 1024;
@@ -69,4 +70,15 @@ export function addStorageBytes(tenant: MockTenant, bytes: number): void {
   const usage = currentUsageRow(tenant);
   usage.storageUsedMb = Math.max(0, usage.storageUsedMb + bytes / BYTES_PER_MB);
   usage.updatedAt = new Date().toISOString();
+}
+
+/** Chặn bằng 429 "vượt hạn mức dung lượng" khi thêm tệp `bytes` byte sẽ vượt dung lượng của gói — tệp đính kèm đơn và tài liệu tri thức dùng chung hạn mức. */
+export function assertStorageLeft(endpoint: EndpointCode, tenant: MockTenant, bytes: number): void {
+  const storage = storageOf(tenant);
+  if (storage.limitMb === null) return;
+  if (storage.usedMb + bytes / BYTES_PER_MB > storage.limitMb) {
+    fail(endpoint, 429, 'MSG-41', {
+      params: { tenGoi: storage.packageName, hanMuc: storage.limitMb / MB_PER_GB, hienTai: (storage.usedMb / MB_PER_GB).toFixed(2) },
+    });
+  }
 }

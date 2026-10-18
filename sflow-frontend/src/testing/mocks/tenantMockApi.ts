@@ -51,8 +51,6 @@ const REASON_MAX = 500;
 const MAX_CYCLES = 5;
 /** Số kỳ và số hoá đơn gần nhất trả kèm chi tiết doanh nghiệp. */
 const RECENT_LIMIT = 5;
-/** Mỗi tài liệu tri thức trung bình cắt thành bấy nhiêu đoạn — chỉ để ước số tài liệu cho popup xoá dữ liệu doanh nghiệp. */
-const CHUNKS_PER_DOCUMENT = 250;
 
 /** Tên trạng thái tiếng Việt để điền vào câu báo "đang ở trạng thái … nên không thực hiện được" — máy chủ thật dựng câu theo ngôn ngữ người gọi. */
 const STATUS_LABELS: Record<TenantStatus, string> = {
@@ -407,7 +405,6 @@ export const tenantMockApi: TenantApi = {
     const tenant = tenantById('EP-03-11', id);
     const usageRows = getDb().master.usages.filter((usage) => usage.tenantId === tenant.id);
     const totalTickets = usageRows.reduce((sum, usage) => sum + usage.ticketCount, 0);
-    const chunks = usageOf(tenant)?.knowledgeChunkCount ?? 0;
     const detail: TenantDetail = {
       info: toInfo(tenant),
       connection: {
@@ -428,7 +425,7 @@ export const tenantMockApi: TenantApi = {
       dataSummary: {
         userCount: tenantDbOf(tenant.code)?.users.length ?? 0,
         ticketCount: totalTickets,
-        documentCount: Math.round(chunks / CHUNKS_PER_DOCUMENT),
+        documentCount: tenantDbOf(tenant.code)?.knowledgeDocuments.length ?? 0,
       },
     };
     saveDb();
