@@ -253,6 +253,27 @@ export const TICKET_STATUSES = ['DRAFT', 'PENDING', 'REVISION_REQUESTED', 'APPRO
 /** Một trạng thái đơn, lấy từ `TICKET_STATUSES`. */
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
 
+/** Tên bảy hạn mức của gói, đúng tên trường trong thân yêu cầu tạo gói. */
+export const QUOTA_KEYS = [
+  'maxUsers',
+  'maxDepartments',
+  'storageLimitGb',
+  'maxFormTemplates',
+  'maxTicketsPerMonth',
+  'maxAiCallsPerMonth',
+  'maxKnowledgeChunks',
+] as const;
+/** Một hạn mức, lấy từ `QUOTA_KEYS`. */
+export type QuotaKey = (typeof QUOTA_KEYS)[number];
+
+/**
+ * Bốn khoảng thời gian xử lý trọn một đơn (từ lúc gửi tới lúc kết thúc), dùng ở báo cáo thời gian xử lý và bộ lọc danh sách
+ * đơn: dưới 1 ngày · 1–3 ngày · 3–7 ngày · trên 7 ngày.
+ */
+export const PROCESSING_DURATION_BUCKETS = ['UNDER_1D', 'D1_TO_3', 'D3_TO_7', 'OVER_7D'] as const;
+/** Một khoảng thời gian xử lý, lấy từ `PROCESSING_DURATION_BUCKETS`. */
+export type ProcessingDurationBucket = (typeof PROCESSING_DURATION_BUCKETS)[number];
+
 /** Trạng thái một bước của đơn: chờ tới lượt · đang xử lý · hoàn tất · đã chuyển tiếp · bỏ qua. */
 export const TICKET_STEP_STATUSES = ['WAITING', 'IN_PROGRESS', 'DONE', 'FORWARDED', 'SKIPPED'] as const;
 /** Một trạng thái bước của đơn, lấy từ `TICKET_STEP_STATUSES`. */

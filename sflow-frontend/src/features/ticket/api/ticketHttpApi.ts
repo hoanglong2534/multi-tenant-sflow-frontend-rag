@@ -38,16 +38,24 @@ const LIST_ENDPOINTS: Record<TicketScope, { endpoint: EndpointCode; path: string
 };
 
 /** Dựng tham số truy vấn của danh sách đơn; bộ lọc nhiều giá trị viết lặp. */
-function listParams({ status, categoryId, formId, submittedFrom, submittedTo, departmentId, overdueOnly, delegationId, ...page }: TicketListQuery) {
+function listParams(query: TicketListQuery) {
+  const { status, categoryId, formId, submittedFrom, submittedTo, departmentId, overdueOnly, delegationId, handledBy, ...rest } = query;
+  const { handledFrom, handledTo, completedFrom, completedTo, duration, ...page } = rest;
   return toPageParams(page, {
     status,
     categoryId: categoryId?.map(String),
     formId: formId?.map(String),
     submittedFrom,
     submittedTo,
-    departmentId: departmentId === undefined ? undefined : String(departmentId),
+    departmentId: departmentId?.map(String),
     overdueOnly: overdueOnly ? 'true' : undefined,
     delegationId: delegationId === undefined ? undefined : String(delegationId),
+    handledBy: handledBy === undefined ? undefined : String(handledBy),
+    handledFrom,
+    handledTo,
+    completedFrom,
+    completedTo,
+    duration,
   });
 }
 

@@ -53,6 +53,12 @@ export function formatDate(value: string): string {
   return `${p.day}/${p.month}/${p.year}`;
 }
 
+/** Hiện một tháng `yyyy-MM` thành `09/2026`. */
+export function formatMonth(month: string): string {
+  const [year, monthNumber] = month.split('-');
+  return `${monthNumber}/${year}`;
+}
+
 /**
  * Hiện thời điểm dạng tương đối khi còn dưới 7 ngày ("5 phút trước", "hôm qua"); cũ hơn thì hiện ngày giờ cụ thể.
  * @param now mốc "bây giờ" tính bằng mili giây — truyền vào khi cần kết quả cố định để kiểm thử.

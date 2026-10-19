@@ -24,7 +24,7 @@ import { pathOf } from '@/config/screens';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { layoutSize } from '@/lib/theme/tokens';
 import { TENANT_STATUSES, type TenantStatus } from '@/types/enums';
-import { daysUntil, formatDate, toApiDate } from '@/utils/format/dateTime';
+import { daysUntil, formatDate, formatMonth, toApiDate } from '@/utils/format/dateTime';
 
 import { useActivePackages, usePackages, useTenants } from '../api/platformQueries';
 import { ProvisionRetryModal } from '../components/ProvisionRetryModal';
@@ -39,7 +39,7 @@ const EXPIRE_WINDOWS: Record<Exclude<ExpireFilter, 'expired'>, number> = { withi
 /** Cỡ trang đủ lấy hết gói cho bộ lọc theo gói (gồm cả gói ngừng bán). */
 const ALL_PACKAGES_SIZE = 100;
 /** Khai báo bộ lọc của màn — tên trên địa chỉ trang. */
-const FILTERS = { q: 'text', status: 'list', pkg: 'list', expire: 'text' } as const;
+const FILTERS = { q: 'text', status: 'list', pkg: 'list', expire: 'text', createdFrom: 'text', createdTo: 'text' } as const;
 
 function isTenantStatus(value: string): value is TenantStatus {
   return (TENANT_STATUSES as readonly string[]).includes(value);
@@ -86,6 +86,8 @@ export function TenantListPage() {
     status: statuses,
     packageId: packageIds,
     expireBefore: toExpireBefore(expire),
+    createdFrom: params.filters.createdFrom,
+    createdTo: params.filters.createdTo,
   });
   const allPackages = usePackages({ page: 0, size: ALL_PACKAGES_SIZE });
   const activePackages = useActivePackages();
@@ -239,6 +241,10 @@ export function TenantListPage() {
   }
   if (params.filters.q) {
     chips.push({ key: 'q', label: `"${params.filters.q}"`, onRemove: () => params.setFilters({ q: undefined }) });
+  }
+  if (params.filters.createdFrom || params.filters.createdTo) {
+    const range = [params.filters.createdFrom, params.filters.createdTo].map((month) => (month ? formatMonth(month) : '…')).join(' – ');
+    chips.push({ key: 'created', label: t('tenants.createdChip', { range }), onRemove: () => params.setFilters({ createdFrom: undefined, createdTo: undefined }) });
   }
 
   return (

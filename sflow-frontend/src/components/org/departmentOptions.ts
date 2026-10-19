@@ -1,6 +1,6 @@
 /**
  * Dựng dữ liệu cho ô chọn đơn vị dạng cây (antd TreeSelect) từ cây đơn vị — dùng ở các trang tổ chức, nhân viên, chức danh
- * và trang cấu hình bước quy trình.
+ * trang cấu hình bước quy trình, danh sách đơn và báo cáo đơn.
  */
 import type { DirectoryDepartment } from '@/types/directory';
 
@@ -27,4 +27,14 @@ export function toDepartmentOptions(tree: DirectoryDepartment[], blocked: Readon
     disabled: blocked.has(node.id),
     children: toDepartmentOptions(node.children, blocked),
   }));
+}
+
+/** Giữ lại các nhánh cây đơn vị mà người xem làm trưởng (cả nhánh con), bỏ phần còn lại. */
+export function managedBranches(options: DepartmentOption[], managed: ReadonlySet<number>): DepartmentOption[] {
+  const result: DepartmentOption[] = [];
+  for (const option of options) {
+    if (managed.has(option.value)) result.push(option);
+    else result.push(...managedBranches(option.children, managed));
+  }
+  return result;
 }

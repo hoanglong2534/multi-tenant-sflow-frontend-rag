@@ -21,9 +21,10 @@ import { pathOf } from '@/config/screens';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { isAppError } from '@/lib/api/envelope';
 import { currentLanguage } from '@/lib/i18n/i18n';
+import { formatQuotaValue } from '@/utils/format/quota';
 
 import { useCreatePackage, usePackage, usePreviewLimitImpact, useSetPackageActive, useUpdatePackage } from '../api/platformQueries';
-import { AI_QUOTA_KEYS, formatQuotaValue, QUOTA_DEFAULTS, QUOTA_RANGES } from '../components/quotaFormat';
+import { AI_QUOTA_KEYS, QUOTA_DEFAULTS, QUOTA_RANGES } from '../components/quotaFormat';
 import { QuotaInput } from '../components/QuotaInput';
 import { StopSellingPackageModal } from '../components/StopSellingPackageModal';
 import { QUOTA_KEYS, type LimitImpactRow, type PackageInput, type ServicePackage } from '../types/package';

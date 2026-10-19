@@ -919,6 +919,11 @@ export interface MockTicketStep {
   startedAt: string | null;
   /** Lúc xong bước; `null` khi chưa xong. */
   completedAt: string | null;
+  /**
+   * `true` khi bước không giải được người xử lý (hoặc đơn quá số bước) nên đã giao cho quản trị doanh nghiệp — bảng điều
+   * khiển của quản trị liệt kê những bước này. Chỉ có ở mock: máy chủ thật dò qua thông báo cảnh báo cấu hình đã gửi.
+   */
+  heldForAdmin?: boolean;
 }
 
 /** Bảng `ticket_approval_logs` — nhật ký xử lý đơn, chỉ ghi thêm, không sửa, không xoá. */

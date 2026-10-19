@@ -36,7 +36,7 @@ test('mỗi lần chuyển màn chỉ có MỘT hiệu ứng vào — không tr�
   await expect(page).toHaveURL(/\/t\/congphong$/);
   // Chờ màn đích GẮN XONG rồi mới chờ hoạt cảnh lắng: địa chỉ đổi trước khi mã màn nạp xong — gắn bộ đếm sớm hơn
   // thì hoạt cảnh vào của chính màn bảng điều khiển bị đếm nhầm vào lần chuyển màn đang kiểm
-  await expect(page.getByRole('heading', { name: 'Bảng điều khiển tenant' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Chào buổi/ })).toBeVisible();
   await waitForMotionSettled(page);
   await page.evaluate(() => {
     const counter = window as unknown as { __pageEnterStarts: number };

@@ -50,6 +50,13 @@ export interface TenantListQuery extends PageQuery {
   packageId?: number[];
   /** Hết hạn trước ngày này (`yyyy-MM-dd`, không tính ngày đó). */
   expireBefore?: string;
+  /**
+   * Tạo từ tháng (`yyyy-MM`) — đích của một tháng trên báo cáo tăng trưởng. Tài liệu API chưa có — giao diện tự thêm, đang
+   * chờ duyệt (EP-03-08).
+   */
+  createdFrom?: string;
+  /** Tạo tới hết tháng (`yyyy-MM`). */
+  createdTo?: string;
 }
 
 /** Kết quả kiểm mã doanh nghiệp — không phải lỗi; mã đã dùng thì giao diện tự hiện câu báo trùng mã. */

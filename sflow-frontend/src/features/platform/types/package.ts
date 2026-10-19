@@ -2,18 +2,10 @@
 import type { ModuleFlags } from '@/config/modules';
 import type { PageQuery } from '@/lib/api/pagination';
 
-/** Tên bảy hạn mức của gói, đúng tên trường trong thân yêu cầu tạo gói. */
-export const QUOTA_KEYS = [
-  'maxUsers',
-  'maxDepartments',
-  'storageLimitGb',
-  'maxFormTemplates',
-  'maxTicketsPerMonth',
-  'maxAiCallsPerMonth',
-  'maxKnowledgeChunks',
-] as const;
-/** Một hạn mức, lấy từ `QUOTA_KEYS`. */
-export type QuotaKey = (typeof QUOTA_KEYS)[number];
+import type { QuotaKey } from '@/types/enums';
+
+// Bảy hạn mức nằm ở kiểu dùng chung (báo cáo nền tảng cũng cần); xuất lại để các tệp của feature này giữ đường import cũ
+export { QUOTA_KEYS, type QuotaKey } from '@/types/enums';
 
 /**
  * Bảy hạn mức của gói; `null` = không giới hạn.

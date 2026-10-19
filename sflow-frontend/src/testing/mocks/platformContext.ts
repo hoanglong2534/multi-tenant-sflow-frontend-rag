@@ -3,15 +3,20 @@
  * theo khoá, và tính mức sử dụng so với hạn mức. Mọi điểm cuối nền tảng chỉ cần tài khoản quản trị nền tảng còn hoạt động.
  */
 import type { QuotaKey } from '@/features/platform/types/package';
+import type { UsageRow } from '@/features/platform/types/operations';
 import type { UsageMetric } from '@/features/platform/types/tenant';
 import type { EndpointCode } from '@/lib/api/envelope';
 
 import { getDb } from './db';
 import type { MockPackage, MockPackageQuotas, MockSystemAdmin, MockTenant, MockUsage } from './model';
 import { currentMonth as currentVietnamMonth, fail, requireClaims } from './mockServer';
-import { tenantDbOf } from './tenantContext';
+import { packageOf, tenantDbOf } from './tenantContext';
 
 const MB_PER_GB = 1024;
+/** Từ mức này (phần trăm) là "sắp chạm". */
+export const NEAR_PERCENT = 90;
+/** Quá mức này (phần trăm) là "đã vượt". */
+export const FULL_PERCENT = 100;
 
 /** Tên bảy hạn mức của gói — trùng tên trường của `MockPackageQuotas`. */
 export const MOCK_QUOTA_KEYS: readonly (keyof MockPackageQuotas)[] = [
@@ -137,4 +142,45 @@ export function usageMetricsOf(pkg: MockPackageQuotas, usage: MockUsage): Record
     metrics[key] = { limit, used, percent };
   }
   return metrics;
+}
+
+// ─── Dòng giám sát mức sử dụng (trang giám sát, bảng điều khiển nền tảng) ───
+
+/** Dòng giám sát của một tenant trong tháng; `null` khi tenant chưa có số liệu tháng đó. */
+export function usageRowOf(tenant: MockTenant, month: string): UsageRow | null {
+  const usage = usageOf(tenant, month);
+  if (!usage) return null;
+  const pkg = packageOf(tenant);
+  const metrics = usageMetricsOf(pkg, usage);
+  const percents = Object.values(metrics)
+    .map((metric) => metric.percent)
+    .filter((percent): percent is number => percent !== null);
+  return {
+    tenantId: tenant.id,
+    tenantCode: tenant.code,
+    tenantName: tenant.name,
+    packageId: pkg.id,
+    packageName: pkg.packageName,
+    metrics,
+    maxPercent: percents.length > 0 ? Math.max(...percents) : null,
+    updatedAt: usage.updatedAt,
+  };
+}
+
+/** `true` khi doanh nghiệp vượt ít nhất một hạn mức. */
+export function isExceeded(row: UsageRow): boolean {
+  return (row.maxPercent ?? 0) > FULL_PERCENT;
+}
+
+/** `true` khi có hạn mức từ 90 % tới 100 % và không hạn mức nào vượt. */
+export function isNear(row: UsageRow): boolean {
+  const max = row.maxPercent ?? 0;
+  return max >= NEAR_PERCENT && max <= FULL_PERCENT;
+}
+
+/** Mọi dòng giám sát của tháng (chưa lọc mức, chưa phân trang). */
+export function usageRowsOfMonth(month: string): UsageRow[] {
+  return getDb()
+    .master.tenants.map((tenant) => usageRowOf(tenant, month))
+    .filter((row): row is UsageRow => row !== null);
 }

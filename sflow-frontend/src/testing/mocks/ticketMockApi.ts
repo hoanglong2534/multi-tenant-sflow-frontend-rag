@@ -31,12 +31,11 @@ import { fieldsOf } from './engine/formVersions';
 import { placeholderPdf } from './placeholderFile';
 import { addStorageBytes, assertStorageLeft, countSubmittedTicket, isTicketQuotaReached, ticketQuotaOf } from './engine/ticketQuota';
 import { cancelTicket, currentStepOf, hasProcessedStep, logAction, previewRevision, recallTicket, resubmitTicket, stepsOfTicket, submitTicket, touch } from './engine/ticketFlow';
-import { departmentWithChildren, involvedUserIds, isHolder, managedDepartmentTree, overdueOf } from './engine/ticketScope';
+import { applyTicketFilters, ticketsInScope } from './engine/ticketFilters';
 import { MAX_TICKET_STEPS, previewPath } from './engine/ticketSteps';
 import { readFile, removeFile, storeFile } from './fileStore';
-import { requirePermission } from './guard';
 import type { MockFormTemplate, MockTicket, MockTicketValue, MockUser, TenantDb } from './model';
-import { delay, fail, today, vietnamDateOf } from './mockServer';
+import { delay, fail, today } from './mockServer';
 import { pushNotification } from './notify';
 import { matchesQuery, paginate, sortRows } from './query';
 import { activeAdminIds } from './rbac';
@@ -206,78 +205,6 @@ function revisionPreviewOf(db: TenantDb, user: MockUser, ticketId: number, value
 
 // ─── Danh sách đơn ───
 
-/**
- * `true` khi bước hiện tại về tay người gọi do một uỷ quyền cụ thể (người uỷ quyền khớp, nhận trong khoảng ngày); không
- * lọc theo uỷ quyền thì luôn đúng.
- */
-function matchesDelegation(db: TenantDb, user: MockUser, ticket: MockTicket, delegationId: number | undefined): boolean {
-  if (delegationId === undefined) return true;
-  const delegation = db.approvalDelegations.find((candidate) => candidate.id === delegationId && candidate.toUserId === user.id);
-  const current = currentStepOf(db, ticket);
-  if (!delegation || !current?.startedAt) return false;
-  const day = vietnamDateOf(Date.parse(current.startedAt));
-  return current.delegatedFromUserId === delegation.fromUserId && delegation.fromDate <= day && day <= delegation.toDate;
-}
-
-/** Các đơn thuộc một phạm vi của người gọi (chưa áp bộ lọc phụ). */
-function ticketsInScope(endpoint: EndpointCode, db: TenantDb, user: MockUser, scope: TicketScope, query: TicketListQuery): MockTicket[] {
-  const { departmentId, delegationId } = query;
-  const submitted = db.tickets.filter((ticket) => ticket.status !== 'DRAFT');
-  const creatorDepartment = (ticket: MockTicket) => db.users.find((candidate) => candidate.id === ticket.creatorUserId)?.departmentId ?? null;
-  switch (scope) {
-    case 'mine':
-      requirePermission(endpoint, db, user, 'TICKET_VIEW_OWN');
-      return db.tickets.filter((ticket) => ticket.creatorUserId === user.id);
-    case 'assigned':
-      return submitted.filter((ticket) => isHolder(db, user, ticket) && matchesDelegation(db, user, ticket, delegationId));
-    case 'related':
-      return submitted.filter((ticket) => ticket.creatorUserId === user.id || involvedUserIds(db, ticket.id).has(user.id));
-    case 'department': {
-      requirePermission(endpoint, db, user, 'TICKET_VIEW_DEPT');
-      const managed = managedDepartmentTree(db, user.id);
-      // Có quyền mà không phụ trách đơn vị được hỏi → không đủ quyền
-      if (departmentId !== undefined && !managed.has(departmentId)) fail(endpoint, 403, 'MSG-30');
-      return submitted.filter((ticket) => {
-        const department = creatorDepartment(ticket);
-        return department !== null && managed.has(department);
-      });
-    }
-    case 'all':
-      requirePermission(endpoint, db, user, 'TICKET_VIEW_ALL');
-      return submitted;
-  }
-}
-
-/** Nội dung tìm được của một đơn: mã đơn và giá trị các trường. */
-function searchableText(ticket: MockTicket): string {
-  const parts = Object.values(ticket.values).map((value) => (Array.isArray(value) ? value.join(' ') : String(value ?? '')));
-  return [ticket.ticketCode ?? '', ...parts].join(' ');
-}
-
-/** Áp bộ lọc phụ của danh sách đơn. */
-function applyFilters(db: TenantDb, tickets: MockTicket[], query: TicketListQuery, now: number): MockTicket[] {
-  const formCodes = query.formId?.length
-    ? new Set(db.formTemplates.filter((form) => query.formId?.includes(form.id)).map((form) => form.formCode))
-    : null;
-  const departments = query.departmentId === undefined ? null : departmentWithChildren(db, query.departmentId);
-  return tickets.filter((ticket) => {
-    const form = formOf(db, ticket);
-    if (query.q && !matchesQuery(query.q, searchableText(ticket))) return false;
-    if (query.status?.length && !query.status.includes(ticket.status)) return false;
-    if (query.categoryId?.length && (form.categoryId === null || !query.categoryId.includes(form.categoryId))) return false;
-    if (formCodes && !formCodes.has(form.formCode)) return false;
-    const submittedDay = ticket.submittedAt ? vietnamDateOf(Date.parse(ticket.submittedAt)) : null;
-    if (query.submittedFrom && (submittedDay === null || submittedDay < query.submittedFrom)) return false;
-    if (query.submittedTo && (submittedDay === null || submittedDay > query.submittedTo)) return false;
-    if (departments) {
-      const creatorDepartment = db.users.find((candidate) => candidate.id === ticket.creatorUserId)?.departmentId ?? null;
-      if (creatorDepartment === null || !departments.has(creatorDepartment)) return false;
-    }
-    if (query.overdueOnly && overdueOf(db, ticket, now) !== 'OVERDUE') return false;
-    return true;
-  });
-}
-
 /** Các trường được phép sắp của danh sách đơn. */
 const SORT_GETTERS = {
   submittedAt: (row: TicketRow) => row.submittedAt ?? row.updatedAt,
@@ -310,7 +237,7 @@ const LIST_ENDPOINT: Record<TicketScope, EndpointCode> = {
 function filteredRows(endpoint: EndpointCode, scope: TicketScope, query: TicketListQuery): TicketRow[] {
   const { db, user, tenant } = session(endpoint);
   const now = Date.now();
-  const tickets = applyFilters(db, ticketsInScope(endpoint, db, user, scope, query), query, now);
+  const tickets = applyTicketFilters(db, ticketsInScope(endpoint, db, user, scope, query), query, now);
   return tickets.map((ticket) => toRow(db, tenant.code, ticket, now));
 }
 

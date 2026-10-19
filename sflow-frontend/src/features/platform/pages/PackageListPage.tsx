@@ -22,9 +22,9 @@ import { pathOf } from '@/config/screens';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { currentLanguage } from '@/lib/i18n/i18n';
 import { formatVnd } from '@/utils/format/number';
+import { formatQuotaValue } from '@/utils/format/quota';
 
 import { useDeletePackage, usePackages, useSetPackageActive } from '../api/platformQueries';
-import { formatQuotaValue } from '../components/quotaFormat';
 import { StopSellingPackageModal } from '../components/StopSellingPackageModal';
 import type { ServicePackage } from '../types/package';
 

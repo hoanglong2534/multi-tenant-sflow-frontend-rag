@@ -90,6 +90,7 @@ export function activateStep(db: TenantDb, ticket: MockTicket, step: MockTicketS
     step.delegatedFromUserId = result.delegatedFromUserId;
     step.assignedByRule = result.assignedByRule;
     configWarning = result.configWarning;
+    step.heldForAdmin = result.configWarning;
     step.dueDate = definition.slaHours === null ? null : new Date(at + definition.slaHours * HOUR_MS).toISOString();
   }
   if (step.assigneeUserId !== null) {
@@ -105,6 +106,7 @@ export function activateStep(db: TenantDb, ticket: MockTicket, step: MockTicketS
 /** Giao một bước cho quản trị doanh nghiệp khi đơn có quá nhiều bước — không chạy tiếp âm thầm. */
 export function holdForAdmin(ticket: MockTicket, step: MockTicketStep, adminId: number | null, at: number): StepActivation {
   step.assigneeUserId = adminId;
+  step.heldForAdmin = true;
   step.status = adminId === null ? 'WAITING' : 'IN_PROGRESS';
   step.startedAt = adminId === null ? null : new Date(at).toISOString();
   ticket.currentStepId = step.id;

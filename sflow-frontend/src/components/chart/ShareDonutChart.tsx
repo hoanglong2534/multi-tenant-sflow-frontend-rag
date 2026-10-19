@@ -1,0 +1,100 @@
+/**
+ * Biểu đồ tròn rỗng tâm (bọc thư viện Recharts) kèm bảng số bên cạnh: mỗi phần một dòng — ô màu, tên, giá trị, phần trăm.
+ * Quá bốn phần thì gom phần nhỏ nhất vào "Khác". Bảng số là cách đọc chính cho người không phân biệt được màu; hình chỉ
+ * minh hoạ tỷ lệ.
+ */
+import { Flex, theme, Typography } from 'antd';
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
+
+import { CHART_MAX_SERIES, CHART_OTHER_COLOR, seriesColor } from './chartPalette';
+
+/** Một phần của biểu đồ. */
+export interface ShareSlice {
+  /** Khoá phần. */
+  key: string;
+  /** Tên phần. */
+  label: string;
+  /** Giá trị (không âm). */
+  value: number;
+}
+
+/** Props của `ShareDonutChart`. */
+interface ShareDonutChartProps {
+  /** Các phần, lớn nhất trước. */
+  slices: ShareSlice[];
+  /** Tên phần gom "Khác" theo ngôn ngữ giao diện. */
+  otherLabel: string;
+  /** Câu tóm tắt cho trình đọc màn hình. */
+  summary: string;
+  /** Định dạng giá trị trong bảng số và chú giải. */
+  formatValue: (value: number) => string;
+  /** Khoá kiểm thử của bảng số. */
+  testId?: string;
+}
+
+const CHART_SIZE = 180;
+const INNER_RADIUS = 52;
+const OUTER_RADIUS = 84;
+/** Viền giữa hai phần liền nhau, điểm ảnh — tách màu cho dễ nhìn. */
+const SLICE_GAP = 2;
+const SWATCH_SIZE = 10;
+
+/** Giữ bốn phần lớn nhất, gom phần còn lại thành "Khác". */
+function foldSlices(slices: ShareSlice[], otherLabel: string): ShareSlice[] {
+  if (slices.length <= CHART_MAX_SERIES) return slices;
+  const kept = slices.slice(0, CHART_MAX_SERIES - 1);
+  const otherValue = slices.slice(CHART_MAX_SERIES - 1).reduce((sum, slice) => sum + slice.value, 0);
+  return [...kept, { key: '__other', label: otherLabel, value: otherValue }];
+}
+
+/** Biểu đồ tròn kèm bảng số. */
+export function ShareDonutChart({ slices, otherLabel, summary, formatValue, testId }: ShareDonutChartProps) {
+  const { token } = theme.useToken();
+  const shown = foldSlices(slices, otherLabel);
+  const total = shown.reduce((sum, slice) => sum + slice.value, 0);
+  const colorOf = (slice: ShareSlice, index: number) => (slice.key === '__other' ? CHART_OTHER_COLOR : seriesColor(index));
+
+  return (
+    <Flex gap={token.marginLG} align="center" wrap>
+      <div role="img" aria-label={summary} style={{ width: CHART_SIZE, height: CHART_SIZE, flex: 'none' }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie data={shown} dataKey="value" nameKey="label" innerRadius={INNER_RADIUS} outerRadius={OUTER_RADIUS} stroke={token.colorBgContainer} strokeWidth={SLICE_GAP} isAnimationActive={false}>
+              {shown.map((slice, index) => (
+                <Cell key={slice.key} fill={colorOf(slice, index)} />
+              ))}
+            </Pie>
+            <Tooltip
+              formatter={(value, name) => [formatValue(Number(value)), name]}
+              contentStyle={{ borderRadius: token.borderRadius, fontSize: token.fontSize }}
+              itemStyle={{ color: token.colorText }}
+            />
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+      <table data-testid={testId} style={{ borderCollapse: 'collapse', flex: 1, minWidth: 200 }}>
+        <tbody>
+          {shown.map((slice, index) => {
+            const percent = total === 0 ? 0 : Math.round((slice.value / total) * 100);
+            return (
+              <tr key={slice.key}>
+                <td style={{ padding: `${token.paddingXXS}px ${token.paddingXS}px ${token.paddingXXS}px 0`, width: SWATCH_SIZE }}>
+                  <span aria-hidden style={{ display: 'inline-block', width: SWATCH_SIZE, height: SWATCH_SIZE, borderRadius: 2, background: colorOf(slice, index) }} />
+                </td>
+                <td style={{ padding: `${token.paddingXXS}px 0` }}>
+                  <Typography.Text>{slice.label}</Typography.Text>
+                </td>
+                <td style={{ padding: `${token.paddingXXS}px ${token.paddingXS}px`, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                  <Typography.Text strong>{formatValue(slice.value)}</Typography.Text>
+                </td>
+                <td style={{ padding: `${token.paddingXXS}px 0`, textAlign: 'right', fontVariantNumeric: 'tabular-nums', width: 48 }}>
+                  <Typography.Text type="secondary">{percent}%</Typography.Text>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </Flex>
+  );
+}

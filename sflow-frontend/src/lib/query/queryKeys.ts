@@ -161,6 +161,15 @@ export const queryKeys = {
   profile: ['profile'] as const,
   // Nhận diện doanh nghiệp
   branding: ['branding'] as const,
+  // Bảng điều khiển và báo cáo (nền tảng, doanh nghiệp) — chỉ đọc, luôn tải lại khi mở trang nên không cần làm mới theo nhóm
+  reports: {
+    platformDashboard: (query: object) => ['reports', 'platform-dashboard', query] as const,
+    revenue: (query: object) => ['reports', 'revenue', query] as const,
+    growth: (query: object) => ['reports', 'growth', query] as const,
+    tenantDashboard: (departmentId: number | null) => ['reports', 'tenant-dashboard', departmentId] as const,
+    tickets: (query: object) => ['reports', 'tickets', query] as const,
+    processingTime: (query: object) => ['reports', 'processing-time', query] as const,
+  },
   // Nhật ký hoạt động của doanh nghiệp
   audit: {
     all: ['audit'] as const,

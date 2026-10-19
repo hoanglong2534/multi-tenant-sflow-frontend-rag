@@ -32,15 +32,11 @@ import {
   summarize,
   visibleUpgrades,
 } from './operations';
-import { MOCK_QUOTA_KEYS, requireSystemAdmin, tenantById, usageMetricsOf, usageOf } from './platformContext';
+import { isExceeded, isNear, MOCK_QUOTA_KEYS, requireSystemAdmin, tenantById, usageRowsOfMonth } from './platformContext';
 import { matchesQuery, paginate } from './query';
 import { LATEST_SCHEMA_VERSION } from './seed/master';
-import { packageOf, tenantDbOf } from './tenantContext';
+import { tenantDbOf } from './tenantContext';
 
-/** Từ mức này (phần trăm) là "sắp chạm". */
-const NEAR_PERCENT = 90;
-/** Quá mức này (phần trăm) là "đã vượt". */
-const FULL_PERCENT = 100;
 /** Trạng thái chưa khởi tạo xong — không sao lưu, không phục hồi được. */
 const NOT_PROVISIONED = ['PENDING', 'PROVISIONING', 'PROVISION_FAILED'];
 /** Đuôi tệp bản sao được nhận. */
@@ -55,45 +51,6 @@ const LONG_TASK_MS = 1_200;
 const QUOTA_LABELS = viPlatform.quota.label as Record<QuotaKey, string>;
 
 // ─── Giám sát mức sử dụng ─────────────────────────────────────────────────────────────────────────
-
-/** Dòng giám sát của một tenant trong tháng; `null` khi tenant chưa có số liệu tháng đó. */
-function usageRowOf(tenant: MockTenant, month: string): UsageRow | null {
-  const usage = usageOf(tenant, month);
-  if (!usage) return null;
-  const pkg = packageOf(tenant);
-  const metrics = usageMetricsOf(pkg, usage);
-  const percents = Object.values(metrics)
-    .map((metric) => metric.percent)
-    .filter((percent): percent is number => percent !== null);
-  return {
-    tenantId: tenant.id,
-    tenantCode: tenant.code,
-    tenantName: tenant.name,
-    packageId: pkg.id,
-    packageName: pkg.packageName,
-    metrics,
-    maxPercent: percents.length > 0 ? Math.max(...percents) : null,
-    updatedAt: usage.updatedAt,
-  };
-}
-
-/** `true` khi doanh nghiệp vượt ít nhất một hạn mức. */
-function isExceeded(row: UsageRow): boolean {
-  return (row.maxPercent ?? 0) > FULL_PERCENT;
-}
-
-/** `true` khi có hạn mức từ 90 % tới 100 % và không hạn mức nào vượt. */
-function isNear(row: UsageRow): boolean {
-  const max = row.maxPercent ?? 0;
-  return max >= NEAR_PERCENT && max <= FULL_PERCENT;
-}
-
-/** Mọi dòng giám sát của tháng (chưa lọc mức, chưa phân trang). */
-function usageRowsOfMonth(month: string): UsageRow[] {
-  return getDb()
-    .master.tenants.map((tenant) => usageRowOf(tenant, month))
-    .filter((row): row is UsageRow => row !== null);
-}
 
 /** Lọc theo gói, từ khoá và mức sử dụng. */
 function filterUsageRows(rows: UsageRow[], filter: UsageFilter): UsageRow[] {

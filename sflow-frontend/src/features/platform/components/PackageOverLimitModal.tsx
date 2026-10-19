@@ -9,10 +9,10 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { currentLanguage } from '@/lib/i18n/i18n';
+import { formatQuotaValue } from '@/utils/format/quota';
 
 import type { ExceededQuota } from '../types/tenant';
 
-import { formatQuotaValue } from './quotaFormat';
 
 /** Props của `PackageOverLimitModal`. */
 interface PackageOverLimitModalProps {

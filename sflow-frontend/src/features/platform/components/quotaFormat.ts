@@ -1,10 +1,7 @@
 /**
- * Định dạng và giới hạn nhập của bảy hạn mức gói — dùng chung cho danh sách gói (cột), trang tạo/sửa gói (ô nhập), trang
- * khởi tạo doanh nghiệp (thẻ gói), tab Mức sử dụng, popup cảnh báo vượt hạn mức.
+ * Giới hạn nhập và giá trị mặc định của bảy hạn mức gói — dùng ở trang tạo/sửa gói và tab Mức sử dụng. Cách hiện một giá
+ * trị hạn mức nằm ở utils/format/quota.ts (trang báo cáo nền tảng cũng dùng).
  */
-import type { Language } from '@/types/enums';
-import { formatNumber } from '@/utils/format/number';
-
 import type { QuotaKey } from '../types/package';
 
 /** Khoảng giá trị cho phép của từng hạn mức khi nhập. */
@@ -31,19 +28,3 @@ export const QUOTA_DEFAULTS: Record<QuotaKey, number> = {
 
 /** Hai hạn mức gắn với mô-đun trợ lý ảo — bằng 0 thì gói không có trợ lý. */
 export const AI_QUOTA_KEYS: readonly QuotaKey[] = ['maxAiCallsPerMonth', 'maxKnowledgeChunks'];
-
-/**
- * Hiện một giá trị hạn mức hoặc mức dùng: dung lượng kèm "GB" (giữ một chữ số thập phân), số khác định dạng theo ngôn ngữ.
- * @param unlimitedLabel chữ hiện khi `value` là `null` (không giới hạn).
- */
-export function formatQuotaValue(key: QuotaKey, value: number | null, language: Language, unlimitedLabel: string): string {
-  if (value === null) {
-    return unlimitedLabel;
-  }
-  if (key === 'storageLimitGb') {
-    // Dưới 1 GB giữ hai chữ số lẻ — một chữ số thì 40 MB hiện thành "0 GB", dễ hiểu nhầm là chưa dùng gì
-    const fractionDigits = value > 0 && value < 1 ? 2 : 1;
-    return `${formatNumber(value, language, fractionDigits)} GB`;
-  }
-  return formatNumber(value, language);
-}

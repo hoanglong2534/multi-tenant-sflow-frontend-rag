@@ -9,6 +9,7 @@ import type {
   FormArchiveReason,
   FormCategoryIcon,
   Priority,
+  ProcessingDurationBucket,
   StepCreatedFrom,
   StepType,
   TicketAction,
@@ -262,10 +263,28 @@ export interface TicketListQuery extends PageQuery {
   submittedFrom?: string;
   /** Gửi tới ngày, `yyyy-MM-dd`. */
   submittedTo?: string;
-  /** Đơn vị của người gửi, gồm đơn vị con — chỉ ở danh sách của đơn vị và toàn bộ. */
-  departmentId?: number;
+  /**
+   * Đơn vị của người gửi, chọn nhiều, gồm đơn vị con — chỉ ở danh sách của đơn vị và toàn bộ. Tài liệu API nhận một đơn
+   * vị; giao diện gửi lặp tham số để mở đúng bộ lọc của báo cáo đơn (EP-08-08).
+   */
+  departmentId?: number[];
   /** Chỉ đơn đã quá hạn. */
   overdueOnly?: boolean;
+  /**
+   * Chỉ đơn mà người này đã xử lý xong một bước — đích của tên người xử lý ở báo cáo thời gian xử lý. Đi kèm `handledFrom`,
+   * `handledTo` (ngày hoàn tất bước). Tài liệu API chưa có — giao diện tự thêm, đang chờ duyệt (EP-08-08).
+   */
+  handledBy?: number;
+  /** Bước do `handledBy` xử lý hoàn tất từ ngày, `yyyy-MM-dd`. */
+  handledFrom?: string;
+  /** Bước do `handledBy` xử lý hoàn tất tới ngày, `yyyy-MM-dd`. */
+  handledTo?: string;
+  /** Đơn kết thúc (duyệt xong, bị từ chối, bị huỷ) từ ngày, `yyyy-MM-dd` — tài liệu API chưa có (EP-08-08). */
+  completedFrom?: string;
+  /** Đơn kết thúc tới ngày, `yyyy-MM-dd`. */
+  completedTo?: string;
+  /** Chỉ đơn đã kết thúc có tổng thời gian xử lý nằm trong khoảng này — tài liệu API chưa có (EP-08-08). */
+  duration?: ProcessingDurationBucket;
   /** Chỉ bước về tay mình do một uỷ quyền — đích của "số bước đã chuyển" ở trang Uỷ quyền; chỉ ở mục chờ tôi xử lý. */
   delegationId?: number;
 }

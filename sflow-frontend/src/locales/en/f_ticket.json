@@ -160,7 +160,10 @@
       "all": "Your organization has no requests yet."
     },
     "quickApprove": "Quick approve",
-    "delegationChip": "Via delegation"
+    "delegationChip": "Via delegation",
+    "handledChip": "Handled by: {{name}} ({{range}})",
+    "completedChip": "Finished: {{range}}",
+    "durationChip": "Processing time: {{value}}"
   },
   "detail": {
     "formVersion": "{{name}} v{{version}}",

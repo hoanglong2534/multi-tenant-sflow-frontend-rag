@@ -28,6 +28,14 @@ export const PAGE_SIZES = [20, 50, 100] as const;
 /** Cỡ trang mặc định. */
 export const DEFAULT_PAGE_SIZE = 20;
 
+/** Thêm bộ lọc vào tham số truy vấn; nhiều giá trị viết lặp, giá trị rỗng hoặc `undefined` thì bỏ. */
+function appendFilters(params: URLSearchParams, filters: Record<string, string | string[] | undefined>): void {
+  Object.entries(filters).forEach(([key, value]) => {
+    if (Array.isArray(value)) value.forEach((v) => params.append(key, v));
+    else if (value !== undefined && value !== '') params.set(key, value);
+  });
+}
+
 /** Dựng tham số truy vấn; bộ lọc nhiều giá trị viết lặp, ví dụ `status=A&status=B`. */
 export function toPageParams(query: PageQuery, filters: Record<string, string | string[] | undefined> = {}) {
   const params = new URLSearchParams();
@@ -35,9 +43,13 @@ export function toPageParams(query: PageQuery, filters: Record<string, string | 
   params.set('size', String(query.size ?? DEFAULT_PAGE_SIZE));
   query.sort?.forEach((sort) => params.append('sort', sort));
   if (query.q?.trim()) params.set('q', query.q.trim());
-  Object.entries(filters).forEach(([key, value]) => {
-    if (Array.isArray(value)) value.forEach((v) => params.append(key, v));
-    else if (value !== undefined && value !== '') params.set(key, value);
-  });
+  appendFilters(params, filters);
+  return params;
+}
+
+/** Dựng tham số truy vấn cho điểm cuối không phân trang (báo cáo); nhiều giá trị viết lặp như `toPageParams`. */
+export function toFilterParams(filters: Record<string, string | string[] | undefined>): URLSearchParams {
+  const params = new URLSearchParams();
+  appendFilters(params, filters);
   return params;
 }

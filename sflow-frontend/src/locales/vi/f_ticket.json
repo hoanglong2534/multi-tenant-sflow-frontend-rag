@@ -160,7 +160,10 @@
       "all": "Doanh nghiệp chưa có đơn nào."
     },
     "quickApprove": "Duyệt nhanh",
-    "delegationChip": "Do uỷ quyền"
+    "delegationChip": "Do uỷ quyền",
+    "handledChip": "Người xử lý: {{name}} ({{range}})",
+    "completedChip": "Kết thúc: {{range}}",
+    "durationChip": "Thời gian xử lý: {{value}}"
   },
   "detail": {
     "formVersion": "{{name}} v{{version}}",

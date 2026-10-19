@@ -3,7 +3,9 @@
  * đơn vị) hoặc "Toàn bộ đơn" (người xem được mọi đơn). Mỗi dòng ba tầng: mã đơn và chỉ báo hạn · loại đơn, người gửi, thời
  * điểm · bước đang xử lý và người đang giữ. Bộ lọc, tab, trang nằm trên địa chỉ trang; đổi tab giữ nguyên bộ lọc phụ.
  * Ở tab "Chờ tôi xử lý" mỗi dòng có nút duyệt nhanh mở popup duyệt mà không phải vào trang chi tiết; tab này còn lọc được
- * các bước về tay mình do một uỷ quyền (mở từ trang Uỷ quyền). Dữ liệu lấy qua hook ở ticketQueries.ts.
+ * các bước về tay mình do một uỷ quyền (mở từ trang Uỷ quyền). Các trang báo cáo mở trang này kèm bộ lọc riêng (người xử lý,
+ * khoảng ngày kết thúc, khoảng thời gian xử lý) — các bộ lọc đó chỉ hiện thành chip gỡ được. Dữ liệu lấy qua hook ở
+ * ticketQueries.ts.
  */
 import { CheckCircleFilled, ClockCircleOutlined, ExclamationCircleFilled } from '@ant-design/icons';
 import { Button, Checkbox, DatePicker, Flex, Select, Space, Tabs, TreeSelect, Typography, theme } from 'antd';
@@ -18,7 +20,7 @@ import { SearchInput } from '@/components/data-table/SearchInput';
 import { ServerTable } from '@/components/data-table/ServerTable';
 import { useTableParams } from '@/components/data-table/useTableParams';
 import { TransitionLink } from '@/components/motion/TransitionLink';
-import { toDepartmentOptions, type DepartmentOption } from '@/components/org/departmentOptions';
+import { managedBranches, toDepartmentOptions } from '@/components/org/departmentOptions';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
 import { SectionCard } from '@/components/page/SectionCard';
@@ -27,7 +29,7 @@ import { usePermission } from '@/hooks/usePermission';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { useDirectoryDepartmentTree } from '@/lib/directory/orgDirectoryQueries';
 import { useSessionStore } from '@/lib/store/sessionStore';
-import { TICKET_STATUSES, type TicketStatus } from '@/types/enums';
+import { PROCESSING_DURATION_BUCKETS, TICKET_STATUSES, type ProcessingDurationBucket, type TicketStatus } from '@/types/enums';
 import { formatDate, formatRelativeTime, toApiDate } from '@/utils/format/dateTime';
 
 import { ticketApi } from '../api/ticketApi';
@@ -45,11 +47,28 @@ const FILTERS = {
   formId: 'list',
   from: 'text',
   to: 'text',
-  departmentId: 'text',
+  departmentId: 'list',
   overdue: 'text',
   delegationId: 'text',
+  handledBy: 'text',
+  handledName: 'text',
+  handledFrom: 'text',
+  handledTo: 'text',
+  completedFrom: 'text',
+  completedTo: 'text',
+  duration: 'text',
   sort: 'text',
 } as const;
+/** Các bộ lọc mà trang báo cáo gắn khi mở danh sách — xoá cùng lúc với "Xoá bộ lọc". */
+const REPORT_FILTERS_CLEARED = {
+  handledBy: undefined,
+  handledName: undefined,
+  handledFrom: undefined,
+  handledTo: undefined,
+  completedFrom: undefined,
+  completedTo: undefined,
+  duration: undefined,
+};
 /** Giá trị bộ lọc "chỉ quá hạn" trên địa chỉ. */
 const OVERDUE_ON = '1';
 const FILTER_WIDTH = 200;
@@ -62,19 +81,25 @@ function toIds(values: string[]): number[] {
   return values.map((value) => Number.parseInt(value, 10)).filter((value) => Number.isInteger(value));
 }
 
+/** Khoảng thời gian xử lý trên địa chỉ; giá trị lạ thì bỏ. */
+function toDurationBucket(value: string | undefined): ProcessingDurationBucket | undefined {
+  return PROCESSING_DURATION_BUCKETS.find((bucket) => bucket === value);
+}
+
+/** Một số nguyên trên địa chỉ; giá trị sai thì bỏ. */
+function toId(value: string | undefined): number | undefined {
+  const id = value ? Number.parseInt(value, 10) : Number.NaN;
+  return Number.isInteger(id) ? id : undefined;
+}
+
+/** Hai đầu khoảng ngày thành chữ `01/10/2026 – 18/10/2026`; thiếu một đầu thì chỉ hiện đầu còn lại. */
+function rangeText(from: string | undefined, to: string | undefined): string {
+  return [from, to].map((day) => (day ? formatDate(day) : '…')).join(' – ');
+}
+
 /** Lọc bỏ trạng thái lạ trên địa chỉ. */
 function toStatuses(values: string[]): TicketStatus[] {
   return values.filter((value): value is TicketStatus => (TICKET_STATUSES as readonly string[]).includes(value));
-}
-
-/** Giữ lại các nhánh cây đơn vị mà người xem làm trưởng (cả nhánh con), bỏ phần còn lại. */
-function managedBranches(options: DepartmentOption[], managed: ReadonlySet<number>): DepartmentOption[] {
-  const result: DepartmentOption[] = [];
-  for (const option of options) {
-    if (managed.has(option.value)) result.push(option);
-    else result.push(...managedBranches(option.children, managed));
-  }
-  return result;
 }
 
 /** Ô đơn ba tầng: mã đơn kèm chỉ báo hạn · loại đơn, người gửi, thời điểm · bước đang xử lý và người giữ. */
@@ -216,8 +241,10 @@ export function TicketListPage() {
     scope = (assignedCount.data ?? 0) > 0 ? 'assigned' : fallback;
   }
   const isWideTab = scope === 'department' || scope === 'all';
-  const departmentId = isWideTab && params.filters.departmentId ? Number.parseInt(params.filters.departmentId, 10) : undefined;
-  const delegationId = scope === 'assigned' && params.filters.delegationId ? Number.parseInt(params.filters.delegationId, 10) : undefined;
+  const departmentIds = isWideTab ? toIds(params.filters.departmentId) : [];
+  const delegationId = scope === 'assigned' ? toId(params.filters.delegationId) : undefined;
+  const handledBy = toId(params.filters.handledBy);
+  const duration = toDurationBucket(params.filters.duration);
 
   const query: TicketListQuery = {
     page: params.page,
@@ -228,9 +255,15 @@ export function TicketListPage() {
     formId: toIds(params.filters.formId),
     submittedFrom: params.filters.from,
     submittedTo: params.filters.to,
-    departmentId: Number.isInteger(departmentId) ? departmentId : undefined,
+    departmentId: departmentIds.length > 0 ? departmentIds : undefined,
     overdueOnly: params.filters.overdue === OVERDUE_ON,
-    delegationId: Number.isInteger(delegationId) ? delegationId : undefined,
+    delegationId,
+    handledBy,
+    handledFrom: handledBy === undefined ? undefined : params.filters.handledFrom,
+    handledTo: handledBy === undefined ? undefined : params.filters.handledTo,
+    completedFrom: params.filters.completedFrom,
+    completedTo: params.filters.completedTo,
+    duration,
     sort: params.filters.sort ? [params.filters.sort] : undefined,
   };
   const list = useTicketList(scope ?? 'mine', query, scope !== null);
@@ -253,15 +286,29 @@ export function TicketListPage() {
   const departmentOptions = scope === 'department' ? managedBranches(allDepartmentOptions, new Set(managed)) : allDepartmentOptions;
 
   const clearFilters = () =>
-    params.setFilters({ q: undefined, status: [], categoryId: [], formId: [], from: undefined, to: undefined, departmentId: undefined, overdue: undefined, delegationId: undefined });
+    params.setFilters({
+      q: undefined,
+      status: [],
+      categoryId: [],
+      formId: [],
+      from: undefined,
+      to: undefined,
+      departmentId: [],
+      overdue: undefined,
+      delegationId: undefined,
+      ...REPORT_FILTERS_CLEARED,
+    });
   const isFiltered =
     Boolean(params.filters.q) ||
     params.filters.status.length > 0 ||
     params.filters.categoryId.length > 0 ||
     params.filters.formId.length > 0 ||
     Boolean(params.filters.from) ||
-    Boolean(departmentId) ||
-    Boolean(delegationId) ||
+    departmentIds.length > 0 ||
+    delegationId !== undefined ||
+    handledBy !== undefined ||
+    Boolean(params.filters.completedFrom || params.filters.completedTo) ||
+    duration !== undefined ||
     params.filters.overdue === OVERDUE_ON;
 
   const labelOf = (options: { value: string; label: string }[], ids: string[]) => ids.map((id) => options.find((option) => option.value === id)?.label ?? `#${id}`).join(', ');
@@ -284,6 +331,22 @@ export function TicketListPage() {
   }
   if (params.filters.overdue === OVERDUE_ON) chips.push({ key: 'overdue', label: t('list.overdueOnly'), onRemove: () => params.setFilters({ overdue: undefined }) });
   if (delegationId) chips.push({ key: 'delegation', label: t('list.delegationChip'), onRemove: () => params.setFilters({ delegationId: undefined }) });
+  if (handledBy !== undefined) {
+    const name = params.filters.handledName ?? `#${handledBy}`;
+    chips.push({
+      key: 'handledBy',
+      label: t('list.handledChip', { name, range: rangeText(params.filters.handledFrom, params.filters.handledTo) }),
+      onRemove: () => params.setFilters({ handledBy: undefined, handledName: undefined, handledFrom: undefined, handledTo: undefined }),
+    });
+  }
+  if (params.filters.completedFrom || params.filters.completedTo) {
+    chips.push({
+      key: 'completed',
+      label: t('list.completedChip', { range: rangeText(params.filters.completedFrom, params.filters.completedTo) }),
+      onRemove: () => params.setFilters({ completedFrom: undefined, completedTo: undefined }),
+    });
+  }
+  if (duration) chips.push({ key: 'duration', label: t('list.durationChip', { value: t(`common:durationBucket.${duration}`) }), onRemove: () => params.setFilters({ duration: undefined }) });
 
   const rangeValue: [Dayjs, Dayjs] | null = params.filters.from && params.filters.to ? [dayjs(params.filters.from), dayjs(params.filters.to)] : null;
   const today = dayjs(toApiDate(new Date()));
@@ -314,7 +377,7 @@ export function TicketListPage() {
         <Tabs
           activeKey={scope ?? undefined}
           items={tabItems}
-          onChange={(key) => params.setFilters({ tab: key, departmentId: undefined, delegationId: undefined, sort: undefined })}
+          onChange={(key) => params.setFilters({ tab: key, departmentId: [], delegationId: undefined, sort: undefined })}
         />
         <FilterBar
           chips={chips}
@@ -371,17 +434,19 @@ export function TicketListPage() {
             }
           />
           {isWideTab ? (
-            <TreeSelect<number>
+            <TreeSelect<number[]>
+              multiple
               aria-label={t('list.departmentFilter')}
               placeholder={t('list.departmentFilter')}
-              value={Number.isInteger(departmentId) ? departmentId : undefined}
+              value={departmentIds}
               treeData={departmentOptions}
               treeDefaultExpandAll
               allowClear
               showSearch
               treeNodeFilterProp="title"
+              maxTagCount="responsive"
               style={{ minWidth: FILTER_WIDTH }}
-              onChange={(value) => params.setFilters({ departmentId: value === undefined ? undefined : String(value) })}
+              onChange={(values) => params.setFilters({ departmentId: (values ?? []).map(String) })}
             />
           ) : null}
           <Checkbox checked={params.filters.overdue === OVERDUE_ON} onChange={(event) => params.setFilters({ overdue: event.target.checked ? OVERDUE_ON : undefined })}>

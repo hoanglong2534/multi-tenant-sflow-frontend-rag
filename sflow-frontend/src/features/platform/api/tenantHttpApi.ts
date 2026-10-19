@@ -20,10 +20,10 @@ import type { TenantApi } from './tenantApi';
 
 /** Bộ điều hợp HTTP của cổng tenant — gọi máy chủ thật. */
 export const tenantHttpApi: TenantApi = {
-  listTenants: ({ status, packageId, expireBefore, ...page }) => {
+  listTenants: ({ status, packageId, expireBefore, createdFrom, createdTo, ...page }) => {
     const packageIds = packageId?.map(String);
     return http.getPage<TenantListItem>('EP-03-08', apiPaths.admin('/tenants'), {
-      params: toPageParams(page, { status, packageId: packageIds, expireBefore }),
+      params: toPageParams(page, { status, packageId: packageIds, expireBefore, createdFrom, createdTo }),
     });
   },
   checkTenantCode: (code) =>

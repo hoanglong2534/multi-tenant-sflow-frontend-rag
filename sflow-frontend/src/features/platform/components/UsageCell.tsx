@@ -7,11 +7,11 @@ import { useTranslation } from 'react-i18next';
 
 import { USAGE_WARNING_PERCENT } from '@/components/status/UsageBar';
 import { currentLanguage } from '@/lib/i18n/i18n';
+import { formatQuotaValue } from '@/utils/format/quota';
 
 import type { QuotaKey } from '../types/package';
 import type { UsageMetric } from '../types/tenant';
 
-import { formatQuotaValue } from './quotaFormat';
 
 const FULL_PERCENT = 100;
 

@@ -8,10 +8,10 @@ import { useTranslation } from 'react-i18next';
 import { MODULE_CODES } from '@/config/modules';
 import { currentLanguage } from '@/lib/i18n/i18n';
 import { formatVnd } from '@/utils/format/number';
+import { formatQuotaValue } from '@/utils/format/quota';
 
 import { QUOTA_KEYS, type ServicePackage } from '../types/package';
 
-import { formatQuotaValue } from './quotaFormat';
 
 /** Props của `PackageCardPicker` — `value`, `onChange` do Form.Item truyền vào. */
 interface PackageCardPickerProps {

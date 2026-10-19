@@ -31,10 +31,6 @@
     "reference": "Mã tham chiếu: {{reference}} (chỉ để báo hỗ trợ)",
     "empty": "Chưa có dữ liệu."
   },
-  "placeholder": {
-    "title": "{{code}} — màn hình chưa dựng",
-    "description": "Màn \"{{name}}\" đã có đường dẫn và kiểm tra truy cập; giao diện sẽ được dựng ở lô sau theo đặc tả."
-  },
   "status": {
     "thisFeature": "chức năng này",
     "suitablePermission": "phù hợp",
@@ -464,5 +460,18 @@
     "relatedCount": "{{n}} tài liệu",
     "collapse": "Thu gọn",
     "expand": "Mở rộng"
+  },
+  "reportRange": {
+    "thisMonth": "Tháng này",
+    "thisQuarter": "Quý này",
+    "thisYear": "Năm nay",
+    "last12Months": "12 tháng",
+    "invalid": "Khoảng thời gian không hợp lệ: ngày đầu phải trước ngày cuối và dài tối đa {{n}} tháng."
+  },
+  "durationBucket": {
+    "UNDER_1D": "Dưới 1 ngày",
+    "D1_TO_3": "1–3 ngày",
+    "D3_TO_7": "3–7 ngày",
+    "OVER_7D": "Trên 7 ngày"
   }
 }
