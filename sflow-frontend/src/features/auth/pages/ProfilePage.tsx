@@ -27,8 +27,11 @@ import type { MyProfile } from '../types/profile';
 
 /** Giá trị các ô sửa được. */
 interface ProfileFormValues {
+  /** Số điện thoại. */
   phone?: string;
+  /** Giới tính. */
   gender?: Gender;
+  /** Ngày sinh. */
   dob?: Dayjs;
 }
 

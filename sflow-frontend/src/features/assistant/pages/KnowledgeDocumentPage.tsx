@@ -9,7 +9,7 @@ import type { ColumnsType } from 'antd/es/table';
 import type { TFunction } from 'i18next';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router-dom';
+import { useParams } from 'react-router';
 
 import { SearchInput } from '@/components/data-table/SearchInput';
 import { DisabledReason } from '@/components/feedback/DisabledReason';

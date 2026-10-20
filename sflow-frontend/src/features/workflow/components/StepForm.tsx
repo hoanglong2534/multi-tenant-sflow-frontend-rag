@@ -41,16 +41,27 @@ const SUB_FIELD_WIDTH = 320;
 
 /** Giá trị các ô của biểu mẫu bước. */
 interface StepFormValues {
+  /** Tên bước. */
   stepName: string;
+  /** Mã bước. */
   stepCode: string;
+  /** Bước duyệt hay bước thực hiện. */
   stepType: StepType;
+  /** Cách xác định nhóm người xử lý. */
   approverType: ApproverType;
+  /** Bậc chức danh khi xác định theo cấp bậc. */
   approverRankLevel: number | null;
+  /** Người xử lý khi xác định là một người cụ thể. */
   approverUserId: number | null;
+  /** Vai trò khi xác định theo vai trò. */
   approverRoleId: number | null;
+  /** Bộ phận khi xác định theo bộ phận phụ trách. */
   handlingDepartmentId: number | null;
+  /** Luật chọn một người khi nhóm có nhiều người; `null` = chưa chọn. */
   assignmentRuleType: AssignmentRuleType | null;
+  /** Người nhận thay khi không giải ra ai; `null` = về quản trị doanh nghiệp. */
   fallbackUserId: number | null;
+  /** Thời hạn xử lý, giờ; `null` = không đặt hạn. */
   slaHours: number | null;
 }
 

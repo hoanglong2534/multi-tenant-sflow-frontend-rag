@@ -7,7 +7,7 @@ import { LockOutlined } from '@ant-design/icons';
 import { Alert, Button, Descriptions, Flex, Result, Select, Skeleton, theme, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router';
 
 import { MessageText } from '@/components/feedback/MessageText';
 import { RateLimitCountdown, useRateLimitCountdown } from '@/components/feedback/RateLimitCountdown';

@@ -9,7 +9,7 @@ import { Alert, App, Button, Flex, Form, Input, Progress, Skeleton, theme, Typog
 import type { TFunction } from 'i18next';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router';
 
 import { MessageText } from '@/components/feedback/MessageText';
 import { useNotify } from '@/components/feedback/useNotify';
@@ -61,7 +61,9 @@ const TYPE_LIST = KNOWLEDGE_EXTENSIONS.map((extension) => extension.slice(1).toU
 
 /** Một câu báo kèm tham số. */
 interface Problem {
+  /** Mã câu báo. */
   code: MsgCode;
+  /** Tham số điền vào câu báo. */
   params: MessageParams;
 }
 
@@ -132,11 +134,15 @@ function chunkProblem(summary: KnowledgeSummary | undefined): Problem | null {
 
 /** Props của `FileRowView`. */
 interface FileRowViewProps {
+  /** Dòng tệp đang hiện. */
   row: UploadRow;
   /** Đã bấm tải ít nhất một lần — từ đó mới báo tên chưa hợp lệ. */
   showNameError: boolean;
+  /** Gọi khi sửa tên, mô tả hay phạm vi của dòng. */
   onChange: (patch: Partial<UploadRow>) => void;
+  /** Gọi khi bỏ tệp khỏi danh sách. */
   onRemove: () => void;
+  /** Gọi khi bấm tải lại tệp vừa lỗi. */
   onRetry: () => void;
 }
 
@@ -393,7 +399,9 @@ function departmentName(tree: readonly DirectoryDepartment[], id: number | null 
 
 /** Giá trị biểu mẫu của chế độ sửa. */
 interface EditFormValues extends ScopeFormValues {
+  /** Tên tài liệu. */
   docName: string;
+  /** Mô tả ngắn; bỏ trống được. */
   description?: string | null;
 }
 

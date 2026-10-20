@@ -6,7 +6,7 @@
 import { Alert, App, Button, Col, Flex, Form, Input, Row, Skeleton, Space, theme, Typography } from 'antd';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router';
 
 import { MessageText } from '@/components/feedback/MessageText';
 import { FormActions } from '@/components/form/FormActions';
@@ -28,8 +28,11 @@ import type { RoleDetail, RoleInput } from '../types/rbac';
 
 /** Giá trị các ô thông tin vai trò. */
 interface RoleFormValues {
+  /** Mã vai trò. */
   roleCode: string;
+  /** Tên vai trò. */
   roleName: string;
+  /** Mô tả ngắn. */
   description: string;
 }
 

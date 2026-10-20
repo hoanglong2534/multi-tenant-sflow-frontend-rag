@@ -2,7 +2,7 @@
  * Cây tuyến `/admin/*` — khu quản trị nền tảng (dữ liệu ở Master DB): các màn của quản trị viên nền tảng + màn dùng chung.
  * KHÔNG có tuyến nào dẫn từ đây sang khu doanh nghiệp — hệ thống không có chức năng "đăng nhập thay" doanh nghiệp.
  */
-import { Route } from 'react-router-dom';
+import { Route } from 'react-router';
 
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { FORCED_CHANGE_PASSWORD_PATH } from '@/config/screens';

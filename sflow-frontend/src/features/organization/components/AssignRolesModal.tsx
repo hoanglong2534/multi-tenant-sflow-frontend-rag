@@ -31,7 +31,9 @@ export interface RoleAssignTarget {
 
 /** Giá trị biểu mẫu gán vai trò. */
 interface AssignRolesValues {
+  /** Các vai trò được chọn. */
   roleIds: number[];
+  /** Thêm vào vai trò đang có (`ADD`) hay thay toàn bộ (`REPLACE`). */
   mode: BulkRoleMode;
 }
 

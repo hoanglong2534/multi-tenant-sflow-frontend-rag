@@ -46,9 +46,13 @@ interface TicketFileFieldProps {
 
 /** Tham số câu "Tệp không hợp lệ" của một tệp sai. */
 interface RejectedFile {
+  /** Các đuôi tệp được nhận, nối bằng dấu phẩy. */
   danhSachDuoi: string;
+  /** Dung lượng tối đa, MB. */
   n: number | string;
+  /** Đuôi của tệp vừa chọn. */
   duoiThat: string;
+  /** Dung lượng của tệp vừa chọn, đã định dạng. */
   kichThuocThat: string;
 }
 

@@ -10,7 +10,7 @@ import type { MenuProps } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router';
 
 import { ColumnToggle } from '@/components/data-table/ColumnToggle';
 import { ExportButton } from '@/components/data-table/ExportButton';
@@ -127,8 +127,11 @@ function RoleTags({ row }: { row: UserRow }) {
 
 /** Các popup thao tác trên một người đang mở. */
 interface OpenModals {
+  /** Người đang mở hộp khoá / mở khoá. */
   lock: LockTarget | null;
+  /** Người đang mở hộp đặt lại mật khẩu. */
   reset: ResetPasswordTarget | null;
+  /** Những người đang mở hộp gán vai trò hàng loạt. */
   assign: RoleAssignTarget[] | null;
 }
 

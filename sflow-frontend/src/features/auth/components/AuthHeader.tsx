@@ -10,10 +10,15 @@ import { TenantLogo } from '@/components/brand/TenantLogo';
 
 import type { LoginBrandingResponse } from '../types/auth';
 
+/** Tham số của phần đầu thẻ đăng nhập. */
 interface AuthHeaderProps {
+  /** Mã doanh nghiệp hiện dưới logo; `null` ở cửa đăng nhập quản trị nền tảng. */
   tenantCode: string | null;
+  /** Logo, tên doanh nghiệp để hiện; `null` thì hiện chữ SFLOW. */
   branding: LoginBrandingResponse | null;
+  /** Đang tải nhận diện — hiện khung xương thay logo. */
   loading?: boolean;
+  /** Tiêu đề phụ dưới logo (ví dụ tên màn). */
   title?: string;
 }
 

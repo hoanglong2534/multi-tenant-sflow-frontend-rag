@@ -25,9 +25,29 @@ export interface MessageTextProps {
 
 const RICH = { b: <strong />, i: <em /> };
 
+/** Mã của câu "Hệ thống gặp sự cố…" — câu này chèn mã tham chiếu ngay trong câu. */
+const SYSTEM_ERROR_CODE: MsgCode = 'MSG-59';
+
+/**
+ * Chọn khoá dịch và tham số cho câu báo. Câu "Hệ thống gặp sự cố…" chèn mã tham chiếu vào giữa câu:
+ * có mã thì điền vào, không có (lỗi mạng, lỗi do trình duyệt tự phát hiện) thì dùng bản câu không nhắc mã.
+ */
+function resolveTemplate(code: MsgCode, params: MessageParams | undefined, reference: string | null | undefined) {
+  if (code !== SYSTEM_ERROR_CODE || params?.ma !== undefined) {
+    return { i18nKey: `msg.${code}`, values: params, referenceInline: false };
+  }
+  if (reference) {
+    return { i18nKey: `msg.${code}`, values: { ...params, ma: reference }, referenceInline: true };
+  }
+  return { i18nKey: 'feedback.systemErrorNoReference', values: params, referenceInline: false };
+}
+
 /** Hiện câu báo của một mã thông báo, kèm mã tham chiếu nếu có. */
 export function MessageText({ code, params, serverMessage, serverAction, reference }: MessageTextProps) {
   const { t } = useTranslation('common');
+  const template = resolveTemplate(code, params, reference);
+  // Mã tham chiếu đã nằm trong câu thì không lặp lại ở dòng phụ
+  const showReferenceLine = Boolean(reference) && !template.referenceInline;
   return (
     <span data-msg-code={code}>
       {serverMessage ? (
@@ -36,9 +56,9 @@ export function MessageText({ code, params, serverMessage, serverAction, referen
           {serverAction ? ` ${serverAction}` : null}
         </>
       ) : (
-        <Trans ns="common" i18nKey={`msg.${code}`} values={params} components={RICH} />
+        <Trans ns="common" i18nKey={template.i18nKey} values={template.values} components={RICH} />
       )}
-      {reference ? (
+      {showReferenceLine ? (
         <Typography.Text type="secondary" style={{ display: 'block' }}>
           {t('feedback.reference', { reference })}
         </Typography.Text>

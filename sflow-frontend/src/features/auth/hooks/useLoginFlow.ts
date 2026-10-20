@@ -3,7 +3,7 @@
  * Lỗi hiển thị TẠI CHỖ; "thao tác quá nhanh" chuyển sang đếm ngược; mã doanh nghiệp không tồn tại chuyển trang "không tìm thấy".
  */
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router';
 
 import { useRateLimitCountdown } from '@/components/feedback/RateLimitCountdown';
 import type { MsgCode } from '@/config/messages';

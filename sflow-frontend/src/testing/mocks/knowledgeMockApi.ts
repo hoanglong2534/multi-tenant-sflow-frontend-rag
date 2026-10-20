@@ -268,7 +268,9 @@ function fileKeyOf(tenantCode: string, documentId: number, generation: number): 
 
 /** Tệp đã đọc xong: thông tin bản tệp và các đoạn thật (chỉ tệp chữ thuần). */
 interface PreparedFile {
+  /** Thông tin bản tệp (tên, loại, dung lượng, số trang). */
   file: Omit<MockKnowledgeFile, 'fileKey' | 'generation'>;
+  /** Các đoạn đã chia của tệp chữ thuần; rỗng với loại tệp khác. */
   chunks: TextChunk[];
 }
 

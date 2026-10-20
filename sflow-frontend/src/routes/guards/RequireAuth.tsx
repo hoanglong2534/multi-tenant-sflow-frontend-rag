@@ -4,7 +4,7 @@
  *
  * ⚠ CHỈ ĐỂ TRẢI NGHIỆM — không phải cơ chế bảo mật. Máy chủ kiểm mã đăng nhập, phạm vi và quyền ở MỌI yêu cầu.
  */
-import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 
 import { FullPageLoading } from '@/components/feedback/QueryStateView';

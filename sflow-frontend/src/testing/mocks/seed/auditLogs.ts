@@ -164,7 +164,9 @@ const OLDER_ROWS = 90;
 
 /** Một dòng cần sinh: cách bây giờ bao nhiêu phút và loại thao tác gì. */
 interface PlannedRow {
+  /** Cách bây giờ bao nhiêu phút. */
   minutesAgo: number;
+  /** Loại thao tác. */
   action: AuditAction;
 }
 

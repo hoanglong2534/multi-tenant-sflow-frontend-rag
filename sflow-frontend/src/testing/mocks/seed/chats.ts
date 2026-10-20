@@ -12,17 +12,23 @@ const DAY_MS = 24 * HOUR_MS;
 
 /** Một câu hỏi mẫu; `answered: false` = câu hỏi bị bỏ dở, chưa có câu trả lời. */
 interface QuestionSeed {
+  /** Nội dung câu hỏi. */
   question: string;
+  /** Đã có câu trả lời; mặc định có. */
   answered?: boolean;
+  /** Người hỏi đã chê câu trả lời là không hữu ích. */
   notHelpful?: boolean;
 }
 
 /** Một phiên mẫu. */
 interface SessionSeed {
+  /** Tên đăng nhập người hỏi. */
   username: string;
+  /** Tên phiên. */
   title: string;
   /** Mở phiên cách đây bao lâu, mili giây. */
   agoMs: number;
+  /** Các câu hỏi theo thứ tự hỏi. */
   questions: QuestionSeed[];
 }
 

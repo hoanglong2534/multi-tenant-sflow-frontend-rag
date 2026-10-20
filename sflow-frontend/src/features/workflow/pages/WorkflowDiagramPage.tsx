@@ -6,7 +6,7 @@
 import { Alert, Button, Descriptions, Drawer, Flex, Skeleton, theme, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router-dom';
+import { useParams } from 'react-router';
 
 import { DiagramExportButton } from '@/components/diagram/DiagramExportButton';
 import { FlowDiagram, type FlowDiagramStep } from '@/components/diagram/FlowDiagram';

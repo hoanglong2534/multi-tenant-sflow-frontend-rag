@@ -6,7 +6,7 @@
 import { Alert, Button, Col, Descriptions, Flex, Form, Input, Radio, Result, Row, Select, theme } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router';
 
 import { MessageText } from '@/components/feedback/MessageText';
 import { QueryStateView } from '@/components/feedback/QueryStateView';

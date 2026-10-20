@@ -115,10 +115,15 @@ function toProfile(tenantCode: string, db: TenantDb, user: MockUser): UserProfil
 
 /** Bộ lọc của bảng nhân viên — dùng chung cho xem và xuất. */
 interface UserFilter {
+  /** Từ khoá tìm theo họ tên, tên đăng nhập, thư. */
   q?: string;
+  /** Các đơn vị cần lọc. */
   departmentId?: number[];
+  /** Các chức danh cần lọc. */
   positionId?: number[];
+  /** Các vai trò cần lọc. */
   roleId?: number[];
+  /** Các trạng thái tài khoản cần lọc. */
   status?: MockUser['status'][];
 }
 

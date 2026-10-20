@@ -26,9 +26,13 @@ const DEFAULT_ICON: FormCategoryIcon = 'folder';
 
 /** Giá trị các ô của hộp lĩnh vực. */
 interface CategoryValues {
+  /** Mã lĩnh vực. */
   categoryCode: string;
+  /** Tên lĩnh vực. */
   categoryName: string;
+  /** Biểu tượng của lĩnh vực. */
   icon: FormCategoryIcon;
+  /** Mô tả ngắn. */
   description: string;
 }
 

@@ -63,15 +63,25 @@ export const LOGIN_ENDPOINTS: readonly EndpointCode[] = ['EP-04-01', 'EP-04-09']
 /** Mã HTTP 0 = không có phản hồi (mất mạng, máy chủ không chạy) */
 export const NETWORK_ERROR_STATUS = 0;
 
+/** Dữ liệu dựng một lỗi đã chuẩn hoá. */
 interface AppErrorInit {
+  /** Mã HTTP; 0 = không có phản hồi. */
   status: number;
+  /** Mã câu báo máy chủ trả (hoặc giao diện tự chọn khi máy chủ không trả). */
   code: string;
+  /** Mã điểm cuối gây lỗi — để ghi nhật ký, gỡ lỗi. */
   endpoint?: EndpointCode | null;
+  /** Câu báo máy chủ đã dựng sẵn theo ngôn ngữ người dùng. */
   serverMessage?: string | null;
+  /** Gợi ý việc cần làm máy chủ gửi kèm. */
   serverAction?: string | null;
+  /** Lỗi theo từng ô của biểu mẫu. */
   fields?: ApiFieldError[];
+  /** Mã tham chiếu của lỗi máy chủ, để báo bộ phận hỗ trợ. */
   reference?: string | null;
+  /** Số giây phải chờ trước khi thử lại (khi gọi quá nhiều lần). */
   retryAfterSec?: number | null;
+  /** Tham số điền vào câu báo. */
   params?: MessageParams;
 }
 

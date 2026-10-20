@@ -3,7 +3,7 @@
  * NGOẠI LỆ DUY NHẤT đọc mã doanh nghiệp từ địa chỉ — qua useTenantCode. Trạng thái doanh nghiệp (tạm dừng, hết hạn…) chỉ
  * được nói SAU khi mật khẩu đúng. Dùng được từ bề rộng 360 px.
  */
-import { Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 
 import { homePathOf, pathOf } from '@/config/screens';

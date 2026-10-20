@@ -22,8 +22,11 @@ const CODE_SUFFIX = '_COPY';
 
 /** Giá trị các ô của hộp nhân bản. */
 interface DuplicateValues {
+  /** Mã của mẫu đơn mới. */
   formCode: string;
+  /** Tên của mẫu đơn mới. */
   formName: string;
+  /** Gán luôn quy trình của mẫu đơn gốc cho bản sao. */
   copyWorkflow: boolean;
 }
 

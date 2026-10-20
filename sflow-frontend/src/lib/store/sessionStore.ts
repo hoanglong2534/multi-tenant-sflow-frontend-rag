@@ -62,12 +62,19 @@ export interface SessionState {
   privacyNoticeRequired: boolean;
 }
 
+/** Các hàm ghi kho phiên — chỉ `sessionActions.ts` gọi. */
 interface SessionSetters {
+  /** Ghi phiên của quản trị nền tảng sau khi nạp danh tính. */
   setPlatformSession(me: PlatformMeResponse): void;
+  /** Ghi phiên của người dùng doanh nghiệp: danh tính, tập quyền, mô-đun, nhận diện. */
   setTenantSession(me: TenantMeResponse): void;
+  /** Ghi nhận diện doanh nghiệp cho màn đăng nhập (trước khi có phiên). */
   setLoginBranding(branding: Branding | null): void;
+  /** Ghi ngôn ngữ giao diện đang áp. */
   setLanguage(language: Language): void;
+  /** Đánh dấu đã kiểm xong và không có phiên — trang cần đăng nhập sẽ chuyển về đăng nhập. */
   markAnonymous(): void;
+  /** Xoá sạch kho phiên về trạng thái ban đầu. */
   reset(): void;
 }
 

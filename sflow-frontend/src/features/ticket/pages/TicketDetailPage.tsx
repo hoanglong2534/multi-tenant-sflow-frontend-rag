@@ -7,7 +7,7 @@
 import { Flex, Skeleton, Space, Tabs, Typography, theme } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router-dom';
+import { useParams } from 'react-router';
 
 import { QueryStateView } from '@/components/feedback/QueryStateView';
 import { WithRelatedDocuments } from '@/components/knowledge/RelatedDocumentsPanel';

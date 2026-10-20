@@ -49,22 +49,39 @@ const DISPLAY_DATE = 'DD/MM/YYYY';
 
 /** Giá trị các ô của khối thuộc tính. Ngày nhỏ nhất, lớn nhất tách riêng vì ô chọn ngày giữ giá trị dạng ngày. */
 interface PropertyValues {
+  /** Nhãn trường người điền đơn thấy. */
   fieldLabel: string;
+  /** Mã trường — điều kiện quy trình tham chiếu tới mã này. */
   fieldKey: string;
+  /** Chữ gợi ý mờ trong ô khi còn trống. */
   placeholder: string;
+  /** Câu hướng dẫn dưới ô. */
   helpText: string;
+  /** Giá trị điền sẵn. */
   defaultValue: FieldValue;
+  /** Danh sách lựa chọn (trường chọn, hộp kiểm). */
   options: string[];
+  /** Bắt buộc điền. */
   isRequired: boolean;
+  /** Số ký tự tối thiểu; `null` = không giới hạn. */
   minLength: number | null;
+  /** Số ký tự tối đa; `null` = không giới hạn. */
   maxLength: number | null;
+  /** Giá trị số nhỏ nhất; `null` = không giới hạn. */
   minValue: number | null;
+  /** Giá trị số lớn nhất; `null` = không giới hạn. */
   maxValue: number | null;
+  /** Ngày sớm nhất được chọn; `null` = không giới hạn. */
   minDate: Dayjs | null;
+  /** Ngày muộn nhất được chọn; `null` = không giới hạn. */
   maxDate: Dayjs | null;
+  /** Biểu thức chính quy kiểm định dạng; trống = không kiểm. */
   customPattern: string;
+  /** Các đuôi tệp được nhận (trường tệp). */
   allowedExtensions: string[];
+  /** Dung lượng tệp tối đa, MB; `null` = mức chung của hệ thống. */
   maxSizeMb: number | null;
+  /** Câu báo riêng khi giá trị sai định dạng; trống = câu chung. */
   errorMessage: string;
 }
 

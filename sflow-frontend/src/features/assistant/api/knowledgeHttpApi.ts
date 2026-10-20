@@ -14,7 +14,9 @@ const PERCENT = 100;
 
 /** Phần sự kiện tiến trình tải lên mà trang cần: đã gửi bao nhiêu byte trên tổng bao nhiêu. */
 interface UploadProgressEvent {
+  /** Số byte đã gửi. */
   loaded: number;
+  /** Tổng số byte của tệp; trình duyệt không biết thì bỏ trống. */
   total?: number;
 }
 

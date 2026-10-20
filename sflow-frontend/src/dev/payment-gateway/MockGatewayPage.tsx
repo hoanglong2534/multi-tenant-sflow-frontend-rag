@@ -5,7 +5,7 @@
  * kết quả thanh toán.
  */
 import { Alert, Button, Card, Descriptions, Flex, theme, Typography } from 'antd';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router';
 
 import { simulateGateway, SLOW_IPN_MS, type GatewayOutcome } from '@/testing/mocks/mockGateway';
 

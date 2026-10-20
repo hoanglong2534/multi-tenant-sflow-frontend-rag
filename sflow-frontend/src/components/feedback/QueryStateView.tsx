@@ -11,13 +11,19 @@ import { isAppError } from '@/lib/api/envelope';
 import { EmptyState } from './EmptyState';
 import { MessageText } from './MessageText';
 
+/** Tham số của khối hiện trạng thái tải dữ liệu. */
 interface QueryStateViewProps {
+  /** Đang tải lần đầu — hiện khung xương. */
   isLoading: boolean;
+  /** Lỗi của lần tải; có thì hiện câu lỗi kèm nút thử lại. */
   error?: unknown;
+  /** Tải xong nhưng không có dữ liệu — hiện trạng thái rỗng. */
   isEmpty?: boolean;
+  /** Gọi khi bấm *Thử lại*; không truyền thì không có nút. */
   onRetry?: () => void;
   /** Câu trạng thái rỗng riêng của màn; không có thì dùng câu chung. */
   emptyText?: ReactNode;
+  /** Nội dung hiện khi đã có dữ liệu. */
   children: ReactNode;
 }
 

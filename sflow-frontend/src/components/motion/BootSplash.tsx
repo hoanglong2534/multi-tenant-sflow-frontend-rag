@@ -13,6 +13,7 @@ import { BrandMark } from '@/components/brand/BrandMark';
 import { bootSplashTiming, motionMs, useBootProgress } from '@/lib/motion';
 import { layoutSize } from '@/lib/theme/tokens';
 
+/** Giai đoạn của màn chờ: chưa hiện, đang hiện, đang mờ dần để tắt. */
 type Phase = 'hidden' | 'visible' | 'leaving';
 
 /** Lớp phủ màn chờ khởi động; tự ẩn khi khởi động xong. */

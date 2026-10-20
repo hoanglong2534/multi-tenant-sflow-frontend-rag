@@ -4,7 +4,7 @@
  * Sau này mở rộng thêm hiệu ứng phần tử chung khi đi từ danh sách sang chi tiết.
  */
 import type { MouseEvent } from 'react';
-import { Link, type LinkProps } from 'react-router-dom';
+import { Link, type LinkProps } from 'react-router';
 
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 

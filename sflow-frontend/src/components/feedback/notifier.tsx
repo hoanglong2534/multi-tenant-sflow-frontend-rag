@@ -33,18 +33,28 @@ export interface NotifyInput {
   reference?: string | null;
 }
 
+/** Ba bộ hiển thị của antd lấy từ ngữ cảnh `App` — có thì câu báo mới theo màu, ngôn ngữ đang áp. */
 interface Instances {
+  /** Dòng báo ngắn ở giữa trên (câu thành công). */
   message: MessageInstance;
+  /** Thẻ báo ở góc phải trên (lỗi, cảnh báo). */
   notification: NotificationInstance;
+  /** Hộp báo chặn, phải bấm *Đã hiểu* mới đóng. */
   modal: Omit<ModalStaticFunctions, 'warn'>;
 }
 
 let instances: Instances | null = null;
+/** Câu báo phát ra trước khi bộ hiển thị gắn xong (lúc khởi động ứng dụng) — hiện ngay khi gắn. */
+let pendingInputs: NotifyInput[] = [];
 
 const SUCCESS_SECONDS = 4;
 
 function show(input: NotifyInput): void {
-  if (!instances) return;
+  if (!instances) {
+    // Chưa gắn giao diện: giữ lại, mỗi mã một câu (câu sau thay câu trước)
+    pendingInputs = [...pendingInputs.filter((pending) => pending.code !== input.code), input];
+    return;
+  }
   const content = <MessageText {...input} />;
   const key = input.code;
   switch (messageKindOf(input.code)) {
@@ -86,6 +96,9 @@ export function NotifierBridge() {
   const { message, notification, modal } = App.useApp();
   useEffect(() => {
     instances = { message, notification, modal };
+    const waiting = pendingInputs;
+    pendingInputs = [];
+    waiting.forEach(show);
     return () => {
       instances = null;
     };

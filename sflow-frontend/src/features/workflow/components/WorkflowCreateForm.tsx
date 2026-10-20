@@ -25,8 +25,11 @@ const DESCRIPTION_MAX = 500;
 
 /** Giá trị các ô của biểu mẫu tạo quy trình. */
 interface CreateValues {
+  /** Mã quy trình. */
   workflowCode: string;
+  /** Tên quy trình. */
   workflowName: string;
+  /** Mô tả ngắn. */
   description: string;
 }
 

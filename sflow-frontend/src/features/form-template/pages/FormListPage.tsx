@@ -70,8 +70,11 @@ function toIds(values: string[]): number[] {
 
 /** Các hộp đang mở của trang. */
 interface OpenDialogs {
+  /** Khoá phiên bản đang mở hộp xuất bản; `null` khi hộp đóng. */
   publishId: number | null;
+  /** Mẫu đơn đang mở hộp thu hồi. */
   archive: FormRow | null;
+  /** Mẫu đơn đang mở hộp nhân bản. */
   duplicate: FormRow | null;
 }
 

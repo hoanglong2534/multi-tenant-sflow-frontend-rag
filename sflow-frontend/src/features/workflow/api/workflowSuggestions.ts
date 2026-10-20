@@ -108,8 +108,11 @@ function findByName<T>(items: T[], nameOf: (item: T) => string, keyword: string)
 
 /** Danh mục tổ chức cần để dò người xử lý. */
 interface Directory {
+  /** Cây đơn vị của doanh nghiệp. */
   departments: DirectoryDepartment[];
+  /** Các vai trò của doanh nghiệp. */
   roles: DirectoryRole[];
+  /** Người đang thao tác — nhận tạm bước *một người cụ thể*. */
   currentUserId: number | null;
 }
 

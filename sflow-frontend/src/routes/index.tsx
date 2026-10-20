@@ -3,7 +3,7 @@
  * React Router 6 ở chế độ khai báo; tải lười theo tuyến.
  */
 import { useEffect } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 
 import { FullPageLoading } from '@/components/feedback/QueryStateView';
@@ -48,7 +48,7 @@ function RootRedirect() {
 /** Bộ định tuyến của cả ứng dụng. */
 export function AppRouter() {
   return (
-    <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+    <BrowserRouter>
       <NavigatorBridge />
       <Routes>
         <Route path="/" element={<RootRedirect />} />

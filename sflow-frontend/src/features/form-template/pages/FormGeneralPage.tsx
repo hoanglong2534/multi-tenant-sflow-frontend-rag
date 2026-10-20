@@ -8,7 +8,7 @@ import { InfoCircleOutlined } from '@ant-design/icons';
 import { Alert, Button, Col, Flex, Form, Input, List, Radio, Row, Select, Space, theme, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router-dom';
+import { useParams } from 'react-router';
 
 import { MessageText } from '@/components/feedback/MessageText';
 import { QueryStateView } from '@/components/feedback/QueryStateView';
@@ -42,11 +42,17 @@ const SAMPLE_SEQUENCE = '0001';
 
 /** Giá trị các ô của biểu mẫu thông tin chung. */
 interface GeneralValues {
+  /** Mã mẫu đơn — thành phần đầu của mã đơn. */
   formCode: string;
+  /** Tên mẫu đơn. */
   formName: string;
+  /** Mô tả ngắn. */
   description: string;
+  /** Lĩnh vực; `null` = chưa phân loại. */
   categoryId: number | null;
+  /** Loại mẫu đơn. */
   formType: FormType;
+  /** Quy trình áp dụng; `null` = chưa gán. */
   workflowId: number | null;
 }
 

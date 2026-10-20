@@ -29,7 +29,8 @@
   },
   "feedback": {
     "reference": "Mã tham chiếu: {{reference}} (chỉ để báo hỗ trợ)",
-    "empty": "Chưa có dữ liệu."
+    "empty": "Chưa có dữ liệu.",
+    "systemErrorNoReference": "Hệ thống gặp sự cố nên thao tác chưa được thực hiện. Vui lòng thử lại sau ít phút; nếu vẫn lỗi, báo bộ phận hỗ trợ."
   },
   "status": {
     "thisFeature": "chức năng này",

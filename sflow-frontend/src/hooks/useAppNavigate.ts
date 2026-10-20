@@ -7,7 +7,7 @@
  * Đi theo lịch sử không dùng View Transitions; màn hiện ra vẫn có hiệu ứng vào bằng CSS.
  */
 import { useCallback } from 'react';
-import { useNavigate, type NavigateOptions } from 'react-router-dom';
+import { useNavigate, type NavigateOptions } from 'react-router';
 
 import { navigateWithTransition } from '@/lib/motion';
 

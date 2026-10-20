@@ -11,40 +11,63 @@ import type { TenantDb } from '../model';
 
 /** Mô tả gọn một lĩnh vực khi seed. */
 export interface CategorySeed {
+  /** Mã lĩnh vực. */
   code: string;
+  /** Tên lĩnh vực. */
   name: string;
+  /** Biểu tượng. */
   icon: FormCategoryIcon;
+  /** Mô tả ngắn. */
   description: string;
 }
 
 /** Mô tả gọn một trường khi seed; ràng buộc chỉ ghi phần khác mặc định. */
 export interface FieldSeed {
+  /** Mã trường. */
   key: string;
+  /** Nhãn trường. */
   label: string;
+  /** Kiểu trường. */
   type: FieldType;
+  /** Danh sách lựa chọn. */
   options?: string[];
+  /** Chữ gợi ý trong ô. */
   placeholder?: string;
+  /** Câu hướng dẫn dưới ô. */
   helpText?: string;
+  /** Ràng buộc khác mặc định. */
   rules?: Partial<FieldValidation>;
 }
 
 /** Mô tả gọn một phiên bản mẫu đơn khi seed. */
 export interface VersionSeed {
+  /** Trạng thái phiên bản. */
   status: FormStatus;
+  /** Lúc tạo, chuỗi ISO 8601. */
   createdAt: string;
+  /** Lúc thu hồi, chuỗi ISO 8601 — chỉ khi đã thu hồi. */
   archivedAt?: string;
+  /** Lý do thu hồi. */
   archiveReason?: FormArchiveReason;
+  /** Các trường theo thứ tự hiện. */
   fields: FieldSeed[];
 }
 
 /** Mô tả gọn một mẫu đơn khi seed — các phiên bản xếp từ cũ tới mới. */
 export interface FormSeed {
+  /** Mã mẫu đơn. */
   code: string;
+  /** Tên mẫu đơn. */
   name: string;
+  /** Mô tả ngắn. */
   description: string;
+  /** Mã lĩnh vực. */
   categoryCode: string;
+  /** Loại mẫu đơn. */
   type: FormType;
+  /** Mã quy trình áp dụng; `null` = chưa gán. */
   workflowCode: string | null;
+  /** Các phiên bản, từ cũ tới mới. */
   versions: VersionSeed[];
 }
 

@@ -33,6 +33,7 @@ const KEY_INPUT_WIDTH = 420;
 
 /** Giá trị biểu mẫu khoá riêng. */
 interface KeyFormValues {
+  /** Khoá dịch vụ mô hình ngôn ngữ người dùng dán vào. */
   apiKey: string;
 }
 

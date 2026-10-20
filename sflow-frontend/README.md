@@ -86,11 +86,11 @@ Doanh nghiệp nạp tài liệu nội bộ (quy chế, sổ tay…). Nhân viê
 
 | Hạng mục | Tình trạng                                                                             |
 | -------- | -------------------------------------------------------------------------------------- |
-| Màn hình | **62/68 màn đã dựng xong**; 6 màn báo cáo và trang chủ đang là trang giữ chỗ           |
+| Màn hình | **Đủ 68/68 màn và 32 popup**                                                           |
 | Dữ liệu  | Chạy bằng **dữ liệu mock** (dữ liệu giả ngay trong trình duyệt), chưa nối backend thật |
 | Thiết bị | Chỉ làm và kiểm cho **máy tính** (màn từ 1280 px). Giao diện điện thoại để sau         |
 | Ngôn ngữ | Tiếng Việt và tiếng Anh, đổi ngay không tải lại trang                                  |
-| Kiểm thử | Khoảng 170 ca kiểm thử tự động, chạy trên Edge (cả chế độ giảm chuyển động) và Firefox |
+| Kiểm thử | Khoảng 190 ca kiểm thử tự động, chạy trên Edge (cả chế độ giảm chuyển động) và Firefox |
 
 ### Theo từng nhóm chức năng
 
@@ -109,9 +109,7 @@ Doanh nghiệp nạp tài liệu nội bộ (quy chế, sổ tay…). Nhân viê
 | **Đơn từ**                                            | Chọn mẫu, soạn và gửi đơn, danh sách đơn, chi tiết và dòng thời gian; duyệt, từ chối, yêu cầu hiệu chỉnh, chuyển tiếp, xin chuyển việc, uỷ quyền, hàng đợi việc chung | ✅          |
 | **Kho tri thức**                                      | Tải tài liệu, phân quyền đọc, theo dõi đánh chỉ mục, xử lý lại, khoá mô hình riêng, mức dùng                                                                          | ✅          |
 | **Hỏi đáp trợ lý**                                    | Hỏi đáp có trích dẫn, xem nguồn, lịch sử hỏi đáp, đánh giá câu trả lời; khối _Tài liệu liên quan_ khi soạn đơn và xem đơn                                             | ✅          |
-| **Báo cáo và trang chủ**                              | Trang chủ nền tảng, trang chủ doanh nghiệp, báo cáo doanh thu, tăng trưởng doanh nghiệp, báo cáo đơn, thời gian xử lý                                                 | ⏳ Chưa làm |
-
-> Vì trang chủ chưa làm, **sau khi đăng nhập bạn sẽ thấy trang giữ chỗ**. Đó không phải lỗi; dùng menu bên trái để đi tới các màn khác.
+| **Báo cáo và trang chủ**                              | Trang chủ nền tảng, trang chủ doanh nghiệp, báo cáo doanh thu, tăng trưởng doanh nghiệp, báo cáo đơn, thời gian xử lý                                                 | ✅          |
 
 ### Những gì chưa có
 
@@ -245,7 +243,7 @@ Tình huống khác:
 | Lấy và lưu đệm dữ liệu máy chủ                 | TanStack Query                  | 5.104       |
 | Trạng thái phía trình duyệt (phiên, giao diện) | Zustand                         | 5.0         |
 | Gọi HTTP                                       | Axios                           | 1.20        |
-| Đường dẫn trang                                | React Router (kiểu khai báo)    | 6.30        |
+| Đường dẫn trang                                | React Router (kiểu khai báo)    | 7.18        |
 | Đa ngôn ngữ                                    | i18next + react-i18next         | 24.2 · 15.7 |
 | Ngày giờ                                       | Day.js                          | 1.11        |
 | Kéo thả                                        | dnd-kit                         | 6.3         |
@@ -467,10 +465,13 @@ Chép `.env.example` thành `.env.local` rồi sửa. Tệp `.env*` thật **kh�
 ## 13. Kiểm thử
 
 ```bash
-npm run test:e2e                           # toàn bộ
-npx playwright test e2e/journeys/l09-tickets.spec.ts   # một tệp
-PW_FIREFOX=1 npx playwright test           # thêm Firefox
+npm run test:e2e                                          # toàn bộ, Edge hai lượt (bình thường + giảm chuyển động)
+npx playwright test e2e/journeys/l09-tickets.spec.ts      # một tệp
+npx playwright test -g "Hành trình xuyên module"          # một ca theo tên
+PW_FIREFOX=1 npx playwright test --project=firefox        # chỉ Firefox (cài một lần: npx playwright install firefox)
 ```
+
+Toàn bộ khoảng 190 ca mỗi lượt, chạy tuần tự một trình duyệt; cả hai lượt Edge mất khoảng một giờ. Chạy cả bộ lâu thì thêm `--global-timeout=7200000` để không treo vô hạn.
 
 - Playwright tự bật máy chủ dev ở chế độ mock. Nếu đang có máy chủ dev chạy sẵn ở cổng 5173 thì nó dùng lại; nên tắt máy chủ của mình trước để kết quả ổn định.
 - **Trên máy phát triển** chạy bằng Microsoft Edge cài sẵn, hai lượt: bình thường và giảm chuyển động. Không cần tải trình duyệt.
@@ -494,6 +495,10 @@ Các tệp trong `e2e/journeys/`:
 | `l10-processing`         | Duyệt, từ chối, hiệu chỉnh, chuyển tiếp, uỷ quyền, hàng đợi           |
 | `l11-knowledge`          | Kho tri thức, khoá mô hình, mức dùng                                  |
 | `l12-assistant`          | Hỏi đáp trợ lý, lịch sử, tài liệu liên quan                           |
+| `l13-reports`            | Bảng điều khiển nền tảng và doanh nghiệp, bốn trang báo cáo           |
+| `l14-acceptance`         | Nghiệm thu xuyên module: khởi tạo doanh nghiệp mới → tổ chức → quy trình → mẫu đơn → gửi, duyệt đơn → báo cáo; cây tổ chức khác nhau, sửa quy trình khi đơn đang chạy, trợ lý không lộ tài liệu doanh nghiệp khác, bỏ qua câu ra lệnh trong tài liệu, không trích tài liệu đã xoá |
+
+**Đo bản dựng** (không cài vào dự án, chạy khi cần): `npm run build` in kích thước từng khối kèm gzip; Lighthouse khổ máy tính đo trên `npm run preview` (cổng 4173), ví dụ `npx lighthouse http://localhost:4173/login --preset=desktop`. Đo màn sau đăng nhập cần giữ phiên — cách làm ở `docs/frontend-technologies.md` mục Lighthouse.
 
 Tên ca kiểm thử viết bằng lời, đọc là hiểu, ví dụ: _"Nhân viên không có quyền xem nhật ký: không thấy mục menu; gõ thẳng địa chỉ thì bị báo không có quyền"_.
 

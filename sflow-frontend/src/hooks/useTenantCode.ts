@@ -6,7 +6,7 @@
  * Sau đăng nhập, máy chủ KHÔNG BAO GIỜ tin nó — mã doanh nghiệp đến từ claim `tenant` của mã đăng nhập.
  * Không nơi nào khác được đọc `useParams().tenantCode`.
  */
-import { useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router';
 
 /** Mã doanh nghiệp hợp lệ: 3–30 ký tự chữ thường, số, gạch ngang; không bắt đầu bằng gạch ngang. */
 const TENANT_CODE = /^[a-z0-9][a-z0-9-]{2,29}$/;

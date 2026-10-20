@@ -6,7 +6,7 @@
  */
 import { Alert, Button, Form, Input, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate, useLocation } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 
 import { TenantLogo } from '@/components/brand/TenantLogo';

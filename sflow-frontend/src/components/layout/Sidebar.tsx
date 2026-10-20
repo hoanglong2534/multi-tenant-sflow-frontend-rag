@@ -42,11 +42,17 @@ const GROUP_ICONS: Record<MenuGroup, ReactNode> = {
   system: <SettingOutlined />,
 };
 
+/** Tham số của thanh bên. */
 interface SidebarProps {
+  /** Cây menu của khu quản trị nền tảng hay khu doanh nghiệp. */
   tree: 'admin' | 'tenant';
+  /** Các mục menu người dùng được thấy (đã lọc theo quyền và mô-đun). */
   entries: readonly MenuEntry[];
+  /** Mã doanh nghiệp để dựng đường dẫn; `null` ở khu quản trị nền tảng. */
   tenantCode: string | null;
+  /** Mã màn của mục đang chọn; `null` khi trang hiện tại không có trên menu. */
   selected: string | null;
+  /** Gọi sau khi bấm một mục (đóng menu dạng ngăn kéo). */
   onNavigate?: () => void;
 }
 

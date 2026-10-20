@@ -6,7 +6,7 @@
 import { Alert, Button, Flex, Form, Input, theme } from 'antd';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router';
 
 import { MessageText } from '@/components/feedback/MessageText';
 import { RateLimitCountdown, useRateLimitCountdown } from '@/components/feedback/RateLimitCountdown';

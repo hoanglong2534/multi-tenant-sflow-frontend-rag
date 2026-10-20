@@ -26,8 +26,11 @@ export interface ResetPasswordTarget {
 
 /** Giá trị biểu mẫu đặt lại mật khẩu. */
 interface ResetPasswordValues {
+  /** Hệ thống tự sinh mật khẩu (`GENERATE`) hay người quản trị tự đặt (`SPECIFIC`). */
   mode: ResetPasswordMode;
+  /** Mật khẩu tự đặt — chỉ khi chọn tự đặt. */
   newPassword?: string;
+  /** Bắt đổi mật khẩu ở lần đăng nhập kế tiếp. */
   mustChangePassword: boolean;
 }
 

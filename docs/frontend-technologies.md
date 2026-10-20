@@ -83,6 +83,7 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã cài, ch
 | 45 | react-markdown, marked | Thư viện JavaScript | — | Không dùng (§5.22) |
 | 46 | Biểu đồ thanh ngang dựng bằng HTML | Kỹ thuật, không thư viện | Danh sách thanh ngang bấm được bằng chuột và bàn phím — mỗi dòng là một nút thật | Đang dùng — theo đơn vị, theo lĩnh vực SCR-59; phân bố thời gian xử lý SCR-60 |
 | 47 | Bảng màu biểu đồ kiểm phân biệt màu | Kỹ thuật, không thư viện | Bốn màu chuỗi theo thứ tự cố định, đã kiểm người mù màu vẫn phân biệt được | Đang dùng — mọi biểu đồ nhiều chuỗi, biểu đồ tròn |
+| 48 | React Router 7 (`react-router`) — chế độ khai báo | Thư viện React | Ánh xạ địa chỉ trang sang màn, đọc tham số trên địa chỉ, chuyển hướng | Đang dùng — mọi màn |
 
 ---
 
@@ -109,7 +110,7 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã cài, ch
 | **Công dụng** | Trình duyệt chụp giao diện cũ, cho mã cập nhật giao diện, rồi tự hoạt cảnh từ ảnh cũ sang giao diện mới. Phần tử mang `view-transition-name` được hoạt cảnh riêng |
 | **Hỗ trợ** | Chrome/Edge 111+, Safari 18+, Firefox 144+. Không hỗ trợ thì cập nhật diễn ra ngay, không hoạt cảnh |
 | **Cách dùng trong dự án** | HU-01 chuyển màn. `lib/motion/core/viewTransition.ts` gọi `document.startViewTransition()` trong `navigateWithTransition()`; hàm này được `useAppNavigate()` (`hooks/useAppNavigate.ts`) và `<TransitionLink>` (`components/motion/TransitionLink.tsx`) gọi. Ba tên trong `lib/motion/motion.css`: `root` (cả trang), `sflow-content` (vùng nội dung), `sflow-topbar` (thanh trên đứng yên). Hoạt cảnh viết ở `::view-transition-old(...)`, `::view-transition-new(...)`, `::view-transition-group(...)`. Trong lúc chạy, `<html>` mang `data-vt-active` |
-| **Vì sao không dùng sẵn của React Router** | `<Link viewTransition>` của React Router 6 chỉ chạy với data router; dự án dùng `BrowserRouter` khai báo, nên tự gọi API |
+| **Vì sao không dùng sẵn của React Router** | `<Link viewTransition>` của React Router (6 và 7) chỉ chạy với data router; dự án dùng `BrowserRouter` khai báo, nên tự gọi API |
 | **Không dùng khi** | Bật giảm chuyển động · tab đang ẩn · chỉ đổi tham số trên cùng màn · nút Quay lại/Tiếp · chuyển hướng `<Navigate>` |
 | **Dự kiến** | HU-02 phần tử chung danh sách → chi tiết: gán `view-transition-name` lúc bấm |
 | **Tài liệu** | https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API |
@@ -205,10 +206,11 @@ Trang demo ghi đè tạm được: `setReducedMotionOverride()`, `setMotionTime
 
 | | |
 |---|---|
-| **Phiên bản đã dùng** | 13.5.0, gọi bằng `npx`, **không cài vào dự án** |
+| **Phiên bản đã dùng** | 13.5.0 (đo màn đăng nhập lúc dựng chuyển động nền) và 12.x (lần rà soát toàn bộ), gọi bằng `npx`, **không cài vào dự án** |
 | **Công dụng** | Đo điểm hiệu năng, FCP, LCP, TBT, CLS của một lần tải trang; phát hiện lỗi truy cập |
 | **Cách dùng** | Dựng bản production (`npm run build && npx vite preview`), rồi `npx lighthouse@13.5.0 http://localhost:4173/t/bcphong/login --preset=desktop`. Máy chỉ có Edge thì đặt `CHROME_PATH` trỏ tới `msedge.exe`. Không đo trên máy chủ dev — mã chưa nén cho điểm sai |
-| **Đã phát hiện** | Màn đầu đi lên từ `opacity: 0` khiến trình duyệt không ghi `first-contentful-paint` (lỗi `NO_FCP`) — đã sửa (`motion-language.md` §8) |
+| **Đo màn sau đăng nhập** | Lighthouse tự mở trình duyệt với hồ sơ trống nên mất phiên (bị đưa về trang đăng nhập). Cách làm: dựng một bản **chế độ mock chỉ để đo** (`VITE_API_MODE=mock npx vite build --mode lighthouse --outDir <thư mục tạm>` — chế độ `production` cấm mock), chạy `vite preview` bản đó; đăng nhập bằng Playwright vào một hồ sơ Edge riêng (`launchPersistentContext`); mở Edge với hồ sơ đó và `--remote-debugging-port=9333`; rồi `npx lighthouse <địa chỉ> --preset=desktop --port=9333 --disable-storage-reset` để Lighthouse nối vào trình duyệt đã đăng nhập và không xoá `localStorage`. Lần đo đầu của mỗi trình duyệt chậm hơn hẳn (mã chưa được trình duyệt dịch sẵn) — lấy lần thứ hai trở đi. Bản đo xong thì xoá, không đem đi triển khai |
+| **Đã phát hiện** | Màn đầu đi lên từ `opacity: 0` khiến trình duyệt không ghi `first-contentful-paint` (lỗi `NO_FCP`) — đã sửa (`motion-language.md` §8). Màn đăng nhập thiếu vùng `main` (`landmark-one-main`) — đã sửa ở lần rà soát toàn bộ. Còn lại: chữ gợi ý trong ô chọn (`#94A3B8` trên nền trắng, tương phản 2,56) dưới mức WCAG AA; nút tài khoản và thanh của biểu đồ thanh ngang có tên đọc cho trình đọc màn hình không chứa đúng chữ đang hiện (`label-content-name-mismatch`) |
 
 ---
 
@@ -448,6 +450,17 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 | **Vì sao không dùng thư viện markdown** | `react-markdown`, `marked` hiểu đủ cú pháp markdown (liên kết, ảnh, HTML thô) — rộng hơn mức tài liệu đặc tả cho phép, lại thêm một thư viện vào gói. Câu trả lời của máy chủ chỉ dùng bốn dạng trên nên tự dựng vừa đủ và không có đường chèn mã |
 | **Tài liệu** | https://react.dev/reference/react-dom/components/common#dangerously-setting-the-inner-html (lý do tránh chèn HTML) |
 
+## 5.23. React Router 7 — chế độ khai báo
+
+| | |
+|---|---|
+| **Tên gói** | `react-router` 7.18.4, MIT. Thay `react-router-dom` 6.30 từ lần rà soát toàn bộ (20/10/2026) — bản 7 gộp hai gói làm một, mọi import đổi từ `'react-router-dom'` sang `'react-router'` |
+| **Công dụng** | Ánh xạ địa chỉ trang sang thành phần màn, đọc tham số đường dẫn (`useParams`) và tham số truy vấn (`useSearchParams`), chuyển hướng khai báo (`<Navigate>`), khung lồng (`<Outlet>`) |
+| **Cách dùng trong dự án** | `routes/index.tsx` dựng `<BrowserRouter>` + `<Routes>`; cây tuyến chia `publicRoutes`, `adminRoutes`, `tenantRoutes`, `sharedRoutes`, `devRoutes`, đường dẫn từng màn lấy từ `config/screens.ts` qua `pathOf()`. Chuyển màn chỉ qua `useAppNavigate()` và `<TransitionLink>` (để có hiệu ứng chuyển màn) — ESLint chặn `useNavigate`, `Link`, `NavLink` của gói này ở mọi chỗ khác. Bộ lọc, trang, sắp xếp của bảng nằm trên địa chỉ trang qua `useSearchParams` (`components/data-table/useTableParams.ts`) |
+| **Vì sao lên bản 7** | `npm audit` báo hai lỗ hổng mức trung bình ở mọi bản 6: chuyển hướng ra ngoài qua dấu `\` trong `<Link>`/`useNavigate`, và chèn hàm dựng khi khôi phục lỗi ở chế độ máy chủ dựng trang. Bản vá chỉ có từ 7.18.0 trở lên |
+| **Lưu ý** | Vẫn ở **chế độ khai báo**, không chuyển sang data router (`createBrowserRouter`) hay chế độ framework — hiệu ứng chuyển màn tự gọi View Transitions (§2.2). Hai cờ `v7_startTransition`, `v7_relativeSplatPath` đã bật sẵn ở bản 6 nên lên bản 7 không đổi hành vi; prop `future` đã bỏ. Bản 7 cần Node ≥ 20. `03` §3.1 còn ghi bản 6 — nợ |
+| **Tài liệu** | https://reactrouter.com/start/declarative/installation · https://reactrouter.com/upgrading/v6 |
+
 ---
 
 # 6. Kéo thả và sơ đồ
@@ -565,6 +578,6 @@ Khi một lô màn hình đưa vào mã một thư viện, API trình duyệt, t
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01), bổ sung cách dùng ở lô L02 (§5.1, §5.2), thêm §5.7 jsPDF + html2canvas, §5.8 Clipboard API ở lô L03; 15/10/2026 thêm §5.9 `File` + `FormData`, §5.10 Web Crypto, §5.11 `performance.now()`, bổ sung cách dùng ở lô L04 (§5.2, §5.7); 16/10/2026 thêm §5.12 đọc và làm sạch ảnh, §5.13 độ tương phản màu, nhóm §6 Kéo thả và sơ đồ (dnd-kit, kéo thả antd Tree, sơ đồ cây tự vẽ, dagre chưa dùng), bổ sung cách dùng ở lô L05 (§5.7, §5.9); 17/10/2026 thêm §6.4 sơ đồ dòng chảy dọc tự vẽ, §6.5 Pointer Events, §6.6 đã xét không dùng (React Flow, dagre — đã gỡ), bổ sung cách dùng ở lô L07 (§5.2, §5.7, §6.1, §6.3), sửa tên kho ảnh mock ở §5.12; 17/10/2026 thêm §5.14 biểu mẫu động dựng từ cấu hình, bổ sung cách dùng ở lô L08 (§5.2, §6.1); 17/10/2026 thêm §5.15 IndexedDB (kho tệp của dữ liệu mock), §5.16 phím tắt bàn phím toàn cục, bổ sung cách dùng ở lô L09 (§5.2, §5.7, §5.14); 18/10/2026 thêm §5.17 nhận diện loại tệp theo nội dung, §5.18 tiến trình tải lên, nhóm §7 Biểu đồ (Recharts), mục cách thêm thành §8, bổ sung cách dùng ở lô L11 (§5.1, §5.2, §5.9, §5.15); 18/10/2026 thêm §5.19 tải theo lô bằng TanStack Query, §5.20 mở PDF đúng trang, §5.21 `KeyboardEvent.isComposing`, §5.22 hiển thị định dạng cơ bản tự dựng (react-markdown, marked đã xét không dùng), bổ sung cách dùng ở lô hỏi đáp (§2.3 chỉ báo đang soạn); 18/10/2026 thêm §7.2 biểu đồ thanh ngang dựng bằng HTML, §7.3 bảng màu biểu đồ, bổ sung cách dùng ở lô báo cáo (§5.1, §5.2, §7.1).
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01), bổ sung cách dùng ở lô L02 (§5.1, §5.2), thêm §5.7 jsPDF + html2canvas, §5.8 Clipboard API ở lô L03; 15/10/2026 thêm §5.9 `File` + `FormData`, §5.10 Web Crypto, §5.11 `performance.now()`, bổ sung cách dùng ở lô L04 (§5.2, §5.7); 16/10/2026 thêm §5.12 đọc và làm sạch ảnh, §5.13 độ tương phản màu, nhóm §6 Kéo thả và sơ đồ (dnd-kit, kéo thả antd Tree, sơ đồ cây tự vẽ, dagre chưa dùng), bổ sung cách dùng ở lô L05 (§5.7, §5.9); 17/10/2026 thêm §6.4 sơ đồ dòng chảy dọc tự vẽ, §6.5 Pointer Events, §6.6 đã xét không dùng (React Flow, dagre — đã gỡ), bổ sung cách dùng ở lô L07 (§5.2, §5.7, §6.1, §6.3), sửa tên kho ảnh mock ở §5.12; 17/10/2026 thêm §5.14 biểu mẫu động dựng từ cấu hình, bổ sung cách dùng ở lô L08 (§5.2, §6.1); 17/10/2026 thêm §5.15 IndexedDB (kho tệp của dữ liệu mock), §5.16 phím tắt bàn phím toàn cục, bổ sung cách dùng ở lô L09 (§5.2, §5.7, §5.14); 18/10/2026 thêm §5.17 nhận diện loại tệp theo nội dung, §5.18 tiến trình tải lên, nhóm §7 Biểu đồ (Recharts), mục cách thêm thành §8, bổ sung cách dùng ở lô L11 (§5.1, §5.2, §5.9, §5.15); 18/10/2026 thêm §5.19 tải theo lô bằng TanStack Query, §5.20 mở PDF đúng trang, §5.21 `KeyboardEvent.isComposing`, §5.22 hiển thị định dạng cơ bản tự dựng (react-markdown, marked đã xét không dùng), bổ sung cách dùng ở lô hỏi đáp (§2.3 chỉ báo đang soạn); 18/10/2026 thêm §7.2 biểu đồ thanh ngang dựng bằng HTML, §7.3 bảng màu biểu đồ, bổ sung cách dùng ở lô báo cáo (§5.1, §5.2, §7.1); 20/10/2026 thêm §5.23 React Router 7 (thay bản 6 ở lần rà soát toàn bộ), sửa §2.2; bổ sung §3.2 cách đo màn sau đăng nhập và kết quả lần rà soát toàn bộ.
 
 *Hết tài liệu TEC-MTA-01 v1.0.*

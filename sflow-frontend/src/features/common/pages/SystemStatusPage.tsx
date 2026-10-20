@@ -18,7 +18,7 @@ import {
 import { Button, Flex, Result, theme } from 'antd';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useLocation, useParams } from 'react-router-dom';
+import { useLocation, useParams } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 
 import { BrandMark } from '@/components/brand/BrandMark';

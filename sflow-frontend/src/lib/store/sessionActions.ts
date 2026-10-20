@@ -5,6 +5,7 @@
  * Đăng xuất · 401 · hết 8 giờ → dọn sạch mã, bộ đệm truy vấn, kho phiên, kho giao diện — không để lại dữ liệu
  * của doanh nghiệp trước trong bộ nhớ trình duyệt. Không có mã làm mới, không làm mới ngầm.
  */
+import { notifier } from '@/components/feedback/notifier';
 import { pathOf } from '@/config/screens';
 import { currentLocation, hardRedirect } from '@/lib/api/navigation';
 import { sessionApi } from '@/lib/api/sessionApi';
@@ -113,7 +114,11 @@ async function restoreSession(): Promise<void> {
   } catch (error) {
     // Mã bị máy chủ từ chối, tài khoản hay doanh nghiệp đã bị khoá: bắt đầu lại từ trang đăng nhập
     endSession();
-    if (isAppError(error) && error.status !== 401 && error.status !== 403) throw error;
+    if (isAppError(error) && (error.status === 401 || error.status === 403)) return;
+    // Máy chủ không trả lời hoặc lỗi máy chủ: vẫn về trang đăng nhập, nhưng báo "Không tải được dữ liệu"
+    // để người dùng biết vì sao phải đăng nhập lại
+    if (isAppError(error)) notifier.showError(error, 'read');
+    else notifier.show({ code: 'MSG-50' });
   }
 }
 

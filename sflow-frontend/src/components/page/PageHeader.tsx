@@ -6,10 +6,15 @@ import { Breadcrumb, Flex, theme, Typography } from 'antd';
 import type { BreadcrumbProps } from 'antd';
 import type { ReactNode } from 'react';
 
+/** Tham số của đầu trang. */
 interface PageHeaderProps {
+  /** Tiêu đề trang. */
   title: ReactNode;
+  /** Câu mô tả ngắn dưới tiêu đề. */
   description?: ReactNode;
+  /** Đường dẫn phân cấp phía trên tiêu đề. */
   breadcrumb?: BreadcrumbProps['items'];
+  /** Nút thao tác bên phải tiêu đề. */
   extra?: ReactNode;
 }
 

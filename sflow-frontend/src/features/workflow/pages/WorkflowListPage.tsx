@@ -53,7 +53,9 @@ function toStatuses(values: string[]): WorkflowStatus[] {
 
 /** Các hộp đang mở của trang. */
 interface OpenDialogs {
+  /** Quy trình đang mở hộp xuất bản. */
   publish: WorkflowRow | null;
+  /** Quy trình đang mở hộp lưu trữ. */
   archive: ArchiveTarget | null;
 }
 

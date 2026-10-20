@@ -7,7 +7,7 @@
 import { Alert, App, Button, Flex, Skeleton, Space, theme, Typography } from 'antd';
 import { useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router';
 
 import { DisabledReason } from '@/components/feedback/DisabledReason';
 import { EmptyState } from '@/components/feedback/EmptyState';

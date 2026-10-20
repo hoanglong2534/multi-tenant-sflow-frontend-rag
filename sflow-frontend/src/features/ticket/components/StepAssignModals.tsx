@@ -148,9 +148,13 @@ function ReasonField({ label, required = true, placeholder }: ReasonFieldProps) 
 
 /** Giá trị biểu mẫu chuyển tiếp. */
 interface ForwardValues {
+  /** Trình cấp trên (`ESCALATE`) hay chuyển cho người bất kỳ đủ điều kiện (`ANY`). */
   mode: ForwardMode;
+  /** Người nhận bước mới. */
   toUserId?: number | null;
+  /** Lý do chuyển tiếp. */
   reason?: string;
+  /** Thời hạn của bước mới, giờ; trống = không đặt hạn. */
   slaHours?: number | null;
 }
 

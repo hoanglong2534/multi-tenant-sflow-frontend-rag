@@ -9,8 +9,11 @@ import { login, tenantLogin } from '../fixtures/session';
 
 /** Hình dạng đầu dò src/testing/mocks/debugProbe.ts — e2e không import mã ứng dụng */
 interface DebugProbe {
+  /** Trạng thái kho phiên: đã đăng nhập chưa, phạm vi, mã doanh nghiệp. */
   session(): { status: string; scope: string | null; tenantCode: string | null };
+  /** Dữ liệu đang nằm trong bộ đệm truy vấn. */
   cachedData(): unknown[];
+  /** Khoá của các truy vấn đang có trong bộ đệm. */
   queryKeys(): unknown[];
 }
 

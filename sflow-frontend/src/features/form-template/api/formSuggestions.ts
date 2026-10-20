@@ -29,17 +29,25 @@ const SUGGESTED_CATEGORIES: { code: string; icon: FormCategoryIcon }[] = [
 
 /** Một trường của mẫu đơn gợi ý; nhãn (và lựa chọn) lấy từ bản dịch theo mã trường. */
 interface SuggestedField {
+  /** Mã trường, cũng là khoá dịch của nhãn. */
   key: string;
+  /** Kiểu trường. */
   type: FieldType;
+  /** Có danh sách lựa chọn (lấy từ bản dịch) — với trường chọn, hộp kiểm. */
   hasOptions?: boolean;
+  /** Ràng buộc khác mặc định (bắt buộc, độ dài, khoảng giá trị…). */
   rules?: Partial<FieldValidation>;
 }
 
 /** Một mẫu đơn gợi ý; tên, mô tả lấy từ bản dịch theo mã. `categoryCode` và `workflowCode` để dò lĩnh vực, quy trình. */
 interface SuggestedForm {
+  /** Mã mẫu đơn. */
   code: string;
+  /** Loại mẫu đơn. */
   type: FormType;
+  /** Mã lĩnh vực để dò lĩnh vực có sẵn của doanh nghiệp. */
   categoryCode: string;
+  /** Các trường theo thứ tự hiện trên đơn. */
   fields: SuggestedField[];
 }
 

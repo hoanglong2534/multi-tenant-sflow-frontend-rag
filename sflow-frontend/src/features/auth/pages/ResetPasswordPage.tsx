@@ -6,7 +6,7 @@
 import { Alert, Button, Flex, Form, Input, Result, Skeleton, theme } from 'antd';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate, useParams } from 'react-router-dom';
+import { Navigate, useParams } from 'react-router';
 
 import { MessageText } from '@/components/feedback/MessageText';
 import { RateLimitCountdown, useRateLimitCountdown } from '@/components/feedback/RateLimitCountdown';
@@ -27,6 +27,7 @@ import type { AuthTarget, ResetPasswordRequest } from '../types/auth';
 
 const REDIRECT_SECONDS = 3;
 
+/** Giá trị biểu mẫu đặt mật khẩu mới (mã đặt lại lấy từ đường dẫn thư). */
 type FormValues = Omit<ResetPasswordRequest, 'token'>;
 
 /** Trang đặt lại mật khẩu. */

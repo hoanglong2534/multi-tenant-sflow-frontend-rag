@@ -7,7 +7,7 @@ import { EyeOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Flex, Form, Segmented, Select, Space, theme, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router-dom';
+import { useParams } from 'react-router';
 
 import { DisabledReason } from '@/components/feedback/DisabledReason';
 import { EmptyState } from '@/components/feedback/EmptyState';

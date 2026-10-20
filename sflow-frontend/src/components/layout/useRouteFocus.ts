@@ -8,7 +8,7 @@
  * và lần thứ hai sẽ tưởng là vừa chuyển màn (tải lại trang mà tiêu đề tự nhận focus).
  */
 import { useLayoutEffect, useRef, type RefObject } from 'react';
-import { useLocation, useNavigationType } from 'react-router-dom';
+import { useLocation, useNavigationType } from 'react-router';
 
 const MAX_FRAMES = 30;
 

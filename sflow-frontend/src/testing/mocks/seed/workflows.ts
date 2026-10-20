@@ -14,32 +14,51 @@ const SEEDED_AT = '2026-09-02T02:00:00Z';
 
 /** Một vế điều kiện khi seed; các vế nối bằng VÀ. */
 export interface ConditionSeed {
+  /** Mã trường của mẫu đơn được so. */
   field: string;
+  /** Phép so. */
   operator: ConditionOperator;
+  /** Giá trị so, dạng chuỗi. */
   value: string;
 }
 
 /** Mô tả gọn một bước khi seed — người, vai trò, bộ phận ghi bằng tên đăng nhập, mã vai trò, mã đơn vị. */
 export interface StepSeed {
+  /** Mã bước. */
   code: string;
+  /** Tên bước. */
   name: string;
+  /** Bước duyệt hay bước thực hiện. */
   type: StepType;
+  /** Cách xác định nhóm người xử lý. */
   approver: ApproverType;
+  /** Bậc chức danh khi xác định theo cấp bậc. */
   rankLevel?: number;
+  /** Tên đăng nhập khi là một người cụ thể. */
   username?: string;
+  /** Mã vai trò khi xác định theo vai trò. */
   roleCode?: string;
+  /** Mã đơn vị khi xác định theo bộ phận phụ trách. */
   departmentCode?: string;
+  /** Luật chọn một người khi nhóm có nhiều người. */
   rule?: AssignmentRuleType;
+  /** Thời hạn xử lý, giờ. */
   slaHours?: number;
+  /** Điều kiện áp dụng bước; không có = luôn áp dụng. */
   conditions?: ConditionSeed[];
 }
 
 /** Mô tả gọn một quy trình khi seed. */
 export interface WorkflowSeed {
+  /** Mã quy trình. */
   code: string;
+  /** Tên quy trình. */
   name: string;
+  /** Mô tả ngắn. */
   description: string;
+  /** Trạng thái quy trình. */
   status: WorkflowStatus;
+  /** Các bước theo thứ tự. */
   steps: StepSeed[];
 }
 

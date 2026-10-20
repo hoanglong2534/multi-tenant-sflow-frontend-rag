@@ -27,7 +27,9 @@ const RETRY_DELAYS_MS = [10_000, 30_000];
 
 /** Chỗ một lần thử sẽ dừng nếu chạy tới đó; `null` = chạy hết năm giai đoạn. */
 interface PlannedStop {
+  /** Giai đoạn dừng lại. */
   stage: KnowledgeStage;
+  /** Lý do dừng (lỗi tạm hay lỗi không chữa được). */
   reason: NonNullable<MockKnowledgeRun['reason']>;
 }
 

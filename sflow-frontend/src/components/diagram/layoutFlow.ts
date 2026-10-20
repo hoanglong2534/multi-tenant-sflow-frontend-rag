@@ -23,7 +23,9 @@ export const FLOW_SIZES = {
 
 /** Một điểm trên sơ đồ. */
 export interface FlowPoint {
+  /** Toạ độ ngang, điểm ảnh tính từ mép trái sơ đồ. */
   x: number;
+  /** Toạ độ dọc, điểm ảnh tính từ mép trên sơ đồ. */
   y: number;
 }
 

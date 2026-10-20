@@ -9,7 +9,7 @@ import { App, Button, Empty, Flex, Radio, Result, Space, Table, theme, Typograph
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router';
 
 import { QueryStateView } from '@/components/feedback/QueryStateView';
 import { TransitionLink } from '@/components/motion/TransitionLink';

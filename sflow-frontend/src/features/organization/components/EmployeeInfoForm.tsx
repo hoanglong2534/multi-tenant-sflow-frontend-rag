@@ -26,15 +26,25 @@ import type { UserCreateResult, UserInput, UserProfile } from '../types/user';
 
 /** Giá trị các ô của biểu mẫu. */
 interface EmployeeFormValues {
+  /** Tên đăng nhập. */
   username: string;
+  /** Địa chỉ thư. */
   email: string;
+  /** Họ và tên. */
   fullName: string;
+  /** Số điện thoại. */
   phone?: string;
+  /** Giới tính. */
   gender?: Gender;
+  /** Ngày sinh. */
   dob?: Dayjs;
+  /** Đơn vị công tác. */
   departmentId?: number;
+  /** Chức danh. */
   positionId?: number;
+  /** Ngôn ngữ giao diện và thư gửi cho người này. */
   language: Language;
+  /** Bắt đổi mật khẩu ở lần đăng nhập đầu. */
   mustChangePassword: boolean;
 }
 

@@ -36,6 +36,7 @@ export interface ErrorContext {
   mode: ErrorMode;
 }
 
+/** Hàm xử lý lỗi chung của mọi truy vấn và thao tác ghi. */
 type GlobalErrorHandler = (error: unknown, context: ErrorContext) => void;
 
 let globalErrorHandler: GlobalErrorHandler | null = null;

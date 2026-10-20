@@ -8,7 +8,7 @@ import { Alert, Button, Dropdown, Flex, Skeleton, Space, Tabs, theme } from 'ant
 import type { MenuProps } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams } from 'react-router';
 
 import { MessageText } from '@/components/feedback/MessageText';
 import { useNotify } from '@/components/feedback/useNotify';

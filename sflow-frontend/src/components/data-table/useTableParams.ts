@@ -4,7 +4,7 @@
  * Giá trị bằng mặc định thì không ghi lên địa chỉ. `page` trên địa chỉ đếm từ 1 cho người đọc; hook trả ra đếm từ 0 như máy chủ.
  */
 import { useCallback, useMemo, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router';
 
 import { DEFAULT_PAGE_SIZE, PAGE_SIZES } from '@/lib/api/pagination';
 

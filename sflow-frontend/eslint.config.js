@@ -36,7 +36,7 @@ const SHARED = [
 // Chuyển màn chỉ đi một đường (để có hiệu ứng chuyển màn): useAppNavigate() hoặc <TransitionLink>. Ba chỗ được dùng thẳng React Router
 // liệt kê ở NAVIGATION_OWNERS; <Navigate> (chuyển hướng khai báo) vẫn dùng được ở mọi nơi.
 const ROUTER_NAVIGATION_RULE = {
-  name: 'react-router-dom',
+  name: 'react-router',
   importNames: ['useNavigate', 'Link', 'NavLink'],
   message:
     'Chuyển màn qua useAppNavigate() (src/hooks/useAppNavigate.ts) hoặc <TransitionLink> (src/components/motion) — để có hiệu ứng HU-01 và cùng một nhịp.',

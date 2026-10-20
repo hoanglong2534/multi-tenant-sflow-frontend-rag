@@ -8,7 +8,7 @@ import { DeleteOutlined } from '@ant-design/icons';
 import { Alert, App, Button, Descriptions, Flex, Form, Select, Skeleton, Space, Typography, theme } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router-dom';
+import { useParams } from 'react-router';
 
 import { notifier } from '@/components/feedback/notifier';
 import { QueryStateView } from '@/components/feedback/QueryStateView';

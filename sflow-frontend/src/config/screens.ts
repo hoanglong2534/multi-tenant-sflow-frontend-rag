@@ -330,6 +330,7 @@ export function absolutePattern(route: ScreenRoute): string {
   return route.path ? `${prefix}/${route.path}` : prefix;
 }
 
+/** Giá trị điền vào tham số đường dẫn, theo tên tham số. */
 type Params = Record<string, string | number>;
 
 /** Biến mẫu `/t/:tenantCode/tickets/:ticketId` thành biểu thức khớp nguyên đường dẫn (mỗi tham số là một đoạn) */

@@ -18,13 +18,19 @@ import type { LoginRequest } from '../types/auth';
 /** Tên đăng nhập chỉ gồm chữ không dấu, số, dấu chấm, gạch dưới, gạch ngang. */
 const USERNAME_PATTERN = /^[a-zA-Z0-9._-]+$/;
 
+/** Tham số của biểu mẫu đăng nhập. */
 interface LoginFormProps {
+  /** Gọi khi bấm *Đăng nhập* với tên đăng nhập và mật khẩu đã nhập. */
   onSubmit: (values: LoginRequest) => void;
+  /** Đang gửi — nút đăng nhập hiện vòng quay. */
   loading: boolean;
+  /** Lỗi của lần đăng nhập vừa rồi; `null` khi chưa có. */
   error: AppError | null;
   /** Lý do quay về đây: phiên hết hạn, hoặc tài khoản bị khoá giữa phiên; `null` khi không có. */
   notice: MsgCode | null;
+  /** Số giây còn phải chờ khi đăng nhập sai quá nhiều lần; 0 = được thử lại. */
   countdown: number;
+  /** Đường dẫn trang quên mật khẩu của đúng cửa đăng nhập này. */
   forgotPath: string;
 }
 

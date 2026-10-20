@@ -41,6 +41,7 @@ const REASONS = [
 
 /** Một kiểu thông báo cần sinh: loại + biến thể câu. */
 interface Spec extends NotiVariant {
+  /** Loại thông báo. */
   type: NotificationType;
 }
 

@@ -217,8 +217,11 @@ test('quản trị viên nền tảng: chuông không có số (không có trạ
   const panel = page.getByRole('list', { name: 'Cảnh báo nền tảng' });
   await expect(panel.getByRole('listitem')).toHaveCount(4);
 
-  await page.getByRole('button', { name: /Xem tất cả thông báo/ }).click();
-  await expect(page).toHaveURL(/\/admin\/notifications$/);
+  // Bảng thả xuống còn đang hiện dần thì Firefox có lúc bỏ qua cú bấm — bấm lại tới khi chuyển trang
+  await expect(async () => {
+    await page.getByRole('button', { name: /Xem tất cả thông báo/ }).click({ timeout: 2_000 });
+    await expect(page).toHaveURL(/\/admin\/notifications$/, { timeout: 2_000 });
+  }).toPass();
   const list = page.getByRole('list', { name: 'Cảnh báo nền tảng' });
   await expect(list.getByRole('listitem')).toHaveCount(4);
   await page.getByText('30 ngày gần nhất').click();

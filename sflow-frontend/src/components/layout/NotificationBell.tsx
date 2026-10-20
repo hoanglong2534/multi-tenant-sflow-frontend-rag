@@ -36,6 +36,7 @@ const MAX_BADGE_COUNT = 99;
 /** Dịch huy hiệu vào sát biểu tượng chuông tròn, đơn vị px [ngang, dọc]. */
 const BADGE_OFFSET: [number, number] = [-4, 4];
 
+/** Khu đang mở: quản trị nền tảng hay doanh nghiệp. */
 type Tree = 'admin' | 'tenant';
 
 /** Props của `NotificationBell`. */

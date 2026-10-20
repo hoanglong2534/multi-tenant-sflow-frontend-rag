@@ -29,6 +29,7 @@ export function resolvePrimaryColor(primaryColor: string | null | undefined): st
   return primaryColor && HEX_COLOR.test(primaryColor) ? primaryColor : PLATFORM_DEFAULT_PRIMARY;
 }
 
+/** Tuỳ chọn dựng bộ giao diện antd cho một doanh nghiệp. */
 interface ThemeOptions {
   /** Màu chủ đạo của doanh nghiệp; bỏ trống = mặc định nền tảng. */
   primaryColor?: string | null;

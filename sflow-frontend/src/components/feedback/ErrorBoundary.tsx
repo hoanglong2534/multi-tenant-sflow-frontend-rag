@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 
 import { MessageText } from './MessageText';
 
+/** Màn báo lỗi hiện thay vùng bị hỏng, có nút thử lại. */
 function Fallback({ onRetry }: { onRetry: () => void }) {
   const { t } = useTranslation('common');
   return (

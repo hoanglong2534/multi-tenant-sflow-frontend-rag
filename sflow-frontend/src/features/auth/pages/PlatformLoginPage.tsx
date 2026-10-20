@@ -2,7 +2,7 @@
  * Trang Đăng nhập nền tảng (quản trị viên nền tảng).
  * Tách hẳn đăng nhập doanh nghiệp: không liên kết sang khu doanh nghiệp, không nút đăng ký.
  */
-import { Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 
 import { homePathOf, pathOf } from '@/config/screens';

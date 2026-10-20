@@ -7,7 +7,7 @@
  */
 import { Skeleton } from 'antd';
 import { Suspense } from 'react';
-import { Navigate, Route, useLocation } from 'react-router-dom';
+import { Navigate, Route, useLocation } from 'react-router';
 
 import { ErrorBoundary } from '@/components/feedback/ErrorBoundary';
 import { PageEnter } from '@/components/motion/PageEnter';
@@ -21,6 +21,7 @@ import { RequirePermission } from './guards/RequirePermission';
 import { PAGES } from './pageRegistry';
 import type { LazyPage } from './lazyPage';
 
+/** Khung xương hiện trong lúc tải mã của màn. */
 function PageFallback() {
   return (
     <PageContainer>
@@ -47,6 +48,7 @@ export function LazyScreen({ page: Page }: { page: LazyPage }) {
   );
 }
 
+/** Dựng một màn: ở khu doanh nghiệp bọc thêm lớp kiểm quyền và kiểm mô-đun theo danh mục màn, rồi tải trang. */
 function ScreenElement({ code, tree }: { code: Exclude<ScreenCode, 'SCR-08'>; tree: Tree }) {
   const { access } = screenOf(code);
   let content = <LazyScreen page={PAGES[code]} />;

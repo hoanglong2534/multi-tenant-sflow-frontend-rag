@@ -9,6 +9,7 @@ export interface NavigateOptions {
   state?: unknown;
 }
 
+/** Hàm chuyển màn của bộ định tuyến, được khung ứng dụng đăng ký để mã ngoài React gọi được. */
 type NavigateFn = (to: string, options?: NavigateOptions) => void;
 
 let navigator: NavigateFn | null = null;

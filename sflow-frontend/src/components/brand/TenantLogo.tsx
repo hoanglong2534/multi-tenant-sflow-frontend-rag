@@ -8,10 +8,13 @@ import type { Branding } from '@/lib/theme/tenantTheme';
 
 import { BrandMark } from './BrandMark';
 
+/** Tham số của logo doanh nghiệp. */
 interface TenantLogoProps {
+  /** Nhận diện của doanh nghiệp (logo, tên); `null` khi chưa tải được — hiện chữ SFLOW. */
   branding: Branding | null;
   /** Mã doanh nghiệp hiện dưới tên ở màn đăng nhập. */
   tenantCode?: string | null;
+  /** Cách xếp: `stacked` logo lớn trên tên (màn đăng nhập), `inline` logo nhỏ cạnh tên (thanh bên); mặc định `inline`. */
   layout?: 'stacked' | 'inline';
 }
 

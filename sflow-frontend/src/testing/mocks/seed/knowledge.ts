@@ -25,24 +25,33 @@ type SeedState = 'INDEXED' | 'FAILED_SCAN' | 'FAILED_RETRY' | 'WAITING_RETRY';
 
 /** Khai báo một tài liệu mẫu. */
 interface SeedDocument {
+  /** Tên tài liệu. */
   docName: string;
+  /** Mô tả ngắn; `null` = không có. */
   description: string | null;
+  /** Tên tệp gốc. */
   fileName: string;
+  /** Loại tệp. */
   fileType: KnowledgeFileType;
   /** Dung lượng, MB. */
   sizeMb: number;
+  /** Số trang (PDF). */
   pageCount?: number;
+  /** Phạm vi đọc: toàn doanh nghiệp, theo đơn vị hay theo vai trò. */
   scopeType: DocScopeType;
   /** Mã đơn vị khi phạm vi theo đơn vị. */
   deptCode?: string;
   /** Mã vai trò khi phạm vi theo vai trò. */
   roleCode?: string;
+  /** Trạng thái tài liệu mẫu sau khi dựng. */
   state: SeedState;
   /** Số đoạn khi dùng được (bỏ qua với tệp chữ thuần — đếm theo nội dung). */
   chunks?: number;
+  /** Số đoạn bị gắn cờ nghi chứa câu lệnh. */
   flagged?: number;
   /** Tải lên cách đây bao nhiêu ngày. */
   daysAgo: number;
+  /** Phiên bản bộ đánh chỉ mục đã dùng; trống = bản hiện hành. */
   indexVersion?: string;
   /** Nội dung thật của tệp chữ thuần. */
   text?: string;

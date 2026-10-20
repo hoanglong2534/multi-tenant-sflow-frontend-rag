@@ -5,7 +5,7 @@
  * vẫn bị máy chủ chặn bằng 403: máy chủ kiểm quyền ở mọi điểm cuối.
  */
 import type { ReactNode } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router';
 
 import type { ScreenAccess, ScreenCode } from '@/config/screens';
 import { checkAccess, useAccessSnapshot } from '@/hooks/usePermission';

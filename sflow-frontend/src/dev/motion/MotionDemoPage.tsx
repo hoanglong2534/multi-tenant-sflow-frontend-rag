@@ -19,7 +19,7 @@ import {
   Typography,
 } from 'antd';
 import { useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router';
 
 import { BrandMark } from '@/components/brand/BrandMark';
 import { PageContainer } from '@/components/page/PageContainer';
@@ -48,6 +48,7 @@ function yesNo(value: boolean) {
   return value ? <Tag color="success">có</Tag> : <Tag>không</Tag>;
 }
 
+/** Bảng các nhịp chuyển động (thời lượng, đường cong) đang dùng. */
 function TokenTable() {
   const rows = [
     ...Object.entries(motionDuration).map(([name, seconds]) => ({
@@ -95,6 +96,7 @@ function TokenTable() {
   );
 }
 
+/** Khối thử hiệu ứng chuyển màn: bấm để chuyển qua lại hai màn. */
 function PageTransitionDemo() {
   const navigate = useAppNavigate();
   const { pathname } = useLocation();
@@ -115,6 +117,7 @@ function PageTransitionDemo() {
   );
 }
 
+/** Khối thử của một hiệu ứng trên trang demo, tuỳ theo mã hiệu ứng. */
 function EffectDemo({ effect }: { effect: MotionEffect }) {
   if (effect.code === 'HU-01') return <PageTransitionDemo />;
   if (effect.code === 'HU-03') {

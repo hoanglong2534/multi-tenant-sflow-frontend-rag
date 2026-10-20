@@ -99,7 +99,7 @@ export default defineConfig(({ command, mode }) => {
       rollupOptions: {
         output: {
           manualChunks: {
-            react: ['react', 'react-dom', 'react-router-dom'],
+            react: ['react', 'react-dom', 'react-router'],
             data: ['@tanstack/react-query', 'axios', 'zustand', 'i18next', 'react-i18next'],
           },
         },

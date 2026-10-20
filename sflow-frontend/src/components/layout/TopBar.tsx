@@ -14,11 +14,17 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 import { NotificationBell } from './NotificationBell';
 import { TicketCodeSearch } from './TicketCodeSearch';
 
+/** Tham số của thanh trên. */
 interface TopBarProps {
+  /** Khu quản trị nền tảng hay khu doanh nghiệp — quyết định ô tìm mã đơn và chuông. */
   tree: 'admin' | 'tenant';
+  /** Mã doanh nghiệp; `null` ở khu quản trị nền tảng. */
   tenantCode: string | null;
+  /** Màn đang mở, hiện ở cuối đường dẫn; `null` khi không xác định. */
   current: ScreenCode | null;
+  /** Nhóm menu chứa màn đang mở, hiện ở giữa đường dẫn. */
   currentGroup: MenuGroup | null;
+  /** Mở menu dạng ngăn kéo khi màn hẹp. */
   onOpenMenu: () => void;
 }
 

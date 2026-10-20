@@ -8,7 +8,7 @@ import { Alert, App, Button, Descriptions, Flex, Space, Table, theme, Typography
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router-dom';
+import { useParams } from 'react-router';
 
 import { QueryStateView } from '@/components/feedback/QueryStateView';
 import { useNotify } from '@/components/feedback/useNotify';

@@ -3,7 +3,7 @@
  * biến thể "mô-đun ngoài gói". CHỈ ĐỂ TRẢI NGHIỆM — máy chủ vẫn chặn bằng 403.
  */
 import type { ReactNode } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router';
 
 import type { ModuleCode } from '@/config/modules';
 import type { ScreenCode } from '@/config/screens';

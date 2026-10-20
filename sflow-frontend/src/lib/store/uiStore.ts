@@ -4,11 +4,17 @@
  */
 import { create } from 'zustand';
 
+/** Trạng thái giao diện của khung trang. */
 interface UiState {
+  /** Thanh bên đang thu gọn. */
   siderCollapsed: boolean;
+  /** Menu dạng ngăn kéo đang mở (màn hẹp). */
   mobileMenuOpen: boolean;
+  /** Thu gọn hoặc mở rộng thanh bên. */
   setSiderCollapsed(collapsed: boolean): void;
+  /** Mở hoặc đóng menu dạng ngăn kéo. */
   setMobileMenuOpen(open: boolean): void;
+  /** Về trạng thái ban đầu (khi kết thúc phiên). */
   reset(): void;
 }
 

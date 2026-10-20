@@ -14,6 +14,7 @@ import { getMotionPreferences } from './preferences';
 const PRELOAD_WAIT_MS = 400;
 const PAGE_WAIT_MS = 400;
 
+/** Hàm nạp trước mã của màn ứng với đường dẫn; trả `undefined` khi không biết màn đó. */
 type RoutePreloader = (pathname: string) => Promise<unknown> | undefined;
 
 let preloader: RoutePreloader | null = null;

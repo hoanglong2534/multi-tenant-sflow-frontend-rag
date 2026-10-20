@@ -41,8 +41,11 @@ const AVATAR_SIZE = 20;
 
 /** Giá trị biểu mẫu khai / sửa uỷ quyền. */
 interface DelegationValues {
+  /** Người được uỷ quyền. */
   toUserId?: number | null;
+  /** Khoảng ngày uỷ quyền có hiệu lực, tính cả hai đầu. */
   range?: [Dayjs, Dayjs] | null;
+  /** Lý do vắng mặt. */
   reason?: string;
 }
 

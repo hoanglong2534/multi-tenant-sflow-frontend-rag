@@ -11,12 +11,15 @@ import { BrandMark } from '@/components/brand/BrandMark';
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
 import { layoutSize } from '@/lib/theme/tokens';
 
+/** Tham số của khung màn trước đăng nhập. */
 interface AuthShellProps {
   /** Phần đầu thẻ: logo + tên doanh nghiệp, hoặc tiêu đề phạm vi nền tảng */
   header: ReactNode;
+  /** Nội dung chính của thẻ (biểu mẫu, câu báo). */
   children: ReactNode;
   /** Bề rộng thẻ lớn hơn cho trang đọc nhiều chữ (thông báo quyền riêng tư) */
   wide?: boolean;
+  /** Hiện nút đổi ngôn ngữ ở chân thẻ; mặc định có. */
   showLanguage?: boolean;
 }
 
@@ -41,7 +44,8 @@ export function AuthShell({ header, children, wide = false, showLanguage = true 
         </Col>
       ) : null}
       <Col xs={24} lg={wide ? 24 : 12}>
-        <Flex justify="center" align="center" style={{ minHeight: '100vh', padding: token.padding }}>
+        {/* Vùng nội dung chính của trang — trình đọc màn hình nhảy thẳng tới đây */}
+        <Flex component="main" justify="center" align="center" style={{ minHeight: '100vh', padding: token.padding }}>
           <Card style={{ width: '100%', maxWidth: wide ? layoutSize.authCardMaxWidth * 2 : layoutSize.authCardMaxWidth }}>
             <Flex vertical gap={token.marginLG}>
               <Flex vertical align="center" gap={token.marginXS}>

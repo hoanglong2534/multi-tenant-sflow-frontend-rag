@@ -6,7 +6,7 @@
  * Trang tải lười được tạo ở lần gọi đầu (không chạy gì ở cấp tệp) để Rollup bỏ được cả tệp này,
  * và giữ lại cho các lần vẽ sau — tạo mới mỗi lần sẽ làm trang bị gắn lại.
  */
-import { Route } from 'react-router-dom';
+import { Route } from 'react-router';
 
 import { lazyPage, type LazyPage } from './lazyPage';
 import { LazyScreen } from './screenRoutes';

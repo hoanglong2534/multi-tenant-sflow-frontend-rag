@@ -7,7 +7,7 @@
 import { Alert, Button, Checkbox, Flex, Tag, theme, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Navigate } from 'react-router-dom';
+import { Navigate } from 'react-router';
 import { useShallow } from 'zustand/react/shallow';
 
 import { TenantLogo } from '@/components/brand/TenantLogo';

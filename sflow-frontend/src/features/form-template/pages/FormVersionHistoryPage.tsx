@@ -7,7 +7,7 @@ import { App, Button, Space, Table, theme, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router-dom';
+import { useParams } from 'react-router';
 
 import { ColumnToggle } from '@/components/data-table/ColumnToggle';
 import { QueryStateView } from '@/components/feedback/QueryStateView';
@@ -37,7 +37,9 @@ function parseId(raw: string | undefined): number | null {
 
 /** Cặp phiên bản đang so: cũ và mới. */
 interface ComparePair {
+  /** Khoá phiên bản cũ hơn. */
   olderId: number;
+  /** Khoá phiên bản mới hơn. */
   newerId: number;
 }
 

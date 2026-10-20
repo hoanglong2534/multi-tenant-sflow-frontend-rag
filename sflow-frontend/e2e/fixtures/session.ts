@@ -20,6 +20,8 @@ export const tenantLogin = (code: string) => `/t/${code}/login`;
 /**
  * Chờ mọi hoạt cảnh THEO THỜI GIAN kết thúc và không còn View Transition nào dở dang.
  * Bỏ qua hoạt cảnh gắn theo vị trí cuộn (thanh trên đổi nền; timeline không phải document.timeline) — loại đó luôn "running".
+ * Bỏ qua cả hoạt cảnh lặp vô hạn (vòng quay đang tải của antd) — loại đó không bao giờ xong; antd đôi khi để sót vòng quay của
+ * nút vừa hết tải khi một hộp xác nhận mở đè lên.
  */
 export async function waitForMotionSettled(page: Page) {
   await page.waitForFunction(
@@ -28,6 +30,7 @@ export async function waitForMotionSettled(page: Page) {
       document
         .getAnimations()
         .filter((animation) => animation.timeline === document.timeline)
+        .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
         .every((animation) => animation.playState !== 'running'),
   );
 }

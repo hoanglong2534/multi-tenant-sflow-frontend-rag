@@ -9,7 +9,7 @@
  */
 import { Drawer, Flex, Grid, Layout, theme } from 'antd';
 import { useRef, type ReactNode } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet } from 'react-router';
 
 import { useScrolledFlag } from '@/lib/motion';
 import { useUiStore } from '@/lib/store/uiStore';

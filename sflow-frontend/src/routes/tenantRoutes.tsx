@@ -2,7 +2,7 @@
  * Cây tuyến `/t/:tenantCode/*` — khu doanh nghiệp (dữ liệu ở CSDL riêng của từng doanh nghiệp) + màn dùng chung.
  * Mã doanh nghiệp trên địa chỉ chỉ để biết hiển thị logo, màu nào; máy chủ KHÔNG BAO GIỜ tin nó sau đăng nhập.
  */
-import { Route } from 'react-router-dom';
+import { Route } from 'react-router';
 
 import { TenantLayout } from '@/components/layout/TenantLayout';
 import { FORCED_CHANGE_PASSWORD_PATH, PRIVACY_NOTICE_PATH } from '@/config/screens';

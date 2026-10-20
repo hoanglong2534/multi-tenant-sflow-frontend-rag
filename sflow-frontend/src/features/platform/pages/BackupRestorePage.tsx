@@ -8,7 +8,7 @@ import { Alert, Button, Descriptions, Flex, Progress, Spin, theme, Typography } 
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router';
 
 import { ServerTable } from '@/components/data-table/ServerTable';
 import { MessageText } from '@/components/feedback/MessageText';

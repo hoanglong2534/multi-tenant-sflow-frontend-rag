@@ -29,7 +29,8 @@
   },
   "feedback": {
     "reference": "Reference code: {{reference}} (for support only)",
-    "empty": "No data yet."
+    "empty": "No data yet.",
+    "systemErrorNoReference": "The System ran into a problem, so the action was not completed. Please try again in a few minutes; if it keeps failing, contact support."
   },
   "status": {
     "thisFeature": "this feature",

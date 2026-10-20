@@ -1,5 +1,5 @@
 /** Hook tìm màn đang mở (mã màn) — để đánh dấu mục menu và dựng đường dẫn phân cấp. Khớp mẫu ít tham số nhất trước. */
-import { useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router';
 
 import { screenOfPathname, type ScreenCode } from '@/config/screens';
 

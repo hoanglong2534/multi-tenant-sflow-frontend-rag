@@ -8,7 +8,7 @@
 import { App, Alert, Button, Card, Flex, Skeleton, Typography, theme } from 'antd';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router';
 
 import { MessageText } from '@/components/feedback/MessageText';
 import { notifier } from '@/components/feedback/notifier';

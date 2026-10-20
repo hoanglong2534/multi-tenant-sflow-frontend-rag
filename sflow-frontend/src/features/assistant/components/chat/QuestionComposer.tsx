@@ -11,8 +11,9 @@ import { MessageText } from '@/components/feedback/MessageText';
 import { formatNumber } from '@/utils/format/number';
 import { currentLanguage } from '@/lib/i18n/i18n';
 
-/** Độ dài câu hỏi, ký tự. */
+/** Số ký tự tối thiểu của câu hỏi. */
 export const QUESTION_MIN = 3;
+/** Số ký tự tối đa của câu hỏi. */
 export const QUESTION_MAX = 2_000;
 /** Bộ đếm ký tự hiện khi còn dưới bấy nhiêu ký tự. */
 const COUNTER_THRESHOLD = 200;
