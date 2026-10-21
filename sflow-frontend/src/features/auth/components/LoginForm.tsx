@@ -2,6 +2,7 @@
  * Biểu mẫu đăng nhập dùng chung cho đăng nhập nền tảng và đăng nhập doanh nghiệp.
  * Nút vô hiệu khi một trong hai ô trống hoặc đang đếm ngược "thao tác quá nhanh"; Enter trong ô mật khẩu = bấm Đăng nhập.
  */
+import { ArrowRightOutlined } from '@ant-design/icons';
 import { Alert, Button, Flex, Form, Input, theme } from 'antd';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -108,11 +109,15 @@ export function LoginForm({ onSubmit, loading, error, notice, countdown, forgotP
         size="large"
         loading={loading}
         disabled={!username.trim() || !password || countdown > 0}
+        icon={<ArrowRightOutlined className="sflow-btn-arrow" aria-hidden />}
+        iconPosition="end"
       >
         {t('login.submit')}
       </Button>
       <Flex justify="flex-end" style={{ marginTop: token.marginSM }}>
-        <TransitionLink to={forgotPath}>{t('login.forgot')}</TransitionLink>
+        <TransitionLink to={forgotPath} underline>
+          {t('login.forgot')}
+        </TransitionLink>
       </Flex>
     </Form>
   );

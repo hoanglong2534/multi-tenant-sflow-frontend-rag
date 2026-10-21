@@ -5,12 +5,19 @@
  * Mỗi hiệu ứng có: mã hiệu ứng, tên, chỗ dùng trong sản phẩm, cách dùng, khu thử. Hai công tắc chung:
  * giả lập giảm chuyển động (không phải đổi cài đặt hệ điều hành) và làm chậm ×5 để soi từng nhịp.
  */
+import { ArrowRightOutlined, BellOutlined } from '@ant-design/icons';
 import {
+  Alert,
   Button,
   Card,
+  DatePicker,
   Descriptions,
   Flex,
+  Form,
+  Input,
+  InputNumber,
   Segmented,
+  Select,
   Space,
   Switch,
   Table,
@@ -22,8 +29,10 @@ import { useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 
 import { BrandMark } from '@/components/brand/BrandMark';
+import { StatCard } from '@/components/data-table/StatCard';
 import { CountUp } from '@/components/motion/CountUp';
 import { SplitText } from '@/components/motion/SplitText';
+import { TransitionLink } from '@/components/motion/TransitionLink';
 import { PageContainer } from '@/components/page/PageContainer';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import {
@@ -72,8 +81,8 @@ function TokenTable() {
     {
       key: 'x-enter',
       group: 'Khoảng dịch',
-      name: 'enter / micro',
-      value: `${motionDistance.enter} px / ${motionDistance.micro} px`,
+      name: 'enter / micro / lift',
+      value: `${motionDistance.enter} px / ${motionDistance.micro} px / ${motionDistance.lift} px`,
     },
     ...Object.entries(antdMotionTokens).map(([name, value]) => ({
       key: `a-${name}`,
@@ -158,6 +167,61 @@ function CountUpDemo() {
   );
 }
 
+/** Khối thử vi tương tác: thẻ bấm được, nút có mũi tên, liên kết gạch chân, nút lún khi nhấn, ô lỗi rung, hộp báo thành công. */
+function MicroDemo() {
+  const { token } = theme.useToken();
+  const [activeCard, setActiveCard] = useState<number | null>(null);
+  const [successRound, setSuccessRound] = useState(0);
+  return (
+    <Flex vertical gap={token.margin} data-testid="demo-micro">
+      <Flex gap={token.margin} wrap>
+        {[0, 1, 2].map((index) => (
+          <div key={index} style={{ width: 200 }}>
+            <StatCard
+              label={`Thẻ bấm được ${index + 1}`}
+              value={formatNumber((index + 1) * 128, 'vi')}
+              active={activeCard === index}
+              onClick={() => setActiveCard(activeCard === index ? null : index)}
+              testId={`demo-lift-${index}`}
+            />
+          </div>
+        ))}
+      </Flex>
+      <Flex gap={token.margin} align="center" wrap>
+        <Button type="primary" icon={<ArrowRightOutlined className="sflow-btn-arrow" aria-hidden />} iconPosition="end">
+          Nút chính có mũi tên
+        </Button>
+        <TransitionLink to={DEMO_BASE} underline>
+          Liên kết gạch chân
+        </TransitionLink>
+        <Button type="text" shape="circle" className="sflow-press" icon={<BellOutlined />} aria-label="Nút lún khi nhấn" />
+      </Flex>
+      <Form layout="inline" onFinish={() => setSuccessRound((value) => value + 1)}>
+        <Form.Item name="name" rules={[{ required: true, message: 'Nhập tên' }]}>
+          <Input placeholder="Bỏ trống rồi bấm Kiểm tra" />
+        </Form.Item>
+        <Form.Item name="kind" rules={[{ required: true, message: 'Chọn loại' }]}>
+          <Select placeholder="Loại" style={{ width: 160 }} options={[{ value: 'a', label: 'Loại A' }]} />
+        </Form.Item>
+        <Form.Item name="secret" rules={[{ required: true, message: 'Nhập mật khẩu' }]}>
+          <Input.Password placeholder="Mật khẩu" />
+        </Form.Item>
+        <Form.Item name="amount" rules={[{ required: true, message: 'Nhập số tiền' }]}>
+          <InputNumber placeholder="Số tiền" addonAfter="đ" />
+        </Form.Item>
+        <Form.Item name="day" rules={[{ required: true, message: 'Chọn ngày' }]}>
+          <DatePicker placeholder="Ngày" />
+        </Form.Item>
+        <Form.Item name="note" rules={[{ required: true, message: 'Nhập ghi chú' }]}>
+          <Input.TextArea placeholder="Ghi chú" showCount maxLength={50} rows={1} />
+        </Form.Item>
+        <Button htmlType="submit">Kiểm tra</Button>
+      </Form>
+      {successRound > 0 ? <Alert key={successRound} type="success" showIcon message="Đã lưu — biểu tượng bật nhẹ khi hộp hiện" /> : null}
+    </Flex>
+  );
+}
+
 /** Khối thử của một hiệu ứng trên trang demo, tuỳ theo mã hiệu ứng. */
 function EffectDemo({ effect }: { effect: MotionEffect }) {
   if (effect.code === 'HU-01') return <PageTransitionDemo />;
@@ -166,6 +230,7 @@ function EffectDemo({ effect }: { effect: MotionEffect }) {
   }
   if (effect.code === 'HU-04') return <SplitTextDemo />;
   if (effect.code === 'HU-05') return <CountUpDemo />;
+  if (effect.code === 'HU-12') return <MicroDemo />;
   if (effect.code === 'HU-10') {
     return (
       <Typography.Text>

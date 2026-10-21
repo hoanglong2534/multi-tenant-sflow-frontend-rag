@@ -10,6 +10,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { MOCK_PASSWORD, PLATFORM_ADMIN, TENANTS, USERS } from '../fixtures/accounts';
 import { login, tenantLogin, waitForMotionSettled } from '../fixtures/session';
+import { logout } from '../fixtures/ui';
 
 const bell = (page: Page) => page.getByRole('button', { name: /^Thông báo/ });
 const bellPanel = (page: Page) => page.getByRole('list', { name: 'Thông báo' });
@@ -163,9 +164,7 @@ test('Nhật ký hoạt động: chọn khoảng quá 12 tháng thì bị chặn
 
 test('đăng xuất ghi LOGOUT, đăng nhập lại ghi LOGIN — cả hai hiện ở trang Nhật ký hoạt động', async ({ page }) => {
   await loginTenant(page, TENANTS.hoanglong.code, USERS.admin);
-  await page.getByRole('button', { name: 'Tài khoản' }).click();
-  await page.getByRole('menuitem', { name: 'Đăng xuất' }).click();
-  await expect(page).toHaveURL(/\/t\/hoanglong\/login/);
+  await logout(page);
 
   // Đăng xuất chuyển trang CỨNG (location.replace) — điền ngay trên trang đăng nhập đó, không goto chen ngang
   await page.getByLabel('Tên đăng nhập').fill(USERS.admin);

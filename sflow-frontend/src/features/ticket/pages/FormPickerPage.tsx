@@ -46,14 +46,14 @@ function isQuotaReached(quota: TicketQuota): boolean {
   return quota.limit !== null && quota.used >= quota.limit;
 }
 
-/** Thẻ một mẫu đơn: biểu tượng, tên, mô tả hai dòng, số trường · thời gian điền, nút Tạo đơn. */
+/** Thẻ một mẫu đơn: biểu tượng, tên, mô tả hai dòng, số trường · thời gian điền, nút Tạo đơn; nhấc lên khi rê chuột hoặc khi nút được chọn bằng bàn phím. */
 function FormCard({ form, icon, blocked }: { form: CatalogForm; icon: CatalogGroup['category']; blocked: boolean }) {
   const { t } = useTranslation('f_ticket');
   const { token } = theme.useToken();
   const navigate = useAppNavigate();
   const screenPath = useTenantScreenPath();
   return (
-    <Card size="small" data-testid="catalog-form" styles={{ body: { display: 'flex', flexDirection: 'column', gap: token.marginXS, height: '100%' } }}>
+    <Card size="small" data-testid="catalog-form" className="sflow-lift" styles={{ body: { display: 'flex', flexDirection: 'column', gap: token.marginXS, height: '100%' } }}>
       <Flex align="center" gap={token.marginXS}>
         <CategoryIcon icon={icon?.icon ?? null} />
         <Typography.Text strong>{form.formName}</Typography.Text>

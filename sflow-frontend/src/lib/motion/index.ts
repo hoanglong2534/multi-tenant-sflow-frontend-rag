@@ -34,3 +34,4 @@ export {
   type BootProgress,
 } from './core/bootProgress';
 export { useScrolledFlag, supportsScrollTimeline } from './core/scrollFlag';
+export { startFieldErrorShake } from './core/fieldErrorShake';

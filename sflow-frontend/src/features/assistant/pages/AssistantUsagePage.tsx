@@ -57,17 +57,21 @@ interface MetricCardProps {
   testId: string;
 }
 
-/** Một ô số liệu có viền theo mức nhấn; có đích thì cả ô là liên kết. */
+/**
+ * Một ô số liệu có viền theo mức nhấn; có đích thì cả ô là liên kết và nhấc lên khi rê chuột.
+ * Viền, nền đặt trên phần tử ngoài cùng — lớp màu khi rê chuột (`sflow-lift`) phải nằm cùng phần tử có nền, không thì bị nền che.
+ */
 function MetricCard({ title, level = 'normal', to, children, testId }: MetricCardProps) {
   const { token } = theme.useToken();
   const borderColors: Record<MetricLevel, string> = { normal: token.colorBorderSecondary, warning: token.colorWarning, error: token.colorError };
+  const boxStyle = { height: '100%', border: `1px solid ${borderColors[level]}`, borderRadius: token.borderRadiusLG, background: token.colorBgContainer };
   const body = (
     <Flex
       vertical
       gap={token.marginXS}
       data-testid={testId}
       data-level={level}
-      style={{ height: '100%', padding: token.padding, border: `1px solid ${borderColors[level]}`, borderRadius: token.borderRadiusLG, background: token.colorBgContainer }}
+      style={to ? { height: '100%', padding: token.padding } : { ...boxStyle, padding: token.padding }}
     >
       <Typography.Text type="secondary" strong style={{ textTransform: 'uppercase', fontSize: token.fontSizeSM }}>
         {title}
@@ -77,7 +81,7 @@ function MetricCard({ title, level = 'normal', to, children, testId }: MetricCar
   );
   if (!to) return body;
   return (
-    <TransitionLink to={to} style={{ display: 'block', height: '100%', color: 'inherit' }}>
+    <TransitionLink to={to} className="sflow-lift" style={{ ...boxStyle, display: 'block', color: 'inherit' }}>
       {body}
     </TransitionLink>
   );

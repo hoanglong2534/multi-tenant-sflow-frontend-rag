@@ -37,7 +37,7 @@ export function AccountMenu({ tree }: { tree: 'admin' | 'tenant' }) {
   const initial = user?.fullName.trim().split(/\s+/).pop()?.charAt(0).toUpperCase() ?? '';
   return (
     <Dropdown menu={{ items }} trigger={['click']} placement="bottomRight">
-      <Button type="text" aria-label={t('layout.account')} style={{ height: 'auto', paddingInline: token.paddingXS }}>
+      <Button type="text" className="sflow-press" aria-label={t('layout.account')} style={{ height: 'auto', paddingInline: token.paddingXS }}>
         <Flex align="center" gap={token.marginXS}>
           {screens.md ? <Typography.Text strong>{user?.fullName}</Typography.Text> : null}
           <Avatar style={{ background: token.colorPrimary }}>{initial}</Avatar>

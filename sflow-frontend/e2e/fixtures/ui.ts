@@ -31,6 +31,9 @@ export async function loginTenantAdmin(page: Page, code: string) {
 /** Thời gian chờ một lần bấm "Đăng xuất" đưa về màn đăng nhập trước khi thử bấm lại, mili giây. */
 const LOGOUT_ATTEMPT_TIMEOUT = 3_000;
 
+/** Thời gian chờ mỗi lần thử bấm chọn một mục trong bảng thả xuống, mili giây. */
+const PICK_ATTEMPT_TIMEOUT = 2_000;
+
 /**
  * Đăng xuất qua menu tài khoản; chờ về màn đăng nhập. Bấm lúc menu còn đang hiện dần thì Firefox có lúc bỏ qua cú bấm —
  * khi đó mở lại menu và bấm lần nữa.
@@ -49,11 +52,15 @@ export async function logout(page: Page) {
 
 /**
  * Chọn một doanh nghiệp trong ô tìm có gợi ý (`TenantSelect`) — gõ mã để lọc vì danh sách thả xuống của antd chỉ dựng vài
- * mục đầu.
+ * mục đầu. Bấm lại tới khi bảng thả xuống đóng: Firefox đôi khi nuốt cú bấm khi bảng còn đang mở dần.
  * @param select ô chọn cần bấm.
  */
 export async function pickTenant(page: Page, select: ReturnType<Page['locator']>, code: string) {
   await select.click();
   await page.keyboard.type(code);
-  await page.locator('.ant-select-item-option').filter({ hasText: `(${code})` }).click();
+  const option = page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option').filter({ hasText: `(${code})` });
+  await expect(async () => {
+    await option.click({ timeout: PICK_ATTEMPT_TIMEOUT });
+    await expect(option).toBeHidden({ timeout: PICK_ATTEMPT_TIMEOUT });
+  }).toPass();
 }

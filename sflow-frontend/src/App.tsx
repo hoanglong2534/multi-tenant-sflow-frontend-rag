@@ -6,7 +6,7 @@
  */
 import { QueryClientProvider } from '@tanstack/react-query';
 import { App as AntApp, ConfigProvider } from 'antd';
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo } from 'react';
 
 import { NotifierBridge } from '@/components/feedback/notifier';
 import { BootSplash } from '@/components/motion/BootSplash';
@@ -14,6 +14,7 @@ import { antdLocaleOf } from '@/lib/i18n/antdLocale';
 import { useReducedMotion } from '@/lib/motion';
 import { queryClient } from '@/lib/query/queryClient';
 import { useSessionStore } from '@/lib/store/sessionStore';
+import { applyAccentCssVariables } from '@/lib/theme/cssVariables';
 import { buildTheme } from '@/lib/theme/tenantTheme';
 import { AppRouter } from '@/routes';
 
@@ -24,6 +25,8 @@ export function App() {
   const language = useSessionStore((s) => s.language);
   const reducedMotion = useReducedMotion();
   const theme = useMemo(() => buildTheme({ primaryColor, reducedMotion }), [primaryColor, reducedMotion]);
+  // Vi tương tác ở motion.css (lớp màu của thẻ, vòng focus) tô theo màu chủ đạo của doanh nghiệp đang hiện
+  useLayoutEffect(() => applyAccentCssVariables(theme), [theme]);
 
   return (
     <QueryClientProvider client={queryClient}>

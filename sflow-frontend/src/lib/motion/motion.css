@@ -2,9 +2,10 @@
  * CSS chuyển động dùng chung — chỉ những gì CSS-in-JS của antd không viết được (pseudo-element, @supports,
  * ::view-transition-*). KHÔNG viết con số nào ở đây:
  *   --motion-micro | --motion-ui | --motion-reveal | --motion-page · --motion-ease-out | --motion-ease-in-out ·
- *   --motion-distance-enter | --motion-distance-micro · --motion-stagger-step | --motion-stagger-max
+ *   --motion-distance-enter | --motion-distance-micro | --motion-distance-lift · --motion-stagger-step | --motion-stagger-max
  *                                                       ← lib/motion/core/cssVariables.ts (từ lib/motion/tokens.ts)
- *   --sflow-surface | --sflow-surface-glass | --sflow-shadow-raised | --sflow-layout-bg ← lib/theme/cssVariables.ts
+ *   --sflow-surface | --sflow-surface-glass | --sflow-shadow-raised | --sflow-layout-bg ·
+ *   --sflow-accent | --sflow-accent-soft (màu chủ đạo của doanh nghiệp)                ← lib/theme/cssVariables.ts
  * <html data-motion="full|reduce"> do lib/motion/core/preferences.ts ghi — nguồn duy nhất cho giảm chuyển động.
  * Chỉ animate transform, opacity, clip-path.
  */
@@ -275,4 +276,163 @@
 
 :root[data-motion='full'] .sflow-typing-dot:nth-child(3) {
   animation-delay: calc(var(--motion-micro) * 2);
+}
+
+/* ─── Vi tương tác ───────────────────────────────────────────────────────────────────────────────────
+ * Phản hồi nhỏ khi rê chuột, nhấn, đi bằng bàn phím, nhập sai, làm xong. Rê chuột chỉ có tác dụng ở máy có chuột thật
+ * (`hover: hover` + `pointer: fine`) — màn cảm ứng không bị kẹt trạng thái rê. Mọi dịch chuyển chỉ chạy ở chế độ đầy đủ;
+ * giảm chuyển động thì chỉ còn đổi độ mờ. Màu chủ đạo của doanh nghiệp đến qua --sflow-accent, --sflow-accent-soft
+ * (lib/theme/cssVariables.ts, đổi theo doanh nghiệp). Chỉ animate transform, opacity. */
+
+/* Thẻ bấm được: nhấc lên một chút, lớp màu chủ đạo nhạt trượt vào từ trái, bóng hiện dần.
+ * Hai lớp nằm dưới chữ nhờ `isolation` + z-index âm — lớp gắn trên chính phần tử có nền của thẻ, nếu không nền che mất lớp. */
+.sflow-lift {
+  position: relative;
+  isolation: isolate;
+}
+
+:root[data-motion='full'] .sflow-lift {
+  transition: transform var(--motion-micro) var(--motion-ease-out);
+}
+
+.sflow-lift::before,
+.sflow-lift::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sflow-lift::before {
+  background: var(--sflow-accent-soft);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition:
+    transform var(--motion-ui) var(--motion-ease-out),
+    opacity var(--motion-micro) linear;
+}
+
+.sflow-lift::after {
+  box-shadow: var(--sflow-shadow-raised);
+  transition: opacity var(--motion-micro) linear;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root[data-motion='full'] .sflow-lift:hover {
+    transform: translateY(calc(var(--motion-distance-lift) * -1));
+  }
+
+  .sflow-lift:hover::before,
+  .sflow-lift:hover::after {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+/* Đi bằng bàn phím tới thẻ (hoặc tới nút bên trong thẻ) thì thẻ phản hồi như khi rê chuột */
+:root[data-motion='full'] .sflow-lift:is(:focus-visible, :has(:focus-visible)) {
+  transform: translateY(calc(var(--motion-distance-lift) * -1));
+}
+
+.sflow-lift:is(:focus-visible, :has(:focus-visible))::before,
+.sflow-lift:is(:focus-visible, :has(:focus-visible))::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+/* Giảm chuyển động: lớp màu không trượt, chỉ hiện dần */
+:root[data-motion='reduce'] .sflow-lift::before {
+  transform: none;
+  transition: opacity var(--motion-micro) linear;
+}
+
+/* Mũi tên trong nút chính dịch sang phải khi rê chuột hoặc đi bằng bàn phím tới nút */
+.sflow-btn-arrow {
+  transition: transform var(--motion-micro) var(--motion-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root[data-motion='full'] :is(button, a):not(:disabled):hover .sflow-btn-arrow {
+    transform: translateX(var(--motion-distance-micro));
+  }
+}
+
+:root[data-motion='full'] :is(button, a):not(:disabled):focus-visible .sflow-btn-arrow {
+  transform: translateX(var(--motion-distance-micro));
+}
+
+/* Liên kết chữ: gạch chân chạy từ trái sang phải (giảm chuyển động: gạch chân hiện dần tại chỗ) */
+.sflow-link-underline {
+  position: relative;
+}
+
+.sflow-link-underline::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: -2px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--motion-ui) var(--motion-ease-out);
+  pointer-events: none;
+}
+
+:root[data-motion='reduce'] .sflow-link-underline::after {
+  transform: none;
+  opacity: 0;
+  transition: opacity var(--motion-micro) linear;
+}
+
+/* Gắn kèm :root[data-motion] để thắng luật ẩn gạch chân của chế độ giảm chuyển động ngay trên */
+@media (hover: hover) and (pointer: fine) {
+  :root[data-motion] .sflow-link-underline:hover::after {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+:root[data-motion] .sflow-link-underline:focus-visible::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+/* Vòng focus rõ cho thẻ và liên kết tự dựng — chỉ khi đi bằng bàn phím */
+.sflow-lift:focus-visible,
+.sflow-link-underline:focus-visible {
+  outline: 2px solid var(--sflow-accent);
+  outline-offset: 2px;
+}
+
+/* Nút biểu tượng ở thanh trên lún nhẹ khi nhấn. Chỉ thu nhỏ phần bên trong (biểu tượng, tên, ảnh đại diện); khung nút — vùng
+ * nhận cú bấm, chỗ bảng thả xuống bám vào — đứng yên trong lúc nhấn. */
+.sflow-press > * {
+  transition: transform var(--motion-micro) var(--motion-ease-out);
+}
+
+:root[data-motion='full'] .sflow-press:not(:disabled):active > * {
+  transform: scale(0.92);
+}
+
+/* Ô nhập sai rung một nhịp ngang: không viết ở đây — CSS không phân biệt được ô vừa bấm Gửi với ô đang gõ (antd đổi qua lại
+ * "đang kiểm" / "lỗi" sau mỗi phím), xem lib/motion/core/fieldErrorShake.ts. */
+
+/* Hộp báo thành công: biểu tượng bật nhẹ lên khi hộp hiện (giảm chuyển động: chỉ hiện dần) */
+@keyframes sflow-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+:root[data-motion='full'] .ant-alert-success .ant-alert-icon {
+  animation: sflow-pop var(--motion-ui) var(--motion-ease-out) backwards;
+}
+
+:root[data-motion='reduce'] .ant-alert-success .ant-alert-icon {
+  animation: sflow-fade-in var(--motion-micro) linear backwards;
 }

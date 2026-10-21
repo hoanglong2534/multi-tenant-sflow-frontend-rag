@@ -9,6 +9,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { MOCK_PASSWORD, PLATFORM_ADMIN, TENANTS, USERS } from '../fixtures/accounts';
 import { login, tenantLogin } from '../fixtures/session';
+import { logout } from '../fixtures/ui';
 
 /** Mục trong danh sách thả xuống của antd Select — bản a11y của antd chỉ dựng vài `role=option` đầu, nên chọn theo `title` */
 const selectOption = (page: Page, label: string) => page.locator(`.ant-select-item-option[title="${label}"]`);
@@ -113,9 +114,7 @@ test('khởi tạo doanh nghiệp mới: 6 bước chạy xong → quản trị 
   await expect(page.getByText('Doanh nghiệp đã sẵn sàng')).toBeVisible({ timeout: 15_000 });
   await expect(steps.getByText('đã xong')).toHaveCount(6);
 
-  await page.getByRole('button', { name: 'Tài khoản' }).click();
-  await page.getByRole('menuitem', { name: 'Đăng xuất' }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await logout(page);
 
   await login(page, tenantLogin('thanhdat'), 'admin');
   await expect(page).toHaveURL(/\/t\/thanhdat\/first-login\/change-password/);
@@ -151,9 +150,7 @@ test('tạm khoá hoanglong → người dùng đăng nhập bị báo doanh ngh
   await dialog.getByRole('button', { name: 'Tạm khoá' }).click();
   await expect(rowOf(page, TENANTS.hoanglong.code)).toContainText('Tạm khoá');
 
-  await page.getByRole('button', { name: 'Tài khoản' }).click();
-  await page.getByRole('menuitem', { name: 'Đăng xuất' }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await logout(page);
   await login(page, tenantLogin(TENANTS.hoanglong.code), USERS.admin);
   await expect(msg(page, 'MSG-13')).toBeVisible();
 
@@ -163,9 +160,7 @@ test('tạm khoá hoanglong → người dùng đăng nhập bị báo doanh ngh
   await page.getByRole('dialog', { name: 'Mở khoá doanh nghiệp' }).getByRole('button', { name: 'Mở khoá' }).click();
   await expect(rowOf(page, TENANTS.hoanglong.code)).toContainText('Đang hoạt động');
 
-  await page.getByRole('button', { name: 'Tài khoản' }).click();
-  await page.getByRole('menuitem', { name: 'Đăng xuất' }).click();
-  await expect(page).toHaveURL(/\/login$/);
+  await logout(page);
   await login(page, tenantLogin(TENANTS.hoanglong.code), USERS.admin);
   await expect(page).toHaveURL(/\/t\/hoanglong$/);
 });

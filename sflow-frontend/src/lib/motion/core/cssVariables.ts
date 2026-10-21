@@ -14,6 +14,7 @@ export function applyMotionCssVariables(timeScale = 1): void {
   style.setProperty('--motion-ease-in-out', cubicBezier('inOut'));
   style.setProperty('--motion-distance-enter', `${motionDistance.enter}px`);
   style.setProperty('--motion-distance-micro', `${motionDistance.micro}px`);
+  style.setProperty('--motion-distance-lift', `${motionDistance.lift}px`);
   style.setProperty('--motion-stagger-step', `${Math.round(motionStagger.step * timeScale * 1000)}ms`);
   style.setProperty('--motion-stagger-max', `${Math.round(motionStagger.max * timeScale * 1000)}ms`);
 }

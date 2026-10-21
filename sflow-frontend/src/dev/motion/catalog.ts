@@ -128,8 +128,10 @@ export const MOTION_EFFECTS: readonly MotionEffect[] = [
     code: 'HU-12',
     name: 'Micro-interaction: thẻ hover, nút có mũi tên, gạch chân, lỗi/thành công, vòng focus',
     layer: 5,
-    usedAt: 'Mọi màn',
-    usage: 'Dựng ở tầng 5 — lớp CSS dùng token.',
-    ready: false,
+    usedAt:
+      'Thẻ số bấm được (bảng điều khiển, báo cáo, danh sách hoá đơn) · ô mức dùng SCR-69 · thẻ mẫu đơn SCR-51 · nút Đăng nhập · liên kết màn trước đăng nhập · chuông, menu tài khoản · mọi ô nhập lỗi · mọi hộp báo thành công',
+    usage:
+      'Lớp CSS ở motion.css: sflow-lift (thẻ), sflow-btn-arrow (biểu tượng mũi tên, iconPosition="end", aria-hidden), <TransitionLink underline>, sflow-press (nút biểu tượng). Ô lỗi và hộp báo thành công tự chạy theo lớp trạng thái của antd.',
+    ready: true,
   },
 ];

@@ -87,7 +87,9 @@ export function ForgotPasswordPage() {
           {t('forgot.submit')}
         </Button>
       </Form>
-      <TransitionLink to={loginPath}>{t('common.backToLogin')}</TransitionLink>
+      <TransitionLink to={loginPath} underline>
+        {t('common.backToLogin')}
+      </TransitionLink>
     </AuthShell>
   );
 }

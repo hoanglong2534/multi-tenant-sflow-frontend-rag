@@ -1,7 +1,7 @@
 /**
  * Thẻ số tổng hợp đặt trên đầu một màn danh sách hoặc bảng điều khiển — nhãn, con số, dòng chú thích. Bấm được thì là một
  * nút bật/tắt bộ lọc tương ứng (ví dụ danh sách hoá đơn: *Đã thu · Chưa thu · Quá hạn · Thất bại*), hoặc là liên kết sang
- * trang khác (bảng điều khiển: thẻ *Chờ tôi xử lý* mở danh sách đơn).
+ * trang khác (bảng điều khiển: thẻ *Chờ tôi xử lý* mở danh sách đơn). Thẻ bấm được nhấc lên khi rê chuột (lớp `sflow-lift`).
  */
 import { Flex, theme, Typography } from 'antd';
 import type { ReactNode } from 'react';
@@ -64,7 +64,7 @@ export function StatCard({ label, value, hint, tone, active = false, onClick, to
   };
   if (to) {
     return (
-      <TransitionLink to={to} data-testid={testId} style={{ ...boxStyle, display: 'block', height: '100%', color: 'inherit' }}>
+      <TransitionLink to={to} data-testid={testId} className="sflow-lift" style={{ ...boxStyle, display: 'block', height: '100%', color: 'inherit' }}>
         {content}
       </TransitionLink>
     );
@@ -77,7 +77,14 @@ export function StatCard({ label, value, hint, tone, active = false, onClick, to
     );
   }
   return (
-    <button type="button" data-testid={testId} aria-pressed={active} onClick={onClick} style={{ ...boxStyle, cursor: 'pointer', font: 'inherit' }}>
+    <button
+      type="button"
+      data-testid={testId}
+      aria-pressed={active}
+      onClick={onClick}
+      className="sflow-lift"
+      style={{ ...boxStyle, cursor: 'pointer', font: 'inherit' }}
+    >
       {content}
     </button>
   );

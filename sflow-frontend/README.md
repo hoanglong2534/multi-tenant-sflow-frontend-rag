@@ -425,6 +425,8 @@ Trang **không tự viết `try/catch`**. Thao tác ghi dùng `useAppMutation`; 
 **Chuyển động**
 
 - Dùng Motion và CSS, chỉ ở những chỗ có ích (chuyển màn, mở popup…). Người dùng bật _giảm chuyển động_ trong hệ điều hành thì hiệu ứng tự tắt.
+- Đã có: chuyển màn, màn chờ khởi động, thanh trên đổi nền khi cuộn, tiêu đề tách từ, số đếm, và vi tương tác — thẻ bấm được nhấc lên khi rê chuột, mũi tên của nút _Đăng nhập_, gạch chân liên kết, vòng focus khi đi bằng bàn phím, ô nhập sai rung khi bấm gửi, biểu tượng hộp báo thành công bật nhẹ.
+- Thẻ mới muốn có hiệu ứng rê chuột: thêm `className="sflow-lift"` vào phần tử mang nền của thẻ. Liên kết chữ đứng riêng: `<TransitionLink underline>`. Ô nhập lỗi rung tự áp cho mọi biểu mẫu antd, không cần làm gì.
 - Xem thử mọi hiệu ứng ở `/dev/motion` (chỉ có khi chạy dev). Danh sách hiệu ứng và chỗ chỉnh ở `docs/motion-language.md`.
 
 ---
@@ -483,6 +485,8 @@ Các tệp trong `e2e/journeys/`:
 | ------------------------ | --------------------------------------------------------------------- |
 | `auth-session`           | Đăng nhập, đăng xuất, chặn quyền, đổi doanh nghiệp, lần đăng nhập đầu |
 | `motion-foundation`      | Chuyển động nền, chế độ giảm chuyển động                              |
+| `motion-text`            | Tiêu đề tách từ, số đếm                                               |
+| `motion-micro`           | Vi tương tác: thẻ, nút, liên kết, vòng focus, ô lỗi rung, thành công  |
 | `l01-notification-audit` | Thông báo, nhật ký doanh nghiệp                                       |
 | `l02-packages-tenants`   | Gói dịch vụ, vòng đời doanh nghiệp                                    |
 | `l03-billing`            | Hoá đơn, thanh toán                                                   |

@@ -44,6 +44,23 @@ async function ask(page: Page, question: string) {
 const lastAnswer = (page: Page) => page.getByTestId('chat-answer').last();
 
 /**
+ * Bắt đầu ghi lại việc chỉ báo "đang soạn câu trả lời" từng hiện. Chỉ báo chỉ hiện trong lúc chờ (có khi chưa tới một giây),
+ * máy chạy nặng thì `toBeVisible()` có thể không kịp thấy — ghi bằng bộ theo dõi DOM rồi kiểm sau khi câu trả lời về.
+ */
+async function recordTypingIndicator(page: Page) {
+  await page.evaluate(() => {
+    const store = window as unknown as { __typingSeen: boolean };
+    store.__typingSeen = false;
+    new MutationObserver(() => {
+      if (document.querySelector('[data-testid="chat-typing"]')) store.__typingSeen = true;
+    }).observe(document.body, { subtree: true, childList: true });
+  });
+}
+
+/** Chỉ báo "đang soạn câu trả lời" đã từng hiện kể từ lúc gọi `recordTypingIndicator`. */
+const typingIndicatorSeen = (page: Page) => page.evaluate(() => (window as unknown as { __typingSeen: boolean }).__typingSeen);
+
+/**
  * Sửa thẳng dữ liệu mock của Hoàng Long (như một người khác vừa thao tác ở nơi khác) rồi ghi xuống bộ nhớ trình duyệt.
  * `script` nhận `tenant` (vùng dữ liệu Hoàng Long) và `master` (dữ liệu nền tảng).
  */
@@ -95,9 +112,10 @@ test('Hỏi về quy định: câu trả lời kèm dấu [1] và danh sách ngu
   await openChat(page);
   await expect(page.getByTestId('chat-welcome')).toBeVisible();
   await expect(page.getByTestId('chat-quota')).toHaveText('Lượt hỏi tháng này: 460/500');
+  await recordTypingIndicator(page);
   await ask(page, 'Nghỉ kết hôn được mấy ngày?');
-  await expect(page.getByTestId('chat-typing')).toBeVisible();
   await expect(lastAnswer(page)).toHaveAttribute('data-kind', 'SOURCED', { timeout: ANSWER_TIMEOUT });
+  expect(await typingIndicatorSeen(page)).toBe(true);
   await expect(lastAnswer(page)).toContainText('Nghỉ kết hôn được 3 ngày');
   await expect(page).toHaveURL(/session=\d+/);
   await expect(page.getByTestId('session-list')).toContainText('Nghỉ kết hôn được mấy ngày?');

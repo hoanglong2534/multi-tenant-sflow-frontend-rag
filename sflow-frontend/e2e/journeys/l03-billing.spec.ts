@@ -10,6 +10,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { PLATFORM_ADMIN, TENANTS, USERS } from '../fixtures/accounts';
 import { login, tenantLogin } from '../fixtures/session';
+import { logout } from '../fixtures/ui';
 
 const msg = (page: Page, code: string) => page.locator(`[data-msg-code="${code}"]`);
 const tableRows = (page: Page) => page.locator('.ant-table-tbody tr.ant-table-row');
@@ -25,12 +26,6 @@ async function loginPlatform(page: Page) {
 async function loginTenantAdmin(page: Page, code: string) {
   await login(page, tenantLogin(code), USERS.admin);
   await expect(page).toHaveURL(new RegExp(`/t/${code}$`));
-}
-
-async function logout(page: Page) {
-  await page.getByRole('button', { name: 'Tài khoản' }).click();
-  await page.getByRole('menuitem', { name: 'Đăng xuất' }).click();
-  await expect(page).toHaveURL(/\/login$/);
 }
 
 /** Chọn doanh nghiệp trong ô tìm có gợi ý của popup lập hoá đơn — gõ mã để lọc vì danh sách thả xuống chỉ dựng vài mục đầu. */

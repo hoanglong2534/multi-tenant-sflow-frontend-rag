@@ -35,8 +35,8 @@ export type MotionEaseName = keyof typeof motionEase;
 /** Lệch nhịp giữa các phần tử con; tổng một danh sách không vượt `max` dù danh sách dài */
 export const motionStagger = { step: 0.06, max: 0.5 } as const;
 
-/** Khoảng dịch, đơn vị px: phần tử đi vào trồi lên `enter`; micro-interaction dịch `micro` */
-export const motionDistance = { enter: 8, micro: 4 } as const;
+/** Khoảng dịch, đơn vị px: phần tử đi vào trồi lên `enter`; vi tương tác dịch `micro` (mũi tên, ô lỗi rung); thẻ nhấc lên `lift` khi rê chuột */
+export const motionDistance = { enter: 8, micro: 4, lift: 2 } as const;
 
 /** Màn chờ khởi động: chỉ hiện nếu khởi động lâu hơn `showAfterMs`; đã hiện thì giữ tối thiểu `minVisibleMs` cho khỏi nháy (mili giây). */
 export const bootSplashTiming = { showAfterMs: 300, minVisibleMs: 400 } as const;

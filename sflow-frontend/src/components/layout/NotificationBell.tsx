@@ -226,7 +226,7 @@ export function NotificationBell({ tree, tenantCode }: NotificationBellProps) {
       content={<div style={{ maxHeight: layoutSize.bellPanelMaxHeight, overflowY: 'auto', padding: token.paddingXXS }}>{panel}</div>}
     >
       <Badge count={unread} overflowCount={MAX_BADGE_COUNT} size="small" offset={BADGE_OFFSET}>
-        <Button type="text" shape="circle" icon={<BellOutlined />} aria-label={label} aria-haspopup="dialog" aria-expanded={open} />
+        <Button type="text" shape="circle" className="sflow-press" icon={<BellOutlined />} aria-label={label} aria-haspopup="dialog" aria-expanded={open} />
       </Badge>
     </Popover>
   );
