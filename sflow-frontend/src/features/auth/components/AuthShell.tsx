@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 
 import { BrandMark } from '@/components/brand/BrandMark';
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
+import { SplitText } from '@/components/motion/SplitText';
 import { layoutSize } from '@/lib/theme/tokens';
 
 /** Tham số của khung màn trước đăng nhập. */
@@ -35,7 +36,7 @@ export function AuthShell({ header, children, wide = false, showLanguage = true 
           <Flex vertical justify="center" align="center" gap={token.margin} style={{ height: '100%', padding: token.paddingXL }}>
             <BrandMark size="lg" />
             <Typography.Title level={3} style={{ margin: 0, textAlign: 'center' }}>
-              {t('shell.tagline')}
+              <SplitText text={t('shell.tagline')} playOnceKey="auth-tagline" />
             </Typography.Title>
             <Typography.Text type="secondary" style={{ maxWidth: layoutSize.authCardMaxWidth, textAlign: 'center' }}>
               {t('shell.subtitle')}

@@ -16,6 +16,7 @@ import { ExportButton } from '@/components/data-table/ExportButton';
 import { StatCard } from '@/components/data-table/StatCard';
 import { useTableParams } from '@/components/data-table/useTableParams';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { CountUp } from '@/components/motion/CountUp';
 import { TransitionLink } from '@/components/motion/TransitionLink';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
@@ -90,16 +91,16 @@ function RevenueView({ report, month, onMonthChange }: RevenueViewProps) {
     <Flex vertical gap={token.marginMD}>
       <Row gutter={[token.margin, token.margin]}>
         <Col span={6}>
-          <StatCard testId="card-collected" label={t('revenue.collected')} value={formatVnd(summary.collected, language)} tone="success" />
+          <StatCard testId="card-collected" label={t('revenue.collected')} value={<CountUp value={summary.collected} format={(current) => formatVnd(current, language)} />} tone="success" />
         </Col>
         <Col span={6}>
-          <StatCard testId="card-paid-count" label={t('revenue.paidCount')} value={formatNumber(summary.paidCount, language)} />
+          <StatCard testId="card-paid-count" label={t('revenue.paidCount')} value={<CountUp value={summary.paidCount} format={(current) => formatNumber(current, language)} />} />
         </Col>
         <Col span={6}>
-          <StatCard testId="card-outstanding" label={t('revenue.outstanding')} value={formatVnd(summary.outstanding, language)} tone={summary.outstanding > 0 ? 'warning' : undefined} />
+          <StatCard testId="card-outstanding" label={t('revenue.outstanding')} value={<CountUp value={summary.outstanding} format={(current) => formatVnd(current, language)} />} tone={summary.outstanding > 0 ? 'warning' : undefined} />
         </Col>
         <Col span={6}>
-          <StatCard testId="card-overdue" label={t('revenue.overdueCount')} value={formatNumber(summary.overdueCount, language)} tone={summary.overdueCount > 0 ? 'error' : undefined} />
+          <StatCard testId="card-overdue" label={t('revenue.overdueCount')} value={<CountUp value={summary.overdueCount} format={(current) => formatNumber(current, language)} />} tone={summary.overdueCount > 0 ? 'error' : undefined} />
         </Col>
       </Row>
       <Row gutter={[token.margin, token.margin]}>

@@ -15,6 +15,7 @@ import { ExportButton } from '@/components/data-table/ExportButton';
 import { StatCard } from '@/components/data-table/StatCard';
 import { useTableParams } from '@/components/data-table/useTableParams';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { CountUp } from '@/components/motion/CountUp';
 import { TransitionLink } from '@/components/motion/TransitionLink';
 import { managedBranches, toDepartmentOptions } from '@/components/org/departmentOptions';
 import { PageContainer } from '@/components/page/PageContainer';
@@ -130,10 +131,10 @@ function ProcessingView({ report, assigneeLink, bucketLink }: ProcessingViewProp
           />
         </Col>
         <Col span={8}>
-          <StatCard testId="card-reject-rate" label={t('processing.rejectRate')} value={formatPercent(summary.rejectRate, language)} />
+          <StatCard testId="card-reject-rate" label={t('processing.rejectRate')} value={summary.rejectRate === null ? formatPercent(null, language) : <CountUp value={summary.rejectRate} format={(current) => formatPercent(current, language)} />} />
         </Col>
         <Col span={8}>
-          <StatCard testId="card-revision-rate" label={t('processing.revisionRate')} value={formatPercent(summary.revisionRate, language)} />
+          <StatCard testId="card-revision-rate" label={t('processing.revisionRate')} value={summary.revisionRate === null ? formatPercent(null, language) : <CountUp value={summary.revisionRate} format={(current) => formatPercent(current, language)} />} />
         </Col>
       </Row>
       <SectionCard title={t('processing.byAssignee')}>

@@ -19,6 +19,8 @@ import { loginPlatform, msg, tableRows } from '../fixtures/ui';
  * "Dưới 1 ngày … 2".
  */
 async function numberIn(locator: Locator): Promise<number> {
+  // Ô số đang chạy hiệu ứng đếm thì chờ đếm xong, kẻo đọc phải số trung gian
+  await expect(locator.locator('[data-counting]')).toHaveCount(0);
   const text = (await locator.innerText()).replace(/\./g, '');
   const matches = text.match(/\d+/g);
   if (!matches) throw new Error(`Không thấy số trong "${text}"`);

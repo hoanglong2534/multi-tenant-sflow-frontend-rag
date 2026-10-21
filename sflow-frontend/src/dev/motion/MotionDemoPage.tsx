@@ -18,10 +18,12 @@ import {
   theme,
   Typography,
 } from 'antd';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 
 import { BrandMark } from '@/components/brand/BrandMark';
+import { CountUp } from '@/components/motion/CountUp';
+import { SplitText } from '@/components/motion/SplitText';
 import { PageContainer } from '@/components/page/PageContainer';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import {
@@ -38,6 +40,8 @@ import {
   useMotionPreferences,
   useScrolledFlag,
 } from '@/lib/motion';
+
+import { formatNumber, formatVnd } from '@/utils/format/number';
 
 import { LAYER_NAMES, MOTION_EFFECTS, type MotionEffect } from './catalog';
 
@@ -117,12 +121,51 @@ function PageTransitionDemo() {
   );
 }
 
+/** Câu thử nhiều dấu chồng (dấu mũ + sắc/hỏi trên chữ hoa, dấu nặng) để soát mặt nạ có cắt dấu không. */
+const SPLIT_SAMPLE = 'Ứng dụng quản lý quy trình — Ấn định, Kiểm duyệt, Hỗ trợ đặt hàng';
+
+/** Khối thử tiêu đề tách từ: bấm để gắn lại tiêu đề và chạy lại hiệu ứng. */
+function SplitTextDemo() {
+  const [round, setRound] = useState(0);
+  return (
+    <Flex vertical gap="small" align="flex-start">
+      <Typography.Title level={3} style={{ margin: 0 }} data-testid="demo-split">
+        <SplitText key={round} text={SPLIT_SAMPLE} />
+      </Typography.Title>
+      <Button onClick={() => setRound((value) => value + 1)}>Phát lại</Button>
+    </Flex>
+  );
+}
+
+/** Khối thử số đếm: ba kiểu số (số, tiền, phần trăm); bấm để gắn lại và đếm lại. */
+function CountUpDemo() {
+  const [round, setRound] = useState(0);
+  return (
+    <Flex vertical gap="small" align="flex-start">
+      <Space size="large" key={round} data-testid="demo-count">
+        <Typography.Title level={3} style={{ margin: 0 }}>
+          <CountUp value={1234567} format={(current) => formatNumber(current, 'vi')} />
+        </Typography.Title>
+        <Typography.Title level={3} style={{ margin: 0 }}>
+          <CountUp value={25500000} format={(current) => formatVnd(current, 'vi')} />
+        </Typography.Title>
+        <Typography.Title level={3} style={{ margin: 0 }}>
+          <CountUp value={87.5} format={(current) => `${formatNumber(current, 'vi', 1)}%`} />
+        </Typography.Title>
+      </Space>
+      <Button onClick={() => setRound((value) => value + 1)}>Phát lại</Button>
+    </Flex>
+  );
+}
+
 /** Khối thử của một hiệu ứng trên trang demo, tuỳ theo mã hiệu ứng. */
 function EffectDemo({ effect }: { effect: MotionEffect }) {
   if (effect.code === 'HU-01') return <PageTransitionDemo />;
   if (effect.code === 'HU-03') {
     return <Button onClick={() => replayBootSplash()}>Phát lại màn chờ (mô phỏng khởi động 1,1 giây)</Button>;
   }
+  if (effect.code === 'HU-04') return <SplitTextDemo />;
+  if (effect.code === 'HU-05') return <CountUpDemo />;
   if (effect.code === 'HU-10') {
     return (
       <Typography.Text>

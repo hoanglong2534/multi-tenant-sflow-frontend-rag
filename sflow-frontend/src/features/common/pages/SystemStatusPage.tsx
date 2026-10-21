@@ -23,6 +23,7 @@ import { useShallow } from 'zustand/react/shallow';
 
 import { BrandMark } from '@/components/brand/BrandMark';
 import { MessageText } from '@/components/feedback/MessageText';
+import { SplitText } from '@/components/motion/SplitText';
 import { isMsgCode, type MsgCode } from '@/config/messages';
 import { homePathOf, pathOf, screenOf } from '@/config/screens';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
@@ -120,7 +121,7 @@ export function SystemStatusPage() {
   const content = (
     <Result
       icon={<span style={{ fontSize: token.fontSizeHeading1 * 2, color: token.colorTextTertiary }}>{ICONS[kind]}</span>}
-      title={t(`common:status.title.${kind}`)}
+      title={<SplitText key={kind} text={t(`common:status.title.${kind}`)} />}
       subTitle={
         <MessageText
           code={code}

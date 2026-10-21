@@ -12,6 +12,7 @@ import { DailyBarChart, type DailyBarPoint } from '@/components/chart/DailyBarCh
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { MessageText } from '@/components/feedback/MessageText';
 import { QueryStateView } from '@/components/feedback/QueryStateView';
+import { CountUp } from '@/components/motion/CountUp';
 import { TransitionLink } from '@/components/motion/TransitionLink';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
@@ -99,7 +100,7 @@ function CallsCard({ usage }: { usage: AiUsage }) {
     <MetricCard title={t('usage.calls')} level={level} testId="usage-calls">
       {usesOwnKey ? (
         <>
-          <BigNumber>{formatNumber(usage.aiCallUsed, language)}</BigNumber>
+          <BigNumber><CountUp value={usage.aiCallUsed} format={(current) => formatNumber(current, language)} /></BigNumber>
           <Typography.Text type="secondary">{t('usage.ownKeyCalls')}</Typography.Text>
         </>
       ) : (
@@ -167,7 +168,7 @@ function UsageView({ usage }: { usage: AiUsage }) {
         </Col>
         <Col xs={24} lg={12}>
           <MetricCard title={t('usage.documents')} to={libraryPath} testId="usage-documents">
-            <BigNumber>{formatNumber(usage.documentTotal, language)}</BigNumber>
+            <BigNumber><CountUp value={usage.documentTotal} format={(current) => formatNumber(current, language)} /></BigNumber>
             <Typography.Text type="secondary">
               {t('usage.documentBreakdown', { indexed: usage.documentIndexed, processing: usage.documentProcessing, failed: usage.documentFailed })}
             </Typography.Text>
@@ -175,7 +176,7 @@ function UsageView({ usage }: { usage: AiUsage }) {
         </Col>
         <Col xs={24} lg={12}>
           <MetricCard title={t('usage.storage')} testId="usage-storage">
-            <BigNumber>{formatNumber(usage.knowledgeStorageMb, language, 1)} MB</BigNumber>
+            <BigNumber><CountUp value={usage.knowledgeStorageMb} format={(current) => formatNumber(current, language, 1)} /> MB</BigNumber>
             <Typography.Text type="secondary">{t('usage.storageShared', { limit: storageLimitText })}</Typography.Text>
           </MetricCard>
         </Col>

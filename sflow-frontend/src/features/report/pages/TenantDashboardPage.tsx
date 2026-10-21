@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 
 import { StatCard } from '@/components/data-table/StatCard';
 import { useTableParams } from '@/components/data-table/useTableParams';
+import { CountUp } from '@/components/motion/CountUp';
 import { TransitionLink } from '@/components/motion/TransitionLink';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
@@ -104,7 +105,7 @@ function MineBlock({ dashboard }: { dashboard: TenantDashboard }) {
             testId="card-assigned"
             to={`${ticketList}?tab=assigned`}
             label={t('tenant.assigned')}
-            value={formatNumber(mine.pendingCount, language)}
+            value={<CountUp value={mine.pendingCount} format={(current) => formatNumber(current, language)} />}
             tone={mine.overdueCount > 0 ? 'error' : undefined}
             hint={mine.overdueCount > 0 ? t('tenant.overdueCount', { count: mine.overdueCount }) : undefined}
           />
@@ -112,14 +113,14 @@ function MineBlock({ dashboard }: { dashboard: TenantDashboard }) {
         {myTickets ? (
           <>
             <Col span={8}>
-              <StatCard testId="card-my-running" to={`${ticketList}?tab=mine&status=PENDING`} label={t('tenant.myRunning')} value={formatNumber(myTickets.runningCount, language)} />
+              <StatCard testId="card-my-running" to={`${ticketList}?tab=mine&status=PENDING`} label={t('tenant.myRunning')} value={<CountUp value={myTickets.runningCount} format={(current) => formatNumber(current, language)} />} />
             </Col>
             <Col span={8}>
               <StatCard
                 testId="card-my-revision"
                 to={`${ticketList}?tab=mine&status=REVISION_REQUESTED`}
                 label={t('tenant.myRevision')}
-                value={formatNumber(myTickets.revisionCount, language)}
+                value={<CountUp value={myTickets.revisionCount} format={(current) => formatNumber(current, language)} />}
                 tone={myTickets.revisionCount > 0 ? 'warning' : undefined}
               />
             </Col>
@@ -198,14 +199,14 @@ function DepartmentBlock({ block, onSelect }: { block: NonNullable<TenantDashboa
       <Flex vertical gap={token.marginMD} data-testid="block-department">
         <Row gutter={[token.margin, token.margin]}>
           <Col span={8}>
-            <StatCard testId="card-dept-running" to={`${base}&status=PENDING&status=REVISION_REQUESTED`} label={t('tenant.deptRunning')} value={formatNumber(block.runningCount, language)} />
+            <StatCard testId="card-dept-running" to={`${base}&status=PENDING&status=REVISION_REQUESTED`} label={t('tenant.deptRunning')} value={<CountUp value={block.runningCount} format={(current) => formatNumber(current, language)} />} />
           </Col>
           <Col span={8}>
             <StatCard
               testId="card-dept-overdue"
               to={`${base}&overdue=1`}
               label={t('tenant.deptOverdue')}
-              value={formatNumber(block.overdueCount, language)}
+              value={<CountUp value={block.overdueCount} format={(current) => formatNumber(current, language)} />}
               tone={block.overdueCount > 0 ? 'error' : undefined}
             />
           </Col>
@@ -214,7 +215,7 @@ function DepartmentBlock({ block, onSelect }: { block: NonNullable<TenantDashboa
               testId="card-dept-completed"
               to={`${base}&completedFrom=${monthStart}&completedTo=${today}`}
               label={t('tenant.deptCompleted')}
-              value={formatNumber(block.completedThisMonth, language)}
+              value={<CountUp value={block.completedThisMonth} format={(current) => formatNumber(current, language)} />}
               tone="success"
             />
           </Col>
@@ -275,7 +276,7 @@ function TenantBlock({ block }: { block: NonNullable<TenantDashboard['tenant']> 
         ) : null}
         {block.departmentCount !== undefined ? (
           <Col span={6}>
-            <StatCard testId="card-departments" to={screenPath('SCR-31')} label={t('tenant.departments')} value={formatNumber(block.departmentCount, language)} />
+            <StatCard testId="card-departments" to={screenPath('SCR-31')} label={t('tenant.departments')} value={<CountUp value={block.departmentCount} format={(current) => formatNumber(current, language)} />} />
           </Col>
         ) : null}
         {block.ticketsThisMonth ? (
@@ -291,7 +292,7 @@ function TenantBlock({ block }: { block: NonNullable<TenantDashboard['tenant']> 
         ) : null}
         {block.publishedForms !== undefined ? (
           <Col span={6}>
-            <StatCard testId="card-forms" to={screenPath('SCR-40')} label={t('tenant.publishedForms')} value={formatNumber(block.publishedForms, language)} />
+            <StatCard testId="card-forms" to={screenPath('SCR-40')} label={t('tenant.publishedForms')} value={<CountUp value={block.publishedForms} format={(current) => formatNumber(current, language)} />} />
           </Col>
         ) : null}
       </Row>
@@ -415,6 +416,7 @@ export function TenantDashboardPage() {
     <PageContainer>
       <PageHeader
         title={greeting}
+        splitTitle
         description={t('screens.SCR-29')}
         extra={
           canCreate ? (

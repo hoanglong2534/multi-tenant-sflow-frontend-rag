@@ -2,7 +2,8 @@
  * CSS chuyển động dùng chung — chỉ những gì CSS-in-JS của antd không viết được (pseudo-element, @supports,
  * ::view-transition-*). KHÔNG viết con số nào ở đây:
  *   --motion-micro | --motion-ui | --motion-reveal | --motion-page · --motion-ease-out | --motion-ease-in-out ·
- *   --motion-distance-enter | --motion-distance-micro   ← lib/motion/core/cssVariables.ts (từ lib/motion/tokens.ts)
+ *   --motion-distance-enter | --motion-distance-micro · --motion-stagger-step | --motion-stagger-max
+ *                                                       ← lib/motion/core/cssVariables.ts (từ lib/motion/tokens.ts)
  *   --sflow-surface | --sflow-surface-glass | --sflow-shadow-raised | --sflow-layout-bg ← lib/theme/cssVariables.ts
  * <html data-motion="full|reduce"> do lib/motion/core/preferences.ts ghi — nguồn duy nhất cho giảm chuyển động.
  * Chỉ animate transform, opacity, clip-path.
@@ -100,6 +101,40 @@
 /* Tiêu đề trang nhận focus sau khi chuyển màn — chỉ vẽ vòng focus khi người dùng đi bằng bàn phím */
 [data-page-title]:focus:not(:focus-visible) {
   outline: none;
+}
+
+/* ─── Tiêu đề tách từ ──────────────────────────────────────────────────────────────────────────────
+ * Mỗi từ (components/motion/SplitText.tsx) nằm trong một mặt nạ cắt phần tràn, và trượt lên từ dưới mặt nạ; từ sau trễ
+ * hơn từ trước một nhịp lệch, tổng trễ không quá --motion-stagger-max dù câu dài.
+ * Mặt nạ chừa đệm trên và dưới cho dấu tiếng Việt (dấu mũ chồng dấu sắc trên chữ hoa như "Ấ", dấu nặng dưới chân chữ),
+ * rồi trừ lại bằng lề âm để dòng chữ không cao thêm. Đệm luôn có, kể cả khi không chạy, nên bố cục không đổi.
+ * Chỉ animate transform; `backwards` để chạy xong không còn transform nào bám lại. */
+@keyframes sflow-split-rise {
+  from {
+    transform: translateY(110%);
+  }
+}
+
+.sflow-split-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-block: 0.22em 0.12em;
+  margin-block: -0.22em -0.12em;
+}
+
+.sflow-split-word {
+  display: inline-block;
+}
+
+:root[data-motion='full'] .sflow-split-play {
+  animation: sflow-split-rise var(--motion-reveal) var(--motion-ease-out) backwards;
+  animation-delay: min(calc(var(--sflow-split-index) * var(--motion-stagger-step)), var(--motion-stagger-max));
+}
+
+/* Giảm chuyển động: cả câu chỉ mờ dần cùng lúc, không trượt, không trễ */
+:root[data-motion='reduce'] .sflow-split-play {
+  animation: sflow-fade-in var(--motion-micro) linear backwards;
 }
 
 /* ─── Thanh trên đổi nền khi cuộn ──────────────────────────────────────────────────────────────────

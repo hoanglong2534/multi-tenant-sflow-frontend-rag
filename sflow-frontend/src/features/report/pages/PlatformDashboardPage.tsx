@@ -15,6 +15,7 @@ import { ShareDonutChart } from '@/components/chart/ShareDonutChart';
 import { StatCard } from '@/components/data-table/StatCard';
 import { useTableParams } from '@/components/data-table/useTableParams';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { CountUp } from '@/components/motion/CountUp';
 import { TransitionLink } from '@/components/motion/TransitionLink';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
@@ -176,7 +177,7 @@ function SummaryCards({ dashboard }: { dashboard: PlatformDashboard }) {
             testId="card-tenants"
             to={pathOf('SCR-13')}
             label={t('platform.tenantTotal')}
-            value={formatNumber(dashboard.tenantTotal, language)}
+            value={<CountUp value={dashboard.tenantTotal} format={(current) => formatNumber(current, language)} />}
             hint={t('platform.newInPeriod', { count: dashboard.newInPeriod })}
           />
         </Col>
@@ -185,20 +186,20 @@ function SummaryCards({ dashboard }: { dashboard: PlatformDashboard }) {
             testId="card-active"
             to={`${pathOf('SCR-13')}?status=ACTIVE`}
             label={t('platform.active')}
-            value={formatNumber(byStatus.ACTIVE, language)}
+            value={<CountUp value={byStatus.ACTIVE} format={(current) => formatNumber(current, language)} />}
             tone="success"
             hint={t('platform.activeHint', { suspended: byStatus.SUSPENDED, expired: byStatus.EXPIRED })}
           />
         </Col>
         <Col span={6}>
-          <StatCard testId="card-revenue" to={pathOf('SCR-26')} label={t('platform.revenue')} value={formatVnd(dashboard.revenue, language)} hint={revenueChangeText(dashboard, t)} />
+          <StatCard testId="card-revenue" to={pathOf('SCR-26')} label={t('platform.revenue')} value={<CountUp value={dashboard.revenue} format={(current) => formatVnd(current, language)} />} hint={revenueChangeText(dashboard, t)} />
         </Col>
         <Col span={6}>
           <StatCard
             testId="card-outstanding"
             to={`${pathOf('SCR-17')}?status=PENDING&status=PROCESSING&status=FAILED`}
             label={t('platform.outstanding')}
-            value={formatNumber(dashboard.outstanding.count, language)}
+            value={<CountUp value={dashboard.outstanding.count} format={(current) => formatNumber(current, language)} />}
             tone={dashboard.outstanding.count > 0 ? 'warning' : undefined}
             hint={formatVnd(dashboard.outstanding.amount, language)}
           />
@@ -265,6 +266,7 @@ export function PlatformDashboardPage() {
     <PageContainer>
       <PageHeader
         title={t('screens.SCR-10')}
+        splitTitle
         description={t('platform.description')}
         extra={
           <Flex align="center" gap={token.marginXS}>

@@ -14,6 +14,7 @@ import { ExportButton } from '@/components/data-table/ExportButton';
 import { StatCard } from '@/components/data-table/StatCard';
 import { useTableParams } from '@/components/data-table/useTableParams';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { CountUp } from '@/components/motion/CountUp';
 import { TransitionLink } from '@/components/motion/TransitionLink';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
@@ -76,19 +77,19 @@ function GrowthView({ report }: { report: GrowthReport }) {
     <Flex vertical gap={token.marginMD}>
       <Row gutter={[token.margin, token.margin]} wrap={false}>
         <Col flex={1}>
-          <StatCard testId="card-new" label={t('growth.newCount')} value={formatNumber(summary.newCount, language)} tone="success" />
+          <StatCard testId="card-new" label={t('growth.newCount')} value={<CountUp value={summary.newCount} format={(current) => formatNumber(current, language)} />} tone="success" />
         </Col>
         <Col flex={1}>
-          <StatCard testId="card-renewed" label={t('growth.renewedCount')} value={formatNumber(summary.renewedCount, language)} />
+          <StatCard testId="card-renewed" label={t('growth.renewedCount')} value={<CountUp value={summary.renewedCount} format={(current) => formatNumber(current, language)} />} />
         </Col>
         <Col flex={1}>
-          <StatCard testId="card-expired" label={t('growth.expiredCount')} value={formatNumber(summary.expiredCount, language)} tone={summary.expiredCount > 0 ? 'warning' : undefined} />
+          <StatCard testId="card-expired" label={t('growth.expiredCount')} value={<CountUp value={summary.expiredCount} format={(current) => formatNumber(current, language)} />} tone={summary.expiredCount > 0 ? 'warning' : undefined} />
         </Col>
         <Col flex={1}>
-          <StatCard testId="card-terminated" label={t('growth.terminatedCount')} value={formatNumber(summary.terminatedCount, language)} />
+          <StatCard testId="card-terminated" label={t('growth.terminatedCount')} value={<CountUp value={summary.terminatedCount} format={(current) => formatNumber(current, language)} />} />
         </Col>
         <Col flex={1}>
-          <StatCard testId="card-retention" label={t('growth.retention')} value={formatPercent(summary.retentionRate, language)} hint={retentionHint} />
+          <StatCard testId="card-retention" label={t('growth.retention')} value={summary.retentionRate === null ? formatPercent(null, language) : <CountUp value={summary.retentionRate} format={(current) => formatPercent(current, language)} />} hint={retentionHint} />
         </Col>
       </Row>
       <SectionCard title={t('growth.chartTitle')}>

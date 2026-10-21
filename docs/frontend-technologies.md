@@ -36,9 +36,9 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã cài, ch
 
 | # | Tên | Loại | Công dụng một dòng | Trạng thái |
 |---|---|---|---|---|
-| 1 | Motion (`motion`) | Thư viện JavaScript | Hoạt cảnh khai báo trong React: vào/ra, sắp xếp lại, đếm số, vẽ nét | Đã cài, chờ dùng (từ tầng 2) |
+| 1 | Motion (`motion`) | Thư viện JavaScript | Hoạt cảnh khai báo trong React: vào/ra, sắp xếp lại, đếm số, vẽ nét | Đang dùng — HU-05 (`animate`, `inView`); phần React chờ tầng 4 |
 | 2 | View Transitions API | API trình duyệt | Chuyển màn mượt giữa hai trạng thái giao diện | Đang dùng — HU-01 |
-| 3 | CSS Animations và Transitions | CSS | Hoạt cảnh khai báo bằng `@keyframes` và `transition` | Đang dùng — HU-01, HU-03, HU-10 |
+| 3 | CSS Animations và Transitions | CSS | Hoạt cảnh khai báo bằng `@keyframes` và `transition` | Đang dùng — HU-01, HU-03, HU-04, HU-10 |
 | 4 | CSS Scroll-driven Animations | CSS | Gắn hoạt cảnh vào vị trí cuộn, không cần JavaScript | Đang dùng — HU-10 |
 | 5 | `backdrop-filter` | CSS | Làm mờ nội dung phía sau một phần tử (kính mờ) | Đang dùng — HU-10 |
 | 6 | Media query ưu tiên người dùng | CSS + JS | Đọc cài đặt giảm chuyển động, giảm trong suốt, có chuột thật | Đang dùng |
@@ -84,6 +84,8 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã cài, ch
 | 46 | Biểu đồ thanh ngang dựng bằng HTML | Kỹ thuật, không thư viện | Danh sách thanh ngang bấm được bằng chuột và bàn phím — mỗi dòng là một nút thật | Đang dùng — theo đơn vị, theo lĩnh vực SCR-59; phân bố thời gian xử lý SCR-60 |
 | 47 | Bảng màu biểu đồ kiểm phân biệt màu | Kỹ thuật, không thư viện | Bốn màu chuỗi theo thứ tự cố định, đã kiểm người mù màu vẫn phân biệt được | Đang dùng — mọi biểu đồ nhiều chuỗi, biểu đồ tròn |
 | 48 | React Router 7 (`react-router`) — chế độ khai báo | Thư viện React | Ánh xạ địa chỉ trang sang màn, đọc tham số trên địa chỉ, chuyển hướng | Đang dùng — mọi màn |
+| 49 | Intersection Observer (qua `inView` của Motion) | API trình duyệt | Biết khi nào một phần tử lọt vào khung nhìn, không cần nghe sự kiện cuộn | Đang dùng — HU-05 số đếm |
+| 50 | Hàm tính trong CSS (`calc()`, `min()`) + biến CSS đặt theo phần tử | CSS | Tính độ trễ lệch nhịp của từng từ ngay trong CSS, có trần tổng | Đang dùng — HU-04 tiêu đề tách từ |
 
 ---
 
@@ -97,8 +99,9 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã cài, ch
 | **Giấy phép** | MIT, miễn phí |
 | **Công dụng** | Hoạt cảnh khai báo cho React: phần tử xuất hiện và biến mất (`AnimatePresence`), tự hoạt cảnh khi bố cục đổi (`layout`, `layoutId`), hoạt cảnh theo thời gian cho số và phần tử (`animate`), lệch nhịp (`stagger`), vẽ nét SVG (`pathLength`). Tự bỏ phần dịch chuyển khi người xem bật giảm chuyển động |
 | **Cách dùng trong dự án** | Chỉ thư mục `src/components/motion/` được import thư viện này (ESLint chặn mọi chỗ khác). Mọi thành phần dùng Motion bọc trong `<MotionScope>` (`components/motion/MotionScope.tsx`), gồm hai lớp: `LazyMotion` tải lười bộ tính năng `domMax` (`lib/motion/core/features.ts`) và `MotionConfig` đặt giảm chuyển động + nhịp mặc định `ui`. Bên trong dùng `m.div`, `m.span`…, không dùng `motion.div` (ESLint chặn) |
-| **API đang gọi** | `LazyMotion`, `MotionConfig`, `domMax` — khung đã sẵn, **chưa thành phần nào dùng**, nên thư viện chưa vào gói nào của bản dựng |
-| **API dự kiến** | `m`, `AnimatePresence`, `animate`, `inView`, `stagger`, `layout`/`layoutId`, `pathLength` — HU-05, HU-06, HU-07, HU-08 (tầng 2 → 4) |
+| **API đang gọi** | **Bản cho DOM** (`import { animate, inView } from 'motion'`) ở `components/motion/CountUp.tsx` (HU-05): `animate(0, value, { duration, ease, onUpdate, onComplete })` chạy một giá trị số từ 0 lên giá trị thật, mỗi khung hình gọi `onUpdate` để vẽ lại số đã định dạng; trả bộ điều khiển có `.stop()` (gọi trong hàm dọn của `useLayoutEffect`). `inView(element, callback)` gọi `callback` khi phần tử lọt vào khung nhìn, trả hàm thôi theo dõi. Bản cho DOM không đọc `MotionConfig` nên `CountUp` không bọc `MotionScope` — tự đọc `useReducedMotion()`, thời lượng `motionSeconds('reveal')`, đường cong `motionEase.out`. Phần React (`LazyMotion`, `MotionConfig`, `domMax`, `MotionScope`) đã sẵn, chưa thành phần nào dùng |
+| **Gói** | Thư viện chỉ vào các khối tải lười của màn có ô số (bảng điều khiển, báo cáo, mức dùng trợ lý), không vào khối tải đầu và không vào màn đăng nhập |
+| **API dự kiến** | `m`, `AnimatePresence`, `stagger`, `layout`/`layoutId`, `pathLength` — HU-06, HU-07, HU-08 (tầng 3 → 4) |
 | **Lưu ý** | Bọc cả ứng dụng bằng Motion từng làm gói tải đầu nặng thêm 16,8 kB gzip — đã bỏ (`motion-language.md` §8) |
 | **Tài liệu** | https://motion.dev/docs |
 
@@ -122,7 +125,7 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã cài, ch
 | **Loại** | Tính năng CSS chuẩn |
 | **Công dụng** | `@keyframes` + `animation` cho hoạt cảnh tự chạy; `transition` cho chuyển đổi giữa hai trạng thái. Chạy trên luồng hiển thị, không tốn JavaScript |
 | **Cách dùng trong dự án** | Tất cả ở `lib/motion/motion.css`, thời lượng lấy từ biến `--motion-*`. Năm khung hình dùng chung: `sflow-rise-in` (trồi lên 8 px và rõ dần), `sflow-fade-in`, `sflow-fade-out`, `sflow-show`, `sflow-hide` |
-| **Nơi dùng** | Hiệu ứng vào dự phòng của màn (`.sflow-page-enter`, do `components/motion/PageEnter.tsx` gắn và gỡ khi nhận sự kiện `animationend`) · hoạt cảnh của View Transitions · màn chờ (`.sflow-boot`, `.sflow-boot-brand`, `.sflow-boot-progress`) · thanh trên khi trình duyệt chưa có scroll-driven · chỉ báo "đang soạn câu trả lời" ở trang hỏi đáp (`.sflow-typing-dot`, khung hình `sflow-typing-blink`: ba chấm sáng lần lượt, chỉ đổi `opacity`, nhịp `--motion-ui` × 4, lệch `--motion-micro`; giảm chuyển động thì đứng yên) |
+| **Nơi dùng** | Hiệu ứng vào dự phòng của màn (`.sflow-page-enter`, do `components/motion/PageEnter.tsx` gắn và gỡ khi nhận sự kiện `animationend`) · hoạt cảnh của View Transitions · màn chờ (`.sflow-boot`, `.sflow-boot-brand`, `.sflow-boot-progress`) · thanh trên khi trình duyệt chưa có scroll-driven · tiêu đề tách từ (`.sflow-split-mask`, `.sflow-split-word`, `.sflow-split-play`, khung hình `sflow-split-rise`: mỗi từ trượt lên 110 % chiều cao từ sau mặt nạ `overflow: hidden`, do `components/motion/SplitText.tsx` gắn và gỡ lớp chạy khi từ cuối nhận `animationend`) · chỉ báo "đang soạn câu trả lời" ở trang hỏi đáp (`.sflow-typing-dot`, khung hình `sflow-typing-blink`: ba chấm sáng lần lượt, chỉ đổi `opacity`, nhịp `--motion-ui` × 4, lệch `--motion-micro`; giảm chuyển động thì đứng yên) |
 | **Quy tắc** | Dùng `animation-fill-mode: backwards`, không `both` — `both` để lại `transform` vĩnh viễn. Chỉ animate `transform`, `opacity`, `clip-path`. Phương án giảm chuyển động viết bằng bộ chọn `:root[data-motion='reduce']` |
 | **Tài liệu** | https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_animations |
 
@@ -168,7 +171,7 @@ Trang demo ghi đè tạm được: `setReducedMotionOverride()`, `setMotionTime
 |---|---|
 | **Loại** | Kỹ thuật dùng CSS Custom Properties + `element.style.setProperty()` |
 | **Công dụng** | Một nguồn token trong TypeScript, CSS đọc lại qua `var(--...)` — không viết con số hai lần |
-| **Cách dùng trong dự án** | `lib/motion/core/cssVariables.ts` ghi `--motion-micro\|ui\|reveal\|page`, `--motion-ease-out\|in-out`, `--motion-distance-enter\|micro` từ `lib/motion/tokens.ts` (có nhân hệ số chậm của trang demo). `lib/theme/cssVariables.ts` ghi `--sflow-surface`, `--sflow-surface-glass`, `--sflow-shadow-raised`, `--sflow-layout-bg` từ `lib/theme/tokens.ts`. Cả hai chạy ở `main.tsx` **trước khi gắn React**, để khung hình đầu đã có biến |
+| **Cách dùng trong dự án** | `lib/motion/core/cssVariables.ts` ghi `--motion-micro\|ui\|reveal\|page`, `--motion-ease-out\|in-out`, `--motion-distance-enter\|micro`, `--motion-stagger-step\|max` từ `lib/motion/tokens.ts` (có nhân hệ số chậm của trang demo). `lib/theme/cssVariables.ts` ghi `--sflow-surface`, `--sflow-surface-glass`, `--sflow-shadow-raised`, `--sflow-layout-bg` từ `lib/theme/tokens.ts`. Cả hai chạy ở `main.tsx` **trước khi gắn React**, để khung hình đầu đã có biến |
 
 ## 2.8. `requestAnimationFrame`
 
@@ -188,6 +191,25 @@ Trang demo ghi đè tạm được: `setReducedMotionOverride()`, `setMotionTime
 | **Lưu ý** | antd Collapse tự animate chiều cao — ngoại lệ được chấp nhận của luật "chỉ animate transform, opacity, clip-path" |
 | **Tài liệu** | https://ant.design/docs/react/customize-theme |
 
+## 2.10. Intersection Observer (qua `inView` của Motion)
+
+| | |
+|---|---|
+| **Loại** | API của trình duyệt; dự án gọi qua hàm `inView` của Motion, không gọi `IntersectionObserver` trực tiếp |
+| **Công dụng** | Báo khi một phần tử lọt vào (hoặc rời) khung nhìn mà không phải nghe sự kiện cuộn và tự tính vị trí mỗi lần cuộn |
+| **Cách dùng trong dự án** | HU-05 `components/motion/CountUp.tsx`: ô số đang nằm trong khung nhìn ngay lúc gắn thì bắt đầu đếm luôn (kiểm bằng `getBoundingClientRect` trong `useLayoutEffect`, trước lần vẽ đầu — tránh số thật nháy lên rồi về 0); ô ở dưới màn thì `inView(element, …)` chờ tới khi cuộn tới mới đếm, đếm một lần rồi thôi theo dõi |
+| **Lưu ý** | Hàm dọn của effect gọi hàm thôi theo dõi mà `inView` trả về, để gỡ màn trước khi cuộn tới không để lại bộ quan sát |
+| **Tài liệu** | https://motion.dev/docs/inview · https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API |
+
+## 2.11. Hàm tính trong CSS (`calc()`, `min()`) và biến CSS đặt theo phần tử
+
+| | |
+|---|---|
+| **Loại** | Tính năng CSS chuẩn |
+| **Công dụng** | Tính giá trị ngay trong CSS từ biến; `min()` lấy giá trị nhỏ hơn trong hai giá trị |
+| **Cách dùng trong dự án** | HU-04: `SplitText.tsx` đặt biến `--sflow-split-index` (thứ tự của từ, đếm từ 0) trên từng từ qua `style`; `motion.css` tính trễ `min(calc(var(--sflow-split-index) * var(--motion-stagger-step)), var(--motion-stagger-max))` — từ sau trễ hơn từ trước 60 ms, câu dài bao nhiêu thì tổng trễ cũng không quá 500 ms. Nhịp lệch lấy từ token `motionStagger` qua biến CSS (§2.7) |
+| **Tài liệu** | https://developer.mozilla.org/en-US/docs/Web/CSS/min |
+
 ---
 
 # 3. Chuyển động — công cụ kiểm thử
@@ -199,8 +221,8 @@ Trang demo ghi đè tạm được: `setReducedMotionOverride()`, `setMotionTime
 | **Tên gói** | `@playwright/test` 1.59.1, giấy phép Apache-2.0 |
 | **Công dụng** | Chạy trình duyệt thật để kiểm hành trình người dùng đầu–cuối |
 | **Cách dùng cho chuyển động** | `playwright.config.ts` có ba project: `edge` · `edge-reduced-motion` (giả lập giảm chuyển động bằng `contextOptions: { reducedMotion: 'reduce' }`, chạy lại toàn bộ ca) · `firefox` (bật bằng `PW_FIREFOX=1`, cần `npx playwright install firefox` một lần). Firefox chạy đường dự phòng của HU-10, Edge không kiểm được đường này |
-| **Hàm hỗ trợ** | `waitForMotionSettled()` ở `e2e/fixtures/session.ts` chờ mọi hoạt cảnh theo thời gian kết thúc. Nó dùng `document.getAnimations()` (Web Animations API) và bỏ qua hoạt cảnh theo vị trí cuộn, vì loại đó luôn ở trạng thái đang chạy |
-| **Ca kiểm** | `e2e/journeys/motion-foundation.spec.ts` — 8 ca của tầng 1 (`motion-language.md` §9) |
+| **Hàm hỗ trợ** | `waitForMotionSettled()` ở `e2e/fixtures/session.ts` chờ mọi hoạt cảnh theo thời gian kết thúc. Nó dùng `document.getAnimations()` (Web Animations API) và bỏ qua hoạt cảnh theo vị trí cuộn, vì loại đó luôn ở trạng thái đang chạy. Hiệu ứng số đếm chạy bằng JavaScript (không nằm trong `getAnimations()`) nên hàm còn chờ tới khi không còn phần tử nào mang `data-counting` |
+| **Ca kiểm** | `e2e/journeys/motion-foundation.spec.ts` — 8 ca của tầng 1; `e2e/journeys/motion-text.spec.ts` — 4 ca của tầng 2: ghi tên hoạt cảnh bắt đầu bằng sự kiện `animationstart` gắn qua `page.addInitScript`, ghi việc từng có ô số đang đếm bằng `MutationObserver`, đo khoảng chừa dấu bằng `getBoundingClientRect` (`motion-language.md` §9) |
 
 ## 3.2. Lighthouse
 
@@ -578,6 +600,6 @@ Khi một lô màn hình đưa vào mã một thư viện, API trình duyệt, t
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01), bổ sung cách dùng ở lô L02 (§5.1, §5.2), thêm §5.7 jsPDF + html2canvas, §5.8 Clipboard API ở lô L03; 15/10/2026 thêm §5.9 `File` + `FormData`, §5.10 Web Crypto, §5.11 `performance.now()`, bổ sung cách dùng ở lô L04 (§5.2, §5.7); 16/10/2026 thêm §5.12 đọc và làm sạch ảnh, §5.13 độ tương phản màu, nhóm §6 Kéo thả và sơ đồ (dnd-kit, kéo thả antd Tree, sơ đồ cây tự vẽ, dagre chưa dùng), bổ sung cách dùng ở lô L05 (§5.7, §5.9); 17/10/2026 thêm §6.4 sơ đồ dòng chảy dọc tự vẽ, §6.5 Pointer Events, §6.6 đã xét không dùng (React Flow, dagre — đã gỡ), bổ sung cách dùng ở lô L07 (§5.2, §5.7, §6.1, §6.3), sửa tên kho ảnh mock ở §5.12; 17/10/2026 thêm §5.14 biểu mẫu động dựng từ cấu hình, bổ sung cách dùng ở lô L08 (§5.2, §6.1); 17/10/2026 thêm §5.15 IndexedDB (kho tệp của dữ liệu mock), §5.16 phím tắt bàn phím toàn cục, bổ sung cách dùng ở lô L09 (§5.2, §5.7, §5.14); 18/10/2026 thêm §5.17 nhận diện loại tệp theo nội dung, §5.18 tiến trình tải lên, nhóm §7 Biểu đồ (Recharts), mục cách thêm thành §8, bổ sung cách dùng ở lô L11 (§5.1, §5.2, §5.9, §5.15); 18/10/2026 thêm §5.19 tải theo lô bằng TanStack Query, §5.20 mở PDF đúng trang, §5.21 `KeyboardEvent.isComposing`, §5.22 hiển thị định dạng cơ bản tự dựng (react-markdown, marked đã xét không dùng), bổ sung cách dùng ở lô hỏi đáp (§2.3 chỉ báo đang soạn); 18/10/2026 thêm §7.2 biểu đồ thanh ngang dựng bằng HTML, §7.3 bảng màu biểu đồ, bổ sung cách dùng ở lô báo cáo (§5.1, §5.2, §7.1); 20/10/2026 thêm §5.23 React Router 7 (thay bản 6 ở lần rà soát toàn bộ), sửa §2.2; bổ sung §3.2 cách đo màn sau đăng nhập và kết quả lần rà soát toàn bộ.
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01), bổ sung cách dùng ở lô L02 (§5.1, §5.2), thêm §5.7 jsPDF + html2canvas, §5.8 Clipboard API ở lô L03; 15/10/2026 thêm §5.9 `File` + `FormData`, §5.10 Web Crypto, §5.11 `performance.now()`, bổ sung cách dùng ở lô L04 (§5.2, §5.7); 16/10/2026 thêm §5.12 đọc và làm sạch ảnh, §5.13 độ tương phản màu, nhóm §6 Kéo thả và sơ đồ (dnd-kit, kéo thả antd Tree, sơ đồ cây tự vẽ, dagre chưa dùng), bổ sung cách dùng ở lô L05 (§5.7, §5.9); 17/10/2026 thêm §6.4 sơ đồ dòng chảy dọc tự vẽ, §6.5 Pointer Events, §6.6 đã xét không dùng (React Flow, dagre — đã gỡ), bổ sung cách dùng ở lô L07 (§5.2, §5.7, §6.1, §6.3), sửa tên kho ảnh mock ở §5.12; 17/10/2026 thêm §5.14 biểu mẫu động dựng từ cấu hình, bổ sung cách dùng ở lô L08 (§5.2, §6.1); 17/10/2026 thêm §5.15 IndexedDB (kho tệp của dữ liệu mock), §5.16 phím tắt bàn phím toàn cục, bổ sung cách dùng ở lô L09 (§5.2, §5.7, §5.14); 18/10/2026 thêm §5.17 nhận diện loại tệp theo nội dung, §5.18 tiến trình tải lên, nhóm §7 Biểu đồ (Recharts), mục cách thêm thành §8, bổ sung cách dùng ở lô L11 (§5.1, §5.2, §5.9, §5.15); 18/10/2026 thêm §5.19 tải theo lô bằng TanStack Query, §5.20 mở PDF đúng trang, §5.21 `KeyboardEvent.isComposing`, §5.22 hiển thị định dạng cơ bản tự dựng (react-markdown, marked đã xét không dùng), bổ sung cách dùng ở lô hỏi đáp (§2.3 chỉ báo đang soạn); 18/10/2026 thêm §7.2 biểu đồ thanh ngang dựng bằng HTML, §7.3 bảng màu biểu đồ, bổ sung cách dùng ở lô báo cáo (§5.1, §5.2, §7.1); 20/10/2026 thêm §5.23 React Router 7 (thay bản 6 ở lần rà soát toàn bộ), sửa §2.2; bổ sung §3.2 cách đo màn sau đăng nhập và kết quả lần rà soát toàn bộ; 20/10/2026 chuyển động tầng 2: Motion đổi sang Đang dùng (`animate`, `inView` bản cho DOM ở HU-05), thêm §2.10 Intersection Observer, §2.11 hàm tính trong CSS, bổ sung tiêu đề tách từ ở §2.3, biến lệch nhịp ở §2.7, ca kiểm tầng 2 ở §3.1.
 
 *Hết tài liệu TEC-MTA-01 v1.0.*

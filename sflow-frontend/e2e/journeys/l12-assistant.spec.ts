@@ -29,6 +29,9 @@ async function loginHoangLong(page: Page, username: string = USERS.staff) {
 async function openChat(page: Page, query = '') {
   await page.goto(`/t/hoanglong/assistant${query}`);
   await expect(page.getByTestId('chat-input')).toBeVisible();
+  // Chờ số liệu lượt hỏi về xong: nó mang cờ "nền tảng hết lượt chung trong ngày" — về sau khi ca kiểm đã bật giả lập sự cố
+  // thì trang khoá ô nhập trước cả khi hỏi
+  await expect(page.getByTestId('chat-quota')).toBeVisible();
 }
 
 /** Gõ một câu hỏi và bấm Gửi. */

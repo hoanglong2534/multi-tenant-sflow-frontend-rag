@@ -15,6 +15,7 @@ import { FilterBar, type FilterChip } from '@/components/data-table/FilterBar';
 import { StatCard } from '@/components/data-table/StatCard';
 import { useTableParams } from '@/components/data-table/useTableParams';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { CountUp } from '@/components/motion/CountUp';
 import { TransitionLink } from '@/components/motion/TransitionLink';
 import { managedBranches, toDepartmentOptions } from '@/components/org/departmentOptions';
 import { PageContainer } from '@/components/page/PageContainer';
@@ -142,19 +143,19 @@ function TicketReportView({ report, linkOf, onDepartment, onCategory }: TicketRe
     <Flex vertical gap={token.marginMD}>
       <Row gutter={[token.margin, token.margin]} wrap={false}>
         <Col flex={1}>
-          <StatCard testId="card-total" label={t('tickets.total')} value={formatNumber(total, language)} />
+          <StatCard testId="card-total" label={t('tickets.total')} value={<CountUp value={total} format={(current) => formatNumber(current, language)} />} />
         </Col>
         <Col flex={1}>
-          <StatCard testId="card-approved" label={t('tickets.approved')} value={formatNumber(byStatus.APPROVED, language)} hint={share(byStatus.APPROVED)} tone="success" />
+          <StatCard testId="card-approved" label={t('tickets.approved')} value={<CountUp value={byStatus.APPROVED} format={(current) => formatNumber(current, language)} />} hint={share(byStatus.APPROVED)} tone="success" />
         </Col>
         <Col flex={1}>
-          <StatCard testId="card-running" label={t('tickets.running')} value={formatNumber(byStatus.PENDING + byStatus.REVISION_REQUESTED, language)} tone="info" />
+          <StatCard testId="card-running" label={t('tickets.running')} value={<CountUp value={byStatus.PENDING + byStatus.REVISION_REQUESTED} format={(current) => formatNumber(current, language)} />} tone="info" />
         </Col>
         <Col flex={1}>
-          <StatCard testId="card-rejected" label={t('tickets.rejected')} value={formatNumber(byStatus.REJECTED, language)} hint={share(byStatus.REJECTED)} tone="error" />
+          <StatCard testId="card-rejected" label={t('tickets.rejected')} value={<CountUp value={byStatus.REJECTED} format={(current) => formatNumber(current, language)} />} hint={share(byStatus.REJECTED)} tone="error" />
         </Col>
         <Col flex={1}>
-          <StatCard testId="card-cancelled" label={t('tickets.cancelled')} value={formatNumber(byStatus.CANCELLED, language)} />
+          <StatCard testId="card-cancelled" label={t('tickets.cancelled')} value={<CountUp value={byStatus.CANCELLED} format={(current) => formatNumber(current, language)} />} />
         </Col>
       </Row>
       <Row gutter={[token.margin, token.margin]}>

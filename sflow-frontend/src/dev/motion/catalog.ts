@@ -61,17 +61,19 @@ export const MOTION_EFFECTS: readonly MotionEffect[] = [
     code: 'HU-04',
     name: 'Tiêu đề trượt lên từ mặt nạ, tách theo từ',
     layer: 2,
-    usedAt: 'Khẩu hiệu SCR-01/02 · SCR-09 · lời chào SCR-10/29',
-    usage: 'Dựng ở tầng 2 — data-split="words" hoặc <SplitHeading>.',
-    ready: false,
+    usedAt: 'Khẩu hiệu khung màn trước đăng nhập (SCR-01 → 05) · tiêu đề SCR-09 · tiêu đề SCR-10, lời chào SCR-29',
+    usage:
+      'Đặt <SplitText text="…" /> bên trong thẻ tiêu đề có sẵn; đầu trang dùng <PageHeader splitTitle>. playOnceKey = chỉ chạy một lần mỗi lần tải trang. CSS thuần (.sflow-split-* ở motion.css).',
+    ready: true,
   },
   {
     code: 'HU-05',
     name: 'Số đếm tăng khi vào khung nhìn',
     layer: 2,
-    usedAt: 'Ô số liệu SCR-10, 21, 26, 27, 29, 59, 60, 69',
-    usage: 'Dựng ở tầng 2 — data-counter="248" hoặc <CountUp value={248} />.',
-    ready: false,
+    usedAt: 'Thẻ số SCR-10, 26, 27, 29, 59, 60 · ô số SCR-69 (SCR-21 không có ô số lớn)',
+    usage:
+      'value={<CountUp value={248} format={(current) => formatNumber(current, language)} />} — chạy một lần khi vào khung nhìn; trong lúc đếm có data-counting.',
+    ready: true,
   },
   {
     code: 'HU-06',
