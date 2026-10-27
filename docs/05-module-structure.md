@@ -6,12 +6,12 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Cấu trúc module (Module Structure) — MOD-MTA-01 |
 | **Phiên bản** | v1.1 |
-| **Ngày** | 15/10/2026 |
+| **Ngày** | 21/10/2026 |
 | **Trạng thái** | Draft |
 
 > **Phạm vi.** Ranh giới module: ai sở hữu bảng nào, ai gọi được gì của ai, cây thư mục, quy ước đặt tên, ma trận bao phủ, thứ tự phát triển. Đặc tả cột và kiểu dữ liệu ở `06-database-design.md`; đặc tả điểm cuối API ở `07-api-specification.md`.
 
-> **Tài liệu này giải quyết vấn đề gì.** `04-architecture.md` §4.2 đã phác gói backend theo phân hệ `A…I`, nhưng mới ở mức danh sách thư mục kèm dải FR. Nó chưa trả lời ba câu hỏi mà hai người phải trả lời được trước khi gõ dòng mã đầu tiên: **module nào sở hữu bảng nào** · **module nào được gọi gì của module nào** · **có chắc 80 FR và 65 màn hình đã được phân hết chưa**. Không có ba câu trả lời đó thì hai người không chia việc song song được mà không giẫm chân nhau.
+> **Tài liệu này giải quyết vấn đề gì.** `04-architecture.md` §4.2 đã phác gói backend theo phân hệ `A…I`, nhưng mới ở mức danh sách thư mục kèm dải FR. Nó chưa trả lời ba câu hỏi mà hai người phải trả lời được trước khi gõ dòng mã đầu tiên: **module nào sở hữu bảng nào** · **module nào được gọi gì của module nào** · **có chắc 86 FR và 68 màn hình đã được phân hết chưa**. Không có ba câu trả lời đó thì hai người không chia việc song song được mà không giẫm chân nhau.
 
 > **Quy ước dẫn chiếu.** Mọi nhận định trỏ tới một mã cụ thể — `FR-44`, `UC-F02`, `BR-44`, `NFR-49`, `ADR-20`, `RR-01`, `SCR-52`, `TD-34`. Một nhận định không có dẫn chiếu là một lỗi của tài liệu.
 
@@ -51,8 +51,8 @@
 | **MOD-08** | **Ticket** | Vòng đời đơn từ: soạn, gửi, sinh bước thực thi, chọn người xử lý, duyệt, hiệu chỉnh, uỷ quyền, đính kèm, cảnh báo quá hạn | Nghiệp vụ | 17 | 8 | 9 |
 | **MOD-09** | **Notification** | Thông báo trong ứng dụng và thư điện tử | Nghiệp vụ | 2 | 1 | 1 |
 | **MOD-10** | **Report** | Bảng điều khiển và báo cáo, xuất tệp bảng tính — **chỉ đọc** | Nghiệp vụ | 6 | 6 | 0 |
-| **MOD-11** | **Assistant** | Trợ lý ảo: tài liệu tri thức, tìm kiếm ngữ nghĩa, hỏi đáp có trích dẫn | Nghiệp vụ | 6 | 4 | 3 |
-| | | **TỔNG** | **2 dùng chung · 9 nghiệp vụ** | **80** | **65** | **41** |
+| **MOD-11** | **Assistant** | Trợ lý ảo: tài liệu tri thức, đánh chỉ mục chạy nền, tìm kiếm ngữ nghĩa có lọc quyền, hỏi đáp có trích dẫn, gợi ý tài liệu ở bước quy trình | Nghiệp vụ | 12 | 7 | 7 |
+| | | **TỔNG** | **2 dùng chung · 9 nghiệp vụ** | **86** | **68** | **45** |
 
 Ba phép kiểm cộng lại ở §7.
 
@@ -142,7 +142,7 @@ Mỗi module viết theo cùng bảy phần. Phần **KHÔNG làm** quan trọng
 
 **Làm**
 - Envelope phản hồi `{ success, data, meta, error }` và bộ xử lý ngoại lệ tập trung, ánh xạ sang mã `MSG-*` (`04` §6.3, `NFR-27`)
-- `QuotaService` — kiểm 6 hạn mức gói trước mọi thao tác tạo mới, ném lỗi vượt hạn mức trả `429` (`FR-74`, `02` §5.7). Dung lượng = tệp đính kèm đơn *(MOD-08)* + tài liệu tri thức *(MOD-11)*; logo, ảnh đại diện có trần kích thước riêng và bản sao lưu là của nhà vận hành nên **không tính**
+- `QuotaService` — kiểm 7 hạn mức gói trước mọi thao tác tạo mới, ném lỗi vượt hạn mức trả `429` (`FR-74`, `02` §5.7). Dung lượng = tệp đính kèm đơn *(MOD-08)* + tài liệu tri thức *(MOD-11)*; logo, ảnh đại diện có trần kích thước riêng và bản sao lưu là của nhà vận hành nên **không tính**
 - `ModuleToggleService` — kiểm gói dịch vụ có bật mô-đun không, dùng cho chặn tuyến và chặn điểm cuối (`FR-75`)
 - Nhật ký hoạt động trong phạm vi tenant, **chỉ ghi thêm**, cùng màn tra cứu `SCR-38` (`FR-77`, `NFR-17`)
 - Hạ tầng đa ngôn ngữ phía máy chủ: nguồn thông điệp, chọn ngôn ngữ theo **người nhận** cho thư (`FR-78`, `BR-69`)
@@ -200,7 +200,7 @@ Mỗi module viết theo cùng bảy phần. Phần **KHÔNG làm** quan trọng
 | Gói con | FR | Nội dung |
 |---|---|---|
 | `tenant/` | `FR-02`, `FR-03`, `FR-08`, `FR-09` | Khởi tạo tenant *(điều phối, gọi MOD-01 làm phần cấp phát)*, chuyển trạng thái vòng đời 7 trạng thái, nâng cấp cấu trúc hàng loạt, sao lưu và phục hồi theo tenant, **đẩy bản sao lên kho ngoài** rồi ghi `tenant_backups.offsite_uploaded_at` (`06` §10.4) |
-| `billing/` | `FR-01`, `FR-04`, `FR-05`, `FR-06`, `FR-07` | Gói dịch vụ và 6 hạn mức, hợp đồng và đổi gói, lập hoá đơn, thanh toán qua cổng cùng gọi ngược, giám sát mức sử dụng theo tháng. Cùng gói này có `PlatformEventPullService` — việc *tenant tự kéo* hoá đơn chưa báo (`BR-88`, `02` §5.8), xem dưới |
+| `billing/` | `FR-01`, `FR-04`, `FR-05`, `FR-06`, `FR-07` | Gói dịch vụ và 7 hạn mức, hợp đồng và đổi gói, lập hoá đơn, thanh toán qua cổng cùng gọi ngược, giám sát mức sử dụng theo tháng. Cùng gói này có `PlatformEventPullService` — việc *tenant tự kéo* hoá đơn chưa báo (`BR-88`, `02` §5.8), xem dưới |
 | `ops/` | `FR-10`, `FR-11` | Nhật ký nền tảng chỉ ghi thêm, tài khoản quản trị nền tảng |
 
 > **Tác vụ nền của module này** *(`04` §8.1)*: `SubscriptionRolloverScheduler` ở `billing/` — hằng ngày chuyển kỳ hợp đồng tới hạn sang hiệu lực, đổi `tenants.package_id` khi hạ gói (`07` §7.3); `InterruptedJobRecovery` ở `tenant/` — **lúc ứng dụng khởi động** chuyển bản ghi `tenants` đang `PROVISIONING` sang `PROVISION_FAILED`, `tenant_schema_upgrades` và `tenant_backups` đang `RUNNING` sang `FAILED`, lý do *"gián đoạn do khởi động lại"* (`ADR-12`). Đẩy hạn tenant khi thu tiền theo **`end_date` của kỳ gắn hoá đơn** (`BR-82`) — `TenantLifecycleService.extendExpiry` nhận ngày đích, không nhận số chu kỳ.
@@ -626,45 +626,51 @@ Mỗi module viết theo cùng bảy phần. Phần **KHÔNG làm** quan trọng
 
 ## MOD-11 · Assistant — Trợ lý ảo
 
-**Trách nhiệm.** Hỏi đáp có trích dẫn nguồn trên tài liệu của **đúng doanh nghiệp đó**. Ưu tiên **C**, Giai đoạn 4 — cắt được nếu tiến độ căng (`RR-14`).
+**Trách nhiệm.** Hỏi đáp có trích dẫn nguồn trên tài liệu của **đúng doanh nghiệp đó**, chỉ trong phạm vi **người hỏi được đọc**. Chạy ở `rag-service` (§9.1). Lõi ở mức **M**, Giai đoạn 3 (`rag-decisions.md` RAD-01).
 
 **Làm**
-- Kho tài liệu tri thức: nạp tệp 4 định dạng, bóc tách văn bản, chia đoạn, đánh chỉ mục véc-tơ vào **bộ sưu tập của đúng tenant** (`FR-68`, `BR-78`)
-- Phân quyền truy cập tài liệu theo đơn vị hoặc vai trò (`FR-69`)
+- Kho tài liệu tri thức: nạp tệp 4 định dạng, tối đa 10 tệp một lượt, thay tệp mà bản cũ vẫn phục vụ (`FR-68`, `FR-82`, `BR-98`)
+- **Đánh chỉ mục chạy nền** qua năm giai đoạn bóc chữ → chia đoạn → nhúng → ghi chỉ mục → kích hoạt; hàng đợi bền là bảng `knowledge_files` trong Tenant DB, thử lại tối đa 3 lần, kích hoạt trong một giao dịch (`FR-86`, `BR-99`, `02` §5.11)
+- Theo dõi tiến trình và xử lý lại tài liệu lỗi (`FR-83`)
+- Phân quyền tài liệu theo đơn vị hoặc vai trò, **lọc ngay trong câu truy vấn xếp hạng** (`FR-69`, `BR-92`, `02` §5.9)
 - Cấu hình khoá dịch vụ mô hình ngôn ngữ riêng của tenant, hiển thị dạng che (`FR-70`)
-- Hỏi đáp có trích dẫn; **4 hàm tra cứu chỉ đọc** áp đủ ràng buộc quyền của người hỏi (`FR-71`, `FR-72`)
-- Đánh giá chất lượng câu trả lời (`FR-73`)
-- Hiện thực `QuotaCounterPort` cho hạn mức lượt gọi **và phần dung lượng của tài liệu tri thức**, và `PersonalDataContributorPort` cho `FR-79`
-- **Lúc ứng dụng khởi động**, duyệt từng tenant đã bật mô-đun, chuyển `knowledge_documents` đang `UPLOADED` hoặc `PROCESSING` sang `FAILED` để nút xử lý lại nhận được (`04` §8.1, `ADR-12`)
+- Hỏi đáp có trích dẫn: một lượt gọi mô hình, **4 hàm tra cứu chỉ đọc** áp đủ ràng buộc quyền của người hỏi, hậu kiểm trích dẫn (`FR-71`, `FR-72`, `BR-94`)
+- Đánh giá câu trả lời, lịch sử hỏi đáp của chính mình (`FR-73`, `FR-84`)
+- Gợi ý tài liệu liên quan cho trang soạn đơn và chi tiết đơn — chỉ truy xuất, không gọi mô hình trả lời (`FR-81`)
+- Mức dùng trợ lý và hạn mức tri thức: lượt hỏi, số đoạn, token (`FR-85`)
+- Hiện thực `QuotaCounterPort` cho hạn mức lượt gọi, **số đoạn tri thức** và **phần dung lượng của tài liệu tri thức**; `PersonalDataContributorPort` cho `FR-79`
+- **Lúc service khởi động và mỗi 2 phút**, duyệt từng tenant đã bật mô-đun, **xếp lại hàng** tệp đang chờ hoặc treo — không chuyển lỗi (`04` §8.1, `ADR-26`)
 
 **KHÔNG làm**
 - **Không bao giờ lấy danh tính người hỏi từ nội dung câu hỏi** — luôn từ phiên máy chủ
-- **Không truy vấn ra ngoài bộ sưu tập của tenant hiện tại** (`BR-78`)
-- **Không suy đoán.** Không tìm thấy căn cứ thì trả lời *không tìm thấy* (`UC-I04` E2)
-- Không đọc thẳng bảng `tickets` — gọi `TicketQueryService.findByIdForUser` đã áp sẵn quyền
+- **Không đặt véc-tơ ngoài Tenant DB của tenant hiện tại** — không kho véc-tơ chung, không cột `tenant_id` (`BR-78`, `ADR-13`)
+- **Không lọc quyền sau bước xếp hạng**; mô hình chỉ nhận kiểu `AuthorizedChunk` (`ADR-27`)
+- **Không suy đoán.** Không có căn cứ — hoặc căn cứ nằm trong tài liệu người hỏi không được đọc — thì trả cùng một lời từ chối (`BR-93`)
+- Không ghi bảng nào của MOD-08; đọc đơn qua lớp `readmodel/` đã áp ràng buộc quyền của người hỏi (§9.2, `BR-76`)
 - Không sở hữu `tenant_settings` — khoá mô hình ngôn ngữ đọc qua hàm hẹp của MOD-05
+- Không có hàm ghi nào khai báo cho mô hình (`BR-77`)
 
 **Phụ trách**
 
 | | |
 |---|---|
-| FR | `FR-68` → `FR-73` *(6 FR)* |
-| UC | `UC-I01` → `UC-I05` *(5 UC)* |
-| SCR | `SCR-61` → `SCR-64` *(4 màn)* |
+| FR | `FR-68` → `FR-73`, `FR-81` → `FR-86` *(12 FR)* |
+| UC | `UC-I01` → `UC-I09` *(9 UC)* |
+| SCR | `SCR-61` → `SCR-64`, `SCR-67` → `SCR-69` *(7 màn)* · popup `SCR-64-M1` |
 
-**Bảng sở hữu.** `knowledge_documents` · `chat_sessions` · `chat_messages` *(3 bảng)*.
+**Bảng sở hữu.** `knowledge_documents` · `knowledge_files` · `knowledge_chunks` · `knowledge_index_runs` · `chat_sessions` · `chat_messages` · `llm_usage_logs` *(7 bảng)*.
 
-**Giao diện công khai.** *Không có.* **Không module nào phụ thuộc MOD-11** — lá thứ hai của đồ thị, nên cắt được mà không vỡ gì.
+**Giao diện công khai.** *Không có.* **Không module nào phụ thuộc MOD-11** — lá thứ hai của đồ thị. Khối *Tài liệu liên quan* ở `SCR-52`, `SCR-54` do **giao diện** tự gọi điểm cuối của MOD-11 (`07` EP-11-20), nên gợi ý tài liệu **không** tạo cạnh MOD-08 → MOD-11.
 
 **Phụ thuộc**
 
 | Phụ thuộc | Lý do |
 |---|---|
 | MOD-05 Organization | Phạm vi tài liệu theo đơn vị và vai trò; đọc khoá mô hình ngôn ngữ từ `tenant_settings` |
-| MOD-08 Ticket | 4 hàm tra cứu của `FR-72` đọc dữ liệu đơn, **qua dịch vụ đã áp quyền** |
+| MOD-08 Ticket | 4 hàm tra cứu của `FR-72` đọc dữ liệu đơn, **qua lớp đọc chéo đã áp quyền** (§9.3); `FR-81` đọc tên mẫu đơn, lĩnh vực, bước hiện tại của đơn |
 | MOD-02 Common | Kiểm hạn mức lượt gọi và kiểm gói có bật mô-đun; giải mã khoá |
 
-**Tích hợp ngoài.** **Google Gemini API** (`FR-71`, `FR-72`) và **kho véc-tơ** (`FR-68`) — pgvector trong cụm PostgreSQL (`12` §6.2, `ADR-13`). Chi tiết ở `04` §7.3 và §7.4. Lời gọi Gemini — hội thoại và sinh véc-tơ nhúng — gói trong **một lớp duy nhất**, không đặt giao diện riêng: chỉ kho véc-tơ cần đổi được bằng cấu hình (`ADR-13`); đổi nhà cung cấp mô hình ngôn ngữ là sửa lớp đó (`11` §4.8).
+**Tích hợp ngoài.** **Google Gemini API** (`FR-71`, `FR-72`, `FR-86`) và **kho véc-tơ** (`FR-68`) — pgvector **trong Tenant DB** của từng tenant (`12` §6.2, `ADR-13`). Chi tiết ở `04` §7.3 và §7.4. Lời gọi Gemini — hội thoại và sinh véc-tơ nhúng — gói trong **một lớp duy nhất**, không đặt giao diện riêng: chỉ kho véc-tơ nằm sau cổng `VectorStorePort` để đổi được bộ điều hợp (`ADR-13`); mô hình chọn bằng cấu hình (`ADR-29`); đổi nhà cung cấp mô hình ngôn ngữ là sửa lớp đó (`11` §4.8).
 
 ---
 
@@ -677,7 +683,7 @@ flowchart TD
     subgraph L3["TẦNG LÁ — không module nào phụ thuộc ngược"]
         direction LR
         M10["<b>MOD-10</b><br/>Report<br/><i>0 bảng · chỉ đọc</i>"]
-        M11["<b>MOD-11</b><br/>Assistant<br/><i>3 bảng · ưu tiên C</i>"]
+        M11["<b>MOD-11</b><br/>Assistant<br/><i>7 bảng · Giai đoạn 3</i>"]
     end
 
     subgraph L2["TẦNG NGHIỆP VỤ PHỤ THUỘC"]
@@ -750,7 +756,7 @@ Sáu vòng dưới đây **có thật** nếu chia module một cách tự nhiê
 | # | Vòng | Vì sao xuất hiện | Cách cắt |
 |---|---|---|---|
 | **1** | MOD-01 Tenancy ↔ MOD-03 Platform | Tenancy cần thông số kết nối nằm ở bảng `tenants` của Platform; Platform cần Tenancy để cấp phát vùng dữ liệu | **Cổng `TenantRegistryPort`** khai ở Tenancy, Platform hiện thực. Chiều phụ thuộc còn lại đúng một: Platform → Tenancy |
-| **2** | MOD-02 Common ↔ MOD-03 Platform | `QuotaService` cần 6 hạn mức ở `service_packages` của Platform; Platform lại phụ thuộc Common như mọi module | **Cổng `PackageLimitPort`** khai ở Common, Platform hiện thực. Thêm `QuotaCounterPort` cho phần đếm mức dùng hiện tại, do bốn module nghiệp vụ tự đếm bảng của mình |
+| **2** | MOD-02 Common ↔ MOD-03 Platform | `QuotaService` cần 7 hạn mức ở `service_packages` của Platform; Platform lại phụ thuộc Common như mọi module | **Cổng `PackageLimitPort`** khai ở Common, Platform hiện thực. Thêm `QuotaCounterPort` cho phần đếm mức dùng hiện tại, do bốn module nghiệp vụ tự đếm bảng của mình |
 | **3** | MOD-05 Organization ↔ MOD-08 Ticket | `FR-79` xuất dữ liệu cá nhân trải trên `tickets`, `notifications`, `chat_messages`; nhưng Ticket đã phụ thuộc Organization để biết người gửi và người xử lý | **Cổng `PersonalDataContributorPort`**; Ticket, Notification, Assistant hiện thực. Organization gom các hiện thực mà **không biết** module nào đóng góp. Cổng khai ở Common để không sinh cạnh Notification → Organization — xem vòng 5 |
 | **4** | MOD-08 Ticket ↔ MOD-09 Notification | `FR-61` cảnh báo bước quá hạn cần quét `ticket_steps`; nhưng Ticket đã phụ thuộc Notification để phát thông báo | **Chuyển `FR-61` sang MOD-08.** Không dùng cổng — chỉ cần đặt trách nhiệm đúng chỗ: ai sở hữu bảng thì người đó quét. Notification giữ vai trò hỗ trợ |
 | **5** | MOD-05 Organization ↔ MOD-09 Notification | Tạo nhân viên thì Organization nhờ Notification gửi `MAIL-07`; nhưng Notification lại quay về Organization hỏi *"người này email gì, dùng tiếng gì?"* (`BR-69`). Thêm nữa, Notification hiện thực cổng khai ở Organization | **Bên gọi truyền sẵn địa chỉ và ngôn ngữ người nhận** — thứ nó vốn đã có trong tay — nên Notification không phải hỏi ngược; **và** chuyển `PersonalDataContributorPort` xuống Common. Hai việc này xoá hẳn cạnh Notification → Organization |
@@ -787,7 +793,7 @@ Vòng 1, 2, 3 cắt bằng **đảo phụ thuộc**; vòng 4 và 6 cắt bằng 
 
 ## 4.2. Gói chứa thực thể quyết định vùng dữ liệu
 
-Ranh giới MOD-03 trùng khít Master DB (§2 MOD-03), nên **thực thể Master có `@Entity` ghi được chỉ nằm ở `platform-service`**. 31 bảng Tenant thuộc bảy chủ sở hữu: `libs/common` (`tenant_audit_logs`), org-service, form-service, workflow-service, ticket-service, notification-service, rag-service. Service nào cũng có thể có hai `EntityManagerFactory` — Master và Tenant — quét hai tập gói rời nhau (`ADR-04`); auth-service không sở hữu bảng nào. Lớp đọc bảng của service khác đặt ở `readmodel/` (§9.2). Quy tắc đầy đủ ở `11` §4.
+Ranh giới MOD-03 trùng khít Master DB (§2 MOD-03), nên **thực thể Master có `@Entity` ghi được chỉ nằm ở `platform-service`**. 35 bảng Tenant thuộc bảy chủ sở hữu: `libs/common` (`tenant_audit_logs`), org-service, form-service, workflow-service, ticket-service, notification-service, rag-service. Service nào cũng có thể có hai `EntityManagerFactory` — Master và Tenant — quét hai tập gói rời nhau (`ADR-04`); auth-service không sở hữu bảng nào. Lớp đọc bảng của service khác đặt ở `readmodel/` (§9.2). Quy tắc đầy đủ ở `11` §4.
 
 ---
 
@@ -868,49 +874,49 @@ Phần lớn kế thừa từ `06` §3.1, `02` §2.2.4 và `ADR-18` — **không
 | **MOD-08** Ticket | `FR-43`, `FR-44`, `FR-45`, `FR-46`, `FR-47`, `FR-48`, `FR-49`, `FR-50`, `FR-51`, `FR-52`, `FR-53`, `FR-54`, `FR-55`, `FR-56`, `FR-57`, `FR-58`, `FR-61` | `SCR-51`, `SCR-52`, `SCR-53`, `SCR-54`, `SCR-55`, `SCR-56`, `SCR-57`, `SCR-58` | `tickets`, `ticket_steps`, `ticket_field_values`, `ticket_approval_logs`, `ticket_attachments`, `approval_delegations`, `code_sequences`, `ticket_transfer_requests`, `ticket_cancel_requests` |
 | **MOD-09** Notification | `FR-59`, `FR-60` | `SCR-07` | `notifications` |
 | **MOD-10** Report | `FR-62`, `FR-63`, `FR-64`, `FR-65`, `FR-66`, `FR-67` | `SCR-10`, `SCR-26`, `SCR-27`, `SCR-29`, `SCR-59`, `SCR-60` | *(không sở hữu — chỉ đọc)* |
-| **MOD-11** Assistant | `FR-68`, `FR-69`, `FR-70`, `FR-71`, `FR-72`, `FR-73` | `SCR-61`, `SCR-62`, `SCR-63`, `SCR-64` | `knowledge_documents`, `chat_sessions`, `chat_messages` |
+| **MOD-11** Assistant | `FR-68`, `FR-69`, `FR-70`, `FR-71`, `FR-72`, `FR-73`, `FR-81`, `FR-82`, `FR-83`, `FR-84`, `FR-85`, `FR-86` | `SCR-61`, `SCR-62`, `SCR-63`, `SCR-64`, `SCR-67`, `SCR-68`, `SCR-69` | `knowledge_documents`, `chat_sessions`, `chat_messages`, `knowledge_files`, `knowledge_chunks`, `knowledge_index_runs`, `llm_usage_logs` |
 
 ## 7.2. Ba phép kiểm cộng lại
 
-**Yêu cầu chức năng — 80/80**
+**Yêu cầu chức năng — 86/86**
 
 | Module | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | 09 | 10 | 11 | Tổng |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Số FR | 1 | 4 | 11 | 7 | 12 | 7 | 7 | 17 | 2 | 6 | 6 | **80** |
+| Số FR | 1 | 4 | 11 | 7 | 12 | 7 | 7 | 17 | 2 | 6 | 12 | **86** |
 
-1 + 4 + 11 + 7 + 12 + 7 + 7 + 17 + 2 + 6 + 6 = **80**. Dải `FR-01` → `FR-80` liên tục, **không mã nào bị phân hai lần, không mã nào bị bỏ sót**.
+1 + 4 + 11 + 7 + 12 + 7 + 7 + 17 + 2 + 6 + 12 = **86**. Dải `FR-01` → `FR-86` liên tục, **không mã nào bị phân hai lần, không mã nào bị bỏ sót**.
 
-**Màn hình — 65/65**
+**Màn hình — 68/68**
 
 | Module | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | 09 | 10 | 11 | Tổng |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Số SCR | 1 | 3 | 16 | 6 | 9 | 6 | 5 | 8 | 1 | 6 | 4 | **65** |
+| Số SCR | 1 | 3 | 16 | 6 | 9 | 6 | 5 | 8 | 1 | 6 | 7 | **68** |
 
-1 + 3 + 16 + 6 + 9 + 6 + 5 + 8 + 1 + 6 + 4 = **65**. Mã màn hình không tái sử dụng nên dãy `SCR-*` có một chỗ ngắt.
+1 + 3 + 16 + 6 + 9 + 6 + 5 + 8 + 1 + 6 + 7 = **68**. Mã màn hình không tái sử dụng nên dãy `SCR-*` có một chỗ ngắt.
 
 > **Mười màn dùng chung tính một lần cho module chủ đạo.** Sáu màn dùng chung **cả ba vai trò** — `SCR-03`, `SCR-04`, `SCR-05`, `SCR-07`, `SCR-08`, `SCR-09`; bốn màn dùng chung **hai vai trò** — `SCR-02`, `SCR-06`, `SCR-28`, `SCR-29`. Chúng chỉ xuất hiện **một lần** trong bảng §7.1, thuộc module sở hữu nghiệp vụ chính. Số màn hình theo vai trò và phép kiểm cộng lại ở `02` §13.5.
 
-**Popup — 31/31**
+**Popup — 32/32**
 
-| Module | 03 | 05 | 06 | 07 | 08 | Tổng |
-|---|---:|---:|---:|---:|---:|---:|
-| Số popup | 7 | 8 | 5 | 1 | 10 | **31** |
+| Module | 03 | 05 | 06 | 07 | 08 | 11 | Tổng |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Số popup | 7 | 8 | 5 | 1 | 10 | 1 | **32** |
 
 `SCR-12-M1`, `SCR-15-M1→M3`, `SCR-16-M1`, `SCR-17-M1`, `SCR-23-M1` → **MOD-03**. `SCR-31-M1`, `SCR-31-M2`, `SCR-35-M1`, `SCR-36-M1→M5` → **MOD-05**. `SCR-40-M1→M3`, `SCR-42-M1`, `SCR-42-M2` → **MOD-06**. `SCR-46-M1` → **MOD-07**. `SCR-54-M1→M8`, `SCR-56-M1`, `SCR-56-M2` → **MOD-08**. Mỗi popup thuộc module của màn hình cha.
 
-**Thực thể — 41/41**
+**Thực thể — 45/45**
 
 | Module | 02 | 03 | 05 | 06 | 07 | 08 | 09 | 11 | Tổng |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Số bảng | 1 | 10 | 10 | 4 | 3 | 9 | 1 | 3 | **41** |
+| Số bảng | 1 | 10 | 10 | 4 | 3 | 9 | 1 | 7 | **45** |
 
-Master DB **10** *(toàn bộ ở MOD-03)* + Tenant DB **31** = **41**, khớp `02` §6.2, §6.3.
+Master DB **10** *(toàn bộ ở MOD-03)* + Tenant DB **35** = **45**, khớp `02` §6.2, §6.3.
 
-## 7.3. Use case — 63/63
+## 7.3. Use case — 67/67
 
 | Module | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | 09 | 10 | 11 | Tổng |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Số UC | 0 | 0 | 10 | 6 | 9 | 6 | 6 | 13 | 2 | 6 | 5 | **63** |
+| Số UC | 0 | 0 | 10 | 6 | 9 | 6 | 6 | 13 | 2 | 6 | 9 | **67** |
 
 MOD-08 nhận 13 UC vì ngoài `UC-F01` → `UC-F12` nó còn nhận `UC-G03` cùng `FR-61`. **Năm FR không gắn UC** — `FR-28`, `FR-75`, `FR-76`, `FR-77`, `FR-78` — đều có lý do nghiệp vụ ghi ở `01` §10.2, không phải khoảng trống.
 
@@ -925,8 +931,8 @@ Bám năm giai đoạn của `01-requirements.md` Phụ lục C.2. **Nguyên t�
 | **0** — Thăm dò | **MOD-01 Tenancy** *(bản thăm dò)* + khung **MOD-02 Common** | `RR-02` là rủi ro không đảo ngược được: nếu tạo cơ sở dữ liệu lúc chạy thất bại thì **toàn bộ kiến trúc phải đổi sang cô lập theo lược đồ**, và biết ở tuần 1 thì rẻ, biết ở tuần 10 thì rất đắt. Bộ kiểm thử rò ngữ cảnh viết **ngay khi `TenantFilter` ra đời**, không để tới cuối (`03` §5.1) | Hai tenant, đăng nhập mỗi bên thấy dữ liệu riêng — kiểm chứng `GĐ-01` |
 | **1** — Lõi đa người thuê | **MOD-09 Notification** → **MOD-03 Platform** → **MOD-05 Organization** → **MOD-04 Auth** | Đúng chiều phụ thuộc, không có cách đảo. **MOD-09 đi đầu — sớm hơn một giai đoạn so với `01` Phụ lục C.2, nơi phân hệ G xếp ở GĐ2 — vì cả ba module còn lại của giai đoạn này đều gửi thư**: MOD-03 gửi `MAIL-01` ở `FR-02`, MOD-05 gửi `MAIL-07` ở `FR-23`, MOD-04 gửi `MAIL-02` ở `FR-16`. MOD-09 chỉ phụ thuộc MOD-02 nên làm ngay được. Không có tenant thì không có gì để đăng nhập vào; không có `users` và `roles` thì Auth không có danh tính để xác thực. MOD-01 hoàn thiện song song vì Platform gọi nó | Tạo tenant qua giao diện, **nhận thư**, đăng nhập, dựng cây tổ chức, tạo vai trò, thêm nhân viên |
 | **2** — Mẫu đơn và quy trình | **MOD-07 Workflow** → **MOD-06 FormTemplate** → **MOD-08 Ticket** | Workflow trước FormTemplate vì `form_templates.workflow_id`. Ticket cuối cùng vì nó phụ thuộc cả hai, cộng MOD-09 đã xong từ Giai đoạn 1 | Dựng mẫu đơn và quy trình, gửi đơn, tự động phân công, duyệt, hoàn tất, xem dòng thời gian |
-| **3** — Thương mại và báo cáo | Hoàn thiện **MOD-03** gói `billing/` *(`FR-05`, `FR-06`, `FR-09`)* + **MOD-10 Report** | Thanh toán cần đã có tenant và hợp đồng thật để lập hoá đơn; báo cáo cần đã có đơn thật để có số liệu vẽ biểu đồ. Cả hai đều vô nghĩa nếu làm sớm | Lập hoá đơn, thanh toán thử, tự động gia hạn, bốn báo cáo xuất được tệp bảng tính |
-| **4** — Trợ lý ảo | **MOD-11 Assistant** | Ưu tiên **C**, và là lá của đồ thị — **không module nào phụ thuộc ngược** nên cắt nguyên khối được nếu tiến độ căng (`RR-14`) | Hỏi đáp tài liệu có trích dẫn, tra cứu đơn đúng phạm vi quyền |
+| **3** — Trợ lý ảo | **MOD-11 Assistant** | Lõi RAG lên mức **M** (`rag-decisions.md` RAD-01) nên làm ngay sau khi có đơn từ — vẫn là **lá** của đồ thị, không module nào phụ thuộc ngược; `FR-81` cần mẫu đơn và đơn của Giai đoạn 2 để có câu truy vấn | Hỏi đáp tài liệu có trích dẫn, lọc quyền trước khi xếp hạng, tra cứu đơn đúng phạm vi quyền; bộ câu hỏi kiểm thử đạt `NFR-58`, `NFR-59` |
+| **4** — Thương mại và báo cáo | Hoàn thiện **MOD-03** gói `billing/` *(`FR-05`, `FR-06`, `FR-09`)* + **MOD-10 Report** | Thanh toán cần đã có tenant và hợp đồng thật để lập hoá đơn; báo cáo cần đã có đơn thật để có số liệu vẽ biểu đồ. Cả hai đều vô nghĩa nếu làm sớm | Lập hoá đơn, thanh toán thử, tự động gia hạn, bốn báo cáo xuất được tệp bảng tính |
 
 ## 8.1. Những việc làm song song được
 
@@ -941,8 +947,8 @@ Chỉ những module **không có cạnh nối nhau** trong đồ thị §3.1 m�
 | **1** *(cuối)* | MOD-04 Auth | Hoàn thiện màn hình MOD-05 | Auth phụ thuộc Organization, nên chỉ bắt đầu khi `users` và `roles` đã chạy |
 | **2** | MOD-07 Workflow + MOD-06 FormTemplate | Dựng khung MOD-08 Ticket trên bản giả của Workflow và FormTemplate | MOD-09 đã xong từ Giai đoạn 1; Ticket chỉ cần chốt giao diện công khai của Workflow và FormTemplate là dựng được bản giả |
 | **2** *(cuối)* | MOD-08 Ticket — gửi đơn, sinh bước, phân công | MOD-08 Ticket — xử lý bước, hiệu chỉnh, uỷ quyền, đính kèm | Module lớn nhất, 17 FR: chia theo **luồng nghiệp vụ** chứ không chia theo tầng, để mỗi người làm trọn một luồng chạy được |
-| **3** | MOD-03 `billing/` + tích hợp VNPay | MOD-10 Report | Report chỉ đọc, không đụng bảng nào của billing |
-| **4** | MOD-11 Assistant — tài liệu và tìm kiếm véc-tơ | MOD-11 Assistant — hỏi đáp và 4 hàm tra cứu | Hai nửa tách được: nạp chỉ mục và truy vấn |
+| **3** | MOD-11 Assistant — kho tri thức, đánh chỉ mục chạy nền, tìm kiếm véc-tơ | MOD-11 Assistant — hỏi đáp, 4 hàm tra cứu, bộ câu hỏi kiểm thử | Hai nửa tách được: nạp chỉ mục và truy vấn; gặp nhau ở bảng `knowledge_chunks` |
+| **4** | MOD-03 `billing/` + tích hợp VNPay | MOD-10 Report | Report chỉ đọc, không đụng bảng nào của billing |
 
 > **Một cảnh báo về Giai đoạn 2.** Ba module của giai đoạn này nằm trên **một chuỗi phụ thuộc thẳng** — Workflow → FormTemplate → Ticket — nên đây là giai đoạn **khó song song hoá nhất** và cũng là giai đoạn nặng nhất về số FR (**31 FR** = 7 + 7 + 17). Cách giảm rủi ro: chốt **giao diện công khai** của Workflow và FormTemplate ngay đầu giai đoạn để người làm Ticket dựng được bản giả mà không phải chờ.
 
@@ -962,7 +968,7 @@ Backend chạy thành **tám service** Spring Boot cộng một thư viện dùn
 | `form-service` | 8083 | **MOD-06** FormTemplate | 4 bảng Tenant | |
 | `workflow-service` | 8084 | **MOD-07** Workflow | 3 bảng Tenant | Định nghĩa và kiểm hợp lệ quy trình. Bộ phân công (`assignment/`) đóng gói thành thư viện để ticket-service nhúng — §9.3 |
 | `ticket-service` | 8085 | **MOD-08** Ticket · **MOD-10** Report phạm vi tenant | 9 bảng Tenant | Chạy bộ định thời cảnh báo quá hạn (`FR-61`) |
-| `rag-service` | 8086 | **MOD-11** Assistant | 3 bảng Tenant + kho véc-tơ | |
+| `rag-service` | 8086 | **MOD-11** Assistant | 7 bảng Tenant — kho véc-tơ là bảng `knowledge_chunks` | Chạy hàng đợi đánh chỉ mục và bộ quét bù mỗi 2 phút (`ADR-26`); bộ đếm trần ngày của trợ lý trên Redis (`BR-91`) |
 | `platform-service` | 8087 | **MOD-03** Platform · phần **cấp phát, nâng cấp, kiểm chứng cô lập** của **MOD-01** · **MOD-10** Report phạm vi nền tảng | 10 bảng Master | **Service duy nhất chạy Flyway** — cả nhánh `master/` lẫn nhánh `tenant/` (`FR-02`, `FR-08`). Service khác không chạy migration, chỉ kiểm cấu trúc lúc khởi động |
 | `notification-service` | 8088 | **MOD-09** Notification | `notifications` | Nhận yêu cầu gửi qua Redpanda; phục vụ chuông và `SCR-07` |
 
@@ -1022,6 +1028,6 @@ Một topic là đủ cho đợt đầu. Thêm topic mới thì ghi vào bảng 
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Thêm ánh xạ module → service và luật giao tiếp giữa service (§9).
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Thêm ánh xạ module → service và luật giao tiếp giữa service (§9); 21/10/2026 — MOD-11 viết lại theo tri thức và RAG: 12 FR, 7 màn, 7 bảng; đổi chỗ Giai đoạn 3 và 4; ma trận bao phủ 86 FR, 68 màn, 32 popup, 45 bảng, 67 UC.
 
 *Hết tài liệu MOD-MTA-01 v1.1.*

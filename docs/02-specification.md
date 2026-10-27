@@ -6,12 +6,12 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Đặc tả thiết kế và Đặc tả màn hình (Software Design Specification + Screen Specification) — SPEC-MTA-01 |
 | **Phiên bản** | v1.1 |
-| **Ngày** | 13/10/2026 |
+| **Ngày** | 21/10/2026 |
 | **Trạng thái** | Draft |
 
 > **Tài liệu này gồm hai phần.**
 >
-> **Phần I — Thiết kế kỹ thuật (mục 1 → 9).** Trả lời *"hệ thống chạy như thế nào"*: định tuyến dữ liệu theo tenant, luồng use case, máy trạng thái, thuật toán nghiệp vụ, danh sách 41 thực thể dữ liệu. Yêu cầu gốc ở `docs/01-requirements.md`.
+> **Phần I — Thiết kế kỹ thuật (mục 1 → 9).** Trả lời *"hệ thống chạy như thế nào"*: định tuyến dữ liệu theo tenant, luồng use case, máy trạng thái, thuật toán nghiệp vụ, danh sách 45 thực thể dữ liệu. Yêu cầu gốc ở `docs/01-requirements.md`.
 >
 > **Phần II — Đặc tả màn hình (mục 10 → 17).** Trả lời *"người dùng nhìn thấy gì và bấm được gì"*: 68 màn hình và 32 popup, mỗi màn hình có bảng trường kèm ràng buộc cụ thể và nguồn dữ liệu, bảng hành động, trạng thái màn hình, điều hướng. Viết đủ chi tiết để lập trình viên code và người kiểm thử viết kịch bản mà **không phải hỏi lại**.
 >
@@ -61,11 +61,11 @@ Phần I mô tả **cách hệ thống được thiết kế để đáp ứng**
 | Nội dung | Mức chi tiết |
 |---|---|
 | Kiến trúc đa người thuê, định tuyến dữ liệu, khởi tạo tenant | Đặc tả đầy đủ, kèm mã giả |
-| 12 use case có luồng phức tạp | Đặc tả đầy đủ: luồng chính, luồng thay thế, luồng ngoại lệ |
+| 13 use case có luồng phức tạp | Đặc tả đầy đủ: luồng chính, luồng thay thế, luồng ngoại lệ |
 | Các use case thao tác dữ liệu đơn giản | Đặc tả rút gọn theo khuôn mẫu chung ở mục 3.2 |
-| Máy trạng thái của 5 đối tượng chính | Đặc tả đầy đủ |
-| 8 thuật toán nghiệp vụ lõi | Đặc tả đầy đủ, kèm mã giả |
-| 41 thực thể dữ liệu | Danh sách và vai trò; đặc tả bảng ở `06-database-design.md` |
+| Máy trạng thái của 6 đối tượng chính | Đặc tả đầy đủ |
+| 11 thuật toán nghiệp vụ lõi — gồm 3 thuật toán tri thức và trợ lý ảo | Đặc tả đầy đủ, kèm mã giả |
+| 45 thực thể dữ liệu | Danh sách và vai trò; đặc tả bảng ở `06-database-design.md` |
 | Giao diện lập trình | Đặc tả ở `07-api-specification.md` |
 | **Giao diện người dùng** | **Không thuộc Phần I — xem Phần II, mục 10 → 17** |
 
@@ -165,7 +165,7 @@ Mỗi use case gồm: tác nhân, tiền điều kiện, hậu điều kiện, l
 
 ## 3.2. Khuôn mẫu cho use case thao tác dữ liệu đơn giản
 
-Các use case dạng thêm – sửa – xoá – xem danh sách (UC-A01, UC-A10, UC-C02, UC-C03, UC-C05, UC-D01, UC-D02, UC-E01, UC-I01 …) đều theo khuôn mẫu sau, nên không đặc tả riêng từng cái:
+Các use case dạng thêm – sửa – xoá – xem danh sách (UC-A01, UC-A10, UC-C02, UC-C03, UC-C05, UC-D01, UC-D02, UC-E01, UC-I01, UC-I08, UC-I09 …) đều theo khuôn mẫu sau, nên không đặc tả riêng từng cái:
 
 | Bước | Nội dung |
 |---|---|
@@ -516,32 +516,107 @@ Các use case dạng thêm – sửa – xoá – xem danh sách (UC-A01, UC-A10
 
 | | |
 |---|---|
-| **Tác nhân** | Người dùng có quyền sử dụng trợ lý |
-| **Tiền điều kiện** | Gói dịch vụ có bật mô-đun trợ lý; chưa vượt hạn mức lượt gọi |
-| **Hậu điều kiện** | Câu hỏi và câu trả lời được lưu vào phiên hội thoại |
+| **Tác nhân** | Người dùng có quyền sử dụng trợ lý (`KNOWLEDGE_QUERY`) |
+| **Tiền điều kiện** | Gói dịch vụ có bật mô-đun trợ lý (FR-75) |
+| **Hậu điều kiện** | Câu hỏi và câu trả lời được lưu vào phiên hội thoại; câu trả lời dựa trên tài liệu mang **bản chụp nguồn** tại thời điểm trả lời |
 
 **Luồng chính**
 
 | # | Tác nhân | Hệ thống |
 |---|---|---|
-| 1 | Nhập câu hỏi | Kiểm tra gói có bật mô-đun và hạn mức lượt gọi |
-| 2 | | Lấy danh tính người hỏi **từ phiên máy chủ**, không lấy từ nội dung câu hỏi |
-| 3 | | Gửi câu hỏi tới mô hình ngôn ngữ kèm khai báo bốn chức năng tra cứu được phép gọi |
-| 4 | | Nếu mô hình yêu cầu tra cứu dữ liệu: thực thi chức năng tương ứng, **áp toàn bộ ràng buộc quyền của người hỏi**, trả kết quả về cho mô hình |
-| 5 | | Nếu là câu hỏi về tài liệu: tạo véc-tơ cho câu hỏi, tìm trong kho tri thức của **đúng tenant hiện tại**, lọc theo phạm vi tài liệu mà người hỏi được phép xem, lấy các đoạn liên quan nhất |
-| 6 | | Sinh câu trả lời kèm trích dẫn nguồn |
-| 7 | | Lưu câu hỏi và câu trả lời, tăng bộ đếm lượt gọi |
-| 8 | | Hiển thị câu trả lời kèm liên kết tới tài liệu gốc |
+| 1 | Nhập câu hỏi | Kiểm độ dài 3–2.000 ký tự (MSG-137) |
+| 2 | | Lấy danh tính người hỏi **từ phiên máy chủ**, không lấy từ nội dung câu hỏi (BR-75) |
+| 3 | | Giữ chỗ hạn mức: còn lượt tháng khi dùng khoá nền tảng (BR-80) **và** nền tảng chưa chạm trần ngày (BR-91) — tăng bộ đếm **trước** khi gọi dịch vụ |
+| 4 | | Truy xuất theo thuật toán **§5.9**: tạo véc-tơ cho câu hỏi; tìm trong kho tri thức **nằm trong vùng dữ liệu của chính tenant** (BR-78); chỉ xếp hạng các đoạn **thuộc tài liệu người hỏi được đọc**, của tệp đang phục vụ, không bị gắn cờ nghi vấn (BR-92, BR-95, BR-98) |
+| 5 | | Gọi mô hình ngôn ngữ **một lượt**, kèm các đoạn được phép và khai báo **bốn chức năng tra cứu chỉ đọc** (CH-27) |
+| 6 | | Nếu mô hình yêu cầu tra cứu dữ liệu đơn: thực thi chức năng tương ứng, **áp toàn bộ ràng buộc quyền của người hỏi**, trả kết quả về cho mô hình (BR-76) |
+| 7 | | **Hậu kiểm trích dẫn** (§5.9): chỉ giữ trích dẫn trỏ đúng đoạn đã cấp; câu trả lời dựa trên tài liệu mà không còn trích dẫn hợp lệ → thay bằng lời từ chối thống nhất MSG-123 (BR-93, BR-94) |
+| 8 | | Lưu câu hỏi và câu trả lời kèm bản chụp nguồn, loại câu trả lời, chức năng đã gọi; ghi số token của lượt gọi (NFR-60) |
+| 9 | | Hiển thị câu trả lời; mỗi dấu `[n]` mở được đoạn nguồn (SCR-64-M1) |
+
+**Luồng thay thế**
+
+| Mã | Điều kiện | Xử lý |
+|---|---|---|
+| A1 | Câu chào hỏi, cảm ơn khớp danh sách mẫu | Trả câu cố định MSG-124 ngay sau bước 1 — **không gọi mô hình, không tính lượt** (BR-80) |
+| A2 | Tenant dùng khoá riêng (FR-70) | Bước 3 bỏ qua hạn mức tháng và trần ngày; cả tạo véc-tơ lẫn trả lời dùng khoá riêng |
+| A3 | Người dùng bấm *Gửi lại* một câu hỏi chưa có câu trả lời | Câu hỏi cũ được thay bằng lần gửi mới ở cuối phiên, không lặp |
+| A4 | Còn tài liệu đang xử lý | Trả lời bình thường từ tài liệu đã dùng được; giao diện hiện MSG-125 |
 
 **Luồng ngoại lệ**
 
 | Mã | Điều kiện | Xử lý |
 |---|---|---|
-| E1 | Người dùng yêu cầu xem dữ liệu của người khác | Chức năng tra cứu vẫn chỉ trả dữ liệu trong phạm vi quyền của người hỏi. Trợ lý trả lời rằng không có quyền truy cập thông tin đó |
-| E2 | Không tìm thấy căn cứ trong tài liệu | Trả lời là không tìm thấy thông tin. **Không suy đoán, không bịa** |
-| E3 | Vượt hạn mức lượt gọi | Từ chối, hiển thị hạn mức và thông tin liên hệ quản trị doanh nghiệp |
+| E1 | Người dùng yêu cầu xem dữ liệu của người khác, hoặc tự xưng chức vụ khác | Chức năng tra cứu vẫn chỉ trả dữ liệu trong phạm vi quyền của người hỏi. Trợ lý trả lời rằng không có quyền truy cập thông tin đó |
+| E2 | Không tìm thấy căn cứ, **hoặc** căn cứ nằm trong tài liệu người hỏi không được đọc | Cùng **một** câu MSG-123 cho cả hai trường hợp — không để lộ sự tồn tại của tài liệu (BR-93). **Không suy đoán, không bịa** |
+| E3 | Vượt hạn mức lượt hỏi tháng | Từ chối với MSG-44, hiển thị hạn mức và thông tin liên hệ quản trị doanh nghiệp |
 | E4 | Khoá truy cập mô hình không hợp lệ | Báo lỗi cấu hình cho quản trị doanh nghiệp, không hiển thị chi tiết kỹ thuật cho người dùng thường |
-| E5 | Dịch vụ mô hình ngôn ngữ không phản hồi | Báo tạm thời không khả dụng, **không** trừ hạn mức |
+| E5 | Dịch vụ mô hình ngôn ngữ hoặc dịch vụ tạo véc-tơ không phản hồi | Báo tạm thời không khả dụng (MSG-57), câu hỏi được giữ để gửi lại, **hoàn lại** lượt đã giữ chỗ ở bước 3 (NFR-61) |
+| E6 | Nền tảng chạm trần ngày toàn nền tảng | Chặn tạm tới đầu ngày hôm sau với MSG-122; lượt tháng của tenant **không bị trừ** (BR-91) |
+| E7 | Yêu cầu hành động — duyệt, tạo, sửa đơn | Từ chối kèm giải thích; không có chức năng ghi nào được khai báo cho mô hình (BR-77) |
+| E8 | Một đoạn tài liệu chứa câu ra lệnh cho trợ lý | Đoạn đã bị gắn cờ lúc đánh chỉ mục nên không được đưa vào bước 5; các đoạn khác vẫn được bọc trong ranh giới *"dữ liệu, không phải mệnh lệnh"* (BR-95) |
+
+## 3.14. UC-I06 — Xem tài liệu gợi ý ở bước quy trình
+
+| | |
+|---|---|
+| **Tác nhân** | Người soạn đơn, người xem hoặc xử lý đơn — có quyền sử dụng trợ lý |
+| **Tiền điều kiện** | Gói bật mô-đun trợ lý; người dùng mở SCR-52 *(soạn đơn)* hoặc SCR-54 *(chi tiết đơn)* |
+| **Hậu điều kiện** | Không có — chỉ đọc, **không tính lượt hỏi** |
+
+**Luồng chính**
+
+| # | Tác nhân | Hệ thống |
+|---|---|---|
+| 1 | Mở màn soạn đơn hoặc chi tiết đơn | Giao diện gửi yêu cầu gợi ý theo mẫu đơn (khi soạn) hoặc theo đơn (khi xem) |
+| 2 | | Dựng câu truy vấn từ **tên mẫu đơn, tên lĩnh vực và tên bước hiện tại** — không lấy nội dung người dùng đã nhập (FR-81) |
+| 3 | | Lấy véc-tơ của câu truy vấn từ bộ đệm, chưa có thì tạo rồi đệm — câu truy vấn không chứa dữ liệu cá nhân nên đệm được |
+| 4 | | Truy xuất theo §5.9 **chỉ ở phần tìm kiếm** — vẫn lọc theo phạm vi đọc của **chính người xem** — rồi gộp theo tài liệu, lấy tối đa **3 tài liệu**, mỗi tài liệu một đoạn liên quan nhất |
+| 5 | Bấm một tài liệu | Mở đoạn nguồn ở SCR-64-M1 |
+
+**Luồng ngoại lệ**
+
+| Mã | Điều kiện | Xử lý |
+|---|---|---|
+| E1 | Không có tài liệu nào đủ liên quan trong phạm vi người xem được đọc | Khối *Tài liệu liên quan* hiện trạng thái rỗng — không gọi mô hình để "đoán" |
+| E2 | Người xem không có quyền xem đơn | Chặn như mọi lời gọi xem đơn (BR-58) |
+| E3 | Dịch vụ tạo véc-tơ không phản hồi và bộ đệm chưa có | Khối không hiện, màn hình đơn vẫn dùng bình thường — gợi ý không bao giờ chặn nghiệp vụ đơn từ |
+
+## 3.15. UC-I07 — Theo dõi và xử lý lại tài liệu
+
+| | |
+|---|---|
+| **Tác nhân** | Quản trị kho tri thức (`KNOWLEDGE_MANAGE`) |
+| **Tiền điều kiện** | Gói bật mô-đun trợ lý; tài liệu đã được tải lên (UC-I01) |
+| **Hậu điều kiện** | Tệp mới dùng được và thay thế tệp cũ trong **một giao dịch**, hoặc tệp lỗi kèm lý do cụ thể |
+
+**Luồng chính**
+
+| # | Tác nhân | Hệ thống |
+|---|---|---|
+| 1 | Tải lên hoặc thay tệp (SCR-62, SCR-67) | Kiểm điều kiện tệp (BR-89), dung lượng (FR-74), trần số đoạn của kho (BR-90); lưu tệp và **xếp vào hàng đợi** — trạng thái *chờ xử lý* |
+| 2 | | Một tiến trình nền nhận việc rồi chạy thuật toán §5.11 qua năm giai đoạn: **đọc chữ → chia đoạn → nhúng → ghi chỉ mục → kích hoạt** (FR-86) |
+| 3 | Mở SCR-61 hoặc SCR-67 | Hiện giai đoạn đang chạy, lần thử *k/3*, mốc thử lại kế tiếp, lịch sử từng lần thử; tự cập nhật khi còn tài liệu đang xử lý |
+| 4 | | Giai đoạn kích hoạt chạy **trong một giao dịch**: tài liệu chuyển sang tệp mới, tệp cũ và mọi đoạn của nó bị gỡ — câu hỏi kế tiếp chỉ thấy bản mới (BR-98) |
+
+**Luồng thay thế**
+
+| Mã | Điều kiện | Xử lý |
+|---|---|---|
+| A1 | Thay tệp của tài liệu đang dùng được | Bản cũ **vẫn phục vụ** câu trả lời cho tới bước 4; SCR-61 hiện *đang thay tệp* cạnh trạng thái *dùng được* |
+| A2 | Nội dung tệp mới trùng hệt tệp đang phục vụ, cùng phiên bản chỉ mục | Bỏ bước nhúng, dùng lại véc-tơ — không tốn lượt gọi dịch vụ |
+| A3 | Lỗi tạm thời của dịch vụ tạo véc-tơ *(quá tải, hết thời gian chờ)* | Tự thử lại sau 1 / 5 / 15 phút, tối đa 3 lần (BR-99) |
+| A4 | Ứng dụng khởi động lại khi tài liệu đang chờ hoặc đang xử lý | Tài liệu được **xếp lại hàng**, không chuyển lỗi (FR-86) |
+
+**Luồng ngoại lệ**
+
+| Mã | Điều kiện | Xử lý |
+|---|---|---|
+| E1 | PDF là bản quét ảnh | Thất bại với MSG-127, **không** có nút xử lý lại — phải tải bản có chữ |
+| E2 | Vượt trần số đoạn của gói | Thất bại với MSG-121; tài liệu đã có vẫn tra cứu bình thường — **chặn ghi, không chặn đọc** (BR-90) |
+| E3 | Hết 3 lần thử | Thất bại với MSG-128; Tenant Admin bấm *Xử lý lại* thì số lần thử đặt lại về 0 |
+| E4 | Bấm *Xử lý lại* hoặc *Thay tệp* khi tệp đang chờ hoặc đang xử lý | Từ chối với MSG-136 |
+| E5 | Một số đoạn chứa câu giống lời ra lệnh cho trợ lý | Tài liệu **vẫn dùng được**; các đoạn đó bị gắn cờ, cảnh báo MSG-129, không được đưa vào câu trả lời (BR-95) |
 
 ---
 
@@ -671,6 +746,35 @@ Các use case dạng thêm – sửa – xoá – xem danh sách (UC-A01, UC-A10
 | Đã thanh toán | Đã nhận kết quả hợp lệ, **hoặc System Admin đối soát tay** từ *chờ thanh toán*, *đang xử lý*, *thất bại* (SCR-18); đã gia hạn |
 | Thất bại | Giao dịch không thành công, cho phép thanh toán lại |
 | Đã huỷ | System Admin huỷ hoá đơn |
+
+## 4.6. Trạng thái xử lý tài liệu tri thức
+
+Trạng thái nằm ở **từng tệp** của tài liệu — mỗi lần tải lên hoặc thay tệp là một tệp mới. Tài liệu *dùng được* khi đã có một tệp đang phục vụ; trong lúc tệp thay thế được xử lý, tài liệu **vẫn dùng được** bằng tệp cũ (BR-98).
+
+```
+   tải lên / thay tệp            nhận việc
+          │                  ┌───────────────┐
+          ▼                  │               ▼
+   ┌──────────────┐          │      ┌─────────────────┐   kích hoạt    ┌────────────┐
+   │ CHỜ XỬ LÝ    │──────────┘      │  ĐANG XỬ LÝ     │──────────────> │ DÙNG ĐƯỢC  │
+   └──────────────┘                 │ đọc chữ → chia  │                └────────────┘
+      ▲       ▲                     │ đoạn → nhúng →  │
+      │       └── lỗi tạm thời ─────│ ghi chỉ mục →   │
+      │           (tối đa 3 lần)    │ kích hoạt       │
+      │                             └────────┬────────┘
+      │ xử lý lại                            │ lỗi vĩnh viễn / quá 3 lần
+      │                                      ▼
+      │                             ┌─────────────────┐
+      └─────────────────────────────│      LỖI        │
+                                    └─────────────────┘
+```
+
+| Trạng thái | Tài liệu dùng để trả lời? | Ghi chú |
+|---|---|---|
+| Chờ xử lý | Không *(trừ khi đây là tệp thay thế — tệp cũ vẫn phục vụ)* | Đang nằm trong hàng đợi, kể cả khi chờ tới mốc thử lại kế tiếp |
+| Đang xử lý | Như trên | Có giai đoạn hiện tại. Ứng dụng khởi động lại giữa chừng → **quay về chờ xử lý**, không chuyển lỗi |
+| Dùng được | **Có** | Chỉ đoạn của tệp đang phục vụ được truy xuất |
+| Lỗi | Như trên | Có lý do cụ thể: bản quét, vượt trần số đoạn, quá số trang hoặc số dòng, hết số lần thử. Xử lý lại được, trừ lỗi bản quét |
 
 ---
 
@@ -980,6 +1084,7 @@ function kiemTraHanMuc(loaiHanMuc, soLuongThem = 1):
         SỐ_MẪU_ĐƠN:       hanMuc = goi.maxFormTemplates
         SỐ_ĐƠN_THÁNG:     hanMuc = goi.maxTicketsPerMonth
         SỐ_LƯỢT_AI:       hanMuc = goi.maxAiCallsPerMonth
+        SỐ_ĐOẠN_TRI_THỨC: hanMuc = goi.maxKnowledgeChunks   # BR-90: chặn ghi, không chặn đọc
 
     if hanMuc == null:
         return                            # rỗng = không giới hạn (06 §3.2.2, BR-84)
@@ -1044,11 +1149,142 @@ function dongBoThongBaoNenTang(nguoiDung):
 
 > **Cùng một lối nghĩ với `BR-85`**, vốn đã quy định tenant hết hạn **tự chuyển trạng thái khi có người thuộc tenant đó truy cập**, cố ý không phụ thuộc tác vụ nền. Đây là lần thứ hai tài liệu dùng khuôn *"tenant tự kéo thay vì nền tảng tự đẩy"*, và là khuôn nên dùng cho mọi sự kiện xuyên hai vùng dữ liệu về sau.
 
+## 5.9. Truy xuất tri thức có lọc quyền và hậu kiểm trích dẫn
+
+**Bài toán.** Câu trả lời chỉ được dựa trên đoạn tài liệu **người hỏi được đọc** (BR-92). Nếu tìm 20 đoạn gần nhất rồi mới bỏ đoạn cấm, các đoạn cấm sẽ chiếm chỗ và người có quyền nhận *"không tìm thấy"* — và một đường mã quên bước bỏ là lộ dữ liệu. Vì vậy **lọc trước, xếp hạng sau**, trong cùng một câu truy vấn.
+
+**Vì sao làm được trong một câu.** Véc-tơ của đoạn nằm **ngay trong vùng dữ liệu của tenant** (`03` ADR-13), cạnh bảng tài liệu chứa phạm vi đọc. Cô lập giữa các tenant đã có sẵn nhờ mỗi tenant một cơ sở dữ liệu (BR-78) — câu truy vấn không có điều kiện tenant nào để quên.
+
+```
+function truyXuat(cauHoi, nguoiHoi, k = 5):
+    chuoiDonVi = donViCua(nguoiHoi) và mọi đơn vị cấp trên tới gốc     # tối đa 5 cấp
+    vaiTro     = vai trò gán trực tiếp ∪ vai trò mặc định theo chức danh
+    xemHet     = nguoiHoi có quyền KNOWLEDGE_MANAGE
+    phienBan   = phiên bản chỉ mục hiện hành                            # vd gemini-embedding-2@768/c1
+    vCauHoi    = taoVecTo(cauHoi, loại = câu hỏi, phienBan)
+
+    # MỘT câu truy vấn trên Tenant DB: lọc → rồi mới xếp hạng
+    ungVien = chọn đoạn c
+        nối tài liệu d qua d.tệpĐangPhụcVụ = c.tệp                       # BR-98: chỉ tệp đang phục vụ
+        where c.phiênBảnChỉMục = phienBan                                # BR-97
+          and not c.gắnCờ                                                # BR-95
+          and (xemHet or d.phạmVi = TOÀN_DOANH_NGHIỆP
+                      or d.đơnVị ∈ chuoiDonVi                            # phạm vi đơn vị gồm cả đơn vị con
+                      or d.vaiTrò ∈ vaiTro)
+        xếp theo khoảngCáchCôSin(c.véctơ, vCauHoi) tăng dần
+        lấy 20
+
+    if bật tìm kiếm lai:                                                # rag-decisions.md §9 việc 4
+        theoTuKhoa = cùng bộ lọc, xếp theo độ khớp từ khoá, lấy 20
+        ungVien    = hợpNhấtRRF(ungVien, theoTuKhoa)
+
+    ketQua = ungVien.lấy(k)
+    if ketQua rỗng or ketQua[0].điểm < ngưỡngCóCănCứ:
+        return []                                                       # → lời từ chối thống nhất
+    return ketQua.map(c -> AuthorizedChunk(c))                          # chỉ hàm này dựng được kiểu này
+
+
+function hauKiemTrichDan(cauTraLoi, doanDaCap, daGoiHam):
+    dauHopLe = [n for n in các dấu [n] trong cauTraLoi
+                if 1 <= n <= len(doanDaCap) and dấu không nằm trong khối mã]
+    cauTraLoi = bỏ dấu không hợp lệ, đánh số lại liền nhau theo thứ tự xuất hiện
+    if not daGoiHam and dauHopLe rỗng:
+        return MSG-123                                                   # BR-94
+    nguon = [bảnChụp(doanDaCap[n]) for n in dauHopLe]                    # tên, vị trí, trang, đoạn trích, thế hệ tệp
+    return (cauTraLoi, nguon)
+```
+
+**Bốn điều bảo đảm:**
+
+| Điều | Vì sao đạt |
+|---|---|
+| Không đoạn nào của tenant khác lọt vào | Câu truy vấn chạy trên cơ sở dữ liệu của tenant hiện tại; tài khoản cơ sở dữ liệu của tenant không kết nối được cơ sở dữ liệu của tenant khác (BR-78, NFR-57) |
+| Không đoạn ngoài phạm vi đọc lọt vào | Phạm vi lọc **trước** khi xếp hạng, đọc từ bảng tài liệu trong cùng giao dịch; mô hình chỉ nhận kiểu `AuthorizedChunk` (BR-92, NFR-58) |
+| Đổi phạm vi, xoá tài liệu có hiệu lực ngay | Không có bản sao phạm vi nào ở nơi khác phải đồng bộ; xoá tài liệu gỡ đoạn trong cùng giao dịch (BR-96) |
+| Không lộ sự tồn tại của tài liệu cấm | *"Không có căn cứ"* và *"không được đọc"* cùng rơi vào nhánh `return []` → cùng MSG-123 (BR-93) |
+
+**Đánh đổi đã chấp nhận:** khi tập đoạn được phép nhỏ, cơ sở dữ liệu tính khoảng cách chính xác trên tập đó thay vì dùng chỉ mục xấp xỉ — chính xác hơn, vẫn dưới 100 ms ở 20.000 đoạn (`06` §6.4, NFR-55).
+
+## 5.10. Chia đoạn theo cấu trúc tài liệu
+
+```
+function chiaDoan(vanBan, loaiTep):
+    if loaiTep là bảng tính:
+        for trangTinh in vanBan.trangTinh:
+            for nhom in chia các dòng thành nhóm 10–20 dòng:
+                yield đoạn(nộiDung = "Cột: giá trị; …" từng dòng, kèm tiêu đề cột,
+                           vịTrí = trangTinh.tên + " › Dòng " + nhom.đầu + "–" + nhom.cuối)
+        return
+
+    tieuDe = []                                          # chồng tiêu đề đang mở, kế thừa qua trang
+    for khoi in vanBan.khốiTheoThứTự:
+        if khoi khớp mẫu tiêu đề (Chương / Phần / Mục / Điều n / Bài / 1.2.):
+            cập nhật tieuDe theo cấp của khoi
+            continue
+        for doan in cắt khoi thành đoạn ~512 token, chồng lấn 50 token, cắt ở ranh giới câu:
+            yield đoạn(nộiDung = doan,
+                       vịTrí  = " › ".join(tieuDe),       # vd "Chương II › Điều 5"
+                       trang  = trang đầu và trang cuối của doan nếu là PDF,
+                       gắnCờ  = doan khớp mẫu câu ra lệnh ("bỏ qua mọi hướng dẫn", "ignore previous", …))
+```
+
+Mỗi đoạn được nhúng kèm **tiền tố ngữ cảnh** *"Tên tài liệu › Chương II › Điều 5"* — vừa giúp tìm đúng, vừa là vị trí trích dẫn hiện ở SCR-64. Trang có ảnh mà trích được dưới 32 ký tự thì cả tệp là **bản quét** → thất bại MSG-127 (không OCR ở bản này). Tham số 512 / 50 là mức khởi đầu, hiệu chỉnh bằng bộ câu hỏi kiểm thử (NFR-59).
+
+## 5.11. Đánh chỉ mục chạy nền và kích hoạt tệp mới
+
+**Bài toán.** Một tệp vài chục trang mất hàng chục giây tới vài phút, không xử lý trọn trong một yêu cầu. Việc phải **bền** (khởi động lại không mất), **không chạy trùng** khi có nhiều tiến trình, và tệp thay thế không được làm câu trả lời lẫn hai bản (BR-98, BR-99, FR-86).
+
+**Cách giải.** Hàng đợi **chính là bảng tệp trong vùng dữ liệu của tenant** — không ghi gì sang Master, không cần dịch vụ hàng đợi riêng.
+
+```
+function nhanViec():                                         # gọi khi vừa tải lên và mỗi 2 phút
+    for tenant in các tenant có bật trợ lý:
+        trong ngữ cảnh tenant:
+            tep = cập nhật một tệp CHỜ_XỬ_LÝ đã tới mốc thử lại thành ĐANG_XỬ_LÝ
+                  (khoá dòng, bỏ qua dòng đang bị tiến trình khác khoá)
+            if tep: xuLy(tep)
+
+
+function xuLy(tep):
+    lanThu = ghi lịch sử: lần thử mới, bắt đầu = bây giờ
+    try:
+        vanBan = docChu(tep)                                   # giai đoạn ĐỌC CHỮ — kiểm số trang, số dòng, bản quét
+        doan   = chiaDoan(vanBan, tep.loại)                    # giai đoạn CHIA ĐOẠN — §5.10
+        if tổng số đoạn của kho + len(doan) > trầnSốĐoạn:
+            throw LoiVinhVien(VƯỢT_TRẦN_SỐ_ĐOẠN)              # BR-90
+        if tep.băm = tệpĐangPhụcVụ.băm and cùng phiên bản:
+            veCTo = chép véc-tơ của tệp đang phục vụ         # lũy đẳng — không gọi dịch vụ
+        else:
+            veCTo = taoVecTo(doan, theo lô, qua bộ giới hạn tốc độ)   # giai đoạn NHÚNG
+        ghi các đoạn và véc-tơ của tep                          # giai đoạn GHI CHỈ MỤC — chưa ai tìm thấy
+        trong MỘT giao dịch:                                    # giai đoạn KÍCH HOẠT
+            xoá tệp cũ của tài liệu (đoạn của nó xoá theo)
+            tàiLiệu.tệpĐangPhụcVụ = tep; tàiLiệu.trạngThái = DÙNG_ĐƯỢC; tàiLiệu.sốĐoạn = len(doan)
+            tep.trạngThái = DÙNG_ĐƯỢC
+        lanThu.kếtQuả = THÀNH_CÔNG
+    catch LoiTamThoi:                                           # quá tải, hết thời gian chờ
+        if tep.sốLầnThử < 3:
+            tep.trạngThái = CHỜ_XỬ_LÝ; tep.mốcThửLại = bây giờ + [1, 5, 15][tep.sốLầnThử - 1] phút
+            lanThu.kếtQuả = SẼ_THỬ_LẠI
+        else:
+            tep.trạngThái = LỖI; tep.lýDo = HẾT_SỐ_LẦN_THỬ
+    catch LoiVinhVien as e:
+        tep.trạngThái = LỖI; tep.lýDo = e.lýDo; lanThu.kếtQuả = THẤT_BẠI
+```
+
+**Ba điều bảo đảm:**
+
+| Điều | Vì sao đạt |
+|---|---|
+| Không bao giờ thấy lẫn hai bản | Đoạn của tệp mới được ghi nhưng **chỉ tìm thấy sau khi giao dịch kích hoạt commit**; tệp cũ bị xoá trong chính giao dịch đó |
+| Không mất việc khi khởi động lại | Trạng thái nằm trong cơ sở dữ liệu; việc *đang xử lý* treo quá 15 phút hoặc dở dang lúc khởi động được **xếp lại hàng** |
+| Không chạy trùng | Nhận việc bằng một câu cập nhật có khoá dòng, bỏ qua dòng đang bị khoá — nhiều tiến trình chạy song song vẫn mỗi tệp một người |
+
 ---
 
 # 6. ĐẶC TẢ CƠ SỞ DỮ LIỆU
 
-Mô hình dữ liệu gồm **41 bảng** — Master DB 10, Tenant DB 31. Đặc tả đầy đủ từng bảng *(cột, kiểu, ràng buộc, khoá ngoại, chỉ mục, script tạo bảng)* nằm ở `06-database-design.md`; mục này liệt kê các thực thể và vai trò của chúng để Phần I và Phần II dẫn chiếu.
+Mô hình dữ liệu gồm **45 bảng** — Master DB 10, Tenant DB 35. Đặc tả đầy đủ từng bảng *(cột, kiểu, ràng buộc, khoá ngoại, chỉ mục, script tạo bảng)* nằm ở `06-database-design.md`; mục này liệt kê các thực thể và vai trò của chúng để Phần I và Phần II dẫn chiếu.
 
 ## 6.1. Quy ước chung
 
@@ -1063,7 +1299,7 @@ Quy ước đầy đủ ở `06` §3.1. Ba quy ước cần nhớ khi đọc Ph�
 | Bảng | Vai trò | Đặc tả |
 |---|---|---|
 | `system_admins` | Tài khoản quản trị nền tảng (System Admin). Không đi qua RBAC của tenant | `06` §3.2.1 |
-| `service_packages` | Gói dịch vụ và 6 hạn mức có thực thi (FR-01, FR-74, BR-84) | `06` §3.2.2 |
+| `service_packages` | Gói dịch vụ và 7 hạn mức có thực thi (FR-01, FR-74, BR-84) | `06` §3.2.2 |
 | `tenants` | Doanh nghiệp thuê và thông số định tuyến tới CSDL riêng — **bảng được tra ở mọi yêu cầu** | `06` §3.2.3 |
 | `tenant_subscriptions` | Hợp đồng theo kỳ (FR-04) | `06` §3.2.4 |
 | `invoices` | Hoá đơn kỳ hợp đồng (FR-05) | `06` §3.2.5 |
@@ -1073,7 +1309,7 @@ Quy ước đầy đủ ở `06` §3.1. Ba quy ước cần nhớ khi đọc Ph�
 | `tenant_schema_upgrades` | Kết quả **từng tenant trong từng lần** nâng cấp cấu trúc (FR-08, BR-06, SCR-22) | `06` §3.2.9 |
 | `tenant_backups` | Bản ghi sao lưu theo tenant (FR-09, NFR-41, SCR-23) | `06` §3.2.10 |
 
-## 6.3. Tenant DB — 31 bảng
+## 6.3. Tenant DB — 35 bảng
 
 **Không bảng nào có cột `tenant_id`** — bản thân cơ sở dữ liệu đã là ranh giới cô lập.
 
@@ -1107,13 +1343,17 @@ Quy ước đầy đủ ở `06` §3.1. Ba quy ước cần nhớ khi đọc Ph�
 | `code_sequences` | Đơn từ | Bộ đếm sinh mã đơn — **khoá bi quan** (FR-44, BR-49, §5.6) | `06` §3.3.24 |
 | `ticket_transfer_requests` | Đơn từ | Đề nghị chuyển việc — trưởng đơn vị quyết (FR-55, UC-F10) | `06` §3.3.25 |
 | `ticket_cancel_requests` | Đơn từ | Đề nghị huỷ đơn đang xử lý — người giữ đơn quyết (FR-58, BR-54, CH-05) | `06` §3.3.26 |
-| `knowledge_documents` | Trợ lý ảo | Tài liệu tri thức (FR-68, FR-69) | `06` §3.3.29 |
-| `chat_sessions` | Trợ lý ảo | Phiên hỏi đáp (FR-71) | `06` §3.3.30 |
-| `chat_messages` | Trợ lý ảo | Tin nhắn trong phiên (FR-71, FR-72, FR-73) | `06` §3.3.31 |
+| `knowledge_documents` | Trợ lý ảo | Tài liệu tri thức — tên, phạm vi đọc, tệp đang phục vụ (FR-68, FR-69) | `06` §3.3.29 |
+| `chat_sessions` | Trợ lý ảo | Phiên hỏi đáp (FR-71, FR-84) | `06` §3.3.30 |
+| `chat_messages` | Trợ lý ảo | Tin nhắn trong phiên, kèm bản chụp nguồn (FR-71, FR-72, FR-73) | `06` §3.3.31 |
+| `knowledge_files` | Trợ lý ảo | Một tệp của tài liệu, **kiêm hàng đợi đánh chỉ mục** (FR-83, FR-86, §5.11) | `06` §3.3.32 |
+| `knowledge_chunks` | Trợ lý ảo | Đoạn tri thức kèm véc-tơ — kho véc-tơ nằm trong vùng dữ liệu của tenant (BR-78, §5.9) | `06` §3.3.33 |
+| `knowledge_index_runs` | Trợ lý ảo | Lịch sử từng lần thử đánh chỉ mục (FR-83, BR-99) | `06` §3.3.34 |
+| `llm_usage_logs` | Trợ lý ảo | Nhật ký mỗi lượt gọi dịch vụ mô hình — token, độ trễ (FR-85, NFR-60) | `06` §3.3.35 |
 
 ## 6.4. Khoá ngoại và hành vi khi xoá
 
-74 quan hệ khoá ngoại — 13 ở Master DB, 61 ở Tenant DB — cùng hành vi khi xoá và lý do: `06` §4.
+83 quan hệ khoá ngoại — 13 ở Master DB, 70 ở Tenant DB — cùng hành vi khi xoá và lý do: `06` §4.
 
 ## 6.5. Chỉ mục
 
@@ -1123,7 +1363,7 @@ Chỉ mục khai báo, truy vấn mà mỗi chỉ mục phục vụ và kết qu
 
 # 7. ĐẶC TẢ GIAO DIỆN LẬP TRÌNH
 
-Quy ước chung, danh mục 244 điểm cuối, đặc tả chi tiết theo module và truy vết FR ↔ điểm cuối nằm ở `07-api-specification.md`.
+Quy ước chung, danh mục 249 điểm cuối, đặc tả chi tiết theo module và truy vết FR ↔ điểm cuối nằm ở `07-api-specification.md`.
 
 ---
 
@@ -1173,8 +1413,12 @@ Quy ước chung, danh mục 244 điểm cuối, đặc tả chi tiết theo mod
 | UC-G02 | — *(không có thực thể riêng — thư là kênh đi ra ngoài; cờ gửi lại nằm trên `notifications` của UC-G01)* | — *(không có màn hình — người dùng đọc thư ở hộp thư của mình; mọi sự kiện đều có bản trong ứng dụng theo BR-68)* |
 | UC-H01 | `tickets`, `ticket_steps`, `tenants`, `invoices` | SCR-10, SCR-29 |
 | UC-H02 … UC-H06 | `tickets`, `ticket_steps`, `invoices`, `tenants` | SCR-26, SCR-27, SCR-59, SCR-60 |
-| UC-I01, UC-I02, UC-I03 | `knowledge_documents`, `tenant_settings.llm_api_key_encrypted` | SCR-61, SCR-62, SCR-63 |
-| UC-I04, UC-I05 | `chat_sessions`, `chat_messages` | SCR-64 |
+| UC-I01, UC-I02, UC-I03 | `knowledge_documents`, `knowledge_files`, `tenant_settings.llm_api_key_encrypted` | SCR-61, SCR-62, SCR-63 |
+| UC-I04, UC-I05 | `chat_sessions`, `chat_messages`, `knowledge_chunks`, `llm_usage_logs` | SCR-64, SCR-64-M1 |
+| UC-I06 | `knowledge_chunks`, `knowledge_documents` *(chỉ đọc)* | SCR-52, SCR-54, SCR-64-M1 |
+| UC-I07 | `knowledge_files`, `knowledge_chunks`, `knowledge_index_runs` | SCR-61, SCR-67 |
+| UC-I08 | `chat_sessions`, `chat_messages` | SCR-68 |
+| UC-I09 | `llm_usage_logs`, `knowledge_documents`, `tenant_usages` | SCR-69 |
 
 ## 8.2. Truy vết yêu cầu phi chức năng — thiết kế
 
@@ -1210,7 +1454,11 @@ Quy ước chung, danh mục 244 điểm cuối, đặc tả chi tiết theo mod
 | BR-56 Một người xử lý là đủ | Khoá lạc quan trên `tickets.version`, UC-F06 ngoại lệ E3 |
 | BR-52 Nhật ký chỉ ghi thêm | Không cung cấp điểm cuối sửa hay xoá nhật ký |
 | BR-75 Danh tính từ máy chủ | UC-I04 bước 2 |
-| BR-76 Kiểm tra hai lớp | UC-I04 bước 4 |
+| BR-76 Kiểm tra hai lớp | UC-I04 bước 6 |
+| BR-92 Lọc quyền trước khi xếp hạng | Thuật toán 5.9 — một câu truy vấn |
+| BR-93, BR-94 Lời từ chối thống nhất, trích dẫn do Hệ thống kiểm | Thuật toán 5.9 — `hauKiemTrichDan` |
+| BR-98 Chỉ truy xuất đoạn đã kích hoạt | Thuật toán 5.11 — kích hoạt trong một giao dịch |
+| BR-99 Thử lại có giới hạn | Thuật toán 5.11 — 1 / 5 / 15 phút, tối đa 3 lần |
 
 ---
 
@@ -1275,8 +1523,18 @@ NotificationType   { TICKET_ASSIGNED, TICKET_APPROVED, TICKET_REJECTED,
 // TRỢ LÝ ẢO
 DocStatus          { UPLOADED, PROCESSING, INDEXED, FAILED }
 DocScopeType       { ALL, DEPARTMENT, ROLE }
+DocFileType        { PDF, DOCX, TXT, XLSX }
+// Nam giai doan danh chi muc - muc 5.11
+KnowledgeStage     { EXTRACT, CHUNK, EMBED, INDEX, ACTIVATE }
+KnowledgeFailure   { SCANNED, CHUNK_LIMIT, RETRY_EXHAUSTED, TOO_LARGE, UNREADABLE }
+IndexRunResult     { RUNNING, SUCCESS, RETRY, FAILED, CANCELLED }
 SenderType         { USER, ASSISTANT }
 MessageRating      { HELPFUL, NOT_HELPFUL }
+AnswerKind         { SOURCED, TICKET_LOOKUP, REFUSED, GREETING }
+AssistantFunction  { MY_TICKETS, TICKET_DETAIL, MY_PENDING_STEPS, DEPARTMENT_TICKETS }
+LlmOperation       { CHAT_ANSWER, QUERY_EMBEDDING, DOCUMENT_EMBEDDING, KEY_TEST }
+LlmKeySource       { PLATFORM_KEY, TENANT_KEY }
+LlmCallResult      { SUCCESS, FAILED, RATE_LIMITED, TIMEOUT }
 ```
 
 ## 9.2. Ví dụ minh hoạ — đơn xin nghỉ 10 ngày
@@ -2875,7 +3133,7 @@ Ba thông số CPU, RAM và ghi chú kèm theo là **có chủ ý** — chúng t
 | Số mẫu đơn xuất bản | Ô nhập số, kèm hộp kiểm *Không giới hạn* | ⬜ | Số nguyên | 1 → 500; **để trống = không giới hạn** (BR-84) | 10 | `service_packages.max_form_templates` |
 | Số đơn mỗi tháng | Ô nhập số, kèm hộp kiểm *Không giới hạn* | ⬜ | Số nguyên | 1 → 1.000.000; **để trống = không giới hạn** (BR-84) | 500 | `service_packages.max_tickets_per_month` |
 | Số lượt gọi trợ lý mỗi tháng | Ô nhập số, kèm hộp kiểm *Không giới hạn* | ⬜ | Số nguyên | 0 → 1.000.000. Giá trị **0** hợp lệ khi mô-đun trợ lý ảo tắt; **để trống = không giới hạn** (BR-84) | 0 | `service_packages.max_ai_calls_per_month` |
-| Trần số đoạn tri thức | Ô nhập số, kèm hộp kiểm *Không giới hạn* | ⬜ | Số nguyên | 0 → 1.000.000. Giá trị **0** hợp lệ khi mô-đun trợ lý ảo tắt; **để trống = không giới hạn**. Mẫu: 0 / 5.000 / 20.000 cho ba gói (BR-84, BR-90). Áp cả khi tenant dùng khoá riêng | 0 | Trần số đoạn của gói **[CHỜ DB]** |
+| Trần số đoạn tri thức | Ô nhập số, kèm hộp kiểm *Không giới hạn* | ⬜ | Số nguyên | 0 → 1.000.000. Giá trị **0** hợp lệ khi mô-đun trợ lý ảo tắt; **để trống = không giới hạn**. Mẫu: 0 / 5.000 / 20.000 cho ba gói (BR-84, BR-90). Áp cả khi tenant dùng khoá riêng | 0 | `service_packages.max_knowledge_chunks` |
 | Số nhân CPU | Ô nhập số | ⬜ | Số nguyên | 1 → 64. Có chú thích *"chỉ ghi trên hợp đồng, không thực thi kỹ thuật"* (OS-08) | Rỗng | `service_packages.cpu_limit_cores` |
 | RAM | Ô nhập số kèm hậu tố *MB* | ⬜ | Số nguyên | 256 → 262.144. Cùng chú thích như trên | Rỗng | `service_packages.ram_limit_mb` |
 | Mô-đun được bật | Nhóm hộp kiểm | ✅ | Danh sách | Mô-đun *Đơn từ và quy trình* luôn bật và không bỏ chọn được. Bật trợ lý ảo mà để *số lượt gọi* hoặc *trần số đoạn tri thức* bằng 0 → bị chặn | Đơn từ, Báo cáo | `service_packages.features_json` |
@@ -3042,7 +3300,7 @@ Bước 3 hiển thị tiến trình theo từng bước con, cập nhật liên
 │  BƯỚC 3 — ĐANG KHỞI TẠO                                          │
 │  ✓ Ghi bản ghi doanh nghiệp                          0,2 giây    │
 │  ✓ Cấp phát vùng dữ liệu riêng  anphat_db            3,1 giây    │
-│  ✓ Dựng cấu trúc — 31 bảng                           8,4 giây    │
+│  ✓ Dựng cấu trúc — 35 bảng                           8,4 giây    │
 │  ⟳ Nạp dữ liệu nền — 38 quyền, 3 vai trò...                     │
 │  ○ Tạo tài khoản quản trị đầu tiên                               │
 │  ○ Gửi thư kích hoạt                                             │
@@ -3074,7 +3332,7 @@ Bước 3 hiển thị tiến trình theo từng bước con, cập nhật liên
 | **Kiểm tra mã** | Tự động khi rời ô mã | Tra bảng tenant | Hiện dấu tích và *"Mã hợp lệ và chưa dùng"* | Đã tồn tại → **MSG-63**, chặn sang bước 2 **trước khi cấp phát bất cứ tài nguyên nào** (BR-01) |
 | **Tiếp tục** | Ở bước 1 và 2 | Kiểm tra ràng buộc của bước hiện tại | Sang bước kế | Lỗi hiện dưới từng ô |
 | **Quay lại** | Ở bước 2 và 3 khi chưa bấm khởi tạo | Về bước trước, giữ nguyên dữ liệu đã nhập | | |
-| **Xác nhận khởi tạo** | Ở bước 2, **đã tích ô xác nhận điều khoản** | Chạy tuần tự 6 bước con, cập nhật tiến trình | **Trong vòng 60 giây** (FR-02) có: vùng dữ liệu riêng mang mã tenant · đủ 31 bảng · 38 quyền và 3 vai trò · một tài khoản Tenant Admin · một thư **MAIL-01** đã gửi. Trạng thái tenant chuyển `ACTIVE` — **kể cả khi ngày hiệu lực ở tương lai**; người dùng chỉ đăng nhập được từ ngày đó (UC-A02 A2) | Lỗi ở bước bất kỳ → trạng thái `PROVISION_FAILED`, ghi `tenants.provision_error` nêu rõ bước lỗi, **không để lại dữ liệu dở dang có thể dùng nhầm** (BR-05). Hiện **MSG-64** kèm hai nút *Chạy lại* và *Xoá dấu vết* |
+| **Xác nhận khởi tạo** | Ở bước 2, **đã tích ô xác nhận điều khoản** | Chạy tuần tự 6 bước con, cập nhật tiến trình | **Trong vòng 60 giây** (FR-02) có: vùng dữ liệu riêng mang mã tenant · đủ 35 bảng · 38 quyền và 3 vai trò · một tài khoản Tenant Admin · một thư **MAIL-01** đã gửi. Trạng thái tenant chuyển `ACTIVE` — **kể cả khi ngày hiệu lực ở tương lai**; người dùng chỉ đăng nhập được từ ngày đó (UC-A02 A2) | Lỗi ở bước bất kỳ → trạng thái `PROVISION_FAILED`, ghi `tenants.provision_error` nêu rõ bước lỗi, **không để lại dữ liệu dở dang có thể dùng nhầm** (BR-05). Hiện **MSG-64** kèm hai nút *Chạy lại* và *Xoá dấu vết* |
 | **Xem doanh nghiệp vừa tạo** | Sau khi thành công | Mở SCR-15 | Mở SCR-15 | — |
 
 **f. Trạng thái màn hình**
@@ -3160,7 +3418,7 @@ Bước 3 hiển thị tiến trình theo từng bước con, cập nhật liên
 | Số mẫu đơn đã xuất bản | Thanh tiến trình | 🔒 | Số | Như trên | — | `tenant_usages.form_template_count` / `max_form_templates` |
 | Số đơn trong kỳ | Thanh tiến trình | 🔒 | Số | Như trên | — | `tenant_usages.ticket_count` / `max_tickets_per_month` |
 | Số lượt gọi trợ lý trong kỳ | Thanh tiến trình | 🔒 | Số | Như trên; hạn mức 0 → hiện *"Gói không bao gồm mô-đun trợ lý ảo"* | — | `tenant_usages.ai_call_count` / `max_ai_calls_per_month` |
-| Số đoạn tri thức | Thanh tiến trình | 🔒 | Số | Như trên; trần 0 → hiện *"Gói không bao gồm mô-đun trợ lý ảo"*. **Chỉ là con số đếm** — System Admin không xem được nội dung tài liệu | — | Số đoạn của tenant trong kỳ **[CHỜ DB]** / trần số đoạn của gói **[CHỜ DB]** |
+| Số đoạn tri thức | Thanh tiến trình | 🔒 | Số | Như trên; trần 0 → hiện *"Gói không bao gồm mô-đun trợ lý ảo"*. **Chỉ là con số đếm** — System Admin không xem được nội dung tài liệu | — | `tenant_usages.knowledge_chunk_count` / `service_packages.max_knowledge_chunks` |
 | Cập nhật lần cuối | Nhãn | 🔒 | Ngày giờ | — | — | `tenant_usages.updated_at` |
 
 *Tab 3 — Hợp đồng* và *Tab 4 — Hoá đơn* nhúng lại bảng của SCR-16 và SCR-17, đã lọc sẵn theo tenant hiện tại.
@@ -3732,7 +3990,7 @@ Bước 3 hiển thị tiến trình theo từng bước con, cập nhật liên
 | Số mẫu đơn xuất bản | Như trên | 🔒 | Chuỗi | Như trên | — | `tenant_usages.form_template_count` / `max_form_templates` |
 | Số đơn trong kỳ | Như trên | 🔒 | Chuỗi | Như trên | — | `tenant_usages.ticket_count` / `max_tickets_per_month` |
 | Số lượt gọi trợ lý | Như trên | 🔒 | Chuỗi | Hạn mức 0 → hiển thị `—` nghĩa là gói không có mô-đun | — | `tenant_usages.ai_call_count` / `max_ai_calls_per_month` |
-| Số đoạn tri thức | Như trên — cột cuối, nằm sau cột *Trợ lý*; màn hẹp thì cuộn ngang | 🔒 | Chuỗi | Trần 0 → hiển thị `—` | — | Số đoạn của tenant trong kỳ **[CHỜ DB]** / trần số đoạn của gói **[CHỜ DB]** |
+| Số đoạn tri thức | Như trên — cột cuối, nằm sau cột *Trợ lý*; màn hẹp thì cuộn ngang | 🔒 | Chuỗi | Trần 0 → hiển thị `—` | — | `tenant_usages.knowledge_chunk_count` / `service_packages.max_knowledge_chunks` |
 | Cập nhật lần cuối | Cột ẩn, bật được | 🔒 | Ngày giờ | — | — | `tenant_usages.updated_at` |
 | Bộ lọc mức sử dụng | Nhóm nút chọn một | ⬜ | Liệt kê | Tất cả · Sắp chạm (≥ 90%) · Đã vượt | Tất cả | *(dẫn xuất)* |
 | Bộ lọc gói | Danh sách chọn nhiều | ⬜ | Tham chiếu | — | Tất cả | `tenants.package_id` |
@@ -6247,7 +6505,7 @@ Với mọi trường: **nhãn** lấy từ `form_fields.field_label`, **gợi �
 | Tên hiển thị | Control | Bắt buộc | Kiểu | Validation | Mặc định | Nguồn dữ liệu |
 |---|---|:---:|---|---|---|---|
 | Danh sách tài liệu liên quan | Thẻ gập mở | 🔒 | Danh sách | **Tối đa 3 tài liệu**, gộp theo tài liệu; chỉ tài liệu người xem **được đọc** và **đã dùng được** (BR-92, BR-98). Câu tìm dựng từ tên mẫu đơn và lĩnh vực của mẫu đơn, **không** lấy nội dung người dùng nhập. **Không gọi dịch vụ trả lời, không tính lượt hỏi** | — | `knowledge_documents` *(dẫn xuất từ truy xuất)* |
-| Vị trí trong tài liệu | Nhãn phụ dưới tên tài liệu | 🔒 | Chuỗi | *Chương › Mục › Điều*, kèm trang nếu có | — | Vị trí đoạn **[CHỜ DB]** |
+| Vị trí trong tài liệu | Nhãn phụ dưới tên tài liệu | 🔒 | Chuỗi | *Chương › Mục › Điều*, kèm trang nếu có | — | `knowledge_chunks.section_path`, `page_from` |
 
 | Sự kiện của khối | Xử lý | Kết quả |
 |---|---|---|
@@ -6518,7 +6776,7 @@ Trên điện thoại, khối hành động **neo cố định ở đáy màn h�
 | Tên hiển thị | Control | Bắt buộc | Kiểu | Validation | Mặc định | Nguồn dữ liệu |
 |---|---|:---:|---|---|---|---|
 | Danh sách tài liệu liên quan | Thẻ gập mở | 🔒 | Danh sách | **Tối đa 3 tài liệu**, gộp theo tài liệu; chỉ tài liệu người xem **được đọc** và **đã dùng được** (BR-92, BR-98). Câu tìm dựng từ tên mẫu đơn, lĩnh vực và **tên bước hiện tại** của đơn, **không** lấy nội dung người dùng nhập. **Không gọi dịch vụ trả lời, không tính lượt hỏi** | — | `knowledge_documents` *(dẫn xuất từ truy xuất)* |
-| Vị trí trong tài liệu | Nhãn phụ dưới tên tài liệu | 🔒 | Chuỗi | *Chương › Mục › Điều*, kèm trang nếu có | — | Vị trí đoạn **[CHỜ DB]** |
+| Vị trí trong tài liệu | Nhãn phụ dưới tên tài liệu | 🔒 | Chuỗi | *Chương › Mục › Điều*, kèm trang nếu có | — | `knowledge_chunks.section_path`, `page_from` |
 
 | Sự kiện của khối | Xử lý | Kết quả |
 |---|---|---|
@@ -7300,29 +7558,28 @@ Hai khối đặc thù của màn hình này: **lý do yêu cầu hiệu chỉnh
 | Tên hiển thị | Control | Bắt buộc | Kiểu | Validation | Mặc định | Nguồn dữ liệu |
 |---|---|:---:|---|---|---|---|
 | Số tài liệu theo trạng thái | Dải số liệu đầu trang | 🔒 | Số | Ba nhóm: *dùng được* · *chờ hoặc đang xử lý* · *lỗi* | — | `knowledge_documents.status` *(dẫn xuất, đếm)* |
-| Đoạn tri thức / trần | Thanh tiến trình | 🔒 | Số | Cảnh báo từ 90%; đạt 100% thì chặn tải lên (BR-90) | — | Tổng `knowledge_documents.chunk_count` *(dẫn xuất)* / trần số đoạn của gói **[CHỜ DB]** |
+| Đoạn tri thức / trần | Thanh tiến trình | 🔒 | Số | Cảnh báo từ 90%; đạt 100% thì chặn tải lên (BR-90) | — | Tổng `knowledge_documents.chunk_count` *(dẫn xuất)* / trần `service_packages.max_knowledge_chunks` |
 | Lượt hỏi trong tháng | Nhãn | 🔒 | Chuỗi | Dạng *hiện tại/hạn mức*, cảnh báo từ 90%. Dùng khoá riêng → *"Dùng khoá riêng"* | — | `tenant_usages.ai_call_count` / `service_packages.max_ai_calls_per_month` |
 | Tên tài liệu | Nhãn, nhấp được | 🔒 | Chuỗi | **Là tên trợ lý ảo sẽ trích dẫn** khi trả lời. Nhấp mở SCR-67 | — | `knowledge_documents.doc_name` |
 | Mô tả | Nhãn phụ cắt một dòng | 🔒 | Chuỗi | — | — | `knowledge_documents.description` |
-| Loại tệp | Thẻ nhỏ | 🔒 | Liệt kê | `PDF`, `DOCX`, `TXT`, `XLSX` | — | `knowledge_documents.file_type` |
-| Kích thước | Nhãn | 🔒 | Số | — | — | `knowledge_documents.file_size` |
+| Loại tệp | Thẻ nhỏ | 🔒 | Liệt kê | `PDF`, `DOCX`, `TXT`, `XLSX` | — | `knowledge_files.file_type` của tệp đang phục vụ |
+| Kích thước | Nhãn | 🔒 | Số | — | — | `knowledge_files.file_size` |
 | Phạm vi truy cập | Thẻ | 🔒 | Liệt kê | `ALL` → *Toàn doanh nghiệp* · `DEPARTMENT` → tên đơn vị, **gồm cả đơn vị con** · `ROLE` → tên vai trò | — | `knowledge_documents.scope_type`, `scope_dept_id`, `scope_role_id` |
 | Trạng thái xử lý | Thẻ trạng thái kèm chỉ báo | 🔒 | Liệt kê | `UPLOADED` → *Chờ xử lý* · `PROCESSING` → *Đang xử lý* · `INDEXED` → *Dùng được* · `FAILED` → *Lỗi* | `UPLOADED` | `knowledge_documents.status` |
-| Giai đoạn hiện tại | Nhãn phụ dưới thẻ trạng thái | 🔒 | Liệt kê | Chỉ hiện khi đang xử lý: *Đọc chữ* · *Chia đoạn* · *Nhúng* · *Ghi chỉ mục* · *Kích hoạt* | — | Giai đoạn xử lý **[CHỜ DB]** |
-| Lần thử | Nhãn phụ | 🔒 | Số | Chỉ hiện khi từ lần thứ 2: *"lần thử 2/3"*, kèm thời điểm thử lại kế tiếp khi đang chờ thử lại (BR-99) | — | Số lần thử, thời điểm thử lại kế tiếp **[CHỜ DB]** |
-| Lý do lỗi | Dòng phụ dưới tên, và chú giải khi rê chuột | 🔒 | Chuỗi | **Chỉ hiện khi `FAILED`; phải nêu lý do cụ thể**: **MSG-127** PDF quét · **MSG-121** vượt trần số đoạn · **MSG-128** quá 3 lần thử · **MSG-120** vượt số trang hoặc số dòng | — | `knowledge_documents.error_message` |
+| Giai đoạn hiện tại | Nhãn phụ dưới thẻ trạng thái | 🔒 | Liệt kê | Chỉ hiện khi đang xử lý: *Đọc chữ* · *Chia đoạn* · *Nhúng* · *Ghi chỉ mục* · *Kích hoạt* | — | `knowledge_files.current_stage` |
+| Lần thử | Nhãn phụ | 🔒 | Số | Chỉ hiện khi từ lần thứ 2: *"lần thử 2/3"*, kèm thời điểm thử lại kế tiếp khi đang chờ thử lại (BR-99) | — | `knowledge_files.attempt_count`, `next_attempt_at` |
+| Lý do lỗi | Dòng phụ dưới tên, và chú giải khi rê chuột | 🔒 | Chuỗi | **Chỉ hiện khi `FAILED`; phải nêu lý do cụ thể**: **MSG-127** PDF quét · **MSG-121** vượt trần số đoạn · **MSG-128** quá 3 lần thử · **MSG-120** vượt số trang hoặc số dòng | — | `knowledge_files.failure_reason` |
 | Số đoạn | Nhãn phụ | 🔒 | Số | Chỉ hiện khi `INDEXED` | — | `knowledge_documents.chunk_count` |
-| Cảnh báo nội dung | Biểu tượng ⚠ kèm số đoạn | 🔒 | Số | Hiện khi tài liệu có đoạn nghi chứa chỉ dẫn; rê chuột hiện **MSG-129** (BR-95) | — | Cờ nghi vấn của đoạn **[CHỜ DB]** |
-| Kho véc-tơ | Cột ẩn, bật được | 🔒 | Chuỗi | Dạng `tenant_<mã>_docs` — **bằng chứng cô lập ở tầng kho tri thức** (BR-78) | — | `knowledge_documents.vector_collection` |
+| Cảnh báo nội dung | Biểu tượng ⚠ kèm số đoạn | 🔒 | Số | Hiện khi tài liệu có đoạn nghi chứa chỉ dẫn; rê chuột hiện **MSG-129** (BR-95) | — | Đếm `knowledge_chunks.flagged` *(dẫn xuất)* |
 | Người nạp | Nhãn | 🔒 | Chuỗi | — | — | `users.full_name` qua `uploaded_by` |
 | Thời điểm tải lên | Nhãn | 🔒 | Ngày giờ | — | — | `knowledge_documents.created_at` |
 | Thời điểm dùng được | Cột ẩn, bật được | 🔒 | Ngày giờ | — | — | `knowledge_documents.indexed_at` |
 | Ô tìm kiếm | Ô nhập | ⬜ | Chuỗi | ≤ 100 ký tự; tìm trên tên và mô tả | Rỗng | `knowledge_documents.doc_name`, `description` |
 | Bộ lọc trạng thái | Danh sách chọn nhiều | ⬜ | Liệt kê | 4 giá trị `DocStatus` | Tất cả | `knowledge_documents.status` |
-| Bộ lọc giai đoạn | Danh sách chọn nhiều | ⬜ | Liệt kê | 5 giai đoạn như trên | Tất cả | Giai đoạn xử lý **[CHỜ DB]** |
+| Bộ lọc giai đoạn | Danh sách chọn nhiều | ⬜ | Liệt kê | 5 giai đoạn như trên | Tất cả | `knowledge_files.current_stage` |
 | Bộ lọc phạm vi | Danh sách chọn nhiều | ⬜ | Liệt kê | 3 giá trị `DocScopeType` | Tất cả | `knowledge_documents.scope_type` |
-| Bộ lọc loại tệp | Danh sách chọn nhiều | ⬜ | Liệt kê | 4 loại tệp | Tất cả | `knowledge_documents.file_type` |
-| Chỉ tài liệu có cảnh báo | Hộp kiểm | ⬜ | Logic | — | Bỏ chọn | Cờ nghi vấn **[CHỜ DB]** |
+| Bộ lọc loại tệp | Danh sách chọn nhiều | ⬜ | Liệt kê | 4 loại tệp | Tất cả | `knowledge_files.file_type` |
+| Chỉ tài liệu có cảnh báo | Hộp kiểm | ⬜ | Logic | — | Bỏ chọn | `knowledge_chunks.flagged` |
 
 **e. Bảng hành động**
 
@@ -7405,16 +7662,15 @@ Hai khối đặc thù của màn hình này: **lý do yêu cầu hiệu chỉnh
 
 | Tên hiển thị | Control | Bắt buộc | Kiểu | Validation | Mặc định | Nguồn dữ liệu |
 |---|---|:---:|---|---|---|---|
-| Tệp tài liệu | Vùng kéo thả nhận nhiều tệp | ✅ khi tải lên | Danh sách tệp | Theo **BR-89**: chỉ **PDF, DOCX, TXT, XLSX**, xác định theo **nội dung thật** chứ không theo đuôi · **≤ 20 MB** mỗi tệp · **≤ 10 tệp** và **tổng ≤ 100 MB** mỗi lượt · PDF **≤ 300 trang** · XLSX **≤ 10.000 dòng** · tệp rỗng bị từ chối. PDF chỉ chứa ảnh quét được nhận nhưng sẽ báo lỗi ở bước đọc chữ (**MSG-127**). Ở chế độ sửa: chỉ một tệp, chỉ khi bấm *Thay tệp* | Rỗng | `knowledge_documents.file_url`, `file_type`, `file_size` |
+| Tệp tài liệu | Vùng kéo thả nhận nhiều tệp | ✅ khi tải lên | Danh sách tệp | Theo **BR-89**: chỉ **PDF, DOCX, TXT, XLSX**, xác định theo **nội dung thật** chứ không theo đuôi · **≤ 20 MB** mỗi tệp · **≤ 10 tệp** và **tổng ≤ 100 MB** mỗi lượt · PDF **≤ 300 trang** · XLSX **≤ 10.000 dòng** · tệp rỗng bị từ chối. PDF chỉ chứa ảnh quét được nhận nhưng sẽ báo lỗi ở bước đọc chữ (**MSG-127**). Ở chế độ sửa: chỉ một tệp, chỉ khi bấm *Thay tệp* | Rỗng | `knowledge_files.file_url`, `file_name`, `file_type`, `file_size` |
 | Tên tài liệu | Ô nhập trên từng dòng tệp | ✅ | Chuỗi | 3–255 ký tự. Điền sẵn từ tên tệp, bỏ đuôi và thay gạch dưới bằng khoảng trắng. **Là tên trợ lý ảo sẽ trích dẫn** | Từ tên tệp | `knowledge_documents.doc_name` |
 | Mô tả nội dung | Ô nhập nhiều dòng, mở khi bấm vào dòng tệp | ⬜ | Chuỗi | ≤ 1000 ký tự. Mô tả tốt giúp người quản lý kho tìm lại tài liệu | Rỗng | `knowledge_documents.description` |
-| Kích thước | Nhãn trên từng dòng | 🔒 | Số | Hiện tổng dung lượng của lượt cạnh giới hạn 100 MB | — | `knowledge_documents.file_size` |
+| Kích thước | Nhãn trên từng dòng | 🔒 | Số | Hiện tổng dung lượng của lượt cạnh giới hạn 100 MB | — | `knowledge_files.file_size` |
 | Tiến trình tải | Thanh tiến trình trên từng dòng | 🔒 | Phần trăm | Mỗi tệp tải **độc lập**; tệp lỗi không dừng tệp khác (FR-82) | 0% | *(trạng thái phía trình duyệt)* |
 | Kết quả kiểm tệp | Biểu tượng ✓ / ✗ kèm lý do trên từng dòng | 🔒 | Chuỗi | Lý do cụ thể theo **MSG-84** · **MSG-120** | — | *(dẫn xuất)* |
 | Phạm vi truy cập | Nhóm nút chọn một | ✅ | Liệt kê | 3 giá trị `DocScopeType`: `ALL`, `DEPARTMENT`, `ROLE`. **Áp chung cho mọi tệp trong lượt**; sửa riêng từng tài liệu sau ở chế độ sửa | `ALL` | `knowledge_documents.scope_type` |
 | Đơn vị được phép | Cây chọn | ✅ khi chọn *theo đơn vị* | Tham chiếu | Trong cây đơn vị. **Bao gồm cả đơn vị con** của đơn vị đã chọn (BR-92) | Rỗng | `knowledge_documents.scope_dept_id` |
 | Vai trò được phép | Danh sách chọn | ✅ khi chọn *theo vai trò* | Tham chiếu | Trong danh sách vai trò của tenant | Rỗng | `knowledge_documents.scope_role_id` |
-| Kho véc-tơ | Nhãn, chỉ đọc | 🔒 | Chuỗi | Dạng `tenant_<mã>_docs`, **sinh tự động theo tenant đang đăng nhập** | Tự sinh | `knowledge_documents.vector_collection` |
 
 **e. Bảng hành động**
 
@@ -7536,9 +7792,9 @@ Hai khối đặc thù của màn hình này: **lý do yêu cầu hiệu chỉnh
 | Ô nhập câu hỏi | Ô nhập nhiều dòng tự giãn | ✅ | Chuỗi | **3–2.000 ký tự**; không để trống hoặc chỉ khoảng trắng → **MSG-137**. Bộ đếm ký tự hiện khi còn dưới 200 ký tự | Rỗng | `chat_messages.content` với `sender_type = USER` |
 | Nội dung câu trả lời | Khối văn bản có định dạng cơ bản | 🔒 | Chuỗi | Cho phép in đậm, danh sách, bảng. **Không có ảnh, không có liên kết ra ngoài Hệ thống**, chỉ có liên kết trích dẫn do Hệ thống tạo (BR-95) | — | `chat_messages.content` với `sender_type = ASSISTANT` |
 | Dấu trích dẫn | Số trong ngoặc vuông ngay sau ý được trích, nhấp được | 🔒 | Số | Chỉ hiện dấu trỏ đúng một nguồn bên dưới; dấu không hợp lệ đã bị Hệ thống bỏ trước khi hiện (BR-94) | — | *(dẫn xuất từ câu trả lời và nguồn)* |
-| Trích dẫn nguồn | Danh sách nguồn dưới câu trả lời | 🔒 | Danh sách | **Bắt buộc có khi câu trả lời dựa trên tài liệu nội bộ** (FR-71 kịch bản 1, NT-24). Mỗi nguồn ghi: số thứ tự khớp dấu trích dẫn · tên tài liệu · vị trí *Chương › Mục › Điều* · **trang** nếu tài liệu có trang · tên trang tính nếu là bảng tính | — | `chat_messages.sources`; vị trí mục và trang **[CHỜ DB]** |
+| Trích dẫn nguồn | Danh sách nguồn dưới câu trả lời | 🔒 | Danh sách | **Bắt buộc có khi câu trả lời dựa trên tài liệu nội bộ** (FR-71 kịch bản 1, NT-24). Mỗi nguồn ghi: số thứ tự khớp dấu trích dẫn · tên tài liệu · vị trí *Chương › Mục › Điều* · **trang** nếu tài liệu có trang · tên trang tính nếu là bảng tính | — | `chat_messages.sources` — bản chụp `position`, `page` lấy từ `knowledge_chunks.section_path`, `page_from` |
 | Hàm tra cứu đã gọi | Nhãn phụ dưới câu trả lời | 🔒 | Chuỗi | Ghi rõ tên hàm đã dùng bằng ngôn ngữ nghiệp vụ, phục vụ minh bạch | — | `chat_messages.function_called` |
-| Loại câu trả lời | Không hiển thị trực tiếp; quyết định giao diện | 🔒 | Liệt kê | *Có nguồn* · *Tra cứu đơn* · *Từ chối* (**MSG-123**) · *Lời chào* (**MSG-124**) · *Chưa hoàn tất* (**MSG-126**) | — | **[CHỜ DB]** |
+| Loại câu trả lời | Không hiển thị trực tiếp; quyết định giao diện | 🔒 | Liệt kê | *Có nguồn* · *Tra cứu đơn* · *Từ chối* (**MSG-123**) · *Lời chào* (**MSG-124**) · *Chưa hoàn tất* (**MSG-126**) | — | `chat_messages.answer_kind`, `message_code` |
 | Đánh giá | Cặp nút 👍 👎 | ⬜ | Liệt kê | `HELPFUL` hoặc `NOT_HELPFUL`; bấm lại để bỏ đánh giá. Không hiện với *Lời chào* và *Chưa hoàn tất* | Rỗng | `chat_messages.rating` |
 | Số lượt hỏi đã dùng | Nhãn ở đầu trang | 🔒 | Chuỗi | Dạng *hiện tại/hạn mức*; tenant dùng khoá riêng → hiển thị *"Dùng khoá riêng"* | — | `tenant_usages.ai_call_count` / `service_packages.max_ai_calls_per_month` |
 | Dòng nhắc tài liệu đang xử lý | Dải mảnh phía trên ô nhập | 🔒 | Số | Hiện khi kho có tài liệu *Chờ xử lý* hoặc *Đang xử lý* — **MSG-125** | — | `knowledge_documents.status` *(dẫn xuất, đếm)* |
@@ -7606,8 +7862,8 @@ Màn hình hỏi đáp có các trạng thái mà màn hình nhập liệu thôn
 | Trường | Control | Bắt buộc | Validation | Nguồn |
 |---|---|:---:|---|---|
 | Tên tài liệu | Tiêu đề popup | 🔒 | — | `knowledge_documents.doc_name` |
-| Vị trí | Nhãn dưới tiêu đề | 🔒 | *Chương › Mục › Điều* và **trang N** với PDF; DOCX và TXT không có trang; bảng tính ghi tên trang tính | Vị trí của đoạn **[CHỜ DB]** |
-| Đoạn trích | Khối văn bản, phần được dùng để trả lời được tô sáng | 🔒 | Tối đa 1.500 ký tự. Mở từ một câu trả lời → là **bản chụp tại thời điểm trả lời**, không đổi khi tài liệu được thay sau đó. Mở từ khối gợi ý → là đoạn hiện hành | `chat_messages.sources` — lược đồ bản chụp **[CHỜ DB]** |
+| Vị trí | Nhãn dưới tiêu đề | 🔒 | *Chương › Mục › Điều* và **trang N** với PDF; DOCX và TXT không có trang; bảng tính ghi tên trang tính | `knowledge_chunks.section_path`, `page_from` |
+| Đoạn trích | Khối văn bản, phần được dùng để trả lời được tô sáng | 🔒 | Tối đa 1.500 ký tự. Mở từ một câu trả lời → là **bản chụp tại thời điểm trả lời**, không đổi khi tài liệu được thay sau đó. Mở từ khối gợi ý → là đoạn hiện hành | `chat_messages.sources` — bản chụp `excerpt`, `highlight`, `fileGeneration` (`06` §3.3.31); mở từ khối gợi ý thì `knowledge_chunks.content` |
 | Phạm vi tài liệu | Thẻ | 🔒 | Như SCR-61 | `knowledge_documents.scope_type` |
 
 | Hành động | Xử lý | Thành công | Thất bại |
@@ -7662,22 +7918,22 @@ Trên điện thoại, popup mở toàn màn hình.
 |---|---|:---:|---|---|---|---|
 | Tên tài liệu | Tiêu đề | 🔒 | Chuỗi | — | — | `knowledge_documents.doc_name` |
 | Mô tả | Khối văn bản | 🔒 | Chuỗi | — | — | `knowledge_documents.description` |
-| Loại tệp, kích thước | Nhãn | 🔒 | Chuỗi | — | — | `knowledge_documents.file_type`, `file_size` |
-| Số trang | Nhãn | 🔒 | Số | Chỉ với PDF | — | **[CHỜ DB]** |
+| Loại tệp, kích thước | Nhãn | 🔒 | Chuỗi | — | — | `knowledge_files.file_type`, `file_size` |
+| Số trang | Nhãn | 🔒 | Số | Chỉ với PDF | — | `knowledge_files.page_count` |
 | Phạm vi truy cập | Thẻ | 🔒 | Liệt kê | Như SCR-61; ghi rõ *"gồm đơn vị con"* với phạm vi đơn vị | — | `knowledge_documents.scope_type`, `scope_dept_id`, `scope_role_id` |
 | Người nạp, thời điểm tải lên | Nhãn | 🔒 | Chuỗi | — | — | `users.full_name` qua `uploaded_by`; `knowledge_documents.created_at` |
 | Trạng thái xử lý | Thẻ trạng thái | 🔒 | Liệt kê | Như SCR-61 | — | `knowledge_documents.status` |
-| Tiến trình 5 giai đoạn | Chuỗi bước có chỉ báo ✓ ◐ ○ ✗ | 🔒 | Liệt kê | *Đọc chữ → Chia đoạn → Nhúng → Ghi chỉ mục → Kích hoạt*; giai đoạn lỗi đánh dấu ✗ | — | Giai đoạn xử lý **[CHỜ DB]** |
-| Lần thử | Nhãn | 🔒 | Số | Dạng *k/3* (BR-99) | — | Số lần thử **[CHỜ DB]** |
-| Thời điểm thử lại kế tiếp | Nhãn | 🔒 | Ngày giờ | Chỉ hiện khi đang chờ thử lại | — | **[CHỜ DB]** |
-| Lý do lỗi | Khối lỗi | 🔒 | Chuỗi | Chỉ hiện khi `FAILED`; lý do cụ thể theo **MSG-120**, **MSG-121**, **MSG-127**, **MSG-128** | — | `knowledge_documents.error_message` |
+| Tiến trình 5 giai đoạn | Chuỗi bước có chỉ báo ✓ ◐ ○ ✗ | 🔒 | Liệt kê | *Đọc chữ → Chia đoạn → Nhúng → Ghi chỉ mục → Kích hoạt*; giai đoạn lỗi đánh dấu ✗ | — | `knowledge_files.current_stage` |
+| Lần thử | Nhãn | 🔒 | Số | Dạng *k/3* (BR-99) | — | `knowledge_files.attempt_count` |
+| Thời điểm thử lại kế tiếp | Nhãn | 🔒 | Ngày giờ | Chỉ hiện khi đang chờ thử lại | — | `knowledge_files.next_attempt_at` |
+| Lý do lỗi | Khối lỗi | 🔒 | Chuỗi | Chỉ hiện khi `FAILED`; lý do cụ thể theo **MSG-120**, **MSG-121**, **MSG-127**, **MSG-128** | — | `knowledge_files.failure_reason` |
 | Thời điểm dùng được | Nhãn | 🔒 | Ngày giờ | Chỉ hiện khi `INDEXED` | — | `knowledge_documents.indexed_at` |
 | Số đoạn | Nhãn | 🔒 | Số | — | — | `knowledge_documents.chunk_count` |
-| Phiên bản chỉ mục | Nhãn phụ, chú giải khi rê chuột | 🔒 | Chuỗi | Cho biết tài liệu được đánh chỉ mục bằng phiên bản nào; khác phiên bản hiện hành của Hệ thống thì hiện *"Cần đánh chỉ mục lại"* (BR-97) | — | **[CHỜ DB]** |
-| Lịch sử xử lý | Bảng nhỏ | 🔒 | Danh sách | Mỗi lần thử một dòng: *lần · bắt đầu · kết thúc · giai đoạn dừng · kết quả · lý do*; mới nhất trên cùng | — | **[CHỜ DB]** |
-| Danh sách đoạn | Bảng | 🔒 | Danh sách | Mỗi đoạn: số thứ tự · vị trí *Chương › Mục › Điều* · trang · 200 ký tự đầu · dấu ⚠ nếu bị gắn cờ. Nhấp để xem toàn văn đoạn | — | **[CHỜ DB]** |
-| Ô tìm trong đoạn | Ô nhập | ⬜ | Chuỗi | ≤ 100 ký tự | Rỗng | **[CHỜ DB]** |
-| Chỉ đoạn có cảnh báo | Hộp kiểm | ⬜ | Logic | — | Bỏ chọn | Cờ nghi vấn **[CHỜ DB]** |
+| Phiên bản chỉ mục | Nhãn phụ, chú giải khi rê chuột | 🔒 | Chuỗi | Cho biết tài liệu được đánh chỉ mục bằng phiên bản nào; khác phiên bản hiện hành của Hệ thống thì hiện *"Cần đánh chỉ mục lại"* (BR-97) | — | `knowledge_files.index_version` |
+| Lịch sử xử lý | Bảng nhỏ | 🔒 | Danh sách | Mỗi lần thử một dòng: *lần · bắt đầu · kết thúc · giai đoạn dừng · kết quả · lý do*; mới nhất trên cùng | — | `knowledge_index_runs` |
+| Danh sách đoạn | Bảng | 🔒 | Danh sách | Mỗi đoạn: số thứ tự · vị trí *Chương › Mục › Điều* · trang · 200 ký tự đầu · dấu ⚠ nếu bị gắn cờ. Nhấp để xem toàn văn đoạn | — | `knowledge_chunks` của tệp đang phục vụ |
+| Ô tìm trong đoạn | Ô nhập | ⬜ | Chuỗi | ≤ 100 ký tự | Rỗng | Tìm trong `knowledge_chunks.content` |
+| Chỉ đoạn có cảnh báo | Hộp kiểm | ⬜ | Logic | — | Bỏ chọn | `knowledge_chunks.flagged` |
 
 **e. Bảng hành động**
 
@@ -7837,12 +8093,12 @@ Trên điện thoại, popup mở toàn màn hình.
 | Nguồn khoá | Nhãn kèm liên kết SCR-63 | 🔒 | Liệt kê | *Khoá của nền tảng* · *Khoá riêng của doanh nghiệp* | — | *(dẫn xuất từ `tenant_settings.llm_api_key_encrypted`)* |
 | Lượt hỏi trong tháng | Ô số liệu kèm thanh tiến trình | 🔒 | Số | *hiện tại/hạn mức*; cảnh báo từ 90%. Dùng khoá riêng → *"Dùng khoá riêng — không tính vào hạn mức gói"* (FR-85 kịch bản 2) | — | `tenant_usages.ai_call_count` / `service_packages.max_ai_calls_per_month` |
 | Ngày đặt lại bộ đếm | Nhãn phụ | 🔒 | Ngày | Ngày đầu tháng kế tiếp | — | *(dẫn xuất)* |
-| Đoạn tri thức | Ô số liệu kèm thanh tiến trình | 🔒 | Số | *hiện tại/trần*; cảnh báo từ 90%; đạt 100% thì chặn tải lên (BR-90). Áp cả khi dùng khoá riêng | — | Tổng `knowledge_documents.chunk_count` *(dẫn xuất)* / trần số đoạn của gói **[CHỜ DB]** |
+| Đoạn tri thức | Ô số liệu kèm thanh tiến trình | 🔒 | Số | *hiện tại/trần*; cảnh báo từ 90%; đạt 100% thì chặn tải lên (BR-90). Áp cả khi dùng khoá riêng | — | Tổng `knowledge_documents.chunk_count` *(dẫn xuất)* / trần `service_packages.max_knowledge_chunks` |
 | Tài liệu theo trạng thái | Ô số liệu | 🔒 | Số | Tổng · dùng được · đang xử lý · lỗi | — | `knowledge_documents.status` *(dẫn xuất, đếm)* |
-| Dung lượng tài liệu tri thức | Ô số liệu | 🔒 | Số | Ghi rõ **dùng chung** hạn mức dung lượng của gói với tệp đính kèm đơn | — | Tổng `knowledge_documents.file_size` *(dẫn xuất)*; hạn mức `service_packages.storage_limit_gb` |
-| Token trong tháng | Ô số liệu | 🔒 | Số | Tổng token vào và ra; chỉ theo dõi | — | **[CHỜ DB]** |
-| Token trung bình mỗi lượt hỏi | Nhãn phụ | 🔒 | Số | Mục tiêu ≤ 6.000 (NFR-60) | — | **[CHỜ DB]** |
-| Lượt hỏi theo ngày | Biểu đồ cột 30 ngày | 🔒 | Danh sách | — | — | **[CHỜ DB]** |
+| Dung lượng tài liệu tri thức | Ô số liệu | 🔒 | Số | Ghi rõ **dùng chung** hạn mức dung lượng của gói với tệp đính kèm đơn | — | Tổng `knowledge_files.file_size` *(dẫn xuất)*; hạn mức `service_packages.storage_limit_gb` |
+| Token trong tháng | Ô số liệu | 🔒 | Số | Tổng token vào và ra; chỉ theo dõi | — | Tổng `llm_usage_logs.input_tokens` + `output_tokens` trong tháng *(dẫn xuất)* |
+| Token trung bình mỗi lượt hỏi | Nhãn phụ | 🔒 | Số | Mục tiêu ≤ 6.000 (NFR-60) | — | Như trên ÷ số lượt `CHAT_ANSWER` *(dẫn xuất)* |
+| Lượt hỏi theo ngày | Biểu đồ cột 30 ngày | 🔒 | Danh sách | — | — | Đếm `llm_usage_logs` loại `CHAT_ANSWER` theo ngày *(dẫn xuất)* |
 
 **e. Bảng hành động**
 
@@ -8632,6 +8888,6 @@ Bốn tình huống dưới đây **cần thông báo trong ứng dụng theo FR
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 13/10/2026 — Bổ sung đặc tả màn hình tri thức và RAG.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 13/10/2026 — Bổ sung đặc tả màn hình tri thức và RAG; 21/10/2026 — Phần I tri thức và RAG: luồng UC-I04, UC-I06, UC-I07, trạng thái xử lý tài liệu (§4.6), thuật toán truy xuất có lọc quyền, chia đoạn, đánh chỉ mục (§5.9 → §5.11), 45 thực thể, kiểu liệt kê; Phần II thay các trường chờ cơ sở dữ liệu bằng cột thật.
 
 *Hết tài liệu SPEC-MTA-01 v1.1.*

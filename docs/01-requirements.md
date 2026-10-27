@@ -6,7 +6,7 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Yêu cầu phần mềm (Software Requirements Specification) — REQ-MTA-01 |
 | **Phiên bản** | v1.1 |
-| **Ngày** | 13/10/2026 |
+| **Ngày** | 21/10/2026 |
 | **Trạng thái** | Draft |
 
 > **Về công nghệ.** Theo chuẩn IEEE 830, tài liệu này chỉ mô tả **hệ thống phải làm gì**, không nêu framework, cơ sở dữ liệu hay nhà cung cấp cụ thể. Toàn bộ lựa chọn công nghệ đã chốt nằm ở `docs/03-tech-stack.md`.
@@ -326,7 +326,7 @@ Hai chiều này **độc lập** và không được gộp thành một danh s�
 | **Dịch vụ thư điện tử** | Chuyển thư thông báo tới người nhận | FR-60 và mọi FR có gửi thư | Một chiều: Hệ thống → dịch vụ |
 | **Dịch vụ mô hình ngôn ngữ** | Sinh câu trả lời cho trợ lý ảo từ ngữ cảnh do Hệ thống cung cấp | FR-71 | Một chiều: Hệ thống → dịch vụ |
 | **Dịch vụ tạo véc-tơ nhúng** | Biến đoạn tài liệu và câu hỏi thành véc-tơ để so nghĩa | FR-71, FR-81, FR-86 | Một chiều: Hệ thống → dịch vụ |
-| **Kho tra cứu ngữ nghĩa** | Lưu véc-tơ của từng tenant ở không gian riêng và trả về các đoạn gần nghĩa nhất trong phạm vi được lọc | FR-71, FR-81, FR-86 | Một chiều: Hệ thống → kho |
+| **Kho tra cứu ngữ nghĩa** | Lưu véc-tơ của từng tenant ở không gian riêng và trả về các đoạn gần nghĩa nhất trong phạm vi được lọc. Phương án đã chốt đặt kho ngay trong cơ sở dữ liệu của tenant (`03` ADR-13), nên kho là một phần của Hệ thống và không vẽ thành actor trên sơ đồ use case | FR-71, FR-81, FR-86 | Nội bộ, xem §9.4 |
 | **Tác nhân thời gian** *(bộ định thời)* | Kích hoạt các kiểm tra định kỳ: cảnh báo quá hạn, thư nhắc, quét bù tài liệu chờ đánh chỉ mục | FR-61, FR-86 | Nội bộ, xem CH-12 |
 
 ---
@@ -1525,6 +1525,6 @@ Dữ liệu mẫu phục vụ NFR-52: cài xong là chạy thử được ngay, 
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 13/10/2026 — Bổ sung phân hệ Tri thức và RAG.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 13/10/2026 — Bổ sung phân hệ Tri thức và RAG; 21/10/2026 — kho tra cứu ngữ nghĩa nằm trong cơ sở dữ liệu của tenant.
 
 *Hết tài liệu REQ-MTA-01 v1.1.*

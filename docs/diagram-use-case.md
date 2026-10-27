@@ -5,11 +5,11 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Tài liệu Sơ đồ use case và Sơ đồ hoạt động (Use Case and Activity Diagrams) — UCD-MTA-01 |
-| **Phiên bản** | v1.0 |
-| **Ngày** | 07/10/2026 |
-| **Trạng thái** | Approved |
+| **Phiên bản** | v1.1 |
+| **Ngày** | 21/10/2026 |
+| **Trạng thái** | Draft |
 
-> **Phạm vi.** Hình vẽ UML của **63 use case** trong 9 phân hệ A → I, actor và quan hệ giữa các use case, cùng ba sơ đồ hoạt động cho ba luồng phức tạp nhất. Mô tả use case — tiêu chí chấp nhận, quy tắc nghiệp vụ — ở `01-requirements.md` §5, §10; luồng chi tiết ở `02-specification.md` §3.
+> **Phạm vi.** Hình vẽ UML của **67 use case** trong 9 phân hệ A → I, actor và quan hệ giữa các use case, cùng ba sơ đồ hoạt động cho ba luồng phức tạp nhất. Mô tả use case — tiêu chí chấp nhận, quy tắc nghiệp vụ — ở `01-requirements.md` §5, §10; luồng chi tiết ở `02-specification.md` §3.
 >
 > **Nguồn hình.** Mã use case, tên và FR đọc thẳng từ `01` §10.1; actor của từng use case theo `01` Phụ lục A.3 và §4.3. Hình vẽ bằng PlantUML, sinh bằng `docs/tools/diagrams/build_diagrams.py`; ảnh SVG và PNG ở `docs/diagrams/`, mã nguồn ở `docs/tools/diagrams/gen/` *(use case)* và `docs/tools/diagrams/puml/` *(hoạt động)*.
 
@@ -51,7 +51,10 @@
 | **Dịch vụ thanh toán trực tuyến** | Phụ | Thu tiền hoá đơn và báo ngược kết quả — UC-A05 | `01` §4.3, FR-06 |
 | **Dịch vụ thư điện tử** | Phụ | Chuyển thư thông báo — UC-G02 | `01` §4.3, FR-60 |
 | **Dịch vụ mô hình ngôn ngữ** | Phụ | Sinh câu trả lời cho trợ lý ảo — UC-I04 | `01` §4.3, FR-71 |
-| **Tác nhân thời gian** | Phụ | Bộ định thời trong ứng dụng, khởi phát cảnh báo quá hạn — UC-G03 | `01` §4.3, FR-61, CH-12 |
+| **Dịch vụ tạo véc-tơ nhúng** | Phụ | Biến câu hỏi và đoạn tài liệu thành véc-tơ để so nghĩa — UC-I04, UC-I06 | `01` §4.3, FR-71, FR-81 |
+| **Tác nhân thời gian** | Phụ | Bộ định thời trong ứng dụng, khởi phát cảnh báo quá hạn — UC-G03. Cũng quét bù tài liệu chờ đánh chỉ mục (FR-86), nhưng đó là xử lý nền, không phải use case | `01` §4.3, FR-61, CH-12 |
+
+*Kho tra cứu ngữ nghĩa* ở `01` §4.3 không vẽ thành actor: phương án đã chốt đặt kho ngay trong cơ sở dữ liệu của tenant (`03` ADR-13), nên kho là một phần của Hệ thống.
 
 **Không có actor cố định "Quản lý" hay "Nhân viên".** Mọi vai trò trong tenant, trừ Tenant Admin, do chính tenant tạo. Việc một người duyệt được đơn hay không phụ thuộc vào quyền được gán **và** vị trí trong cây tổ chức (`departments.manager_id`), không phụ thuộc vào một actor riêng. Hai vai trò *Quản lý*, *Nhân viên* ở `01` Phụ lục A.2 chỉ là dữ liệu mẫu.
 
@@ -73,7 +76,7 @@ Mỗi phân hệ vẽ thành một use case gộp; số use case con ghi trong n
 | F — Đơn từ và xử lý | 12 | Tenant Admin, Người dùng nội bộ | — |
 | G — Thông báo | 3 | System Admin, Tenant Admin, Người dùng nội bộ | Dịch vụ thư điện tử, Tác nhân thời gian |
 | H — Báo cáo và thống kê | 6 | System Admin, Tenant Admin, Người dùng nội bộ | — |
-| I — Trợ lý ảo | 5 | Tenant Admin, Người dùng nội bộ | Dịch vụ mô hình ngôn ngữ |
+| I — Tri thức và RAG | 9 | Tenant Admin, Người dùng nội bộ | Dịch vụ tạo véc-tơ nhúng, Dịch vụ mô hình ngôn ngữ |
 
 ---
 
@@ -197,17 +200,21 @@ Người dùng nội bộ chỉ thực hiện được những use case mà vai 
 | UC-H05 | Báo cáo tăng trưởng tenant | FR-66 | System Admin | — |
 | UC-H06 | Xuất báo cáo ra Excel | FR-67 | Tenant Admin, Người dùng nội bộ | — |
 
-## 4.9. Phân hệ I — Trợ lý ảo
+## 4.9. Phân hệ I — Tri thức và RAG
 
 ![Phân hệ I](diagrams/uc-i.svg)
 
 | Mã | Tên use case | FR | Actor chính | Actor phụ |
 |---|---|---|---|---|
-| UC-I01 | Quản lý tài liệu tri thức | FR-68 | Tenant Admin | — |
+| UC-I01 | Quản lý tài liệu tri thức | FR-68, FR-82 | Tenant Admin | — |
 | UC-I02 | Phân quyền tài liệu | FR-69 | Tenant Admin | — |
 | UC-I03 | Cấu hình khoá truy cập mô hình ngôn ngữ | FR-70 | Tenant Admin | — |
-| UC-I04 | Hỏi đáp với trợ lý ảo | FR-71, FR-72, FR-74 | Tenant Admin, Người dùng nội bộ | Dịch vụ mô hình ngôn ngữ |
+| UC-I04 | Hỏi đáp với trợ lý ảo | FR-71, FR-72, FR-74 | Tenant Admin, Người dùng nội bộ | Dịch vụ mô hình ngôn ngữ, Dịch vụ tạo véc-tơ nhúng |
 | UC-I05 | Đánh giá câu trả lời | FR-73 | Tenant Admin, Người dùng nội bộ | — |
+| UC-I06 | Xem tài liệu gợi ý ở bước quy trình | FR-81 | Tenant Admin, Người dùng nội bộ | Dịch vụ tạo véc-tơ nhúng |
+| UC-I07 | Theo dõi và xử lý lại tài liệu | FR-83, FR-74 | Tenant Admin | — |
+| UC-I08 | Xem lịch sử hỏi đáp | FR-84 | Tenant Admin, Người dùng nội bộ | — |
+| UC-I09 | Xem mức dùng trợ lý và hạn mức tri thức | FR-85 | Tenant Admin | — |
 
 ## 4.10. Quan hệ «include» và «extend»
 
@@ -255,10 +262,10 @@ Nguồn: `02` §3.8 luồng *Yêu cầu hiệu chỉnh*, §3.10, thuật toán �
 
 | # | Phép kiểm | Kỳ vọng | Thực tế | Kết quả |
 |---:|---|---:|---:|:---:|
-| 1 | Use case trên hình chi tiết | 63 | 63 | ✅ |
+| 1 | Use case trên hình chi tiết | 67 | 67 | ✅ |
 | 2 | Tên use case trùng `01` §10.1 | 0 | 0 | ✅ |
 | 3 | Use case không có actor chính nối tới | 0 | 0 | ✅ |
-| 4 | Actor khớp `01` Phụ lục A.3 (62 use case có trong bảng) | 0 | 0 | ✅ |
+| 4 | Actor khớp `01` Phụ lục A.3 (66 use case có trong bảng) | 0 | 0 | ✅ |
 | 5 | «include»/«extend» nối vào use case đăng nhập | 0 | 0 | ✅ |
 | 6 | Quan hệ «include»/«extend» trên hình | 9 | 9 | ✅ |
 | 7 | Use case phụ «include» trỏ FR có thật | 4 | 4 | ✅ |
@@ -286,6 +293,6 @@ Cỡ chữ khi in A4 *(chữ gốc 14px, ngưỡng đọc được 7pt)*:
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 21/10/2026 — Phân hệ I thêm UC-I06 → UC-I09 và actor phụ *Dịch vụ tạo véc-tơ nhúng*.
 
-*Hết tài liệu UCD-MTA-01 v1.0.*
+*Hết tài liệu UCD-MTA-01 v1.1.*

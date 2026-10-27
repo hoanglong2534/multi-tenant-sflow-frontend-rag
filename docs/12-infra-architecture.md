@@ -6,7 +6,7 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Kiến trúc và Đặc tả Triển khai Hạ tầng — INF-MTA-01 |
 | **Phiên bản** | v2.1 |
-| **Ngày cập nhật** | 15/10/2026 |
+| **Ngày cập nhật** | 21/10/2026 |
 | **Trạng thái** | Draft — Phase 1 (Hạ tầng) đã chạy và xác minh trên cụm K3s |
 
 > **Nguồn số liệu.** Namespace, tên service và số liệu RAM lấy trực tiếp từ `kubectl top` và `kubectl get` trên máy thực (13/10/2026).
@@ -258,7 +258,7 @@ Ba điều phải giữ khi viết manifest:
 | Database / Owner | Manifest đang khởi tạo `sflow` / `sflow_system_admin`. Tài liệu `06`, `11` gọi Master DB là `sflow_master` — **chốt một tên trước khi viết migration đầu tiên** |
 | RAM Request / Limit | 500 MiB / 900 MiB |
 | CPU Request / Limit | 200m / 600m |
-| Extension | `pgvector v0.8.6` (ivfflat + hnsw index) |
+| Extension | `pgvector` — cụm ghi nhận v0.8.6 lúc dựng; ảnh cùng thẻ tải về ngày 21/10/2026 có v0.8.7 (thẻ ảnh được dựng lại định kỳ). Dùng chỉ mục **HNSW**, không dùng ivfflat (`06` §6) · `unaccent` (có sẵn trong ảnh) cho tìm theo từ khoá. **Cả hai phải cài vào `template1`** — xem bước khởi tạo tenant dưới |
 | Replication Lag | 0 giây (streaming replication) |
 
 **Services K8s:**
@@ -272,6 +272,7 @@ Ba điều phải giữ khi viết manifest:
 **Cơ chế Multi-tenant — mỗi tenant một cơ sở dữ liệu:**
 
 - **Khởi tạo tenant** (`FR-02`, do `platform-service` làm):
+  0. **Một lần khi dựng cụm:** cài `vector` và `unaccent` vào `template1` qua `bootstrap.initdb.postInitTemplateSQL` của manifest (`CREATE EXTENSION vector; CREATE EXTENSION unaccent;`). `vector` **không** thuộc loại *trusted* — tài khoản của tenant không phải siêu người dùng nên không tự cài được, migration nhánh tenant sẽ lỗi *permission denied*. Cài ở `template1` thì mọi cơ sở dữ liệu tạo sau đều có sẵn. Đã thử trên đúng ảnh của cụm (`06` §11.3).
   1. Kết nối bằng một vai trò quản trị có quyền `CREATEDB` và `CREATEROLE` — vai trò ứng dụng mặc định CloudNativePG tạo ra **không có** hai quyền này.
   2. `CREATE ROLE tenant_<mã>_app LOGIN PASSWORD '…'` — mỗi tenant một tài khoản, chỉ có quyền trên đúng cơ sở dữ liệu của mình.
   3. `CREATE DATABASE tenant_<mã> OWNER tenant_<mã>_app`, rồi **`REVOKE CONNECT ON DATABASE tenant_<mã> FROM PUBLIC`** — PostgreSQL mặc định cho mọi vai trò kết nối vào mọi cơ sở dữ liệu; thiếu lệnh này thì tài khoản của tenant A mở được cơ sở dữ liệu của tenant B.
@@ -504,6 +505,6 @@ gantt
 
 ---
 
-**Lịch sử phiên bản:** v2.0 — 13/10/2026 — Cập nhật theo trạng thái thực tế cụm K3s. · v2.1 — 15/10/2026 — Đồng bộ với bộ tài liệu: mỗi tenant một cơ sở dữ liệu, định tuyến theo `07` §1.14, thêm `platform-service`, `notification-service`, `sflow-web`.
+**Lịch sử phiên bản:** v2.0 — 13/10/2026 — Cập nhật theo trạng thái thực tế cụm K3s. · v2.1 — 15/10/2026 — Đồng bộ với bộ tài liệu: mỗi tenant một cơ sở dữ liệu, định tuyến theo `07` §1.14, thêm `platform-service`, `notification-service`, `sflow-web`; 21/10/2026 — phần mở rộng `vector`, `unaccent` phải cài vào `template1` của cụm.
 
 *Hết tài liệu INF-MTA-01 v2.1.*

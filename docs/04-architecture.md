@@ -6,7 +6,7 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Kiến trúc hệ thống (Architecture Document) — ARC-MTA-01 |
 | **Phiên bản** | v1.1 |
-| **Ngày** | 15/10/2026 |
+| **Ngày** | 21/10/2026 |
 | **Trạng thái** | Draft |
 
 > **Phạm vi.** Kiến trúc hệ thống: C4 Level 1–2, kiến trúc nội bộ frontend và backend, luồng tương tác, tích hợp ngoài, vấn đề xuyên suốt, kiến trúc triển khai. Thiết kế cơ sở dữ liệu ở `06-database-design.md`; đặc tả từng điểm cuối API ở `07-api-specification.md`.
@@ -44,7 +44,7 @@ Ba mệnh đề tạo nên lựa chọn này, mỗi mệnh đề có một căn 
 | Mệnh đề | Căn cứ | Vì sao không thể khác |
 |---|---|---|
 | **Mỗi service tự dựng ngữ cảnh tenant từ mã thông báo** | `ADR-02`, `02-specification.md` §2.2.2 | `TenantContext` là một `ThreadLocal`, chỉ sống trong một tiến trình. Vì vậy **không service nào nhận mã tenant từ service khác**: gọi nội bộ chuyển tiếp nguyên mã thông báo của người dùng, `TenantFilter` của service nhận tự đọc claim `tenant`; sự kiện Redpanda mang mã tenant tường minh. Mọi service phục vụ tenant A cùng kết nối tới đúng Tenant DB của A |
-| **Phân tầng ngang, chia service dọc** | `ADR-02`, `RB-10` | 80 FR chia cho 2 người. Phân tầng cho biết *code nào đặt ở đâu*; chia service theo module cho phép hai người làm hai service song song mà ít đụng nhau |
+| **Phân tầng ngang, chia service dọc** | `ADR-02`, `RB-10` | 86 FR chia cho 2 người. Phân tầng cho biết *code nào đặt ở đâu*; chia service theo module cho phép hai người làm hai service song song mà ít đụng nhau |
 | **Client tĩnh, không kết xuất phía máy chủ** | `ADR-05`, `TD-26` | Toàn hệ thống nằm sau màn đăng nhập; không FR/NFR nào yêu cầu SEO. Cùng origin qua Traefik → **không cần cấu hình CORS** ở môi trường sản phẩm |
 
 **Một điểm mượn từ Clean Architecture, có lý do cụ thể.** Bốn luật chọn người xử lý (`chia đều` · `cân tải` · `hàng đợi chung` · `giao tay`) được tách thành bốn lớp hiện thực chung một giao diện, Spring gom lại thành một bảng tra theo `AssignmentRuleType` (`ADR-20`). Lý do không phải là thẩm mỹ: `NFR-49` là **yêu cầu phi chức năng duy nhất trong toàn bộ tài liệu quy định thẳng cấu trúc mã** — thêm luật chọn thứ 5 phải là *thêm một tệp*, với **0 dòng của 4 luật cũ bị sửa** và **0 dòng của 5 cách xác định nhóm ứng viên bị chạm**. Hệ thống **không** áp mô hình cổng–bộ tiếp hợp cho mọi thành phần — ngoài chỗ này ra chỉ có **bốn cổng đảo phụ thuộc** đặt đúng ở ranh giới giữa các module để cắt vòng phụ thuộc (§4.6, `05` §3.3).
@@ -55,7 +55,7 @@ Ba mệnh đề tạo nên lựa chọn này, mỗi mệnh đề có một căn 
 flowchart TD
     subgraph CLIENT["TRÌNH DUYỆT — React 18 SPA"]
         direction LR
-        UI["Màn hình<br/>65 SCR · 31 popup"]
+        UI["Màn hình<br/>68 SCR · 32 popup"]
         RT["Định tuyến và chặn tuyến<br/>React Router 6"]
         ST["Trạng thái<br/>TanStack Query · Zustand"]
         AX["Tầng gọi API<br/>Axios + bộ chặn"]
@@ -102,9 +102,9 @@ flowchart TD
     end
 
     INFRA -->|"JDBC"| DBM[("MASTER DB<br/>10 bảng")]
-    INFRA -->|"JDBC"| DBA[("TENANT A<br/>31 bảng")]
-    INFRA -->|"JDBC"| DBB[("TENANT B<br/>31 bảng")]
-    INFRA -->|"JDBC"| DBN[("TENANT N<br/>31 bảng")]
+    INFRA -->|"JDBC"| DBA[("TENANT A<br/>35 bảng")]
+    INFRA -->|"JDBC"| DBB[("TENANT B<br/>35 bảng")]
+    INFRA -->|"JDBC"| DBN[("TENANT N<br/>35 bảng")]
 
     style FL fill:#ffe0e0,stroke:#c00,stroke-width:2px
     style INFRA fill:#ffe0e0,stroke:#c00,stroke-width:2px
@@ -120,7 +120,7 @@ Sơ đồ đọc theo chiều dọc: một yêu cầu đi từ trình duyệt xu
 | **Mỗi service một cơ sở dữ liệu riêng** — kiểu microservices kinh điển | Ranh giới service trùng ranh giới dữ liệu; service đổi lược đồ không ảnh hưởng ai | **Chia đôi ranh giới cô lập.** Đề tài cô lập theo **tenant** — mỗi tenant một cơ sở dữ liệu (`ADR-01`). Chia thêm theo service thì mỗi tenant thành tám cơ sở dữ liệu, cấp phát và nâng cấp tenant nhân tám lần, và nghiệp vụ gửi đơn không còn bao được trong một giao dịch (`FR-44`) — sinh bước cần đọc định nghĩa quy trình và ghi con trỏ xoay vòng trong cùng giao dịch (`05` §9.3) | `ADR-01`, `ADR-02`, `FR-44` |
 | **Một ứng dụng nguyên khối chia module** | Một tiến trình nên `TenantContext` không phải dựng lại ở nhiều nơi; một giao dịch bao mọi thứ; triển khai một khối | Đây là phương án ban đầu của tài liệu. Nhóm chuyển sang tám service khi dựng hạ tầng thật (`12`) để triển khai độc lập từng phần. Cái giá đã ghi ở `ADR-02` (−): dựng ngữ cảnh ở mỗi service, kiểm thử rò ngữ cảnh cho từng service, số bể kết nối nhân theo số service | `ADR-02`, `12` |
 | **Serverless / edge** — hàm chạy theo yêu cầu trên Vercel hoặc Cloudflare Workers | 0đ hạ tầng đúng `RB-03`; không phải vận hành máy chủ; tự co giãn | **Vỡ bốn technical driver cùng lúc.** `TD-02`: mỗi yêu cầu một tiến trình mới → bể kết nối theo tenant không tồn tại được giữa hai lần gọi. `TD-01`: không có tiến trình dài để giữ sổ đăng ký các bể. `TD-05`: không có đĩa bền cho tệp tải lên. `TD-07`: **không có bộ định thời trong ứng dụng**, mà CH-12 đã chốt là phải có | `TD-01`, `TD-02`, `TD-05`, `TD-07`, `03` Phụ lục A |
-| **Clean / Hexagonal đầy đủ** — mọi nghiệp vụ nằm sau cổng, hạ tầng là bộ tiếp hợp | Đổi được cơ sở dữ liệu mà không đụng nghiệp vụ; kiểm thử đơn không cần Spring | Cái giá là **một tầng giao diện và một tầng ánh xạ cho từng trong 41 thực thể**, trả lại một lợi ích mà **không yêu cầu nào đòi**: không NFR nào nói sẽ đổi cơ sở dữ liệu. `NFR-49` — nơi duy nhất thật sự cần khả năng thay thế — đã được đáp ứng bằng mẫu Strategy cục bộ ở đúng một chỗ (`ADR-20`), rẻ hơn nhiều so với áp cho toàn hệ thống. Với 2 người và hạn nộp cố định, đây là chi phí không đổi lấy được điểm nào khi bảo vệ | `RB-10`, `NFR-49`, `ADR-20` |
+| **Clean / Hexagonal đầy đủ** — mọi nghiệp vụ nằm sau cổng, hạ tầng là bộ tiếp hợp | Đổi được cơ sở dữ liệu mà không đụng nghiệp vụ; kiểm thử đơn không cần Spring | Cái giá là **một tầng giao diện và một tầng ánh xạ cho từng trong 45 thực thể**, trả lại một lợi ích mà **không yêu cầu nào đòi**: không NFR nào nói sẽ đổi cơ sở dữ liệu. `NFR-49` — nơi duy nhất thật sự cần khả năng thay thế — đã được đáp ứng bằng mẫu Strategy cục bộ ở đúng một chỗ (`ADR-20`), rẻ hơn nhiều so với áp cho toàn hệ thống. Với 2 người và hạn nộp cố định, đây là chi phí không đổi lấy được điểm nào khi bảo vệ | `RB-10`, `NFR-49`, `ADR-20` |
 
 ## 1.4. Bảy bất biến kiến trúc mọi phần sau phải tôn trọng
 
@@ -200,7 +200,7 @@ Mô tả actor ở `01` §4.2; số màn hình mỗi actor dùng được ở `0
 |---|---|---|---|---|---|
 | **VNPay sandbox** | Thu tiền hoá đơn kỳ hợp đồng và tự động gia hạn tenant | HTTPS — chuyển hướng đi, `GET` gọi ngược về, tham số trên chuỗi truy vấn; chữ ký HMAC-SHA512 | **Hai chiều.** Đi: số hoá đơn, số tiền, đơn vị tiền tệ, mô tả, địa chỉ nhận kết quả. Về: mã giao dịch, trạng thái, số tiền thực thu, thời điểm, chữ ký. **Không gửi dữ liệu nhân sự hay đơn từ** | `FR-05`, `FR-06` | Sai chữ ký → ghi cảnh báo bảo mật, **không cập nhật hoá đơn** (E1). Lệch số tiền → giao dịch `SUSPICIOUS`, không gia hạn, báo System Admin (E2). Gọi lặp cùng mã giao dịch → xử lý **đúng một lần** (E3, `BR-10`). Không gọi ngược được → System Admin đối soát thủ công (E4). Thất bại hoặc huỷ → hoá đơn chuyển `FAILED`, cho thanh toán lại; bỏ dở ở cổng thì quá thời hạn giao dịch 15 phút được mở lại (E5, `07` EP-03-54). Không xin được sandbox → hạ xuống ghi nhận thủ công + mã QR VietQR (`GĐ-04`, `RR-06`) |
 | **Gmail SMTP** *(dự phòng Brevo)* | Chuyển 9 mẫu thư `MAIL-01`→`MAIL-09` ở 8 mốc nghiệp vụ | SMTP `:587` STARTTLS, xác thực bằng App Password | **Một chiều** — hệ thống gửi đi. Nội dung chứa dữ liệu cá nhân nên chịu ràng buộc `NFR-43`→`NFR-47` | `FR-02`, `FR-16`, `FR-23`, `FR-60`, `FR-61` | Bên gửi phát sự kiện qua Redpanda, `notification-service` gửi có thời hạn chờ; **thất bại không được làm hỏng nghiệp vụ chính** (`BR-70`) — tenant vẫn khởi tạo xong, đơn vẫn gửi xong. Ghi cờ `notifications.email_sent` để gửi lại. Mọi sự kiện đều có bản thông báo trong ứng dụng nên thư chết **không mất thông tin** (`BR-68`). Chạm trần ~500 thư/ngày → đổi sang Brevo chỉ bằng cấu hình SMTP (`RR-05`) |
-| **Google Gemini API** | Sinh câu trả lời cho trợ lý ảo và gọi 4 hàm tra cứu | HTTPS/JSON, gói miễn phí | **Một chiều.** Gửi: câu hỏi + đoạn tài liệu **đã lọc theo quyền người hỏi trước khi gửi** + khai báo 4 hàm tra cứu. Không bao giờ gửi cả kho tài liệu | `FR-70`, `FR-71`, `FR-72` | Khoá không hợp lệ → báo lỗi cấu hình cho Tenant Admin, **không hiện chi tiết kỹ thuật cho người dùng thường** (E4). Không phản hồi → báo tạm không khả dụng và **không trừ hạn mức lượt gọi** (E5). Hết hạn mức miễn phí → tenant tự nhập khoá riêng (`FR-70`), hoặc bỏ phân hệ I vì toàn bộ ở ưu tiên C (`RR-08`, `RR-14`) |
+| **Google Gemini API** | Sinh câu trả lời cho trợ lý ảo, gọi 4 hàm tra cứu, tạo véc-tơ nhúng cho tài liệu và câu hỏi | HTTPS/JSON, gói miễn phí | **Một chiều.** Gửi: câu hỏi + đoạn tài liệu **đã lọc theo quyền người hỏi trước khi gửi** + khai báo 4 hàm tra cứu. Không bao giờ gửi cả kho tài liệu | `FR-70`, `FR-71`, `FR-72` | Khoá không hợp lệ → báo lỗi cấu hình cho Tenant Admin, **không hiện chi tiết kỹ thuật cho người dùng thường** (E4). Không phản hồi → báo tạm không khả dụng và **không trừ hạn mức lượt gọi** (E5). Hết hạn mức miễn phí → tenant tự nhập khoá riêng (`FR-70`), hoặc bỏ phân hệ I vì toàn bộ ở ưu tiên C (`RR-08`, `RR-14`) |
 | **Cloudflare** | Tên miền `sflow.io.vn`, kết thúc TLS, đường hầm vào cụm không cần IP tĩnh | HTTPS phía người dùng · đường hầm đi ra từ Pod `cloudflared` | **Hai chiều** — mọi yêu cầu vào đều đi qua | `RB-05` | Đường hầm đứt thì cả hệ thống không truy cập được từ ngoài; `cloudflared` tự kết nối lại. Token đường hầm là bí mật (`NFR-15`, `12` §2.2) |
 | **UptimeRobot** | Gọi điểm kiểm tra sức khoẻ mỗi 5 phút — **đây chính là cách đo `NFR-20`** | HTTPS `GET /actuator/health` | **Một chiều** — dịch vụ ngoài gọi vào; chỉ điểm cuối `health` mở công khai | `NFR-20`, `NFR-21` | Dịch vụ giám sát chết chỉ làm mất số liệu, không ảnh hưởng hệ thống. Cũng là chỗ phát hiện máy chạy cụm bị tắt (`RR-19`) |
 | **GitHub Actions + GHCR** | Dựng, kiểm thử, lưu ảnh và triển khai — **không nằm trên đường chạy** | HTTPS | Một chiều lúc triển khai | `NFR-37` gián tiếp | Hỏng thì dựng ảnh và áp manifest bằng tay trên máy chạy cụm. Không ảnh hưởng hệ thống đang chạy |
@@ -288,10 +288,10 @@ Toàn bộ hệ thống chạy trong **một cụm K3s do nhóm tự quản**, v
 
 | Container | Công nghệ | Trách nhiệm | Vì sao tồn tại | Căn cứ |
 |---|---|---|---|---|
-| **sflow-web** | React 18.3.1 · TypeScript 5 · Vite 6, bản dựng tĩnh | Kết xuất 65 màn hình và 31 popup; chặn tuyến theo quyền; dựng biểu mẫu động từ siêu dữ liệu | Không có kết xuất phía máy chủ vì toàn hệ thống nằm sau đăng nhập, không FR nào đòi SEO | `ADR-05`, `TD-26` |
+| **sflow-web** | React 18.3.1 · TypeScript 5 · Vite 6, bản dựng tĩnh | Kết xuất 68 màn hình và 32 popup; chặn tuyến theo quyền; dựng biểu mẫu động từ siêu dữ liệu | Không có kết xuất phía máy chủ vì toàn hệ thống nằm sau đăng nhập, không FR nào đòi SEO | `ADR-05`, `TD-26` |
 | **Traefik** | Traefik v3, đi kèm K3s | Phục vụ tĩnh, chuyển `/api/**` tới tám service theo luật sinh ở `07` §1.14, gắn header bảo mật | Một origin cho giao diện và API; mỗi service triển khai độc lập sau cùng một cửa | `RB-05`, `TD-06`, `03` §3.7 |
 | **Tám service** | Spring Boot 4.1 · JVM 21 · `libs/common` | Nghiệp vụ chia theo `05` §9.1; mỗi service tự dựng `TenantContext` từ mã thông báo và tự giữ sổ đăng ký bể kết nối; bộ định thời nằm ở service sở hữu bảng | Module giữ nguyên ranh giới, mỗi module trọn trong một service (`ADR-02`) | `ADR-02`, `TD-02`, `TD-07` |
-| **PostgreSQL** | PostgreSQL 18, CloudNativePG, bản chính + bản sao | Master DB 10 bảng + N Tenant DB 31 bảng *(chốt ở `06-database-design.md`)*; véc-tơ nhúng bằng `pgvector` | `SELECT … FOR UPDATE` cho xoay vòng và sinh mã đơn; tài khoản quản trị có quyền tạo cơ sở dữ liệu lúc chạy | `ADR-01`, `ADR-09`, `ADR-13`, `TD-01`, `TD-20` |
+| **PostgreSQL** | PostgreSQL 18, CloudNativePG, bản chính + bản sao | Master DB 10 bảng + N Tenant DB 35 bảng *(chốt ở `06-database-design.md`)*; véc-tơ nhúng bằng `pgvector` | `SELECT … FOR UPDATE` cho xoay vòng và sinh mã đơn; tài khoản quản trị có quyền tạo cơ sở dữ liệu lúc chạy | `ADR-01`, `ADR-09`, `ADR-13`, `TD-01`, `TD-20` |
 | **Redis** | Redis 7 | Đệm bản ghi tenant, hạn mức gói, tập quyền; bộ đếm giới hạn tần suất | Tám tiến trình cần **cùng một** bộ đệm để xoá đệm có hiệu lực ở mọi service | `ADR-12`, `ADR-19`, `TD-21` |
 | **Redpanda** | Redpanda 24, tương thích Kafka | Chở yêu cầu gửi thư và phát thông báo tới `notification-service` | Bên gửi không chờ thư — `BR-70` | `ADR-12`, `05` §9.4 |
 | **PVC tệp** | PersistentVolumeClaim `local-path` | Tệp đính kèm đơn, tài liệu tri thức, bản sao lưu; cây thư mục tách theo tenant | Đĩa bền là ràng buộc cứng; cây thư mục theo tenant giữ câu chuyện cô lập tới tận tầng tệp và biến *dung lượng đã dùng* của `FR-07` thành phép cộng một thư mục | `RB-04`, `ADR-16`, `FR-07`, `FR-57` |
@@ -331,7 +331,7 @@ Bảng dưới đây áp cho **từng service** và ghi cả **cấm làm gì**,
 |---|---|---|---|
 | **Lọc** — `JwtAuthFilter`, `TenantFilter` | Giải mã mã thông báo; lấy mã tenant; tra và kiểm trạng thái tenant; nạp `TenantContext` và MDC; **xoá cả hai trong `finally`** | Không chạm nghiệp vụ. Không mở giao dịch. Không tra quyền — quyền tra ở tầng điều khiển | Quên `finally` → rò dữ liệu sang yêu cầu kế tiếp (`RR-01`). Đặt sai thứ tự hai bộ lọc → `TenantFilter` không có danh tính để đọc mã tenant |
 | **Điều khiển** — `@RestController` | Nhận và trả DTO; `@PreAuthorize` theo mã quyền; `@Valid` cho DTO cấu trúc cố định; gói kết quả vào envelope | **Không chứa quy tắc nghiệp vụ.** Không gọi repository trực tiếp. Không đọc `TenantContext` — đã có bộ lọc lo | Nhét điều kiện nghiệp vụ vào controller → không kiểm thử đơn được, và lặp lại ở mọi điểm cuối |
-| **Nghiệp vụ** — `@Service` | 8 thuật toán lõi của `02` §5; máy trạng thái của `02` §4; kiểm hạn mức gói; kiểm ràng buộc động từ `validation_rules`; **kiểm quyền theo dữ liệu**; ranh giới `@Transactional` | Không biết gì về HTTP — không nhận đối tượng yêu cầu, không trả mã trạng thái | Quên lớp kiểm quyền thứ hai: có quyền `TICKET_VIEW_DEPT` **chưa đủ**, còn phải thật sự phụ trách đơn vị đó (`BR-58`, `BR-76`) |
+| **Nghiệp vụ** — `@Service` | 11 thuật toán lõi của `02` §5; máy trạng thái của `02` §4; kiểm hạn mức gói; kiểm ràng buộc động từ `validation_rules`; **kiểm quyền theo dữ liệu**; ranh giới `@Transactional` | Không biết gì về HTTP — không nhận đối tượng yêu cầu, không trả mã trạng thái | Quên lớp kiểm quyền thứ hai: có quyền `TICKET_VIEW_DEPT` **chưa đủ**, còn phải thật sự phụ trách đơn vị đó (`BR-58`, `BR-76`) |
 | **Truy cập dữ liệu** — `@Repository` | Truy vấn qua Spring Data JPA; khoá bi quan `SELECT … FOR UPDATE` ở hai chỗ bắt buộc | **Không viết điều kiện lọc theo tenant** — ranh giới cô lập là bản thân cơ sở dữ liệu. Không khai quan hệ khoá ngoại xuyên hai vùng dữ liệu | Sinh thực thể bằng công cụ tự động rồi để nó tạo quan hệ xuyên vùng (`BR-88`, `03` §3.10.4) |
 | **Hạ tầng cô lập** — `TenantRoutingDataSource`, `TenantDataSourceRegistry` | Chọn bể kết nối theo mã tenant hiện tại; dựng bể **lười**; thu hồi bể nhàn rỗi | Không chứa nghiệp vụ nào | Dựng sẵn toàn bộ bể lúc khởi động → một tenant khai sai thông số làm hỏng cả ứng dụng, vi phạm `NFR-24` |
 
@@ -357,7 +357,7 @@ multi-tenant-sflow-backend-infra/          gói gốc com.doan.sflow
     ├── form-service/          MOD-06  FR-29 → FR-35
     ├── workflow-service/      MOD-07  FR-36 → FR-42
     ├── ticket-service/        MOD-08  FR-43 → FR-58, FR-61 · MOD-10 phạm vi tenant
-    ├── rag-service/           MOD-11  FR-68 → FR-73
+    ├── rag-service/           MOD-11  FR-68 → FR-73, FR-81 → FR-86
     ├── platform-service/      MOD-03  FR-01 → FR-11 · cấp phát, nâng cấp, kiểm chứng cô lập FR-76
     │                          Flyway hai nhánh db/migration/master/ và tenant/ (NFR-34) · MOD-10 phạm vi nền tảng
     └── notification-service/  MOD-09  FR-59 → FR-60
@@ -460,7 +460,7 @@ flowchart LR
     NEW --> POOL["Bể kết nối HikariCP của đúng tenant"]
 
     MDS --> EMF1["EntityManagerFactory Master<br/>10 bảng"]
-    POOL --> EMF2["EntityManagerFactory Tenant<br/>31 bảng"]
+    POOL --> EMF2["EntityManagerFactory Tenant<br/>35 bảng"]
 
     EMF1 --> DBM[("MASTER DB")]
     EMF2 --> DBT[("TENANT DB của đúng tenant đó")]
@@ -510,6 +510,8 @@ Danh sách dịch vụ công khai của từng module, bốn cổng, đồ thị
 |---|---|---|
 | **`IsolationProbeService`** — màn `SCR-28` | Đọc `TenantContext` hiện tại và tên cơ sở dữ liệu mà kết nối đang trỏ tới; rồi **cố ý thử đọc một bản ghi của tenant khác** bằng mã thông báo hiện tại | Hai tenant đăng nhập song song, mỗi bên thấy **tên cơ sở dữ liệu riêng** của mình; lần thử truy cập chéo trả **không tìm thấy** ngay trên màn hình — cố ý không phân biệt với *không tồn tại*, để không lộ định danh của tenant khác (`07` §1.4, `EP-01-02`) |
 | **Chỉ báo sức khoẻ tự viết** | Liệt kê các bể kết nối tenant **đang mở** trong `TenantDataSourceRegistry`: mã tenant, số kết nối đang dùng, thời điểm dùng gần nhất | Mở điểm kiểm tra sức khoẻ nội bộ *(yêu cầu vai trò quản trị)* trước và sau khi tenant thứ hai đăng nhập — **một bể mới xuất hiện**, đúng cơ chế dựng lười ở §4.4 |
+
+**Tầng tri thức dùng đúng cơ chế đó.** Véc-tơ nhúng nằm trong bảng `knowledge_chunks` của chính Tenant DB (`03` ADR-13), nên đối tượng *tài liệu tri thức* nằm trong danh sách thử truy cập chéo của `SCR-28` như mọi loại dữ liệu khác — không có kho véc-tơ riêng nào cần một cơ chế cô lập thứ hai. Kiểm thử canary của `NFR-57` *(1.000 câu hỏi từ tenant B nhắm vào chuỗi chỉ có ở tenant A)* nằm cạnh bộ `PerEntityGroupIsolationIT` (`11` §14).
 
 Hai thành phần này truy vết về `NT-01` → `NT-03` ở `01` Phụ lục B. `FR-76` **không có use case** — `01` §10.2 ghi rõ vì nó phục vụ trọng tâm học thuật, không phục vụ nghiệp vụ đơn từ.
 
@@ -581,7 +583,7 @@ Frontend có **hai cây điều hướng hoàn toàn độc lập**, không có 
 2. **Mục menu còn lọc thêm theo mô-đun mà gói dịch vụ bật.** Tenant mua gói không có mô-đun trợ lý ảo thì không thấy `SCR-61` đến `SCR-64`, dù người dùng có quyền `KNOWLEDGE_QUERY` (`FR-75`).
 3. **Ẩn menu không phải là kiểm soát truy cập.** Gõ thẳng đường dẫn vẫn phải bị máy chủ chặn bằng 403 — `NFR-14` đòi kiểm quyền **100% ở tầng máy chủ**.
 
-Hệ quả đáng lưu ý: vai trò *Quản trị doanh nghiệp* giữ đủ 38 quyền nên dùng được cả 9 màn hình vốn ghi vai trò *người dùng nội bộ* — tính theo quyền thật, Tenant Admin dùng được **48/65 màn hình**, không phải 39 (`02` §13.2).
+Hệ quả đáng lưu ý: vai trò *Quản trị doanh nghiệp* giữ đủ 38 quyền nên dùng được cả 10 màn hình vốn ghi vai trò *người dùng nội bộ* — tính theo quyền thật, Tenant Admin dùng được **51/68 màn hình**, không phải 41 (`02` §13.2).
 
 ## 5.3. Quản lý trạng thái — hai thư viện, ranh giới rõ
 
@@ -636,7 +638,7 @@ Thiếu ở lớp nào thì điều hướng sang biến thể tương ứng c�
 | Mục menu hiển thị | Tập quyền cộng danh sách mô-đun gói bật | Lọc cây menu, không viết cứng | `FR-22`, `FR-75` |
 | Ngôn ngữ | **Hồ sơ người dùng trong cơ sở dữ liệu**, không chỉ trình duyệt | react-i18next, không gian tên chia theo phân hệ `A…I` cộng `common`. Lưu trong cơ sở dữ liệu vì `BR-69` đòi thư gửi theo ngôn ngữ **người nhận** | `FR-78`, `BR-69`, `TD-41` |
 
-Mẫu đơn và quy trình do tenant tự dựng, nên phía trình duyệt **không được viết cứng bất kỳ tên trường hay tên bước nào**. Mọi thứ đi qua bảng tra hoặc dữ liệu, và đó cũng là lý do TypeScript được chọn: giao diện phải bám sát hợp đồng API của 41 thực thể và siêu dữ liệu động, sai kiểu bắt lúc biên dịch rẻ hơn nhiều so với gỡ lỗi lúc chạy (`ADR-17`).
+Mẫu đơn và quy trình do tenant tự dựng, nên phía trình duyệt **không được viết cứng bất kỳ tên trường hay tên bước nào**. Mọi thứ đi qua bảng tra hoặc dữ liệu, và đó cũng là lý do TypeScript được chọn: giao diện phải bám sát hợp đồng API của 45 thực thể và siêu dữ liệu động, sai kiểu bắt lúc biên dịch rẻ hơn nhiều so với gỡ lỗi lúc chạy (`ADR-17`).
 
 ---
 
@@ -680,11 +682,11 @@ Cả ba đường đều đi qua thư điện tử — bên tạo tài khoản *
 
 Còn lại đúng một kịch bản chưa chặn được: người dùng bị khoá tài khoản vẫn đọc được dữ liệu trong khoảng thời gian bằng TTL của cache, tối đa 60 giây. Ca kiểm thử bắt buộc ở `RR-16` nhắm thẳng vào chỗ này.
 
-## 6.2. Chín sơ đồ tuần tự
+## 6.2. Mười sơ đồ tuần tự
 
-Mọi sơ đồ dưới đây **ngầm hiểu đã đi qua chuỗi lọc ở §4.3** — phần đó không vẽ lại. Bốn nhóm, cộng lại đúng chín sơ đồ: **2** về cơ chế đa người thuê · **3** về tenant tự tuỳ biến · **2** về vận hành đơn từ · **2** về tích hợp ngoài.
+Mọi sơ đồ dưới đây **ngầm hiểu đã đi qua chuỗi lọc ở §4.3** — phần đó không vẽ lại. Bốn nhóm, cộng lại đúng mười sơ đồ: **2** về cơ chế đa người thuê · **3** về tenant tự tuỳ biến · **2** về vận hành đơn từ · **3** về tích hợp ngoài và trợ lý ảo.
 
-**FR không vẽ sơ đồ riêng, và vì sao.** Chín sơ đồ không phủ hết 80 FR — cũng không cần. Bảng dưới ghi những FR có hệ quả kiến trúc mà không có sơ đồ riêng, để người đọc không coi là bỏ sót:
+**FR không vẽ sơ đồ riêng, và vì sao.** Mười sơ đồ không phủ hết 86 FR — cũng không cần. Bảng dưới ghi những FR có hệ quả kiến trúc mà không có sơ đồ riêng, để người đọc không coi là bỏ sót:
 
 | FR | Vì sao không vẽ riêng | Kiến trúc của nó nằm ở đâu |
 |---|---|---|
@@ -694,6 +696,7 @@ Mọi sơ đồ dưới đây **ngầm hiểu đã đi qua chuỗi lọc ở §4
 | `FR-63` → `FR-66` bốn báo cáo | Chỉ đọc qua dịch vụ công khai của module khác, **kiểm quyền theo dữ liệu** như mọi truy vấn khác | §8.1 dòng *Kiểm quyền theo dữ liệu ở tầng báo cáo*; `05` §2 MOD-10 |
 | `FR-76` kiểm chứng cô lập | Là trình diễn của cơ chế ở §4.3, §4.4 chứ không phải một luồng nghiệp vụ | §4.7 |
 | `FR-77` nhật ký tenant | Mọi nghiệp vụ gọi `TenantAuditService.record`; đã hiện ở các sơ đồ dưới dạng bước *Ghi nhật ký* | §8.1 dòng *Nhật ký nghiệp vụ* |
+| `FR-81` tài liệu liên quan · `FR-84` lịch sử hỏi đáp · `FR-85` mức dùng trợ lý | Gợi ý tài liệu là **riêng phần truy xuất** của §6.2.9, không gọi mô hình trả lời; hai FR kia chỉ đọc | §6.2.9 khối *Truy xuất*; `02` UC-I06 |
 
 ---
 
@@ -799,7 +802,7 @@ sequenceDiagram
             PC-->>FE: Hiện nút chạy lại · SCR-15
         else Tạo CSDL thành công
             PC->>FW: Chạy toàn bộ migration nhánh tenant
-            FW->>NEW: Dựng 31 bảng
+            FW->>NEW: Dựng 35 bảng
 
             alt E3 · Lỗi ở bước nạp dữ liệu khởi tạo
                 PC->>MR: Giữ KHỞI TẠO LỖI, GIỮ NGUYÊN CSDL
@@ -826,7 +829,7 @@ sequenceDiagram
     end
 ```
 
-Đây là chức năng lõi của đề tài và cũng là chỗ **không thể gói trong một giao dịch cơ sở dữ liệu** — thao tác trải trên Master DB, máy chủ PostgreSQL và một cơ sở dữ liệu vừa mới sinh ra, ba thứ không nằm trong cùng một phạm vi giao dịch. Cách giải là một **máy trạng thái chạy lại được**: mỗi bước ghi lại tiến độ, và nút *chạy lại* bỏ qua những bước đã xong (`02` §3.3). Hai nhánh lỗi được phân biệt có chủ đích — lỗi ở bước tạo cơ sở dữ liệu thì **xoá đi làm lại**, còn lỗi ở bước nạp dữ liệu thì **giữ nguyên cơ sở dữ liệu** để chạy tiếp, vì dựng lại 31 bảng tốn thời gian mà không giải quyết gì. Điểm cuối trả về `202` ngay thay vì chờ, vì `NFR-03` đặt trần 60 giây và việc chạy migration không nên giữ một kết nối HTTP mở suốt thời gian đó.
+Đây là chức năng lõi của đề tài và cũng là chỗ **không thể gói trong một giao dịch cơ sở dữ liệu** — thao tác trải trên Master DB, máy chủ PostgreSQL và một cơ sở dữ liệu vừa mới sinh ra, ba thứ không nằm trong cùng một phạm vi giao dịch. Cách giải là một **máy trạng thái chạy lại được**: mỗi bước ghi lại tiến độ, và nút *chạy lại* bỏ qua những bước đã xong (`02` §3.3). Hai nhánh lỗi được phân biệt có chủ đích — lỗi ở bước tạo cơ sở dữ liệu thì **xoá đi làm lại**, còn lỗi ở bước nạp dữ liệu thì **giữ nguyên cơ sở dữ liệu** để chạy tiếp, vì dựng lại 35 bảng tốn thời gian mà không giải quyết gì. Điểm cuối trả về `202` ngay thay vì chờ, vì `NFR-03` đặt trần 60 giây và việc chạy migration không nên giữ một kết nối HTTP mở suốt thời gian đó.
 
 > **Điểm dễ bị chất vấn:** *"Đây chẳng phải là đường ghi từ nền tảng vào Tenant DB sao — trái với `BR-88`?"* — Đúng, và nó là **một trong bốn ngoại lệ được ghi tường minh** *(khởi tạo `FR-02`, xoá dữ liệu sau 90 ngày `FR-03`, nâng cấp cấu trúc `FR-08`, phục hồi `FR-09` — `BR-88`)*. `BR-88` cấm *nghiệp vụ thường nhật* ghi xuyên vùng; khởi tạo tenant (`FR-02`) và nâng cấp cấu trúc (`FR-08`) là **thao tác vòng đời**, không phải nghiệp vụ. Mọi sự kiện thường nhật đều theo khuôn *tenant tự kéo* — xem §4.3 và `ADR-22`.
 
@@ -1109,7 +1112,7 @@ sequenceDiagram
     end
 ```
 
-Đây là sơ đồ trung tâm của toàn hệ thống: nó là nơi **hai thứ tenant vừa tự dựng ở §6.2.3 và §6.2.4 gặp nhau và chạy thật**. Mẫu đơn quyết định người dùng nhập gì; điều kiện quy trình đọc chính dữ liệu vừa nhập để quyết định đơn đi qua những bước nào; phân công hai chiều quyết định ai nhận bước đầu. Sáu trong tám thuật toán lõi của `02-specification.md` §5 chạy trong đúng một lời gọi này. Khối tô vàng là **bốn giai đoạn của `BR-44`**, và thứ tự của chúng không đảo được: nếu loại trừ chạy trước thay thế, một người đang đi vắng và đã uỷ quyền sẽ bị loại khỏi nhóm trước khi kịp thay bằng người được uỷ quyền — kết quả là uỷ quyền không bao giờ có hiệu lực. Quy trình **không đánh phiên bản**, và không cần: vì toàn bộ `ticket_steps` được sinh sẵn thành bản sao riêng của đơn ngay lúc gửi, nên Tenant Admin sửa quy trình ngày mai cũng không làm lệch đơn gửi hôm nay. Nhánh `A2` là vế **lúc chạy** của `BR-51`: `RB-08` đã chặn quy trình quá 7 bước lúc thiết kế, nhưng vẫn cần chặn lúc chạy vì chuyển tiếp (`FR-52`) sinh thêm bước — xem §6.2.7. Toàn bộ lời gọi này chịu chỉ tiêu **`NFR-02`: gửi một đơn trọn vẹn dưới 3 giây**. Nhãn *bốn giai đoạn* đặt **ngoài** khối tô màu để bản in đen trắng vẫn đọc được.
+Đây là sơ đồ trung tâm của toàn hệ thống: nó là nơi **hai thứ tenant vừa tự dựng ở §6.2.3 và §6.2.4 gặp nhau và chạy thật**. Mẫu đơn quyết định người dùng nhập gì; điều kiện quy trình đọc chính dữ liệu vừa nhập để quyết định đơn đi qua những bước nào; phân công hai chiều quyết định ai nhận bước đầu. Sáu trong mười một thuật toán lõi của `02-specification.md` §5 chạy trong đúng một lời gọi này. Khối tô vàng là **bốn giai đoạn của `BR-44`**, và thứ tự của chúng không đảo được: nếu loại trừ chạy trước thay thế, một người đang đi vắng và đã uỷ quyền sẽ bị loại khỏi nhóm trước khi kịp thay bằng người được uỷ quyền — kết quả là uỷ quyền không bao giờ có hiệu lực. Quy trình **không đánh phiên bản**, và không cần: vì toàn bộ `ticket_steps` được sinh sẵn thành bản sao riêng của đơn ngay lúc gửi, nên Tenant Admin sửa quy trình ngày mai cũng không làm lệch đơn gửi hôm nay. Nhánh `A2` là vế **lúc chạy** của `BR-51`: `RB-08` đã chặn quy trình quá 7 bước lúc thiết kế, nhưng vẫn cần chặn lúc chạy vì chuyển tiếp (`FR-52`) sinh thêm bước — xem §6.2.7. Toàn bộ lời gọi này chịu chỉ tiêu **`NFR-02`: gửi một đơn trọn vẹn dưới 3 giây**. Nhãn *bốn giai đoạn* đặt **ngoài** khối tô màu để bản in đen trắng vẫn đọc được.
 
 > **Điểm dễ bị chất vấn:** *"Nếu không tìm được ai xử lý thì đơn có kẹt vĩnh viễn không?"* — Không, và đây là điều `E4` xử lý có chủ đích. Nhóm ứng viên rỗng thì giao cho **người dự phòng** khai ở `SCR-47`; không có người dự phòng thì giao **Tenant Admin** kèm một cảnh báo cấu hình. Đơn luôn gửi thành công và luôn có chủ. Rủi ro *đơn kẹt vì không tìm được người xử lý* nằm ở `01-requirements.md` Phụ lục D và đã có lời giải ở cả hai đầu: chặn lúc xuất bản quy trình (`BR-87`, `FR-42`) và đỡ lúc chạy (`UC-F02` E4).
 
@@ -1285,87 +1288,109 @@ sequenceDiagram
 
 ---
 
-### 6.2.9. Hỏi đáp trợ lý ảo với tra cứu có kiểm soát phạm vi — `SCR-64` · `FR-71`, `FR-72`
+### 6.2.9. Hỏi đáp trợ lý ảo — lọc quyền trước khi xếp hạng, hậu kiểm trích dẫn — `SCR-64` · `FR-71`, `FR-72`
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor NV as Nhân viên
     participant FE as SPA · SCR-64
-    participant AC as AssistantController
-    participant QS as QuotaService
-    participant AS as AssistantService
-    participant TDB as Tenant DB
-    participant VS as pgvector · Tenant DB của ĐÚNG tenant
-    participant LLM as Google Gemini
+    participant CS as ChatService · rag-service
+    participant RD as Redis
     participant MR as Master DB · tenant_usages
+    participant VS as PgVectorStore · Tenant DB của ĐÚNG tenant
+    participant TDB as Tenant DB · bảng nghiệp vụ
+    participant LLM as Google Gemini
 
     NV->>FE: Nhập câu hỏi
-    FE->>AC: POST câu hỏi
-    AC->>QS: Kiểm gói có bật mô-đun trợ lý và còn hạn mức lượt gọi
+    FE->>CS: POST câu hỏi · 07 EP-11-18
+    CS->>CS: Lấy danh tính người hỏi TỪ PHIÊN MÁY CHỦ · BR-75
+    Note over CS: TUYỆT ĐỐI không lấy danh tính từ nội dung câu hỏi
 
-    alt Gói không bật mô-đun
-        QS-->>FE: 403 · SCR-09 biến thể mô-đun ngoài gói · FR-75
-    else E3 · Vượt hạn mức lượt gọi
-        QS-->>FE: 429 · BR-80, FR-74
-    else Hợp lệ
-        AC->>AS: Xử lý câu hỏi
-        AS->>AS: Lấy danh tính người hỏi TỪ PHIÊN MÁY CHỦ
-        Note over AS: TUYỆT ĐỐI không lấy danh tính từ nội dung câu hỏi<br/>câu hỏi là dữ liệu người dùng nhập, không phải nguồn tin cậy
-
-        AS->>TDB: Lưu câu hỏi TRƯỚC khi gọi mô hình · 07 EP-11-18<br/>để MSG-57 hứa câu hỏi vẫn được giữ là đúng
-        AS->>TDB: Đọc khoá dịch vụ của tenant từ tenant_settings, giải mã AES-256-GCM
-        alt E4 · Dịch vụ mô hình từ chối khoá riêng của tenant
-            AS->>TDB: Ghi tenant_audit_logs LLM_KEY_INVALID — Tenant Admin thấy ở SCR-38<br/>và khi bấm thử khoá ở SCR-63
-            AS-->>FE: 503 MSG-57 · người hỏi chỉ thấy thông báo chung · NFR-27
-            Note over AS: KHÔNG tự rơi về khoá nền tảng, KHÔNG trừ hạn mức
-        else Khoá hợp lệ
-            AS->>LLM: Gửi câu hỏi kèm khai báo 4 hàm tra cứu được phép gọi
-
-            alt Mô hình yêu cầu tra cứu dữ liệu đơn từ
-                LLM-->>AS: Yêu cầu gọi hàm tra cứu
-                AS->>TDB: Thực thi hàm, ÁP TOÀN BỘ ràng buộc quyền của NGƯỜI HỎI
-                Note over AS,TDB: Hàm xem đơn cấp đơn vị kiểm HAI LỚP<br/>có quyền TICKET_VIEW_DEPT, VÀ thật sự phụ trách đơn vị đó · BR-76
-                alt E1 · Hỏi về dữ liệu của người khác
-                    TDB-->>AS: Rỗng — hàm chỉ trả trong phạm vi quyền người hỏi
-                    AS-->>FE: Trả lời không có quyền xem, KHÔNG lộ dữ liệu
-                else Trong phạm vi quyền
-                    TDB-->>AS: Kết quả đã lọc
-                    AS->>LLM: Trả kết quả cho mô hình
+    alt A1 · Câu chào hỏi khớp danh sách mẫu
+        CS-->>FE: MSG-124 · không gọi mô hình, không tính lượt
+    else Câu hỏi cần trả lời
+        CS->>MR: Giữ chỗ lượt tháng — UPDATE … WHERE ai_call_count < hạn mức · BR-80, BR-88
+        CS->>RD: Tăng bộ đếm trần ngày toàn nền tảng · BR-91
+        alt E3 · Hết lượt tháng
+            CS-->>FE: 429 MSG-44
+        else E6 · Nền tảng chạm trần ngày
+            CS->>MR: Hoàn lại lượt tháng đã giữ
+            CS-->>FE: 429 MSG-122
+        else Còn lượt
+            CS->>TDB: Lưu câu hỏi TRƯỚC khi gọi dịch vụ · để MSG-57 hứa câu hỏi vẫn được giữ là đúng
+            CS->>LLM: Tạo véc-tơ câu hỏi
+            CS->>VS: MỘT câu truy vấn: tệp đang phục vụ · đúng phiên bản chỉ mục · không gắn cờ · THUỘC PHẠM VI NGƯỜI HỎI ĐƯỢC ĐỌC → rồi mới xếp hạng
+            Note over VS: Lọc TRƯỚC khi xếp hạng · BR-92 · 02 §5.9<br/>kết nối đã trỏ đúng Tenant DB — không có điều kiện tenant nào để quên · BR-78
+            VS-->>CS: Tối đa 5 AuthorizedChunk
+            alt E2 · Không có đoạn đủ căn cứ — gồm cả trường hợp có tài liệu nhưng không được đọc
+                CS->>MR: Hoàn lại lượt đã giữ
+                CS-->>FE: MSG-123 — cùng một câu cho cả hai trường hợp · BR-93
+            else Có đoạn được phép
+                CS->>LLM: MỘT lượt: đoạn bọc thẻ dữ liệu · 6 tin gần nhất · khai báo 4 hàm chỉ đọc · CH-27, BR-95
+                opt Mô hình yêu cầu tra cứu đơn
+                    LLM-->>CS: Gọi hàm
+                    CS->>TDB: Đọc đơn qua lớp đọc chéo, ÁP RÀNG BUỘC QUYỀN CỦA NGƯỜI HỎI · hai lớp với đơn cấp đơn vị · BR-76
+                    TDB-->>CS: Kết quả đã lọc — rỗng nếu ngoài phạm vi
+                    CS->>LLM: Trả kết quả hàm
                 end
-            end
-
-            alt E6 · Kho véc-tơ không phản hồi
-                AS-->>FE: 503 MSG-57 · KHÔNG trả lời khi không tra được căn cứ — tránh bịa
-            else Câu hỏi về tài liệu tri thức
-                AS->>VS: Tạo véc-tơ câu hỏi, tìm trong bộ sưu tập tenant_abc_docs
-                Note over AS,VS: Truy vấn KHÔNG BAO GIỜ vượt ra ngoài bộ sưu tập của tenant hiện tại · BR-78
-                VS-->>AS: Các đoạn liên quan
-                AS->>AS: Lọc tiếp theo phạm vi tài liệu người hỏi được xem · FR-69
-                alt E2 · Không tìm thấy căn cứ
-                    AS-->>FE: Trả lời KHÔNG TÌM THẤY<br/>không suy đoán, không bịa
-                else Có căn cứ
-                    AS->>LLM: Gửi các đoạn đã lọc quyền
+                alt E5 · Dịch vụ không phản hồi hoặc hết thời gian chờ
+                    CS->>MR: Hoàn lại lượt đã giữ · NFR-61
+                    CS-->>FE: 503 MSG-57 · câu hỏi vẫn được giữ để gửi lại
+                else Có câu trả lời
+                    LLM-->>CS: Câu trả lời
+                    CS->>CS: Hậu kiểm: chỉ giữ dấu [n] trỏ đúng đoạn đã cấp · không còn trích dẫn hợp lệ mà không gọi hàm → MSG-123 · BR-94
+                    CS->>TDB: Lưu câu trả lời kèm BẢN CHỤP nguồn · ghi llm_usage_logs
+                    CS-->>FE: Câu hỏi và câu trả lời · mỗi [n] mở được nguồn ở SCR-64-M1
                 end
-            end
-
-            alt E5 · Dịch vụ mô hình không phản hồi hoặc hết thời gian chờ
-                AS-->>FE: Báo tạm không khả dụng
-                Note over AS,QS: KHÔNG trừ hạn mức lượt gọi<br/>và KHÔNG ảnh hưởng nghiệp vụ lõi · NFR-22
-            else Có câu trả lời
-                LLM-->>AS: Câu trả lời
-                AS->>TDB: Lưu câu trả lời
-                AS->>MR: Tăng bộ đếm lượt gọi · tenant_usages ở Master · BR-88, 07 §1.9
-                AS-->>FE: Câu trả lời kèm TRÍCH DẪN NGUỒN và liên kết tài liệu gốc
-                NV->>FE: Đánh giá hữu ích hoặc không · FR-73
             end
         end
     end
 ```
 
-Mô-đun trợ lý ảo ở **ưu tiên C, giai đoạn 4**, và có thể bị cắt trước nếu tiến độ căng (`RR-14`) — nhưng nếu làm thì nó là chỗ dễ rò dữ liệu nhất trong toàn hệ thống, nên thiết kế phải chặt. Ba hàng rào xếp chồng: danh tính người hỏi **luôn lấy từ phiên máy chủ** chứ không bao giờ từ nội dung câu hỏi, vì câu hỏi là chuỗi do người dùng nhập và có thể chứa đúng thứ người ta muốn hệ thống tin; bốn hàm tra cứu **chỉ đọc** và áp đủ ràng buộc quyền của chính người hỏi, trong đó hàm xem đơn cấp đơn vị kiểm hai lớp — có quyền *và* thật sự phụ trách đơn vị đó; truy vấn véc-tơ **giới hạn trong bộ sưu tập của đúng tenant** rồi còn lọc thêm theo phạm vi tài liệu. Khi không tìm thấy căn cứ, hệ thống trả lời *không tìm thấy* chứ **không suy đoán** — đây là quy tắc nghiệp vụ, không phải lựa chọn kỹ thuật.
+Trợ lý ảo là chỗ **dễ rò dữ liệu nhất** của hệ thống, nên bốn hàng rào xếp chồng. **Danh tính** luôn lấy từ phiên máy chủ, vì câu hỏi là chuỗi người dùng nhập và có thể chứa đúng thứ người ta muốn hệ thống tin. **Truy xuất** lọc phạm vi đọc **trong chính câu truy vấn xếp hạng**, nên đoạn ngoài phạm vi không bao giờ chiếm chỗ trong top-k và mô hình chỉ nhận kiểu `AuthorizedChunk` (`03` ADR-27). **Bốn hàm tra cứu** chỉ đọc và áp ràng buộc quyền của chính người hỏi. **Trích dẫn** do máy chủ kiểm: câu trả lời dựa trên tài liệu mà không còn dấu `[n]` hợp lệ thì bị thay bằng lời từ chối thống nhất. Khi không có căn cứ — hoặc căn cứ nằm trong tài liệu người hỏi không được đọc — hệ thống trả **cùng một câu**, không để lộ tài liệu tồn tại.
 
-> **Điểm dễ bị chất vấn:** *"Làm sao chắc trợ lý không trả dữ liệu của tenant khác?"* — Bằng hai lớp độc lập nhau. Lớp thứ nhất là kiến trúc: phiên làm việc đã ở trong `TenantContext` của một tenant, nên mọi hàm tra cứu chỉ **kết nối được** tới cơ sở dữ liệu của tenant đó, kể cả khi mã có lỗi. Lớp thứ hai là tên bộ sưu tập véc-tơ gắn mã tenant (`BR-78`). Rủi ro *trợ lý ảo trả dữ liệu ngoài phạm vi quyền* được xếp mức **Cao** ở `01-requirements.md` Phụ lục D chính vì lý do này.
+> **Điểm dễ bị chất vấn:** *"Làm sao chắc trợ lý không trả dữ liệu của tenant khác?"* — Véc-tơ **nằm trong cơ sở dữ liệu của tenant**, nên câu truy vấn véc-tơ chạy trên kết nối mà `TenantFilter` đã chọn và tài khoản cơ sở dữ liệu của tenant đó **không kết nối được** cơ sở dữ liệu của tenant khác (`REVOKE CONNECT`, `12` §6.2). Đây đúng là cơ chế đã chứng minh cho mọi dữ liệu khác — không có lớp thứ hai nào để quên. Rủi ro *trợ lý ảo trả dữ liệu ngoài phạm vi quyền* được xếp mức **Cao** ở `01-requirements.md` Phụ lục D; `NFR-57`, `NFR-58` đo nó bằng số.
+
+### 6.2.10. Đánh chỉ mục tài liệu chạy nền và kích hoạt trong một giao dịch — `SCR-62`, `SCR-61` · `FR-68`, `FR-86`
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor TA as Tenant Admin
+    participant FE as SPA · SCR-62
+    participant KC as KnowledgeController · rag-service
+    participant TDB as Tenant DB · knowledge_*
+    participant IP as IngestionPipeline · luồng nền
+    participant EMB as Google Gemini · nhúng
+    participant RD as Redis · giới hạn tốc độ
+
+    TA->>FE: Chọn tệp, phạm vi đọc
+    FE->>KC: POST tệp · 07 EP-11-02
+    KC->>KC: Kiểm loại thật, dung lượng, số trang hoặc số dòng · BR-89 · trần số đoạn · BR-90
+    KC->>TDB: Ghi tài liệu UPLOADED + một dòng knowledge_files UPLOADED — CHÍNH LÀ VIỆC TRONG HÀNG ĐỢI
+    KC-->>FE: 202 · giao diện hỏi lại mỗi 5 giây · ADR-11
+
+    loop Đánh thức ngay, và bộ quét bù mỗi 2 phút
+        IP->>TDB: Nhận việc — UPDATE … FOR UPDATE SKIP LOCKED · không chạy trùng
+    end
+    IP->>IP: ĐỌC CHỮ → CHIA ĐOẠN theo cấu trúc · gắn cờ câu ra lệnh · 02 §5.10
+    alt Bản quét, quá trang hoặc vượt trần số đoạn
+        IP->>TDB: Tệp FAILED kèm lý do · không thử lại
+    else Đọc được
+        IP->>RD: Xin lượt theo bộ giới hạn tốc độ của khoá nền tảng
+        IP->>EMB: NHÚNG theo lô
+        alt Lỗi tạm thời — 429, 5xx, hết thời gian chờ
+            IP->>TDB: Về UPLOADED, mốc thử lại +1 / 5 / 15 phút · ghi knowledge_index_runs RETRY · BR-99
+        else Có véc-tơ
+            IP->>TDB: GHI CHỈ MỤC — chèn đoạn và véc-tơ của tệp mới · chưa ai tìm thấy
+            IP->>TDB: KÍCH HOẠT — MỘT GIAO DỊCH: xoá tệp cũ (đoạn xoá theo) · active_file_id = tệp mới · INDEXED · chunk_count
+            Note over IP,TDB: Trước commit câu hỏi chỉ thấy bản cũ, sau commit chỉ thấy bản mới · BR-98
+        end
+    end
+```
+
+Hàng đợi **là bảng trong Tenant DB**, không phải dịch vụ hàng đợi riêng: việc của mỗi tenant mất cùng tenant khi xoá vùng dữ liệu, tiến trình *(giai đoạn, lần thử)* hiển thị được vì nằm ngay trên dòng tệp, và không có đường ghi nào sang Master (`03` ADR-26). Khởi động lại giữa chừng thì việc dở **được xếp lại hàng** — không chuyển lỗi như các tác vụ nền khác (§8.1).
 
 ## 6.3. Quy ước phản hồi chuẩn
 
@@ -1455,7 +1480,7 @@ Lỗi ràng buộc theo từng trường, trả kèm `400`. Mảng `fields` dùn
 
 ### 6.3.3. Ba quy tắc bắt buộc
 
-1. **Hình dạng phản hồi cố định ở mọi điểm cuối.** Bốn khoá `success`, `data`, `meta`, `error` luôn có mặt. Nhất quán ở **244 điểm cuối** (`07` §2) là điều kiện để bộ chặn Axios chỉ cần một nhánh xử lý.
+1. **Hình dạng phản hồi cố định ở mọi điểm cuối.** Bốn khoá `success`, `data`, `meta`, `error` luôn có mặt. Nhất quán ở **249 điểm cuối** (`07` §2) là điều kiện để bộ chặn Axios chỉ cần một nhánh xử lý.
 2. **`error.code` luôn là một mã `MSG-*` có thật** trong `02-specification.md` §15. Không sinh mã tự do — mọi mã thuộc kho thông báo của `02` §15 và đã có bản dịch hai ngôn ngữ (`TD-41`).
 3. **Không bao giờ trả vết lỗi kỹ thuật, tên bảng, tên lớp hay câu truy vấn ra ngoài.** Chúng chỉ đi vào nhật ký kỹ thuật kèm mã tenant trong MDC (`NFR-27`, `NFR-53`).
 
@@ -1491,20 +1516,30 @@ Nguyên tắc chung cho cả bốn tích hợp, đến từ `NFR-22` và `TD-42`
 | **Giới hạn đã biết** | Gmail cá nhân khoảng **500 thư/ngày**. Chạm trần thì đổi sang Brevo, 300 thư/ngày miễn phí — **chỉ đổi cấu hình SMTP, không sửa mã**, với điều kiện phần gửi thư nằm sau một giao diện (`RR-05`, `GĐ-03`) |
 | **Mức nghiêm trọng** | **Cao** — cao hơn cổng thanh toán. Mất dịch vụ thư là chặn luồng đặt lại mật khẩu (`FR-16`) và luồng kích hoạt tenant (`FR-02`), tức là chặn cả việc **đăng nhập lần đầu** (`01-requirements.md` §9.6) |
 
-## 7.3. Dịch vụ mô hình ngôn ngữ — `FR-70`, `FR-71`, `FR-72` *(Giai đoạn 4)*
+## 7.3. Dịch vụ mô hình ngôn ngữ và dịch vụ nhúng — `FR-70`, `FR-71`, `FR-72`, `FR-86` *(Giai đoạn 3)*
 
 | Hạng mục | Chi tiết |
 |---|---|
-| **Kiểu tương tác** | Một chiều, đồng bộ trong phạm vi một câu hỏi. HTTPS/JSON, gói miễn phí |
-| **Dữ liệu gửi đi** | Câu hỏi, **các đoạn tài liệu đã lọc theo quyền người hỏi trước khi gửi**, và khai báo 4 hàm tra cứu được phép gọi. **Không bao giờ gửi cả kho tài liệu** |
-| **Quản lý khoá** | Khoá riêng của tenant lưu ở `tenant_settings.llm_api_key_encrypted` **trong Tenant DB**, mã hoá AES-256-GCM; khoá nền tảng chỉ dùng khi tenant **không khai** khoá riêng — khoá riêng bị từ chối thì **không** tự rơi về khoá nền tảng. Sau `CH-15`, khoá này và mật khẩu kết nối cơ sở dữ liệu nằm ở **hai vùng dữ liệu khác nhau** nhưng dùng **chung một khoá giải mã cấp ứng dụng** (`TD-19`, `ADR-21`) |
-| **Khi lỗi** | Khoá riêng bị dịch vụ từ chối → người hỏi nhận 503 `MSG-57`; ghi `tenant_audit_logs` `LLM_KEY_INVALID` để Tenant Admin thấy ở `SCR-38` và khi bấm thử khoá ở `SCR-63`; không trừ hạn mức (E4, `NFR-27`). Không phản hồi hoặc hết thời gian chờ → báo tạm không khả dụng và **không trừ hạn mức lượt gọi** (E5) |
-| **Cân nhắc dữ liệu cá nhân** | Nội dung rời khỏi hạ tầng của hệ thống → thuộc phạm vi `NFR-44` và `NFR-47`, cần thông báo trước cho người dùng |
-| **Nếu hết hạn mức miễn phí** | `FR-70` đã thiết kế sẵn cho tenant tự nhập khoá riêng; `BR-80` chặn theo hạn mức gói. Cùng lắm thì bỏ phân hệ I vì toàn bộ ở ưu tiên **C** (`RR-08`, `RR-14`) |
+| **Kiểu tương tác** | Một chiều, đồng bộ trong phạm vi một câu hỏi hoặc một lô nhúng. SDK chính thức `com.google.genai:google-genai`, gói miễn phí (`03` ADR-25) |
+| **Mô hình** | **Chọn bằng cấu hình** của `rag-service`: mặc định Flash-Lite để trả lời, `gemini-embedding-2` cắt 768 chiều để nhúng. Đổi mô hình trả lời chỉ sửa cấu hình; đổi mô hình nhúng là đánh chỉ mục lại (`03` ADR-29, `BR-97`) |
+| **Dữ liệu gửi đi** | Câu hỏi, **chỉ các đoạn đã lọc theo quyền người hỏi**, 6 tin gần nhất và khai báo 4 hàm tra cứu — **không bao giờ gửi cả kho tài liệu**. Lúc đánh chỉ mục: nội dung các đoạn của tệp |
+| **Hạn mức** | Gói miễn phí tính **theo project**, không theo khoá → mỗi tenant demo một project. Ba lớp chặn: lượt tháng của gói (`BR-80`) · **trần ngày toàn nền tảng** trên Redis, đặt bằng cấu hình triển khai (`BR-91`) · giới hạn tốc độ nhúng có lùi dần. Số liệu hạn mức là đo của bên thứ ba — kiểm lại ở đầu Giai đoạn 3 (`rag-decisions.md` §9) |
+| **Quản lý khoá** | Khoá riêng của tenant lưu ở `tenant_settings.llm_api_key_encrypted` **trong Tenant DB**, mã hoá AES-256-GCM; dùng cho **cả trả lời lẫn nhúng**. Khoá nền tảng chỉ dùng khi tenant **không khai** khoá riêng — khoá riêng bị từ chối thì **không** tự rơi về khoá nền tảng. Khoá này và mật khẩu kết nối cơ sở dữ liệu nằm ở **hai vùng dữ liệu khác nhau** nhưng dùng **chung một khoá giải mã cấp ứng dụng** (`TD-19`, `ADR-21`) |
+| **Khi lỗi** | Khoá riêng bị từ chối → người hỏi nhận 503 `MSG-57`; ghi `tenant_audit_logs` `LLM_KEY_INVALID`; không trừ hạn mức (UC-I04 E4, `NFR-27`). Không phản hồi hoặc hết thời gian chờ → câu hỏi giữ để gửi lại, **hoàn lại lượt đã giữ** (E5, `NFR-61`). Lúc đánh chỉ mục → thử lại 1 / 5 / 15 phút, tối đa 3 lần (`BR-99`) |
+| **Đo lường** | Mỗi lượt gọi một dòng `llm_usage_logs`: thao tác, mô hình, nguồn khoá, token vào, token ra kể cả token suy nghĩ, độ trễ, kết quả — nguồn của `SCR-69` và `NFR-60` |
+| **Cân nhắc dữ liệu cá nhân** | Nội dung rời khỏi hạ tầng của hệ thống → thuộc phạm vi `NFR-44` và `NFR-47`; với gói miễn phí, nhà cung cấp có thể dùng nội dung để cải tiến sản phẩm → tài liệu trình diễn là tài liệu hư cấu |
+| **Nếu hết hạn mức miễn phí** | Tenant tự nhập khoá riêng (`FR-70`); trần ngày chặn tạm trước khi chạm hạn mức thật. Không đủ cho buổi trình diễn → người dùng quyết chuyển khoá trả phí (`RR-08`) |
 
-## 7.4. Kho véc-tơ pgvector — `FR-68`, `FR-71` *(Giai đoạn 4)*
+## 7.4. Kho véc-tơ pgvector — `FR-68`, `FR-71` *(Giai đoạn 3)*
 
-Không phải hệ thống ngoài: véc-tơ nhúng lưu bằng `pgvector` **ngay trong Tenant DB** của từng tenant, trong cụm PostgreSQL ở §3.1 (`ADR-13`, `12` §2.4). Truy vấn véc-tơ chạy trên đúng kết nối tenant mà `TenantFilter` đã chọn, nên **không bao giờ vượt ra ngoài cơ sở dữ liệu của tenant hiện tại** (`BR-78`) mà không cần đặt tên bộ sưu tập theo tenant. Bảng đoạn văn bản kèm cột véc-tơ thêm vào Tenant DB bằng một migration nhánh `tenant/`; tầng truy vấn véc-tơ nằm sau `VectorStorePort` nên phần còn lại của phân hệ I không đổi dòng nào (`11` §4.8).
+Không phải hệ thống ngoài: véc-tơ nhúng lưu ở cột `knowledge_chunks.embedding` kiểu `vector(768)` **ngay trong Tenant DB** của từng tenant, trong cụm PostgreSQL ở §3.1 (`ADR-13`, `12` §6.2). Bốn điểm kiến trúc:
+
+| Điểm | Thiết kế |
+|---|---|
+| **Cô lập** | Truy vấn véc-tơ chạy trên đúng kết nối tenant mà `TenantFilter` đã chọn, nên **không bao giờ vượt ra ngoài cơ sở dữ liệu của tenant hiện tại** (`BR-78`) — không có tên kho hay điều kiện tenant nào để quên |
+| **Lọc quyền** | Một câu SQL nối đoạn → tệp → tài liệu, lọc phạm vi đọc rồi mới xếp hạng (`02` §5.9, `03` ADR-27). Chỉ mục HNSW bật **quét lặp** để bộ lọc không làm hụt top-k; khi tập được phép nhỏ, PostgreSQL tự tính khoảng cách chính xác trên tập đó — đo ở `06` §6.4 *(≤ 82 ms ở ~20.000 đoạn)* |
+| **Nhất quán** | Ghi đoạn, kích hoạt tệp mới, xoá tài liệu đều trong **một giao dịch** cùng dữ liệu quan hệ (`BR-96`, `BR-98`); `pg_dump` sao lưu luôn véc-tơ |
+| **Ranh giới mã** | Tầng truy vấn véc-tơ nằm sau `VectorStorePort` — bộ điều hợp duy nhất `PgVectorStore`; đổi sang kho chuyên dụng khi lên hàng triệu đoạn chỉ thay bộ điều hợp (`11` §4.8) |
 
 ## 7.5. Hai dịch vụ vận hành
 
@@ -1520,8 +1555,7 @@ Không phải hệ thống ngoài: véc-tơ nhúng lưu bằng `pgvector` **ngay
 |---|---|---|
 | Thư điện tử | Không nhận được thư báo | Gửi đơn, duyệt đơn, xem đơn, khởi tạo tenant. Thông báo trong ứng dụng vẫn đầy đủ (`BR-68`) |
 | Cổng thanh toán | Không thanh toán trực tuyến được | Toàn bộ nghiệp vụ đơn từ. Hoá đơn chờ hoặc thất bại thì thanh toán lại khi cổng sống lại; System Admin đánh dấu đã thu thủ công ở `SCR-18` |
-| Mô hình ngôn ngữ | Không hỏi đáp trợ lý được | Toàn bộ nghiệp vụ đơn từ. Hạn mức lượt gọi không bị trừ |
-| Kho véc-tơ | Không tra được tài liệu tri thức | Toàn bộ nghiệp vụ đơn từ. Câu hỏi về tài liệu nhận 503 `MSG-57` — **không** trả lời khi không tra được căn cứ, để tránh bịa (`07` EP-11-18) |
+| Mô hình ngôn ngữ và dịch vụ nhúng *(cùng nhà cung cấp)* | Không hỏi đáp trợ lý được; tài liệu mới chưa đánh chỉ mục được; khối *Tài liệu liên quan* không hiện | Toàn bộ nghiệp vụ đơn từ. Câu hỏi nhận 503 `MSG-57`, giữ để gửi lại, **không trừ hạn mức** — **không** trả lời khi không tra được căn cứ, để tránh bịa (`07` EP-11-18). Tài liệu mới nằm trong hàng đợi, tự thử lại |
 | **Cả ba cùng chết** | Ba việc trên | **Gửi đơn, duyệt đơn, hoàn tất đơn — 100%** |
 
 **Cách chứng minh, không phải khẳng định suông:** một ca kiểm thử giả lập cả ba dịch vụ cùng không phản hồi, rồi chạy lại trọn kịch bản gửi – duyệt – hoàn tất một đơn và khẳng định nó kết thúc bình thường (`03` §3.6).
@@ -1558,9 +1592,9 @@ Không phải hệ thống ngoài: véc-tơ nhúng lưu bằng `pgvector` **ngay
 | **Tải tệp xuống** | **Qua điểm cuối API có kiểm quyền**, không phục vụ tĩnh. `FR-57` đòi người của tenant B không mở được tệp của tenant A — phục vụ tĩnh trực tiếp là một lỗ hổng cô lập | Điểm cuối riêng | Backend — tầng điều khiển |
 | **Đọc tệp bảng tính do người ngoài cung cấp** | Tệp `.xlsx` là tệp nén. Bắt buộc: tắt giải thực thể ngoài, đặt trần số dòng và trần tỷ lệ giải nén, đọc theo luồng. Và **kiểm hạn mức gói trước khi tạo bất kỳ tài khoản nào** | Apache POI cấu hình an toàn | Backend — mô-đun nhập hàng loạt |
 | **Biểu thức chính quy do tenant nhập** | Tenant khai được biểu thức kiểm định dạng ở `SCR-42`. Một mẫu độc có thể treo luồng xử lý. Chặn bằng: giới hạn độ dài mẫu, giới hạn độ dài chuỗi đầu vào, so khớp **có thời hạn và ngắt khi quá hạn** | Kiểm tra tự viết | Backend — bộ kiểm động |
-| **Bộ nhớ đệm** | Đúng **hai** thứ được đệm: siêu dữ liệu tenant và tập quyền người dùng. Thời hạn ngắn 30–60 giây **và xoá tường minh** ở **mọi thao tác đổi quyền hoặc đổi trạng thái tài khoản** — sáu điểm cuối: sửa quyền của vai trò, gán vai trò cho một người, gán hàng loạt, khoá và mở khoá, xoá mềm, ẩn danh (`07` §1.2: EP-05-19, 31, 32, 27, 30, 34) | Redis, dùng chung cho tám service | Backend — tầng lọc và phân quyền |
-| **Tác vụ nền định kỳ** | **Tám việc:** thu hồi bể kết nối mỗi 10 phút · cảnh báo bước quá hạn · chụp số liệu sử dụng · dọn nhật ký quá hạn — **không xoá** bốn loại dòng bằng chứng `DATA_DELETE`, `RESTORE`, `LOG_PURGE`, `SECURITY_ALERT` (`BR-52`) · sao lưu hằng ngày · **chuyển kỳ hợp đồng tới hạn** sang hiệu lực, đổi `tenants.package_id` khi hạ gói (`06` §5.2, `07` §7.3) · **gửi lại thư lỗi** — quét `notifications.email_sent = false` trong 24 giờ, thử lại tối đa 3 lần qua `MailService.resend` (`BR-70`, `FR-60` kịch bản 3) · **lúc khởi động ứng dụng:** chuyển mọi bản ghi `PROVISIONING`, `RUNNING` *(nâng cấp)*, `RUNNING` *(sao lưu, phục hồi)*, `UPLOADED`, `PROCESSING` *(tài liệu)* sang trạng thái lỗi tương ứng với lý do *"gián đoạn do khởi động lại"*, để nút *chạy lại* có sẵn nhận được (`ADR-12`, `NFR-24`). **Cảnh báo bắt buộc:** tác vụ nền chạy ngoài yêu cầu HTTP nên ngữ cảnh tenant rỗng — phải duyệt danh sách tenant và **tự nạp, tự xoá ngữ cảnh cho từng tenant** | `@Scheduled` | Backend — hạ tầng |
-| **Tác vụ bất đồng bộ** | Trong một service: khởi tạo tenant, đánh chỉ mục tài liệu. Giữa các service: gửi thư và phát thông báo qua Redpanda, sự kiện mang mã tenant. **Cảnh báo bắt buộc:** luồng của bộ thực thi **không kế thừa** biến cục bộ theo luồng → phải dùng bộ trang trí tác vụ để truyền ngữ cảnh, hoặc nạp lại thủ công | `@Async` + `ThreadPoolTaskExecutor` có giới hạn · Redpanda | Backend — hạ tầng |
+| **Bộ nhớ đệm** | **Hai** thứ được đệm để kiểm quyền: siêu dữ liệu tenant và tập quyền người dùng. Ngoài ra Redis giữ **véc-tơ câu truy vấn gợi ý tài liệu** theo *(mã tenant, mã mẫu đơn, tên bước)* — không chứa dữ liệu cá nhân (`FR-81`) — và **bộ đếm trần ngày toàn nền tảng** của trợ lý (`BR-91`). Thời hạn ngắn 30–60 giây **và xoá tường minh** ở **mọi thao tác đổi quyền hoặc đổi trạng thái tài khoản** — sáu điểm cuối: sửa quyền của vai trò, gán vai trò cho một người, gán hàng loạt, khoá và mở khoá, xoá mềm, ẩn danh (`07` §1.2: EP-05-19, 31, 32, 27, 30, 34) | Redis, dùng chung cho tám service | Backend — tầng lọc và phân quyền |
+| **Tác vụ nền định kỳ** | **Chín việc:** thu hồi bể kết nối mỗi 10 phút · **quét bù hàng đợi đánh chỉ mục tài liệu** mỗi 2 phút ở `rag-service` (`FR-86`, `ADR-26`) · cảnh báo bước quá hạn · chụp số liệu sử dụng · dọn nhật ký quá hạn — **không xoá** bốn loại dòng bằng chứng `DATA_DELETE`, `RESTORE`, `LOG_PURGE`, `SECURITY_ALERT` (`BR-52`) · sao lưu hằng ngày · **chuyển kỳ hợp đồng tới hạn** sang hiệu lực, đổi `tenants.package_id` khi hạ gói (`06` §5.2, `07` §7.3) · **gửi lại thư lỗi** — quét `notifications.email_sent = false` trong 24 giờ, thử lại tối đa 3 lần qua `MailService.resend` (`BR-70`, `FR-60` kịch bản 3) · **lúc khởi động ứng dụng:** chuyển mọi bản ghi `PROVISIONING`, `RUNNING` *(nâng cấp)*, `RUNNING` *(sao lưu, phục hồi)* sang trạng thái lỗi tương ứng với lý do *"gián đoạn do khởi động lại"*, để nút *chạy lại* có sẵn nhận được (`ADR-12`, `NFR-24`); riêng tệp tri thức `PROCESSING` **xếp lại hàng** chứ không chuyển lỗi, vì hàng đợi bền nằm trong Tenant DB (`ADR-26`). **Cảnh báo bắt buộc:** tác vụ nền chạy ngoài yêu cầu HTTP nên ngữ cảnh tenant rỗng — phải duyệt danh sách tenant và **tự nạp, tự xoá ngữ cảnh cho từng tenant** | `@Scheduled` | Backend — hạ tầng |
+| **Tác vụ bất đồng bộ** | Trong một service: khởi tạo tenant, đánh chỉ mục tài liệu — riêng đánh chỉ mục có **hàng đợi bền là bảng `knowledge_files`**, `@Async` chỉ đánh thức (§6.2.10). Giữa các service: gửi thư và phát thông báo qua Redpanda, sự kiện mang mã tenant. **Cảnh báo bắt buộc:** luồng của bộ thực thi **không kế thừa** biến cục bộ theo luồng → phải dùng bộ trang trí tác vụ để truyền ngữ cảnh, hoặc nạp lại thủ công | `@Async` + `ThreadPoolTaskExecutor` có giới hạn · Redpanda | Backend — hạ tầng |
 | **Đa ngôn ngữ** | **Hai hệ độc lập**: react-i18next phía trình duyệt cho khoảng 202 chuỗi thông báo cộng nhãn giao diện; nguồn thông điệp phía máy chủ cộng 18 tệp mẫu thư. `NFR-25` đòi song ngữ **100%** chuỗi hiển thị — kiểm bằng cách so hai bộ tệp ngôn ngữ có cùng tập khoá. Trình duyệt gửi `Accept-Language` theo mỗi yêu cầu, và **ngôn ngữ không nằm trong mã thông báo** — nhờ vậy đổi ngôn ngữ **không phải đăng nhập lại** và hoàn tất dưới 2 giây (`NFR-26`). Ngôn ngữ lưu **trên hồ sơ người dùng** vì `BR-69`; bên gửi thư truyền ngôn ngữ người nhận trong sự kiện gửi tới `notification-service` | react-i18next; `MessageSource` + Thymeleaf | Frontend + Backend |
 | **Suy giảm mềm** | Thời hạn chờ ngắn cho mọi lời gọi ra ngoài; lỗi **không lan ngược** vào giao dịch nghiệp vụ. Ở quy mô ba tích hợp, không cần thư viện ngắt mạch | Redpanda + thời hạn chờ + tác vụ nền gửi lại thư | Backend — tầng tích hợp |
 | **Đo lường sức khoẻ** | Điểm kiểm tra sức khoẻ công khai, chi tiết bể kết nối chỉ hiện với tài khoản SA; các điểm cuối đo lường khác của Actuator **tắt** (`07` EP-01-06). Thêm một chỉ báo tự viết **liệt kê các bể kết nối tenant đang mở** — vừa là công cụ vận hành vừa là màn trình diễn kiến trúc trực quan (`NFR-13`, chi tiết §4.7) | Spring Boot Actuator | Backend — `platform-service` |
@@ -1634,7 +1668,7 @@ Sơ đồ đầy đủ — namespace, tên dịch vụ, số liệu RAM thực �
 
 | Giai đoạn | Việc | Căn cứ |
 |---|---|---|
-| Mỗi pull request | Biên dịch · kiểm thử đơn nhắm 8 thuật toán lõi · kiểm thử tích hợp bằng Testcontainers với PostgreSQL thật · **quét phụ thuộc** | `NFR-19`, `03` §3.6 |
+| Mỗi pull request | Biên dịch · kiểm thử đơn nhắm 11 thuật toán lõi · kiểm thử tích hợp bằng Testcontainers với PostgreSQL thật · **quét phụ thuộc** | `NFR-19`, `03` §3.6 |
 | Nhập vào `main` | Dựng ảnh của service có thay đổi và ảnh `sflow-web`, đẩy lên kho ảnh của GitHub. Sinh lại tài liệu API bằng springdoc để Swagger UI luôn khớp mã, có khai lược đồ bảo mật `bearerAuth` | `03` §3.2, §3.7 |
 | Triển khai | Trên máy chạy cụm, cập nhật ảnh cho Deployment tương ứng; Pod mới sẵn sàng thì Pod cũ mới dừng | `RB-03` |
 | **Trước mỗi thẻ phiên bản** | Chạy **Playwright** 6–8 hành trình lõi trên Chrome, Edge, Firefox, ghi video làm tư liệu bảo vệ. **Không chạy mỗi pull request** vì chậm | `NFR-32`, `03` §3.6 |
@@ -1661,6 +1695,6 @@ Một máy chạy cụm là **điểm hỏng duy nhất**, không có dự phòn
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Tám service trên cụm K3s theo `12`: kiểu kiến trúc, C4 mức 2, triển khai, PostgreSQL, Redis, Redpanda, pgvector.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Tám service trên cụm K3s theo `12`: kiểu kiến trúc, C4 mức 2, triển khai, PostgreSQL, Redis, Redpanda, pgvector; 21/10/2026 — trợ lý ảo: §6.2.9 vẽ lại theo lọc quyền trước khi xếp hạng và hậu kiểm trích dẫn, thêm §6.2.10 đánh chỉ mục chạy nền, viết lại §7.3, §7.4, cô lập tầng tri thức ở §4.7, tác vụ nền ở §8.1.
 
 *Hết tài liệu ARC-MTA-01 v1.1.*
