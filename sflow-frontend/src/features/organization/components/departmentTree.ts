@@ -15,7 +15,7 @@ export function findById(tree: DepartmentNode[], id: number | null): DepartmentN
 }
 
 /** Mọi đơn vị trong cây, duỗi thành danh sách phẳng (cha trước con). */
-export function flattenTree(tree: DepartmentNode[]): DepartmentNode[] {
+function flattenTree(tree: DepartmentNode[]): DepartmentNode[] {
   return tree.flatMap((node) => [node, ...flattenTree(node.children)]);
 }
 

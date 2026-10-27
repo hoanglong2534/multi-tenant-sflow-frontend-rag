@@ -13,7 +13,6 @@ export function applyThemeCssVariables(): void {
   style.setProperty('--sflow-surface', palette.bgContainer);
   style.setProperty('--sflow-surface-glass', elevation.surfaceGlass);
   style.setProperty('--sflow-shadow-raised', elevation.raised);
-  style.setProperty('--sflow-layout-bg', palette.bgLayout);
 }
 
 /**

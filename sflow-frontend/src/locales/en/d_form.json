@@ -164,7 +164,6 @@
     "workflowChip": "Workflow: {{name}}",
     "code": "Code",
     "name": "Form name",
-    "category": "Category",
     "uncategorized": "Uncategorized",
     "workflow": "Workflow",
     "editLabel": "Edit details of form {{name}}",

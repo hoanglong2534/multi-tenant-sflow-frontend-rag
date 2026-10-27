@@ -28,7 +28,7 @@ const AGE_MIN = 16;
 const AGE_MAX = 100;
 
 /** Tên ô bị lỗi trong một lần kiểm — khớp tên trường của biểu mẫu. */
-export type UserField = keyof UserInput;
+type UserField = keyof UserInput;
 
 /** Số tuổi tròn tính tới hôm nay của một ngày sinh `yyyy-MM-dd`; `null` khi ngày không đọc được. */
 function ageOf(dob: string): number | null {
@@ -45,7 +45,7 @@ export function normalizeEmail(email: string): string {
 }
 
 /** Các ô thông tin cá nhân người dùng tự sửa được trên hồ sơ của mình. */
-export type PersonalFields = Pick<UserInput, 'phone' | 'gender' | 'dob'>;
+type PersonalFields = Pick<UserInput, 'phone' | 'gender' | 'dob'>;
 
 /** Kiểm điện thoại, giới tính, ngày sinh (16–100 tuổi); trả tên các ô sai. */
 export function invalidPersonalFields(input: PersonalFields): (keyof PersonalFields)[] {
@@ -119,7 +119,7 @@ export function assertSeatsAvailable(endpoint: EndpointCode, tenant: MockTenant,
 }
 
 /** Kết quả tạo một tài khoản ở mock. */
-export interface CreatedAccount {
+interface CreatedAccount {
   /** Người dùng vừa tạo. */
   user: MockUser;
   /** `false` khi dịch vụ thư lỗi — tài khoản vẫn được tạo. */

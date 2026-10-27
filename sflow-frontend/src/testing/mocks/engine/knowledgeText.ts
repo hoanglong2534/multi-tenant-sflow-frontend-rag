@@ -6,7 +6,7 @@
 import { normalizeText } from '../query';
 
 /** Độ dài mục tiêu của một đoạn, ký tự. */
-export const CHUNK_TARGET_CHARS = 800;
+const CHUNK_TARGET_CHARS = 800;
 /** Phần mở đầu ngắn hơn mức này (thường là tên văn bản) được gộp vào đoạn kế tiếp thay vì thành một đoạn riêng, ký tự. */
 const SHORT_LEAD_CHARS = 160;
 /** Độ dài tối đa phần tiêu đề giữ làm vị trí, ký tự. */
@@ -35,7 +35,7 @@ export interface TextChunk {
 }
 
 /** `true` khi đoạn văn có câu giống lời ra lệnh cho trợ lý. */
-export function looksLikeInstruction(text: string): boolean {
+function looksLikeInstruction(text: string): boolean {
   const normalized = normalizeText(text);
   return INSTRUCTION_PATTERNS.some((pattern) => pattern.test(normalized));
 }

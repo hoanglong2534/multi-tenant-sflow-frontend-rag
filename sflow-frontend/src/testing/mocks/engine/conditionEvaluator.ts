@@ -6,7 +6,7 @@
 import type { ConditionOperator, FieldType } from '@/types/enums';
 
 /** Một vế cần đánh giá. */
-export interface EvaluableCondition {
+interface EvaluableCondition {
   /** Mã trường. */
   fieldKey: string;
   /** Toán tử. */
@@ -18,7 +18,7 @@ export interface EvaluableCondition {
 }
 
 /** Kết quả một vế. */
-export interface TraceEntry {
+interface TraceEntry {
   /** Thứ tự vế, từ 1. */
   orderIndex: number;
   /** Mã trường. */

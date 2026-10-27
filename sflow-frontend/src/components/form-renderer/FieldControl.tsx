@@ -19,7 +19,7 @@ const VALUE_DATE = 'YYYY-MM-DD';
 const TEXTAREA_MIN_ROWS = 3;
 
 /** Props của `FieldControl` — `value`, `onChange` do `Form.Item` của antd truyền vào. */
-export interface FieldControlProps {
+interface FieldControlProps {
   /** Trường cần dựng ô nhập. */
   field: FormFieldDefinition;
   /** Giá trị hiện tại. */

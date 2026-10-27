@@ -86,7 +86,7 @@ const SUGGESTED_WORKFLOWS: SuggestedWorkflow[] = [
 ];
 
 /** Kết quả tạo quy trình gợi ý. */
-export interface SuggestionResult {
+interface SuggestionResult {
   /** Số quy trình đã tạo. */
   created: number;
   /** Tên các bước không tạo được vì doanh nghiệp chưa có bộ phận, vai trò tương ứng (kèm tên thứ còn thiếu). */

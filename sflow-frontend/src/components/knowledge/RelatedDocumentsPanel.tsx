@@ -22,14 +22,14 @@ const SKELETON_ROWS = 3;
 const SIDE_COLUMN_WIDTH = 300;
 
 /** `true` khi trang nên dành chỗ cho khối tài liệu liên quan: gói bật trợ lý ảo và người xem có quyền hỏi. */
-export function useRelatedDocumentsVisible(): boolean {
+function useRelatedDocumentsVisible(): boolean {
   const moduleEnabled = useModuleEnabled('ai');
   const canQuery = usePermission('KNOWLEDGE_QUERY');
   return moduleEnabled && canQuery;
 }
 
 /** Khối tài liệu liên quan tới mẫu đơn đang soạn hoặc đơn đang xem. */
-export function RelatedDocumentsPanel({ target }: { target: RelatedDocumentsTarget }) {
+function RelatedDocumentsPanel({ target }: { target: RelatedDocumentsTarget }) {
   const { t } = useTranslation('common');
   const { token } = theme.useToken();
   const visible = useRelatedDocumentsVisible();

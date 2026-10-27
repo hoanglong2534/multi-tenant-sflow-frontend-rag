@@ -9,19 +9,19 @@ import { useSearchParams } from 'react-router';
 import { DEFAULT_PAGE_SIZE, PAGE_SIZES } from '@/lib/api/pagination';
 
 /** Kiểu một bộ lọc: `text` một giá trị · `list` nhiều giá trị, ghi lặp khoá trên địa chỉ (`action=A&action=B`). */
-export type FilterKind = 'text' | 'list';
+type FilterKind = 'text' | 'list';
 
 /**
  * Khai báo các bộ lọc của một màn: tên bộ lọc → kiểu.
  * Ví dụ: `{ type: 'list', read: 'text' }`.
  */
-export type FilterSchema = Record<string, FilterKind>;
+type FilterSchema = Record<string, FilterKind>;
 
 /**
  * Giá trị đọc được của từng bộ lọc, suy ra từ khai báo: bộ lọc `list` cho mảng chuỗi, bộ lọc `text` cho một chuỗi
  * hoặc `undefined`. Ví dụ `{ type: 'list', read: 'text' }` → `{ type: string[]; read: string | undefined }`.
  */
-export type FilterValues<S extends FilterSchema> = {
+type FilterValues<S extends FilterSchema> = {
   [K in keyof S]: S[K] extends 'list' ? string[] : string | undefined;
 };
 

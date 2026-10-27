@@ -12,9 +12,9 @@ import { formatNumber } from '@/utils/format/number';
 import { currentLanguage } from '@/lib/i18n/i18n';
 
 /** Số ký tự tối thiểu của câu hỏi. */
-export const QUESTION_MIN = 3;
+const QUESTION_MIN = 3;
 /** Số ký tự tối đa của câu hỏi. */
-export const QUESTION_MAX = 2_000;
+const QUESTION_MAX = 2_000;
 /** Bộ đếm ký tự hiện khi còn dưới bấy nhiêu ký tự. */
 const COUNTER_THRESHOLD = 200;
 /** Số dòng tối đa ô nhập tự giãn tới. */

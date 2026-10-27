@@ -42,7 +42,6 @@ import { usageWarnings } from '../utils/usageWarnings';
 const FILTERS = { q: 'text', status: 'list', stage: 'list', scopeType: 'list', fileType: 'list', flagged: 'text' } as const;
 /** Giá trị trên địa chỉ trang khi bật "chỉ tài liệu có cảnh báo". */
 const FLAGGED_ON = '1';
-const VECTOR_COLUMN = 'vectorCollection';
 const INDEXED_AT_COLUMN = 'indexedAt';
 const FILTER_WIDTH = 180;
 /** Bề rộng tối đa của tên, mô tả và dòng phụ dưới tên. */
@@ -231,9 +230,6 @@ function buildColumns(t: TFunction, visibleOptional: string[]): ColumnsType<Know
   if (visibleOptional.includes(INDEXED_AT_COLUMN)) {
     columns.push({ key: INDEXED_AT_COLUMN, title: t('knowledge.column.indexedAt'), render: (_value, row) => (row.indexedAt ? formatDateTime(row.indexedAt) : '—') });
   }
-  if (visibleOptional.includes(VECTOR_COLUMN)) {
-    columns.push({ key: VECTOR_COLUMN, title: t('knowledge.column.vectorCollection'), render: (_value, row) => <Typography.Text code>{row.vectorCollection}</Typography.Text> });
-  }
   columns.push({ key: 'actions', title: t('knowledge.column.actions'), fixed: 'right', render: (_value, row) => <RowActions row={row} /> });
   return columns;
 }
@@ -367,7 +363,6 @@ export function KnowledgeBasePage() {
                 <ColumnToggle
                   columns={[
                     { key: INDEXED_AT_COLUMN, label: t('knowledge.column.indexedAt') },
-                    { key: VECTOR_COLUMN, label: t('knowledge.column.vectorCollection') },
                   ]}
                   visible={visibleOptional}
                   onChange={setVisibleOptional}

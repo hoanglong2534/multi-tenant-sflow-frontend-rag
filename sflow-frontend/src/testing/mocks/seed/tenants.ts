@@ -19,7 +19,7 @@ const ACK = '2026-09-01T02:00:00Z';
 const SEEDED_AT = '2026-09-01T02:00:00Z';
 
 /** Mã ba vai trò mẫu seed sẵn cho mỗi doanh nghiệp. */
-export type SeedRoleCode = 'TENANT_ADMIN' | 'MANAGER' | 'STAFF';
+type SeedRoleCode = 'TENANT_ADMIN' | 'MANAGER' | 'STAFF';
 
 /**
  * Tập quyền của vai trò mẫu Quản lý — theo dữ liệu mẫu `V2__seed_catalog.sql` của tài liệu CSDL, thêm quyền huỷ đơn theo
@@ -161,7 +161,7 @@ export function emptyTenantDb(settings: Partial<MockTenantSettings>, levelNames:
  * Thêm một đơn vị vào cây. Cấp truyền bằng thứ tự cấp (1 → 5) cho dễ đọc; khoá cấp tra từ bảng cấp.
  * @returns đơn vị vừa thêm.
  */
-export function addDepartment(db: TenantDb, code: string, name: string, levelOrder: number, parentId: number | null): MockDepartment {
+function addDepartment(db: TenantDb, code: string, name: string, levelOrder: number, parentId: number | null): MockDepartment {
   const level = db.orgLevels.find((candidate) => candidate.levelOrder === levelOrder);
   if (!level) {
     throw new Error(`Seed hỏng: đơn vị ${code} cần cấp thứ ${levelOrder} nhưng doanh nghiệp chỉ có ${db.orgLevels.length} cấp`);

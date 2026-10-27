@@ -33,7 +33,7 @@ export interface NotiVariant {
 }
 
 /** Dựng tiêu đề và nội dung của một thông báo từ mẫu NOTI-xx. */
-export function renderNoti(type: NotificationType, params: NotiParams, variant: NotiVariant = {}): { title: string; content: string } {
+function renderNoti(type: NotificationType, params: NotiParams, variant: NotiVariant = {}): { title: string; content: string } {
   const template = TEMPLATES[type];
   const titleTemplate = template[variant.titleKey ?? 'title'] ?? '';
   const contentTemplate = template[variant.contentKey ?? 'content'] ?? '';
@@ -44,7 +44,7 @@ export function renderNoti(type: NotificationType, params: NotiParams, variant: 
 }
 
 /** Dữ liệu cần để phát một thông báo. */
-export interface PushInput extends NotiVariant {
+interface PushInput extends NotiVariant {
   /** Người nhận. */
   userId: number;
   /** Loại thông báo. */

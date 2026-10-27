@@ -153,7 +153,7 @@ export function TenantGrowthReportPage() {
           </Flex>
         </SectionCard>
         {isValid ? (
-          <ReportBlock isLoading={report.isLoading} error={data ? null : report.error} onRetry={() => void report.refetch()} testId="growth-report">
+          <ReportBlock isLoading={report.isLoading} isRefreshing={report.isPlaceholderData} error={data ? null : report.error} onRetry={() => void report.refetch()} testId="growth-report">
             {data && !hasEnoughData ? <EmptyState description={<span data-testid="growth-not-enough">{t('growth.notEnough')}</span>} /> : null}
             {data && hasEnoughData ? <GrowthView report={data} /> : null}
           </ReportBlock>

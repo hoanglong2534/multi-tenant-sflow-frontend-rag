@@ -28,7 +28,7 @@ export const PROVISION_STEPS: readonly ProvisionStepName[] = [
 /** Thời gian giả định của mỗi bước con, mili giây — đủ để trang khởi tạo thấy từng bước chạy. */
 const STEP_MS = 700;
 /** Mã tenant bắt đầu bằng tiền tố này thì lần chạy đầu hỏng ở bước nạp dữ liệu nền. */
-export const FAILURE_PROBE_PREFIX = 'loi-';
+const FAILURE_PROBE_PREFIX = 'loi-';
 /** Bước hỏng của đầu dò lỗi. */
 const PROBE_FAIL_STEP: ProvisionStepName = 'SEED_CATALOG';
 /** Số bước đầu (tạo CSDL, tạo tài khoản CSDL, dựng cấu trúc): hỏng ở đây thì vùng dữ liệu dở dang bị xoá. */
@@ -45,7 +45,7 @@ const FAILURE_REASONS: Record<ProvisionStepName, string> = {
 };
 
 /** Tham số bắt đầu một lần chạy khởi tạo. */
-export interface StartProvisionOptions {
+interface StartProvisionOptions {
   /** Chạy từ bước thứ mấy, đếm từ 0. 0 = chạy từ đầu; chạy lại từ bước lỗi thì truyền chỉ số bước lỗi. */
   fromIndex: number;
   /** Tên đăng nhập của quản trị đầu tiên. */

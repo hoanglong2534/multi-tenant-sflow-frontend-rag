@@ -16,7 +16,7 @@ export const STATUS_KINDS = ['forbidden', 'module', 'not-found', 'quota', 'tenan
 export type StatusKind = (typeof STATUS_KINDS)[number];
 
 /** Việc cần làm với một lỗi — errorHandler đọc `type` để làm đúng việc. */
-export type ErrorAction =
+type ErrorAction =
   /** 401 ngoài điểm cuối đăng nhập: xoá phiên, về trang đăng nhập báo "phiên đã hết hạn", nhớ màn đang dở để quay lại. */
   | { type: 'session-expired' }
   /** Tài khoản bị khoá giữa phiên: kết thúc phiên, về trang đăng nhập kèm lý do. */

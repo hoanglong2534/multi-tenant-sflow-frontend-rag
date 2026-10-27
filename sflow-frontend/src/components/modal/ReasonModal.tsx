@@ -21,7 +21,7 @@ const DEFAULT_REASON_MIN = 5;
 const DEFAULT_REASON_MAX = 500;
 
 /** Giá trị người dùng đã nhập. */
-export interface ReasonModalValues {
+interface ReasonModalValues {
   /** Lý do đã cắt khoảng trắng; chuỗi rỗng khi không nhập. */
   reason: string;
   /** Mã đã gõ lại; chuỗi rỗng khi popup không có ô này. */

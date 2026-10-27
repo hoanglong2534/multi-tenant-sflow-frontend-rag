@@ -20,7 +20,7 @@ import type { MessageParams } from '@/types/common';
 import { MessageText } from './MessageText';
 
 /** Dữ liệu để hiện một câu báo. */
-export interface NotifyInput {
+interface NotifyInput {
   /** Mã thông báo. */
   code: MsgCode;
   /** Tham số điền vào mẫu câu. */

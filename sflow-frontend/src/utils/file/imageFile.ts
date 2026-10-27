@@ -1,7 +1,7 @@
 /** Đọc thông tin tệp ảnh ở trình duyệt: đuôi tệp, kích thước điểm ảnh, nội dung dạng data URL — dùng để kiểm ảnh trước khi tải lên. */
 
 /** Kích thước một ảnh, đơn vị điểm ảnh. */
-export interface ImageSize {
+interface ImageSize {
   /** Bề rộng. */
   width: number;
   /** Chiều cao. */
@@ -19,21 +19,23 @@ export function fileExtension(fileName: string): string {
 
 /**
  * Đọc kích thước điểm ảnh của tệp ảnh (gồm cả SVG có khai báo kích thước hoặc `viewBox`).
- * @returns `null` khi trình duyệt không mở được ảnh.
+ * Ảnh nạp qua data URL, không qua địa chỉ `blob:` — chính sách bảo mật nội dung (CSP) của cửa vào chỉ cho ảnh
+ * từ cùng nguồn và `data:`, nạp bằng `blob:` thì bị chặn và mọi tệp đều bị coi là không mở được.
+ * @returns `null` khi trình duyệt không đọc hoặc không mở được ảnh.
  */
-export function readImageSize(file: Blob): Promise<ImageSize | null> {
+export async function readImageSize(file: Blob): Promise<ImageSize | null> {
+  let dataUrl: string;
+  try {
+    dataUrl = await readFileAsDataUrl(file);
+  } catch {
+    // Không đọc được tệp thì cũng coi như ảnh không mở được — nơi gọi báo lỗi định dạng cho người dùng
+    return null;
+  }
   return new Promise((resolve) => {
-    const url = URL.createObjectURL(file);
     const image = new Image();
-    image.onload = () => {
-      URL.revokeObjectURL(url);
-      resolve({ width: image.naturalWidth, height: image.naturalHeight });
-    };
-    image.onerror = () => {
-      URL.revokeObjectURL(url);
-      resolve(null);
-    };
-    image.src = url;
+    image.onload = () => resolve({ width: image.naturalWidth, height: image.naturalHeight });
+    image.onerror = () => resolve(null);
+    image.src = dataUrl;
   });
 }
 

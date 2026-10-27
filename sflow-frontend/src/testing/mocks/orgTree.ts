@@ -73,7 +73,7 @@ export function buildDepartmentTree(db: TenantDb): DepartmentNode[] {
 }
 
 /** `true` khi `candidateId` là chính `departmentId` hoặc nằm đâu đó phía trên nó — duyệt ngược từng bước lên gốc. */
-export function isSelfOrAncestor(db: TenantDb, candidateId: number, departmentId: number): boolean {
+function isSelfOrAncestor(db: TenantDb, candidateId: number, departmentId: number): boolean {
   let current: MockDepartment | undefined = db.departments.find((department) => department.id === departmentId);
   // Giới hạn số bước để dữ liệu hỏng (đã có vòng) không làm treo trình duyệt
   for (let step = 0; current && step <= db.departments.length; step += 1) {

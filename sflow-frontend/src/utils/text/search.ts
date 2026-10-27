@@ -20,7 +20,7 @@ export function matchesQuery(q: string | undefined, ...fields: (string | null | 
 }
 
 /** Một đoạn chữ sau khi tách theo từ khoá: `match` = đoạn khớp từ khoá, cần tô nổi. */
-export interface TextSegment {
+interface TextSegment {
   /** Nội dung đoạn, giữ nguyên dấu như chữ gốc. */
   text: string;
   /** `true` khi đoạn này khớp từ khoá. */

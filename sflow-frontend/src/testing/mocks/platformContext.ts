@@ -16,7 +16,7 @@ const MB_PER_GB = 1024;
 /** Từ mức này (phần trăm) là "sắp chạm". */
 export const NEAR_PERCENT = 90;
 /** Quá mức này (phần trăm) là "đã vượt". */
-export const FULL_PERCENT = 100;
+const FULL_PERCENT = 100;
 
 /** Tên bảy hạn mức của gói — trùng tên trường của `MockPackageQuotas`. */
 export const MOCK_QUOTA_KEYS: readonly (keyof MockPackageQuotas)[] = [
@@ -84,7 +84,7 @@ export function usageOf(tenant: MockTenant, month = currentMonth()): MockUsage |
 }
 
 /** Mức đang dùng ứng với một hạn mức. Dung lượng đổi MB → GB, giữ hai chữ số thập phân. */
-export function usedAmount(usage: MockUsage, key: keyof MockPackageQuotas): number {
+function usedAmount(usage: MockUsage, key: keyof MockPackageQuotas): number {
   switch (key) {
     case 'maxUsers':
       return usage.userCount;
@@ -104,7 +104,7 @@ export function usedAmount(usage: MockUsage, key: keyof MockPackageQuotas): numb
 }
 
 /** Một hạn mức bị vượt. */
-export interface MockExceeded {
+interface MockExceeded {
   /** Hạn mức bị vượt. */
   limit: keyof MockPackageQuotas;
   /** Mức đang dùng. */
@@ -147,7 +147,7 @@ export function usageMetricsOf(pkg: MockPackageQuotas, usage: MockUsage): Record
 // ─── Dòng giám sát mức sử dụng (trang giám sát, bảng điều khiển nền tảng) ───
 
 /** Dòng giám sát của một tenant trong tháng; `null` khi tenant chưa có số liệu tháng đó. */
-export function usageRowOf(tenant: MockTenant, month: string): UsageRow | null {
+function usageRowOf(tenant: MockTenant, month: string): UsageRow | null {
   const usage = usageOf(tenant, month);
   if (!usage) return null;
   const pkg = packageOf(tenant);

@@ -16,20 +16,7 @@ import { seedOperations } from './seed/operations';
 import { seedTenantDbs } from './seed/tenants';
 
 /** Kiểu dữ liệu mock — xuất lại để bộ điều hợp mock chỉ cần import từ db.ts. */
-export type {
-  MockAccountState,
-  MockAuditLog,
-  MockDb,
-  MockNotification,
-  MockPackage,
-  MockSubscription,
-  MockUsage,
-  MockSystemAdmin,
-  MockTenant,
-  MockUser,
-  TenantDb,
-} from './model';
-export { MOCK_PASSWORD } from './model';
+export type { MockAccountState, MockPackage, MockSubscription, MockTenant } from './model';
 
 /**
  * Phiên bản hình dạng dữ liệu mock.

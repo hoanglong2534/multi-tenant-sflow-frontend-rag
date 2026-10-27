@@ -12,7 +12,7 @@ import { isWorking, nearestManagerFrom, nearestManagerOf } from './candidateReso
 import { managedDepartmentTree } from './ticketScope';
 
 /** Một người kèm số việc đang tồn — để chọn người đang rảnh. */
-export interface PersonWithLoad {
+interface PersonWithLoad {
   /** Người dùng. */
   user: MockUser;
   /** Số bước đang giữ mà chưa xong. */
@@ -20,7 +20,7 @@ export interface PersonWithLoad {
 }
 
 /** Kiểu chuyển tiếp: chỉ trình cấp trên trong cây tổ chức, hoặc chuyển cho bất kỳ ai đủ thẩm quyền. */
-export type ForwardMode = 'ESCALATE' | 'ANY';
+type ForwardMode = 'ESCALATE' | 'ANY';
 
 /** Bậc chức danh của một người (số nhỏ = bậc cao); `null` khi chưa xếp chức danh. */
 function rankOf(db: TenantDb, user: MockUser): number | null {
@@ -28,7 +28,7 @@ function rankOf(db: TenantDb, user: MockUser): number | null {
 }
 
 /** Trưởng các đơn vị trên đường từ đơn vị của một người lên gốc — cấp trên của người đó trong cây tổ chức. */
-export function superiorIdsOf(db: TenantDb, person: MockUser): Set<number> {
+function superiorIdsOf(db: TenantDb, person: MockUser): Set<number> {
   const ids = new Set<number>();
   let departmentId = person.departmentId;
   while (departmentId !== null) {
@@ -49,7 +49,7 @@ function isRankAtLeast(db: TenantDb, target: MockUser, actor: MockUser): boolean
 }
 
 /** Lý do một người không nhận chuyển tiếp được; `null` khi hợp lệ. */
-export type ForwardRejection = { code: 'MSG-98'; stepName: string } | { code: 'MSG-99' } | { code: 'INACTIVE' } | null;
+type ForwardRejection = { code: 'MSG-98'; stepName: string } | { code: 'MSG-99' } | { code: 'INACTIVE' } | null;
 
 /** Tên bước người này đã xử lý trong đơn; `null` khi chưa xử lý bước nào. */
 function processedStepName(db: TenantDb, ticketId: number, userId: number): string | null {
@@ -113,7 +113,7 @@ export function stepCandidates(db: TenantDb, ticket: MockTicket, step: MockTicke
 }
 
 /** Người giao tay bước chờ phân công: trưởng đơn vị của bộ phận phụ trách bước; bước không gắn bộ phận thì trưởng đơn vị của người gửi. */
-export function manualAssignerOf(db: TenantDb, ticket: MockTicket, step: MockTicketStep): MockUser | undefined {
+function manualAssignerOf(db: TenantDb, ticket: MockTicket, step: MockTicketStep): MockUser | undefined {
   const departmentId = definitionOf(db, step)?.handlingDepartmentId ?? null;
   if (departmentId !== null) return nearestManagerFrom(db, departmentId);
   const creator = db.users.find((user) => user.id === ticket.creatorUserId);

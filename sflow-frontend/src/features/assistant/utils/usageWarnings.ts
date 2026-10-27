@@ -22,7 +22,7 @@ export interface UsageWarning {
 }
 
 /** Số đo đầu vào — trang Kho tri thức và trang Mức dùng có cùng các trường này. */
-export interface UsageNumbers {
+interface UsageNumbers {
   /** Lượt hỏi trong tháng. */
   aiCallUsed: number;
   /** Hạn mức lượt hỏi; `null` = không giới hạn. */

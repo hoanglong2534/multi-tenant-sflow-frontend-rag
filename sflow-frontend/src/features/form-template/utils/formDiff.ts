@@ -29,7 +29,7 @@ export interface PropertyChange {
 }
 
 /** Một trường có ở cả hai phiên bản nhưng bị sửa. */
-export interface ChangedField {
+interface ChangedField {
   /** Trường ở phiên bản mới. */
   field: FormFieldDefinition;
   /** Các thuộc tính đổi. */
@@ -37,7 +37,7 @@ export interface ChangedField {
 }
 
 /** Kết quả so hai phiên bản. */
-export interface FormDiff {
+interface FormDiff {
   /** Trường chỉ có ở phiên bản mới. */
   added: FormFieldDefinition[];
   /** Trường chỉ có ở phiên bản cũ. */

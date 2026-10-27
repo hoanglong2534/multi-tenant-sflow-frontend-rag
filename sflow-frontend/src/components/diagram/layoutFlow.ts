@@ -46,7 +46,7 @@ export interface PlacedFlowNode {
 }
 
 /** Một đường nối đã xếp chỗ, vẽ bằng các đoạn thẳng qua `points`, có mũi tên ở điểm cuối. */
-export interface PlacedFlowEdge {
+interface PlacedFlowEdge {
   /** Khoá đường nối. */
   id: string;
   /** Các điểm gấp khúc, từ đầu tới cuối. */
@@ -56,7 +56,7 @@ export interface PlacedFlowEdge {
 }
 
 /** Kết quả xếp chỗ. */
-export interface FlowLayout {
+interface FlowLayout {
   /** Bề rộng cả sơ đồ. */
   width: number;
   /** Bề cao cả sơ đồ. */
@@ -68,7 +68,7 @@ export interface FlowLayout {
 }
 
 /** Một bước đầu vào: khoá và có điều kiện hay không. */
-export interface FlowStepInput {
+interface FlowStepInput {
   /** Khoá bước. */
   id: string;
   /** `true` khi bước có điều kiện áp dụng — vẽ thêm hình thoi và đường vòng. */

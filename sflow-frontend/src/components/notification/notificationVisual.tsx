@@ -30,7 +30,7 @@ import type { NotificationType, PlatformAlertType } from '@/types/enums';
 export type NotificationTone = 'primary' | 'success' | 'warning' | 'error';
 
 /** Biểu tượng và sắc thái của một loại. */
-export interface VisualStyle {
+interface VisualStyle {
   /** Biểu tượng hiện trong ô vuông đầu dòng. */
   icon: ReactNode;
   /** Sắc thái màu của ô. */

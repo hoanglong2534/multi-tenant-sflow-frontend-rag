@@ -31,7 +31,7 @@ import viIAssistant from '@/locales/vi/i_assistant.json';
 import { isLanguage, type Language } from '@/types/enums';
 
 /** Tên các không gian tên dịch — mỗi tên ứng với một tệp JSON trong `locales/vi` và `locales/en`. */
-export const NAMESPACES = [
+const NAMESPACES = [
   'common',
   'a_platform',
   'b_auth',
@@ -43,14 +43,12 @@ export const NAMESPACES = [
   'h_report',
   'i_assistant',
 ] as const;
-/** Một không gian tên dịch. */
-export type Namespace = (typeof NAMESPACES)[number];
 
 /** Ngôn ngữ mặc định khi chưa có lựa chọn nào. */
 export const DEFAULT_LANGUAGE: Language = 'vi';
 
 /** Toàn bộ bản dịch, theo ngôn ngữ rồi theo không gian tên. */
-export const resources = {
+const resources = {
   vi: {
     common: viCommon,
     a_platform: viAPlatform,

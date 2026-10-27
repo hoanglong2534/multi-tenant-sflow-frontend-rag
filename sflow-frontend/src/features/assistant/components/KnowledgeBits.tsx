@@ -23,7 +23,7 @@ import type { UsageWarning } from '../utils/usageWarnings';
 const SHOW_ATTEMPT_FROM = 2;
 
 /** Tên phạm vi được đọc, ví dụ "Toàn doanh nghiệp", "Khối Sản xuất (gồm đơn vị con)", "Vai trò Quản lý". */
-export function scopeText(t: TFunction, scope: KnowledgeScope): string {
+function scopeText(t: TFunction, scope: KnowledgeScope): string {
   if (scope.scopeType === 'DEPARTMENT') {
     return scope.department ? t('i_assistant:scope.departmentName', { name: scope.department.name }) : t('i_assistant:scope.removed');
   }

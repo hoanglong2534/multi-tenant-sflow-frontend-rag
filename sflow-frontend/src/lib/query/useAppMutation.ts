@@ -11,7 +11,7 @@ import type { MessageParams } from '@/types/common';
 import { queryClient, type ErrorMode } from './queryClient';
 
 /** Tuỳ chọn của `useAppMutation`. */
-export interface AppMutationOptions<TData, TVariables> {
+interface AppMutationOptions<TData, TVariables> {
   /** Hàm gọi API thực hiện thao tác ghi. */
   mutationFn: MutationFunction<TData, TVariables>;
   /** Mã câu báo khi thành công, ví dụ câu "Đã lưu thay đổi"; hàm trả `null` thì không báo. */

@@ -232,7 +232,7 @@ export function ProcessingTimeReportPage() {
           </Flex>
         </SectionCard>
         {isValid ? (
-          <ReportBlock isLoading={report.isLoading} error={data ? null : report.error} onRetry={() => void report.refetch()} testId="processing-report">
+          <ReportBlock isLoading={report.isLoading} isRefreshing={report.isPlaceholderData} error={data ? null : report.error} onRetry={() => void report.refetch()} testId="processing-report">
             {data && data.summary.completedCount === 0 && data.byAssignee.length === 0 ? (
               <EmptyState description={<span data-testid="processing-empty">{t('processing.empty')}</span>} />
             ) : null}

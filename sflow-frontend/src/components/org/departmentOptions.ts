@@ -5,7 +5,7 @@
 import type { DirectoryDepartment } from '@/types/directory';
 
 /** Một ô của cây chọn đơn vị. */
-export interface DepartmentOption {
+interface DepartmentOption {
   /** Khoá đơn vị. */
   value: number;
   /** Chữ hiện trên ô: tên kèm mã. */

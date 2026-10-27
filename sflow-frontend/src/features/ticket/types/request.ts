@@ -17,7 +17,7 @@ export interface RequestListQuery extends PageQuery {
 }
 
 /** Đơn liên quan tới một đề nghị. */
-export interface RequestTicketRef {
+interface RequestTicketRef {
   /** Khoá đơn. */
   id: number;
   /** Mã đơn. */

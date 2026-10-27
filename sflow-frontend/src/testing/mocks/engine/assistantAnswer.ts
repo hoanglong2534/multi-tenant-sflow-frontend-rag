@@ -26,10 +26,10 @@ const EXCERPT_MAX = 1_500;
 const GREETING_MAX_WORDS = 8;
 
 /** Lời từ chối chung khi không có căn cứ — cùng nội dung câu báo trên giao diện. */
-export const NO_GROUND_TEXT =
+const NO_GROUND_TEXT =
   'Tôi không tìm thấy căn cứ trong các tài liệu nội bộ bạn được xem để trả lời câu hỏi này, nên không đưa ra câu trả lời. Bạn có thể hỏi cụ thể hơn, hoặc liên hệ bộ phận phụ trách.';
 /** Lời chào mẫu — cùng nội dung câu báo trên giao diện. */
-export const GREETING_TEXT =
+const GREETING_TEXT =
   'Xin chào! Tôi trả lời câu hỏi về quy định nội bộ kèm nguồn, và tra cứu được đơn của bạn. Ví dụ: "Nghỉ phép năm được bao nhiêu ngày?"';
 /** Lời từ chối yêu cầu làm thay. */
 const ACTION_REFUSAL_TEXT =
@@ -164,7 +164,7 @@ function toSource(match: ChunkMatch, index: number): KnowledgeSource {
  * Kiểm từng dấu `[n]` trong câu trả lời: dấu không trỏ đúng một nguồn bị bỏ.
  * @returns nội dung đã bỏ dấu sai và số dấu hợp lệ còn lại.
  */
-export function validateCitations(content: string, sources: KnowledgeSource[]): { content: string; validCount: number } {
+function validateCitations(content: string, sources: KnowledgeSource[]): { content: string; validCount: number } {
   const indexes = new Set(sources.map((source) => source.index));
   let validCount = 0;
   const cleaned = content.replace(/\s?\[(\d+)\]/g, (marker, raw: string) => {

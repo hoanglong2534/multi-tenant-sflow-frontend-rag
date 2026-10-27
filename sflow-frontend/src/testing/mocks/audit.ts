@@ -7,7 +7,7 @@ import type { AuditAction, PlatformAuditAction } from '@/types/enums';
 import type { MasterDb, MockAuditLog, MockPlatformAuditLog, TenantDb } from './model';
 
 /** Địa chỉ IP giả của trình duyệt đang chạy mock. */
-export const MOCK_CLIENT_IP = '10.0.0.24';
+const MOCK_CLIENT_IP = '10.0.0.24';
 
 /** Đối tượng bị một thao tác tác động. */
 export interface AuditTarget {
@@ -54,7 +54,7 @@ export function recordAudit(db: TenantDb, input: AuditInput): MockAuditLog {
 }
 
 /** Dữ liệu cần để ghi một dòng nhật ký nền tảng. */
-export interface PlatformAuditInput {
+interface PlatformAuditInput {
   /** System Admin thực hiện; `null` khi do hệ thống tự chạy. */
   actorAdminId: number | null;
   /** Doanh nghiệp bị tác động; `null` khi thao tác không gắn tenant. */

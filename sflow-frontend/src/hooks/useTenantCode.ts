@@ -13,7 +13,7 @@ const TENANT_CODE = /^[a-z0-9][a-z0-9-]{2,29}$/;
 const TENANT_PATH = /^\/t\/([^/]+)(?:\/|$)/;
 
 /** Trả null khi không có mã hoặc mã sai định dạng — không đưa chuỗi lạ vào đường dẫn API */
-export function readTenantCodeFromPath(pathname: string): string | null {
+function readTenantCodeFromPath(pathname: string): string | null {
   const raw = TENANT_PATH.exec(pathname)?.[1];
   return raw && TENANT_CODE.test(raw) ? raw : null;
 }

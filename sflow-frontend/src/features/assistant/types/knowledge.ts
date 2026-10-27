@@ -98,8 +98,6 @@ export interface KnowledgeRow {
   flaggedChunkCount: number;
   /** Lý do lỗi; `null` khi không lỗi. */
   failure: KnowledgeFailure | null;
-  /** Tên kho véc-tơ của doanh nghiệp, dạng `tenant_<mã>_docs`. */
-  vectorCollection: string;
   /** Người nạp. */
   uploadedBy: NamedRef;
   /** Lúc tải lên, chuỗi ISO 8601. */

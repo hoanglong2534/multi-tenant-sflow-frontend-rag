@@ -8,7 +8,7 @@ import type { MasterDb, MockBackup, MockSchemaUpgrade, MockTenant, MockUpgradeFa
 import { LATEST_SCHEMA_VERSION } from './seed/master';
 
 /** Số bản sao lưu thành công được giữ tệp cho mỗi doanh nghiệp; bản cũ hơn bị dọn. */
-export const BACKUP_KEEP_COUNT = 7;
+const BACKUP_KEEP_COUNT = 7;
 
 /** Tên kịch bản migration theo phiên bản đích của từng bước (nhánh `db/migration/tenant/`). */
 const MIGRATION_SCRIPTS: Record<string, string> = {
@@ -34,16 +34,6 @@ const BACKUP_HEADER_PATTERN = /^-- SFLOW backup \| tenant=([a-z0-9-]+) \| backed
 
 // ─── Phiên bản cấu trúc ───────────────────────────────────────────────────────────────────────────
 
-/** So hai phiên bản dạng số (`'3'` < `'4'`); `null` (chưa khởi tạo xong) luôn nhỏ nhất. */
-export function compareVersions(left: string | null, right: string | null): number {
-  return Number(left ?? 0) - Number(right ?? 0);
-}
-
-/** `true` khi tenant đã khởi tạo xong nhưng còn thấp hơn phiên bản mới nhất. */
-export function isOutdated(tenant: MockTenant): boolean {
-  return tenant.schemaVersion !== null && compareVersions(tenant.schemaVersion, LATEST_SCHEMA_VERSION) < 0;
-}
-
 /** Kịch bản đầu tiên sẽ chạy khi nâng từ phiên bản `fromVersion`. */
 function firstScriptAfter(fromVersion: string | null): string {
   const nextVersion = String(Number(fromVersion ?? 0) + 1);
@@ -63,7 +53,7 @@ function upgradeDurationOf(tenant: MockTenant): number {
 }
 
 /** Thông tin để lên lịch một lần chạy nâng cấp. */
-export interface UpgradeRunInput {
+interface UpgradeRunInput {
   /** Mã lần chạy (UUID). */
   runCode: string;
   /** Các tenant theo đúng thứ tự sẽ chạy. */
@@ -165,7 +155,7 @@ export function visibleUpgrades(master: MasterDb, now = Date.now()): MockSchemaU
 // ─── Sao lưu và phục hồi ──────────────────────────────────────────────────────────────────────────
 
 /** Tên tệp bản sao, ví dụ `bcphong_20261015T0200Z.sql` (mock là `.sql` văn bản, không nén). */
-export function backupFileName(tenantCode: string, backedUpAt: string): string {
+function backupFileName(tenantCode: string, backedUpAt: string): string {
   const stamp = backedUpAt.replace(/[-:]/g, '').slice(0, 13);
   return `${tenantCode}_${stamp}Z.sql`;
 }
@@ -181,7 +171,7 @@ export function backupFileText(tenantCode: string, backup: Pick<MockBackup, 'sta
 }
 
 /** Nội dung đọc được từ một tệp bản sao. */
-export interface ParsedBackupFile {
+interface ParsedBackupFile {
   /** Mã tenant ghi trong tệp. */
   tenantCode: string;
   /** Thời điểm sao lưu, chuỗi ISO 8601. */
@@ -233,7 +223,7 @@ function byteLength(text: string): number {
 }
 
 /** Thông tin một lần sao lưu. */
-export interface BackupInput {
+interface BackupInput {
   /** Hằng ngày · bấm tay · trước khi phục hồi. */
   type: MockBackup['backupType'];
   /** System Admin bấm; `null` = bộ định thời. */
@@ -302,7 +292,7 @@ function purgeOldBackups(master: MasterDb, tenantId: number): void {
 }
 
 /** Số liệu tóm tắt một vùng dữ liệu cho bảng so sánh ở popup xác nhận phục hồi. */
-export interface DataSummary {
+interface DataSummary {
   /** Số người dùng. */
   users: number;
   /** Số đơn đã gửi (không tính nháp). */

@@ -8,12 +8,10 @@ export * from './tokens';
 export {
   initMotionPreferences,
   getMotionPreferences,
-  subscribeMotionPreferences,
   useMotionPreferences,
   useReducedMotion,
   setReducedMotionOverride,
   setMotionTimeScale,
-  type MotionPreferences,
 } from './core/preferences';
 export { motionSeconds, motionMs, motionTransition } from './core/timing';
 export {
@@ -21,8 +19,6 @@ export {
   notifyPageMounted,
   supportsViewTransitions,
   isViewTransitionRunning,
-  canUseViewTransition,
-  runViewTransition,
   navigateWithTransition,
   type TransitionOptions,
 } from './core/viewTransition';
@@ -32,7 +28,6 @@ export {
   isBootDone,
   useBootProgress,
   replayBootSplash,
-  type BootProgress,
 } from './core/bootProgress';
 export { useScrolledFlag, supportsScrollTimeline } from './core/scrollFlag';
 export { startFieldErrorShake } from './core/fieldErrorShake';

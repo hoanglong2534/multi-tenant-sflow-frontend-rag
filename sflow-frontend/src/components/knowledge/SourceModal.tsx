@@ -19,7 +19,7 @@ import type { KnowledgeExcerpt, SourceAvailability } from '@/lib/knowledge/sourc
 const OBJECT_URL_LIFETIME_MS = 60_000;
 
 /** Props của `SourceModal`. */
-export interface SourceModalProps {
+interface SourceModalProps {
   /** Đoạn nguồn cần xem; `null` = popup đóng. */
   source: KnowledgeExcerpt | null;
   /** `true` khi mở từ một câu trả lời — đoạn trích là bản chụp lúc trả lời; `false` khi mở từ khối tài liệu liên quan. */
@@ -58,6 +58,8 @@ export function SourceModal({ source, snapshot, onClose }: SourceModalProps) {
     // Mở thẻ mới NGAY trong cú bấm (sau khi chờ tải, trình duyệt coi là cửa sổ tự bật và chặn)
     const isPdfPage = source.fileType === 'PDF' && source.page !== null;
     const tab = isPdfPage ? window.open('', '_blank') : null;
+    // Cắt đường thẻ mới với ngược về trang này (thay cho `noopener` — có `noopener` thì không giữ được thẻ để nạp tệp sau)
+    if (tab) tab.opener = null;
     try {
       const file = await download.mutateAsync({
         documentId: source.documentId,

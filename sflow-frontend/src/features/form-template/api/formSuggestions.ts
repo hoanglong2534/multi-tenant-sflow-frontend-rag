@@ -90,7 +90,7 @@ const SUGGESTED_FORMS: SuggestedForm[] = [
 const OPTION_SEPARATOR = '|';
 
 /** Kết quả tạo dữ liệu gợi ý. */
-export interface SuggestionResult {
+interface SuggestionResult {
   /** Số mục đã tạo. */
   created: number;
   /** Tên các mục bỏ qua vì mã đã có. */

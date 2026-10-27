@@ -11,7 +11,7 @@ import type { ServicePackage } from '../types/package';
 import type { Subscription, SubscriptionKind } from '../types/tenant';
 
 /** Kỳ mới đã tính sẵn. */
-export interface SubscriptionTerms {
+interface SubscriptionTerms {
   /** Ngày bắt đầu, `yyyy-MM-dd`. */
   startDate: string;
   /** Ngày kết thúc, `yyyy-MM-dd`. */

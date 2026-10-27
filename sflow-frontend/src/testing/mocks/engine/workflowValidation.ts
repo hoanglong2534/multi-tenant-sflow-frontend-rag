@@ -9,7 +9,7 @@ import { isListed } from '../rbac';
 import { mayResolveMany } from './candidateResolver';
 
 /** Một mục kiểm; mục không đạt ở bước nào thì kèm bước đó. */
-export interface CheckResult {
+interface CheckResult {
   /** Số mục, 1 → 7. */
   no: number;
   /** Quy tắc được kiểm. */
@@ -23,7 +23,7 @@ export interface CheckResult {
 }
 
 /** Kết quả kiểm cả quy trình. */
-export interface ValidationResult {
+interface ValidationResult {
   /** `true` khi đạt hết. */
   valid: boolean;
   /** Các mục kiểm. */

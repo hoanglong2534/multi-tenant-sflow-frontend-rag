@@ -164,7 +164,6 @@
     "workflowChip": "Quy trình: {{name}}",
     "code": "Mã",
     "name": "Tên mẫu đơn",
-    "category": "Lĩnh vực",
     "uncategorized": "Chưa phân loại",
     "workflow": "Quy trình áp dụng",
     "editLabel": "Sửa thông tin mẫu đơn {{name}}",

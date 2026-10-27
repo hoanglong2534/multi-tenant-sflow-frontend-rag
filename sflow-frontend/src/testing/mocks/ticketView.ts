@@ -84,7 +84,7 @@ export function formOf(db: TenantDb, ticket: MockTicket): MockFormTemplate {
 }
 
 /** Tên hiển thị của đơn trong câu báo: mã đơn, hoặc tên mẫu đơn khi còn nháp. */
-export function ticketLabel(db: TenantDb, ticket: MockTicket): string {
+function ticketLabel(db: TenantDb, ticket: MockTicket): string {
   return ticket.ticketCode ?? formOf(db, ticket).formName;
 }
 
@@ -173,12 +173,12 @@ function holderActionsOf(db: TenantDb, step: MockTicketStep, permissions: Permis
 }
 
 /** `true` khi người này nằm trong nhóm ứng viên của bước hàng đợi chung đang chờ người nhận. */
-export function isQueueCandidate(db: TenantDb, user: MockUser, ticket: MockTicket, step: MockTicketStep): boolean {
+function isQueueCandidate(db: TenantDb, user: MockUser, ticket: MockTicket, step: MockTicketStep): boolean {
   return isInQueue(step) && stepCandidates(db, ticket, step).some((candidate) => candidate.id === user.id);
 }
 
 /** Thao tác người xem làm được ngay lúc này trên đơn — giao diện chỉ hiện nút có trong danh sách. */
-export function allowedActionsOf(db: TenantDb, user: MockUser, ticket: MockTicket): TicketAction[] {
+function allowedActionsOf(db: TenantDb, user: MockUser, ticket: MockTicket): TicketAction[] {
   const permissions = permissionsOf(db, user);
   const actions = ticket.creatorUserId === user.id ? creatorActionsOf(db, ticket, permissions) : [];
   const current = currentStepOf(db, ticket);
@@ -190,7 +190,7 @@ export function allowedActionsOf(db: TenantDb, user: MockUser, ticket: MockTicke
 }
 
 /** Một bước của đơn trên chi tiết đơn. */
-export function toStepView(db: TenantDb, tenantCode: string, stepId: number): TicketStepView | null {
+function toStepView(db: TenantDb, tenantCode: string, stepId: number): TicketStepView | null {
   const step = db.ticketSteps.find((candidate) => candidate.id === stepId);
   if (!step) return null;
   return {

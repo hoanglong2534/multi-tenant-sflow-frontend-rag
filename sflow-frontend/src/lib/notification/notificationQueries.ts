@@ -11,7 +11,7 @@ import type { NotificationListQuery } from '@/types/notification';
 import { notificationApi } from './notificationApi';
 
 /** Chu kỳ hỏi lại số chưa đọc, mili giây. */
-export const UNREAD_POLL_MS = 60_000;
+const UNREAD_POLL_MS = 60_000;
 /** Số dòng mới nhất bảng thả xuống của chuông lấy về; không phân trang. */
 export const BELL_PAGE_SIZE = 10;
 /** Số ngày cảnh báo nền tảng chuông của quản trị viên nền tảng lấy về. */

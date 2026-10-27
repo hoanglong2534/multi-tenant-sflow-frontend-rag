@@ -9,7 +9,7 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { CHART_MAX_SERIES, CHART_OTHER_COLOR, seriesColor } from './chartPalette';
 
 /** Một phần của biểu đồ. */
-export interface ShareSlice {
+interface ShareSlice {
   /** Khoá phần. */
   key: string;
   /** Tên phần. */

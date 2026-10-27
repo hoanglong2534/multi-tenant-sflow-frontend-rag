@@ -64,7 +64,7 @@ export function isPermissionCode(value: unknown): value is PermissionCode {
 }
 
 /** Khoá của 9 nhóm quyền, theo thứ tự cố định của ma trận phân quyền. */
-export type PermissionGroupKey = 'organization' | 'people' | 'access' | 'form' | 'workflow' | 'ticket' | 'report' | 'assistant' | 'system';
+type PermissionGroupKey = 'organization' | 'people' | 'access' | 'form' | 'workflow' | 'ticket' | 'report' | 'assistant' | 'system';
 
 /**
  * 38 quyền gom 9 nhóm để hiển thị (trang cấu hình vai trò, quyền hiệu lực của nhân viên). Thứ tự nhóm và thứ tự quyền

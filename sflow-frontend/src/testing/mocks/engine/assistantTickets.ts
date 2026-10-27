@@ -28,7 +28,7 @@ const STEP_LABELS: Record<TicketStepStatus, string> = {
 };
 
 /** Kết quả một lần tra cứu đơn. */
-export interface TicketLookup {
+interface TicketLookup {
   /** Hàm đã dùng; `null` khi bị từ chối trước khi tra (thiếu quyền hoặc không phụ trách). */
   functionCalled: AssistantFunction | null;
   /** Nội dung trả lời, định dạng cơ bản. */

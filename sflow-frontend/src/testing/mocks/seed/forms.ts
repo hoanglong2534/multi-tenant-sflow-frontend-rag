@@ -22,7 +22,7 @@ export interface CategorySeed {
 }
 
 /** Mô tả gọn một trường khi seed; ràng buộc chỉ ghi phần khác mặc định. */
-export interface FieldSeed {
+interface FieldSeed {
   /** Mã trường. */
   key: string;
   /** Nhãn trường. */

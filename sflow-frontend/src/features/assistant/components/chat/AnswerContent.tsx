@@ -29,7 +29,7 @@ function tableCells(line: string): string[] {
 }
 
 /** Chia nội dung thành các khối theo dòng. */
-export function parseBlocks(content: string): Block[] {
+function parseBlocks(content: string): Block[] {
   const blocks: Block[] = [];
   for (const rawLine of content.split('\n')) {
     const line = rawLine.trimEnd();

@@ -20,7 +20,7 @@ export function isSameScope(a: KnowledgeScopeInput, b: KnowledgeScopeInput): boo
 }
 
 /** `true` khi `ancestorId` là chính `departmentId` hoặc một đơn vị cấp trên của nó trong cây. */
-export function isSelfOrAncestorInTree(tree: readonly DirectoryDepartment[], ancestorId: number, departmentId: number): boolean {
+function isSelfOrAncestorInTree(tree: readonly DirectoryDepartment[], ancestorId: number, departmentId: number): boolean {
   const pathTo = (nodes: readonly DirectoryDepartment[], targetId: number): number[] | null => {
     for (const node of nodes) {
       if (node.id === targetId) return [node.id];

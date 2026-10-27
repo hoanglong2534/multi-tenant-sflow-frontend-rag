@@ -27,7 +27,7 @@ import type { MockInvoice } from './model';
 
 const MINUTE_MS = 60_000;
 /** Trang cổng giả — đăng ký ở routes/devRoutes.tsx, chỉ có khi chạy `npm run dev`. */
-export const MOCK_GATEWAY_PATH = '/dev/mock-gateway';
+const MOCK_GATEWAY_PATH = '/dev/mock-gateway';
 const INVOICE_STATUS_LABELS = viPlatform.invoiceStatus as Record<InvoiceStatus, string>;
 
 /** Tìm hoá đơn theo số và kiểm chữ ký liên kết; sai gì cũng là 404 giống hệt nhau. */

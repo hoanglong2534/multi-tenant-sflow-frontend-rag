@@ -16,7 +16,7 @@ import { stepsOf } from './workflowValidation';
 export const MAX_TICKET_STEPS = 7;
 
 /** Một bước quy trình kèm kết quả đánh giá điều kiện với dữ liệu của đơn. */
-export interface PlannedStep {
+interface PlannedStep {
   /** Bước quy trình. */
   definition: MockWorkflowStep;
   /** `true` khi bước áp dụng cho đơn này. */

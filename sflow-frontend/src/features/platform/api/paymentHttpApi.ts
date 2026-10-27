@@ -6,6 +6,23 @@ import type { PaymentReturn, PublicInvoice } from '../types/invoice';
 
 import type { PaymentApi } from './paymentApi';
 
+/**
+ * Chỉ nhận địa chỉ cổng thanh toán dạng https trước khi trang chuyển hẳn sang đó —
+ * chặn chuỗi `javascript:` hay địa chỉ lạ nếu phản hồi bị sửa giữa đường.
+ */
+function requireHttpsUrl(raw: string): string {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    throw new Error(`Địa chỉ cổng thanh toán không hợp lệ: "${raw}".`);
+  }
+  if (url.protocol !== 'https:') {
+    throw new Error(`Địa chỉ cổng thanh toán phải dùng https, đang là "${url.protocol}".`);
+  }
+  return url.href;
+}
+
 /** Bộ điều hợp HTTP của cổng thanh toán — gọi máy chủ thật. */
 export const paymentHttpApi: PaymentApi = {
   getPublicInvoice: (invoiceNo, { exp, sig }) =>
@@ -15,7 +32,7 @@ export const paymentHttpApi: PaymentApi = {
   async startPayment(invoiceNo, input) {
     const path = apiPaths.payment(`/invoices/${encodeURIComponent(invoiceNo)}/create-url`);
     const result = await http.post<{ paymentUrl: string }>('EP-03-54', path, input);
-    return result.paymentUrl;
+    return requireHttpsUrl(result.paymentUrl);
   },
   // Chuyển nguyên chuỗi tham số `vnp_*` cổng đưa về — máy chủ tự kiểm chữ ký
   getPaymentReturn: (gatewayParams) =>

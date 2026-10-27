@@ -15,7 +15,7 @@ import type { PermissionCode } from './permissions';
 export type Tree = 'public' | 'admin' | 'tenant';
 
 /** Không gian tên dịch chứa tên màn `screens.<mã>` — theo nhóm chức năng sở hữu màn. */
-export type ScreenNamespace =
+type ScreenNamespace =
   | 'common'
   | 'a_platform'
   | 'b_auth'
@@ -46,7 +46,7 @@ export type MenuGroup =
   | 'system';
 
 /** Một tuyến của màn. */
-export interface ScreenRoute {
+interface ScreenRoute {
   /** Cây chứa tuyến. */
   tree: Tree;
   /** Đường dẫn trong cây, có thể có tham số `:x`. */
@@ -64,7 +64,7 @@ export interface ScreenAccess {
 }
 
 /** Khai báo đầy đủ một màn. */
-export interface ScreenDef {
+interface ScreenDef {
   /** Mã màn, dạng `SCR-xx`. */
   code: ScreenCode;
   /** Không gian tên dịch chứa tên màn. */
@@ -324,7 +324,7 @@ export function screenOf(code: ScreenCode): ScreenDef {
 }
 
 /** Đường dẫn tuyệt đối của một tuyến (gắn tiền tố cây, giữ nguyên tham số `:x`) */
-export function absolutePattern(route: ScreenRoute): string {
+function absolutePattern(route: ScreenRoute): string {
   if (route.tree === 'public') return route.path;
   const prefix = route.tree === 'admin' ? '/admin' : '/t/:tenantCode';
   return route.path ? `${prefix}/${route.path}` : prefix;

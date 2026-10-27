@@ -158,9 +158,6 @@ function InfoSection({ document }: { document: KnowledgeDetail }) {
             '—'
           )}
         </Descriptions.Item>
-        <Descriptions.Item label={t('document.vectorCollection')}>
-          <Typography.Text code>{document.vectorCollection}</Typography.Text>
-        </Descriptions.Item>
       </Descriptions>
     </SectionCard>
   );

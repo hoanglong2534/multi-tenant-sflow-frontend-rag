@@ -33,7 +33,7 @@ export interface SequenceStep {
 }
 
 /** Chữ trên các nút và dòng đếm bước — nơi dùng đưa vào theo ngôn ngữ giao diện. */
-export interface StepSequenceLabels {
+interface StepSequenceLabels {
   /** Nút lùi một bước. */
   previous: string;
   /** Nút sang bước kế. */

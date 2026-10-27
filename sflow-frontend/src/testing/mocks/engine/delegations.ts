@@ -6,7 +6,7 @@
 import type { MockDelegation, TenantDb } from '../model';
 
 /** Trạng thái hiệu lực của một uỷ quyền vào một ngày. */
-export type DelegationState = 'ACTIVE' | 'UPCOMING' | 'ENDED' | 'CANCELLED';
+type DelegationState = 'ACTIVE' | 'UPCOMING' | 'ENDED' | 'CANCELLED';
 
 /** Trạng thái hiệu lực của uỷ quyền vào ngày `onDate` (`yyyy-MM-dd`). Huỷ sớm thì là đã huỷ dù còn trong khoảng. */
 export function delegationStateOf(delegation: MockDelegation, onDate: string): DelegationState {

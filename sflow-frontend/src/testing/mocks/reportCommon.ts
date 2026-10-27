@@ -94,7 +94,7 @@ export function percentOf(part: number, whole: number): number | null {
 }
 
 /** Một khối của tệp CSV nhiều khối — ứng với một trang tính của tệp xlsx thật. */
-export interface CsvSection {
+interface CsvSection {
   /** Tên khối, in thành một dòng riêng ở đầu khối. */
   title: string;
   /** Dòng tiêu đề cột. */

@@ -40,7 +40,7 @@ export function toDefinitions(fields: DraftField[]): FormFieldDefinition[] {
  * Mã không trùng với các mã đã có: thêm hậu tố số khi trùng, ví dụ `so_ngay` → `so_ngay_2`.
  * @param base mã gợi ý; rỗng thì dùng `truong`.
  */
-export function uniqueFieldKey(base: string, existing: ReadonlySet<string>): string {
+function uniqueFieldKey(base: string, existing: ReadonlySet<string>): string {
   const root = base || 'truong';
   if (!existing.has(root)) return root;
   let suffix = 2;

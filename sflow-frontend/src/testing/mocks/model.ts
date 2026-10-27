@@ -1109,8 +1109,6 @@ export interface MockKnowledgeDocument {
   chunkCount: number | null;
   /** Số đoạn bị gắn cờ của tệp đang dùng. */
   flaggedChunkCount: number;
-  /** Tên kho véc-tơ của doanh nghiệp. */
-  vectorCollection: string;
   /** Lúc dùng được, chuỗi ISO 8601. */
   indexedAt: string | null;
   /** Lý do lỗi; `null` khi không lỗi. */

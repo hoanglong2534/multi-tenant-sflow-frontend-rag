@@ -5,7 +5,7 @@
 import type { TenantDb } from '../model';
 
 /** Số thứ tự lớn nhất mỗi mẫu đơn mỗi tháng — mã đơn chỉ có 4 chữ số. */
-export const MAX_TICKET_SEQUENCE = 9999;
+const MAX_TICKET_SEQUENCE = 9999;
 
 /**
  * Cấp mã đơn kế tiếp.

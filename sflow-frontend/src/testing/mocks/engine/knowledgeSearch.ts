@@ -39,7 +39,7 @@ export interface ChunkMatch {
  * Các từ khoá của một đoạn chữ: chữ thường, GIỮ dấu (tiếng Việt bỏ dấu dễ trùng nghĩa: "bỏ" · "bộ" · "bố"), bỏ dấu câu, bỏ
  * từ hư.
  */
-export function contentTokens(text: string): string[] {
+function contentTokens(text: string): string[] {
   return text
     .normalize('NFC')
     .toLocaleLowerCase('vi')

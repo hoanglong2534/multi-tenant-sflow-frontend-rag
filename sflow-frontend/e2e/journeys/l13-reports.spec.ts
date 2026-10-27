@@ -34,6 +34,8 @@ const cardValue = (page: Page, testId: string) => page.getByTestId(testId).locat
 async function pickQuickRange(page: Page, label: string) {
   await page.locator('.ant-radio-button-wrapper').filter({ hasText: label }).click();
   await expect(page.locator('.ant-radio-button-wrapper-checked').filter({ hasText: label })).toBeVisible();
+  // Trong lúc tải khoảng mới, khối báo cáo còn hiện số của khoảng cũ (mờ, `aria-busy`) — chờ số mới về rồi mới đọc
+  await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
 }
 
 /** Số trong nhãn một tab của trang Danh sách đơn, ví dụ "Toàn bộ đơn (24)". */

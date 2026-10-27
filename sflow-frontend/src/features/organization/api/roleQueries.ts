@@ -18,7 +18,7 @@ import { roleApi } from './roleApi';
 const ORGANIZATION_KEYS = [queryKeys.organization.all];
 
 /** Số vai trò tối đa nạp cho ô chọn vai trò — doanh nghiệp hiếm khi có nhiều hơn. */
-export const ROLE_PICK_LIMIT = 100;
+const ROLE_PICK_LIMIT = 100;
 
 /**
  * Một trang bảng vai trò.

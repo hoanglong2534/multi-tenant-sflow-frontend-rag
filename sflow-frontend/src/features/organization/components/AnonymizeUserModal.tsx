@@ -12,7 +12,7 @@ import { useAnonymizeUser } from '../api/userQueries';
 import type { UserTicketStats } from '../types/user';
 
 /** Người bị ẩn danh. */
-export interface AnonymizeTarget {
+interface AnonymizeTarget {
   /** Khoá người dùng. */
   id: number;
   /** Họ và tên hiện tại — phải gõ lại đúng để xác nhận. */

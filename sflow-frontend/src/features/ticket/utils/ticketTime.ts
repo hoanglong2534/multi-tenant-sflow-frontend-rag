@@ -9,7 +9,7 @@ const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 
 /** Một câu về hạn kèm sắc thái màu. */
-export interface DeadlineText {
+interface DeadlineText {
   /** Khoá câu trong tệp ngôn ngữ của đơn từ. */
   key: 'deadline.overdueDays' | 'deadline.overdueHours' | 'deadline.leftDays' | 'deadline.leftHours';
   /** Số ngày hoặc số giờ. */
@@ -36,7 +36,7 @@ export function deadlineText(dueDate: string, now: number, isNear: boolean): Dea
 }
 
 /** Một khoảng thời gian tách thành phần để dựng câu. */
-export interface DurationParts {
+interface DurationParts {
   /** Khoá câu trong tệp ngôn ngữ của đơn từ. */
   key: 'duration.daysHours' | 'duration.hoursMinutes' | 'duration.minutes';
   /** Số ngày (chỉ dùng với khoá ngày giờ). */

@@ -101,7 +101,6 @@
       "chunks": "Số đoạn",
       "createdAt": "Tải lên",
       "indexedAt": "Dùng được lúc",
-      "vectorCollection": "Kho véc-tơ",
       "actions": "Thao tác"
     },
     "more": "Thao tác khác với {{name}}",
@@ -177,7 +176,6 @@
     "indexVersion": "Phiên bản chỉ mục",
     "needsReindex": "Cần đánh chỉ mục lại",
     "needsReindexHint": "Tài liệu được đánh chỉ mục bằng phiên bản cũ; phiên bản hiện hành là {{current}}.",
-    "vectorCollection": "Kho véc-tơ",
     "progressTitle": "Tiến trình xử lý",
     "progressNewTitle": "Tiến trình xử lý bản mới",
     "queued": "Tài liệu đã vào hàng đợi, thường bắt đầu trong vài giây.",

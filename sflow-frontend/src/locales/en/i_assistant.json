@@ -101,7 +101,6 @@
       "chunks": "Chunks",
       "createdAt": "Uploaded",
       "indexedAt": "Ready at",
-      "vectorCollection": "Vector store",
       "actions": "Actions"
     },
     "more": "More actions for {{name}}",
@@ -177,7 +176,6 @@
     "indexVersion": "Index version",
     "needsReindex": "Needs re-indexing",
     "needsReindexHint": "The document was indexed with an older version; the current version is {{current}}.",
-    "vectorCollection": "Vector store",
     "progressTitle": "Processing progress",
     "progressNewTitle": "Processing progress of the new version",
     "queued": "The document is queued and usually starts within a few seconds.",

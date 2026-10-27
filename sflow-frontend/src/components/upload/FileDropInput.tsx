@@ -11,7 +11,7 @@ import { currentLanguage } from '@/lib/i18n/i18n';
 import { formatBytes } from '@/utils/format/number';
 
 /** Lý do tệp bị loại ngay ở trình duyệt. */
-export type FileRejectReason = 'type' | 'size';
+type FileRejectReason = 'type' | 'size';
 
 /** Props của `FileDropInput`. */
 interface FileDropInputProps {

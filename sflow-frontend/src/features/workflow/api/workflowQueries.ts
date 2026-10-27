@@ -151,7 +151,7 @@ export function usePublishWorkflow() {
 }
 
 /** Dữ liệu lưu một bước: thân bước và luật chọn. */
-export interface SaveStepVariables {
+interface SaveStepVariables {
   /** Quy trình chứa bước. */
   workflowId: number;
   /** Bước đang sửa; `null` = thêm bước mới. */

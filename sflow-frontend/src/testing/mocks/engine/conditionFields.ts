@@ -24,7 +24,7 @@ const OPERATORS_BY_TYPE: Record<FieldType, ConditionOperator[]> = {
 };
 
 /** Một trường dùng được trong điều kiện, kèm ràng buộc để kiểm giá trị. */
-export interface UsableField {
+interface UsableField {
   /** Bản ghi trường lấy từ mẫu đơn đầu tiên đang gán quy trình. */
   field: MockFormField;
   /** Toán tử dùng được. */
@@ -32,7 +32,7 @@ export interface UsableField {
 }
 
 /** Toán tử dùng được với một kiểu trường. */
-export function operatorsFor(fieldType: FieldType): ConditionOperator[] {
+function operatorsFor(fieldType: FieldType): ConditionOperator[] {
   return OPERATORS_BY_TYPE[fieldType];
 }
 
@@ -42,7 +42,7 @@ export function formsOfWorkflow(db: TenantDb, workflowId: number): MockFormTempl
 }
 
 /** `true` khi trường so sánh được trong điều kiện: không phải tệp, không phải hộp kiểm nhiều ô. */
-export function isComparableField(field: Pick<MockFormField, 'fieldType' | 'options'>): boolean {
+function isComparableField(field: Pick<MockFormField, 'fieldType' | 'options'>): boolean {
   return field.fieldType !== 'FILE' && !isCheckboxGroup(field);
 }
 

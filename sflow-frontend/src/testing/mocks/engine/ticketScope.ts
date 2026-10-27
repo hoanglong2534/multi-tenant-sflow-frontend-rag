@@ -55,7 +55,7 @@ export function creatorDepartmentOf(db: TenantDb, ticket: MockTicket): number | 
 }
 
 /** `true` khi người này gửi hoặc từng xử lý đơn. */
-export function isRelated(db: TenantDb, user: MockUser, ticket: MockTicket): boolean {
+function isRelated(db: TenantDb, user: MockUser, ticket: MockTicket): boolean {
   return ticket.creatorUserId === user.id || involvedUserIds(db, ticket.id).has(user.id);
 }
 

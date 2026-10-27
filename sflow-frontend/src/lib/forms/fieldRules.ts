@@ -9,29 +9,29 @@ import type { FieldValidation, FieldValue, FormFieldDefinition, PickedFile } fro
 /** Mã trường: bắt đầu bằng chữ thường, sau đó chữ thường, số hoặc `_`, dài 2–50 ký tự. */
 export const FIELD_KEY_PATTERN = /^[a-z][a-z0-9_]{1,49}$/;
 /** Độ dài nhãn tối đa. */
-export const FIELD_LABEL_MAX = 200;
+const FIELD_LABEL_MAX = 200;
 /** Số lựa chọn tối thiểu của trường chọn và hộp kiểm nhiều ô. */
-export const MIN_OPTIONS = 2;
+const MIN_OPTIONS = 2;
 /** Độ dài một lựa chọn tối đa. */
-export const OPTION_MAX = 100;
+const OPTION_MAX = 100;
 /** Tổng độ dài các lựa chọn tối đa (cột lưu chuỗi 1000 ký tự). */
-export const OPTIONS_TOTAL_MAX = 1000;
+const OPTIONS_TOTAL_MAX = 1000;
 /** Độ dài gợi ý trong ô tối đa. */
-export const PLACEHOLDER_MAX = 255;
+const PLACEHOLDER_MAX = 255;
 /** Độ dài chú thích dưới ô tối đa. */
-export const HELP_TEXT_MAX = 500;
+const HELP_TEXT_MAX = 500;
 /** Độ dài giá trị điền sẵn tối đa. */
-export const DEFAULT_VALUE_MAX = 255;
+const DEFAULT_VALUE_MAX = 255;
 /** Độ dài biểu thức định dạng tối đa. */
-export const PATTERN_MAX = 255;
+const PATTERN_MAX = 255;
 /** Độ dài câu báo lỗi tuỳ biến tối đa. */
-export const ERROR_MESSAGE_MAX = 255;
+const ERROR_MESSAGE_MAX = 255;
 /** Độ dài tối đa đặt được cho ô chữ. */
-export const LENGTH_LIMIT = 65_535;
+const LENGTH_LIMIT = 65_535;
 /** Độ dài một đuôi tệp tối đa. */
-export const EXTENSION_MAX = 10;
+const EXTENSION_MAX = 10;
 /** Tổng độ dài danh sách đuôi tệp tối đa. */
-export const EXTENSIONS_TOTAL_MAX = 255;
+const EXTENSIONS_TOTAL_MAX = 255;
 /** Dung lượng mỗi tệp nhỏ nhất đặt được, MB. */
 export const FILE_SIZE_MIN_MB = 1;
 /** Dung lượng mỗi tệp lớn nhất đặt được, MB. */
@@ -82,10 +82,10 @@ export type FieldProperty =
   | 'errorMessage';
 
 /** Loại lỗi cấu hình: thiếu ô bắt buộc · sai dạng · quá dài · nhỏ lớn ngược nhau · ô không dùng được với kiểu này · trùng. */
-export type DefinitionErrorKind = 'required' | 'invalid' | 'tooLong' | 'range' | 'notAllowed' | 'duplicate';
+type DefinitionErrorKind = 'required' | 'invalid' | 'tooLong' | 'range' | 'notAllowed' | 'duplicate';
 
 /** Một lỗi cấu hình trường. */
-export interface DefinitionError {
+interface DefinitionError {
   /** Ô bị lỗi. */
   property: FieldProperty;
   /** Loại lỗi. */
@@ -151,7 +151,7 @@ export function extensionOf(fileName: string): string {
 }
 
 /** `true` khi giá trị được coi là bỏ trống. */
-export function isBlankValue(value: FieldValue): boolean {
+function isBlankValue(value: FieldValue): boolean {
   if (value === null || value === undefined) return true;
   if (typeof value === 'string') return value.trim() === '';
   if (Array.isArray(value)) return value.length === 0;

@@ -16,10 +16,10 @@ import { goToStatusPage } from '@/lib/api/errorHandler';
 import { useMarkRead } from './notificationQueries';
 
 /** Kết quả giải đường dẫn của thông báo: mở được ở `path`, hoặc đối tượng không còn truy cập được. */
-export type LinkTarget = { kind: 'open'; path: string } | { kind: 'gone' };
+type LinkTarget = { kind: 'open'; path: string } | { kind: 'gone' };
 
 /** Phần thông báo cần để mở — dùng chung cho thông báo tenant và cảnh báo nền tảng. */
-export interface OpenableNotification {
+interface OpenableNotification {
   /** Khoá thông báo; cảnh báo nền tảng không có. */
   id?: number;
   /** Đường dẫn tính từ gốc cây; `null` = không nhấp được. */
@@ -38,7 +38,7 @@ function treeRoot(tree: 'admin' | 'tenant', tenantCode: string | null): string {
  * Giải đường dẫn của một thông báo thành màn đích trong ứng dụng.
  * @returns `null` khi thông báo không có đối tượng (dòng không nhấp được); `gone` khi không khớp màn nào hoặc thiếu quyền.
  */
-export function resolveNotificationLink(
+function resolveNotificationLink(
   link: string | null,
   tree: 'admin' | 'tenant',
   tenantCode: string | null,

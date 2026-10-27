@@ -14,7 +14,7 @@ import { useStaggerReveal } from '@/components/motion/useStaggerReveal';
 import { formatNumber } from '@/utils/format/number';
 
 /** Đường dẫn trang chi tiết mẫu (trang B của demo) kèm mục đang xem. */
-export const DEMO_DETAIL_PATH = '/dev/motion/trang-b';
+const DEMO_DETAIL_PATH = '/dev/motion/trang-b';
 
 /** Ba mục mẫu cho khu thử phần tử chung. */
 const SHARED_ITEMS = ['Công ty TNHH BC Phong', 'Công ty Cổ phần Hoàng Long', 'Công ty Công Phong'];

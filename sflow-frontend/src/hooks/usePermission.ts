@@ -22,7 +22,7 @@ export interface AccessSnapshot {
 }
 
 /** Lý do bị chặn: mô-đun ngoài gói, không đủ quyền; `null` = được phép. */
-export type AccessDenial = 'module' | 'forbidden' | null;
+type AccessDenial = 'module' | 'forbidden' | null;
 
 /** Kiểm quyền truy cập một màn — hàm thuần, dùng chung cho chặn tuyến, lọc menu và nút bấm. Kiểm mô-đun trước quyền. */
 export function checkAccess(access: ScreenAccess | undefined, snapshot: AccessSnapshot): AccessDenial {

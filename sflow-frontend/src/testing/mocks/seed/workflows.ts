@@ -13,7 +13,7 @@ import type { MockWorkflow, TenantDb } from '../model';
 const SEEDED_AT = '2026-09-02T02:00:00Z';
 
 /** Một vế điều kiện khi seed; các vế nối bằng VÀ. */
-export interface ConditionSeed {
+interface ConditionSeed {
   /** Mã trường của mẫu đơn được so. */
   field: string;
   /** Phép so. */

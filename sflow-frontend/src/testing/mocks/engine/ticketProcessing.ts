@@ -26,7 +26,7 @@ function substituteOf(db: TenantDb, ticket: MockTicket, target: MockUser, at: nu
 }
 
 /** Dữ liệu chuyển tiếp một bước. */
-export interface ForwardInput {
+interface ForwardInput {
   /** Người đang giữ bước, người bấm chuyển tiếp. */
   actor: MockUser;
   /** Người nhận đã kiểm hợp lệ. */

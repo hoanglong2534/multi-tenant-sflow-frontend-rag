@@ -19,7 +19,7 @@ import { mayResolveMany } from '../utils/stepSummary';
 const PREVIEW_DELAY_MS = 300;
 
 /** Cấu hình đang soạn của bước — phần quyết định nhóm ứng viên. */
-export interface ApproverDraft {
+interface ApproverDraft {
   /** Cách xác định nhóm người xử lý. */
   approverType: ApproverType;
   /** Ngưỡng bậc khi theo cấp bậc. */

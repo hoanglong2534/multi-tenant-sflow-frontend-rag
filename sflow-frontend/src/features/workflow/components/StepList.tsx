@@ -16,7 +16,7 @@ import type { WorkflowStep } from '../types/workflow';
 import { conditionSummary, handlerSummary, slaSummary } from '../utils/stepSummary';
 
 /** Thao tác trên một bước mà danh sách báo lên trang. */
-export interface StepListActions {
+interface StepListActions {
   /** Đổi thứ tự; nhận khoá các bước theo thứ tự mới. */
   onReorder: (orderedStepIds: number[]) => void;
   /** Mở trang cấu hình bước. */

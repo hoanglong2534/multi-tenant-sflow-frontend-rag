@@ -47,7 +47,7 @@ function dateOf(ms: number): string {
 // ─── Liên kết thanh toán có chữ ký ─────────────────────────────────────────────────────────
 
 /** Các phần của một liên kết thanh toán. */
-export interface PaymentLinkParts {
+interface PaymentLinkParts {
   /** Số hoá đơn trên đường dẫn. */
   invoiceNo: string;
   /** Hạn dùng của liên kết, giây kể từ 1970 (epoch). */
@@ -242,7 +242,7 @@ export function gatewaySignature(params: Record<string, string>): string {
 }
 
 /** Kết quả một lần cổng gọi ngược, theo khuôn `RspCode` / `Message` của cổng. */
-export interface IpnResult {
+interface IpnResult {
   /** Mã trả cổng: `00` đã ghi nhận, `02` đã xử lý trước đó, `04` lệch tiền, `97` sai chữ ký, `01` không thấy. */
   rspCode: '00' | '01' | '02' | '04' | '97';
   /** Câu trả cổng. */

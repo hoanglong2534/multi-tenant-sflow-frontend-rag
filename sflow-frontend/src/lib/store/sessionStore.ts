@@ -13,10 +13,10 @@ import type { Language, Scope } from '@/types/enums';
 import type { ActingFor, PlatformMeResponse, TenantMeResponse } from '@/types/session';
 
 /** unknown — đang kiểm phiên lúc mở trang; anonymous — chưa đăng nhập; authenticated — đã nạp xong tập quyền */
-export type SessionStatus = 'unknown' | 'anonymous' | 'authenticated';
+type SessionStatus = 'unknown' | 'anonymous' | 'authenticated';
 
 /** Người dùng đang đăng nhập. */
-export interface SessionUser {
+interface SessionUser {
   /** Khoá người dùng. */
   id: number;
   /** Tên đăng nhập. */
@@ -28,7 +28,7 @@ export interface SessionUser {
 }
 
 /** Toàn bộ trạng thái phiên. */
-export interface SessionState {
+interface SessionState {
   /** `unknown` lúc đang khôi phục, `anonymous` khi chưa đăng nhập, `authenticated` khi đã đăng nhập. */
   status: SessionStatus;
   /** Phạm vi nền tảng hay doanh nghiệp; `null` khi chưa đăng nhập. */

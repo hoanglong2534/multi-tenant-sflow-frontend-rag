@@ -15,7 +15,7 @@ import type { AskInput, ChatSessionQuery } from '../types/chat';
 import { chatApi } from './chatApi';
 
 /** Số tin nhắn mỗi lô. */
-export const MESSAGE_BATCH_SIZE = 50;
+const MESSAGE_BATCH_SIZE = 50;
 const CHAT_KEYS = [queryKeys.chat.all];
 
 /** Làm mới mọi dữ liệu hỏi đáp (danh sách phiên, tin nhắn, hạn mức). */

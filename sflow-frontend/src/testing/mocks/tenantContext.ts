@@ -11,7 +11,7 @@ import type { MockPackage, MockTenant, MockUser, TenantDb } from './model';
 import { displayDate, fail, requireClaims } from './mockServer';
 
 /** Kết quả kiểm phiên tenant của một lời gọi. */
-export interface TenantSession {
+interface TenantSession {
   /** Dòng Master của tenant trong mã thông báo. */
   tenant: MockTenant;
   /** Vùng dữ liệu của chính tenant đó — chỗ duy nhất bộ mock được đọc/ghi. */
@@ -50,7 +50,7 @@ export function tenantDisplayName(tenant: MockTenant): string {
 }
 
 /** Chặn lời gọi khi doanh nghiệp đã bị tạm khoá, hết hạn hoặc chấm dứt — kể cả khi trạng thái đổi giữa phiên. */
-export function assertTenantActive(endpoint: EndpointCode, tenant: MockTenant): void {
+function assertTenantActive(endpoint: EndpointCode, tenant: MockTenant): void {
   const name = tenantDisplayName(tenant);
   if (tenant.status === 'SUSPENDED') {
     fail(endpoint, 403, 'MSG-13', { params: { ten: name } });

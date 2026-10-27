@@ -193,7 +193,6 @@ function addSeedDocument(db: TenantDb, tenantCode: string, spec: SeedDocument, n
     status: 'UPLOADED',
     chunkCount: null,
     flaggedChunkCount: 0,
-    vectorCollection: `tenant_${tenantCode}_docs`,
     indexedAt: null,
     failure: null,
     indexVersion: null,

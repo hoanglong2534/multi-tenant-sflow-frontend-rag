@@ -21,7 +21,7 @@ import type { TenantEditableInfo, TenantInfo } from '../types/tenant';
 
 const DAY_MS = 86_400_000;
 /** Dữ liệu doanh nghiệp đã chấm dứt được giữ tối thiểu bấy nhiêu ngày. */
-export const RETENTION_DAYS = 90;
+const RETENTION_DAYS = 90;
 const TAX_CODE_PATTERN = /^[0-9]{10}(-[0-9]{3})?$/;
 const PHONE_PATTERN = /^[0-9+().\s-]{9,20}$/;
 

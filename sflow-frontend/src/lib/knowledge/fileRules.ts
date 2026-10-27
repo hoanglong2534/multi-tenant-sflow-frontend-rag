@@ -51,7 +51,7 @@ export interface KnowledgeFileInspection {
 }
 
 /** Đuôi tệp chữ thường kèm dấu chấm, ví dụ `.pdf`; không có đuôi thì chuỗi rỗng. */
-export function extensionOf(fileName: string): string {
+function extensionOf(fileName: string): string {
   const dot = fileName.lastIndexOf('.');
   return dot < 0 ? '' : fileName.slice(dot).toLowerCase();
 }

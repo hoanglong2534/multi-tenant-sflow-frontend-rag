@@ -16,7 +16,7 @@ function linearChannel(value: number): number {
  * Độ sáng tương đối của màu, 0 (đen) → 1 (trắng).
  * @returns `null` khi mã màu sai định dạng.
  */
-export function relativeLuminance(hexColor: string): number | null {
+function relativeLuminance(hexColor: string): number | null {
   const match = HEX_COLOR.exec(hexColor);
   if (!match?.[1]) return null;
   const value = Number.parseInt(match[1], 16);

@@ -219,7 +219,7 @@ export function RevenueReportPage() {
           </Flex>
         </SectionCard>
         {isValid ? (
-          <ReportBlock isLoading={report.isLoading} error={data ? null : report.error} onRetry={() => void report.refetch()} testId="revenue-report">
+          <ReportBlock isLoading={report.isLoading} isRefreshing={report.isPlaceholderData} error={data ? null : report.error} onRetry={() => void report.refetch()} testId="revenue-report">
             {isEmpty ? (
               <EmptyState
                 description={t('revenue.empty')}

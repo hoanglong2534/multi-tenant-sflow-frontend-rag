@@ -4,7 +4,7 @@ import type { TFunction } from 'i18next';
 import type { KnowledgeExcerpt } from './sourceTypes';
 
 /** Một phần của đoạn trích: thường hoặc được tô sáng. */
-export interface ExcerptPart {
+interface ExcerptPart {
   /** Nội dung phần. */
   text: string;
   /** `true` khi là phần được dùng để trả lời. */

@@ -26,7 +26,7 @@ const DATA_GROUPS = ['identity', 'contact', 'organization', 'roles', 'tickets', 
 type ExportFormat = 'xlsx' | 'pdf';
 
 /** Người được xuất dữ liệu. */
-export interface PersonalDataTarget {
+interface PersonalDataTarget {
   /** Khoá người dùng. */
   id: number;
   /** Họ và tên. */

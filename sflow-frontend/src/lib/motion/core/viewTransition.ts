@@ -110,7 +110,7 @@ export function supportsViewTransitions(): boolean {
 }
 
 /** Có dùng View Transitions cho lần cập nhật này không */
-export function canUseViewTransition(): boolean {
+function canUseViewTransition(): boolean {
   return (
     supportsViewTransitions() && !getMotionPreferences().reduced && document.visibilityState === 'visible'
   );
@@ -121,7 +121,7 @@ export function canUseViewTransition(): boolean {
  * Trong lúc chạy, <html> mang `data-vt-active`: màn nào gắn lúc đó thì PageEnter không gắn hiệu ứng vào dự phòng
  * — tránh hai hiệu ứng chồng nhau.
  */
-export async function runViewTransition(update: () => void | Promise<void>): Promise<void> {
+async function runViewTransition(update: () => void | Promise<void>): Promise<void> {
   if (!canUseViewTransition()) {
     await update();
     return;

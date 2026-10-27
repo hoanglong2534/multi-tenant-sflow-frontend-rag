@@ -25,7 +25,7 @@ export interface Branding {
 }
 
 /** Trả màu chủ đạo hợp lệ: màu sai định dạng hoặc chưa cấu hình → màu mặc định nền tảng, không để giao diện vỡ. */
-export function resolvePrimaryColor(primaryColor: string | null | undefined): string {
+function resolvePrimaryColor(primaryColor: string | null | undefined): string {
   return primaryColor && HEX_COLOR.test(primaryColor) ? primaryColor : PLATFORM_DEFAULT_PRIMARY;
 }
 

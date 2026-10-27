@@ -10,7 +10,7 @@ import { Link, type LinkProps } from 'react-router';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 
 /** Thuộc tính của liên kết có hiệu ứng chuyển màn — như `Link`, riêng `to` là chuỗi. */
-export interface TransitionLinkProps extends Omit<LinkProps, 'to'> {
+interface TransitionLinkProps extends Omit<LinkProps, 'to'> {
   /** Đường dẫn tuyệt đối dựng bằng pathOf() */
   to: string;
   /** `true` = gạch chân chạy từ trái sang phải khi rê chuột hoặc đi bằng bàn phím tới liên kết. */

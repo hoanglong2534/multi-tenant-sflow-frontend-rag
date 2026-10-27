@@ -2,7 +2,7 @@
  * Cầu điều hướng cho mã không nằm trong cây React (bộ xử lý lỗi, vòng đời phiên).
  * `routes/index.tsx` đăng ký hàm `navigate` của React Router; trước khi đăng ký thì dùng điều hướng của trình duyệt.
  */
-export interface NavigateOptions {
+interface NavigateOptions {
   /** `true` thì thay mục lịch sử hiện tại thay vì thêm mục mới. */
   replace?: boolean;
   /** Dữ liệu gửi kèm cho trang đích, không hiện trên địa chỉ. */

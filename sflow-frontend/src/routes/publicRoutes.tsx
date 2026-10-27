@@ -6,7 +6,7 @@
 import { renderScreenRoutes } from './screenRoutes';
 
 /** Mã màn mở được khi chưa đăng nhập: hai màn đăng nhập, quên và đặt lại mật khẩu, trang trạng thái, thanh toán. */
-export const PUBLIC_SCREENS = ['SCR-01', 'SCR-02', 'SCR-03', 'SCR-04', 'SCR-09', 'SCR-19', 'SCR-20'] as const;
+const PUBLIC_SCREENS = ['SCR-01', 'SCR-02', 'SCR-03', 'SCR-04', 'SCR-09', 'SCR-19', 'SCR-20'] as const;
 
 /** Dựng các tuyến công khai — không bọc kiểm phiên. */
 export function publicRoutes() {

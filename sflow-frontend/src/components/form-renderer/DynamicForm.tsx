@@ -23,7 +23,7 @@ const GROUPING_THRESHOLD = 15;
 const GROUP_SIZE = 10;
 
 /** Luật kiểm của antd cho một trường: chạy bộ kiểm dùng chung, báo câu lỗi tuỳ biến hoặc câu mặc định. */
-export function fieldRule(field: FormFieldDefinition, t: TFunction): Rule {
+function fieldRule(field: FormFieldDefinition, t: TFunction): Rule {
   return {
     validator: async (_rule, value: FieldValue | undefined) => {
       const error = checkFieldValue(field, value ?? null);
@@ -33,7 +33,7 @@ export function fieldRule(field: FormFieldDefinition, t: TFunction): Rule {
 }
 
 /** Giá trị ban đầu của biểu mẫu: giá trị điền sẵn của từng trường theo mã trường. */
-export function initialFieldValues(fields: FormFieldDefinition[]): Record<string, FieldValue> {
+function initialFieldValues(fields: FormFieldDefinition[]): Record<string, FieldValue> {
   return Object.fromEntries(fields.map((field) => [field.fieldKey, parseDefaultValue(field)]));
 }
 

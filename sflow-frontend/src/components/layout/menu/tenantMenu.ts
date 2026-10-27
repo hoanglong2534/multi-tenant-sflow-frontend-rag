@@ -7,7 +7,7 @@ import type { MenuGroup } from '@/config/screens';
 import { buildMenu } from './buildMenu';
 
 /** Thứ tự các nhóm menu của khu doanh nghiệp. */
-export const TENANT_MENU_GROUPS: readonly MenuGroup[] = [
+const TENANT_MENU_GROUPS: readonly MenuGroup[] = [
   'organization',
   'forms',
   'workflows',

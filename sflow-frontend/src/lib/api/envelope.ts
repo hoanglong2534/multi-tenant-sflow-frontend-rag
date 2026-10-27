@@ -21,7 +21,7 @@ export interface PageMeta {
 }
 
 /** Lỗi của một trường nhập liệu. */
-export interface ApiFieldError {
+interface ApiFieldError {
   /** Tên trường trong thân yêu cầu (camelCase), hoặc khoá trường của mẫu đơn khi gửi dữ liệu đơn. */
   key: string;
   /** Câu báo lỗi của trường. */
@@ -58,7 +58,7 @@ export interface ApiResponse<T> {
 export type EndpointCode = `EP-${string}`;
 
 /** Hai điểm cuối đăng nhập (nền tảng, doanh nghiệp). Lỗi 401 ở đây là "sai tên đăng nhập hoặc mật khẩu", báo ngay tại form, không chuyển trang. */
-export const LOGIN_ENDPOINTS: readonly EndpointCode[] = ['EP-04-01', 'EP-04-09'];
+const LOGIN_ENDPOINTS: readonly EndpointCode[] = ['EP-04-01', 'EP-04-09'];
 
 /** Mã HTTP 0 = không có phản hồi (mất mạng, máy chủ không chạy) */
 export const NETWORK_ERROR_STATUS = 0;

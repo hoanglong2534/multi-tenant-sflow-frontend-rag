@@ -325,7 +325,7 @@ export function TicketReportPage() {
           </Flex>
         </SectionCard>
         {isValid ? (
-          <ReportBlock isLoading={report.isLoading} error={data ? null : report.error} onRetry={() => void report.refetch()} testId="ticket-report">
+          <ReportBlock isLoading={report.isLoading} isRefreshing={report.isPlaceholderData} error={data ? null : report.error} onRetry={() => void report.refetch()} testId="ticket-report">
             {data && data.total === 0 ? (
               <EmptyState
                 description={<span data-testid="ticket-report-empty">{emptyText}</span>}

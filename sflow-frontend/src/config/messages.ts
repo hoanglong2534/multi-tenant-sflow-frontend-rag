@@ -11,7 +11,7 @@
  * Danh sách phải khớp kho câu báo của tài liệu đặc tả — sửa tài liệu trước rồi mới sửa ở đây.
  */
 /** Cách hiện một câu báo: dải xanh, dải vàng, dải đỏ, hộp thoại, hoặc ngay dưới ô nhập. */
-export type MessageKind = 'success' | 'warning' | 'error' | 'block' | 'inline';
+type MessageKind = 'success' | 'warning' | 'error' | 'block' | 'inline';
 
 /** Kiểu hiển thị của từng mã thông báo. */
 export const MESSAGE_KINDS = {

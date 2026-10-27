@@ -8,7 +8,7 @@ import type { InputProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 
 /** Một điều kiện mật khẩu: đủ độ dài, có chữ cái, có chữ số. */
-export type PasswordRule = 'length' | 'letter' | 'digit';
+type PasswordRule = 'length' | 'letter' | 'digit';
 
 const RULES: Record<PasswordRule, (value: string) => boolean> = {
   length: (value) => value.length >= 8 && value.length <= 100,

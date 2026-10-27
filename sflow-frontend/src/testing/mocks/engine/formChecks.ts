@@ -77,7 +77,7 @@ export function formQuotaOf(tenant: MockTenant, db: TenantDb): FormQuota {
  * `true` khi xuất bản phiên bản này sẽ vượt hạn mức. Mã đã có bản đang dùng thì xuất bản chỉ thay phiên bản — tổng số
  * không đổi nên không bị chặn.
  */
-export function wouldExceedQuota(tenant: MockTenant, db: TenantDb, form: MockFormTemplate): boolean {
+function wouldExceedQuota(tenant: MockTenant, db: TenantDb, form: MockFormTemplate): boolean {
   const quota = formQuotaOf(tenant, db);
   const replacesPublished = publishedVersionOf(db, form.formCode) !== undefined;
   return quota.limit !== null && !replacesPublished && quota.published >= quota.limit;

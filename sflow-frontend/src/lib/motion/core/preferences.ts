@@ -14,7 +14,7 @@ const REDUCE_QUERY = '(prefers-reduced-motion: reduce)';
 const HOVER_QUERY = '(hover: hover) and (pointer: fine)';
 
 /** Ưu tiên chuyển động hiện tại của người xem. */
-export interface MotionPreferences {
+interface MotionPreferences {
   /** true = chỉ dùng mờ dần hoặc hiện ngay, không dịch chuyển, không chuyển màn bằng View Transitions */
   reduced: boolean;
   /** Thiết bị có chuột thật — hiệu ứng hover chỉ bật khi true */
@@ -68,7 +68,7 @@ export function getMotionPreferences(): MotionPreferences {
 }
 
 /** Đăng ký nghe khi ưu tiên chuyển động đổi; trả hàm huỷ đăng ký. */
-export function subscribeMotionPreferences(listener: () => void): () => void {
+function subscribeMotionPreferences(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
 }

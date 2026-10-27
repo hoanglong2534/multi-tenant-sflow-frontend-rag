@@ -12,7 +12,7 @@ import { formatDate } from '@/utils/format/dateTime';
 import { formatNumber } from '@/utils/format/number';
 
 /** Giá trị trường có thể hiện — giá trị của đơn, không gồm tệp. */
-export type DisplayValue = string | number | boolean | string[] | null | undefined;
+type DisplayValue = string | number | boolean | string[] | null | undefined;
 
 /** Props của `FieldValueView`. */
 interface FieldValueViewProps {

@@ -20,7 +20,7 @@ const MIN_INITIAL_SCALE = 0.8;
 const PERCENT = 100;
 
 /** Chữ trên các nút của thanh công cụ. */
-export interface ZoomPanLabels {
+interface ZoomPanLabels {
   /** Tên vùng xem cho trình đọc màn hình, kèm cách dùng bàn phím. */
   viewport: string;
   /** Nút thu nhỏ. */

@@ -8,7 +8,7 @@
 import { useSyncExternalStore } from 'react';
 
 /** Trạng thái khởi động mà màn chờ đọc để vẽ. */
-export interface BootProgress {
+interface BootProgress {
   /** Đã kiểm xong phiên (có hay không có mã đăng nhập). */
   sessionReady: boolean;
   /** Màn đầu tiên đã gắn. */

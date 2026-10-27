@@ -16,7 +16,7 @@ import type { Operation } from '@/lib/api/errorMapping';
 export type ErrorMode = 'global' | 'inline' | 'silent';
 
 /** Thông tin thêm khai ở `meta` của truy vấn hoặc thao tác ghi. */
-export interface SflowQueryMeta extends Record<string, unknown> {
+interface SflowQueryMeta extends Record<string, unknown> {
   /** Cách hiển thị lỗi; bỏ trống = `global`. */
   errorMode?: ErrorMode;
 }

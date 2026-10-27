@@ -16,7 +16,7 @@ import { aiConfigApi } from './aiConfigApi';
 import { knowledgeApi } from './knowledgeApi';
 
 /** Khoảng tự làm mới khi còn tài liệu đang xử lý, mili giây. */
-export const KNOWLEDGE_REFRESH_MS = 5_000;
+const KNOWLEDGE_REFRESH_MS = 5_000;
 const KNOWLEDGE_KEYS = [queryKeys.knowledge.all];
 
 /** Một trang bảng tài liệu kèm số liệu đầu trang; tự làm mới khi còn tài liệu đang xử lý. */

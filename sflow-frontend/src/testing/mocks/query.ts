@@ -14,7 +14,7 @@ const MAX_PAGE_SIZE = 100;
 export { matchesQuery, normalizeText };
 
 /** Tham số trang mà điểm cuối nhận. */
-export interface PageInput {
+interface PageInput {
   /** Trang muốn lấy, đếm từ 0. */
   page?: number;
   /** Số dòng mỗi trang, 1–100. */

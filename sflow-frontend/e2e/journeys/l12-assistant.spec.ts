@@ -300,6 +300,8 @@ test('Lịch sử hỏi đáp: chỉ phiên của chính mình, số câu trả 
   await titleInput.press('Enter');
   await expect(msg(page, 'MSG-01')).toBeVisible();
   await expect(rowOf(page, 'Phép năm 2026')).toBeVisible();
+  // Menu vừa dùng còn chạy hiệu ứng đóng ~0,2 giây — mở menu khác lúc đó thì có hai mục "Xoá phiên" cùng hiện
+  await expect(page.locator('.ant-dropdown:not(.ant-dropdown-hidden)')).toHaveCount(0);
 
   await rowOf(page, 'Đơn đang chờ duyệt').getByRole('button', { name: /Thao tác khác/ }).click();
   await page.getByRole('menuitem', { name: 'Xoá phiên' }).click();

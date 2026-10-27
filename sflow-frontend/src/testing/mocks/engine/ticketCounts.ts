@@ -10,7 +10,7 @@ function submittedTickets(db: TenantDb): MockTicket[] {
 }
 
 /** `true` khi đơn còn đang chạy: chờ xử lý hoặc chờ hiệu chỉnh. */
-export function isRunning(ticket: MockTicket): boolean {
+function isRunning(ticket: MockTicket): boolean {
   return ticket.status === 'PENDING' || ticket.status === 'REVISION_REQUESTED';
 }
 

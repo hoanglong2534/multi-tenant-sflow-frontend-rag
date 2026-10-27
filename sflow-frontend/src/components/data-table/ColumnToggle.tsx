@@ -7,7 +7,7 @@ import { Button, Checkbox, Dropdown, Flex, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
 
 /** Một cột ẩn bật được. */
-export interface OptionalColumn {
+interface OptionalColumn {
   /** Khoá cột — trùng `key` của cột trong bảng. */
   key: string;
   /** Tên cột hiện trong danh sách. */

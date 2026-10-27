@@ -13,7 +13,7 @@ const PASSWORD_LETTERS = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ';
 const PASSWORD_DIGITS = '23456789';
 
 /** Một thư cần gửi. */
-export interface MailInput {
+interface MailInput {
   /** Mã mẫu thư, ví dụ `MAIL-07` (thư thông tin tài khoản). */
   template: string;
   /** Địa chỉ người nhận. */

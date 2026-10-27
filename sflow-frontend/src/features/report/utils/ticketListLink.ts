@@ -4,7 +4,7 @@
  */
 
 /** Bộ lọc gắn vào địa chỉ danh sách đơn; giá trị rỗng thì bỏ. */
-export type TicketListLinkFilters = Record<string, string | number | (string | number)[] | undefined>;
+type TicketListLinkFilters = Record<string, string | number | (string | number)[] | undefined>;
 
 /**
  * Địa chỉ danh sách đơn kèm bộ lọc.

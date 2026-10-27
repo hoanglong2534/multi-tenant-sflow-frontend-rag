@@ -4,7 +4,7 @@ import type { MenuGroup } from '@/config/screens';
 import { buildMenu } from './buildMenu';
 
 /** Thứ tự các nhóm menu của khu quản trị nền tảng. */
-export const ADMIN_MENU_GROUPS: readonly MenuGroup[] = [
+const ADMIN_MENU_GROUPS: readonly MenuGroup[] = [
   'packages',
   'tenants',
   'finance',

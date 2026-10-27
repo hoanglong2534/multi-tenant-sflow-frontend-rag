@@ -429,7 +429,7 @@ export function TenantDashboardPage() {
           ) : null
         }
       />
-      <ReportBlock isLoading={dashboard.isLoading} error={data ? null : dashboard.error} onRetry={() => void dashboard.refetch()} testId="tenant-dashboard">
+      <ReportBlock isLoading={dashboard.isLoading} isRefreshing={dashboard.isPlaceholderData} error={data ? null : dashboard.error} onRetry={() => void dashboard.refetch()} testId="tenant-dashboard">
         {data ? (
           <Flex vertical gap={token.marginMD} ref={blocksRef}>
             {data.configWarnings ? <ConfigBlock block={data.configWarnings} /> : null}

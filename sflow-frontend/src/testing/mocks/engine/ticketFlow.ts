@@ -28,7 +28,7 @@ export interface StepActivation {
 }
 
 /** Kết quả gửi đơn. */
-export type SubmitOutcome =
+type SubmitOutcome =
   | { ok: true; activation: StepActivation | null }
   /** Mẫu đơn đã dùng hết 9999 số thứ tự của tháng. */
   | { ok: false; reason: 'CODE_EXHAUSTED' };
@@ -80,7 +80,7 @@ export function touch(ticket: MockTicket, at: number): void {
  * hàng đợi chung hoặc giao tay → vẫn chờ, chưa ai giữ.
  * @param actorUserId người làm đơn chuyển sang bước này (người gửi, người vừa duyệt) — ghi vào dòng tự giao việc.
  */
-export function activateStep(db: TenantDb, ticket: MockTicket, step: MockTicketStep, actorUserId: number, at: number): StepActivation {
+function activateStep(db: TenantDb, ticket: MockTicket, step: MockTicketStep, actorUserId: number, at: number): StepActivation {
   const definition = db.workflowSteps.find((candidate) => candidate.id === step.workflowStepId);
   const iso = new Date(at).toISOString();
   let configWarning = false;
@@ -248,7 +248,7 @@ export function requestRevision(db: TenantDb, ticket: MockTicket, actorUserId: n
 }
 
 /** Kết quả tính lại các bước khi gửi lại sau hiệu chỉnh. */
-export interface RecomputeResult {
+interface RecomputeResult {
   /** Bước quy trình được bổ sung vì dữ liệu mới thoả thêm điều kiện. */
   added: MockTicketStep[];
   /** Tên các bước chưa xử lý bị bỏ vì dữ liệu mới không còn thoả điều kiện. */
@@ -269,7 +269,7 @@ function anchorStepOrder(db: TenantDb, steps: MockTicketStep[], current: MockTic
  * chuyển tiếp, xoá bước chờ tới lượt sinh từ quy trình (giữ bước do chuyển tiếp), sinh lại các bước quy trình sau mốc nếu
  * điều kiện thoả, đánh số lại liên tục. Bước hiện tại sinh từ quy trình mà không còn thoả điều kiện thì đánh dấu bỏ qua.
  */
-export function recomputeSteps(db: TenantDb, ticket: MockTicket): RecomputeResult {
+function recomputeSteps(db: TenantDb, ticket: MockTicket): RecomputeResult {
   const result: RecomputeResult = { added: [], removedNames: [], currentSkipped: false };
   const current = currentStepOf(db, ticket);
   if (!current || ticket.workflowId === null) return result;
@@ -302,7 +302,7 @@ export function recomputeSteps(db: TenantDb, ticket: MockTicket): RecomputeResul
 }
 
 /** Một bước của đường đi xem trước lúc hiệu chỉnh — kèm thay đổi so với đường đi hiện tại. */
-export interface RevisionPreviewStep extends PreviewStep {
+interface RevisionPreviewStep extends PreviewStep {
   /** `ADDED` khi bước sẽ được thêm, `REMOVED` khi bước đang có sẽ bị bỏ; `null` khi không đổi. */
   change: 'ADDED' | 'REMOVED' | null;
 }

@@ -13,7 +13,7 @@ import { activeAdminIds } from '../rbac';
 import { applyDelegations, isWorking, resolveCandidates, type DelegationSwap } from './candidateResolver';
 
 /** Kết quả ba giai đoạn đầu: nhóm ứng viên hợp lệ và các lần thay theo uỷ quyền. */
-export interface EligibleCandidates {
+interface EligibleCandidates {
   /** Ứng viên còn lại sau khi loại trừ, sắp theo khoá người dùng. */
   candidates: MockUser[];
   /** Các lần thay người theo uỷ quyền ở giai đoạn 2. */
@@ -21,7 +21,7 @@ export interface EligibleCandidates {
 }
 
 /** Kết quả phân công một bước. */
-export interface AssignmentResult {
+interface AssignmentResult {
   /** Người nhận bước; `null` khi bước vào hàng đợi chung hoặc chờ trưởng đơn vị giao tay. */
   assigneeUserId: number | null;
   /** Người lẽ ra nhận nhưng đang uỷ quyền đi vắng; `null` khi không thay ai. */

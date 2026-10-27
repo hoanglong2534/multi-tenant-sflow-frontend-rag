@@ -8,7 +8,7 @@ import { Flex, theme, Typography } from 'antd';
 import { CHART_SERIES_COLORS } from './chartPalette';
 
 /** Một dòng của biểu đồ. */
-export interface BarListItem {
+interface BarListItem {
   /** Khoá dòng, báo về khi bấm. */
   key: string;
   /** Tên dòng. */

@@ -113,7 +113,7 @@ export function useTicketTimeline(id: number | null, round: number | null) {
 }
 
 /** Dữ liệu lưu nháp: đơn mới (`id` `null`) hoặc đơn đã có. */
-export interface SaveDraftInput {
+interface SaveDraftInput {
   /** Khoá đơn; `null` khi lưu lần đầu. */
   id: number | null;
   /** Phiên bản mẫu đơn — dùng khi lưu lần đầu. */
@@ -169,14 +169,6 @@ export function useRequestCancel() {
     mutationFn: ({ id, reason }: { id: number; reason: string }) => ticketApi.requestCancel(id, reason),
     successCode: 'MSG-01',
     invalidate: TICKET_KEYS,
-    errorMode: 'inline',
-  });
-}
-
-/** Tải một tệp lên trường tệp của đơn; lỗi trả về để ô tệp hiện. */
-export function useUploadAttachment() {
-  return useAppMutation({
-    mutationFn: ({ id, fieldKey, file }: { id: number; fieldKey: string; file: File }) => ticketApi.uploadAttachment(id, fieldKey, file),
     errorMode: 'inline',
   });
 }

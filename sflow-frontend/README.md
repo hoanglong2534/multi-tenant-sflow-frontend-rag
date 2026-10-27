@@ -568,6 +568,9 @@ Ví dụ màn _Báo cáo đơn_ (đang giữ chỗ):
 | Cấm chèn HTML thô, `eval`, `console`                                                      | `eslint.config.js`                                     |
 | Câu báo lỗi chỉ đi qua mã `MSG-*`, không lộ chi tiết kỹ thuật                             | `lib/api/errorMapping.ts` · `components/feedback/`     |
 | Mã mock và trang dev không có trong bản dựng production                                   | `vite.config.ts`                                       |
+| Chỉ chuyển sang cổng thanh toán khi địa chỉ là `https:` (chặn `javascript:`, địa chỉ lạ)  | `features/platform/api/paymentHttpApi.ts`              |
+| Thẻ mở tệp PDF gốc bị cắt `opener` — trang trong thẻ không với ngược về ứng dụng           | `components/knowledge/SourceModal.tsx`                 |
+| Máy chủ dev từ chối `/__open-in-editor` (lỗ hổng chạy lệnh của Vite ≤ 6.4.3 trên Windows) | `vite.config.ts`                                       |
 
 **Phải cấu hình ở cửa vào (Traefik, middleware `headers`)**
 
@@ -584,6 +587,7 @@ Strict-Transport-Security: max-age=31536000
 
 - `style-src 'unsafe-inline'` cần vì Ant Design 5 chèn thẻ `<style>` lúc chạy. Muốn bỏ thì truyền nonce qua `ConfigProvider csp`.
 - `Referrer-Policy: no-referrer` vì mã đặt lại mật khẩu nằm trên địa chỉ trang.
+- `img-src` không có `blob:`: mã đọc ảnh (logo, ảnh đại diện) qua data URL — đừng đổi sang `URL.createObjectURL` cho thẻ ảnh. Đã chạy e2e trên bản dựng mang đúng header này: không vi phạm nào.
 - **Không cần CORS:** Traefik phục vụ giao diện ở `/` và chuyển `/api/**` tới các service, cùng một origin. Khi dev, proxy của Vite làm việc này.
 
 ---

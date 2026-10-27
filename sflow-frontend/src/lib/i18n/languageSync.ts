@@ -7,7 +7,7 @@ import { sessionApi } from '@/lib/api/sessionApi';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { isLanguage, type Language } from '@/types/enums';
 
-import { DEFAULT_LANGUAGE, i18n } from './i18n';
+import { i18n } from './i18n';
 
 const BROWSER_LANGUAGE_KEY = 'sflow.lang';
 
@@ -34,11 +34,6 @@ export function applyLanguage(language: Language): void {
   void i18n.changeLanguage(language);
   document.documentElement.lang = language;
   useSessionStore.getState().setLanguage(language);
-}
-
-/** Ngôn ngữ lúc mở trang khi chưa có phiên: lựa chọn đã lưu ở trình duyệt, không thì tiếng Việt. */
-export function initialLanguage(): Language {
-  return readBrowserLanguage() ?? DEFAULT_LANGUAGE;
 }
 
 /** Người dùng chủ động đổi ngôn ngữ ở thanh trên cùng hoặc màn đăng nhập. */

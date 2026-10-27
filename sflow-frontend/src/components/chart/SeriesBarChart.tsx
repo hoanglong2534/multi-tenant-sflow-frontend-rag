@@ -9,7 +9,7 @@ import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Toolti
 import { seriesColor } from './chartPalette';
 
 /** Một nhóm cột. */
-export interface SeriesBarGroup {
+interface SeriesBarGroup {
   /** Khoá nhóm báo về khi bấm, ví dụ `2026-09`. */
   key: string;
   /** Nhãn dưới cụm cột, ví dụ `09/26`. */
@@ -21,7 +21,7 @@ export interface SeriesBarGroup {
 }
 
 /** Một chuỗi số. */
-export interface SeriesDefinition {
+interface SeriesDefinition {
   /** Khoá chuỗi, trùng khoá trong `values`. */
   key: string;
   /** Tên chuỗi trong chú giải. */

@@ -45,7 +45,7 @@ function scheduleExpiry(): void {
 }
 
 /** Dọn mọi thứ phía trình duyệt — gọi trước khi ghi mã mới và khi kết thúc phiên */
-export function clearClientState(): void {
+function clearClientState(): void {
   clearExpiryTimer();
   void queryClient.cancelQueries();
   queryClient.clear();
@@ -130,7 +130,7 @@ export async function refreshSession(): Promise<void> {
 }
 
 /** Kết thúc phiên phía trình duyệt — không điều hướng */
-export function endSession(): void {
+function endSession(): void {
   clearToken();
   clearClientState();
   useSessionStore.getState().markAnonymous();

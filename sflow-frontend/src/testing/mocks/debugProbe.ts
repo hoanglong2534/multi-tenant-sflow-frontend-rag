@@ -9,7 +9,7 @@ import { setAiFault, type AiFault } from './aiFaults';
 import { getDb, resetMockDb } from './db';
 
 /** Các hàm gỡ lỗi gắn lên `window.__sflowDebug`. */
-export interface SflowDebug {
+interface SflowDebug {
   /** Các khoá truy vấn đang có trong bộ đệm. */
   queryKeys(): unknown[];
   /** Dữ liệu đang nằm trong bộ đệm truy vấn — để kiểm không còn dữ liệu tenant trước */

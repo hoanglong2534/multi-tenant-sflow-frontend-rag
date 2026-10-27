@@ -12,7 +12,7 @@ export interface TreeInput {
 }
 
 /** Một nút đã xếp chỗ. */
-export interface PlacedNode {
+interface PlacedNode {
   /** Khoá nút. */
   id: string;
   /** Khoá nút cha; `null` với nút gốc. */
@@ -24,7 +24,7 @@ export interface PlacedNode {
 }
 
 /** Kết quả xếp chỗ: các nút và kích thước toàn sơ đồ. */
-export interface TreeLayout {
+interface TreeLayout {
   /** Mọi nút đã có toạ độ. */
   nodes: PlacedNode[];
   /** Bề rộng sơ đồ, điểm ảnh. */

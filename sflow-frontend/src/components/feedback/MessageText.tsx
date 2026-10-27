@@ -10,7 +10,7 @@ import type { MsgCode } from '@/config/messages';
 import type { MessageParams } from '@/types/common';
 
 /** Dữ liệu để hiện một câu báo. */
-export interface MessageTextProps {
+interface MessageTextProps {
   /** Mã thông báo. */
   code: MsgCode;
   /** Tham số điền vào mẫu câu. */

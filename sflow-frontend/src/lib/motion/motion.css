@@ -4,7 +4,7 @@
  *   --motion-micro | --motion-ui | --motion-reveal | --motion-page · --motion-ease-out | --motion-ease-in-out ·
  *   --motion-distance-enter | --motion-distance-micro | --motion-distance-lift · --motion-stagger-step | --motion-stagger-max
  *                                                       ← lib/motion/core/cssVariables.ts (từ lib/motion/tokens.ts)
- *   --sflow-surface | --sflow-surface-glass | --sflow-shadow-raised | --sflow-layout-bg ·
+ *   --sflow-surface | --sflow-surface-glass | --sflow-shadow-raised ·
  *   --sflow-accent | --sflow-accent-soft (màu chủ đạo của doanh nghiệp)                ← lib/theme/cssVariables.ts
  * <html data-motion="full|reduce"> do lib/motion/core/preferences.ts ghi — nguồn duy nhất cho giảm chuyển động.
  * Chỉ animate transform, opacity, clip-path — riêng vẽ nét SVG dời stroke-dashoffset (mục "Vẽ nét").

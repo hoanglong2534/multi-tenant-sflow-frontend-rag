@@ -18,7 +18,7 @@ import { SHARED_SCREENS } from './sharedRoutes';
  * Vắng trang thanh toán hoá đơn và trang kết quả thanh toán (SCR-19, SCR-20): doanh nghiệp mở chúng từ thư báo hoá đơn,
  * không cần đăng nhập, nên thuộc nhóm công khai (publicRoutes.tsx). Cuối danh sách là các màn dùng chung hai khu.
  */
-export const ADMIN_SCREENS = [
+const ADMIN_SCREENS = [
   'SCR-10',
   'SCR-11',
   'SCR-12',

@@ -9,7 +9,7 @@ import type { MockDelegation, MockUser, TenantDb } from '../model';
 import { isListed } from '../rbac';
 
 /** Cấu hình người xử lý cần giải. */
-export interface ApproverConfig {
+interface ApproverConfig {
   /** Cách xác định nhóm. */
   approverType: ApproverType;
   /** Ngưỡng bậc khi theo cấp bậc. */

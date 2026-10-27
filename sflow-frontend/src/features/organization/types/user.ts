@@ -219,9 +219,6 @@ export interface AnonymizeInput {
   reason: string;
 }
 
-/** Định dạng tệp dữ liệu cá nhân: bảng tính, hoặc dữ liệu để trình duyệt tự dựng PDF. */
-export type PersonalDataFormat = 'xlsx' | 'json';
-
 /** Một đơn đã gửi trong tệp dữ liệu cá nhân. */
 export interface PersonalDataTicket {
   /** Mã đơn. */

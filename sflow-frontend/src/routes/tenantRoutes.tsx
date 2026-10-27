@@ -17,7 +17,7 @@ import { SHARED_SCREENS } from './sharedRoutes';
  * của một màn hình; tên màn, đường dẫn, quyền, menu của mã khai ở `config/screens.ts`. Màn Hợp đồng và hoá đơn của doanh
  * nghiệp (SCR-66) đọc dữ liệu Master nhưng thuộc cây này vì quản trị doanh nghiệp xem trong khu của mình. Cuối là màn dùng chung.
  */
-export const TENANT_SCREENS = [
+const TENANT_SCREENS = [
   'SCR-29',
   'SCR-30',
   'SCR-31',

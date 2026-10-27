@@ -231,6 +231,7 @@ function RevenueTrend() {
       title={t('platform.revenueTrend')}
       extra={<TransitionLink to={pathOf('SCR-26')}>{t('platform.openRevenueReport')}</TransitionLink>}
       isLoading={revenue.isLoading}
+      isRefreshing={revenue.isPlaceholderData}
       error={revenue.data ? null : revenue.error}
       onRetry={() => void revenue.refetch()}
       testId="block-revenue-trend"
@@ -288,12 +289,12 @@ export function PlatformDashboardPage() {
         }
       />
       <Flex vertical gap={token.marginMD} ref={blocksRef}>
-        <ReportBlock isLoading={dashboard.isLoading} error={blockError} onRetry={retry} testId="block-summary">
+        <ReportBlock isLoading={dashboard.isLoading} isRefreshing={dashboard.isPlaceholderData} error={blockError} onRetry={retry} testId="block-summary">
           {data ? <SummaryCards dashboard={data} /> : null}
         </ReportBlock>
         <Row gutter={[token.margin, token.margin]}>
           <Col span={16}>
-            <ReportBlock title={t('platform.attention')} isLoading={dashboard.isLoading} error={blockError} onRetry={retry} testId="block-attention">
+            <ReportBlock title={t('platform.attention')} isLoading={dashboard.isLoading} isRefreshing={dashboard.isPlaceholderData} error={blockError} onRetry={retry} testId="block-attention">
               {data && !hasTenants ? (
                 <EmptyState
                   description={t('platform.noTenants')}
@@ -308,7 +309,7 @@ export function PlatformDashboardPage() {
             </ReportBlock>
           </Col>
           <Col span={8}>
-            <ReportBlock title={t('platform.expiring')} isLoading={dashboard.isLoading} error={blockError} onRetry={retry} testId="block-expiring">
+            <ReportBlock title={t('platform.expiring')} isLoading={dashboard.isLoading} isRefreshing={dashboard.isPlaceholderData} error={blockError} onRetry={retry} testId="block-expiring">
               {data ? <ExpiringList dashboard={data} /> : null}
             </ReportBlock>
           </Col>
@@ -318,7 +319,7 @@ export function PlatformDashboardPage() {
             <RevenueTrend />
           </Col>
           <Col span={10}>
-            <ReportBlock title={t('platform.byPackage')} isLoading={dashboard.isLoading} error={blockError} onRetry={retry} testId="block-by-package">
+            <ReportBlock title={t('platform.byPackage')} isLoading={dashboard.isLoading} isRefreshing={dashboard.isPlaceholderData} error={blockError} onRetry={retry} testId="block-by-package">
               {data && data.tenantsByPackage.length > 0 ? (
                 <ShareDonutChart
                   testId="package-share"

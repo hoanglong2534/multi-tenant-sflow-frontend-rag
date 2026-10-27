@@ -10,7 +10,7 @@ import type { FormQuota, FormRow } from '../types/form';
 const QUOTA_WARNING_PERCENT = 90;
 
 /** Nhãn trạng thái hiển thị: nháp · đang dùng · đã thu hồi · lưu trữ (bị phiên bản mới thay). */
-export type FormStatusKey = 'DRAFT' | 'PUBLISHED' | FormArchiveReason;
+type FormStatusKey = 'DRAFT' | 'PUBLISHED' | FormArchiveReason;
 
 /** Nhãn trạng thái của một phiên bản theo trạng thái và lý do lưu trữ. */
 export function statusKeyOf(status: FormStatus, archiveReason: FormArchiveReason | null): FormStatusKey {

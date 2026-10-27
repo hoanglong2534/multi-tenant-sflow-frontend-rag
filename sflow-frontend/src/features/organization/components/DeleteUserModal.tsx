@@ -12,7 +12,7 @@ import { useDeleteUser } from '../api/userQueries';
 import type { UserTicketStats } from '../types/user';
 
 /** Người bị xoá. */
-export interface DeleteUserTarget {
+interface DeleteUserTarget {
   /** Khoá người dùng. */
   id: number;
   /** Họ và tên. */
