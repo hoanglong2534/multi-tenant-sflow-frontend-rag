@@ -13,6 +13,7 @@ import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { MessageText } from '@/components/feedback/MessageText';
+import { LazyAnimatedList } from '@/components/motion/LazyAnimatedList';
 import { NotificationRow } from '@/components/notification/NotificationRow';
 import { ALERT_VISUAL, NOTIFICATION_VISUAL } from '@/components/notification/notificationVisual';
 import { pathOf } from '@/config/screens';
@@ -120,10 +121,14 @@ function TenantPanel({ tenantCode, unread, onClose }: { tenantCode: string | nul
     <>
       <PanelHeader title={t('bell.title')} action={markAllButton} />
       {hasItems ? (
-        <div role="list" aria-label={t('bell.title')}>
-          {items.map((item) => (
+        // Thông báo mới về khi bảng đang mở, đánh dấu đã đọc: các dòng trượt về chỗ mới
+        <LazyAnimatedList
+          items={items}
+          getKey={(item) => item.id}
+          roles={{ list: 'list', item: 'none' }}
+          ariaLabel={t('bell.title')}
+          renderItem={(item) => (
             <NotificationRow
-              key={item.id}
               compact
               icon={NOTIFICATION_VISUAL[item.type].icon}
               tone={NOTIFICATION_VISUAL[item.type].tone}
@@ -143,8 +148,8 @@ function TenantPanel({ tenantCode, unread, onClose }: { tenantCode: string | nul
                   : undefined
               }
             />
-          ))}
-        </div>
+          )}
+        />
       ) : (
         <PanelState loading={list.isLoading} error={list.error} empty={items.length === 0} emptyText={t('bell.empty')} />
       )}

@@ -8,11 +8,29 @@
  *   3. Trình duyệt chạy hiệu ứng theo motion.css (vùng nội dung mờ dần và trồi lên; thanh bên, thanh trên đứng yên).
  * Không chuyển bằng View Transitions khi: trình duyệt không hỗ trợ · người xem bật giảm chuyển động · tab đang ẩn ·
  * chỉ đổi tham số trên cùng một màn. Khi đó trang mới vẫn có hiệu ứng vào bằng CSS (`.sflow-page-enter`).
+ *
+ * Phần tử chung (danh sách → chi tiết): nơi gọi đưa kèm phần tử vừa bấm (tên trong dòng). Phần tử đó mang tên chuyển cảnh
+ * `sflow-shared` trong ảnh chụp màn cũ; ở màn mới, phần tử đánh dấu `data-shared-target` (tên trong tiêu đề trang chi tiết)
+ * nhận cùng tên — trình duyệt cho nó "bay" từ chỗ cũ tới chỗ mới. Màn chi tiết thường hiện tiêu đề sau khi nạp xong dữ liệu,
+ * nên trước khi chụp màn mới chờ phần tử đích xuất hiện thêm tối đa SHARED_TARGET_WAIT_MS; không thấy thì phần tử cũ chỉ mờ đi.
  */
 import { getMotionPreferences } from './preferences';
 
 const PRELOAD_WAIT_MS = 400;
 const PAGE_WAIT_MS = 400;
+const SHARED_TARGET_WAIT_MS = 600;
+/** Khoảng kiểm lại phần tử đích, mili giây (khoảng một khung hình). */
+const SHARED_TARGET_POLL_MS = 16;
+/** Tên chuyển cảnh của phần tử chung — motion.css đặt nhịp cho nó. */
+const SHARED_NAME = 'sflow-shared';
+/** Bộ chọn phần tử đích ở màn mới. */
+const SHARED_TARGET_SELECTOR = '[data-shared-target]';
+
+/** Tuỳ chọn của một lần chuyển màn có hiệu ứng. */
+export interface TransitionOptions {
+  /** Phần tử ở màn cũ bay sang chỗ phần tử đích của màn mới (tên trong dòng danh sách → tiêu đề trang chi tiết). */
+  sharedElement?: HTMLElement | null;
+}
 
 /** Hàm nạp trước mã của màn ứng với đường dẫn; trả `undefined` khi không biết màn đó. */
 type RoutePreloader = (pathname: string) => Promise<unknown> | undefined;
@@ -41,6 +59,26 @@ function waitForNextPageMount(timeoutMs: number): Promise<void> {
       resolve();
     }
     pageWaiters.push(done);
+  });
+}
+
+/**
+ * Chờ phần tử đích của phần tử chung xuất hiện ở màn mới, tối đa `timeoutMs`. Kiểm bằng hẹn giờ, KHÔNG bằng
+ * requestAnimationFrame: hàm này chạy trong lúc View Transition chờ cập nhật — trình duyệt tạm dừng vẽ nên khung hình không
+ * tới, vòng chờ treo tới khi trình duyệt tự huỷ chuyển cảnh (đã gặp khi dựng hiệu ứng này).
+ */
+function waitForSharedTarget(timeoutMs: number): Promise<void> {
+  return new Promise((resolve) => {
+    const startedAt = performance.now();
+    const check = () => {
+      const found = document.querySelector(SHARED_TARGET_SELECTOR) !== null;
+      if (found || performance.now() - startedAt > timeoutMs) {
+        resolve();
+        return;
+      }
+      setTimeout(check, SHARED_TARGET_POLL_MS);
+    };
+    check();
   });
 }
 
@@ -108,7 +146,7 @@ function targetPath(to: string): { pathname: string; search: string } {
  * Chuyển màn có hiệu ứng. `go` là lời gọi điều hướng thật (navigate của React Router); `to` là đường dẫn đích
  * dạng chuỗi tuyệt đối — mọi đường dẫn trong SFLOW dựng bằng `pathOf()` nên luôn là chuỗi.
  */
-export async function navigateWithTransition(go: () => void, to: string): Promise<void> {
+export async function navigateWithTransition(go: () => void, to: string, options: TransitionOptions = {}): Promise<void> {
   const target = targetPath(to);
   const samePage = target.pathname === window.location.pathname;
   if (samePage || !canUseViewTransition()) {
@@ -116,9 +154,23 @@ export async function navigateWithTransition(go: () => void, to: string): Promis
     return;
   }
   await withTimeout(preloader?.(target.pathname), PRELOAD_WAIT_MS);
-  await runViewTransition(async () => {
-    const mounted = waitForNextPageMount(PAGE_WAIT_MS);
-    go();
-    await mounted;
-  });
+  const shared = options.sharedElement?.isConnected ? options.sharedElement : null;
+  const root = document.documentElement;
+  // Đặt tên ngay trước khi trình duyệt chụp màn cũ
+  if (shared) shared.style.viewTransitionName = SHARED_NAME;
+  try {
+    await runViewTransition(async () => {
+      // Màn cũ đã chụp xong — gỡ tên ở phần tử cũ để màn mới không có hai phần tử cùng tên
+      if (shared) shared.style.viewTransitionName = '';
+      const mounted = waitForNextPageMount(PAGE_WAIT_MS);
+      go();
+      await mounted;
+      if (!shared) return;
+      await waitForSharedTarget(SHARED_TARGET_WAIT_MS);
+      root.dataset.vtShared = 'true';
+    });
+  } finally {
+    if (shared) shared.style.viewTransitionName = '';
+    delete root.dataset.vtShared;
+  }
 }

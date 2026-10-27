@@ -1,12 +1,14 @@
 /**
  * Dòng thời gian xử lý của đơn: mục "Gửi đơn" rồi từng bước theo thứ tự — trạng thái bước, người giữ (cả hai tên khi xử lý
  * thay theo uỷ quyền), luật chọn đã dùng, lúc nhận, lúc xong, thời gian giữ, hạn, và nhật ký kèm ý kiến dưới mỗi bước.
- * Đơn qua nhiều vòng nộp thì có ô lọc theo vòng.
+ * Đơn qua nhiều vòng nộp thì có ô lọc theo vòng. Khi dòng thời gian hiện, đường dọc nối các mục tự vẽ từ trên xuống, chấm của
+ * từng mục bật nhẹ lần lượt (lớp `sflow-timeline-draw` ở lib/motion/motion.css); chữ luôn hiện ngay.
  */
 import { Flex, Select, Space, Tag, Timeline, Typography, theme, type GlobalToken } from 'antd';
 import { useTranslation } from 'react-i18next';
 
 import { UserAvatar } from '@/components/user/UserAvatar';
+import { drawIndexStyle } from '@/lib/motion';
 import { formatDateTime } from '@/utils/format/dateTime';
 
 import type { TicketDetail, TicketPerson, TicketStepView, TimelineEntry } from '../types/ticket';
@@ -20,6 +22,8 @@ const HIDDEN_ACTIONS = ['AUTO_ASSIGN'];
 const TARGET_ACTIONS = ['FORWARD', 'REASSIGN', 'TRANSFER_REQUEST'];
 const AVATAR_SIZE = 20;
 const ROUND_SELECT_WIDTH = 180;
+/** Thứ tự vẽ lớn nhất — đơn nhiều bước vẫn vẽ xong dòng thời gian trong khoảng một giây. */
+const MAX_DRAW_INDEX = 6;
 
 /** Props của `TicketTimeline`. */
 interface TicketTimelineProps {
@@ -140,7 +144,7 @@ export function TicketTimeline({ ticket, entries, round, onRoundChange, now }: T
   const ticketLevel = visible.filter((entry) => entry.ticketStepId === null || !ticket.steps.some((step) => step.id === entry.ticketStepId));
   const roundOptions = Array.from({ length: ticket.submissionRound }, (_, index) => ({ value: index + 1, label: t('timeline.roundOption', { n: index + 1 }) }));
 
-  const items = [
+  const steps = [
     {
       color: token.colorTextQuaternary,
       children: (
@@ -160,6 +164,7 @@ export function TicketTimeline({ ticket, entries, round, onRoundChange, now }: T
       ),
     })),
   ];
+  const items = steps.map((item, index) => ({ ...item, style: drawIndexStyle(Math.min(index, MAX_DRAW_INDEX)) }));
 
   return (
     <Flex vertical gap={token.margin}>
@@ -175,7 +180,7 @@ export function TicketTimeline({ ticket, entries, round, onRoundChange, now }: T
           />
         </Space>
       ) : null}
-      <Timeline items={items} />
+      <Timeline className="sflow-timeline-draw" items={items} />
     </Flex>
   );
 }

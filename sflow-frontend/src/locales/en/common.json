@@ -393,6 +393,49 @@
       "absent": "Absent",
       "coexist": "Both sides coexist without conflict and cannot see each other (unit code in {{dept}} tenants, username in {{users}} tenants).",
       "noCollision": "No duplicates found — enter another code or name to compare."
+    },
+    "walkthrough": {
+      "title": "Walkthrough: a request reaches the right data area",
+      "claim": "An animation of the path a read request takes — press Next step to see each stage. The blocks below are the real checks.",
+      "browser": "Browser",
+      "token": "Token: {{code}}",
+      "fakePath": "Address: /t/other/…",
+      "filter": "Tenant filter",
+      "context": "Context: {{code}}",
+      "ownDb": "{{code}} data area",
+      "ownDbNote": "Dedicated connection account",
+      "otherDb": "Another tenant's data area",
+      "otherDbNote": "No permission to connect",
+      "previous": "Previous step",
+      "next": "Next step",
+      "restart": "Watch again",
+      "counter": "Step {{current}}/{{total}}",
+      "steps": {
+        "ready": {
+          "title": "About to send",
+          "description": "A {{code}} user opens a list screen. The browser prepares a read request carrying the token received at sign-in."
+        },
+        "send": {
+          "title": "Sent with the token",
+          "description": "The request reaches the server. The token carries the tenant code {{code}} and is signed by the server — the user cannot change it."
+        },
+        "filter": {
+          "title": "The filter trusts only the token",
+          "description": "The tenant filter reads the tenant code from the token and ignores the code in the address (even if someone changed it to another tenant), then records the {{code}} context for this request."
+        },
+        "connect": {
+          "title": "Pick the right data area",
+          "description": "Using the context, the system takes a connection to the dedicated {{code}} data area — one database per tenant, no tenant column that a query could forget to filter."
+        },
+        "deny": {
+          "title": "No way into other areas",
+          "description": "The {{code}} connection account has no permission on other tenants' databases, so even a bug cannot read the wrong data."
+        },
+        "finish": {
+          "title": "Return data, clear context",
+          "description": "Data goes back to the browser. When the request ends the tenant context is always cleared — the next request on the same worker never inherits the {{code}} context."
+        }
+      }
     }
   },
   "passwordRule": {

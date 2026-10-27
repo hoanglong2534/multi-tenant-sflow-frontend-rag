@@ -369,7 +369,7 @@ function DocumentView({ document }: { document: KnowledgeDetail }) {
 
   return (
     <>
-      <PageHeader title={document.docName} extra={<HeaderActions document={document} onReplace={goReplace} />} />
+      <PageHeader title={<span data-shared-target="">{document.docName}</span>} extra={<HeaderActions document={document} onReplace={goReplace} />} />
       <Flex vertical gap={token.marginMD}>
         {failure ? <FailureSection document={document} failure={failure} onReplace={goReplace} /> : null}
         {document.status === 'INDEXED' && document.flaggedChunkCount > 0 ? (

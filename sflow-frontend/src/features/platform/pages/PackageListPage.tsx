@@ -195,6 +195,7 @@ export function PackageListPage() {
           />
         </FilterBar>
         <ServerTable<ServicePackage>
+          staggerRows
           rowKey="id"
           size="middle"
           columns={columns}

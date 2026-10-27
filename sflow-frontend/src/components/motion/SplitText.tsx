@@ -6,8 +6,7 @@
  */
 import { useEffect, useState, type CSSProperties } from 'react';
 
-/** Các khoá đã chạy hiệu ứng trong lần tải trang này — khoá nào có ở đây thì lần gắn sau hiện tĩnh. */
-const playedKeys = new Set<string>();
+import { markPlayedOnce, shouldPlayOnce } from '@/lib/motion';
 
 /** Tham số của tiêu đề tách từ. */
 interface SplitTextProps {
@@ -28,10 +27,10 @@ function splitWords(text: string): string[] {
 /** Chữ của một tiêu đề, mỗi từ trượt lên từ mặt nạ khi gắn. */
 export function SplitText({ text, playOnceKey }: SplitTextProps) {
   // Quyết một lần lúc gắn có chạy hay không; chạy xong thì gỡ lớp, để hoạt cảnh không chạy lại khi vẽ lại
-  const [playing, setPlaying] = useState(() => playOnceKey === undefined || !playedKeys.has(playOnceKey));
+  const [playing, setPlaying] = useState(() => shouldPlayOnce(playOnceKey));
 
   useEffect(() => {
-    if (playOnceKey !== undefined) playedKeys.add(playOnceKey);
+    markPlayedOnce(playOnceKey);
   }, [playOnceKey]);
 
   const parts = splitWords(text);

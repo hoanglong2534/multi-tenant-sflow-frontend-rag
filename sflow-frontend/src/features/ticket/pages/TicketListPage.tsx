@@ -119,7 +119,7 @@ function TicketCell({ row }: { row: TicketRow }) {
     <Flex vertical gap={2} data-testid="ticket-row">
       <Space size={token.marginXS}>
         {signal}
-        <TransitionLink to={target} style={{ fontFamily: token.fontFamilyCode }}>
+        <TransitionLink to={target} style={{ fontFamily: token.fontFamilyCode }} shared={!isDraft}>
           {row.ticketCode ?? t('list.draftCode')}
         </TransitionLink>
       </Space>

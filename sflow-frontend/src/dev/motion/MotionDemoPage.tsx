@@ -25,8 +25,8 @@ import {
   theme,
   Typography,
 } from 'antd';
-import { useRef, useState } from 'react';
-import { useLocation } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation, useSearchParams } from 'react-router';
 
 import { BrandMark } from '@/components/brand/BrandMark';
 import { StatCard } from '@/components/data-table/StatCard';
@@ -53,6 +53,8 @@ import {
 import { formatNumber, formatVnd } from '@/utils/format/number';
 
 import { LAYER_NAMES, MOTION_EFFECTS, type MotionEffect } from './catalog';
+import { AnimatedListDemo, SharedElementDemo, StaggerDemo, StepSequenceDemo } from './LayoutDemos';
+import { ClipRevealDemo, DrawDemo } from './ShapeDemos';
 
 const DEMO_BASE = '/dev/motion';
 const DEMO_PAGE_B = '/dev/motion/trang-b';
@@ -231,6 +233,12 @@ function EffectDemo({ effect }: { effect: MotionEffect }) {
   if (effect.code === 'HU-04') return <SplitTextDemo />;
   if (effect.code === 'HU-05') return <CountUpDemo />;
   if (effect.code === 'HU-12') return <MicroDemo />;
+  if (effect.code === 'HU-02') return <SharedElementDemo />;
+  if (effect.code === 'HU-06') return <StaggerDemo />;
+  if (effect.code === 'HU-07') return <AnimatedListDemo />;
+  if (effect.code === 'HU-08') return <DrawDemo />;
+  if (effect.code === 'HU-09') return <ClipRevealDemo />;
+  if (effect.code === 'HU-11') return <StepSequenceDemo />;
   if (effect.code === 'HU-10') {
     return (
       <Typography.Text>
@@ -243,6 +251,24 @@ function EffectDemo({ effect }: { effect: MotionEffect }) {
     <Typography.Text type="secondary">
       Dựng ở tầng {effect.layer} — {LAYER_NAMES[effect.layer]}.
     </Typography.Text>
+  );
+}
+
+/** Dòng "Đang xem" ở đầu trang chi tiết mẫu — đích của hiệu ứng phần tử chung (có khi địa chỉ mang `?item=`). */
+function SharedDetailHeading() {
+  const [searchParams] = useSearchParams();
+  const item = searchParams.get('item');
+  useEffect(() => {
+    // Đích nằm ở đầu trang: về đầu trang ngay khi gắn để tên bay tới chỗ nhìn thấy được
+    if (item) window.scrollTo(0, 0);
+  }, [item]);
+  if (!item) return null;
+  return (
+    <Card>
+      <Typography.Title level={3} style={{ margin: 0 }}>
+        Đang xem: <span data-shared-target="">{item}</span>
+      </Typography.Title>
+    </Card>
   );
 }
 
@@ -297,6 +323,7 @@ export function MotionDemoPage() {
       <main className="sflow-vt-content">
         <PageContainer>
           <Flex vertical gap={token.marginLG}>
+            <SharedDetailHeading />
             <Card title="Trình duyệt này">
               <Descriptions
                 size="small"

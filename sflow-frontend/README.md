@@ -90,7 +90,7 @@ Doanh nghiệp nạp tài liệu nội bộ (quy chế, sổ tay…). Nhân viê
 | Dữ liệu  | Chạy bằng **dữ liệu mock** (dữ liệu giả ngay trong trình duyệt), chưa nối backend thật |
 | Thiết bị | Chỉ làm và kiểm cho **máy tính** (màn từ 1280 px). Giao diện điện thoại để sau         |
 | Ngôn ngữ | Tiếng Việt và tiếng Anh, đổi ngay không tải lại trang                                  |
-| Kiểm thử | Khoảng 190 ca kiểm thử tự động, chạy trên Edge (cả chế độ giảm chuyển động) và Firefox |
+| Kiểm thử | Khoảng 210 ca kiểm thử tự động, chạy trên Edge (cả chế độ giảm chuyển động) và Firefox |
 
 ### Theo từng nhóm chức năng
 
@@ -425,8 +425,8 @@ Trang **không tự viết `try/catch`**. Thao tác ghi dùng `useAppMutation`; 
 **Chuyển động**
 
 - Dùng Motion và CSS, chỉ ở những chỗ có ích (chuyển màn, mở popup…). Người dùng bật _giảm chuyển động_ trong hệ điều hành thì hiệu ứng tự tắt.
-- Đã có: chuyển màn, màn chờ khởi động, thanh trên đổi nền khi cuộn, tiêu đề tách từ, số đếm, và vi tương tác — thẻ bấm được nhấc lên khi rê chuột, mũi tên của nút _Đăng nhập_, gạch chân liên kết, vòng focus khi đi bằng bàn phím, ô nhập sai rung khi bấm gửi, biểu tượng hộp báo thành công bật nhẹ.
-- Thẻ mới muốn có hiệu ứng rê chuột: thêm `className="sflow-lift"` vào phần tử mang nền của thẻ. Liên kết chữ đứng riêng: `<TransitionLink underline>`. Ô nhập lỗi rung tự áp cho mọi biểu mẫu antd, không cần làm gì.
+- Đã có: chuyển màn, màn chờ khởi động, thanh trên đổi nền khi cuộn, tiêu đề tách từ, số đếm, và vi tương tác — thẻ bấm được nhấc lên khi rê chuột, mũi tên của nút _Đăng nhập_, gạch chân liên kết, vòng focus khi đi bằng bàn phím, ô nhập sai rung khi bấm gửi, biểu tượng hộp báo thành công bật nhẹ; hình vẽ nét (minh hoạ màn đăng nhập, dấu tích thành công, trạng thái rỗng, sơ đồ quy trình, dòng thời gian của đơn), hé lộ bằng khung cắt, tên ở danh sách bay sang tiêu đề trang chi tiết, khối và hàng hiện lệch nhịp, danh sách tự sắp xếp khi lọc thêm bớt, hoạt cảnh trình diễn cô lập theo bước.
+- Thẻ mới muốn có hiệu ứng rê chuột: thêm `className="sflow-lift"` vào phần tử mang nền của thẻ. Liên kết chữ đứng riêng: `<TransitionLink underline>`. Ô nhập lỗi rung tự áp cho mọi biểu mẫu antd, không cần làm gì. Danh sách → chi tiết: `<TransitionLink shared>` ở danh sách, `data-shared-target` trên tên ở tiêu đề trang chi tiết. Danh sách đổi theo bộ lọc: thay `.map()` bằng `<AnimatedList>`. Khối hiện lệch nhịp: `useStaggerReveal`, bảng: `<ServerTable staggerRows>`.
 - Xem thử mọi hiệu ứng ở `/dev/motion` (chỉ có khi chạy dev). Danh sách hiệu ứng và chỗ chỉnh ở `docs/motion-language.md`.
 
 ---
@@ -487,6 +487,8 @@ Các tệp trong `e2e/journeys/`:
 | `motion-foundation`      | Chuyển động nền, chế độ giảm chuyển động                              |
 | `motion-text`            | Tiêu đề tách từ, số đếm                                               |
 | `motion-micro`           | Vi tương tác: thẻ, nút, liên kết, vòng focus, ô lỗi rung, thành công  |
+| `motion-shape`           | Vẽ nét, hé lộ bằng khung cắt                                          |
+| `motion-layout`          | Phần tử chung, lệch nhịp, danh sách tự sắp xếp, trình diễn theo bước  |
 | `l01-notification-audit` | Thông báo, nhật ký doanh nghiệp                                       |
 | `l02-packages-tenants`   | Gói dịch vụ, vòng đời doanh nghiệp                                    |
 | `l03-billing`            | Hoá đơn, thanh toán                                                   |

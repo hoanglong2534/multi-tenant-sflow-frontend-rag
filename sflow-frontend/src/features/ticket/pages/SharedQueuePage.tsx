@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { QueryStateView } from '@/components/feedback/QueryStateView';
 import { FormErrorAlert } from '@/components/form/FormErrorAlert';
+import { AnimatedList } from '@/components/motion/AnimatedList';
 import { TransitionLink } from '@/components/motion/TransitionLink';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
@@ -198,9 +199,13 @@ export function SharedQueuePage() {
                     action={isFiltered ? <Button onClick={clearFilters}>{t('picker.clearFilters')}</Button> : undefined}
                   />
                 ) : null}
-                {(queue.data?.items ?? []).map((row) => (
-                  <QueueCard key={row.ticketId} row={row} now={now} claiming={claimingId === row.ticketId} onClaim={() => onClaim(row)} />
-                ))}
+                {/* Việc vừa có người nhận mờ đi, các thẻ còn lại trượt lên thay chỗ */}
+                <AnimatedList
+                  items={queue.data?.items ?? []}
+                  getKey={(row) => row.ticketId}
+                  style={{ display: 'flex', flexDirection: 'column', gap: token.marginSM }}
+                  renderItem={(row) => <QueueCard row={row} now={now} claiming={claimingId === row.ticketId} onClaim={() => onClaim(row)} />}
+                />
                 {total > DEFAULT_PAGE_SIZE ? <Pagination align="end" current={page} pageSize={DEFAULT_PAGE_SIZE} total={total} onChange={setPage} showSizeChanger={false} /> : null}
               </Flex>
             )}

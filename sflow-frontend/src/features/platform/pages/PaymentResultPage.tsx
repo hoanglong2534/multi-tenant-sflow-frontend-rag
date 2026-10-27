@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router';
 
 import { MessageText } from '@/components/feedback/MessageText';
+import { DrawnCheck, RESULT_ICON_SIZE } from '@/components/motion/DrawnCheck';
 import { pathOf } from '@/config/screens';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { isAppError } from '@/lib/api/envelope';
@@ -97,6 +98,7 @@ export function PaymentResultPage() {
       body = (
         <Result
           status="success"
+          icon={<DrawnCheck size={RESULT_ICON_SIZE} />}
           title={t('paymentResult.successTitle', { ngay: formatDate(data.newExpireDate ?? '') })}
           subTitle={details(data)}
           extra={
@@ -151,6 +153,7 @@ export function PaymentResultPage() {
     body = (
       <Result
         status="success"
+        icon={<DrawnCheck size={RESULT_ICON_SIZE} />}
         title={t('paymentResult.paidBeforeTitle')}
         subTitle={t('paymentResult.paidBeforeHint', { thoiDiem: signedInvoice.paidAt ? formatDateTime(signedInvoice.paidAt) : '—' })}
         extra={<InvoicePdfButton data={printData} />}

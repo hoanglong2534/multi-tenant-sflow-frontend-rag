@@ -14,6 +14,7 @@ import { StatCard } from '@/components/data-table/StatCard';
 import { useTableParams } from '@/components/data-table/useTableParams';
 import { CountUp } from '@/components/motion/CountUp';
 import { TransitionLink } from '@/components/motion/TransitionLink';
+import { useStaggerReveal } from '@/components/motion/useStaggerReveal';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
 import { SectionCard } from '@/components/page/SectionCard';
@@ -410,6 +411,8 @@ export function TenantDashboardPage() {
   const departmentId = Number.parseInt(params.filters.dept ?? '', 10);
   const dashboard = useTenantDashboard(Number.isInteger(departmentId) ? departmentId : null);
   const data = dashboard.data;
+  // Các khối hiện lệch nhịp khi số liệu về lần đầu; đổi đơn vị sau đó không chạy lại
+  const blocksRef = useStaggerReveal<HTMLDivElement>(data !== undefined);
   const greeting = t(`tenant.greeting.${greetingKey(dayjs().hour())}`, { name: fullName.split(' ').pop() ?? fullName });
 
   return (
@@ -428,7 +431,7 @@ export function TenantDashboardPage() {
       />
       <ReportBlock isLoading={dashboard.isLoading} error={data ? null : dashboard.error} onRetry={() => void dashboard.refetch()} testId="tenant-dashboard">
         {data ? (
-          <Flex vertical gap={token.marginMD}>
+          <Flex vertical gap={token.marginMD} ref={blocksRef}>
             {data.configWarnings ? <ConfigBlock block={data.configWarnings} /> : null}
             {isNewcomer(data) ? <WelcomeBlock canCreate={canCreate} /> : null}
             <MineBlock dashboard={data} />

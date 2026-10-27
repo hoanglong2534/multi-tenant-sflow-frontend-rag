@@ -2,12 +2,14 @@
  * Khung hội thoại của một phiên: từng lượt hỏi đáp (câu hỏi bên phải, câu trả lời bên trái kèm danh sách nguồn, hàm tra cứu
  * đã dùng, nút đánh giá), câu hỏi chưa có câu trả lời kèm nút Gửi lại, và câu hỏi đang chờ với chỉ báo "đang soạn" cùng nút
  * Dừng chờ. Mọi thao tác báo lên trang qua hàm gọi lại — thành phần này không gọi máy chủ.
+ * Lượt mới hiện dần và trồi lên; câu hỏi đang chờ mờ đi khi câu trả lời về (danh sách tự sắp xếp, không trượt).
  */
 import { DislikeOutlined, LikeOutlined, PaperClipOutlined, ToolOutlined } from '@ant-design/icons';
 import { Button, Flex, Tooltip, Typography, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
 
 import { MessageText } from '@/components/feedback/MessageText';
+import { AnimatedList } from '@/components/motion/AnimatedList';
 import { formatSourceLocation } from '@/lib/knowledge/sourceFormat';
 import type { KnowledgeSource } from '@/lib/knowledge/sourceTypes';
 import type { MessageRating } from '@/types/enums';
@@ -200,27 +202,47 @@ function TypingIndicator({ pending, onStop }: { pending: PendingQuestion; onStop
   );
 }
 
+/** Một mục của khung hội thoại: lượt hỏi đáp đã lưu, hoặc câu hỏi đang chờ. */
+type ThreadItem = { kind: 'exchange'; exchange: ChatExchange } | { kind: 'pending'; pending: PendingQuestion };
+
+/** Khoá của mục đang chờ — chỉ có tối đa một câu hỏi đang chờ. */
+const PENDING_KEY = 'pending';
+
 /** Khung hội thoại của một phiên. */
 export function ChatThread({ exchanges, failedQuestionId, pending, sendLocked, onStop, onResend, onRate, onOpenSource }: ChatThreadProps) {
   const { token } = theme.useToken();
-  return (
-    <Flex vertical gap={token.margin}>
-      {exchanges.map(({ question, answer }) => (
-        <Flex key={question.id} vertical gap={token.marginXS} data-testid="chat-exchange">
-          <QuestionBubble text={question.content} time={question.createdAt} />
-          {answer ? (
-            <AnswerBubble answer={answer} onRate={onRate} onOpenSource={onOpenSource} />
-          ) : (
-            <UnansweredNotice failed={question.id === failedQuestionId} disabled={sendLocked} onResend={() => onResend(question)} />
-          )}
-        </Flex>
-      ))}
-      {pending ? (
+  const items: ThreadItem[] = exchanges.map((exchange) => ({ kind: 'exchange', exchange }));
+  if (pending) items.push({ kind: 'pending', pending });
+
+  const renderItem = (item: ThreadItem) => {
+    if (item.kind === 'pending') {
+      return (
         <Flex vertical gap={token.marginXS}>
-          <QuestionBubble text={pending.text} time={null} />
-          <TypingIndicator pending={pending} onStop={onStop} />
+          <QuestionBubble text={item.pending.text} time={null} />
+          <TypingIndicator pending={item.pending} onStop={onStop} />
         </Flex>
-      ) : null}
-    </Flex>
+      );
+    }
+    const { question, answer } = item.exchange;
+    return (
+      <Flex vertical gap={token.marginXS} data-testid="chat-exchange">
+        <QuestionBubble text={question.content} time={question.createdAt} />
+        {answer ? (
+          <AnswerBubble answer={answer} onRate={onRate} onOpenSource={onOpenSource} />
+        ) : (
+          <UnansweredNotice failed={question.id === failedQuestionId} disabled={sendLocked} onResend={() => onResend(question)} />
+        )}
+      </Flex>
+    );
+  };
+
+  return (
+    <AnimatedList
+      items={items}
+      getKey={(item) => (item.kind === 'pending' ? PENDING_KEY : item.exchange.question.id)}
+      renderItem={renderItem}
+      layout={false}
+      style={{ display: 'flex', flexDirection: 'column', gap: token.margin }}
+    />
   );
 }

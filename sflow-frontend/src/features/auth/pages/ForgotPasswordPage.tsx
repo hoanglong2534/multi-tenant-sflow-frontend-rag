@@ -10,6 +10,7 @@ import { Navigate } from 'react-router';
 
 import { MessageText } from '@/components/feedback/MessageText';
 import { RateLimitCountdown, useRateLimitCountdown } from '@/components/feedback/RateLimitCountdown';
+import { DrawnCheck } from '@/components/motion/DrawnCheck';
 import { TransitionLink } from '@/components/motion/TransitionLink';
 import { pathOf } from '@/config/screens';
 import { useTenantCode } from '@/hooks/useTenantCode';
@@ -79,7 +80,7 @@ export function ForgotPasswordPage() {
           <Input autoComplete="email" size="large" />
         </Form.Item>
         <Flex vertical gap={token.marginSM} style={{ marginBottom: token.margin }}>
-          {sent ? <Alert type="success" showIcon message={<MessageText code="MSG-20" />} /> : null}
+          {sent ? <Alert type="success" showIcon icon={<DrawnCheck />} message={<MessageText code="MSG-20" />} /> : null}
           {mutation.isError && !countdown.active ? <Alert type="error" showIcon message={<MessageText code="MSG-59" />} /> : null}
           <RateLimitCountdown remaining={countdown.remaining} />
         </Flex>

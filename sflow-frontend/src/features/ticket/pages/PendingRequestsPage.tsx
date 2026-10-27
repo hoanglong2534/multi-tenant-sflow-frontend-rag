@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { QueryStateView } from '@/components/feedback/QueryStateView';
+import { AnimatedList } from '@/components/motion/AnimatedList';
 import { TransitionLink } from '@/components/motion/TransitionLink';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
@@ -192,15 +193,15 @@ export function PendingRequestsPage() {
           ) : (
             <Flex vertical gap={token.marginSM} data-testid="request-list">
               {visible.length === 0 ? <EmptyState description={<span data-testid="request-empty">{emptyText}</span>} /> : null}
-              {visible.map((target) => (
-                <RequestCard
-                  key={`${target.kind}-${target.row.id}`}
-                  target={target}
-                  tab={tab}
-                  onApprove={() => setApproving(target)}
-                  onReject={() => setRejecting(target)}
-                />
-              ))}
+              {/* Đề nghị vừa quyết xong mờ đi, các thẻ còn lại trượt lên thay chỗ */}
+              <AnimatedList
+                items={visible}
+                getKey={(target) => `${target.kind}-${target.row.id}`}
+                style={{ display: 'flex', flexDirection: 'column', gap: token.marginSM }}
+                renderItem={(target) => (
+                  <RequestCard target={target} tab={tab} onApprove={() => setApproving(target)} onReject={() => setRejecting(target)} />
+                )}
+              />
               {merged.items.length > PAGE_SIZE ? (
                 <Pagination align="end" current={page} pageSize={PAGE_SIZE} total={merged.items.length} onChange={setPage} showSizeChanger={false} />
               ) : null}

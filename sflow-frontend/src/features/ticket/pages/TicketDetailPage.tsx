@@ -85,7 +85,7 @@ function TicketView({ ticket }: { ticket: TicketDetail }) {
       <PageHeader
         title={
           <Space wrap>
-            <span style={{ fontFamily: token.fontFamilyCode }} data-testid="ticket-code">
+            <span style={{ fontFamily: token.fontFamilyCode }} data-testid="ticket-code" data-shared-target="">
               {ticket.ticketCode ?? t('list.draftCode')}
             </span>
             <TicketStatusTag status={ticket.status} />

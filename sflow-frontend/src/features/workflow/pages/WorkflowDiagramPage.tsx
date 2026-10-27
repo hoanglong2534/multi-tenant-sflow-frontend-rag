@@ -152,7 +152,7 @@ function DiagramView({ workflow }: { workflow: WorkflowDetail }) {
             fit: t('diagram.fit'),
           }}
         >
-          <FlowDiagram steps={diagramSteps} {...labels} selectedId={selectedId} onStepClick={setSelectedId} />
+          <FlowDiagram steps={diagramSteps} {...labels} selectedId={selectedId} onStepClick={setSelectedId} drawEdges />
         </ZoomPanViewport>
         <Typography.Paragraph type="secondary" style={{ marginTop: token.marginSM, marginBottom: 0 }}>
           {t('diagram.legend')}

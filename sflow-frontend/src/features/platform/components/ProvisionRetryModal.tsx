@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { MessageText } from '@/components/feedback/MessageText';
+import { DrawnCheck, RESULT_ICON_SIZE } from '@/components/motion/DrawnCheck';
 
 import { useProvisioning, useResetProvision, useRetryProvision } from '../api/platformQueries';
 
@@ -97,7 +98,7 @@ export function ProvisionRetryModal({ tenant, onClose }: ProvisionRetryModalProp
             <Alert type="error" showIcon message={<MessageText code="MSG-64" params={{ tenBuoc: failedStepLabel, lyDoCuThe: failure.reason }} />} />
           ) : null}
           {isRunning ? <Alert type="info" showIcon message={t('retryModal.running')} /> : null}
-          {isDone ? <Result status="success" title={t('retryModal.done')} subTitle={t('retryModal.doneHint')} /> : null}
+          {isDone ? <Result status="success" icon={<DrawnCheck size={RESULT_ICON_SIZE} />} title={t('retryModal.done')} subTitle={t('retryModal.doneHint')} /> : null}
           <ProvisionSteps progress={progress.data} />
           {showReset ? (
             <Flex vertical gap={token.marginXS}>

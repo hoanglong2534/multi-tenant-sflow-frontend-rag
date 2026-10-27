@@ -2,9 +2,12 @@
  * Vẽ sơ đồ dòng chảy dọc bằng HTML và SVG thuần (vị trí lấy từ layoutFlow.ts): nút bắt đầu, ô bước, hình thoi điều kiện,
  * đường nối có mũi tên, đường vòng "không thoả → bỏ qua bước". Cùng một bản vẽ dùng cho màn hình và cho tệp xuất ảnh, PDF,
  * nên chỉ dùng màu cố định của nền tảng, không phụ thuộc màu doanh nghiệp hay theme tối.
+ * Bản trên màn có thể bật `drawEdges`: đường nối tự vẽ lần lượt từ trên xuống khi sơ đồ hiện. Bản để xuất tệp không bật — ảnh chụp
+ * giữa chừng hoạt cảnh sẽ thiếu nét.
  */
 import { forwardRef, useId, type CSSProperties, type ReactNode } from 'react';
 
+import { drawIndexStyle } from '@/lib/motion';
 import { palette } from '@/lib/theme/tokens';
 
 import { FLOW_SIZES, layoutFlow, type FlowPoint, type PlacedFlowNode } from './layoutFlow';
@@ -41,9 +44,13 @@ interface FlowDiagramProps {
   onStepClick?: (stepId: string) => void;
   /** Khoá ô bước đang được chọn — viền đậm hơn. */
   selectedId?: string | null;
+  /** `true` = đường nối tự vẽ khi sơ đồ hiện (chỉ bật cho bản trên màn, không bật cho bản xuất tệp). */
+  drawEdges?: boolean;
 }
 
 const LINE_COLOR = palette.textQuaternary;
+/** Thứ tự vẽ lớn nhất — sơ đồ nhiều bước vẫn vẽ xong trong khoảng một giây rưỡi. */
+const MAX_DRAW_INDEX = 6;
 const FONT = 'Inter, system-ui, sans-serif';
 
 /** Đổi dãy điểm thành thuộc tính `d` của đường SVG. */
@@ -79,7 +86,7 @@ function stepBoxStyle(node: PlacedFlowNode, isSelected: boolean, warning: boolea
 
 /** Sơ đồ dòng chảy dọc; `ref` trỏ tới khối ngoài cùng để chụp. */
 export const FlowDiagram = forwardRef<HTMLDivElement, FlowDiagramProps>(function FlowDiagram(
-  { steps, startLabel, endLabel, passLabel, title, onStepClick, selectedId },
+  { steps, startLabel, endLabel, passLabel, title, onStepClick, selectedId, drawEdges = false },
   ref,
 ) {
   // Khoá mũi tên riêng cho từng sơ đồ — trang có thể vẽ hai bản (bản xem và bản ẩn để xuất tệp); bỏ dấu `:` để dùng được trong url(#…)
@@ -91,23 +98,38 @@ export const FlowDiagram = forwardRef<HTMLDivElement, FlowDiagramProps>(function
     <div ref={ref} style={{ background: palette.bgContainer, color: palette.text, fontFamily: FONT, width: 'max-content', padding: title ? 16 : 0 }}>
       {title ? <div style={{ fontSize: 20, fontWeight: 600, marginBottom: 8 }}>{title}</div> : null}
       <div style={{ position: 'relative', width: layout.width, height: layout.height }}>
-        <svg width={layout.width} height={layout.height} style={{ position: 'absolute', inset: 0 }} aria-hidden="true">
+        <svg
+          width={layout.width}
+          height={layout.height}
+          style={{ position: 'absolute', inset: 0 }}
+          className={drawEdges ? 'sflow-draw-play' : undefined}
+          aria-hidden="true"
+        >
           <defs>
             <marker id={arrowId} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
               <path d="M 0 0 L 10 5 L 0 10 z" fill={LINE_COLOR} />
             </marker>
           </defs>
-          {layout.edges.map((edge) => (
-            <path
-              key={edge.id}
-              d={toPath(edge.points)}
-              fill="none"
-              stroke={LINE_COLOR}
-              strokeWidth={1.5}
-              strokeDasharray={edge.label?.kind === 'skip' ? '5 4' : undefined}
-              markerEnd={`url(#${arrowId})`}
-            />
-          ))}
+          {layout.edges.map((edge, index) => {
+            const isSkip = edge.label?.kind === 'skip';
+            // Đường nét đứt "bỏ qua bước" đã dùng nét đứt riêng nên không vẽ dần được — chỉ hiện dần cùng lượt
+            let drawClass: string | undefined;
+            if (drawEdges) drawClass = isSkip ? 'sflow-draw-fade' : 'sflow-draw';
+            return (
+              <path
+                key={edge.id}
+                d={toPath(edge.points)}
+                fill="none"
+                stroke={LINE_COLOR}
+                strokeWidth={1.5}
+                strokeDasharray={isSkip ? '5 4' : undefined}
+                pathLength={drawEdges && !isSkip ? 1 : undefined}
+                className={drawClass}
+                style={drawEdges ? drawIndexStyle(Math.min(index, MAX_DRAW_INDEX)) : undefined}
+                markerEnd={`url(#${arrowId})`}
+              />
+            );
+          })}
           {layout.nodes
             .filter((node) => node.kind === 'condition')
             .map((node) => {

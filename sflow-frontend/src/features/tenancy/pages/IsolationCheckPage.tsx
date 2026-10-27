@@ -6,7 +6,8 @@
  * - Quản trị viên nền tảng: ① các bể kết nối tới CSDL doanh nghiệp đang mở · ④ đối chiếu trùng tên giữa nhiều doanh nghiệp.
  * Không phụ thuộc gói dịch vụ. Mỗi khối lỗi riêng, khối khác vẫn dùng được. *Xuất biên bản kiểm chứng* chụp các khối ra
  * tệp PDF kèm thời điểm — làm minh chứng khi báo cáo và bảo vệ.
- * Hoạt cảnh trình diễn theo bước chưa gắn — để dành cho đợt làm hiệu ứng bố cục (tài liệu chuyển động, mục nợ).
+ * Phía quản trị doanh nghiệp có thêm khối trình diễn theo bước (đường đi của một yêu cầu tới đúng vùng dữ liệu) đặt trên các
+ * khối kiểm chứng, ngoài phần chụp biên bản.
  */
 import { FilePdfOutlined } from '@ant-design/icons';
 import { Button, Flex, theme, Typography } from 'antd';
@@ -19,6 +20,7 @@ import { exportElementToPdf } from '@/lib/export/pdf';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { formatDateTime } from '@/utils/format/dateTime';
 
+import { IsolationWalkthrough } from '../components/IsolationWalkthrough';
 import { NameCollisionBlock } from '../components/NameCollisionBlock';
 import { PathOverrideBlock } from '../components/PathOverrideBlock';
 import { ProbeBlock } from '../components/ProbeBlock';
@@ -69,6 +71,11 @@ export function IsolationCheckPage() {
           </Flex>
         }
       />
+      {isPlatform ? null : (
+        <div style={{ marginBottom: token.marginLG }}>
+          <IsolationWalkthrough tenantCode={tenantCode} />
+        </div>
+      )}
       <div ref={reportRef}>
         <Flex vertical gap={token.marginLG}>
           {/* Dòng đầu biên bản — ghi phạm vi và thời điểm vào ảnh chụp PDF */}

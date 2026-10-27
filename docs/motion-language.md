@@ -72,16 +72,16 @@ SFLOW là **ứng dụng nghiệp vụ**: người dùng duyệt đơn, cấu h�
 | Mã | Hiệu ứng | Tầng | Dùng ở | Kỹ thuật | Trạng thái |
 |---|---|---|---|---|---|
 | **HU-01** | Chuyển màn: vùng nội dung mờ dần và trồi lên, thanh bên và thanh trên đứng yên | 1 | Mọi màn | View Transitions API; dự phòng bằng CSS | ✅ Đã dựng |
-| HU-02 | Phần tử chung danh sách → chi tiết | 4 | SCR-13→15 · 40→41 · 51→52 · 53→54 · 61→67 | `view-transition-name` gán lúc bấm | Chưa |
+| **HU-02** | Phần tử chung danh sách → chi tiết | 4 | SCR-13→15 · 40→41 · 51→52 · 53→54 · 61→67 | View Transitions: `view-transition-name` gán lúc bấm, đích đánh dấu `data-shared-target` | ✅ Đã dựng |
 | **HU-03** | Màn chờ khởi động có thanh tiến trình theo bước thật | 1 | Lần tải đầu, F5 | CSS thuần | ✅ Đã dựng |
 | **HU-04** | Tiêu đề trượt lên từ mặt nạ, tách theo từ | 2 | Khẩu hiệu khung màn trước đăng nhập (SCR-01 → 05) · tiêu đề SCR-09 · tiêu đề SCR-10, lời chào SCR-29 | CSS thuần, tự tách từ, mặt nạ chừa đệm cho dấu tiếng Việt | ✅ Đã dựng |
 | **HU-05** | Số đếm tăng khi vào khung nhìn | 2 | Thẻ số SCR-10, 26, 27, 29, 59, 60 · ô số SCR-69 | Motion `animate()` + `inView` (bản cho DOM) | ✅ Đã dựng |
-| HU-06 | Hiện lệch nhịp cho ô, thẻ, hàng | 4 | Bảng điều khiển · lưới thẻ SCR-11, 51, 61 | Motion `stagger()` | Chưa |
-| HU-07 | Tự sắp xếp mượt khi lọc, thêm, bớt | 4 | SCR-07, chuông · SCR-46 · SCR-51 · SCR-61 · SCR-64 | Motion `layout` + `AnimatePresence` | Chưa |
-| HU-08 | Vẽ nét SVG | 3 | Minh hoạ màn đăng nhập · dấu tích thành công · trạng thái rỗng · SCR-31, 49, 54 | `pathLength` / `stroke-dashoffset` | Chưa |
-| HU-09 | Hé lộ bằng clip-path, phóng 1.2 → 1, trôi nhẹ một lượt dưới 5 s | 3 | Khối minh hoạ SCR-01/02 · xem trước logo SCR-37 | CSS `clip-path` + transform | Chưa |
+| **HU-06** | Hiện lệch nhịp cho ô, thẻ, hàng | 4 | Khối bảng điều khiển SCR-10, 29 · thẻ mẫu đơn SCR-51 · hàng bảng SCR-11, 61 | Web Animations API (`Element.animate`), chạy một lần | ✅ Đã dựng |
+| **HU-07** | Tự sắp xếp mượt khi lọc, thêm, bớt | 4 | SCR-07, chuông · SCR-51 · SCR-56, 58 · SCR-64 | Motion `layout` + `AnimatePresence` | ✅ Đã dựng |
+| **HU-08** | Vẽ nét SVG | 3 | Minh hoạ màn trước đăng nhập · dấu tích thành công SCR-03, 04, 14, 20 · trạng thái rỗng · SCR-49 · dòng thời gian SCR-54 | CSS: `pathLength=1` + `stroke-dashoffset`; dòng thời gian giãn `scaleY` | ✅ Đã dựng |
+| **HU-09** | Hé lộ bằng clip-path, phóng 1.2 → 1, trôi nhẹ một lượt dưới 5 s | 3 | Hình minh hoạ màn trước đăng nhập · logo trong khối xem trước SCR-37 | CSS `clip-path` + transform | ✅ Đã dựng |
 | **HU-10** | Thanh trên đổi sang nền kính mờ có bóng khi nội dung cuộn dưới nó | 1 | Thanh trên SCR-08 (hai cây) | CSS scroll-driven; dự phòng bằng JS | ✅ Đã dựng |
-| HU-11 | Hoạt cảnh trình diễn cô lập dữ liệu theo bước | 4 | SCR-28 | Timeline nhiều đoạn, bấm *Bước tiếp* | Chưa |
+| **HU-11** | Hoạt cảnh trình diễn cô lập dữ liệu theo bước | 4 | SCR-28 phía quản trị doanh nghiệp | Motion `useAnimate`: chuỗi nhiều đoạn có mốc `at`, bấm *Bước tiếp* | ✅ Đã dựng |
 | **HU-12** | Micro-interaction: thẻ hover, nút có mũi tên, gạch chân, lỗi và thành công, vòng focus | 5 | Thẻ số bấm được · ô mức dùng SCR-69 · thẻ mẫu đơn SCR-51 · nút *Đăng nhập* · liên kết màn trước đăng nhập · chuông, menu tài khoản · mọi ô nhập lỗi · mọi hộp báo thành công | CSS transitions dùng token; ô lỗi rung bằng một bộ theo dõi DOM | ✅ Đã dựng |
 
 ---
@@ -94,11 +94,11 @@ SFLOW là **ứng dụng nghiệp vụ**: người dùng duyệt đơn, cấu h�
 |---|---|---|
 | `motionDuration.micro` | 0,2 s | Hover, nhấn, focus · màn cũ mờ đi khi chuyển màn · mờ dần khi giảm chuyển động |
 | `motionDuration.ui` | 0,35 s | Popup, ngăn kéo · **màn mới trồi lên khi chuyển màn** · thanh trên đổi nền (dự phòng) · màn chờ mờ đi |
-| `motionDuration.reveal` | 0,8 s | Chữ thương hiệu ở màn chờ · mỗi từ của tiêu đề tách từ (HU-04) · số đếm (HU-05) · tầng 3: hé lộ, vẽ nét |
-| `motionDuration.page` | 0,6 s | Dành cho HU-02 (danh sách → chi tiết), chưa dùng |
+| `motionDuration.reveal` | 0,8 s | Chữ thương hiệu ở màn chờ · mỗi từ của tiêu đề tách từ (HU-04) · số đếm (HU-05) · mỗi đường vẽ nét (HU-08) · khung cắt hé lộ, ×5 cho lượt trôi nhẹ (HU-09) · đoạn dời xa của hoạt cảnh theo bước (HU-11) |
+| `motionDuration.page` | 0,6 s | Phần tử chung bay từ danh sách sang chi tiết (HU-02) |
 | `motionEase.out` | `cubic-bezier(0.16, 1, 0.3, 1)` | Chuyển động đi vào, tương đương expo.out |
 | `motionEase.inOut` | `cubic-bezier(0.45, 0, 0.55, 1)` | Chuyển cảnh, tương đương power2.inOut |
-| `motionStagger` | 0,06 s mỗi phần tử, tổng tối đa 0,5 s | Từng từ của HU-04 · tầng 4 |
+| `motionStagger` | 0,06 s mỗi phần tử, tổng tối đa 0,5 s | Từng từ của HU-04 · ô, thẻ, hàng của HU-06 · ×2 giữa các đường vẽ nét HU-08 (không trần trong CSS — nơi gắn tự chặn thứ tự) |
 | `motionDistance` | trồi lên 8 px · micro 4 px · nhấc thẻ 2 px | Khoảng dịch; micro dùng cho mũi tên của nút và biên độ rung của ô lỗi |
 | `bootSplashTiming` | hiện sau 300 ms · giữ tối thiểu 400 ms | Màn chờ (HU-03) |
 
@@ -235,7 +235,76 @@ Màu nền của thanh trên cũng đi qua biến CSS (`--sflow-surface`, `--sfl
 - **Màu theo doanh nghiệp:** lớp màu và vòng focus đọc `--sflow-accent`, `--sflow-accent-soft` — đăng nhập vào doanh nghiệp màu xanh thì lớp màu xanh nhạt.
 - **Không làm:** *mô tả của thẻ mẫu đơn hiện khi rê chuột* (có trong kế hoạch tầng 5) — mô tả luôn hiện: ẩn tới khi rê thì người dùng bàn phím, màn cảm ứng không đọc được. Vòng focus không chuyển dần `outline-offset` (không phải `transform`/`opacity`).
 
+## HU-08 · Vẽ nét
+
+**Người dùng thấy:** đường nét của hình tự vẽ dần từ đầu tới cuối, đường sau nối tiếp đường trước. Chỗ có: hình minh hoạ ở dải trái các màn trước đăng nhập (lá đơn → hai bước duyệt → hoàn tất, tô màu chủ đạo của doanh nghiệp; chỉ vẽ lần đầu mỗi lần tải trang) · dấu tích ở hộp báo thành công của quên mật khẩu, đặt lại mật khẩu và ở trang kết quả khởi tạo doanh nghiệp, kết quả thanh toán, hộp thử lại khởi tạo (vòng tròn vẽ trước, dấu tích sau) · hình khay trống của mọi trạng thái rỗng · đường nối của sơ đồ quy trình SCR-49 · dòng thời gian ở tab *Tiến độ xử lý* của chi tiết đơn (đường dọc giãn từ trên xuống, chấm của từng mục bật nhẹ).
+
+**Cách chạy:**
+- **CSS thuần** (`motion.css` mục *Vẽ nét*) — màn đăng nhập dùng nó mà phải nhẹ. Đường SVG mang `pathLength={1}` và lớp `sflow-draw` (`stroke-dasharray: 1 1`); phần tử cha mang `sflow-draw-play` thì khung hình `sflow-draw` dời `stroke-dashoffset` 1 → 0 trong nhịp `reveal`. Lúc không chạy nét phủ kín đường — hình luôn hiện đủ. Phần tô nền, chữ của hình hiện dần bằng `sflow-draw-fade`.
+- **Thứ tự:** `style={drawIndexStyle(n)}` (`lib/motion/core/drawIndex.ts`) đặt `--sflow-draw-index`; trễ = n × 2 nhịp lệch (0,12 s). Không có trần trong CSS: sơ đồ quy trình, dòng thời gian chặn thứ tự ở 6.
+- **Thành phần:** `components/motion/DrawnCheck.tsx` (dấu tích; làm `icon` của `Alert` thì antd gắn lớp biểu tượng vào nên tầng 5 vẫn bật nhẹ nó; trang kết quả dùng `size={RESULT_ICON_SIZE}`) · `features/auth/components/LoginIllustration.tsx` · `EmptyTrayImage` trong `components/feedback/EmptyState.tsx` · `FlowDiagram drawEdges` — chỉ bản trên màn, bản ẩn để xuất ảnh, PDF không vẽ (ảnh chụp giữa chừng sẽ thiếu nét). Đường "bỏ qua bước" đã là nét đứt nên chỉ hiện dần.
+- **Dòng thời gian:** đường dọc của antd `Timeline` là viền CSS, không phải đường SVG — lớp `sflow-timeline-draw` cho đường giãn `scaleY(0 → 1)` (gốc ở trên), chấm chạy `sflow-pop`, mục thứ n trễ theo `--sflow-draw-index` (đặt qua `style` của từng mục). Chạy khi dòng thời gian gắn; nạp lại dữ liệu không chạy lại.
+- **Không gắn:** sơ đồ tổ chức SCR-31 — trên màn là cây antd `Tree` (đường nối là viền CSS của nút cây, mở, thu nhánh làm chúng vẽ lại liên tục); bản SVG chỉ dùng để xuất tệp.
+- **Giảm chuyển động:** không vẽ, cả hình mờ dần; đường dọc dòng thời gian mờ dần.
+
+## HU-09 · Hé lộ bằng khung cắt
+
+**Người dùng thấy:** khối hiện ra từ dưới lên sau một khung cắt, phần bên trong thu từ 1,2 về cỡ thật rồi trôi lên 4 px và về chỗ — một lượt, tổng 4 giây, không lặp. Chỗ có: hình minh hoạ ở dải trái màn trước đăng nhập (chỉ lần đầu mỗi lần tải trang) · logo trong thẻ đăng nhập thu nhỏ của khối xem trước ở trang Nhận diện doanh nghiệp (chạy lại mỗi lần đổi logo).
+
+**Cách chạy:**
+- **Thành phần:** `components/motion/ClipReveal.tsx`, CSS thuần (`motion.css` mục *Hé lộ bằng clip-path*): khung ngoài `sflow-clip-in` (`clip-path: inset(100% 0 0 0)` → `inset(0)`, nhịp `reveal`), khung trong `sflow-clip-drift` (nhịp `reveal` × 5). Trong lúc chạy khung ngoài `overflow: hidden`.
+- **Chạy một lần:** quyết lúc gắn; `playOnceKey` thì chỉ chạy lần đầu mỗi lần tải trang (`lib/motion/core/playOnce.ts`, dùng chung với tiêu đề tách từ). Hoạt cảnh cuối của chính hai lớp khung xong thì gỡ lớp (bỏ qua `animationend` nổi lên từ đường vẽ nét bên trong). Đổi `key` để chạy lại.
+- **Dưới 5 giây, không lặp:** không cần nút tạm dừng (§7).
+- **Giảm chuyển động:** chỉ mờ dần, không cắt, không phóng.
+- **Hình minh hoạ tự vẽ**, không theo Figma frame 02 như kế hoạch: ảnh Figma đã lưu bị xoá cùng thư mục tạm, gọi lại API tốn lượt có hạn của gói miễn phí. Hình nói đúng việc hệ thống làm (lá đơn qua các bước duyệt) và đổi màu theo doanh nghiệp.
+
+## HU-02 · Phần tử chung danh sách → chi tiết
+
+**Người dùng thấy:** bấm tên trong danh sách — tên đó bay lên chỗ tiêu đề của trang chi tiết trong 0,6 s, phần còn lại của màn chuyển như HU-01. Chỗ có: tên doanh nghiệp SCR-13 → 15 · tên mẫu đơn SCR-40 → 41 · tên mẫu đơn trên thẻ khi bấm *Tạo đơn* SCR-51 → 52 · mã đơn SCR-53 → 54 (đơn nháp mở trang soạn thì không bay — tên đích khác) · tên tài liệu SCR-61 → 67.
+
+**Cách chạy:**
+- **Nguồn:** `<TransitionLink to={…} shared>` (chữ của liên kết) hoặc `navigate(to, { sharedElement: phần tử })` (nút tên ở SCR-13, tên trên thẻ mẫu đơn qua `ref`).
+- **Đích:** `data-shared-target` trên phần tử tên trong tiêu đề trang chi tiết (`TenantDetailPage`, `FormEditorHeader`, `TicketComposePage`, `TicketDetailPage`, `KnowledgeDocumentPage`). Mỗi màn tối đa một đích.
+- **Trình tự** (`navigateWithTransition` ở `lib/motion/core/viewTransition.ts`): gán `view-transition-name: sflow-shared` cho nguồn ngay trước khi trình duyệt chụp màn cũ → trong hàm cập nhật gỡ tên ở nguồn, chuyển màn, chờ màn gắn, chờ đích xuất hiện tối đa 600 ms (màn chi tiết thường hiện tiêu đề sau khi nạp dữ liệu) → gắn `data-vt-shared` lên `<html>`, luật CSS đặt cùng tên cho đích → trình duyệt cho nó bay. Xong thì gỡ cờ. Không thấy đích thì nguồn chỉ mờ đi.
+- **Chờ đích bằng hẹn giờ, không bằng `requestAnimationFrame`:** trong hàm cập nhật trình duyệt tạm dừng vẽ (§8 dòng 7).
+- **Không chạy khi:** như HU-01 (giảm chuyển động, trình duyệt không hỗ trợ, cùng màn) — khi đó chuyển màn thường.
+
+## HU-06 · Hiện lệch nhịp
+
+**Người dùng thấy:** lần đầu số liệu về, các khối, thẻ, hàng lần lượt mờ dần vào và trồi lên 8 px, mỗi phần tử trễ hơn phần tử trước 0,06 s (tổng trễ tối đa 0,5 s). Lọc, tìm, phân trang, đổi kỳ sau đó thì hiện ngay. Chỗ có: các khối của bảng điều khiển nền tảng SCR-10 và doanh nghiệp SCR-29 · thẻ mẫu đơn SCR-51 · hàng bảng gói dịch vụ SCR-11 và kho tri thức SCR-61.
+
+**Cách chạy:**
+- **Hook:** `components/motion/useStaggerReveal.ts` — `const ref = useStaggerReveal<HTMLDivElement>(data !== undefined, { selector })` rồi `<div ref={ref}>`. Bỏ `selector` thì chạy cho các con trực tiếp. Bảng: `<ServerTable staggerRows>` (chọn `.ant-table-tbody > tr.ant-table-row`).
+- **Web Animations API**, không dùng `stagger()` của Motion: `Element.animate` với `fill: 'backwards'` (giữ khung đầu trong lúc chờ trễ, không để lại gì sau khi xong). Màn chỉ cần lệch nhịp không phải nạp Motion.
+- **Một lần:** cờ trong `ref`; hàm dọn huỷ hoạt cảnh, chỉ khi còn hoạt cảnh chưa xong mới cho lần sau chạy lại (StrictMode gắn hai lần).
+- **Giảm chuyển động:** cả khối mờ dần cùng lúc trong nhịp `micro`, không trễ, không dịch.
+- **Chỉ gắn ở những màn kế hoạch nêu;** các bảng danh sách khác hiện hàng ngay.
+
+## HU-07 · Tự sắp xếp mượt
+
+**Người dùng thấy:** lọc, thêm, bớt, đổi thứ tự — mục còn lại trượt về chỗ mới, mục mới mờ dần vào và trồi lên, mục bị bớt mờ đi. Lần vẽ đầu không chạy (đã có HU-06 hoặc chuyển màn). Chỗ có: danh sách thông báo SCR-07 và bảng thả xuống của chuông · thẻ mẫu đơn SCR-51 (cả nhóm lĩnh vực lẫn thẻ trong nhóm) · thẻ đề nghị SCR-56 và thẻ việc ở hàng đợi SCR-58 (biến mất mượt khi đề nghị đã quyết, việc đã có người nhận) · các lượt hỏi đáp SCR-64 (lượt mới hiện dần; câu hỏi đang chờ mờ đi khi câu trả lời về).
+
+**Cách chạy:**
+- **Thành phần:** `components/motion/AnimatedList.tsx` — `<AnimatedList items getKey renderItem style itemStyle roles ariaLabel layout />`, bọc `MotionScope`. `AnimatePresence initial={false} mode="popLayout"` (mục đang mờ đi tách khỏi dòng chảy để mục còn lại trượt ngay — khối ngoài có `position: relative`), mỗi mục là `m.div`.
+- **`layout`:** mặc định `position` — chỉ dời vị trí, mục đổi cỡ không bị co giãn méo chữ. Khung hội thoại dùng `layout={false}`: tải tin cũ ở phía trên không làm các tin đang xem trượt theo.
+- **Vai trò truy cập:** mục tự mang `role="listitem"` (dòng thông báo) thì khung bọc đặt `role="none"` để không chen giữa danh sách và mục.
+- **Trong khung ứng dụng** (chuông) dùng `components/motion/LazyAnimatedList.tsx` — `React.lazy`, trong lúc tải hiện danh sách tĩnh cùng bố cục; nhập thẳng sẽ kéo Motion vào gói tải đầu (§8 dòng 1).
+- **Giảm chuyển động:** `MotionScope` đặt `reducedMotion="always"` — không trượt, không dịch, chỉ đổi độ mờ.
+- **Không gắn:** danh sách bước SCR-46 (dnd-kit đã dời mục bằng `transform` khi kéo thả — `layout` của Motion tranh `transform` với nó) · bảng kho tri thức SCR-61 (hàng của bảng antd, không bọc được từng hàng; đã có HU-06).
+
+## HU-11 · Hoạt cảnh trình diễn theo bước
+
+**Người dùng thấy:** ở đầu trang Kiểm chứng cô lập (phía quản trị doanh nghiệp), khối *Trình diễn: yêu cầu đi tới đúng vùng dữ liệu* vẽ trình duyệt → bộ lọc doanh nghiệp → hai vùng dữ liệu. Bấm *Bước tiếp*: (1) yêu cầu sắp gửi · (2) gửi kèm mã thông báo — gói tin chạy tới bộ lọc · (3) bộ lọc chỉ tin mã thông báo — địa chỉ giả bị gạch, hiện ngữ cảnh doanh nghiệp · (4) chọn đúng vùng dữ liệu — đường nối vẽ ra, gói tin tới vùng của doanh nghiệp, vùng đó sáng viền · (5) vùng khác không có đường vào — ổ khoá hiện, vùng khác rung · (6) trả kết quả, xoá ngữ cảnh. *Bước trước* lùi một bước; bước cuối có *Xem lại từ đầu*. Không tự chạy.
+
+**Cách chạy:**
+- **Khung chung:** `components/motion/StepSequence.tsx` — `<StepSequence stage initial steps labels />`. Mỗi bước là danh sách đoạn `{ target, keyframes, at, speed }` (bộ chọn trong sân khấu, giá trị đích, mốc trên dòng thời gian, nhịp token); Motion `useAnimate` chạy cả bước như một chuỗi (`at: '<'` = cùng lúc đoạn trước).
+- **Đi tới, lùi, làm lại cùng một cách:** áp tức thì trạng thái đầu (`initial`) rồi mọi bước trước (`duration: 0`), sau đó chạy bước hiện tại. Đổi bước khi đoạn còn chạy thì `stop()` — không `complete()` (§8 dòng 8). `initial`, `steps` phải giữ cùng tham chiếu giữa các lần vẽ (hằng cấp tệp, `useMemo`).
+- **Khối dùng:** `features/tenancy/components/IsolationWalkthrough.tsx` — sân khấu HTML cố định 760 × 210 px (khung hẹp hơn thì cuộn ngang), các phần tử mang `data-part`; chữ ở tệp ngôn ngữ `common` mục `isolation.walkthrough`. Đặt ngoài phần chụp biên bản PDF; chỉ là minh hoạ — các khối kiểm chứng bên dưới mới gọi máy chủ thật.
+- **Giảm chuyển động:** mỗi bước áp ngay trạng thái cuối, không chạy.
+- **Phía nền tảng** (quản trị viên nền tảng) không có khối này — câu chuyện mã thông báo → vùng dữ liệu là của phiên doanh nghiệp.
+
 ---
+
 
 # 6. Muốn chỉnh gì thì sửa ở đâu
 
@@ -282,6 +351,21 @@ Màu nền của thanh trên cũng đi qua biến CSS (`--sflow-surface`, `--sfl
 | Thêm loại ô mới cho hiệu ứng rung | `fieldErrorShake.ts` → `FIELD_ERROR_CLASSES`; nếu ô có lớp bọc ngoài, thêm lớp bọc vào `FIELD_WRAPPER_SELECTOR` |
 | Tắt hẳn ô lỗi rung | `main.tsx` → bỏ `startFieldErrorShake()` |
 | Biểu tượng thành công bật mạnh hơn | `motion.css` → `@keyframes sflow-pop` `scale(0.6)` |
+| Nét vẽ nhanh hay chậm | `motion.css` → `.sflow-draw-play .sflow-draw`: đổi `--motion-reveal` |
+| Khoảng trễ giữa các đường vẽ | `motion.css` → `* 2` trong `animation-delay` của mục *Vẽ nét*; thứ tự từng đường: `drawIndexStyle(n)` ở nơi vẽ |
+| Bỏ vẽ nét ở một hình | Bỏ lớp `sflow-draw-play` ở phần tử cha (hình vẫn hiện đủ) · sơ đồ quy trình: bỏ `drawEdges` ở `WorkflowDiagramPage.tsx` · dòng thời gian: bỏ `className="sflow-timeline-draw"` ở `TicketTimeline.tsx` |
+| Hình minh hoạ màn đăng nhập (đổi hình, màu) | `features/auth/components/LoginIllustration.tsx`; bỏ hình: `AuthShell.tsx` → bỏ `<ClipReveal>` |
+| Hình trạng thái rỗng | `components/feedback/EmptyState.tsx` → `EmptyTrayImage` |
+| Hé lộ từ hướng khác (trên xuống, trái sang) | `motion.css` → `@keyframes sflow-clip-in` `inset(100% 0 0 0)` (đổi thứ tự bốn cạnh) |
+| Lượt trôi nhẹ dài hơn, xa hơn | `motion.css` → `.sflow-clip-reveal-play > .sflow-clip-reveal-inner` `* 5`; khoảng trôi: `@keyframes sflow-clip-drift` (giữ tổng dưới 5 giây) |
+| Phần tử chung bay nhanh hay chậm | `motion.css` → `::view-transition-group(sflow-shared)`: đổi `--motion-page` |
+| Chờ màn chi tiết lâu hơn trước khi bay | `viewTransition.ts` → `SHARED_TARGET_WAIT_MS` (trong lúc chờ trang không nhận thao tác) |
+| Gắn phần tử chung cho cặp màn mới | Nguồn: `<TransitionLink shared>` hoặc `navigate(to, { sharedElement })`; đích: `data-shared-target` trên tên ở tiêu đề màn đích |
+| Lệch nhịp cho khối khác | `const ref = useStaggerReveal(ready, { selector })`; bảng: `<ServerTable staggerRows>` |
+| Lệch nhịp dày hơn, tổng dài hơn | `tokens.ts` → `motionStagger` (dùng chung với tiêu đề tách từ) |
+| Danh sách khác tự sắp xếp | Thay `.map()` bằng `<AnimatedList>`; trong khung ứng dụng dùng `<LazyAnimatedList>` |
+| Mục trượt đổi cả cỡ | `<AnimatedList layout>` (mặc định `"position"`) |
+| Thêm, sửa bước của hoạt cảnh trình diễn | `features/tenancy/components/IsolationWalkthrough.tsx` → `STEP_SEGMENTS`, `STEP_KEYS`; chữ: `locales/*/common.json` → `isolation.walkthrough.steps` |
 
 Sửa xong thì chạy lại §9.
 
@@ -301,7 +385,7 @@ Sửa xong thì chạy lại §9.
 **Theo quy ước:**
 - **Bật hiệu ứng bằng thành phần, không bằng thuộc tính quét DOM.** Kế hoạch ban đầu bật bằng thuộc tính `data-split`, `data-counter` và một hook quét vùng trang; đã bỏ khi dựng tầng 2 vì bộ quét sửa chữ sau lưng React — React mất tham chiếu tới nút chữ, lần cập nhật số sau đó không hiện. Dùng `<SplitText>`, `<CountUp>`.
 - **Bọc Motion từng chỗ.** Thành phần dùng phần React của Motion (`m.div`…) phải bọc trong `<MotionScope>` (`components/motion/MotionScope.tsx`). `MotionScope` gồm `LazyMotion` (tính năng tải lười) + `MotionConfig` (giảm chuyển động, nhịp `ui`). Không bọc cả ứng dụng. Bản cho DOM (`animate`, `inView` từ `motion`) không cần bọc — tự đọc `useReducedMotion()` và token.
-- **Chỉ animate `transform`, `opacity`, `clip-path`.** Không animate `width`, `height`, `top`, `left`, `margin`; hạn chế `filter`. Ngoại lệ chấp nhận: antd Collapse tự animate chiều cao.
+- **Chỉ animate `transform`, `opacity`, `clip-path`.** Không animate `width`, `height`, `top`, `left`, `margin`; hạn chế `filter`. Ngoại lệ chấp nhận: antd Collapse tự animate chiều cao; vẽ nét SVG dời `stroke-dashoffset` (chỉ tô lại đường nhỏ, không đổi bố cục).
 - **Không ẩn sẵn nội dung bằng CSS.** Trạng thái đầu do hoạt cảnh đặt, và hoạt cảnh luôn kết thúc ở trạng thái hiện đủ.
 - **Hoạt cảnh CSS dùng `animation-fill-mode: backwards`, không `both`.**
 - **Màn đầu tiên của lần tải trang không đi lên từ `opacity: 0`.**
@@ -309,6 +393,9 @@ Sửa xong thì chạy lại §9.
 - **Tính năng CSS mới bọc `@supports`** và có đường dự phòng. `NFR-32` bắt buộc Firefox.
 - **Chuyển động tự chạy quá 5 giây** phải có nút tạm dừng.
 - **Không làm mất focus bàn phím.**
+- **Không dùng `requestAnimationFrame` trong hàm cập nhật của View Transition** — khung hình không tới cho tới khi chuyển cảnh xong; chờ bằng hẹn giờ.
+- **Mỗi ảnh chụp của View Transition chỉ một phần tử mang một tên** — trùng tên thì trình duyệt bỏ cả lần chuyển cảnh. Phần tử chung: gỡ tên ở nguồn trước khi màn mới vẽ; mỗi màn tối đa một `data-shared-target`.
+- **Hình vẽ để xuất tệp không chạy hiệu ứng** (`FlowDiagram` bản ẩn không bật `drawEdges`) — ảnh chụp giữa chừng sẽ thiếu nét.
 - **Dọn sạch khi gỡ màn:** hiệu ứng nào gắn bộ nghe hay hẹn giờ phải gỡ khi gỡ màn; React StrictMode chạy effect hai lần, không được nhân đôi hiệu ứng.
 - **Thời lượng lấy từ token** (§4) — không viết số.
 - **Hiệu ứng rê chuột** đặt trong `@media (hover: hover) and (pointer: fine)` và luôn có bản tương đương cho bàn phím (`:focus-visible`).
@@ -328,6 +415,9 @@ Mỗi dòng là một lỗi đã gặp khi dựng tầng 1 (13/10/2026), đã s�
 | 4 | Tắt hiệu ứng vào bằng bộ chọn CSS theo `data-vt-active` | Gỡ cờ thì bộ chọn khớp lại, trình duyệt chạy hoạt cảnh từ đầu → nội dung trồi lên hai lần | Quyết một lần lúc gắn (`PageEnter`), gỡ lớp khi xong |
 | 5 | `backdrop-filter` đặt ở `::after` bên trong phần tử có `z-index` | Lớp kính không thấy nội dung trang phía sau; chữ phía sau không bị mờ | Đặt `backdrop-filter` trên chính thanh trên |
 | 6 | Dùng cờ "lần đầu" để bỏ qua lần gắn đầu trong `useRouteFocus` | StrictMode chạy effect hai lần; lần thứ hai tưởng vừa chuyển màn → tải lại trang thì tiêu đề tự nhận focus và hiện viền | So với đường dẫn trước |
+| 7 | Chờ phần tử đích của HU-02 bằng `requestAnimationFrame` trong hàm cập nhật của View Transition (21/10/2026) | Trình duyệt tạm dừng vẽ trong lúc đó nên khung hình không tới; vòng chờ treo tới khi trình duyệt tự huỷ chuyển cảnh (khoảng 4 giây, trang đứng hình), đích không bao giờ nhận tên | Chờ bằng `setTimeout` 16 ms |
+| 8 | Đổi bước HU-11 bằng `complete()` của bộ điều khiển Motion (21/10/2026) | `complete()` ghi giá trị cuối của bước cũ một nhịp sau — đè lên trạng thái vừa áp lại khi lùi bước (ngữ cảnh vẫn hiện ở bước trước nó) | `stop()` rồi áp lại trạng thái đầu + các bước trước |
+| 9 | Bọc danh sách thông báo của chuông bằng `AnimatedList` nhập thẳng (cân nhắc, 21/10/2026) | Chuông nằm trong khung ứng dụng thuộc gói tải đầu — Motion sẽ vào gói đó (dòng 1) | `LazyAnimatedList` — `React.lazy`, bản tĩnh trong lúc tải |
 
 ---
 
@@ -378,6 +468,22 @@ Hàm `waitForMotionSettled` (`e2e/fixtures/session.ts`) chờ mọi hoạt cản
 
 Bộ kiểm đếm số lần rung bằng cách bọc `Element.prototype.animate` trong `addInitScript` — hiệu ứng rung chạy bằng JavaScript nên không phát sự kiện `animationstart`.
 
+**Ca e2e của tầng 3** (`e2e/journeys/motion-shape.spec.ts`, chạy ở cả hai chế độ):
+1. Màn đăng nhập Hoàng Long: hình minh hoạ hé lộ một lần (`sflow-clip-in`, `sflow-clip-drift`), vẽ ít nhất 9 đường; xong thì gỡ lớp chạy, `clip-path` và `transform` về `none`, mọi `stroke-dashoffset` bằng 0; đường nối màu xanh của doanh nghiệp; sang quên mật khẩu không vẽ lại (giảm chuyển động: không cắt, không vẽ, chỉ mờ dần).
+2. Quên mật khẩu gửi thành công: biểu tượng hộp báo là dấu tích tự vẽ, đúng 2 đường được vẽ, vẽ xong đủ nét.
+3. Trang demo: dấu tích, hình trạng thái rỗng, sơ đồ thu nhỏ vẽ ít nhất 10 đường; *Phát lại* vẽ lại đúng chừng ấy; khối hé lộ chạy lại khi *Phát lại*.
+4. Sơ đồ quy trình: số đường được vẽ bằng số đường mang lớp vẽ nét, vẽ xong đủ nét; dòng thời gian của đơn: mỗi đường dọc đang hiện chạy một lần giãn, xong không còn `transform`.
+5. Nhận diện doanh nghiệp: logo xem trước hé lộ khi mở trang, xong gỡ lớp.
+
+**Ca e2e của tầng 4** (`e2e/journeys/motion-layout.spec.ts`, chạy ở cả hai chế độ):
+1. Danh sách đơn → chi tiết: nguồn mang tên `sflow-shared` là mã đơn vừa bấm, đích là mã đơn ở tiêu đề và nhận đúng tên đó; xong thì gỡ cờ, đích về `none` (giảm chuyển động: không có lần bay nào).
+2. Chọn mẫu đơn: mỗi thẻ một hoạt cảnh lệch nhịp có dịch chuyển, trễ tăng dần (giảm chuyển động: không trễ, không dịch); tìm *"phép"* bớt thẻ mà không chạy lại; khung thẻ còn lại không giữ `transform`; *Tạo đơn* làm tên mẫu đơn bay sang tiêu đề trang soạn.
+3. Trang demo — danh sách tự sắp xếp: thêm, bớt, lọc, bỏ lọc đúng số mục; hai khung hình sau khi bấm *Đảo thứ tự* mục đầu đang mang `transform` (giảm chuyển động: không); xong không còn gì bám lại.
+4. Kho tri thức: lần nạp đầu mỗi hàng một hoạt cảnh lệch nhịp; tìm theo tên thì bảng lọc lại mà không chạy lại.
+5. Kiểm chứng cô lập: đi từng bước, lùi từ bước 3 về bước 2 thì ngữ cảnh ẩn lại, bước 6 ổ khoá hiện, *Xem lại từ đầu* đưa về bước 1; khối kiểm chứng thật vẫn báo *✓ KHỚP*.
+
+Bộ kiểm phần tử chung bọc `document.startViewTransition` để ghi phần tử nguồn và theo dõi `data-vt-shared` bằng `MutationObserver` trên `document` — script gắn trước khi trang tải chạy lúc chưa có thẻ `<html>`, gọi `observe(document.documentElement)` sẽ lỗi.
+
 **Kết quả ngày 13/10/2026:**
 
 | Phép kiểm | Kết quả |
@@ -417,13 +523,31 @@ Bộ kiểm đếm số lần rung bằng cách bọc `Element.prototype.animate
 | Chạy http không backend | Hai cửa đăng nhập báo MSG-59, không lỗi JavaScript |
 | Không animate thuộc tính bố cục | Grep `motion.css`, `fieldErrorShake.ts`: chỉ `transform`, `opacity` |
 
+**Kết quả tầng 3, 4, ngày 21/10/2026:**
+
+| Phép kiểm | Kết quả |
+|---|---|
+| Kiểm kiểu · lint · dựng | Sạch; mã mock, trang demo không lọt bản dựng; tệp ngôn ngữ khớp (3038 khoá) |
+| e2e tầng 3 | Edge 10/10. Lần đầu hỏng 1 ca: bộ kiểm đếm số nét trước khi hình minh hoạ kịp gắn — sửa ca (chờ hình hiện), lặp 3 lần 6/6 |
+| e2e tầng 4 | Edge 10/10, sau khi sửa hai lỗi thật trong mã (§8 dòng 7, 8) và một lỗi của bộ kiểm (theo dõi trên `document`) |
+| e2e toàn bộ Edge (hai chế độ) | 422/422 (51 phút) |
+| Sau khi gắn thêm danh sách tự sắp xếp ở trang đề nghị, hàng đợi | Bộ xử lý đơn Edge hai chế độ 30/30 |
+| e2e toàn bộ Firefox | **Chưa xong** — hệ thống dừng ở ca 167/211 vì máy thiếu bộ nhớ. Tới đó 3 ca hỏng do hết giờ chờ trang (xuất bản mẫu đơn, gửi đơn rồi mở danh sách của trưởng phòng, tài liệu chỉ dành cho Quản lý); cả ba không bấm vào phần có hiệu ứng mới, nghi do máy nặng — cần chạy lại khi máy rảnh |
+| Gói | Khối chính 347,7 kB gzip (trước 346,8 kB). Motion chỉ nằm ở khối `AnimatedList` và khối của màn dùng nó; chuông nạp lười |
+| Lighthouse khổ máy tính | `/login` 97 · `/t/bcphong/login` 97 (trước 98 · 97); trợ năng 100; FCP 1,0 / 0,9 s, LCP 1,1 s; CLS 0 và 0,002 |
+| Chạy http không backend | Hai cửa đăng nhập: hình minh hoạ hiện, đăng nhập báo MSG-59, không lỗi JavaScript |
+| Ảnh 1440 px | Màn đăng nhập hai doanh nghiệp (đỏ, xanh), trình diễn cô lập các bước, chọn mẫu đơn, danh sách đơn → chi tiết, trang demo (vẽ nét, hoạt cảnh theo bước) — xem bằng mắt ổn. Chưa chụp được khung hình giữa lúc phần tử chung đang bay (e2e đã chứng minh nguồn, đích nhận đúng tên) |
+| Không animate thuộc tính bố cục | `motion.css`, `components/motion`: chỉ `transform`, `opacity`, `clip-path`; ngoại lệ có chủ đích `stroke-dashoffset` của vẽ nét |
+
 ---
 
 # 10. Giới hạn và nợ
 
 - **Chưa kiểm:** Safari (máy phát triển là Windows); chưa đo khung hình mỗi giây (60 fps).
 - **Giao diện điện thoại để sau.** `NFR-30` (4 màn dùng được trên điện thoại) và dấu 📱 ở `02` chưa làm. Lighthouse khổ điện thoại của SCR-02: bản nền 75 điểm, sau tầng 1 dao động 74–76 — điểm thấp do gói antd 284 kB gzip, không do chuyển động. Nghi cấu hình `manualChunks` gom cả antd và mọi biểu tượng vào một gói. Ngày 14/10/2026 (lô L01) đã bỏ gom antd: gói tải đầu còn 369 kB gzip, so với 385 kB trước đó, đo bằng cùng một cách. Chưa đo lại điểm khổ điện thoại.
-- **Lô màn hình đã dựng nhưng chưa gắn hiệu ứng:** L01 — danh sách thông báo SCR-07 và bảng thả xuống của chuông chưa có HU-07 (tự sắp xếp mượt khi đánh dấu đã đọc, khi có thông báo mới). Lý do: nhóm chọn làm các lô màn hình trước, tầng 2 → 5 làm xen sau. HU-07 được gắn khi dựng tầng 4. L02 — SCR-13 → SCR-15 chưa có HU-02 (phần tử chung danh sách → chi tiết), bảng gói SCR-11 chưa có HU-06 (lệch nhịp). Tiến trình khởi tạo SCR-14 bước 3 chỉ dùng biểu tượng xoay sẵn có của antd, không thêm hoạt cảnh riêng. Cả ba gắn khi dựng tầng 4. L04 — bảng giám sát SCR-21 không có ô số lớn (chỉ một câu tóm tắt và bảng) nên không gắn HU-05; màn kiểm chứng cô lập SCR-28 chưa có HU-11 (hoạt cảnh trình diễn theo bước), bốn khối hiện tĩnh và chạy bằng nút bấm, gắn khi dựng tầng 4. Chỉ báo "đang chạy" từng dòng ở SCR-22 và thanh tiến trình sao lưu SCR-23 dùng thành phần sẵn có của antd, không thêm hoạt cảnh riêng. L05 — sơ đồ tổ chức SCR-31 chưa có HU-08 (vẽ nét đường nối), khối xem trước logo SCR-37 chưa có HU-09 (hé lộ bằng clip-path); cả hai gắn khi dựng tầng 3. Cây đơn vị SCR-31 dùng hoạt cảnh mở, thu nhánh sẵn có của antd `Tree`; kéo thả đổi thứ tự cấp SCR-30 dùng hoạt cảnh dời dòng sẵn có của dnd-kit (`transform` + `transition` của `useSortable`), không thêm token riêng. L07 — danh sách bước SCR-46 chưa có HU-07 (tự sắp xếp mượt khi thêm, xoá bước), gắn khi dựng tầng 4; kéo thả đổi thứ tự bước dùng hoạt cảnh sẵn có của dnd-kit như SCR-30. Sơ đồ quy trình SCR-49 chưa có HU-08 (vẽ nét đường nối), gắn khi dựng tầng 3; thu phóng, kéo khung nhìn đổi `transform` tức thì, không có hoạt cảnh. L08 — mở mẫu đơn từ danh sách SCR-40 sang thông tin chung SCR-41 chưa có HU-02 (phần tử chung danh sách → chi tiết), gắn khi dựng tầng 4. Kéo thả ở trình dựng SCR-42 (đổi thứ tự trường, thả kiểu trường vào bố cục) và đổi thứ tự lĩnh vực SCR-39 dùng hoạt cảnh dời sẵn có của dnd-kit như SCR-30; thẻ trường đang chọn chỉ đổi viền, nền, không có hoạt cảnh riêng. L09 — thẻ mẫu đơn SCR-51 chưa có HU-06 (hiện lệch nhịp lần nạp đầu) và HU-07 (tự sắp xếp khi lọc lĩnh vực, tìm); mở đơn từ thẻ mẫu đơn sang trang soạn SCR-52 và từ danh sách SCR-53 sang chi tiết SCR-54 chưa có HU-02; dòng thời gian SCR-54 chưa có HU-08 (vẽ nét đường nối các bước) — HU-08 gắn khi dựng tầng 3, còn lại tầng 4. Dòng thời gian dùng thành phần `Timeline` của antd, tab, hộp, chú giải dùng hoạt cảnh sẵn có của antd theo token chuyển động. L10 — thẻ đề nghị ở SCR-56 và thẻ việc ở hàng đợi SCR-58 biến mất ngay khi đề nghị đã được quyết, việc đã có người nhận, chưa có HU-07 (tự sắp xếp mượt khi bớt thẻ), gắn khi dựng tầng 4. Các popup xử lý đơn (duyệt, từ chối, hiệu chỉnh, chuyển tiếp, ghi đè, xin chuyển việc, chấp thuận, uỷ quyền) và dải "đang thay mặt" dùng hoạt cảnh sẵn có của antd, không thêm hiệu ứng riêng. L11 — bảng kho tri thức SCR-61 chưa có HU-06 (hiện lệch nhịp lần nạp đầu), mở tài liệu từ bảng sang chi tiết SCR-67 chưa có HU-02 — cả hai gắn khi dựng tầng 4. Các ô số ở trang mức dùng SCR-69 đã có HU-05 từ tầng 2 (thanh mức dùng thì không). Biểu đồ cột lượt hỏi theo ngày tắt hoạt cảnh vẽ cột sẵn có của thư viện biểu đồ (không phải một trong 12 hiệu ứng); chuỗi năm giai đoạn đánh chỉ mục dùng biểu tượng xoay sẵn có của antd cho giai đoạn đang chạy, thanh tiến trình tải từng tệp dùng `Progress` của antd. L12 — các lượt hỏi đáp ở trang Hỏi đáp trợ lý ảo SCR-64 hiện ra ngay, chưa có HU-07 (tự sắp xếp mượt khi thêm câu hỏi, câu trả lời), gắn khi dựng tầng 4. Chỉ báo "đang soạn câu trả lời" là ba chấm sáng lần lượt bằng CSS (`.sflow-typing-dot` ở `lib/motion/motion.css`, chỉ đổi `opacity`, nhịp lấy từ `--motion-ui` và `--motion-micro`) — là chỉ báo đang tải, không phải một trong 12 hiệu ứng; lặp tới khi câu trả lời về nên được quá 5 giây, đã có nút *Dừng chờ*; giảm chuyển động thì ba chấm đứng yên. Popup nguồn trích dẫn, khối tài liệu liên quan (nút thu gọn) dùng hoạt cảnh sẵn có của antd. L13 — lời chào SCR-29, tiêu đề SCR-10 đã có HU-04 và các thẻ số SCR-10, 26, 27, 29, 59, 60 đã có HU-05 từ tầng 2 (thẻ dạng *đã dùng / hạn mức* và thẻ thời lượng thì không); các khối, thẻ số của hai bảng điều khiển chưa có HU-06 (hiện lệch nhịp lần nạp đầu), gắn khi dựng tầng 4. Ba loại biểu đồ (cột theo tháng, tròn, thanh ngang tự dựng) đều không chạy hoạt cảnh vẽ: Recharts tắt bằng `isAnimationActive={false}`, thanh ngang hiện thẳng bề rộng cuối; cột không thuộc tháng đang chọn chỉ đổi độ mờ tức thì, không chuyển dần.
+- **Hiệu ứng có trong kế hoạch nhưng không gắn, kèm lý do:** HU-08 sơ đồ tổ chức SCR-31 (trên màn là cây antd `Tree`, đường nối là viền CSS — §5 HU-08) · HU-07 danh sách bước SCR-46 (dnd-kit đã dùng `transform` khi kéo thả) và bảng kho tri thức SCR-61 (hàng bảng antd — đã có HU-06) · HU-05 bảng giám sát SCR-21 (không có ô số lớn) · HU-11 phía quản trị viên nền tảng của SCR-28.
+- **Hoạt cảnh sẵn có của thư viện, không thêm hiệu ứng riêng:** tiến trình khởi tạo SCR-14 bước 3 và chỉ báo "đang chạy" SCR-22 (biểu tượng xoay antd), thanh tiến trình sao lưu SCR-23 và tải tệp SCR-62 (`Progress` antd), mở, thu nhánh cây SCR-31 (antd `Tree`), kéo thả SCR-30, 39, 42, 46 (dnd-kit), các popup, ngăn kéo, tab, chú giải (antd theo token), thu phóng, kéo khung nhìn SCR-49 (đổi `transform` tức thì). Ba loại biểu đồ không chạy hoạt cảnh vẽ: Recharts tắt bằng `isAnimationActive={false}`, thanh ngang tự dựng hiện thẳng bề rộng cuối. Chỉ báo "đang soạn câu trả lời" SCR-64 là ba chấm CSS (`.sflow-typing-dot`) — chỉ báo đang tải, lặp được quá 5 giây vì đã có nút *Dừng chờ*.
+- **Hình minh hoạ màn đăng nhập tự vẽ**, không vẽ lại theo Figma frame 02 như kế hoạch — ảnh Figma đã lưu không còn, chờ nhóm xem.
 - **Tài liệu chưa cập nhật:** `03` §3.1 chưa ghi thư viện Motion; `11` §7.1 chưa có `lib/motion/`, `components/motion/`, `src/dev/` và tệp CSS đầu tiên của dự án (`lib/motion/motion.css`).
 - **Chờ nhóm quyết:** chuyển màn thường dùng nhịp `ui` (0,35 s) thay cho `page` (0,6 s) — chọn tạm, chờ nhóm bấm thử.
 - **Màn đăng nhập thiếu `<main>`** (Lighthouse `landmark-one-main`) — đã sửa trong đợt rà soát toàn bộ 20/10/2026 (`AuthShell` dựng vùng nội dung bằng `main`).
@@ -431,19 +555,19 @@ Bộ kiểm đếm số lần rung bằng cách bọc `Element.prototype.animate
 
 ---
 
-# 11. Tầng 2 → 5 dự kiến
+# 11. Năm tầng
 
 | Tầng | Dựng | Gắn ngay vào |
 |---|---|---|
 | 2. Chữ ✅ | HU-04 `SplitText`, HU-05 `CountUp` (bỏ cách bật bằng thuộc tính — §7) | Khẩu hiệu màn trước đăng nhập · SCR-09 · SCR-10, 29 · thẻ số bảng điều khiển, báo cáo, SCR-69 |
-| 3. Hình | HU-09 hé lộ bằng clip-path, HU-08 `DrawPath` | Minh hoạ màn đăng nhập vẽ lại theo Figma mẫu bằng SVG, tô màu tenant · dấu tích thành công SCR-04/05 · trạng thái rỗng |
-| 4. Bố cục | HU-06 lệch nhịp, HU-07 `AnimatedList`, HU-02 phần tử chung trong `TransitionLink`, khung timeline của HU-11 | Trang demo; màn thật gắn ở các lô màn hình |
+| 3. Hình ✅ | HU-08 vẽ nét bằng CSS (`sflow-draw`, `DrawnCheck`), HU-09 `ClipReveal` | Hình minh hoạ màn trước đăng nhập tô màu doanh nghiệp · dấu tích thành công SCR-03, 04, 14, 20 · trạng thái rỗng · sơ đồ quy trình SCR-49 · dòng thời gian SCR-54 · logo xem trước SCR-37 |
+| 4. Bố cục ✅ | HU-02 phần tử chung (`TransitionLink shared`, `data-shared-target`), HU-06 `useStaggerReveal`, HU-07 `AnimatedList`, HU-11 `StepSequence` | Năm cặp danh sách → chi tiết · bảng điều khiển, thẻ mẫu đơn, hai bảng · thông báo, chuông, thẻ mẫu đơn, đề nghị, hàng đợi, hỏi đáp · trình diễn cô lập SCR-28 |
 | 5. Micro ✅ | HU-12 — lớp CSS `sflow-lift`, `sflow-btn-arrow`, `sflow-link-underline`, `sflow-press`; ô lỗi rung bằng `fieldErrorShake.ts` | Thẻ số, ô mức dùng, thẻ mẫu đơn · màn đăng nhập · thanh trên · mọi ô lỗi, mọi hộp thành công |
 
 Hiệu ứng nào dựng xong thì cập nhật §3 (trạng thái), §5 (cách chạy), §6 (chỗ chỉnh) và §9 (ca kiểm, kết quả).
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: quyết định, token, tầng 1 (HU-01, HU-03, HU-10); 14/10/2026 bổ sung nợ ở §10 (HU-07 chưa gắn ở lô L01, bỏ gom antd; HU-02, HU-06 chưa gắn ở lô L02); 16/10/2026 bổ sung nợ ở §10 cho lô L05 (HU-08 ở SCR-31, HU-09 ở SCR-37 chưa gắn; hoạt cảnh sẵn có của antd Tree và dnd-kit); 17/10/2026 bổ sung nợ ở §10 cho lô L07 (HU-07 ở SCR-46, HU-08 ở SCR-49 chưa gắn) và lô L08 (HU-02 ở SCR-40 → 41 chưa gắn; kéo thả SCR-39, SCR-42 dùng hoạt cảnh sẵn có của dnd-kit), lô L09 (HU-06, HU-07 ở SCR-51; HU-02 ở SCR-51 → 52, SCR-53 → 54; HU-08 ở dòng thời gian SCR-54 chưa gắn); 18/10/2026 bổ sung nợ ở §10 cho lô L10 (HU-07 ở SCR-56, SCR-58 chưa gắn), lô L11 (HU-06 ở SCR-61, HU-02 ở SCR-61 → 67, HU-05 ở SCR-69 chưa gắn), lô L12 (HU-07 ở SCR-64 chưa gắn; chỉ báo ba chấm "đang soạn" bằng CSS), lô L13 (HU-04 ở SCR-29, HU-05 ở SCR-10, 26, 27, 29, 59, 60, HU-06 ở SCR-10, 29 chưa gắn; biểu đồ không chạy hoạt cảnh vẽ); 20/10/2026 tầng 2 (Chữ): dựng HU-04 tiêu đề tách từ, HU-05 số đếm — §3, §4, §5, §6, §7, §9, §10, §11; bỏ cách bật hiệu ứng bằng thuộc tính quét DOM; 21/10/2026 tầng 5 (Micro-interaction): dựng HU-12 — thẻ nhấc, mũi tên nút, gạch chân, vòng focus, nút lún, ô lỗi rung, biểu tượng thành công; token `motionDistance.lift`, biến màu chủ đạo — §3, §4, §5, §6, §7, §9, §10, §11.
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: quyết định, token, tầng 1 (HU-01, HU-03, HU-10); 14/10/2026 bổ sung nợ ở §10 (HU-07 chưa gắn ở lô L01, bỏ gom antd; HU-02, HU-06 chưa gắn ở lô L02); 16/10/2026 bổ sung nợ ở §10 cho lô L05 (HU-08 ở SCR-31, HU-09 ở SCR-37 chưa gắn; hoạt cảnh sẵn có của antd Tree và dnd-kit); 17/10/2026 bổ sung nợ ở §10 cho lô L07 (HU-07 ở SCR-46, HU-08 ở SCR-49 chưa gắn) và lô L08 (HU-02 ở SCR-40 → 41 chưa gắn; kéo thả SCR-39, SCR-42 dùng hoạt cảnh sẵn có của dnd-kit), lô L09 (HU-06, HU-07 ở SCR-51; HU-02 ở SCR-51 → 52, SCR-53 → 54; HU-08 ở dòng thời gian SCR-54 chưa gắn); 18/10/2026 bổ sung nợ ở §10 cho lô L10 (HU-07 ở SCR-56, SCR-58 chưa gắn), lô L11 (HU-06 ở SCR-61, HU-02 ở SCR-61 → 67, HU-05 ở SCR-69 chưa gắn), lô L12 (HU-07 ở SCR-64 chưa gắn; chỉ báo ba chấm "đang soạn" bằng CSS), lô L13 (HU-04 ở SCR-29, HU-05 ở SCR-10, 26, 27, 29, 59, 60, HU-06 ở SCR-10, 29 chưa gắn; biểu đồ không chạy hoạt cảnh vẽ); 20/10/2026 tầng 2 (Chữ): dựng HU-04 tiêu đề tách từ, HU-05 số đếm — §3, §4, §5, §6, §7, §9, §10, §11; bỏ cách bật hiệu ứng bằng thuộc tính quét DOM; 21/10/2026 tầng 5 (Micro-interaction): dựng HU-12 — thẻ nhấc, mũi tên nút, gạch chân, vòng focus, nút lún, ô lỗi rung, biểu tượng thành công; token `motionDistance.lift`, biến màu chủ đạo — §3, §4, §5, §6, §7, §9, §10, §11; 21/10/2026 tầng 3 (Hình) và tầng 4 (Bố cục): dựng HU-08 vẽ nét, HU-09 hé lộ, HU-02 phần tử chung, HU-06 lệch nhịp, HU-07 danh sách tự sắp xếp, HU-11 hoạt cảnh theo bước — §3, §4, §5, §6, §7, §8 (dòng 7 → 9), §9, §10, §11.
 
 *Hết tài liệu MOT-MTA-01 v1.0.*

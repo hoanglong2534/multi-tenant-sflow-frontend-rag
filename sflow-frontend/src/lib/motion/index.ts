@@ -24,6 +24,7 @@ export {
   canUseViewTransition,
   runViewTransition,
   navigateWithTransition,
+  type TransitionOptions,
 } from './core/viewTransition';
 export {
   markBootSessionReady,
@@ -35,3 +36,5 @@ export {
 } from './core/bootProgress';
 export { useScrolledFlag, supportsScrollTimeline } from './core/scrollFlag';
 export { startFieldErrorShake } from './core/fieldErrorShake';
+export { shouldPlayOnce, markPlayedOnce } from './core/playOnce';
+export { drawIndexStyle } from './core/drawIndex';

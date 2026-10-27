@@ -233,7 +233,7 @@ function ComposeEditor({ source }: { source: ComposeSource }) {
       <PageHeader
         title={
           <Space>
-            {source.formName}
+            <span data-shared-target="">{source.formName}</span>
             <TicketStatusTag status={ticket?.status ?? 'DRAFT'} />
           </Space>
         }

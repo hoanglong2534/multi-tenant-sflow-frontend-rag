@@ -17,6 +17,7 @@ import { useTableParams } from '@/components/data-table/useTableParams';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { CountUp } from '@/components/motion/CountUp';
 import { TransitionLink } from '@/components/motion/TransitionLink';
+import { useStaggerReveal } from '@/components/motion/useStaggerReveal';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
 import { quickRange } from '@/components/report/reportRange';
@@ -260,6 +261,8 @@ export function PlatformDashboardPage() {
   const firstMonth = data?.firstMonth ?? null;
   const blockError = data ? null : dashboard.error;
   const retry = () => void dashboard.refetch();
+  // Các khối hiện lệch nhịp khi số liệu về lần đầu; đổi tháng sau đó không chạy lại
+  const blocksRef = useStaggerReveal<HTMLDivElement>(data !== undefined);
   const hasTenants = (data?.tenantTotal ?? 0) > 0;
 
   return (
@@ -284,7 +287,7 @@ export function PlatformDashboardPage() {
           </Flex>
         }
       />
-      <Flex vertical gap={token.marginMD}>
+      <Flex vertical gap={token.marginMD} ref={blocksRef}>
         <ReportBlock isLoading={dashboard.isLoading} error={blockError} onRetry={retry} testId="block-summary">
           {data ? <SummaryCards dashboard={data} /> : null}
         </ReportBlock>

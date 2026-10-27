@@ -5,7 +5,7 @@
  */
 import { FileTextOutlined } from '@ant-design/icons';
 import { Alert, Button, Card, Flex, Segmented, Skeleton, Typography, theme } from 'antd';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SearchInput } from '@/components/data-table/SearchInput';
@@ -13,7 +13,9 @@ import { EmptyState } from '@/components/feedback/EmptyState';
 import { MessageText } from '@/components/feedback/MessageText';
 import { QueryStateView } from '@/components/feedback/QueryStateView';
 import { CategoryIcon } from '@/components/form-category/CategoryIcon';
+import { AnimatedList } from '@/components/motion/AnimatedList';
 import { TransitionLink } from '@/components/motion/TransitionLink';
+import { useStaggerReveal } from '@/components/motion/useStaggerReveal';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
 import { SectionCard } from '@/components/page/SectionCard';
@@ -52,11 +54,15 @@ function FormCard({ form, icon, blocked }: { form: CatalogForm; icon: CatalogGro
   const { token } = theme.useToken();
   const navigate = useAppNavigate();
   const screenPath = useTenantScreenPath();
+  // Tên mẫu đơn bay sang tiêu đề trang soạn đơn khi bấm Tạo đơn
+  const nameRef = useRef<HTMLSpanElement>(null);
   return (
     <Card size="small" data-testid="catalog-form" className="sflow-lift" styles={{ body: { display: 'flex', flexDirection: 'column', gap: token.marginXS, height: '100%' } }}>
       <Flex align="center" gap={token.marginXS}>
         <CategoryIcon icon={icon?.icon ?? null} />
-        <Typography.Text strong>{form.formName}</Typography.Text>
+        <Typography.Text strong ref={nameRef}>
+          {form.formName}
+        </Typography.Text>
       </Flex>
       {form.description ? (
         <Typography.Paragraph type="secondary" ellipsis={{ rows: 2 }} style={{ marginBottom: 0 }}>
@@ -67,7 +73,7 @@ function FormCard({ form, icon, blocked }: { form: CatalogForm; icon: CatalogGro
         <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
           {t('picker.meta', { fields: form.fieldCount, minutes: form.estimatedMinutes })}
         </Typography.Text>
-        <Button type="primary" size="small" disabled={blocked} aria-label={t('picker.createLabel', { name: form.formName })} onClick={() => navigate(screenPath('SCR-52', { formId: form.id }))}>
+        <Button type="primary" size="small" disabled={blocked} aria-label={t('picker.createLabel', { name: form.formName })} onClick={() => navigate(screenPath('SCR-52', { formId: form.id }), { sharedElement: nameRef.current })}>
           {t('picker.create')}
         </Button>
       </Flex>
@@ -111,6 +117,7 @@ export function FormPickerPage() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState(ALL_CATEGORIES);
   const catalog = useFormCatalog({ q: query || undefined });
+  const catalogRef = useStaggerReveal<HTMLDivElement>(catalog.data !== undefined, { selector: '[data-testid="catalog-form"]' });
   const groups = catalog.data?.groups ?? [];
   const quota = catalog.data?.quota;
   const blocked = quota ? isQuotaReached(quota) : false;
@@ -161,18 +168,27 @@ export function FormPickerPage() {
               </div>
             ) : null}
             {emptyContent}
-            {visibleGroups.map((group) => (
-              <section key={groupKey(group)} aria-label={group.category?.categoryName ?? t('picker.uncategorized')} style={{ marginBottom: token.margin }}>
-                <Typography.Title level={5} style={{ textTransform: 'uppercase', fontSize: token.fontSizeSM, color: token.colorTextSecondary }}>
-                  {group.category?.categoryName ?? t('picker.uncategorized')}
-                </Typography.Title>
-                <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${CARD_MIN_WIDTH}px, 1fr))`, gap: token.margin }}>
-                  {group.forms.map((form) => (
-                    <FormCard key={form.id} form={form} icon={group.category} blocked={blocked} />
-                  ))}
-                </div>
-              </section>
-            ))}
+            {/* Lần nạp đầu: các thẻ hiện lệch nhịp; lọc, tìm sau đó: thẻ còn lại trượt về chỗ mới */}
+            <div ref={catalogRef}>
+              <AnimatedList
+                items={visibleGroups}
+                getKey={groupKey}
+                renderItem={(group) => (
+                  <section aria-label={group.category?.categoryName ?? t('picker.uncategorized')} style={{ marginBottom: token.margin }}>
+                    <Typography.Title level={5} style={{ textTransform: 'uppercase', fontSize: token.fontSizeSM, color: token.colorTextSecondary }}>
+                      {group.category?.categoryName ?? t('picker.uncategorized')}
+                    </Typography.Title>
+                    <AnimatedList
+                      items={group.forms}
+                      getKey={(form) => form.id}
+                      renderItem={(form) => <FormCard form={form} icon={group.category} blocked={blocked} />}
+                      style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${CARD_MIN_WIDTH}px, 1fr))`, gap: token.margin }}
+                      itemStyle={{ display: 'grid' }}
+                    />
+                  </section>
+                )}
+              />
+            </div>
           </QueryStateView>
         </Flex>
       </SectionCard>

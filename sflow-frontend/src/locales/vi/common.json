@@ -393,6 +393,49 @@
       "absent": "Không có",
       "coexist": "Hai bên cùng tồn tại, không xung đột, không bên nào nhìn thấy bên kia (mã đơn vị ở {{dept}} doanh nghiệp, tên đăng nhập ở {{users}} doanh nghiệp).",
       "noCollision": "Chưa có doanh nghiệp nào trùng — nhập mã hoặc tên khác để đối chiếu."
+    },
+    "walkthrough": {
+      "title": "Trình diễn: yêu cầu đi tới đúng vùng dữ liệu",
+      "claim": "Hoạt cảnh minh hoạ đường đi của một yêu cầu đọc dữ liệu — bấm Bước tiếp để xem từng chặng. Các khối bên dưới mới là phép kiểm chứng thật.",
+      "browser": "Trình duyệt",
+      "token": "Mã thông báo: {{code}}",
+      "fakePath": "Địa chỉ: /t/khac/…",
+      "filter": "Bộ lọc doanh nghiệp",
+      "context": "Ngữ cảnh: {{code}}",
+      "ownDb": "Vùng dữ liệu {{code}}",
+      "ownDbNote": "Tài khoản kết nối riêng",
+      "otherDb": "Vùng dữ liệu doanh nghiệp khác",
+      "otherDbNote": "Không có quyền kết nối",
+      "previous": "Bước trước",
+      "next": "Bước tiếp",
+      "restart": "Xem lại từ đầu",
+      "counter": "Bước {{current}}/{{total}}",
+      "steps": {
+        "ready": {
+          "title": "Yêu cầu sắp gửi",
+          "description": "Người dùng của {{code}} mở một màn danh sách. Trình duyệt chuẩn bị gửi yêu cầu đọc dữ liệu kèm mã thông báo nhận được lúc đăng nhập."
+        },
+        "send": {
+          "title": "Gửi kèm mã thông báo",
+          "description": "Yêu cầu đi tới máy chủ. Mã thông báo mang mã doanh nghiệp {{code}} và đã được máy chủ ký — người dùng không sửa được."
+        },
+        "filter": {
+          "title": "Bộ lọc chỉ tin mã thông báo",
+          "description": "Bộ lọc doanh nghiệp đọc mã doanh nghiệp từ mã thông báo và bỏ qua mã trên địa chỉ (dù có người sửa thành doanh nghiệp khác), rồi ghi ngữ cảnh {{code}} cho yêu cầu này."
+        },
+        "connect": {
+          "title": "Chọn đúng vùng dữ liệu",
+          "description": "Theo ngữ cảnh, hệ thống lấy kết nối tới vùng dữ liệu riêng của {{code}} — mỗi doanh nghiệp một cơ sở dữ liệu, không có cột phân biệt doanh nghiệp nào để lọc sót."
+        },
+        "deny": {
+          "title": "Vùng khác không có đường vào",
+          "description": "Tài khoản kết nối của {{code}} không có quyền vào cơ sở dữ liệu của doanh nghiệp khác, nên dù mã có lỗi cũng không đọc nhầm được."
+        },
+        "finish": {
+          "title": "Trả kết quả, xoá ngữ cảnh",
+          "description": "Dữ liệu trả về trình duyệt. Xong yêu cầu, ngữ cảnh doanh nghiệp luôn được xoá — yêu cầu kế tiếp trên cùng luồng xử lý không mang nhầm ngữ cảnh {{code}}."
+        }
+      }
     }
   },
   "passwordRule": {

@@ -1,12 +1,13 @@
 /**
  * Khối xem trước của trang Nhận diện doanh nghiệp: mô phỏng thu nhỏ thanh điều hướng của ứng dụng và màn đăng nhập với
  * logo, màu chủ đạo, tên hiển thị đang chọn (chưa cần lưu). Màu chủ đạo đi vào theme antd riêng của khối này nên nút và
- * mục menu đổi màu đúng như sau khi lưu.
+ * mục menu đổi màu đúng như sau khi lưu. Logo trên thẻ đăng nhập thu nhỏ hé lộ dần mỗi lần đổi logo.
  */
 import { Button, Card, ConfigProvider, Flex, Input, theme, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 
 import { TenantLogo } from '@/components/brand/TenantLogo';
+import { ClipReveal } from '@/components/motion/ClipReveal';
 import { buildTheme, type Branding } from '@/lib/theme/tenantTheme';
 
 /** Bề rộng thanh bên thu nhỏ, điểm ảnh. */
@@ -45,9 +46,12 @@ function MiniLogin({ branding }: BrandingPreviewProps) {
   return (
     <Card size="small" style={{ width: MINI_LOGIN_WIDTH }}>
       <Flex vertical gap={token.marginSM} align="stretch">
-        <Flex justify="center">
-          <TenantLogo branding={branding} layout="stacked" />
-        </Flex>
+        {/* Đổi logo thì gắn lại khối hé lộ để hiệu ứng chạy lại với logo mới */}
+        <ClipReveal key={branding.logoUrl ?? 'default'} testId="preview-logo-reveal">
+          <Flex justify="center">
+            <TenantLogo branding={branding} layout="stacked" />
+          </Flex>
+        </ClipReveal>
         <Input size="small" placeholder={t('branding.previewUsername')} readOnly tabIndex={-1} />
         <Button type="primary" size="small" block tabIndex={-1}>
           {t('branding.previewLoginButton')}

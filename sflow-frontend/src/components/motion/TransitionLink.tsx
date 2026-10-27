@@ -2,7 +2,7 @@
  * Liên kết nội bộ có hiệu ứng chuyển màn — dùng thay `Link` của React Router.
  * Vẫn là thẻ <a href> thật: Ctrl/⌘ + bấm, chuột giữa, "mở trong thẻ mới" giữ nguyên hành vi của trình duyệt.
  * `underline` bật gạch chân chạy từ trái sang phải khi rê chuột — cho liên kết chữ đứng riêng (màn trước đăng nhập).
- * Sau này mở rộng thêm hiệu ứng phần tử chung khi đi từ danh sách sang chi tiết.
+ * `shared` bật hiệu ứng phần tử chung: chữ của liên kết (tên trong dòng danh sách) bay sang tiêu đề trang chi tiết.
  */
 import type { MouseEvent } from 'react';
 import { Link, type LinkProps } from 'react-router';
@@ -15,6 +15,8 @@ export interface TransitionLinkProps extends Omit<LinkProps, 'to'> {
   to: string;
   /** `true` = gạch chân chạy từ trái sang phải khi rê chuột hoặc đi bằng bàn phím tới liên kết. */
   underline?: boolean;
+  /** `true` = chữ của liên kết bay sang phần tử đánh dấu `data-shared-target` của màn mới (danh sách → chi tiết). */
+  shared?: boolean;
 }
 
 function isPlainLeftClick(event: MouseEvent<HTMLAnchorElement>): boolean {
@@ -22,7 +24,7 @@ function isPlainLeftClick(event: MouseEvent<HTMLAnchorElement>): boolean {
 }
 
 /** Liên kết nội bộ; bấm chuột trái thường thì chuyển màn có hiệu ứng. */
-export function TransitionLink({ to, replace, state, onClick, target, underline = false, className, ...rest }: TransitionLinkProps) {
+export function TransitionLink({ to, replace, state, onClick, target, underline = false, shared = false, className, ...rest }: TransitionLinkProps) {
   const navigate = useAppNavigate();
   const classNames = [className, underline ? 'sflow-link-underline' : null].filter(Boolean).join(' ');
   return (
@@ -37,7 +39,7 @@ export function TransitionLink({ to, replace, state, onClick, target, underline 
         onClick?.(event);
         if (event.defaultPrevented || !isPlainLeftClick(event) || (target && target !== '_self')) return;
         event.preventDefault();
-        navigate(to, { replace, state });
+        navigate(to, { replace, state, sharedElement: shared ? event.currentTarget : null });
       }}
     />
   );

@@ -11,6 +11,7 @@ import { Navigate, useParams } from 'react-router';
 import { MessageText } from '@/components/feedback/MessageText';
 import { RateLimitCountdown, useRateLimitCountdown } from '@/components/feedback/RateLimitCountdown';
 import { useServerFieldErrors } from '@/components/form/useServerFieldErrors';
+import { DrawnCheck } from '@/components/motion/DrawnCheck';
 import { TransitionLink } from '@/components/motion/TransitionLink';
 import { pathOf } from '@/config/screens';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
@@ -113,7 +114,7 @@ export function ResetPasswordPage() {
   return (
     <AuthShell header={header}>
       {done ? (
-        <Alert type="success" showIcon message={<MessageText code="MSG-24" />} />
+        <Alert type="success" showIcon icon={<DrawnCheck />} message={<MessageText code="MSG-24" />} />
       ) : (
         <Form<FormValues> form={form} layout="vertical" requiredMark={false} onFinish={onFinish} disabled={mutation.isPending}>
           <Form.Item

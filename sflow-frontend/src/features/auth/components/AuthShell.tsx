@@ -1,6 +1,7 @@
 /**
  * Khung toàn màn của các màn trước đăng nhập và hai trang chặn của lần đăng nhập đầu (đổi mật khẩu bắt buộc, quyền riêng tư).
- * Bố cục theo Figma: dải giới thiệu bên trái (ẩn trên điện thoại) · thẻ nội dung bên phải rộng tối đa 420 px.
+ * Bố cục theo Figma: dải giới thiệu bên trái (logo, hình minh hoạ hé lộ dần, khẩu hiệu — ẩn trên điện thoại) · thẻ nội dung
+ * bên phải rộng tối đa 420 px.
  * Không có khung trang (thanh bên, thanh trên).
  */
 import { Card, Col, Flex, Grid, Row, theme, Typography } from 'antd';
@@ -9,8 +10,11 @@ import { useTranslation } from 'react-i18next';
 
 import { BrandMark } from '@/components/brand/BrandMark';
 import { LanguageSwitcher } from '@/components/layout/LanguageSwitcher';
+import { ClipReveal } from '@/components/motion/ClipReveal';
 import { SplitText } from '@/components/motion/SplitText';
 import { layoutSize } from '@/lib/theme/tokens';
+
+import { LoginIllustration } from './LoginIllustration';
 
 /** Tham số của khung màn trước đăng nhập. */
 interface AuthShellProps {
@@ -35,6 +39,9 @@ export function AuthShell({ header, children, wide = false, showLanguage = true 
         <Col lg={12} style={{ background: token.colorBgContainer }}>
           <Flex vertical justify="center" align="center" gap={token.margin} style={{ height: '100%', padding: token.paddingXL }}>
             <BrandMark size="lg" />
+            <ClipReveal playOnceKey="auth-illustration-clip" style={{ width: '100%', maxWidth: layoutSize.authCardMaxWidth }} testId="auth-illustration">
+              <LoginIllustration />
+            </ClipReveal>
             <Typography.Title level={3} style={{ margin: 0, textAlign: 'center' }}>
               <SplitText text={t('shell.tagline')} playOnceKey="auth-tagline" />
             </Typography.Title>

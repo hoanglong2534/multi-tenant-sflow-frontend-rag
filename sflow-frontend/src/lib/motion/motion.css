@@ -7,7 +7,7 @@
  *   --sflow-surface | --sflow-surface-glass | --sflow-shadow-raised | --sflow-layout-bg ·
  *   --sflow-accent | --sflow-accent-soft (màu chủ đạo của doanh nghiệp)                ← lib/theme/cssVariables.ts
  * <html data-motion="full|reduce"> do lib/motion/core/preferences.ts ghi — nguồn duy nhất cho giảm chuyển động.
- * Chỉ animate transform, opacity, clip-path.
+ * Chỉ animate transform, opacity, clip-path — riêng vẽ nét SVG dời stroke-dashoffset (mục "Vẽ nét").
  */
 
 @keyframes sflow-rise-in {
@@ -85,6 +85,24 @@
   animation: none;
 }
 
+/* Phần tử chung danh sách → chi tiết: tên vừa bấm trong dòng (tên do lib/motion/core/viewTransition.ts đặt) bay tới phần tử
+ * `data-shared-target` của màn mới — thường là tên trong tiêu đề trang chi tiết. Nhịp `page` (dài hơn chuyển màn thường) để mắt
+ * kịp theo. Thuộc tính data-vt-shared chỉ có trong lần chuyển màn đó, nên tên không bám lại ở màn chi tiết sau khi chuyển xong. */
+:root[data-vt-shared] [data-shared-target] {
+  view-transition-name: sflow-shared;
+}
+
+::view-transition-group(sflow-shared) {
+  animation-duration: var(--motion-page);
+  animation-timing-function: var(--motion-ease-in-out);
+}
+
+::view-transition-old(sflow-shared),
+::view-transition-new(sflow-shared) {
+  animation-duration: var(--motion-page);
+  animation-timing-function: var(--motion-ease-in-out);
+}
+
 /* Không có View Transitions (hoặc màn mới được đưa tới bằng chuyển hướng, nút Quay lại): màn vừa gắn tự trồi lên.
  * Lớp .sflow-page-enter do components/motion/PageEnter.tsx gắn — không gắn cho màn hiện ra qua View Transition,
  * và gỡ khi hoạt cảnh xong. KHÔNG điều kiện theo data-vt-active ở đây: gỡ cờ đó sẽ làm hoạt cảnh chạy lại từ đầu.
@@ -135,6 +153,114 @@
 
 /* Giảm chuyển động: cả câu chỉ mờ dần cùng lúc, không trượt, không trễ */
 :root[data-motion='reduce'] .sflow-split-play {
+  animation: sflow-fade-in var(--motion-micro) linear backwards;
+}
+
+/* ─── Vẽ nét ─────────────────────────────────────────────────────────────────────────────────────
+ * Đường SVG tự vẽ dần từ đầu tới cuối (dấu tích, minh hoạ, đường nối của sơ đồ quy trình, trạng thái rỗng).
+ * Đường phải mang thuộc tính pathLength="1": độ dài coi như 1, nên một nét đứt dài 1 + khoảng trống dài 1 là trọn đường; hoạt
+ * cảnh dời nét đứt từ 1 về 0 là vẽ dần. Đây là ngoại lệ của luật "chỉ animate transform, opacity, clip-path": chỉ tô lại vài
+ * đường SVG nhỏ, không đổi bố cục. Lúc không chạy, đường vẫn hiện đủ (nét dài 1 phủ kín đường).
+ * Đường thứ n (biến --sflow-draw-index, đếm từ 0) trễ n × hai nhịp lệch — hình nhiều đường (minh hoạ) vẽ lần lượt; danh sách dài
+ * (đường nối của sơ đồ) tự chặn thứ tự ở nơi gắn để tổng trễ không quá dài.
+ * Giảm chuyển động: cả hình chỉ mờ dần. */
+@keyframes sflow-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.sflow-draw {
+  stroke-dasharray: 1 1;
+}
+
+:root[data-motion='full'] .sflow-draw-play .sflow-draw,
+:root[data-motion='full'] .sflow-draw.sflow-draw-play {
+  animation: sflow-draw var(--motion-reveal) var(--motion-ease-out) backwards;
+  animation-delay: calc(var(--sflow-draw-index, 0) * var(--motion-stagger-step) * 2);
+}
+
+/* Phần tô nền, chữ của hình hiện dần cùng lúc với nét */
+:root[data-motion='full'] .sflow-draw-play .sflow-draw-fade {
+  animation: sflow-fade-in var(--motion-reveal) var(--motion-ease-out) backwards;
+  animation-delay: calc(var(--sflow-draw-index, 0) * var(--motion-stagger-step) * 2);
+}
+
+:root[data-motion='reduce'] .sflow-draw-play {
+  animation: sflow-fade-in var(--motion-micro) linear backwards;
+}
+
+/* ─── Hé lộ bằng clip-path ──────────────────────────────────────────────────────────────────────────
+ * Khối hiện ra từ dưới lên sau một khung cắt (clip-path), phần bên trong phóng từ 1,2 về 1 rồi trôi nhẹ lên xuống đúng một lượt.
+ * Tổng thời gian dưới 5 giây và không lặp — không cần nút tạm dừng. Khung luôn kết thúc ở clip-path đầy đủ; `backwards` để
+ * chạy xong không còn gì bám lại. Lớp chạy do components/motion/ClipReveal.tsx gắn và gỡ khi xong.
+ * Giảm chuyển động: chỉ mờ dần, không cắt, không phóng. */
+@keyframes sflow-clip-in {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes sflow-clip-drift {
+  0% {
+    transform: scale(1.2);
+  }
+  25% {
+    transform: scale(1);
+  }
+  60% {
+    transform: translateY(calc(var(--motion-distance-micro) * -1));
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.sflow-clip-reveal-inner {
+  transform-origin: center bottom;
+}
+
+/* Trong lúc chạy, phần trong đang phóng to không tràn ra ngoài khối */
+.sflow-clip-reveal-play {
+  overflow: hidden;
+}
+
+:root[data-motion='full'] .sflow-clip-reveal-play {
+  animation: sflow-clip-in var(--motion-reveal) var(--motion-ease-out) backwards;
+}
+
+:root[data-motion='full'] .sflow-clip-reveal-play > .sflow-clip-reveal-inner {
+  animation: sflow-clip-drift calc(var(--motion-reveal) * 5) var(--motion-ease-out) backwards;
+}
+
+:root[data-motion='reduce'] .sflow-clip-reveal-play {
+  animation: sflow-fade-in var(--motion-micro) linear backwards;
+}
+
+/* Dòng thời gian (antd Timeline mang lớp .sflow-timeline-draw): đường dọc nối các mục là viền CSS, không phải đường SVG — "vẽ"
+ * bằng cách giãn từ 0 về đủ chiều cao theo trục dọc (transform), chấm của mục bật nhẹ; mục thứ n trễ theo --sflow-draw-index.
+ * Chữ của mục luôn hiện ngay. Hoạt cảnh chạy một lần khi dòng thời gian gắn — nạp lại dữ liệu không làm nó chạy lại. */
+@keyframes sflow-tail-draw {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+:root[data-motion='full'] .sflow-timeline-draw .ant-timeline-item-tail {
+  transform-origin: center top;
+  animation: sflow-tail-draw var(--motion-ui) var(--motion-ease-out) backwards;
+  animation-delay: calc(var(--sflow-draw-index, 0) * var(--motion-stagger-step) * 2 + var(--motion-micro));
+}
+
+:root[data-motion='full'] .sflow-timeline-draw .ant-timeline-item-head {
+  animation: sflow-pop var(--motion-ui) var(--motion-ease-out) backwards;
+  animation-delay: calc(var(--sflow-draw-index, 0) * var(--motion-stagger-step) * 2);
+}
+
+:root[data-motion='reduce'] .sflow-timeline-draw .ant-timeline-item-tail {
   animation: sflow-fade-in var(--motion-micro) linear backwards;
 }
 

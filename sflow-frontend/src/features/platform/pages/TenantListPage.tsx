@@ -200,7 +200,7 @@ export function TenantListPage() {
       key: 'name',
       title: t('tenants.column.name'),
       render: (_value, row) => (
-        <Button type="link" style={{ padding: 0 }} onClick={() => navigate(pathOf('SCR-15', { tenantId: row.id }))}>
+        <Button type="link" style={{ padding: 0 }} onClick={(event) => navigate(pathOf('SCR-15', { tenantId: row.id }), { sharedElement: event.currentTarget })}>
           {row.tenantName}
         </Button>
       ),

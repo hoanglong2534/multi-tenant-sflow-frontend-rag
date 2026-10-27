@@ -15,6 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { FilterBar, type FilterChip } from '@/components/data-table/FilterBar';
 import { useTableParams } from '@/components/data-table/useTableParams';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { AnimatedList } from '@/components/motion/AnimatedList';
 import { QueryStateView } from '@/components/feedback/QueryStateView';
 import { NotificationRow } from '@/components/notification/NotificationRow';
 import { ALERT_VISUAL, NOTIFICATION_VISUAL } from '@/components/notification/notificationVisual';
@@ -156,10 +157,15 @@ function TenantNotificationCenter() {
               action={<Button onClick={params.clearFilters}>{t('common:action.clearFilters')}</Button>}
             />
           ) : (
-            <Flex vertical gap={token.marginXXS} role="list" aria-label={t('screens.SCR-07')}>
-              {items.map((item) => (
+            // Đánh dấu đã đọc, có thông báo mới, đổi bộ lọc: các dòng trượt về chỗ mới thay vì nhảy
+            <AnimatedList
+              items={items}
+              getKey={(item) => item.id}
+              roles={{ list: 'list', item: 'none' }}
+              ariaLabel={t('screens.SCR-07')}
+              style={{ display: 'flex', flexDirection: 'column', gap: token.marginXXS }}
+              renderItem={(item) => (
                 <NotificationRow
-                  key={item.id}
                   icon={NOTIFICATION_VISUAL[item.type].icon}
                   tone={NOTIFICATION_VISUAL[item.type].tone}
                   title={item.title}
@@ -171,8 +177,8 @@ function TenantNotificationCenter() {
                   onMarkRead={() => markRead.mutate(item.id)}
                   onOpen={item.link ? () => openNotification(item) : undefined}
                 />
-              ))}
-            </Flex>
+              )}
+            />
           )}
           {totalElements > DEFAULT_PAGE_SIZE ? (
             <Flex justify="flex-end" style={{ marginTop: token.margin }}>

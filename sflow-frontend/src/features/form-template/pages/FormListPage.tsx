@@ -105,7 +105,7 @@ function NameCell({ row }: { row: FormRow }) {
   const ticketText = t('list.ticketCount', { n: row.ticketCount });
   return (
     <Flex vertical>
-      {canEdit ? <TransitionLink to={screenPath('SCR-41', { formId: row.id })}>{row.formName}</TransitionLink> : <Typography.Text>{row.formName}</Typography.Text>}
+      {canEdit ? <TransitionLink to={screenPath('SCR-41', { formId: row.id })} shared>{row.formName}</TransitionLink> : <Typography.Text>{row.formName}</Typography.Text>}
       {row.description ? (
         <Typography.Text type="secondary" ellipsis style={{ maxWidth: DESCRIPTION_WIDTH, fontSize: token.fontSizeSM }}>
           {row.description}

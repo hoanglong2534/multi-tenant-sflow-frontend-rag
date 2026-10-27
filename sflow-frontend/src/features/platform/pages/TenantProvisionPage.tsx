@@ -14,6 +14,7 @@ import { MessageText } from '@/components/feedback/MessageText';
 import { QueryStateView } from '@/components/feedback/QueryStateView';
 import { FormActions } from '@/components/form/FormActions';
 import { useServerFieldErrors } from '@/components/form/useServerFieldErrors';
+import { DrawnCheck, RESULT_ICON_SIZE } from '@/components/motion/DrawnCheck';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
 import { SectionCard } from '@/components/page/SectionCard';
@@ -361,6 +362,7 @@ export function TenantProvisionPage() {
                     {status === 'ACTIVE' ? (
                       <Result
                         status="success"
+                        icon={<DrawnCheck size={RESULT_ICON_SIZE} />}
                         title={t('provision.doneTitle')}
                         subTitle={t('provision.doneHint')}
                         extra={

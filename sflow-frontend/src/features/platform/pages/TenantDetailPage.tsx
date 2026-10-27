@@ -172,7 +172,7 @@ export function TenantDetailPage() {
         title={
           info ? (
             <Space>
-              <span>{info.tenantName}</span>
+              <span data-shared-target="">{info.tenantName}</span>
               <StatusTag tone={TENANT_STATUS_TONE[info.status]}>{t(`tenantStatus.${info.status}`)}</StatusTag>
             </Space>
           ) : (

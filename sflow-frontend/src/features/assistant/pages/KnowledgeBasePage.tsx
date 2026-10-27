@@ -108,7 +108,9 @@ function NameCell({ row }: { row: KnowledgeRow }) {
   const small = { fontSize: token.fontSizeSM, maxWidth: NAME_WIDTH };
   return (
     <Flex vertical style={{ maxWidth: NAME_WIDTH }}>
-      <TransitionLink to={screenPath('SCR-67', { documentId: row.id })}>{row.docName}</TransitionLink>
+      <TransitionLink to={screenPath('SCR-67', { documentId: row.id })} shared>
+        {row.docName}
+      </TransitionLink>
       {row.description ? (
         <Typography.Text type="secondary" ellipsis style={small}>
           {row.description}
@@ -372,6 +374,7 @@ export function KnowledgeBasePage() {
                 />
               </FilterBar>
               <ServerTable<KnowledgeRow>
+                staggerRows
                 rowKey="id"
                 size="middle"
                 columns={buildColumns(t, visibleOptional)}
