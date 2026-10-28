@@ -105,6 +105,12 @@ uv run pytest -m isolation                             # cô lập giữa các d
 
 Kiểm thử tích hợp (`tests/integration/`) và kiểm cô lập (`tests/isolation/`) tự dựng một PostgreSQL 18 + pgvector dùng một lần bằng **Docker** (testcontainers) — Docker Desktop phải đang chạy, không thì các ca đó được bỏ qua kèm lý do. Riêng `tests/isolation/test_dev_databases.py` kiểm CSDL dev do `dev.reset_db` dựng.
 
+Dữ liệu kiểm thử của trợ lý — tài liệu hư cấu, bộ câu hỏi vàng, tài liệu độc, tệp sai — ở `tests/fixtures/rag/` (xem README trong đó). Sinh tệp PDF, DOCX, TXT, XLSX để tải thử qua Swagger:
+
+```bash
+uv run python -m tests.fixtures.rag.build_fixtures   # ghi vào tests/fixtures/rag/build/
+```
+
 Bộ kiểm hợp đồng chạy với BE giả lập ngay trong tiến trình. Muốn kiểm service Java thật:
 
 ```bash
@@ -132,6 +138,7 @@ sflow-rag/
 │   ├── reset_db.py        dựng CSDL mỗi doanh nghiệp + kiểm cô lập
 │   └── mint_token.py      ký mã thông báo thử
 ├── tests/                 unit/ · contract/ · integration/ · isolation/
+│   └── fixtures/rag/      tài liệu hư cấu, câu hỏi vàng, tài liệu độc, tệp sai
 └── docker-compose.dev.yml PostgreSQL 18 + pgvector, Redis
 ```
 

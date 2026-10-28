@@ -10,3 +10,5 @@ __pycache__/
 .import_linter_cache/
 .coverage
 htmlcov/
+# Tệp tài liệu kiểm thử sinh từ nguồn — chạy lại script để có
+tests/fixtures/rag/build/

@@ -47,12 +47,13 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 | 8 | PyJWT | Thư viện | Kiểm mã thông báo HS256 | Đang dùng |
 | 9 | cryptography | Thư viện | Mã hoá, giải mã AES-256-GCM | Đang dùng |
 | 10 | redis-py | Thư viện | Bộ đếm, bộ đệm dùng chung trên Redis | Đang dùng — bộ đệm; bộ đếm đã chọn |
-| 11 | pypdf · python-docx · openpyxl · charset-normalizer | Thư viện | Đọc chữ từ PDF, DOCX, XLSX, TXT | Đã chọn |
+| 11 | pypdf · python-docx · openpyxl · charset-normalizer | Thư viện | Đọc chữ từ PDF, DOCX, XLSX, TXT | pypdf, python-docx, openpyxl đang dùng ở dữ liệu kiểm thử — bóc tách trong service đã chọn |
 | 12 | google-genai | SDK | Gọi Gemini: nhúng, trả lời có gọi hàm | Đã chọn |
 | 13 | ruff · mypy · import-linter | Công cụ | Lint và định dạng · kiểm kiểu · luật tầng | Đang dùng |
 | 14 | pytest · testcontainers · pip-audit | Công cụ | Kiểm thử · PostgreSQL dùng một lần · quét lỗ hổng phụ thuộc | pytest, testcontainers đang dùng — pip-audit đã chọn |
 | 15 | sentence-transformers | Thư viện | Chạy bge-m3 trên máy để so sánh mô hình nhúng — chỉ cho thực nghiệm | Đã chọn |
 | 16 | Docker Compose · `pgvector/pgvector:pg18` · `redis:7-alpine` | Công cụ | CSDL và Redis cho máy phát triển | Đang dùng |
+| 17 | reportlab · Pillow · phông Noto Sans | Thư viện + phông | Sinh tài liệu hư cấu PDF, bản quét, DOCX, XLSX cho kiểm thử — chỉ máy phát triển | Đang dùng |
 
 ---
 
@@ -108,7 +109,7 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 |---|---|
 | **Tên / Loại** | `psycopg` 3.3 (bản kèm thư viện dựng sẵn `psycopg[binary]`), `psycopg-pool` 3.3. LGPL-3.0 |
 | **Công dụng** | Trình điều khiển PostgreSQL; bể kết nối |
-| **Cách dùng trong dự án** | `tenancy/pools.py` lớp `TenantPools`: **một `ConnectionPool` cho mỗi doanh nghiệp**, tạo lười ở yêu cầu đầu tiên, `min_size=0`, cỡ tối đa đọc từ cấu hình (mặc định 2); bể rảnh quá `TENANT_POOL_IDLE_SECONDS` (30 phút) bị đóng khi có yêu cầu kế; thông số đổi (mật khẩu, máy chủ) thì bỏ bể cũ. Lấy kết nối bằng `getconn(timeout=5)` trong một `contextmanager`: xong khối thì `commit`, lỗi thì `rollback`, luôn `putconn` trong `finally` — không biến toàn cục nào giữ doanh nghiệp đang phục vụ. Lấy kết nối thất bại → 503 *Không kết nối được tới dữ liệu doanh nghiệp*. Chuỗi kết nối dựng bằng `psycopg.conninfo.make_conninfo` kèm `application_name=sflow-rag`, `connect_timeout=3`. `migrations/runner.py`: áp kịch bản SQL trong `connection.transaction()` dưới `pg_advisory_xact_lock`. `dev/reset_db.py`: kết nối quản trị `autocommit=True` (vì `CREATE DATABASE` không chạy trong giao dịch), tên CSDL, tài khoản dựng bằng `psycopg.sql.Identifier`, mật khẩu bằng `sql.Literal`. **Sẽ có:** SQL viết tay trong các tệp `repository.py` và `vectorstore/pg_vector_store.py` — không ORM; nhận việc đánh chỉ mục bằng `FOR UPDATE SKIP LOCKED` (`03` ADR-26) |
+| **Cách dùng trong dự án** | `tenancy/pools.py` lớp `TenantPools`: **một `ConnectionPool` cho mỗi doanh nghiệp**, tạo lười ở yêu cầu đầu tiên, `min_size=0`, cỡ tối đa đọc từ cấu hình (mặc định 2); bể rảnh quá `TENANT_POOL_IDLE_SECONDS` (30 phút) bị đóng khi có yêu cầu kế; thông số đổi (mật khẩu, máy chủ) thì bỏ bể cũ. Lấy kết nối bằng `getconn(timeout=5)` trong một `contextmanager`: xong khối thì `commit`, lỗi thì `rollback`, luôn `putconn` trong `finally` — không biến toàn cục nào giữ doanh nghiệp đang phục vụ. Bể khai `check=ConnectionPool.check_connection`: mỗi lần lấy kết nối ra thì thử một vòng, kết nối đã chết (CSDL vừa khởi động lại, chuyển máy chủ chính) bị bỏ và mở cái mới — yêu cầu đầu tiên sau khi CSDL lên lại vẫn chạy được. Lấy kết nối thất bại, hoặc kết nối đứt giữa lúc đang dùng (`connection.broken`) → 503 *Không kết nối được tới dữ liệu doanh nghiệp*, không phải 500. Chuỗi kết nối dựng bằng `psycopg.conninfo.make_conninfo` kèm `application_name=sflow-rag`, `connect_timeout=3`. `migrations/runner.py`: áp kịch bản SQL trong `connection.transaction()` dưới `pg_advisory_xact_lock`. `dev/reset_db.py`: kết nối quản trị `autocommit=True` (vì `CREATE DATABASE` không chạy trong giao dịch), tên CSDL, tài khoản dựng bằng `psycopg.sql.Identifier`, mật khẩu bằng `sql.Literal`. **Sẽ có:** SQL viết tay trong các tệp `repository.py` và `vectorstore/pg_vector_store.py` — không ORM; nhận việc đánh chỉ mục bằng `FOR UPDATE SKIP LOCKED` (`03` ADR-26) |
 | **Lưu ý** | Tham số luôn truyền qua chỗ giữ chỗ của psycopg, không ghép chuỗi. Tên cột trong `ORDER BY` lấy từ danh sách cho phép, không lấy từ người dùng. mypy chế độ nghiêm chỉ nhận câu SQL là chuỗi hằng — nội dung kịch bản đọc từ tệp truyền dạng `bytes`. Huỷ giao dịch trên kết nối đã đứt cũng có thể lỗi — bắt riêng để lỗi gốc không bị che |
 | **Tài liệu** | https://www.psycopg.org/psycopg3/docs/ |
 
@@ -187,6 +188,7 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 | **Tên / Loại** | `pypdf` — BSD-3-Clause · `python-docx` — MIT · `openpyxl` — MIT · `charset-normalizer` — MIT |
 | **Công dụng** | Đọc chữ theo trang từ PDF · đoạn và bảng từ DOCX · dòng từ XLSX · tự dò mã hoá của tệp chữ thuần |
 | **Cách dùng trong dự án** | `ingestion/extract/`, một tệp cho mỗi định dạng. Trang PDF có ảnh mà trích được dưới 32 ký tự → cả tệp là bản quét (`02` §5.10). Loại tệp nhận theo **chữ ký nội dung**, không theo đuôi (`NFR-19`) |
+| **Đang dùng ở dữ liệu kiểm thử** | `pypdf` 6.21 · `python-docx` 1.2 · `openpyxl` 3.1.5 (kèm `types-openpyxl` cho mypy), nhóm phụ thuộc `dev`. `tests/fixtures/rag/build_fixtures.py` ghi DOCX bằng python-docx: tên tài liệu kiểu *Title*, tiêu đề kiểu *Heading 1–3*, gạch đầu dòng kiểu *List Bullet*, bảng kiểu *Table Grid* — bóc tách dựng đường dẫn mục từ tên kiểu. Ghi XLSX bằng openpyxl: mỗi tiêu đề cấp 2 của nguồn là một trang tính, dòng 1 là tiêu đề cột, ô toàn chữ số ghi thành số, trang *Ghi chú* giữ đoạn văn. Python-docx và openpyxl ghi giờ hiện tại vào thuộc tính tệp, nên sau khi lưu, tệp ZIP được ghi lại với mốc thời gian cố định để sinh lại ra đúng từng byte. Kiểm thử `tests/unit/test_rag_fixture_files.py` đọc lại mọi tệp bằng ba thư viện này (pypdf `extract_text` theo trang, `page.images` cho bản quét) và kiểm đoạn nguồn của bộ câu hỏi vàng có nguyên văn trong chữ bóc ra — kể cả ô bảng trong PDF. `tests/fixtures/rag/bad_files.py` dùng openpyxl chế độ `write_only` sinh bảng tính 10.001 dòng |
 | **Lưu ý** | Kiểm giới hạn trước khi đọc hết: 20 MB, PDF ≤ 300 trang, XLSX ≤ 10.000 dòng (`BR-89`) |
 | **Tài liệu** | https://pypdf.readthedocs.io/ · https://python-docx.readthedocs.io/ · https://openpyxl.readthedocs.io/ · https://charset-normalizer.readthedocs.io/ |
 
@@ -255,6 +257,16 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 | **Lưu ý** | Kiểm thử tích hợp cần Docker đang chạy |
 | **Tài liệu** | https://docs.pytest.org/ · https://testcontainers-python.readthedocs.io/ · https://pypi.org/project/pip-audit/ |
 
+## 7.5. reportlab · Pillow · phông Noto Sans *(chỉ dữ liệu kiểm thử)*
+
+| | |
+|---|---|
+| **Tên / Loại** | `reportlab` 5.1 — BSD-3-Clause (kèm `types-reportlab` cho mypy) · `Pillow` 13 — MIT-CMU · Noto Sans Regular, Bold — SIL Open Font License 1.1, tệp phông và giấy phép đặt ở `tests/fixtures/rag/fonts/` |
+| **Công dụng** | Sinh PDF có lớp chữ và PDF bản quét từ nguồn chữ · vẽ chữ lên ảnh trang · phông có đủ dấu tiếng Việt |
+| **Cách dùng trong dự án** | Nhóm phụ thuộc `dev`, không vào ảnh chạy. `tests/fixtures/rag/build_fixtures.py`: PDF dựng bằng `SimpleDocTemplate` của reportlab (Platypus) — phông Noto Sans đăng ký bằng `TTFont` và nhúng vào tệp, bảng lặp dòng tiêu đề khi sang trang, số trang ở chân trang; `invariant=1` cố định mốc thời gian và mã định danh PDF nên sinh lại ra đúng từng byte. Bản quét: Pillow vẽ chữ lên ảnh A4 150 dpi, nghiêng 0,6° như giấy đặt lệch, reportlab đặt mỗi ảnh thành một trang — tệp không có lớp chữ nào. `bad_files.py` dùng `Canvas` của reportlab sinh PDF 301 trang. Chạy `uv run python -m tests.fixtures.rag.build_fixtures` để có tệp ở `tests/fixtures/rag/build/` (không lên Git) |
+| **Lưu ý** | Không dùng phông của Windows: máy khác (Linux, CI) không có, và giấy phép không cho phân phối lại. Đổi phiên bản reportlab hoặc Pillow có thể đổi byte của tệp sinh ra — kiểm thử so hai lần sinh trên cùng máy, không so với tệp lưu sẵn |
+| **Tài liệu** | https://docs.reportlab.com/ · https://pillow.readthedocs.io/ · https://fonts.google.com/noto/specimen/Noto+Sans · https://openfontlicense.org/ |
+
 ---
 
 # 8. Đã xét, không dùng
@@ -283,6 +295,6 @@ Khi mã `sflow-rag/` bắt đầu dùng một thư viện, công cụ chưa có 
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 28/10/2026 — Bản nháp đầu: danh mục các công nghệ đã chọn cho `rag-service` viết bằng Python; khung `sflow-rag/`: chín công nghệ chuyển sang đang dùng, ghi phiên bản và cách dùng thật, thêm môi trường dev Docker Compose (§3.3). Nền dùng chung: psycopg-pool, httpx, PyJWT, redis-py, testcontainers chuyển sang đang dùng; chốt giữ `httpx`.
+**Lịch sử phiên bản:** v1.0 — 28/10/2026 — Bản nháp đầu: danh mục các công nghệ đã chọn cho `rag-service` viết bằng Python; khung `sflow-rag/`: chín công nghệ chuyển sang đang dùng, ghi phiên bản và cách dùng thật, thêm môi trường dev Docker Compose (§3.3). Nền dùng chung: psycopg-pool, httpx, PyJWT, redis-py, testcontainers chuyển sang đang dùng; chốt giữ `httpx`. Bể kết nối kiểm kết nối khi lấy ra (`check`), kết nối đứt giữa chừng báo 503. Dữ liệu kiểm thử của trợ lý: thêm reportlab, Pillow, phông Noto Sans (§7.5); pypdf, python-docx, openpyxl đang dùng ở dữ liệu kiểm thử (§5.1).
 
 *Hết tài liệu TEC-MTA-02 v1.0.*

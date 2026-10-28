@@ -203,6 +203,7 @@ Bảy service Java và `rag-service` không dùng chung mã, chỉ dùng chung *
 | Chạy nền | **Luồng nền trong tiến trình** + bộ quét bù mỗi 2 phút | — | Hàng đợi bền là chính bảng `knowledge_files` (`ADR-26`); luồng nền chỉ để đánh thức và chạy việc. Mỗi việc tự mở kết nối theo tenant, không dựa vào ngữ cảnh của yêu cầu HTTP | `FR-86`, `ADR-26` | Celery cùng một broker — thêm một thành phần cho việc bảng đã làm được |
 | Cấu trúc cơ sở dữ liệu | **Tệp SQL đánh số** + bộ áp tự viết | — | `rag-service` tự tạo và nâng cấp 7 bảng của mình trong từng Tenant DB lúc chạm tenant lần đầu, dưới khoá `pg_advisory_xact_lock`. Không phụ thuộc migration của service khác — khác quy ước *chỉ `platform-service` chạy Flyway* của `05` §9.2 | `FR-02`, `FR-08` | Alembic — sinh migration từ ORM, không dùng ORM nên thừa |
 | Kiểm mã | **ruff** (lint + định dạng) · **mypy** (kiểu, chế độ nghiêm) · **import-linter** (luật tầng) | chốt trong `uv.lock` | import-linter đóng vai ArchUnit: chỉ gói `vectorstore/` viết được câu truy vấn véc-tơ và dựng được `AuthorizedChunk` (`ADR-27`) | `ADR-27` | pylint + black + isort — ba công cụ, chậm hơn |
+| Dữ liệu kiểm thử | **reportlab** · **Pillow** · phông **Noto Sans** — chỉ ở nhóm phụ thuộc phát triển, không vào ảnh chạy | chốt trong `uv.lock` | Sinh tài liệu hư cấu từ nguồn chữ: PDF có lớp chữ nhúng phông tiếng Việt, PDF bản quét chỉ có ảnh, DOCX, XLSX, TXT ba kiểu mã hoá — để kiểm bóc tách và chấm bộ câu hỏi vàng. Sinh lại ra đúng từng byte nên chỉ lưu nguồn chữ trong Git. Noto Sans giấy phép OFL, có đủ dấu tiếng Việt trên mọi máy | `rag-decisions.md` RAD-12, `BR-89` | Lưu sẵn tệp nhị phân trong Git — không xem được khác biệt, dễ lệch khỏi nguồn khi sửa nội dung |
 
 ## 3.3. Cơ sở dữ liệu và bộ nhớ đệm
 
@@ -719,6 +720,6 @@ Chấm theo cùng tiêu chí chi phí của `RB-03`. Phân tích đầy đủ, k
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Đồng bộ với hạ tầng `12`: tám service, PostgreSQL 18, Redis, Redpanda, K3s, Cloudflare Tunnel, pgvector; 21/10/2026 — trợ lý ảo ở Giai đoạn 3: mô hình nhúng, SDK chính thức, ADR-13 viết lại, ADR-25 → ADR-29, RR-08 và RR-14 viết lại, §3.10 đối chiếu với PostgreSQL 18, Phụ lục A.2; 28/10/2026 — `rag-service` viết bằng Python và lấy dữ liệu module khác qua API: ADR-25 viết lại, thêm §3.2.1, RR-20, dòng *Nơi hiện thực* ở Phụ lục A.2, bổ sung §3.6, §3.7, §4, RR-01, RR-04, ADR-02, ADR-03, ADR-26.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Đồng bộ với hạ tầng `12`: tám service, PostgreSQL 18, Redis, Redpanda, K3s, Cloudflare Tunnel, pgvector; 21/10/2026 — trợ lý ảo ở Giai đoạn 3: mô hình nhúng, SDK chính thức, ADR-13 viết lại, ADR-25 → ADR-29, RR-08 và RR-14 viết lại, §3.10 đối chiếu với PostgreSQL 18, Phụ lục A.2; 28/10/2026 — `rag-service` viết bằng Python và lấy dữ liệu module khác qua API: ADR-25 viết lại, thêm §3.2.1, RR-20, dòng *Nơi hiện thực* ở Phụ lục A.2, bổ sung §3.6, §3.7, §4, RR-01, RR-04, ADR-02, ADR-03, ADR-26, dòng *Dữ liệu kiểm thử* ở §3.2.1.
 
 *Hết tài liệu TSD-MTA-01 v1.1.*
