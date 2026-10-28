@@ -9,9 +9,12 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from sflow_rag.context import AppContext
-from sflow_rag.indexing.queue import IndexJob, claim_next, requeue_interrupted
+from sflow_rag.indexing import store
+from sflow_rag.indexing.queue import MAX_ATTEMPTS, IndexJob, claim_next, requeue_interrupted
 from sflow_rag.indexing.worker import IndexingWorker
+from sflow_rag.ingestion.model import IndexStage
 from sflow_rag.knowledge.repository import NewDocument, NewFile, insert_document
+from sflow_rag.tenancy.pools import TenantConnection
 from tests.db_server import DbServer
 from tests.support import stub_context
 
@@ -99,9 +102,9 @@ def test_viec_cho_thu_lai_chua_toi_luot_thi_chua_nhan(context: AppContext) -> No
         assert claim_next(connection) is not None
 
 
-def test_xep_lai_chi_viec_bo_do_qua_han_va_khong_tinh_lan_thu(context: AppContext) -> None:
-    """Hai việc đang xử lý: việc nhận 20 phút trước được xếp lại (lần thử trở về 0, tài liệu về chờ xử lý), việc
-    vừa nhận giữ nguyên. Xếp lại không mốc (lúc khởi động) thì xếp cả việc còn lại."""
+def test_xep_lai_chi_viec_bo_do_qua_han_va_van_tinh_lan_thu(context: AppContext) -> None:
+    """Hai việc đang xử lý: việc nhận 20 phút trước được xếp lại (tài liệu về chờ xử lý, lần chạy bị cắt ngang vẫn
+    tính một lần thử), việc vừa nhận giữ nguyên. Xếp lại không mốc (lúc khởi động) thì xếp cả việc còn lại."""
     old_document, _ = _add_documents(context, "minhlong", 2)
     with context.open_tenant_connection("minhlong") as connection:
         claim_next(connection)
@@ -112,10 +115,77 @@ def test_xep_lai_chi_viec_bo_do_qua_han_va_khong_tinh_lan_thu(context: AppContex
         )
     with context.open_tenant_connection("minhlong") as connection:
         assert requeue_interrupted(connection, datetime.now(UTC) - timedelta(minutes=15)) == 1
-    assert _statuses(context, "minhlong") == [("UPLOADED", "UPLOADED", 0), ("PROCESSING", "PROCESSING", 1)]
+    assert _statuses(context, "minhlong") == [("UPLOADED", "UPLOADED", 1), ("PROCESSING", "PROCESSING", 1)]
     with context.open_tenant_connection("minhlong") as connection:
         assert requeue_interrupted(connection, None) == 1
-    assert _statuses(context, "minhlong") == [("UPLOADED", "UPLOADED", 0), ("UPLOADED", "UPLOADED", 0)]
+    assert _statuses(context, "minhlong") == [("UPLOADED", "UPLOADED", 1), ("UPLOADED", "UPLOADED", 1)]
+
+
+def test_tep_lam_sap_tien_trinh_ba_lan_thi_that_bai_khong_xu_ly_lai_mai(context: AppContext) -> None:
+    """Một tệp lần nào xử lý cũng làm tiến trình tắt giữa chừng: sau lần bị cắt ngang thứ 3, tệp và tài liệu thất bại
+    vì hết số lần thử và không còn được nhận lại."""
+    _add_documents(context, "minhlong", 1)
+    for _ in range(MAX_ATTEMPTS):
+        with context.open_tenant_connection("minhlong") as connection:
+            assert claim_next(connection) is not None
+        with context.open_tenant_connection("minhlong") as connection:
+            requeue_interrupted(connection, None)
+    assert _statuses(context, "minhlong") == [("FAILED", "FAILED", MAX_ATTEMPTS)]
+    with context.open_tenant_connection("minhlong") as connection:
+        reason = connection.execute("SELECT failure_reason FROM knowledge_files").fetchone()
+        assert reason == ("RETRY_EXHAUSTED",)
+        assert claim_next(connection) is None
+
+
+def test_xep_lai_dong_dong_lich_su_dang_chay(context: AppContext) -> None:
+    """Lần chạy bị cắt ngang ở bước nhúng: dòng lịch sử "đang chạy" được đóng thành "sẽ thử lại", ghi bước đã dừng
+    và mốc kết thúc; tệp giữ giai đoạn đã dừng để giao diện hiện."""
+    _add_documents(context, "minhlong", 1)
+    with context.open_tenant_connection("minhlong") as connection:
+        job = claim_next(connection)
+        assert job is not None
+        store.start_run(connection, job)
+        store.set_stage(connection, job.file_id, IndexStage.EMBED)
+    with context.open_tenant_connection("minhlong") as connection:
+        requeue_interrupted(connection, None)
+        run = connection.execute(
+            "SELECT result, stopped_stage, reason, finished_at IS NOT NULL FROM knowledge_index_runs"
+        ).fetchall()
+        stage = connection.execute("SELECT current_stage FROM knowledge_files").fetchone()
+    assert run == [("RETRY", "EMBED", "SERVICE_BUSY", True)]
+    assert stage == ("EMBED",)
+
+
+def _age_claim(connection: TenantConnection) -> None:
+    """Kéo mốc nhận việc lùi 20 phút — như việc đã chạy rất lâu."""
+    connection.execute("UPDATE knowledge_files SET claimed_at = now() - interval '20 minutes'")
+
+
+def _requeue_stale(context: AppContext) -> int:
+    """Chạy bộ quét bù 15 phút một lần trên Minh Long."""
+    with context.open_tenant_connection("minhlong") as connection:
+        return requeue_interrupted(connection, datetime.now(UTC) - timedelta(minutes=15))
+
+
+def test_viec_dang_chay_lam_moi_moc_nhan_viec_thi_khong_bi_coi_la_bo_do(context: AppContext) -> None:
+    """Việc nhận 20 phút trước nhưng vừa sang giai đoạn mới, hoặc vừa nhúng xong một lô, thì mốc nhận việc được làm
+    mới — bộ quét bù 15 phút không xếp lại. Tệp không còn ở trạng thái đang xử lý thì không bị làm mới."""
+    _add_documents(context, "minhlong", 1)
+    with context.open_tenant_connection("minhlong") as connection:
+        job = claim_next(connection)
+        assert job is not None
+    with context.open_tenant_connection("minhlong") as connection:
+        _age_claim(connection)
+        store.set_stage(connection, job.file_id, IndexStage.EMBED)
+    assert _requeue_stale(context) == 0
+    with context.open_tenant_connection("minhlong") as connection:
+        _age_claim(connection)
+        store.keep_claim(connection, job.file_id)
+    assert _requeue_stale(context) == 0
+    with context.open_tenant_connection("minhlong") as connection:
+        connection.execute("UPDATE knowledge_files SET status = 'UPLOADED', claimed_at = NULL")
+        store.keep_claim(connection, job.file_id)
+        assert connection.execute("SELECT claimed_at FROM knowledge_files").fetchone() == (None,)
 
 
 def test_thay_tep_khong_doi_trang_thai_tai_lieu_dang_dung_duoc(context: AppContext) -> None:
@@ -204,7 +274,8 @@ def test_bo_chay_nen_lam_het_viec_moi_doanh_nghiep_mot_viec_mot_luc(context: App
 
 
 def test_khoi_dong_lai_thi_lam_tiep_viec_dang_do(context: AppContext) -> None:
-    """Một việc bị nhận rồi tiến trình tắt (còn đang xử lý): bộ chạy nền mới khởi động xếp lại và làm xong."""
+    """Một việc bị nhận rồi tiến trình tắt (còn đang xử lý): bộ chạy nền mới khởi động xếp lại và làm xong ở lần thử
+    thứ hai."""
     _add_documents(context, "minhlong", 1)
     with context.open_tenant_connection("minhlong") as connection:
         assert claim_next(connection) is not None
@@ -215,7 +286,7 @@ def test_khoi_dong_lai_thi_lam_tiep_viec_dang_do(context: AppContext) -> None:
         _wait_until(lambda: len(handler.done) == 1)
     finally:
         worker.stop()
-    assert _statuses(context, "minhlong") == [("INDEXED", "INDEXED", 1)]
+    assert _statuses(context, "minhlong") == [("INDEXED", "INDEXED", 2)]
 
 
 def test_danh_thuc_khi_tai_len_khong_cho_lan_quet_bu(context: AppContext) -> None:

@@ -7,10 +7,8 @@ from typing import Annotated
 from pydantic import Field, StringConstraints
 
 from sflow_rag.common.envelope import CamelModel
+from sflow_rag.indexing.queue import MAX_ATTEMPTS
 from sflow_rag.ingestion.model import FailureReason, FileType, IndexStage, ProcessingStatus
-
-MAX_ATTEMPTS = 3
-"""Số lần thử đánh chỉ mục tối đa của một tệp."""
 
 
 class ScopeType(StrEnum):

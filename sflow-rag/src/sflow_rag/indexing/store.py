@@ -76,9 +76,18 @@ def finish_run(
 
 
 def set_stage(connection: TenantConnection, file_id: int, stage: IndexStage) -> None:
-    """Ghi giai đoạn đang chạy — giao diện hỏi lại mỗi 5 giây để hiện tiến trình."""
-    sql = "UPDATE knowledge_files SET current_stage = %s, updated_at = now() WHERE id = %s"
+    """Ghi giai đoạn đang chạy — giao diện hỏi lại mỗi 5 giây để hiện tiến trình — và làm mới mốc nhận việc."""
+    sql = """
+        UPDATE knowledge_files SET current_stage = %s, claimed_at = now(), updated_at = now()
+        WHERE id = %s AND status = 'PROCESSING'
+    """
     connection.execute(sql, (stage, file_id))
+
+
+def keep_claim(connection: TenantConnection, file_id: int) -> None:
+    """Làm mới mốc nhận việc của tệp đang xử lý — việc còn chạy thì không bị bộ quét bù coi là bỏ dở sau 15 phút."""
+    sql = "UPDATE knowledge_files SET claimed_at = now() WHERE id = %s AND status = 'PROCESSING'"
+    connection.execute(sql, (file_id,))
 
 
 def load_job_context(connection: TenantConnection, file_id: int) -> JobContext | None:

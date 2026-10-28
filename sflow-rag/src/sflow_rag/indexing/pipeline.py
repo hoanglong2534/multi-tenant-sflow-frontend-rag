@@ -16,7 +16,7 @@ from datetime import timedelta
 
 from sflow_rag.clients.schemas import TenantPackage
 from sflow_rag.indexing import store
-from sflow_rag.indexing.queue import IndexJob
+from sflow_rag.indexing.queue import MAX_ATTEMPTS, IndexJob
 from sflow_rag.ingestion.chunker import chunk_document
 from sflow_rag.ingestion.extract import extract_document
 from sflow_rag.ingestion.limits import CHUNKER_VERSION
@@ -27,9 +27,6 @@ from sflow_rag.storage.file_store import FileStore
 from sflow_rag.tenancy.pools import TenantConnection
 
 logger = logging.getLogger(__name__)
-
-MAX_ATTEMPTS = 3
-"""Số lần thử tối đa của một tệp."""
 
 RETRY_DELAYS = (timedelta(minutes=1), timedelta(minutes=5))
 """Chờ trước lần thử thứ 2 và thứ 3."""
@@ -115,10 +112,10 @@ class IndexingPipeline:
         chunks = chunk_document(extracted)
         self._check_chunk_room(tenant_code, job, len(chunks))
         self._enter(tenant_code, job, progress, IndexStage.EMBED)
-        reuse = context.can_reuse_active(self.index_version)
-        vectors = [] if reuse else self._embed(tenant_code, job, context.doc_name, chunks)
+        reuse_from = context.active_file_id if context.can_reuse_active(self.index_version) else None
+        vectors = [] if reuse_from is not None else self._embed(tenant_code, job, context.doc_name, chunks)
         self._enter(tenant_code, job, progress, IndexStage.INDEX)
-        chunk_count = self._index(tenant_code, job, context, chunks, vectors)
+        chunk_count = self._index(tenant_code, job, reuse_from, chunks, vectors)
         self._enter(tenant_code, job, progress, IndexStage.ACTIVATE)
         self._activate(tenant_code, job, progress, chunk_count)
 
@@ -185,22 +182,26 @@ class IndexingPipeline:
         return result.vectors
 
     def _log_usage(self, tenant_code: str, job: IndexJob, tokens: int, started: float, result: str) -> None:
+        """Ghi nhật ký một lần gọi nhúng và làm mới mốc nhận việc — bước nhúng có thể kéo dài nhiều phút, việc
+        đang chạy không được bị coi là bỏ dở."""
         latency_ms = int((time.monotonic() - started) * 1000)
         with self._open(tenant_code) as connection:
             store.log_usage(connection, job.file_id, self._embedder.model_id, tokens, latency_ms, result)
+            store.keep_claim(connection, job.file_id)
 
     def _index(
         self,
         tenant_code: str,
         job: IndexJob,
-        context: store.JobContext,
+        reuse_from: int | None,
         chunks: Sequence[Chunk],
         vectors: Sequence[list[float]],
     ) -> int:
-        """Ghi đoạn của tệp mới — chép từ tệp đang phục vụ khi nội dung giống hệt. Trả số đoạn đã ghi."""
+        """Ghi đoạn của tệp mới. `reuse_from` là tệp đang phục vụ có nội dung giống hệt — khi có thì chép đoạn và véc-tơ
+        của nó thay vì ghi mới. Trả số đoạn đã ghi."""
         with self._open(tenant_code) as connection:
-            if not vectors and context.active_file_id is not None:
-                return store.copy_chunks(connection, context.active_file_id, job.file_id)
+            if reuse_from is not None:
+                return store.copy_chunks(connection, reuse_from, job.file_id)
             store.write_chunks(connection, job.file_id, chunks, vectors, self.index_version)
             return len(chunks)
 

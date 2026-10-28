@@ -6,6 +6,7 @@ import psycopg
 import pytest
 
 from sflow_rag.migrations.runner import MigrationError, current_version, ensure_schema
+from sflow_rag.tenancy.pools import prepare_connection
 from tests.db_server import DbServer
 
 KNOWLEDGE_TABLES = {
@@ -90,6 +91,20 @@ def test_csdl_thieu_phan_mo_rong_thi_bao_ro_cach_sua(db_server: DbServer) -> Non
         admin.execute("CREATE DATABASE tenant_migthieu OWNER tenant_migthieu_app TEMPLATE template0")
     with _connect(db_server, "migthieu") as connection, pytest.raises(MigrationError, match="vector"):
         ensure_schema(connection)
+
+
+def test_ket_noi_cua_be_vao_csdl_thieu_vector_van_mo_duoc_de_bao_dung_loi(db_server: DbServer) -> None:
+    """Bước chuẩn bị kết nối của bể không ném lỗi khi CSDL thiếu `vector` (trước đây bể chỉ báo chung chung "không lấy
+    được kết nối"); kết nối vẫn dùng được và bước áp cấu trúc ngay sau báo đúng thiếu phần mở rộng."""
+    db_server.create_tenant("migthieu2")
+    with psycopg.connect(db_server.admin_conninfo(), autocommit=True) as admin:
+        admin.execute("DROP DATABASE tenant_migthieu2 WITH (FORCE)")
+        admin.execute("CREATE DATABASE tenant_migthieu2 OWNER tenant_migthieu2_app TEMPLATE template0")
+    with _connect(db_server, "migthieu2") as connection:
+        prepare_connection(connection)
+        assert connection.execute("SELECT 1").fetchone() == (1,)
+        with pytest.raises(MigrationError, match="vector"):
+            ensure_schema(connection)
 
 
 def test_bang_dung_duoc_ve_tinh_va_tim_toan_van_bo_dau(db_server: DbServer) -> None:

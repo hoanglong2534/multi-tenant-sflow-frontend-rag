@@ -5,6 +5,7 @@ tắt tiến trình giữa chừng rồi làm tiếp."""
 import hashlib
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import psycopg
@@ -20,7 +21,7 @@ from sflow_rag.indexing.store import set_stage
 from sflow_rag.indexing.worker import IndexingWorker
 from sflow_rag.ingestion.model import IndexStage
 from sflow_rag.knowledge.repository import NewDocument, NewFile, insert_document
-from sflow_rag.llm.embedding import LlmTemporaryError
+from sflow_rag.llm.embedding import EmbeddingBatch, LlmTemporaryError
 from sflow_rag.llm.fake import FakeEmbeddingProvider
 from sflow_rag.storage.file_store import FileStore
 from tests.conftest import BuiltFiles
@@ -255,8 +256,8 @@ def test_tep_moi_trung_noi_dung_chep_vec_to_khong_goi_nhung(harness: Harness, bu
 
 
 def test_tat_tien_trinh_giua_luc_nhung_khoi_dong_lai_lam_tiep(harness: Harness, built_files: BuiltFiles) -> None:
-    """Tệp đã được nhận và đang ở bước nhúng thì tiến trình tắt: lúc khởi động xếp lại, lần chạy sau làm xong, lần
-    chạy bị cắt ngang không tính vào số lần thử."""
+    """Tệp đã được nhận và đang ở bước nhúng thì tiến trình tắt: lúc khởi động xếp lại, lần chạy sau làm xong; lần
+    chạy bị cắt ngang vẫn tính một lần thử."""
     harness.add_document(built_files[(TENANT, "noi-quy-lao-dong")])
     with harness.context.open_tenant_connection(TENANT) as connection:
         job = claim_next(connection)
@@ -265,7 +266,47 @@ def test_tat_tien_trinh_giua_luc_nhung_khoi_dong_lai_lam_tiep(harness: Harness, 
     with harness.context.open_tenant_connection(TENANT) as connection:
         assert requeue_interrupted(connection, None) == 1
     harness.drain()
+    assert _file_state(harness)[0][1:4] == ("INDEXED", None, 2)
+
+
+class _SlowEmbedder(FakeEmbeddingProvider):
+    """Bộ nhúng giả mà lần gọi đầu kéo mốc nhận việc lùi 20 phút (như nhúng rất lâu), lần gọi thứ hai chạy bộ quét bù
+    15 phút từ một kết nối khác — như bộ chạy nền đang quét trong lúc việc vẫn chạy."""
+
+    def __init__(self, harness: Harness) -> None:
+        super().__init__()
+        self.harness = harness
+        self.requeued_while_running: int | None = None
+
+    def embed_documents(self, texts: list[str]) -> EmbeddingBatch:
+        if self.calls == 0:
+            self.harness.rows("UPDATE knowledge_files SET claimed_at = now() - interval '20 minutes' RETURNING id")
+        elif self.calls == 1:
+            with self.harness.context.open_tenant_connection(TENANT) as connection:
+                cutoff = datetime.now(UTC) - timedelta(minutes=15)
+                self.requeued_while_running = requeue_interrupted(connection, cutoff)
+        return super().embed_documents(texts)
+
+
+def test_nhung_lau_van_lam_moi_moc_nhan_viec_khong_bi_xep_lai_giua_chung(
+    harness: Harness, built_files: BuiltFiles
+) -> None:
+    """Quy chế nghỉ phép 14 đoạn, lô 5 đoạn: sau lô đầu mốc nhận việc được làm mới, nên bộ quét bù chạy giữa lô hai
+    không xếp lại việc đang chạy; tài liệu xong ở lần thử thứ nhất."""
+    embedder = _SlowEmbedder(harness)
+    pipeline = IndexingPipeline(
+        harness.context.open_tenant_connection,
+        harness.context.files,
+        embedder,
+        harness.context.package_of,
+        harness.context.platform.set_knowledge_chunk_count,
+        batch_size=5,
+    )
+    harness.add_document(built_files[(TENANT, "quy-che-nghi-phep")])
+    harness.drain(pipeline)
+    assert embedder.requeued_while_running == 0
     assert _file_state(harness)[0][1:4] == ("INDEXED", None, 1)
+    assert _runs(harness) == [(1, "SUCCESS", None, None)]
 
 
 def test_bao_so_doan_cho_nen_tang_loi_khong_lam_hong_ket_qua(harness: Harness, built_files: BuiltFiles) -> None:

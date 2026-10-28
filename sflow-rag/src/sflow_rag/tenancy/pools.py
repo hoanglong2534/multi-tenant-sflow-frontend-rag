@@ -40,8 +40,15 @@ TenantConnection = psycopg.Connection[tuple[object, ...]]
 
 def prepare_connection(connection: TenantConnection) -> None:
     """Chuẩn bị kết nối mới mở: đăng ký kiểu `vector` để đọc ghi véc-tơ như danh sách số. Bể đòi kết nối trả về ở
-    trạng thái rảnh nên xác nhận giao dịch của câu tra kiểu."""
-    register_vector(connection)
+    trạng thái rảnh nên xác nhận giao dịch của câu tra kiểu.
+
+    CSDL thiếu phần mở rộng `vector` thì bỏ qua bước đăng ký: kết nối vẫn mở được để bước áp cấu trúc ngay sau báo rõ
+    thiếu gì và cách sửa — nếu để lỗi ở đây, bể chỉ báo chung chung "không lấy được kết nối" sau 5 giây chờ.
+    """
+    try:
+        register_vector(connection)
+    except psycopg.ProgrammingError as error:
+        logger.warning("CSDL %s chưa có kiểu vector: %s", connection.info.dbname, error)
     connection.commit()
 
 

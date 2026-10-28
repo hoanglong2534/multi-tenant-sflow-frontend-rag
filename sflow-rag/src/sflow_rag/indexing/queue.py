@@ -7,10 +7,13 @@ xử lý — xử lý có thể kéo dài nhiều phút, không giữ khoá dòn
 from dataclasses import dataclass, replace
 from datetime import datetime
 
-from psycopg.rows import class_row, scalar_row
+from psycopg.rows import class_row
 
 from sflow_rag.ingestion.model import FileType
 from sflow_rag.tenancy.pools import TenantConnection
+
+MAX_ATTEMPTS = 3
+"""Số lần thử tối đa của một tệp — lần chạy bị cắt ngang (tiến trình tắt, treo) cũng tính một lần."""
 
 CLAIM_SQL = """
 WITH next_file AS (
@@ -38,18 +41,28 @@ UPDATE knowledge_documents SET status = 'PROCESSING' WHERE id = %s AND active_fi
 
 REQUEUE_SQL = """
 UPDATE knowledge_files
-SET status = 'UPLOADED', claimed_at = NULL, current_stage = NULL,
-    attempt_count = GREATEST(attempt_count - 1, 0), updated_at = now()
+SET status = CASE WHEN attempt_count >= %(max)s THEN 'FAILED' ELSE 'UPLOADED' END,
+    failure_reason = CASE WHEN attempt_count >= %(max)s THEN 'RETRY_EXHAUSTED' END,
+    claimed_at = NULL, next_attempt_at = NULL, updated_at = now()
 WHERE status = 'PROCESSING' AND (%(cutoff)s::timestamptz IS NULL OR claimed_at < %(cutoff)s::timestamptz)
-RETURNING document_id
+RETURNING id AS file_id, document_id, status
 """
-"""Đưa tệp đang xử lý dở về hàng đợi. Lần chạy bị cắt ngang không tính vào số lần thử — lỗi không do tệp."""
+"""Xử lý tệp đang chạy dở. Lần chạy bị cắt ngang **vẫn tính một lần thử** — tệp làm sập tiến trình mà không tính thì
+bị xử lý lại mãi. Còn lượt thì về hàng đợi (giữ giai đoạn đã dừng để giao diện hiện), hết lượt thì thất bại."""
 
-REQUEUE_DOCUMENTS_SQL = """
-UPDATE knowledge_documents SET status = 'UPLOADED'
-WHERE id = ANY(%s) AND active_file_id IS NULL AND status = 'PROCESSING'
+CLOSE_RUNS_SQL = """
+UPDATE knowledge_index_runs AS r
+SET finished_at = clock_timestamp(), result = %(result)s, reason = %(reason)s, stopped_stage = f.current_stage
+FROM knowledge_files AS f
+WHERE f.id = r.file_id AND r.file_id = ANY(%(file_ids)s) AND r.result = 'RUNNING'
 """
-"""Tài liệu của các tệp vừa xếp lại về trạng thái chờ xử lý."""
+"""Đóng dòng lịch sử "đang chạy" của các lần chạy bị cắt ngang."""
+
+SET_DOCUMENTS_SQL = """
+UPDATE knowledge_documents SET status = %(status)s
+WHERE id = ANY(%(document_ids)s) AND active_file_id IS NULL AND status = 'PROCESSING'
+"""
+"""Tài liệu chưa có tệp dùng được đổi trạng thái theo tệp vừa xử lý lại."""
 
 
 @dataclass(frozen=True)
@@ -78,14 +91,41 @@ def claim_next(connection: TenantConnection) -> IndexJob | None:
     return replace(job, file_type=FileType(job.file_type))  # cột lưu chuỗi, đổi về kiểu liệt kê
 
 
+@dataclass(frozen=True)
+class _Interrupted:
+    """Một tệp vừa được xử lý lại sau khi bị cắt ngang."""
+
+    file_id: int
+    document_id: int
+    status: str
+    """`UPLOADED` khi còn lượt thử, `FAILED` khi đã hết."""
+
+
 def requeue_interrupted(connection: TenantConnection, claimed_before: datetime | None) -> int:
-    """Xếp lại tệp đang xử lý dở: chỉ tệp nhận trước mốc `claimed_before`, hoặc mọi tệp khi `None`.
+    """Xử lý lại tệp đang chạy dở: chỉ tệp nhận trước mốc `claimed_before`, hoặc mọi tệp khi `None` (lúc khởi động).
+
+    Còn lượt thử thì về hàng đợi, hết lượt thì thất bại vì hết số lần thử; dòng lịch sử "đang chạy" được đóng.
 
     Returns:
-        số tệp đã xếp lại.
+        số tệp đã xử lý lại.
     """
-    with connection.cursor(row_factory=scalar_row) as cursor:
-        document_ids = [int(value) for value in cursor.execute(REQUEUE_SQL, {"cutoff": claimed_before}).fetchall()]
-    if document_ids:
-        connection.execute(REQUEUE_DOCUMENTS_SQL, (document_ids,))
-    return len(document_ids)
+    params = {"cutoff": claimed_before, "max": MAX_ATTEMPTS}
+    with connection.cursor(row_factory=class_row(_Interrupted)) as cursor:
+        interrupted = cursor.execute(REQUEUE_SQL, params).fetchall()
+    requeued = [item for item in interrupted if item.status == "UPLOADED"]
+    exhausted = [item for item in interrupted if item.status == "FAILED"]
+    _close(connection, requeued, run_result="RETRY", run_reason="SERVICE_BUSY", document_status="UPLOADED")
+    _close(connection, exhausted, run_result="FAILED", run_reason="RETRY_EXHAUSTED", document_status="FAILED")
+    return len(interrupted)
+
+
+def _close(
+    connection: TenantConnection, files: list[_Interrupted], run_result: str, run_reason: str, document_status: str
+) -> None:
+    """Đóng dòng lịch sử và đổi trạng thái tài liệu của một nhóm tệp cùng kết cục."""
+    if not files:
+        return
+    run_params = {"result": run_result, "reason": run_reason, "file_ids": [item.file_id for item in files]}
+    connection.execute(CLOSE_RUNS_SQL, run_params)
+    document_params = {"status": document_status, "document_ids": [item.document_id for item in files]}
+    connection.execute(SET_DOCUMENTS_SQL, document_params)
