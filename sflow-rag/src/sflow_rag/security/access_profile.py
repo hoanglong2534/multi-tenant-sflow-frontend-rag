@@ -4,6 +4,8 @@
 phân quyền (khác tài liệu API: bộ đệm quyền dùng chung có xoá tường minh — EP-05-19).
 """
 
+from http import HTTPStatus
+
 from sflow_rag.clients.http import CallContext, UpstreamResponseError
 from sflow_rag.clients.org_client import OrgClient
 from sflow_rag.clients.schemas import AccessProfile
@@ -13,10 +15,6 @@ from sflow_rag.security.jwt import Caller
 
 PROFILE_TTL_SECONDS = 30
 """Thời hạn đệm hồ sơ quyền."""
-
-UNAUTHORIZED_STATUS = 401
-FORBIDDEN_STATUS = 403
-NOT_FOUND_STATUS = 404
 
 
 def profile_cache_key(tenant_code: str, user_id: int) -> str:
@@ -40,9 +38,9 @@ class AccessProfileService:
         try:
             profile = self._org_client.get_access_profile(context)
         except UpstreamResponseError as error:
-            if error.status_code in (UNAUTHORIZED_STATUS, NOT_FOUND_STATUS):
+            if error.status_code in (HTTPStatus.UNAUTHORIZED, HTTPStatus.NOT_FOUND):
                 raise unauthorized() from error
-            if error.status_code == FORBIDDEN_STATUS:
+            if error.status_code == HTTPStatus.FORBIDDEN:
                 raise forbidden() from error
             raise
         self._cache.set(key, profile.model_dump_json(by_alias=True), PROFILE_TTL_SECONDS)

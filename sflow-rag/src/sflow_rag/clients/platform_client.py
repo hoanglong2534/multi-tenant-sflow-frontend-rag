@@ -5,6 +5,7 @@ from sflow_rag.clients.http import CallContext, ServiceClient
 from sflow_rag.clients.schemas import TenantRuntime
 
 SERVICE_NAME = "platform-service"
+"""Tên service ghi trong nhật ký và lỗi khi gọi không được."""
 
 
 class PlatformClient:

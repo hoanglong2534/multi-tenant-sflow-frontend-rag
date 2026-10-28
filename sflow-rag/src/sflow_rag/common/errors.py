@@ -8,6 +8,7 @@ không bao giờ trả vết lỗi, tên bảng hay câu truy vấn cho người
 import logging
 import secrets
 from dataclasses import dataclass, field
+from http import HTTPStatus
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -24,6 +25,9 @@ READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 REFERENCE_BYTES = 4
 """Mã tham chiếu 8 ký tự hệ mười sáu = 4 byte ngẫu nhiên."""
+
+AUTH_ERROR_CODES = {HTTPStatus.UNAUTHORIZED: "MSG-16", HTTPStatus.FORBIDDEN: "MSG-30"}
+"""Mã câu báo khi tầng định tuyến tự trả 401 (phiên hết hạn) hoặc 403 (không có quyền)."""
 
 
 @dataclass(frozen=True)
@@ -126,10 +130,12 @@ async def handle_validation_error(request: Request, error: Exception) -> JSONRes
 
 
 async def handle_http_error(request: Request, error: Exception) -> JSONResponse:
-    """Đường dẫn không có, sai phương thức → 404 theo khuôn bốn khoá."""
-    status_code = error.status_code if isinstance(error, StarletteHTTPException) else 404
-    if status_code in (401, 403):
-        return _response(request, AppError(status_code, "MSG-16" if status_code == 401 else "MSG-30"))
+    """Lỗi do tầng định tuyến tự trả: 401, 403 giữ nguyên mã kèm câu báo tương ứng; mọi lỗi khác (đường dẫn không
+    có, sai phương thức) → 404 theo khuôn bốn khoá."""
+    status_code = error.status_code if isinstance(error, StarletteHTTPException) else HTTPStatus.NOT_FOUND
+    code = AUTH_ERROR_CODES.get(HTTPStatus(status_code))
+    if code is not None:
+        return _response(request, AppError(status_code, code))
     return _response(request, not_found())
 
 

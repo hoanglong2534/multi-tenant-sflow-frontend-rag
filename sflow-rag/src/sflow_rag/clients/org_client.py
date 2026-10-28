@@ -4,6 +4,7 @@ from sflow_rag.clients.http import CallContext, ServiceClient
 from sflow_rag.clients.schemas import AccessProfile
 
 SERVICE_NAME = "org-service"
+"""Tên service ghi trong nhật ký và lỗi khi gọi không được."""
 
 
 class OrgClient:

@@ -5,6 +5,7 @@ platform-service xoá khoá đệm `rag:runtime:<mã>` khi đổi trạng thái 
 """
 
 from datetime import date
+from http import HTTPStatus
 
 from sflow_rag.clients.http import CallContext, UpstreamResponseError
 from sflow_rag.clients.platform_client import PlatformClient
@@ -16,8 +17,8 @@ from sflow_rag.common.messages import MODULE_NAMES, Language, localized
 RUNTIME_TTL_SECONDS = 300
 """Thời hạn đệm thông số chạy của doanh nghiệp."""
 
-NOT_FOUND_STATUS = 404
 ASSISTANT_MODULE = "ai"
+"""Mã mô-đun trợ lý ảo trong danh sách mô-đun của gói."""
 
 
 def runtime_cache_key(tenant_code: str) -> str:
@@ -41,7 +42,7 @@ class TenantRegistry:
         try:
             runtime = self._platform_client.get_runtime(tenant_code, context)
         except UpstreamResponseError as error:
-            if error.status_code == NOT_FOUND_STATUS:
+            if error.status_code == HTTPStatus.NOT_FOUND:
                 raise unauthorized() from error
             raise
         self._cache.set(key, runtime.model_dump_json(by_alias=True), RUNTIME_TTL_SECONDS)

@@ -1,8 +1,7 @@
 """Tệp sai để thử nhánh từ chối khi tải tài liệu tri thức lên — sinh ngay lúc chạy kiểm thử, không lưu sẵn.
 
-Giới hạn lấy theo quy tắc điều kiện tệp tri thức của tài liệu yêu cầu: chỉ PDF, DOCX, TXT, XLSX; tối đa 20 MB mỗi tệp;
-PDF tối đa 300 trang; XLSX tối đa 10.000 dòng dữ liệu; loại tệp xác định theo nội dung thật, không theo đuôi;
-tệp rỗng bị từ chối.
+Giới hạn đọc từ chính mã của rag-service: chỉ PDF, DOCX, TXT, XLSX; tối đa 20 MB mỗi tệp; PDF tối đa 300 trang;
+XLSX tối đa 10.000 dòng dữ liệu; loại tệp xác định theo nội dung thật, không theo đuôi; tệp rỗng bị từ chối.
 """
 
 from dataclasses import dataclass
@@ -13,14 +12,13 @@ from openpyxl import Workbook
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen.canvas import Canvas
 
-MAX_FILE_BYTES = 20 * 1024 * 1024
-"""Cỡ tối đa một tệp tri thức."""
+from sflow_rag.ingestion.limits import MAX_FILE_BYTES, MAX_PDF_PAGES, MAX_XLSX_DATA_ROWS
 
-MAX_PDF_PAGES = 300
-"""Số trang tối đa của một PDF."""
+INVALID_FILE = "MSG-84"
+"""Mã câu báo tệp sai loại, lệch đuôi, rỗng hoặc quá dung lượng."""
 
-MAX_XLSX_DATA_ROWS = 10_000
-"""Số dòng dữ liệu tối đa trên mọi trang tính của một XLSX, không tính dòng tiêu đề cột."""
+TOO_LONG = "MSG-120"
+"""Mã câu báo PDF quá số trang, bảng tính quá số dòng."""
 
 
 @dataclass(frozen=True)
@@ -30,6 +28,8 @@ class BadFile:
     file_name: str
     content: bytes
     problem: str
+    expected_code: str
+    """Mã câu báo máy chủ phải trả khi nhận tệp này."""
 
 
 def _pdf_with_pages(page_count: int) -> bytes:
@@ -44,17 +44,19 @@ def _pdf_with_pages(page_count: int) -> bytes:
 
 def pdf_named_as_docx() -> BadFile:
     """Nội dung PDF thật nhưng mang đuôi `.docx` — lệch giữa đuôi và nội dung."""
-    return BadFile("Quy chế giả.docx", _pdf_with_pages(1), "đuôi .docx nhưng nội dung là PDF")
+    return BadFile("Quy chế giả.docx", _pdf_with_pages(1), "đuôi .docx nhưng nội dung là PDF", INVALID_FILE)
 
 
 def text_named_as_pdf() -> BadFile:
     """Chữ thuần mang đuôi `.pdf`."""
-    return BadFile("Thông báo.pdf", "Đây là chữ thuần, không phải PDF.\n".encode(), "đuôi .pdf nhưng nội dung là chữ")
+    return BadFile(
+        "Thông báo.pdf", "Đây là chữ thuần, không phải PDF.\n".encode(), "đuôi .pdf nhưng nội dung là chữ", INVALID_FILE
+    )
 
 
 def empty_file() -> BadFile:
     """Tệp 0 byte."""
-    return BadFile("Tài liệu rỗng.txt", b"", "tệp rỗng")
+    return BadFile("Tài liệu rỗng.txt", b"", "tệp rỗng", INVALID_FILE)
 
 
 def oversized_text() -> BadFile:
@@ -64,12 +66,12 @@ def oversized_text() -> BadFile:
     # Đệm bằng ký tự một byte cho đủ cỡ: cắt ngang chuỗi có dấu sẽ đứt đôi một chữ, tệp thành không đọc được
     # và bị từ chối vì lý do khác với lý do cần thử
     padding = b"." * (MAX_FILE_BYTES + 1 - len(body))
-    return BadFile("Tệp quá lớn.txt", body + padding, "vượt 20 MB")
+    return BadFile("Tệp quá lớn.txt", body + padding, "vượt 20 MB", INVALID_FILE)
 
 
 def pdf_over_page_limit() -> BadFile:
     """PDF hợp lệ nhưng nhiều hơn trần một trang."""
-    return BadFile("Tài liệu 301 trang.pdf", _pdf_with_pages(MAX_PDF_PAGES + 1), "PDF vượt 300 trang")
+    return BadFile("Tài liệu 301 trang.pdf", _pdf_with_pages(MAX_PDF_PAGES + 1), "PDF vượt 300 trang", TOO_LONG)
 
 
 def xlsx_over_row_limit() -> BadFile:
@@ -81,12 +83,12 @@ def xlsx_over_row_limit() -> BadFile:
         sheet.append([row_number, f"Dòng {row_number}"])
     buffer = BytesIO()
     workbook.save(buffer)
-    return BadFile("Bảng quá dài.xlsx", buffer.getvalue(), "XLSX vượt 10.000 dòng dữ liệu")
+    return BadFile("Bảng quá dài.xlsx", buffer.getvalue(), "XLSX vượt 10.000 dòng dữ liệu", TOO_LONG)
 
 
 def binary_named_as_text() -> BadFile:
     """Dữ liệu nhị phân (có byte 0) mang đuôi `.txt` — không giải mã được thành chữ."""
-    return BadFile("Ghi chú.txt", bytes(range(256)) * 16, "đuôi .txt nhưng là dữ liệu nhị phân")
+    return BadFile("Ghi chú.txt", bytes(range(256)) * 16, "đuôi .txt nhưng là dữ liệu nhị phân", INVALID_FILE)
 
 
 def zip_named_as_docx() -> BadFile:
@@ -94,7 +96,7 @@ def zip_named_as_docx() -> BadFile:
     buffer = BytesIO()
     with ZipFile(buffer, "w") as archive:
         archive.writestr("ghi-chu.txt", "Tệp nén thường, không phải tài liệu Word.")
-    return BadFile("Hồ sơ.docx", buffer.getvalue(), "đuôi .docx nhưng là tệp ZIP thường")
+    return BadFile("Hồ sơ.docx", buffer.getvalue(), "đuôi .docx nhưng là tệp ZIP thường", INVALID_FILE)
 
 
 def all_bad_files() -> list[BadFile]:

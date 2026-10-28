@@ -18,11 +18,15 @@ dependencies = [
     "psycopg[binary]>=3.2",
     "psycopg-pool>=3.2",
     "redis>=6",
+    "pypdf>=6",
+    "python-docx>=1.2",
+    "openpyxl>=3.1",
+    "charset-normalizer>=3.4",
 ]
 
 [dependency-groups]
 # Công cụ máy phát triển và thư viện chỉ script dev, BE giả lập, bộ sinh dữ liệu kiểm thử dùng tới — không vào ảnh
-# chạy thật. python-docx, openpyxl, pypdf sẽ chuyển lên phụ thuộc chạy khi service tự bóc tách tài liệu.
+# chạy thật.
 dev = [
     "ruff>=0.14",
     "mypy>=1.18",
@@ -30,10 +34,7 @@ dev = [
     "pytest>=8.4",
     "testcontainers[postgres,redis]>=4.10",
     "reportlab>=5.1",
-    "python-docx>=1.2",
-    "openpyxl>=3.1",
     "pillow>=11",
-    "pypdf>=6",
     "types-openpyxl>=3.1.5.20261017",
     "types-reportlab>=5.0.0.20261008",
 ]
@@ -100,7 +101,7 @@ layers = [
     "sflow_rag.deps",
     "sflow_rag.context",
     "sflow_rag.tenancy",
-    "sflow_rag.security | sflow_rag.migrations",
+    "sflow_rag.security | sflow_rag.migrations | sflow_rag.ingestion",
     "sflow_rag.clients",
     "sflow_rag.common",
 ]
@@ -108,5 +109,12 @@ layers = [
 [[tool.importlinter.contracts]]
 name = "Chỉ config được đọc biến môi trường; phần dùng chung và client không phụ thuộc cấu hình"
 type = "forbidden"
-source_modules = ["sflow_rag.common", "sflow_rag.clients", "sflow_rag.security", "sflow_rag.tenancy", "sflow_rag.migrations"]
+source_modules = [
+    "sflow_rag.common",
+    "sflow_rag.clients",
+    "sflow_rag.security",
+    "sflow_rag.tenancy",
+    "sflow_rag.migrations",
+    "sflow_rag.ingestion",
+]
 forbidden_modules = ["sflow_rag.config"]

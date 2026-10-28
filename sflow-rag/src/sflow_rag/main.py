@@ -18,9 +18,16 @@ from sflow_rag.context import AppContext, build_context
 from sflow_rag.devtools import whoami
 
 SERVICE_TITLE = "SFLOW rag-service"
+"""Tên service hiện ở trang Swagger."""
+
 SERVICE_VERSION = "0.1.0"
+"""Phiên bản hiện ở trang Swagger."""
+
 BEARER_SCHEME = "bearerAuth"
+"""Tên cách xác thực bằng mã thông báo trong đặc tả OpenAPI — để Swagger có nút Authorize."""
+
 LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s — %(message)s"
+"""Khuôn một dòng nhật ký kỹ thuật."""
 
 
 def health() -> dict[str, str]:

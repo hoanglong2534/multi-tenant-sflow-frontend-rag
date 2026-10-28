@@ -798,14 +798,18 @@ name = "sflow-rag"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "charset-normalizer" },
     { name = "cryptography" },
     { name = "fastapi" },
     { name = "httpx" },
+    { name = "openpyxl" },
     { name = "psycopg", extra = ["binary"] },
     { name = "psycopg-pool" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
     { name = "pyjwt" },
+    { name = "pypdf" },
+    { name = "python-docx" },
     { name = "redis" },
     { name = "uvicorn" },
 ]
@@ -814,11 +818,8 @@ dependencies = [
 dev = [
     { name = "import-linter" },
     { name = "mypy" },
-    { name = "openpyxl" },
     { name = "pillow" },
-    { name = "pypdf" },
     { name = "pytest" },
-    { name = "python-docx" },
     { name = "reportlab" },
     { name = "ruff" },
     { name = "testcontainers", extra = ["redis"] },
@@ -828,14 +829,18 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "charset-normalizer", specifier = ">=3.4" },
     { name = "cryptography", specifier = ">=46" },
     { name = "fastapi", specifier = ">=0.120" },
     { name = "httpx", specifier = ">=0.28" },
+    { name = "openpyxl", specifier = ">=3.1" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "psycopg-pool", specifier = ">=3.2" },
     { name = "pydantic", specifier = ">=2.12" },
     { name = "pydantic-settings", specifier = ">=2.11" },
     { name = "pyjwt", specifier = ">=2.10" },
+    { name = "pypdf", specifier = ">=6" },
+    { name = "python-docx", specifier = ">=1.2" },
     { name = "redis", specifier = ">=6" },
     { name = "uvicorn", specifier = ">=0.38" },
 ]
@@ -844,11 +849,8 @@ requires-dist = [
 dev = [
     { name = "import-linter", specifier = ">=2.5" },
     { name = "mypy", specifier = ">=1.18" },
-    { name = "openpyxl", specifier = ">=3.1" },
     { name = "pillow", specifier = ">=11" },
-    { name = "pypdf", specifier = ">=6" },
     { name = "pytest", specifier = ">=8.4" },
-    { name = "python-docx", specifier = ">=1.2" },
     { name = "reportlab", specifier = ">=5.1" },
     { name = "ruff", specifier = ">=0.14" },
     { name = "testcontainers", extras = ["postgres", "redis"], specifier = ">=4.10" },

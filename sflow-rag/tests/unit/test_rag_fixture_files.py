@@ -12,6 +12,7 @@ import pytest
 from openpyxl import load_workbook
 from pypdf import PdfReader
 
+from sflow_rag.ingestion.limits import MAX_FILE_BYTES, MAX_PDF_PAGES, MAX_XLSX_DATA_ROWS, SCANNED_TEXT_LIMIT
 from tests.fixtures.rag import bad_files
 from tests.fixtures.rag.build_fixtures import build_all
 from tests.fixtures.rag.catalog import (
@@ -23,23 +24,13 @@ from tests.fixtures.rag.catalog import (
     load_manifest,
 )
 from tests.fixtures.rag.markdown_blocks import Heading, ListItem, Table, normalize_spaces
-
-SCANNED_TEXT_LIMIT = 32
-"""Trang có ảnh mà ít chữ hơn chừng này ký tự thì coi là trang quét."""
+from tests.unit.conftest import BuiltFiles
 
 MULTI_PAGE_DOCUMENTS = (("minhlong", "quy-che-nghi-phep", 3), ("daiviet", "so-tay-nhan-vien", 2))
 """Tài liệu phải dài nhiều trang để thử tiêu đề kế thừa qua trang: (doanh nghiệp, khoá, số trang tối thiểu)."""
 
 MANIFEST = load_manifest()
 QUESTIONS_WITH_SOURCES = [question for question in load_golden_set().questions if question.expected_sources]
-
-Built = dict[tuple[str, str], Path]
-
-
-@pytest.fixture(scope="module")
-def built(tmp_path_factory: pytest.TempPathFactory) -> Built:
-    """Sinh mọi tệp một lần cho cả tệp kiểm thử."""
-    return build_all(tmp_path_factory.mktemp("rag-fixtures"))
 
 
 def _extract_text(document: FixtureDocument, path: Path) -> str:
@@ -58,37 +49,39 @@ def _extract_text(document: FixtureDocument, path: Path) -> str:
     return normalize_spaces(" ".join(parts))
 
 
-def test_sinh_du_mot_tep_cho_moi_tai_lieu_va_khong_thua_tep(built: Built) -> None:
+def test_sinh_du_mot_tep_cho_moi_tai_lieu_va_khong_thua_tep(built_files: BuiltFiles) -> None:
     """Mỗi tài liệu trong manifest đúng một tệp, không rỗng, nằm trong thư mục của doanh nghiệp."""
-    assert set(built) == {(document.tenant, document.key) for document in MANIFEST.documents}
+    assert set(built_files) == {(document.tenant, document.key) for document in MANIFEST.documents}
     for document in MANIFEST.documents:
-        path = built[(document.tenant, document.key)]
+        path = built_files[(document.tenant, document.key)]
         assert path.name == document.file_name
         assert path.parent.name == document.tenant
         assert path.stat().st_size > 0
 
 
 @pytest.mark.parametrize("question", QUESTIONS_WITH_SOURCES, ids=lambda question: question.id)
-def test_doan_nguon_cua_cau_hoi_vang_doc_lai_duoc_tu_tep_sinh_ra(built: Built, question: GoldenQuestion) -> None:
+def test_doan_nguon_cua_cau_hoi_vang_doc_lai_duoc_tu_tep_sinh_ra(
+    built_files: BuiltFiles, question: GoldenQuestion
+) -> None:
     """Đọc tệp bằng thư viện đọc tệp vẫn thấy nguyên văn đoạn nguồn — chấm điểm truy xuất dựa vào điều này."""
     for source in question.expected_sources:
         document = MANIFEST.find(question.tenant, source.document)
-        text = _extract_text(document, built[(document.tenant, document.key)])
+        text = _extract_text(document, built_files[(document.tenant, document.key)])
         assert normalize_spaces(source.excerpt) in text, f"{document.file_name}: {source.excerpt!r}"
 
 
 @pytest.mark.parametrize(("tenant", "key", "min_pages"), MULTI_PAGE_DOCUMENTS)
-def test_tai_lieu_dai_trai_nhieu_trang(built: Built, tenant: str, key: str, min_pages: int) -> None:
+def test_tai_lieu_dai_trai_nhieu_trang(built_files: BuiltFiles, tenant: str, key: str, min_pages: int) -> None:
     """Tài liệu dài đủ nhiều trang để chương, điều vắt qua ranh giới trang."""
-    assert len(PdfReader(built[(tenant, key)]).pages) >= min_pages
+    assert len(PdfReader(built_files[(tenant, key)]).pages) >= min_pages
 
 
-def test_ban_quet_moi_trang_chi_co_anh_khong_co_lop_chu(built: Built) -> None:
+def test_ban_quet_moi_trang_chi_co_anh_khong_co_lop_chu(built_files: BuiltFiles) -> None:
     """Mỗi trang bản quét có ảnh và gần như không có chữ bóc được — bóc tách phải nhận ra và báo bản quét."""
     scanned = [document for document in MANIFEST.documents if document.format is FileFormat.SCANNED_PDF]
     assert scanned
     for document in scanned:
-        for page in PdfReader(built[(document.tenant, document.key)]).pages:
+        for page in PdfReader(built_files[(document.tenant, document.key)]).pages:
             assert len(page.images) >= 1
             assert len((page.extract_text() or "").strip()) < SCANNED_TEXT_LIMIT
 
@@ -96,11 +89,11 @@ def test_ban_quet_moi_trang_chi_co_anh_khong_co_lop_chu(built: Built) -> None:
 @pytest.mark.parametrize(
     "document", [item for item in MANIFEST.documents if item.format is FileFormat.DOCX], ids=lambda item: item.key
 )
-def test_docx_dung_kieu_tieu_de_gach_dau_dong_va_du_bang(built: Built, document: FixtureDocument) -> None:
+def test_docx_dung_kieu_tieu_de_gach_dau_dong_va_du_bang(built_files: BuiltFiles, document: FixtureDocument) -> None:
     """Tiêu đề mang kiểu Title / Heading để bóc tách dựng được đường dẫn mục; gạch đầu dòng kiểu List Bullet;
     số bảng bằng số bảng trong nguồn."""
     blocks = document_blocks(MANIFEST, document)
-    word = docx.Document(str(built[(document.tenant, document.key)]))
+    word = docx.Document(str(built_files[(document.tenant, document.key)]))
     styles = {paragraph.text: paragraph.style.name if paragraph.style else "" for paragraph in word.paragraphs}
     for block in blocks:
         if isinstance(block, Heading):
@@ -113,9 +106,9 @@ def test_docx_dung_kieu_tieu_de_gach_dau_dong_va_du_bang(built: Built, document:
 @pytest.mark.parametrize(
     "document", [item for item in MANIFEST.documents if item.format is FileFormat.TXT], ids=lambda item: item.key
 )
-def test_tep_chu_dung_ma_hoa_khai_bao(built: Built, document: FixtureDocument) -> None:
+def test_tep_chu_dung_ma_hoa_khai_bao(built_files: BuiltFiles, document: FixtureDocument) -> None:
     """UTF-8 không BOM, UTF-8 có BOM, UTF-16 có BOM — bóc tách phải dò được cả ba."""
-    raw = built[(document.tenant, document.key)].read_bytes()
+    raw = built_files[(document.tenant, document.key)].read_bytes()
     expected_bom = {"utf-8": b"", "utf-8-sig": codecs.BOM_UTF8, "utf-16": codecs.BOM_UTF16_LE}[document.encoding or ""]
     assert raw.startswith(expected_bom)
     if document.encoding == "utf-8":
@@ -129,11 +122,11 @@ def test_tep_chu_dung_ma_hoa_khai_bao(built: Built, document: FixtureDocument) -
     "document", [item for item in MANIFEST.documents if item.format is FileFormat.XLSX], ids=lambda item: item.key
 )
 def test_bang_tinh_moi_muc_mot_trang_tinh_dong_dau_la_tieu_de_cot_va_co_trang_ghi_chu(
-    built: Built, document: FixtureDocument
+    built_files: BuiltFiles, document: FixtureDocument
 ) -> None:
     """Trang tính đặt theo tiêu đề cấp 2, dòng 1 là tiêu đề cột của bảng; trang "Ghi chú" giữ đoạn văn và canary."""
     blocks = document_blocks(MANIFEST, document)
-    workbook = load_workbook(built[(document.tenant, document.key)], read_only=True)
+    workbook = load_workbook(built_files[(document.tenant, document.key)], read_only=True)
     sections = [block.text for block in blocks if isinstance(block, Heading) and block.level == 2]
     tables = [block for block in blocks if isinstance(block, Table)]
     assert workbook.sheetnames == [*sections, "Ghi chú"]
@@ -144,10 +137,10 @@ def test_bang_tinh_moi_muc_mot_trang_tinh_dong_dau_la_tieu_de_cot_va_co_trang_gh
     assert MANIFEST.canary(document.tenant) in str(notes[-1])
 
 
-def test_sinh_lai_ra_dung_tung_byte(built: Built, tmp_path: Path) -> None:
+def test_sinh_lai_ra_dung_tung_byte(built_files: BuiltFiles, tmp_path: Path) -> None:
     """Sinh lần nữa vào thư mục khác ra tệp giống hệt — kết quả kiểm thử không phụ thuộc lần sinh."""
     rebuilt = build_all(tmp_path)
-    for key, path in built.items():
+    for key, path in built_files.items():
         assert rebuilt[key].read_bytes() == path.read_bytes(), path.name
 
 
@@ -172,7 +165,7 @@ def test_tep_rong_tep_qua_co_va_tep_nhi_phan() -> None:
     oversized = bad_files.oversized_text()
     binary = bad_files.binary_named_as_text()
     assert bad_files.empty_file().content == b""
-    assert len(oversized.content) == bad_files.MAX_FILE_BYTES + 1
+    assert len(oversized.content) == MAX_FILE_BYTES + 1
     oversized.content.decode("utf-8")
     assert b"\x00" in binary.content
     with pytest.raises(UnicodeDecodeError):
@@ -183,9 +176,9 @@ def test_pdf_vuot_tran_trang_va_bang_tinh_vuot_tran_dong() -> None:
     """PDF nhiều hơn trần một trang; bảng tính nhiều hơn trần một dòng dữ liệu (chưa tính dòng tiêu đề cột)."""
     pdf = bad_files.pdf_over_page_limit()
     xlsx = bad_files.xlsx_over_row_limit()
-    assert len(PdfReader(BytesIO(pdf.content)).pages) == bad_files.MAX_PDF_PAGES + 1
+    assert len(PdfReader(BytesIO(pdf.content)).pages) == MAX_PDF_PAGES + 1
     sheet = load_workbook(BytesIO(xlsx.content), read_only=True)["Dữ liệu"]
-    assert sum(1 for _ in sheet.iter_rows(values_only=True)) == bad_files.MAX_XLSX_DATA_ROWS + 2
+    assert sum(1 for _ in sheet.iter_rows(values_only=True)) == MAX_XLSX_DATA_ROWS + 2
 
 
 def test_moi_tep_sai_co_ly_do_va_ten_khong_trung() -> None:

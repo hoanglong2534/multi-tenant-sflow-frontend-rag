@@ -12,8 +12,13 @@ import jwt
 from sflow_rag.common.errors import forbidden, unauthorized
 
 ALGORITHM = "HS256"
+"""Thuật toán ký mã thông báo — cố định, không đọc từ phần đầu mã để chặn mã giả không ký."""
+
 BEARER_PREFIX = "bearer "
+"""Tiền tố của tiêu đề Authorization, so không phân biệt hoa thường."""
+
 TENANT_CODE_PATTERN = re.compile(r"^[a-z0-9-]{3,30}$")
+"""Dạng hợp lệ của mã doanh nghiệp trong mã thông báo."""
 
 
 @dataclass(frozen=True)

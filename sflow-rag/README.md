@@ -111,6 +111,13 @@ Dữ liệu kiểm thử của trợ lý — tài liệu hư cấu, bộ câu h�
 uv run python -m tests.fixtures.rag.build_fixtures   # ghi vào tests/fixtures/rag/build/
 ```
 
+Xem một tệp được kiểm, bóc chữ, chia đoạn và gắn cờ ra sao — không cần CSDL hay mô hình:
+
+```bash
+uv run python -m dev.show_chunks "tests/fixtures/rag/build/minhlong/Quy chế nghỉ phép 2026.pdf"
+uv run python -m dev.show_chunks "<tệp>" --full      # in cả nội dung từng đoạn
+```
+
 Bộ kiểm hợp đồng chạy với BE giả lập ngay trong tiến trình. Muốn kiểm service Java thật:
 
 ```bash
@@ -131,12 +138,14 @@ sflow-rag/
 │   ├── clients/           bộ gọi HTTP + client platform-service, org-service + mô hình phản hồi
 │   ├── tenancy/           thông số doanh nghiệp, bể kết nối riêng mỗi doanh nghiệp
 │   ├── migrations/        7 bảng tri thức — tự áp lần đầu chạm doanh nghiệp
+│   ├── ingestion/         kiểm tệp tải lên, bóc chữ PDF/DOCX/TXT/XLSX, chia đoạn theo mục, gắn cờ câu ra lệnh
 │   └── devtools/          /dev/whoami — chỉ ở môi trường dev
 ├── dev/
 │   ├── be_stub/           BE giả lập + dữ liệu mẫu JSON
 │   ├── db-init/           cài vector, unaccent vào template1 khi cụm dev khởi tạo
 │   ├── reset_db.py        dựng CSDL mỗi doanh nghiệp + kiểm cô lập
-│   └── mint_token.py      ký mã thông báo thử
+│   ├── mint_token.py      ký mã thông báo thử
+│   └── show_chunks.py     in các đoạn chia ra từ một tệp
 ├── tests/                 unit/ · contract/ · integration/ · isolation/
 │   └── fixtures/rag/      tài liệu hư cấu, câu hỏi vàng, tài liệu độc, tệp sai
 └── docker-compose.dev.yml PostgreSQL 18 + pgvector, Redis

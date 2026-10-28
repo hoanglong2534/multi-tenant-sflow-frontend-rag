@@ -17,6 +17,7 @@ DEFAULT_HOURS = 8
 """Thời hạn mặc định của mã thông báo, giờ — bằng thời hạn thật."""
 
 SECONDS_PER_HOUR = 3600
+"""Số giây của một giờ."""
 
 
 def mint(tenant_code: str | None, user_id: int, hours: float) -> str:

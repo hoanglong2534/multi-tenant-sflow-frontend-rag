@@ -106,6 +106,18 @@ MESSAGES: dict[str, Message] = {
         "Trợ lý ảo hiện không trả lời được. Vui lòng thử lại sau ít phút.",
         "The assistant cannot answer right now. Please try again in a few minutes.",
     ),
+    "MSG-84": Message(
+        "Tệp không hợp lệ. Chỉ chấp nhận {danh_sach}, dung lượng tối đa {toi_da} MB. "
+        "Tệp bạn chọn là {duoi_that}, {kich_thuoc} MB.",
+        "The file is not valid. Only {danh_sach} files up to {toi_da} MB are accepted. "
+        "The file you chose is {duoi_that}, {kich_thuoc} MB.",
+    ),
+    "MSG-120": Message(
+        "Tệp {ten_tep} vượt giới hạn: PDF tối đa 300 trang, bảng tính tối đa 10.000 dòng. Tệp này có {so_luong}. "
+        "Hãy tách tệp thành nhiều phần.",
+        "The file {ten_tep} is over the limit: PDF files may have at most 300 pages, spreadsheets at most "
+        "10,000 rows. This file has {so_luong}. Split it into several files.",
+    ),
     "MSG-58": Message(
         "Dữ liệu gửi lên chưa hợp lệ ở {n} ô. Sửa các ô được đánh dấu rồi gửi lại.",
         "The submitted data is invalid in {n} fields. Fix the highlighted fields and submit again.",
@@ -159,14 +171,21 @@ def _pick(message: Message, language: Language) -> tuple[str, str | None]:
 def render(
     catalog: dict[str, Message], key: str, language: Language, params: Mapping[str, object] | None = None
 ) -> str:
-    """Câu báo đã điền tham số. Thiếu tham số thì dùng câu không chỗ điền nếu có, không thì để nguyên chỗ trống."""
+    """Câu báo đã điền tham số. Thiếu tham số thì dùng câu không chỗ điền nếu có, không thì để nguyên chỗ trống.
+
+    Tham số là `Message` thì lấy bản đúng ngôn ngữ — cho tham số có chữ, như "301 trang" / "301 pages".
+    """
     template, plain = _pick(catalog[key], language)
+    values = {
+        name: _pick(value, language)[0] if isinstance(value, Message) else value
+        for name, value in (params or {}).items()
+    }
     try:
-        return template.format_map(dict(params or {}))
+        return template.format_map(values)
     except KeyError:
         if plain is not None:
             return plain
-        return template.format_map(_KeepMissing(dict(params or {})))
+        return template.format_map(_KeepMissing(values))
 
 
 def render_message(code: str, language: Language, params: Mapping[str, object] | None = None) -> str:

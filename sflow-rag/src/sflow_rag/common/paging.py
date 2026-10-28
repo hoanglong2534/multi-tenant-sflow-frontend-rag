@@ -12,7 +12,10 @@ from sflow_rag.common.envelope import CamelModel
 from sflow_rag.common.errors import FieldProblem, bad_request
 
 DEFAULT_PAGE_SIZE = 20
+"""Số dòng mỗi trang khi người gọi không ghi."""
+
 MAX_PAGE_SIZE = 100
+"""Số dòng mỗi trang tối đa người gọi được xin."""
 
 
 class SortDirection(StrEnum):

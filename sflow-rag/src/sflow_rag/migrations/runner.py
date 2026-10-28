@@ -19,6 +19,7 @@ REQUIRED_EXTENSIONS = ("vector", "unaccent")
 """Phần mở rộng phải có sẵn trong CSDL tenant (cài ở template1 của cụm) — tài khoản tenant không tự cài được."""
 
 SCRIPT_NAME = re.compile(r"^V(\d+)__[a-z0-9_]+\.sql$")
+"""Tên tệp kịch bản cấu trúc: `V<số phiên bản>__<mô tả>.sql`."""
 
 VERSION_TABLE_SQL = """
 CREATE TABLE IF NOT EXISTS rag_schema_version (
@@ -28,6 +29,7 @@ CREATE TABLE IF NOT EXISTS rag_schema_version (
   applied_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 )
 """
+"""Bảng ghi phiên bản cấu trúc đã áp cho CSDL tenant, kèm băm của kịch bản để phát hiện kịch bản bị sửa."""
 
 
 class MigrationError(RuntimeError):

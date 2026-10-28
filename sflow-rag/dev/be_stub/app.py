@@ -21,6 +21,7 @@ from sflow_rag.common.envelope import fail, ok
 from sflow_rag.config import get_settings
 
 BEARER_PREFIX = "Bearer "
+"""Tiền tố của tiêu đề Authorization."""
 
 MESSAGES = {
     "MSG-16": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",

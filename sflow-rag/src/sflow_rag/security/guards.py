@@ -5,6 +5,7 @@ from sflow_rag.common.errors import forbidden, unauthorized
 from sflow_rag.common.messages import PERMISSION_NAMES, Language, localized
 
 OR_WORD = {Language.VI: " hoặc ", Language.EN: " or "}
+"""Chữ nối tên các quyền khi chức năng nhận một trong nhiều quyền."""
 
 
 def check_account(profile: AccessProfile) -> None:

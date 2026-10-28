@@ -23,9 +23,19 @@ QueryParams = dict[str, str | int | list[str] | list[int]]
 """Tham số truy vấn; danh sách gửi thành tham số lặp `a=1&a=2`."""
 
 CONNECT_TIMEOUT_SECONDS = 2.0
+"""Thời hạn mở kết nối tới service khác."""
+
 READ_TIMEOUT_SECONDS = 10.0
+"""Thời hạn chờ phản hồi."""
+
 SERVER_ERROR_STATUS = 500
+"""Mã HTTP từ đây trở lên là lỗi phía service kia — được thử lại (với GET) rồi báo không gọi được."""
+
 INTERNAL_PREFIX = "/internal/"
+"""Đường dẫn nội bộ — chỉ những đường này mới gắn mã xác thực nội bộ."""
+
+READ_ATTEMPTS = 2
+"""Số lần gọi một yêu cầu đọc: lần đầu và một lần thử lại. Yêu cầu ghi chỉ gọi một lần."""
 
 
 @dataclass(frozen=True)
@@ -136,7 +146,7 @@ class ServiceClient:
         json_body: object | None = None,
         retry: bool,
     ) -> httpx.Response:
-        attempts = 2 if retry else 1
+        attempts = READ_ATTEMPTS if retry else 1
         last_problem = ""
         for attempt in range(1, attempts + 1):
             try:
@@ -160,11 +170,7 @@ class ServiceClient:
         if not isinstance(body, dict) or "success" not in body:
             raise UpstreamContractError(self.service, method, path, "phản hồi thiếu khuôn bốn khoá")
         if response.is_error or body.get("success") is not True:
-            error_part = body.get("error")
-            code = error_part.get("code") if isinstance(error_part, dict) else None
-            raise UpstreamResponseError(
-                self.service, method, path, response.status_code, code if isinstance(code, str) else None
-            )
+            raise UpstreamResponseError(self.service, method, path, response.status_code, _error_code(body))
         return body.get("data")
 
     def _read_data(self, response: httpx.Response, method: str, path: str, model: type[ModelT]) -> ModelT:
@@ -173,6 +179,15 @@ class ServiceClient:
             return model.model_validate(data)
         except ValidationError as error:
             raise UpstreamContractError(self.service, method, path, _describe(error)) from error
+
+
+def _error_code(body: dict[str, object]) -> str | None:
+    """Mã câu báo trong phần `error` của phản hồi lỗi; `None` khi service kia không ghi mã."""
+    error_part = body.get("error")
+    if not isinstance(error_part, dict):
+        return None
+    code = error_part.get("code")
+    return code if isinstance(code, str) else None
 
 
 def _describe(error: ValidationError) -> str:
