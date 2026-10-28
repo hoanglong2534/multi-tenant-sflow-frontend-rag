@@ -1040,7 +1040,7 @@ Một topic là đủ cho đợt đầu. Thêm topic mới thì ghi vào bảng 
 | Tên mẫu đơn, lĩnh vực, bước hiện tại — gợi ý tài liệu | ticket-service, `EP-08-02`, `EP-08-14` | Như trên |
 | Hồ sơ quyền: trạng thái tài khoản, chuỗi đơn vị lên gốc, vai trò (trực tiếp ∪ theo chức danh), tập quyền | org-service, điểm cuối nội bộ | Chuyển tiếp mã thông báo; đệm 30 giây |
 | Tên đơn vị, vai trò, người cho bảng tài liệu | org-service, điểm cuối nội bộ | Chuyển tiếp mã thông báo |
-| Khoá mô hình ngôn ngữ của tenant · ghi nhật ký tenant | org-service, điểm cuối nội bộ | Chuyển tiếp mã thông báo; nhật ký ghi ngay sau khi lưu |
+| Khoá mô hình ngôn ngữ của tenant · ghi nhật ký tenant | org-service, điểm cuối nội bộ | Mã tenant trên đường dẫn — việc nền đánh chỉ mục không có mã thông báo người dùng mà vẫn cần khoá riêng; nhật ký ghi ngay sau khi lưu |
 | Thông số kết nối Tenant DB, trạng thái tenant, hạn mức gói | platform-service, điểm cuối nội bộ | Mã tenant trên đường dẫn — cả việc nền không có người dùng cũng gọi được |
 | Giữ chỗ, hoàn lượt hỏi; số đoạn tri thức; mức dùng theo tháng | platform-service, điểm cuối nội bộ | Như trên |
 | Dung lượng tệp đính kèm đơn | ticket-service, điểm cuối nội bộ | Chuyển tiếp mã thông báo |
@@ -1056,6 +1056,6 @@ Một topic là đủ cho đợt đầu. Thêm topic mới thì ghi vào bảng 
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Thêm ánh xạ module → service và luật giao tiếp giữa service (§9); 21/10/2026 — MOD-11 viết lại theo tri thức và RAG: 12 FR, 7 màn, 7 bảng; đổi chỗ Giai đoạn 3 và 4; ma trận bao phủ 86 FR, 68 màn, 32 popup, 45 bảng, 67 UC; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: thêm §9.5, sửa MOD-11, §9.1 → §9.3.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Thêm ánh xạ module → service và luật giao tiếp giữa service (§9); 21/10/2026 — MOD-11 viết lại theo tri thức và RAG: 12 FR, 7 màn, 7 bảng; đổi chỗ Giai đoạn 3 và 4; ma trận bao phủ 86 FR, 68 màn, 32 popup, 45 bảng, 67 UC; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: thêm §9.5, sửa MOD-11, §9.1 → §9.3; khoá mô hình và nhật ký ở §9.5 gọi theo mã tenant trên đường dẫn, khớp `rag-service-contract.md`.
 
 *Hết tài liệu MOD-MTA-01 v1.1.*

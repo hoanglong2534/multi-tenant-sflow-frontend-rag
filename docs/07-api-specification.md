@@ -1715,7 +1715,7 @@ Module lớn nhất — 17 FR, 9 bảng, 45 điểm cuối — và là nơi **m�
 | Mã | Tham số / thân | Phản hồi | Lỗi riêng |
 |---|---|---|---|
 | **EP-08-01** | `q` trên tên và mô tả · `categoryId` | Mẫu đơn **đang `PUBLISHED`** mà người gọi gửi được, gom theo lĩnh vực: `[{ category, forms: [{ id, formCode, formName, description }] }]` — **chỉ phiên bản đang dùng** (`BR-34`). Lĩnh vực đi kèm luôn, nên người chỉ có `TICKET_CREATE` vẫn lọc được theo lĩnh vực | — |
-| **EP-08-02** | — | Cấu trúc một phiên bản — như `EP-06-07` nhưng **chỉ trường và ràng buộc**, không có thông tin quản trị. `formId` phải là bản `PUBLISHED`; bản khác → 404 `MSG-32` | — |
+| **EP-08-02** | — | Cấu trúc một phiên bản — như `EP-06-07` nhưng **chỉ trường và ràng buộc**, không có thông tin quản trị: `id`, `formCode`, `formName`, `version`, `category { id, categoryName }` *(`null` khi chưa phân loại — trợ lý ghép tên lĩnh vực vào câu truy vấn của `EP-11-20`)*, `fields[]`. `formId` phải là bản `PUBLISHED`; bản khác → 404 `MSG-32` | — |
 | **EP-08-03** | `{ "formId": 12, "priority": "NORMAL", "values": { … } }` | `201`, đơn `DRAFT`, **chưa có mã đơn** (`BR-48`). `MSG-07` | — **Không kiểm ràng buộc đầy đủ** — bỏ trống trường bắt buộc vẫn lưu (`FR-43` kịch bản 2); chỉ chặn giá trị sai kiểu |
 | **EP-08-04** | `{ "version": 3, "priority": "…", "values": { … } }` — **ghi lại toàn bộ** giá trị | Đơn sau khi lưu, `MSG-07`. Được khi `status` ∈ `DRAFT` · `REVISION_REQUESTED` · `RECALLED` (`BR-65`); `REVISION_REQUESTED` thì **giữ nguyên trạng thái** — lưu nháp giữa chừng ở `SCR-55`. `formId` **không đổi được** — đơn gắn chặt vào bản ghi phiên bản của nó | Trạng thái khác → 409 `MSG-34` · lệch `version` → 409 `MSG-104` |
 | **EP-08-05** | — | `data: null` — chỉ `DRAFT`; tệp đính kèm và giá trị xoá dây chuyền | Không ở `DRAFT` → 409 `MSG-34` |
@@ -1781,7 +1781,7 @@ Năm danh sách, **mỗi phạm vi xem một điểm cuối và một quyền** 
 
 | Mã | Tham số | Phản hồi | Lỗi riêng |
 |---|---|---|---|
-| **EP-08-14** | — | Đơn: `ticketCode`, `status`, `priority`, `version`, `revisionCount`, `submissionRound`, `form` *(đúng phiên bản đơn neo vào — `BR-31`)*, `fields[]` kèm `values`, `steps[]` *(mọi bước, cả `SKIPPED` và `FORWARDED`; `assignee`, `delegatedFrom` — **hiện cả hai tên khi xử lý theo uỷ quyền**, `BR-57`)*, `attachments[]`, `pendingRequests` *(có đề nghị huỷ hay chuyển việc đang chờ)*, `allowedActions[]` | Ngoài phạm vi xem → **404 `MSG-32`**, không phân biệt với đơn không tồn tại (`02` SCR-53) |
+| **EP-08-14** | — | Đơn: `ticketCode`, `status`, `priority`, `version`, `revisionCount`, `submissionRound`, `form { id, formCode, formName, version, category { id, categoryName } }` *(đúng phiên bản đơn neo vào — `BR-31`; `category` `null` khi chưa phân loại)*, `currentStepId`, `fields[]` kèm `values`, `steps[]` *(mọi bước, cả `SKIPPED` và `FORWARDED`; `assignee`, `delegatedFrom` — **hiện cả hai tên khi xử lý theo uỷ quyền**, `BR-57`)*, `attachments[]`, `pendingRequests` *(có đề nghị huỷ hay chuyển việc đang chờ)*, `allowedActions[]` | Ngoài phạm vi xem → **404 `MSG-32`**, không phân biệt với đơn không tồn tại (`02` SCR-53) |
 | **EP-08-15** | `round` — vòng nộp, mặc định tất cả | `ticket_approval_logs` theo thời gian: `action`, `actor`, `onBehalfOf`, `comment`, `actionDate`, `stepName`, `submissionRound` — **chỉ đọc**, bảng nhật ký không có đường sửa (`NFR-17`) | Như `EP-08-14` |
 
 ## 12.3. Xử lý bước — `SCR-54-M1` → `SCR-54-M5`
@@ -2233,6 +2233,6 @@ Những điểm dưới đây không có sẵn ở `01` → `06`; tài liệu n�
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Định tuyến tới tám service backend; giới hạn tần suất và bộ đệm quyền dùng Redis; sửa căn cứ đo `NFR-14` ở phép kiểm 2 (`02` §11.2); 21/10/2026 — tri thức và trợ lý ảo chạy ở `rag-service`: thêm `EP-11-20` → `EP-11-24`, viết lại §14 theo kho véc-tơ trong Tenant DB, 4 quyết định mới; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: §1.3, §1.10, mở đầu và ba chỗ của §14.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Định tuyến tới tám service backend; giới hạn tần suất và bộ đệm quyền dùng Redis; sửa căn cứ đo `NFR-14` ở phép kiểm 2 (`02` §11.2); 21/10/2026 — tri thức và trợ lý ảo chạy ở `rag-service`: thêm `EP-11-20` → `EP-11-24`, viết lại §14 theo kho véc-tơ trong Tenant DB, 4 quyết định mới; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: §1.3, §1.10, mở đầu và ba chỗ của §14; `EP-08-02`, `EP-08-14` ghi rõ trường mẫu đơn kèm lĩnh vực theo `rag-service-contract.md` §4.
 
 *Hết tài liệu API-MTA-01 v1.1.*
