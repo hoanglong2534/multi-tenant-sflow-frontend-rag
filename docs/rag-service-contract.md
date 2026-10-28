@@ -207,9 +207,9 @@ Kiểu B. `rag-service` gọi ở **mọi yêu cầu** (đệm 5 phút) và ở 
     "packageCode": "ADVANCED",
     "packageName": "Nâng cao",
     "aiEnabled": true,
-    "maxAiCallsPerMonth": 3000,
+    "maxAiCallsPerMonth": 500,
     "maxKnowledgeChunks": 5000,
-    "storageLimitGb": 10
+    "storageLimitGb": 5
   }
 }
 ```
@@ -240,7 +240,7 @@ Chỉ tenant `ACTIVE` có gói bật `ai`. Danh sách nhỏ, trả cả mảng, 
 `POST /internal/tenants/{tenantCode}/usage/ai-calls/reserve` — kiểu B. Gọi **trước** khi gọi mô hình trả lời, chỉ khi tenant dùng khoá của nền tảng (`FR-70`). Thân rỗng.
 
 ```json
-{ "granted": true, "month": "2026-10", "used": 1243, "limit": 3000 }
+{ "granted": true, "month": "2026-10", "used": 243, "limit": 500 }
 ```
 
 - Một câu `UPDATE tenant_usages SET ai_call_count = ai_call_count + 1 WHERE … AND (hạn mức IS NULL OR ai_call_count < hạn mức)` trên dòng của tháng hiện tại theo giờ Việt Nam; chưa có dòng thì tạo (`07` EP-11-18 bước 3).
@@ -252,7 +252,7 @@ Chỉ tenant `ACTIVE` có gói bật `ai`. Danh sách nhỏ, trả cả mảng, 
 { "month": "2026-10" }
 ```
 
-Giảm `ai_call_count` của **đúng tháng đã giữ chỗ** (giữ chỗ lúc 23:59 ngày cuối tháng, hoàn lúc 00:00 tháng sau vẫn trả về tháng cũ), không xuống dưới 0. Phản hồi `{ "month": "2026-10", "used": 1242 }`.
+Giảm `ai_call_count` của **đúng tháng đã giữ chỗ** (giữ chỗ lúc 23:59 ngày cuối tháng, hoàn lúc 00:00 tháng sau vẫn trả về tháng cũ), không xuống dưới 0. Phản hồi `{ "month": "2026-10", "used": 242 }`.
 
 ### 5.1.4. `PUT /internal/tenants/{tenantCode}/usage/knowledge-chunks` — số đoạn tri thức
 
@@ -266,7 +266,7 @@ Kiểu B. Cho trang *Mức dùng trợ lý* (`EP-11-21`) và phần tóm tắt �
 {
   "month": "2026-10",
   "hasData": true,
-  "aiCallCount": 1243,
+  "aiCallCount": 243,
   "knowledgeChunkCount": 3180,
   "months": ["2026-10", "2026-09", "2026-08"]
 }
@@ -516,6 +516,6 @@ Thứ tự gợi ý theo chức năng của trợ lý dùng tới trước:
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 28/10/2026 — Bản đầu: bí mật dùng chung kèm bộ số kiểm, hai kiểu gọi nội bộ, API đơn mà trợ lý gọi, 13 điểm cuối nội bộ phía service Java, 3 điểm cuối nội bộ phía `rag-service`, yêu cầu với Tenant DB, định tuyến, đổi đích khi nối, bộ kiểm hợp đồng.
+**Lịch sử phiên bản:** v1.0 — 28/10/2026 — Bản đầu: bí mật dùng chung kèm bộ số kiểm, hai kiểu gọi nội bộ, API đơn mà trợ lý gọi, 13 điểm cuối nội bộ phía service Java, 3 điểm cuối nội bộ phía `rag-service`, yêu cầu với Tenant DB, định tuyến, đổi đích khi nối, bộ kiểm hợp đồng; số mẫu của gói *Nâng cao* sửa theo `BR-84` (500 lượt/tháng, 5 GB).
 
 *Hết tài liệu INT-MTA-01 v1.0.*

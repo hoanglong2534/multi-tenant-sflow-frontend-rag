@@ -1,0 +1,38 @@
+# Môi trường dev của rag-service: PostgreSQL 18 có pgvector và Redis. Chỉ dùng trên máy phát triển.
+# Bật: docker compose -f docker-compose.dev.yml up -d   ·   Tắt: docker compose -f docker-compose.dev.yml down
+# Cổng trên máy là 55432 và 6390 để không đụng PostgreSQL, Redis khác có sẵn trên máy.
+
+name: sflow-rag-dev
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: sflow_dev_admin
+      POSTGRES_DB: postgres
+    ports:
+      - "55432:5432"
+    volumes:
+      # Từ bản 18, ảnh PostgreSQL chính thức để dữ liệu ở /var/lib/postgresql/18/docker — gắn thư mục cha
+      - pgdata:/var/lib/postgresql
+      # Chạy một lần khi khởi tạo cụm: cài vector, unaccent vào template1 để mọi CSDL tenant có sẵn
+      - ./dev/db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6390:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:

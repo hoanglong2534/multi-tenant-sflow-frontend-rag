@@ -1,0 +1,258 @@
+{
+  "tenantCode": "daiviet",
+  "tenantName": "Tập đoàn Đại Việt",
+  "packageCode": "ENTERPRISE",
+  "status": "ACTIVE",
+  "effectiveDate": "2026-09-01",
+  "expireDate": "2027-08-31",
+  "orgLevels": [
+    "Tập đoàn",
+    "Công ty thành viên",
+    "Phòng ban",
+    "Nhóm"
+  ],
+  "departments": [
+    {
+      "id": 1,
+      "name": "Tập đoàn Đại Việt",
+      "levelOrder": 1,
+      "parentId": null,
+      "managerId": 2
+    },
+    {
+      "id": 2,
+      "name": "Công ty Đại Việt Logistics",
+      "levelOrder": 2,
+      "parentId": 1,
+      "managerId": 3
+    },
+    {
+      "id": 3,
+      "name": "Công ty Đại Việt Xây dựng",
+      "levelOrder": 2,
+      "parentId": 1,
+      "managerId": 4
+    },
+    {
+      "id": 4,
+      "name": "Phòng Điều phối",
+      "levelOrder": 3,
+      "parentId": 2,
+      "managerId": 5
+    },
+    {
+      "id": 5,
+      "name": "Phòng Nhân sự",
+      "levelOrder": 3,
+      "parentId": 2,
+      "managerId": 6
+    },
+    {
+      "id": 6,
+      "name": "Phòng Thi công",
+      "levelOrder": 3,
+      "parentId": 3,
+      "managerId": 7
+    },
+    {
+      "id": 7,
+      "name": "Nhóm Kho vận",
+      "levelOrder": 4,
+      "parentId": 4,
+      "managerId": 8
+    }
+  ],
+  "roles": [
+    {
+      "id": 1,
+      "code": "TENANT_ADMIN"
+    },
+    {
+      "id": 2,
+      "code": "MANAGER"
+    },
+    {
+      "id": 3,
+      "code": "STAFF"
+    },
+    {
+      "id": 4,
+      "code": "HR",
+      "name": "Nhân sự",
+      "permissions": [
+        "ORG_VIEW",
+        "USER_VIEW",
+        "FORM_VIEW",
+        "TICKET_CREATE",
+        "TICKET_VIEW_OWN",
+        "TICKET_PROCESS",
+        "KNOWLEDGE_QUERY"
+      ]
+    }
+  ],
+  "positions": [
+    {
+      "id": 1,
+      "name": "Tổng giám đốc",
+      "rankLevel": 1,
+      "roleIds": [
+        2
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Giám đốc công ty",
+      "rankLevel": 2,
+      "roleIds": [
+        2
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Trưởng phòng",
+      "rankLevel": 3,
+      "roleIds": [
+        2
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Trưởng nhóm",
+      "rankLevel": 4,
+      "roleIds": [
+        2
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Chuyên viên nhân sự",
+      "rankLevel": 5,
+      "roleIds": [
+        3,
+        4
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Nhân viên",
+      "rankLevel": 5,
+      "roleIds": [
+        3
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": 1,
+      "username": "admin",
+      "fullName": "Phan Thị Thanh Tâm",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 1,
+      "positionId": null,
+      "roleIds": [
+        1
+      ]
+    },
+    {
+      "id": 2,
+      "username": "tonggiamdoc",
+      "fullName": "Đoàn Văn Hùng",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 1,
+      "positionId": 1,
+      "roleIds": []
+    },
+    {
+      "id": 3,
+      "username": "gd.logistics",
+      "fullName": "Lâm Quang Vinh",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 2,
+      "positionId": 2,
+      "roleIds": []
+    },
+    {
+      "id": 4,
+      "username": "gd.xaydung",
+      "fullName": "Huỳnh Thị Bích",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 3,
+      "positionId": 2,
+      "roleIds": []
+    },
+    {
+      "id": 5,
+      "username": "tp.dieuphoi",
+      "fullName": "Mạc Văn Toàn",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 4,
+      "positionId": 3,
+      "roleIds": []
+    },
+    {
+      "id": 6,
+      "username": "tp.ns",
+      "fullName": "Tôn Nữ Minh Châu",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 5,
+      "positionId": 3,
+      "roleIds": []
+    },
+    {
+      "id": 7,
+      "username": "tp.thicong",
+      "fullName": "Quách Văn Lực",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 6,
+      "positionId": 3,
+      "roleIds": []
+    },
+    {
+      "id": 8,
+      "username": "tn.khovan",
+      "fullName": "Dương Thị Hồng",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 7,
+      "positionId": 4,
+      "roleIds": []
+    },
+    {
+      "id": 9,
+      "username": "nv.khovan",
+      "fullName": "Thái Văn Bình",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "en",
+      "departmentId": 7,
+      "positionId": 6,
+      "roleIds": []
+    },
+    {
+      "id": 10,
+      "username": "nv.ns",
+      "fullName": "Âu Thị Kiều",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 5,
+      "positionId": 5,
+      "roleIds": []
+    }
+  ]
+}

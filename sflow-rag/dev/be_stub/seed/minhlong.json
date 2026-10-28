@@ -1,0 +1,318 @@
+{
+  "tenantCode": "minhlong",
+  "tenantName": "Công ty Cổ phần Minh Long",
+  "packageCode": "ADVANCED",
+  "status": "ACTIVE",
+  "effectiveDate": "2026-09-01",
+  "expireDate": "2027-08-31",
+  "orgLevels": [
+    "Công ty",
+    "Khối",
+    "Phòng ban",
+    "Bộ phận",
+    "Nhóm"
+  ],
+  "departments": [
+    {
+      "id": 1,
+      "name": "Công ty Cổ phần Minh Long",
+      "levelOrder": 1,
+      "parentId": null,
+      "managerId": 2
+    },
+    {
+      "id": 2,
+      "name": "Khối Sản xuất",
+      "levelOrder": 2,
+      "parentId": 1,
+      "managerId": 3
+    },
+    {
+      "id": 3,
+      "name": "Khối Văn phòng",
+      "levelOrder": 2,
+      "parentId": 1,
+      "managerId": 4
+    },
+    {
+      "id": 4,
+      "name": "Phòng Kế hoạch sản xuất",
+      "levelOrder": 3,
+      "parentId": 2,
+      "managerId": 5
+    },
+    {
+      "id": 5,
+      "name": "Phòng Nhân sự",
+      "levelOrder": 3,
+      "parentId": 3,
+      "managerId": 6
+    },
+    {
+      "id": 6,
+      "name": "Phòng Kế toán",
+      "levelOrder": 3,
+      "parentId": 3,
+      "managerId": 7
+    },
+    {
+      "id": 7,
+      "name": "Bộ phận Điều độ",
+      "levelOrder": 4,
+      "parentId": 4,
+      "managerId": 8
+    },
+    {
+      "id": 8,
+      "name": "Nhóm Ca sáng",
+      "levelOrder": 5,
+      "parentId": 7,
+      "managerId": 9
+    }
+  ],
+  "roles": [
+    {
+      "id": 1,
+      "code": "TENANT_ADMIN"
+    },
+    {
+      "id": 2,
+      "code": "MANAGER"
+    },
+    {
+      "id": 3,
+      "code": "STAFF"
+    },
+    {
+      "id": 4,
+      "code": "HR",
+      "name": "Nhân sự",
+      "permissions": [
+        "ORG_VIEW",
+        "USER_VIEW",
+        "FORM_VIEW",
+        "TICKET_CREATE",
+        "TICKET_VIEW_OWN",
+        "TICKET_PROCESS",
+        "KNOWLEDGE_QUERY"
+      ]
+    },
+    {
+      "id": 5,
+      "code": "KNOWLEDGE_EDITOR",
+      "name": "Biên tập tri thức",
+      "permissions": [
+        "ORG_VIEW",
+        "KNOWLEDGE_MANAGE",
+        "KNOWLEDGE_QUERY",
+        "TICKET_CREATE",
+        "TICKET_VIEW_OWN"
+      ]
+    }
+  ],
+  "positions": [
+    {
+      "id": 1,
+      "name": "Giám đốc",
+      "rankLevel": 1,
+      "roleIds": [
+        2
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Giám đốc khối",
+      "rankLevel": 2,
+      "roleIds": [
+        2
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Trưởng phòng",
+      "rankLevel": 3,
+      "roleIds": [
+        2
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Kế toán trưởng",
+      "rankLevel": 3,
+      "roleIds": [
+        2
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Trưởng bộ phận",
+      "rankLevel": 4,
+      "roleIds": [
+        2
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Trưởng ca",
+      "rankLevel": 5,
+      "roleIds": [
+        2
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Chuyên viên nhân sự",
+      "rankLevel": 6,
+      "roleIds": [
+        3,
+        4
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Nhân viên",
+      "rankLevel": 6,
+      "roleIds": [
+        3
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": 1,
+      "username": "admin",
+      "fullName": "Lê Hoàng Yến",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 1,
+      "positionId": null,
+      "roleIds": [
+        1
+      ]
+    },
+    {
+      "id": 2,
+      "username": "giamdoc",
+      "fullName": "Trịnh Quốc Bảo",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 1,
+      "positionId": 1,
+      "roleIds": []
+    },
+    {
+      "id": 3,
+      "username": "gd.sanxuat",
+      "fullName": "Phạm Đức Thắng",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 2,
+      "positionId": 2,
+      "roleIds": []
+    },
+    {
+      "id": 4,
+      "username": "gd.vanphong",
+      "fullName": "Nguyễn Thu Trang",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 3,
+      "positionId": 2,
+      "roleIds": []
+    },
+    {
+      "id": 5,
+      "username": "tp.khsx",
+      "fullName": "Hoàng Minh Tuấn",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 4,
+      "positionId": 3,
+      "roleIds": []
+    },
+    {
+      "id": 6,
+      "username": "tp.ns",
+      "fullName": "Đặng Thị Ngọc",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 5,
+      "positionId": 3,
+      "roleIds": []
+    },
+    {
+      "id": 7,
+      "username": "ktt",
+      "fullName": "Võ Thị Hạnh",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 6,
+      "positionId": 4,
+      "roleIds": []
+    },
+    {
+      "id": 8,
+      "username": "tbp.dieudo",
+      "fullName": "Bùi Văn Khoa",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 7,
+      "positionId": 5,
+      "roleIds": []
+    },
+    {
+      "id": 9,
+      "username": "truongca",
+      "fullName": "Lưu Văn Hậu",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 8,
+      "positionId": 6,
+      "roleIds": []
+    },
+    {
+      "id": 10,
+      "username": "nv.ca1",
+      "fullName": "Tạ Thị Xuân",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 8,
+      "positionId": 8,
+      "roleIds": []
+    },
+    {
+      "id": 11,
+      "username": "nv.ns",
+      "fullName": "Châu Thị Diễm",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 5,
+      "positionId": 7,
+      "roleIds": []
+    },
+    {
+      "id": 12,
+      "username": "nv.kt",
+      "fullName": "Kiều Văn Phúc",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 6,
+      "positionId": 8,
+      "roleIds": [
+        5
+      ]
+    }
+  ]
+}

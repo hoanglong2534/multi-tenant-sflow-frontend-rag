@@ -11,7 +11,7 @@ SFLOW là nền tảng quản lý quy trình và đơn từ nội bộ, phục v
 | Hạng mục | Trạng thái |
 |---|---|
 | Bộ tài liệu phân tích và thiết kế | 🔄 Phiên bản 1.1 bản nháp — bảy tài liệu chính, tài liệu cấu trúc dự án `11` và tài liệu quyết định kiến trúc RAG `rag-decisions.md` đã cập nhật phần trợ lý ảo và chuyển cơ sở dữ liệu sang PostgreSQL, đang chờ duyệt; hai tài liệu sơ đồ ở phiên bản 1.0; tài liệu ngôn ngữ chuyển động `motion-language.md` và danh mục công nghệ frontend `frontend-technologies.md` đang ở bản nháp |
-| Mã nguồn ứng dụng | 🔄 Giao diện `sflow-frontend/` đang dựng trên dữ liệu giả. Backend và hạ tầng ở repo [`multi-tenant-sflow-backend-infra`](https://github.com/hoanglong2534/multi-tenant-sflow-backend-infra): cụm K3s đã chạy, tám service đang dựng (`12` §3) |
+| Mã nguồn ứng dụng | 🔄 Giao diện `sflow-frontend/` đang dựng trên dữ liệu giả. `rag-service` ở `sflow-rag/` đã có khung, chạy với BE giả lập. Backend và hạ tầng ở repo [`multi-tenant-sflow-backend-infra`](https://github.com/hoanglong2534/multi-tenant-sflow-backend-infra): cụm K3s đã chạy, tám service đang dựng (`12` §3) |
 | Nhóm thực hiện | 2 thành viên fullstack |
 | Ngân sách hạ tầng | **0đ** — chỉ dùng thư viện và dịch vụ miễn phí (`RB-03`) |
 
@@ -33,6 +33,8 @@ SFLOW là nền tảng quản lý quy trình và đơn từ nội bộ, phục v
 | 12 | [`rag-decisions.md`](docs/rag-decisions.md) | 14 quyết định kiến trúc cho phần RAG của trợ lý ảo: phạm vi, cô lập tầng véc-tơ, mô hình, pipeline đánh chỉ mục, phân quyền truy xuất, chống prompt injection, hạn mức, đánh giá chất lượng — **bản nháp**. Các quyết định đã được đưa vào `01` → `07`; tài liệu giữ lập luận, căn cứ tra cứu và bảng ánh xạ sang mã chính thức | Mọi người làm trợ lý ảo |
 | 13 | [`motion-language.md`](docs/motion-language.md) | Ngôn ngữ chuyển động của giao diện: 12 hiệu ứng `HU-xx` và lý do chọn, token thời lượng và đường cong, cách mỗi hiệu ứng chạy, **bảng muốn chỉnh gì thì sửa ở đâu**, quy tắc khi thêm hiệu ứng, bài học đã đo — **bản nháp** | Người làm giao diện |
 | 14 | [`frontend-technologies.md`](docs/frontend-technologies.md) | Danh mục công nghệ frontend: mỗi thư viện, API trình duyệt, tính năng CSS, công cụ kiểm thử đang dùng — **tên, công dụng, cách dùng trong dự án**; kèm công nghệ đã xét mà không dùng. Hiện có nhóm chuyển động — **bản nháp** | Người làm giao diện |
+| 15 | [`rag-service-contract.md`](docs/rag-service-contract.md) | Hợp đồng tích hợp giữa `rag-service` và các service Java: bí mật dùng chung kèm bộ số kiểm, điểm cuối nội bộ mỗi bên phải làm, yêu cầu với Tenant DB, cách đổi đích khi nối — **bản nháp** | Người làm backend và trợ lý ảo |
+| 16 | [`rag-service-technologies.md`](docs/rag-service-technologies.md) | Danh mục công nghệ `rag-service`: tên, công dụng, cách dùng trong dự án của từng thư viện — **bản nháp** | Người làm trợ lý ảo |
 
 Muốn nắm tổng quan trong 15 phút: đọc `01` §1, `04` §1 và hình tổng thể ở `diagram-erd-class.md` §2.10.
 
@@ -48,12 +50,12 @@ Muốn nắm tổng quan trong 15 phút: đọc `01` §1, `04` §1 và hình t�
 
 | Lớp | Công nghệ |
 |---|---|
-| Backend | Java 21, Spring Boot 4, Spring Security, Spring Data JPA, Flyway — tám service |
+| Backend | Java 21, Spring Boot 4, Spring Security, Spring Data JPA, Flyway — bảy service; `rag-service` viết bằng Python 3.13 + FastAPI |
 | Frontend | React, TypeScript, Vite, Ant Design, TanStack Query, Zustand, react-i18next |
 | Cơ sở dữ liệu, bộ đệm, hàng đợi | PostgreSQL 18 (CloudNativePG), Redis 7, Redpanda |
-| Trợ lý ảo | pgvector, Google Gemini |
+| Trợ lý ảo | Python 3.13, FastAPI, psycopg, pgvector, Google Gemini |
 | Thanh toán | VNPay sandbox |
-| Kiểm thử | JUnit, Testcontainers, Playwright, k6, OWASP ZAP |
+| Kiểm thử | JUnit, pytest, Testcontainers, Playwright, k6, OWASP ZAP |
 | Triển khai | K3s, Traefik, Cloudflare Tunnel |
 
 Lý do chọn từng thành phần và các phương án đã loại: `03-tech-stack.md`.
@@ -71,7 +73,7 @@ flowchart LR
     CF -->|"Cloudflare Tunnel"| TR
     subgraph K3S["Cụm K3s"]
         TR["Traefik<br/>cửa vào duy nhất"] --> WEB["sflow-web<br/>giao diện React"]
-        TR -->|"/api/** theo tiền tố"| SVC["8 service<br/>Spring Boot"]
+        TR -->|"/api/** theo tiền tố"| SVC["8 service<br/>7 Spring Boot + rag-service"]
         SVC --> DB[("PostgreSQL 18<br/>Master DB + Tenant DB<br/>pgvector")]
         SVC --> RD[("Redis")]
         SVC --> RP[("Redpanda")]
@@ -142,8 +144,10 @@ docs/
 ├── 12-infra-architecture.md                       hạ tầng chạy thật — bản nháp
 ├── motion-language.md                             ngôn ngữ chuyển động của giao diện — bản nháp
 ├── frontend-technologies.md                       danh mục công nghệ frontend — bản nháp
+├── rag-service-contract.md · rag-service-technologies.md   hợp đồng tích hợp và danh mục công nghệ của trợ lý — bản nháp
 └── diagrams/          ảnh SVG và PNG của mọi sơ đồ, dùng để chèn vào báo cáo in
 sflow-frontend/       giao diện React — hướng dẫn chạy ở README riêng
+sflow-rag/            rag-service: kho tri thức và trợ lý hỏi đáp — hướng dẫn chạy ở README riêng
 ```
 
 Mã backend và manifest hạ tầng nằm ở repo riêng `multi-tenant-sflow-backend-infra` (`11` §2).

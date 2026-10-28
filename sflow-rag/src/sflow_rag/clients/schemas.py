@@ -1,0 +1,80 @@
+"""Mô hình Pydantic của mọi phản hồi mà rag-service nhận từ service Java.
+
+Mỗi mô hình khớp một mẫu JSON trong hợp đồng tích hợp. BE giả lập dựng phản hồi từ chính các mô hình này, nên
+hai bên không lệch nhau; trường lạ do service Java thêm sau được bỏ qua (thêm trường là thay đổi tương thích).
+"""
+
+from datetime import date
+from enum import StrEnum
+
+from pydantic import Field
+
+from sflow_rag.common.envelope import CamelModel
+
+
+class TenantStatus(StrEnum):
+    """Bảy trạng thái vòng đời của một doanh nghiệp."""
+
+    PENDING = "PENDING"
+    PROVISIONING = "PROVISIONING"
+    PROVISION_FAILED = "PROVISION_FAILED"
+    ACTIVE = "ACTIVE"
+    SUSPENDED = "SUSPENDED"
+    EXPIRED = "EXPIRED"
+    TERMINATED = "TERMINATED"
+
+
+class UserStatus(StrEnum):
+    """Trạng thái tài khoản người dùng trong doanh nghiệp."""
+
+    ACTIVE = "ACTIVE"
+    INACTIVE = "INACTIVE"
+    LOCKED = "LOCKED"
+
+
+class TenantDatasource(CamelModel):
+    """Thông số kết nối CSDL riêng của một doanh nghiệp."""
+
+    host: str = Field(description="Máy chủ PostgreSQL")
+    port: int = Field(ge=1, le=65535, description="Cổng PostgreSQL")
+    db_name: str = Field(description="Tên CSDL, dạng `tenant_<mã>`")
+    db_user: str = Field(description="Tài khoản chỉ vào được đúng CSDL này, dạng `tenant_<mã>_app`")
+    db_password_encrypted: str = Field(description="Mật khẩu đã mã hoá AES-256-GCM — chỉ rag-service giải")
+
+
+class TenantPackage(CamelModel):
+    """Gói dịch vụ doanh nghiệp đang dùng và các hạn mức trợ lý cần tới."""
+
+    package_code: str = Field(description="Mã gói, ví dụ `ADVANCED`")
+    package_name: str = Field(description="Tên gói hiện trong câu báo, ví dụ `Nâng cao`")
+    ai_enabled: bool = Field(description="Gói có bật mô-đun trợ lý ảo không")
+    max_ai_calls_per_month: int | None = Field(ge=0, description="Lượt hỏi tối đa mỗi tháng; `null` = không giới hạn")
+    max_knowledge_chunks: int | None = Field(ge=0, description="Số đoạn tri thức tối đa; `null` = không giới hạn")
+    storage_limit_gb: int | None = Field(ge=0, description="Dung lượng tối đa, GB; `null` = không giới hạn")
+
+
+class TenantRuntime(CamelModel):
+    """Thông số chạy của một doanh nghiệp: trạng thái, CSDL riêng, gói."""
+
+    tenant_code: str = Field(pattern=r"^[a-z0-9-]{3,30}$", description="Mã doanh nghiệp")
+    tenant_name: str = Field(description="Tên pháp lý, hiện trong câu báo doanh nghiệp bị khoá, hết hạn")
+    status: TenantStatus = Field(description="Trạng thái — service Java đã tự chuyển sang hết hạn khi quá ngày")
+    effective_date: date = Field(description="Ngày bắt đầu dùng dịch vụ, giờ Việt Nam")
+    expire_date: date = Field(description="Ngày hết hạn, giờ Việt Nam")
+    datasource: TenantDatasource = Field(description="Thông số kết nối CSDL riêng")
+    package: TenantPackage = Field(description="Gói đang dùng")
+
+
+class AccessProfile(CamelModel):
+    """Hồ sơ quyền của người đang hỏi, dùng để kiểm quyền và lọc tài liệu được đọc."""
+
+    user_id: int = Field(description="Mã người dùng")
+    full_name: str = Field(description="Họ tên")
+    status: UserStatus = Field(description="Trạng thái tài khoản; người đã xoá hoặc ẩn danh là `INACTIVE`")
+    must_change_password: bool = Field(description="Phải đổi mật khẩu trước khi dùng tiếp")
+    language: str = Field(pattern=r"^(vi|en)$", description="Ngôn ngữ giao diện của người dùng")
+    department_id: int | None = Field(description="Đơn vị của người dùng; `null` khi chưa xếp")
+    department_chain: list[int] = Field(description="Đơn vị của người dùng rồi lần lượt các đơn vị cấp trên tới gốc")
+    role_ids: list[int] = Field(description="Vai trò gán trực tiếp hợp vai trò mặc định theo chức danh")
+    permissions: list[str] = Field(description="Mã quyền của các vai trò trên")
+    managed_department_ids: list[int] = Field(description="Các đơn vị người dùng đang làm trưởng")

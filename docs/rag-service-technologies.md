@@ -11,7 +11,7 @@
 
 > **Phạm vi.** Mỗi thư viện, công cụ mà mã `sflow-rag/` — `rag-service` viết bằng Python — dùng, được ghi một mục gồm: **tên · công dụng · cách dùng trong dự án** (tệp nào, gọi hàm nào, quy tắc gì) · lưu ý · tài liệu. Lý do *chọn* công nghệ thuộc `03-tech-stack.md` §3.2.1 và `ADR-25`; tài liệu này trả lời *đang dùng nó ở đâu và như thế nào*.
 >
-> **Hiện trạng.** Danh mục lập cùng quyết định viết `rag-service` bằng Python. Mọi mục đang ở trạng thái **Đã chọn** — phần *Cách dùng trong dự án* ghi chỗ sẽ dùng theo `11` §4.8 và được viết lại thành mô tả thật khi mã đưa thư viện đó vào. Phiên bản chính xác ghim trong `sflow-rag/uv.lock`.
+> **Hiện trạng.** Danh mục lập cùng quyết định viết `rag-service` bằng Python. Mục ở trạng thái **Đang dùng** ghi cách dùng thật trong mã; mục **Đã chọn** ghi chỗ sẽ dùng theo `11` §4.8 và được viết lại thành mô tả thật khi mã đưa thư viện đó vào. Mục dùng một phần tách hai ý **Đang có** và **Sẽ có**. Phiên bản chính xác ghim trong `sflow-rag/uv.lock`.
 >
 > **Cách đọc.** Tra nhanh ở bảng tổng hợp §1. Chi tiết theo nhóm ở §2 → §7. Đã xét mà loại ở §8.
 
@@ -37,21 +37,22 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 
 | # | Tên | Loại | Công dụng một dòng | Trạng thái |
 |---|---|---|---|---|
-| 1 | Python 3.13 | Ngôn ngữ | Ngôn ngữ của `rag-service` | Đã chọn |
-| 2 | uv | Công cụ | Tạo môi trường ảo, cài và khoá phụ thuộc | Đã chọn |
-| 3 | FastAPI + Uvicorn | Thư viện + máy chủ | Khung API REST, tự sinh tài liệu OpenAPI và Swagger UI | Đã chọn |
-| 4 | Pydantic v2 + pydantic-settings | Thư viện | Mô hình dữ liệu có kiểm kiểu; đọc cấu hình từ biến môi trường | Đã chọn |
-| 5 | psycopg 3 + psycopg_pool | Thư viện | Kết nối PostgreSQL, bể kết nối mỗi tenant | Đã chọn |
+| 1 | Python 3.13 | Ngôn ngữ | Ngôn ngữ của `rag-service` | Đang dùng |
+| 2 | uv | Công cụ | Tạo môi trường ảo, cài và khoá phụ thuộc | Đang dùng |
+| 3 | FastAPI + Uvicorn | Thư viện + máy chủ | Khung API REST, tự sinh tài liệu OpenAPI và Swagger UI | Đang dùng |
+| 4 | Pydantic v2 + pydantic-settings | Thư viện | Mô hình dữ liệu có kiểm kiểu; đọc cấu hình từ biến môi trường | Đang dùng |
+| 5 | psycopg 3 + psycopg_pool | Thư viện | Kết nối PostgreSQL, bể kết nối mỗi tenant | Đang dùng ở công cụ dev — bể kết nối đã chọn |
 | 6 | pgvector (Python) | Thư viện | Đăng ký kiểu `vector` cho psycopg | Đã chọn |
-| 7 | httpx | Thư viện | Gọi API của service khác | Đã chọn |
-| 8 | PyJWT | Thư viện | Kiểm mã thông báo HS256 | Đã chọn |
-| 9 | cryptography | Thư viện | Mã hoá, giải mã AES-256-GCM | Đã chọn |
+| 7 | httpx | Thư viện | Gọi API của service khác | Đang dùng ở kiểm thử — bộ gọi service đã chọn |
+| 8 | PyJWT | Thư viện | Kiểm mã thông báo HS256 | Đang dùng ở công cụ dev — kiểm mã thông báo đã chọn |
+| 9 | cryptography | Thư viện | Mã hoá, giải mã AES-256-GCM | Đang dùng |
 | 10 | redis-py | Thư viện | Bộ đếm, bộ đệm dùng chung trên Redis | Đã chọn |
 | 11 | pypdf · python-docx · openpyxl · charset-normalizer | Thư viện | Đọc chữ từ PDF, DOCX, XLSX, TXT | Đã chọn |
 | 12 | google-genai | SDK | Gọi Gemini: nhúng, trả lời có gọi hàm | Đã chọn |
-| 13 | ruff · mypy · import-linter | Công cụ | Lint và định dạng · kiểm kiểu · luật tầng | Đã chọn |
-| 14 | pytest · testcontainers · pip-audit | Công cụ | Kiểm thử · PostgreSQL dùng một lần · quét lỗ hổng phụ thuộc | Đã chọn |
+| 13 | ruff · mypy · import-linter | Công cụ | Lint và định dạng · kiểm kiểu · luật tầng | Đang dùng |
+| 14 | pytest · testcontainers · pip-audit | Công cụ | Kiểm thử · PostgreSQL dùng một lần · quét lỗ hổng phụ thuộc | pytest đang dùng — hai công cụ kia đã chọn |
 | 15 | sentence-transformers | Thư viện | Chạy bge-m3 trên máy để so sánh mô hình nhúng — chỉ cho thực nghiệm | Đã chọn |
+| 16 | Docker Compose · `pgvector/pgvector:pg18` · `redis:7-alpine` | Công cụ | CSDL và Redis cho máy phát triển | Đang dùng |
 
 ---
 
@@ -63,7 +64,7 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 |---|---|
 | **Tên / Loại** | CPython 3.13 — ngôn ngữ. Giấy phép PSF |
 | **Công dụng** | Ngôn ngữ của `rag-service`, service duy nhất của backend không viết bằng Java (`03` ADR-25) |
-| **Cách dùng trong dự án** | Toàn bộ `sflow-rag/src/sflow_rag/`, `tests/`, `eval/`, `dev/`. Ảnh chạy `python:3.13-slim` |
+| **Cách dùng trong dự án** | Toàn bộ `sflow-rag/src/sflow_rag/`, `tests/`, `dev/` (sau này cả `eval/`). `pyproject.toml` khoá `requires-python = ">=3.13,<3.14"`. Ảnh chạy `python:3.13-slim`. Kiểu liệt kê dùng `StrEnum` (giá trị là chuỗi, đọc thẳng được trong JSON) |
 | **Lưu ý** | Chú thích kiểu ở mọi hàm công khai — mypy chạy chế độ nghiêm (§7.2) |
 | **Tài liệu** | https://docs.python.org/3.13/ |
 
@@ -73,28 +74,28 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 |---|---|
 | **Tên / Loại** | `uv` — công cụ quản lý dự án Python. MIT hoặc Apache-2.0 |
 | **Công dụng** | Một lệnh tạo môi trường ảo, cài phụ thuộc và ghi **tệp khoá** — máy khác và ảnh Docker cài đúng phiên bản đó |
-| **Cách dùng trong dự án** | `sflow-rag/pyproject.toml` khai phụ thuộc; `uv.lock` ghim phiên bản; `uv run` chạy ứng dụng, kiểm thử, công cụ kiểm mã. Nhóm phụ thuộc `dev`, `eval` tách khỏi phụ thuộc chạy, ảnh không cài hai nhóm này |
-| **Lưu ý** | Sửa phụ thuộc bằng `uv add` / `uv remove`, không sửa tay `uv.lock` |
+| **Cách dùng trong dự án** | `sflow-rag/pyproject.toml` khai phụ thuộc; `uv.lock` ghim phiên bản (44 gói ở lần dựng khung); `uv sync` tạo `.venv`; `uv run …` chạy ứng dụng, kiểm thử, công cụ kiểm mã. Gói `sflow_rag` dựng bằng bộ dựng `uv_build` từ thư mục `src/`. Nhóm phụ thuộc `dev` (công cụ kiểm mã, pytest, PyJWT, psycopg cho script dev) tách khỏi phụ thuộc chạy; nhóm `eval` thêm khi có bộ đánh giá |
+| **Lưu ý** | Sửa phụ thuộc bằng `uv add` / `uv remove`, không sửa tay `uv.lock`. Dự án cần có `README.md` thì `uv sync` mới dựng được gói (trường `readme` của `pyproject.toml`) |
 | **Tài liệu** | https://docs.astral.sh/uv/ |
 
 ## 2.3. FastAPI + Uvicorn
 
 | | |
 |---|---|
-| **Tên / Loại** | `fastapi` — khung API; `uvicorn` — máy chủ ASGI. FastAPI: MIT; Uvicorn: BSD-3-Clause |
+| **Tên / Loại** | `fastapi` 0.162 — khung API; `uvicorn` 0.54 — máy chủ ASGI. FastAPI: MIT; Uvicorn: BSD-3-Clause |
 | **Công dụng** | Khai báo điểm cuối bằng hàm Python có chú thích kiểu; tự kiểm đầu vào, tự sinh tài liệu OpenAPI và trang **Swagger UI** ở `/docs` để bấm thử |
-| **Cách dùng trong dự án** | `main.py` tạo ứng dụng, gắn router của `knowledge/`, `chat/`, `aikey/`, `usage/`, `related/`, `internal/`. **Dependency** của FastAPI cấp cho mỗi yêu cầu: người gọi (từ mã thông báo), hồ sơ quyền, kết nối Tenant DB của đúng tenant — trả lại kết nối trong `finally`, không có biến toàn cục giữ tenant (`03` RR-01). Bộ xử lý lỗi chung đổi mọi lỗi sang khuôn `07` §1.3 |
-| **Lưu ý** | Hàm điểm cuối viết dạng đồng bộ (`def`) — FastAPI chạy chúng trong bể luồng, hợp với psycopg đồng bộ. Swagger UI cần khai lược đồ bảo mật Bearer để thử được điểm cuối sau đăng nhập |
+| **Cách dùng trong dự án** | **Đang có:** `main.py` hàm `create_app()` tạo ứng dụng — chạy bằng `uvicorn --factory sflow_rag.main:create_app --port 8086`, đọc cấu hình ngay lúc tạo nên thiếu biến là dừng khi khởi động; điểm `/health`; `build_openapi()` thêm lược đồ bảo mật Bearer vào OpenAPI để Swagger có nút **Authorize**. BE giả lập `dev/be_stub/app.py` cũng là một ứng dụng FastAPI (`create_stub_app()`, cổng 9000), bộ xử lý lỗi trả khuôn bốn khoá cả với đường không tồn tại. **Sẽ có:** gắn router của `knowledge/`, `chat/`, `aikey/`, `usage/`, `related/`, `internal/`. **Dependency** của FastAPI cấp cho mỗi yêu cầu: người gọi (từ mã thông báo), hồ sơ quyền, kết nối Tenant DB của đúng tenant — trả lại kết nối trong `finally`, không có biến toàn cục giữ tenant (`03` RR-01). Bộ xử lý lỗi chung đổi mọi lỗi sang khuôn `07` §1.3 |
+| **Lưu ý** | Hàm điểm cuối viết dạng đồng bộ (`def`) — FastAPI chạy chúng trong bể luồng, hợp với psycopg đồng bộ. Swagger UI cần khai lược đồ bảo mật Bearer để thử được điểm cuối sau đăng nhập. Tiêu đề `X-Internal-Token` khai bằng tham số `x_internal_token: Header()` — FastAPI tự đổi `_` thành `-`. `TestClient` của Starlette 1.10 khuyên dùng `httpx2` thay `httpx` (cảnh báo đã tắt trong cấu hình pytest — xét lại khi viết bộ gọi service khác, §4.1) |
 | **Tài liệu** | https://fastapi.tiangolo.com/ · https://www.uvicorn.org/ |
 
 ## 2.4. Pydantic v2 + pydantic-settings
 
 | | |
 |---|---|
-| **Tên / Loại** | `pydantic`, `pydantic-settings`. MIT |
+| **Tên / Loại** | `pydantic` 2.14, `pydantic-settings` 2.16. MIT |
 | **Công dụng** | Lớp dữ liệu có kiểm kiểu lúc chạy; đọc cấu hình từ biến môi trường vào một lớp duy nhất |
-| **Cách dùng trong dự án** | Mô hình yêu cầu, phản hồi theo `07` §14 (tên trường camelCase như giao diện đang đọc). `clients/schemas.py`: mô hình của **mọi phản hồi từ service khác** — BE trả thiếu trường thì báo lỗi nêu đúng tên trường. `config.py`: một lớp cấu hình chứa mọi địa chỉ `SFLOW_URL_*`, bí mật, Redis, thư mục tệp |
-| **Lưu ý** | BE giả lập ở `dev/be_stub/` dựng phản hồi từ chính các mô hình trong `clients/schemas.py`, nên không thể lệch hợp đồng |
+| **Cách dùng trong dự án** | `common/envelope.py`: lớp gốc `CamelModel` (`alias_generator=to_camel`, `serialize_by_alias=True`) — Python viết `snake_case`, JSON ra `camelCase`; khuôn bốn khoá `ApiResponse`, `ApiError`, `FieldError`. `clients/schemas.py`: `TenantRuntime`, `AccessProfile` — mô hình của phản hồi từ service khác, BE trả thiếu trường thì báo lỗi nêu đúng tên trường; sau này thêm mô hình cho mọi điểm cuối còn lại. `config.py`: lớp `Settings` (pydantic-settings) chứa mọi địa chỉ `SFLOW_URL_*`, ba bí mật kiểu `SecretStr` (không lộ khi in), Redis, thư mục tệp; `model_validator` kiểm đủ địa chỉ và độ dài khoá lúc khởi động. `dev/dev_config.py`: lớp riêng cho giá trị chỉ máy dev cần. Dữ liệu mẫu của BE giả lập cũng đọc qua mô hình (`dev/be_stub/seed.py`) — id trỏ sai báo lỗi nêu đúng doanh nghiệp và id |
+| **Lưu ý** | BE giả lập ở `dev/be_stub/` dựng phản hồi từ chính các mô hình trong `clients/schemas.py`, nên không thể lệch hợp đồng. Mô hình bỏ qua trường lạ — service Java thêm trường mới không làm hỏng rag-service. Plugin `pydantic.mypy` bật trong mypy nên gọi `Settings()` không cần truyền tham số mà vẫn đúng kiểu |
 | **Tài liệu** | https://docs.pydantic.dev/ · https://docs.pydantic.dev/latest/concepts/pydantic_settings/ |
 
 ---
@@ -105,9 +106,9 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 
 | | |
 |---|---|
-| **Tên / Loại** | `psycopg`, `psycopg_pool`. LGPL-3.0 |
+| **Tên / Loại** | `psycopg` 3.3 (bản kèm thư viện dựng sẵn `psycopg[binary]`), `psycopg_pool`. LGPL-3.0 |
 | **Công dụng** | Trình điều khiển PostgreSQL; bể kết nối |
-| **Cách dùng trong dự án** | `tenancy/pools.py`: **một bể cho mỗi tenant**, mở lười, thu hồi sau 30 phút nhàn rỗi, cỡ bể đọc từ cấu hình. SQL viết tay trong các tệp `repository.py` và `vectorstore/pg_vector_store.py` — không ORM. Nhận việc đánh chỉ mục bằng `FOR UPDATE SKIP LOCKED` (`03` ADR-26) |
+| **Cách dùng trong dự án** | **Đang có:** `dev/reset_db.py` kết nối bằng tài khoản quản trị (`autocommit=True` vì `CREATE DATABASE` không chạy trong giao dịch), dựng tên CSDL, tài khoản bằng `psycopg.sql.Identifier` và mật khẩu bằng `sql.Literal` — không ghép chuỗi; rồi thử kết nối bằng tài khoản từng doanh nghiệp để kiểm cô lập. **Sẽ có:** `tenancy/pools.py`: **một bể cho mỗi tenant**, mở lười, thu hồi sau 30 phút nhàn rỗi, cỡ bể đọc từ cấu hình. SQL viết tay trong các tệp `repository.py` và `vectorstore/pg_vector_store.py` — không ORM. Nhận việc đánh chỉ mục bằng `FOR UPDATE SKIP LOCKED` (`03` ADR-26) |
 | **Lưu ý** | Tham số luôn truyền qua chỗ giữ chỗ của psycopg, không ghép chuỗi. Tên cột trong `ORDER BY` lấy từ danh sách cho phép, không lấy từ người dùng |
 | **Tài liệu** | https://www.psycopg.org/psycopg3/docs/ |
 
@@ -121,6 +122,16 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 | **Lưu ý** | Số chiều cố định 768 theo kiểu cột (`06` `knowledge_chunks.embedding`) |
 | **Tài liệu** | https://github.com/pgvector/pgvector-python |
 
+## 3.3. Docker Compose · `pgvector/pgvector:pg18` · `redis:7-alpine` *(chỉ máy phát triển)*
+
+| | |
+|---|---|
+| **Tên / Loại** | Docker Compose — công cụ của Docker, Apache-2.0 · ảnh `pgvector/pgvector:pg18` (PostgreSQL 18 kèm sẵn pgvector) — giấy phép PostgreSQL · ảnh `redis:7-alpine` — Redis 7 bản BSD |
+| **Công dụng** | Bật PostgreSQL có pgvector và Redis cho máy phát triển bằng một lệnh, giống thành phần của cụm thật |
+| **Cách dùng trong dự án** | `sflow-rag/docker-compose.dev.yml`: PostgreSQL ở cổng máy **55432**, Redis **6390** (tránh cổng 5432, 6379 của bản cài sẵn trên máy). `dev/db-init/01-template1-extensions.sql` chạy một lần khi cụm khởi tạo, cài `vector`, `unaccent` vào `template1` — mọi CSDL tenant tạo sau đều có sẵn, đúng cách cụm thật làm (`12` §6.2). `dev/reset_db.py` rồi dựng mỗi doanh nghiệp mẫu một CSDL `tenant_<mã>` + tài khoản `tenant_<mã>_app` + `REVOKE CONNECT … FROM PUBLIC` và thử kết nối chéo |
+| **Lưu ý** | Từ bản 18, ảnh PostgreSQL chính thức để dữ liệu ở `/var/lib/postgresql/18/docker` — ổ dữ liệu phải gắn vào `/var/lib/postgresql`, gắn vào `…/data` như các bản cũ thì dữ liệu nằm ngoài ổ. Kịch bản trong `docker-entrypoint-initdb.d` chỉ chạy khi ổ dữ liệu còn trống: muốn chạy lại thì `docker compose -f docker-compose.dev.yml down -v` |
+| **Tài liệu** | https://docs.docker.com/compose/ · https://hub.docker.com/r/pgvector/pgvector · https://hub.docker.com/_/redis |
+
 ---
 
 # 4. Gọi service khác, bảo mật, bộ đệm
@@ -132,7 +143,7 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 | **Tên / Loại** | `httpx`. BSD-3-Clause |
 | **Công dụng** | Máy khách HTTP |
 | **Cách dùng trong dự án** | `clients/http.py`: một bộ gọi dùng chung — thời hạn chờ, chuyển tiếp mã thông báo của người hỏi hoặc gắn mã xác thực nội bộ, đổi lỗi của BE sang mã `MSG-*`. `platform_client.py`, `org_client.py`, `ticket_client.py` gọi theo `rag-service-contract.md`. Kiểm thử gắn BE giả lập vào `httpx.ASGITransport` — gọi ngay trong tiến trình, không cần mạng |
-| **Lưu ý** | Đích gọi chỉ đọc từ `config.py`; đổi BE giả lập sang service thật chỉ đổi biến môi trường |
+| **Lưu ý** | Đích gọi chỉ đọc từ `config.py`; đổi BE giả lập sang service thật chỉ đổi biến môi trường. **Đang có:** bộ kiểm hợp đồng `tests/contract/` dùng `httpx.Client` khi kiểm service thật (`--platform-url`, `--org-url`) và `TestClient` (cũng là `httpx.Client`) khi kiểm BE giả lập trong tiến trình. Starlette 1.10 đã chuyển `TestClient` sang `httpx2` — xét chọn `httpx` hay `httpx2` khi viết `clients/http.py` |
 | **Tài liệu** | https://www.python-httpx.org/ |
 
 ## 4.2. PyJWT
@@ -141,7 +152,7 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 |---|---|
 | **Tên / Loại** | `PyJWT`. MIT |
 | **Công dụng** | Kiểm chữ ký và hạn của mã thông báo JWT |
-| **Cách dùng trong dự án** | `security/jwt.py`: kiểm HS256 bằng `SFLOW_JWT_SECRET_BASE64` — cùng khoá với service Java; đọc `sub` và `tenant`. `dev/mint_token.py` ký mã thông báo dạng giống auth-service để thử ở Swagger |
+| **Cách dùng trong dự án** | **Đang có:** `dev/mint_token.py` ký mã thông báo dạng giống `JwtService` của auth-service (`sub` dạng chuỗi, `tenant`, `iat`, `exp`; `--platform` bỏ `tenant`, `--hours -1` ra mã hết hạn) để dán vào Swagger; BE giả lập kiểm mã thông báo bằng `jwt.decode(…, algorithms=["HS256"], options={"require": ["sub", "exp"]})`. **Sẽ có:** `security/jwt.py` kiểm HS256 bằng `SFLOW_JWT_SECRET_BASE64` — cùng khoá với service Java; đọc `sub` và `tenant` |
 | **Lưu ý** | Chỉ chấp nhận thuật toán HS256 — khai cố định, không lấy theo phần đầu của mã thông báo |
 | **Tài liệu** | https://pyjwt.readthedocs.io/ |
 
@@ -149,9 +160,9 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 
 | | |
 |---|---|
-| **Tên / Loại** | `cryptography`. Apache-2.0 hoặc BSD-3-Clause |
+| **Tên / Loại** | `cryptography` 50. Apache-2.0 hoặc BSD-3-Clause |
 | **Công dụng** | Mã hoá xác thực AES-256-GCM |
-| **Cách dùng trong dự án** | Giải mã mật khẩu Tenant DB nhận từ platform-service; mã hoá khoá mô hình ngôn ngữ của tenant trước khi gửi org-service lưu. Định dạng chuỗi và khoá dùng chung với `javax.crypto` của service Java (`rag-service-contract.md`) |
+| **Cách dùng trong dự án** | `security/crypto.py`: `encrypt_text`, `decrypt_text` bằng `AESGCM` — chuỗi lưu `base64(nonce 12 byte ‖ bản mã ‖ thẻ 16 byte)`, nonce sinh mới mỗi lần; chuỗi hỏng, sai khoá, bị sửa đều ra một lỗi `DecryptionError`. Kiểm thử đối chiếu **đúng từng ký tự** với bộ số kiểm ở `rag-service-contract.md` §2.2 — bảo đảm khớp `javax.crypto` của service Java. BE giả lập dùng hàm mã hoá để trả mật khẩu CSDL như platform-service. Sau này: giải mật khẩu Tenant DB, mã hoá khoá mô hình ngôn ngữ của tenant trước khi gửi org-service lưu |
 | **Lưu ý** | Khoá đọc từ biến môi trường, không ghi vào mã hay tệp lên Git (`NFR-15`) |
 | **Tài liệu** | https://cryptography.io/ |
 
@@ -213,7 +224,7 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 |---|---|
 | **Tên / Loại** | `ruff`. MIT |
 | **Công dụng** | Lint và định dạng mã Python trong một công cụ |
-| **Cách dùng trong dự án** | Cấu hình ở `pyproject.toml`; `uv run ruff check .` và `uv run ruff format --check .` chạy ở mỗi lần kiểm và trong CI |
+| **Cách dùng trong dự án** | `ruff` 0.17. Cấu hình ở `pyproject.toml`: dòng 120 ký tự; nhóm luật lỗi, tên, nâng cú pháp, lỗi thường gặp, rút gọn, bảo mật (`S`), pytest (`PT`); tắt ba luật báo chữ có dấu (cố ý viết tiếng Việt). `uv run ruff check .` và `uv run ruff format --check .` chạy ở mỗi lần kiểm và trong CI |
 | **Tài liệu** | https://docs.astral.sh/ruff/ |
 
 ## 7.2. mypy
@@ -222,7 +233,7 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 |---|---|
 | **Tên / Loại** | `mypy`. MIT |
 | **Công dụng** | Kiểm kiểu tĩnh |
-| **Cách dùng trong dự án** | Chế độ nghiêm cho `src/`. Cùng import-linter ép ràng buộc *bộ ghép prompt chỉ nhận `AuthorizedChunk`* (`03` ADR-27) |
+| **Cách dùng trong dự án** | `mypy` 2.4, chế độ nghiêm (`strict = true`) cho cả `src/`, `dev/`, `tests/`, bật plugin `pydantic.mypy`. Sau này cùng import-linter ép ràng buộc *bộ ghép prompt chỉ nhận `AuthorizedChunk`* (`03` ADR-27) |
 | **Tài liệu** | https://mypy.readthedocs.io/ |
 
 ## 7.3. import-linter
@@ -231,7 +242,7 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 |---|---|
 | **Tên / Loại** | `import-linter`. BSD-2-Clause |
 | **Công dụng** | Kiểm luật phụ thuộc giữa các gói — vai trò như ArchUnit của Java |
-| **Cách dùng trong dự án** | Hợp đồng trong `pyproject.toml`: `api` → `service` → `repository` / `clients` một chiều; chỉ `vectorstore/` dùng thư viện pgvector và dựng `AuthorizedChunk` (`rag-decisions.md` RAD-03) |
+| **Cách dùng trong dự án** | `import-linter` 2.15, chạy `uv run lint-imports`. **Đang có** một hợp đồng kiểu `layers`: `sflow_rag.main` → `clients` → `common` — tầng dưới không được nhập tầng trên. **Sẽ thêm** theo từng phần: `api` → `service` → `repository` / `clients` một chiều; chỉ `vectorstore/` dùng thư viện pgvector và dựng `AuthorizedChunk` (`rag-decisions.md` RAD-03) |
 | **Tài liệu** | https://import-linter.readthedocs.io/ |
 
 ## 7.4. pytest · testcontainers · pip-audit
@@ -240,7 +251,7 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 |---|---|
 | **Tên / Loại** | `pytest` — MIT · `testcontainers` — Apache-2.0 · `pip-audit` — Apache-2.0 |
 | **Công dụng** | Chạy kiểm thử · dựng PostgreSQL có pgvector dùng một lần trong Docker · quét lỗ hổng đã biết của phụ thuộc |
-| **Cách dùng trong dự án** | `tests/unit/`, `integration/`, `isolation/`, `contract/` (`11` §6). Tích hợp chạy trên ảnh `pgvector/pgvector:pg18`, không dùng cơ sở dữ liệu giả lập trong bộ nhớ. Bộ kiểm hợp đồng chạy được với BE giả lập hoặc service thật (`03` RR-20) |
+| **Cách dùng trong dự án** | **Đang có:** `pytest` 9.2; ba nhãn `isolation`, `contract`, `slow` khai ở `pyproject.toml` (`--strict-markers` chặn nhãn gõ sai). `tests/conftest.py` đặt biến môi trường giả **ngay lúc nạp tệp** — trước khi nạp mã rag-service — để kiểm thử không phụ thuộc tệp `.env`, và xoá bộ đệm cấu hình ở mỗi ca; thêm tham số `--platform-url`, `--org-url`, `--ticket-url`, `--internal-token` cho bộ kiểm hợp đồng. `tests/isolation/` thử kết nối chéo trên CSDL dev, tự bỏ qua kèm lý do khi Docker chưa bật (dò một lần cho cả tệp — dò cổng đóng trên Windows mất ~6 giây mỗi lần). Tên hàm kiểm thử là câu tiếng Việt không dấu, docstring có dấu nói đủ ý. **Sẽ có:** `tests/unit/`, `integration/`, `isolation/`, `contract/` đầy đủ (`11` §6). Tích hợp chạy trên ảnh `pgvector/pgvector:pg18`, không dùng cơ sở dữ liệu giả lập trong bộ nhớ. Bộ kiểm hợp đồng chạy được với BE giả lập hoặc service thật (`03` RR-20) |
 | **Lưu ý** | Kiểm thử tích hợp cần Docker đang chạy |
 | **Tài liệu** | https://docs.pytest.org/ · https://testcontainers-python.readthedocs.io/ · https://pypi.org/project/pip-audit/ |
 
@@ -272,6 +283,6 @@ Khi mã `sflow-rag/` bắt đầu dùng một thư viện, công cụ chưa có 
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 28/10/2026 — Bản nháp đầu: danh mục các công nghệ đã chọn cho `rag-service` viết bằng Python.
+**Lịch sử phiên bản:** v1.0 — 28/10/2026 — Bản nháp đầu: danh mục các công nghệ đã chọn cho `rag-service` viết bằng Python; khung `sflow-rag/`: chín công nghệ chuyển sang đang dùng, ghi phiên bản và cách dùng thật, thêm môi trường dev Docker Compose (§3.3).
 
 *Hết tài liệu TEC-MTA-02 v1.0.*

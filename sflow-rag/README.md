@@ -1,0 +1,114 @@
+# sflow-rag — `rag-service` của SFLOW
+
+Service kho tri thức và trợ lý hỏi đáp có trích dẫn của SFLOW, viết bằng **Python 3.13 + FastAPI**. Mỗi doanh nghiệp (tenant) có **một CSDL PostgreSQL riêng**; service chỉ sở hữu 7 bảng tri thức trong CSDL đó. Mọi dữ liệu khác — người dùng, đơn vị, quyền, đơn từ, gói dịch vụ — lấy từ các service Java **qua API**, theo hợp đồng ở [`docs/rag-service-contract.md`](../docs/rag-service-contract.md).
+
+Lúc dev chưa có service Java, một **BE giả lập** (`dev/be_stub/`) trả đúng hợp đồng đó. Nối với service thật chỉ cần **đổi biến `SFLOW_URL_*`**, không sửa mã.
+
+## Cần có trên máy
+
+| Công cụ | Phiên bản | Ghi chú |
+|---|---|---|
+| Python | 3.13 | `uv` tự tìm |
+| [uv](https://docs.astral.sh/uv/) | 0.11 trở lên | Cài, khoá phụ thuộc, chạy lệnh |
+| Docker Desktop | bản mới | Chạy PostgreSQL 18 + pgvector và Redis cho dev |
+
+## Chạy lần đầu
+
+Mọi lệnh chạy trong thư mục `sflow-rag/`.
+
+```bash
+cp .env.example .env                                 # biến môi trường dev — đã có giá trị chạy được
+uv sync                                              # tạo .venv, cài đúng phiên bản trong uv.lock
+docker compose -f docker-compose.dev.yml up -d       # PostgreSQL :55432, Redis :6390
+uv run python -m dev.reset_db                        # mỗi doanh nghiệp mẫu một CSDL + tài khoản riêng
+```
+
+Mở **hai cửa sổ dòng lệnh**:
+
+```bash
+# cửa sổ 1 — BE giả lập, đóng vai platform-service, org-service, ticket-service
+uv run uvicorn --factory dev.be_stub.app:create_stub_app --port 9000
+
+# cửa sổ 2 — rag-service
+uv run uvicorn --factory sflow_rag.main:create_app --port 8086 --reload
+```
+
+Rồi mở **Swagger** ở http://localhost:8086/docs (BE giả lập có Swagger riêng ở http://localhost:9000/docs).
+
+## Dữ liệu mẫu và mã thông báo thử
+
+Ba doanh nghiệp mẫu, dữ liệu ở `dev/be_stub/seed/`:
+
+| Mã | Tên | Gói | Cấp tổ chức | Trợ lý |
+|---|---|---|---|---|
+| `anphat` | Công ty TNHH An Phát | Cơ bản | 3 | Tắt — mọi điểm cuối trợ lý bị chặn |
+| `minhlong` | Công ty Cổ phần Minh Long | Nâng cao | 5 | Bật, 500 lượt/tháng |
+| `daiviet` | Tập đoàn Đại Việt | Doanh nghiệp | 4 | Bật, 2.000 lượt/tháng |
+
+Ký mã thông báo rồi dán vào nút **Authorize** của Swagger:
+
+```bash
+uv run python -m dev.mint_token minhlong --list      # xem id người dùng
+uv run python -m dev.mint_token minhlong 1           # quản trị doanh nghiệp Minh Long
+uv run python -m dev.mint_token minhlong 10          # một nhân viên
+uv run python -m dev.mint_token minhlong 1 --hours -1   # mã đã hết hạn, để thử nhánh lỗi
+```
+
+Gọi thử BE giả lập (mã xác thực nội bộ lấy ở `.env`):
+
+```bash
+curl -H "X-Internal-Token: dev-internal-token-khong-dung-o-cum-that" \
+  http://localhost:9000/internal/tenants/minhlong/runtime
+```
+
+## Biến môi trường — dev và cụm
+
+| Biến | Máy dev | Trong cụm K3s |
+|---|---|---|
+| `SFLOW_BE_BASE_URL` | `http://localhost:9000` (BE giả lập) | để trống |
+| `SFLOW_URL_PLATFORM` | trống → dùng biến trên | `http://platform-service:8087` |
+| `SFLOW_URL_ORG` | trống | `http://org-service:8082` |
+| `SFLOW_URL_TICKET` | trống | `http://ticket-service:8085` |
+| `SFLOW_JWT_SECRET_BASE64`, `SFLOW_APP_AES_KEY_BASE64`, `SFLOW_INTERNAL_TOKEN` | giá trị dev trong `.env.example` | Secret dùng chung với service Java |
+| `REDIS_URL` | `redis://localhost:6390/0` | Redis của cụm |
+| `GEMINI_API_KEY` | khoá miễn phí ở Google AI Studio, hoặc trống | Secret |
+
+Danh sách đủ ở `.env.example`. Mã chỉ đọc biến ở **một chỗ**: `src/sflow_rag/config.py`. Thiếu địa chỉ service hay khoá sai độ dài thì service dừng ngay lúc khởi động và nói rõ thiếu biến nào.
+
+## Kiểm mã và kiểm thử
+
+```bash
+uv run ruff check . && uv run ruff format --check .   # lint + định dạng
+uv run mypy                                            # kiểm kiểu, chế độ nghiêm
+uv run lint-imports                                    # luật tầng giữa các gói
+uv run pytest                                          # toàn bộ kiểm thử
+uv run pytest -m contract                              # phản hồi của BE đúng hợp đồng
+uv run pytest -m isolation                             # cô lập giữa các doanh nghiệp (cần CSDL dev đang chạy)
+```
+
+Bộ kiểm hợp đồng chạy với BE giả lập ngay trong tiến trình. Muốn kiểm service Java thật:
+
+```bash
+uv run pytest -m contract --platform-url=http://localhost:8087 --org-url=http://localhost:8082
+```
+
+## Thư mục
+
+```text
+sflow-rag/
+├── src/sflow_rag/
+│   ├── main.py            dựng ứng dụng FastAPI, Swagger
+│   ├── config.py          MỘT chỗ đọc biến môi trường
+│   ├── common/            khuôn phản hồi bốn khoá — giống service Java
+│   ├── security/          mã hoá AES-256-GCM dùng chung với service Java
+│   └── clients/           mô hình phản hồi của service Java (schemas.py)
+├── dev/
+│   ├── be_stub/           BE giả lập + dữ liệu mẫu JSON
+│   ├── db-init/           cài vector, unaccent vào template1 khi cụm dev khởi tạo
+│   ├── reset_db.py        dựng CSDL mỗi doanh nghiệp + kiểm cô lập
+│   └── mint_token.py      ký mã thông báo thử
+├── tests/                 unit/ · contract/ · isolation/
+└── docker-compose.dev.yml PostgreSQL 18 + pgvector, Redis
+```
+
+Cây đầy đủ khi xong mọi phần ở `docs/11-project-structure.md` §4.8. Thư viện đang dùng và cách dùng ở `docs/rag-service-technologies.md`.

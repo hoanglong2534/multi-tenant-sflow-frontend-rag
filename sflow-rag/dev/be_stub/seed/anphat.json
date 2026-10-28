@@ -1,0 +1,329 @@
+{
+  "tenantCode": "anphat",
+  "tenantName": "Công ty TNHH An Phát",
+  "packageCode": "BASIC",
+  "status": "ACTIVE",
+  "effectiveDate": "2026-09-01",
+  "expireDate": "2027-08-31",
+  "orgLevels": [
+    "Công ty",
+    "Phòng ban",
+    "Nhóm"
+  ],
+  "departments": [
+    {
+      "id": 1,
+      "name": "Công ty TNHH An Phát",
+      "levelOrder": 1,
+      "parentId": null,
+      "managerId": 2
+    },
+    {
+      "id": 2,
+      "name": "Phòng Kinh doanh",
+      "levelOrder": 2,
+      "parentId": 1,
+      "managerId": 4
+    },
+    {
+      "id": 3,
+      "name": "Phòng Kế toán",
+      "levelOrder": 2,
+      "parentId": 1,
+      "managerId": 6
+    },
+    {
+      "id": 4,
+      "name": "Phòng Nhân sự",
+      "levelOrder": 2,
+      "parentId": 1,
+      "managerId": 9
+    },
+    {
+      "id": 5,
+      "name": "Phòng Công nghệ thông tin",
+      "levelOrder": 2,
+      "parentId": 1,
+      "managerId": 12
+    },
+    {
+      "id": 6,
+      "name": "Nhóm Hỗ trợ kỹ thuật",
+      "levelOrder": 3,
+      "parentId": 5,
+      "managerId": 12
+    }
+  ],
+  "roles": [
+    {
+      "id": 1,
+      "code": "TENANT_ADMIN"
+    },
+    {
+      "id": 2,
+      "code": "MANAGER"
+    },
+    {
+      "id": 3,
+      "code": "STAFF"
+    },
+    {
+      "id": 4,
+      "code": "HR",
+      "name": "Nhân sự",
+      "permissions": [
+        "ORG_VIEW",
+        "USER_VIEW",
+        "FORM_VIEW",
+        "TICKET_CREATE",
+        "TICKET_VIEW_OWN",
+        "TICKET_PROCESS",
+        "KNOWLEDGE_QUERY"
+      ]
+    }
+  ],
+  "positions": [
+    {
+      "id": 1,
+      "name": "Giám đốc",
+      "rankLevel": 1,
+      "roleIds": []
+    },
+    {
+      "id": 2,
+      "name": "Phó giám đốc",
+      "rankLevel": 2,
+      "roleIds": []
+    },
+    {
+      "id": 3,
+      "name": "Trưởng phòng",
+      "rankLevel": 3,
+      "roleIds": []
+    },
+    {
+      "id": 4,
+      "name": "Kế toán trưởng",
+      "rankLevel": 3,
+      "roleIds": []
+    },
+    {
+      "id": 5,
+      "name": "Nhân viên",
+      "rankLevel": 5,
+      "roleIds": []
+    }
+  ],
+  "users": [
+    {
+      "id": 1,
+      "username": "admin",
+      "fullName": "Nguyễn Thị Hương",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 1,
+      "positionId": 3,
+      "roleIds": [
+        1
+      ]
+    },
+    {
+      "id": 2,
+      "username": "giamdoc",
+      "fullName": "Phạm Văn Long",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 1,
+      "positionId": 1,
+      "roleIds": [
+        2
+      ]
+    },
+    {
+      "id": 3,
+      "username": "phogiamdoc",
+      "fullName": "Đỗ Minh Quân",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 1,
+      "positionId": 2,
+      "roleIds": [
+        2
+      ]
+    },
+    {
+      "id": 4,
+      "username": "tp.kd",
+      "fullName": "Trần Thị Bình",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 2,
+      "positionId": 3,
+      "roleIds": [
+        2
+      ]
+    },
+    {
+      "id": 5,
+      "username": "nv.kd",
+      "fullName": "Nguyễn Văn An",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 2,
+      "positionId": 5,
+      "roleIds": [
+        3
+      ]
+    },
+    {
+      "id": 6,
+      "username": "ktt",
+      "fullName": "Lê Thị Kim",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 3,
+      "positionId": 4,
+      "roleIds": [
+        2
+      ]
+    },
+    {
+      "id": 7,
+      "username": "nv.kt1",
+      "fullName": "Vũ Thị Lan",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 3,
+      "positionId": 5,
+      "roleIds": [
+        3
+      ]
+    },
+    {
+      "id": 8,
+      "username": "nv.kt2",
+      "fullName": "Hoàng Văn Nam",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 3,
+      "positionId": 5,
+      "roleIds": [
+        3
+      ]
+    },
+    {
+      "id": 9,
+      "username": "tp.ns",
+      "fullName": "Bùi Thị Hoa",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 4,
+      "positionId": 3,
+      "roleIds": [
+        2
+      ]
+    },
+    {
+      "id": 10,
+      "username": "nv.ns1",
+      "fullName": "Ngô Thị Mai",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 4,
+      "positionId": 5,
+      "roleIds": [
+        3,
+        4
+      ]
+    },
+    {
+      "id": 11,
+      "username": "nv.ns2",
+      "fullName": "Đặng Văn Tú",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 4,
+      "positionId": 5,
+      "roleIds": [
+        3,
+        4
+      ]
+    },
+    {
+      "id": 12,
+      "username": "tp.cntt",
+      "fullName": "Phan Quốc Việt",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 5,
+      "positionId": 3,
+      "roleIds": [
+        2
+      ]
+    },
+    {
+      "id": 13,
+      "username": "it1",
+      "fullName": "Lý Văn Sơn",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 5,
+      "positionId": 5,
+      "roleIds": [
+        3
+      ]
+    },
+    {
+      "id": 14,
+      "username": "it2",
+      "fullName": "Trịnh Thị Thu",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 5,
+      "positionId": 5,
+      "roleIds": [
+        3
+      ]
+    },
+    {
+      "id": 15,
+      "username": "ht1",
+      "fullName": "Cao Văn Hải",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 6,
+      "positionId": 5,
+      "roleIds": [
+        3
+      ]
+    },
+    {
+      "id": 16,
+      "username": "ht2",
+      "fullName": "Mai Thị Yến",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 6,
+      "positionId": 5,
+      "roleIds": [
+        3
+      ]
+    }
+  ]
+}

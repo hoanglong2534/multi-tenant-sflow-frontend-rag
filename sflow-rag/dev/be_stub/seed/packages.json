@@ -1,0 +1,29 @@
+{
+  "_note": "Ba gói mẫu và hạn mức theo quy tắc hạn mức gói của tài liệu yêu cầu.",
+  "packages": [
+    {
+      "packageCode": "BASIC",
+      "packageName": "Cơ bản",
+      "aiEnabled": false,
+      "maxAiCallsPerMonth": 0,
+      "maxKnowledgeChunks": 0,
+      "storageLimitGb": 1
+    },
+    {
+      "packageCode": "ADVANCED",
+      "packageName": "Nâng cao",
+      "aiEnabled": true,
+      "maxAiCallsPerMonth": 500,
+      "maxKnowledgeChunks": 5000,
+      "storageLimitGb": 5
+    },
+    {
+      "packageCode": "ENTERPRISE",
+      "packageName": "Doanh nghiệp",
+      "aiEnabled": true,
+      "maxAiCallsPerMonth": 2000,
+      "maxKnowledgeChunks": 20000,
+      "storageLimitGb": 20
+    }
+  ]
+}
