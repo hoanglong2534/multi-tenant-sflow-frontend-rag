@@ -6,7 +6,7 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Kiến trúc và Đặc tả Triển khai Hạ tầng — INF-MTA-01 |
 | **Phiên bản** | v2.1 |
-| **Ngày cập nhật** | 21/10/2026 |
+| **Ngày cập nhật** | 28/10/2026 |
 | **Trạng thái** | Draft — Phase 1 (Hạ tầng) đã chạy và xác minh trên cụm K3s |
 
 > **Nguồn số liệu.** Namespace, tên service và số liệu RAM lấy trực tiếp từ `kubectl top` và `kubectl get` trên máy thực (13/10/2026).
@@ -74,7 +74,7 @@ flannel-iface: "sflow"
 - **Không tạo Pod riêng cho từng tenant** (tránh bùng nổ tài nguyên).
 - 1 cụm Backend chung (8 microservices), 1 cụm Database chung (CloudNativePG HA).
 - **Mỗi tenant một cơ sở dữ liệu riêng** `tenant_<mã>` trong cùng cụm PostgreSQL, cộng một **Master DB** cho nền tảng (`ADR-01`). Không bảng nào trong Tenant DB có cột `tenant_id` — ranh giới cô lập là chính cơ sở dữ liệu.
-- Mỗi yêu cầu: `TenantFilter` (thư viện `libs/common`, chạy trong mọi service) lấy `tenant` từ JWT claim, nạp vào `TenantContext`, bộ định tuyến nguồn dữ liệu chọn **bể kết nối của đúng tenant đó**; khối `finally` luôn xoá ngữ cảnh (`04` §4.6).
+- Mỗi yêu cầu: `TenantFilter` (thư viện `libs/common`, chạy trong bảy service Java) lấy `tenant` từ JWT claim, nạp vào `TenantContext`, bộ định tuyến nguồn dữ liệu chọn **bể kết nối của đúng tenant đó**; khối `finally` luôn xoá ngữ cảnh (`04` §4.6). `rag-service` viết bằng Python làm việc tương đương: đọc `tenant` từ JWT, cấp kết nối của đúng tenant cho từng yêu cầu, trả lại trong `finally` (`11` §4.8).
 - Mọi service phục vụ tenant cùng mở kết nối tới **cùng một Tenant DB** của tenant đang phục vụ — service không có cơ sở dữ liệu riêng. Ai được ghi bảng nào chốt ở `05` §9.2.
 
 ### 2.4. CloudNativePG — HA Database bằng Operator
@@ -118,7 +118,7 @@ flannel-iface: "sflow"
 | `services/form-service` | 🔲 Chưa bắt đầu |
 | `services/workflow-service` | 🔲 Chưa bắt đầu |
 | `services/ticket-service` | 🔲 Chưa bắt đầu |
-| `services/rag-service` | 🔲 Chưa bắt đầu |
+| `rag-service` — viết bằng Python, mã ở `sflow-rag/` của repo tài liệu (`03` ADR-25) | 🔲 Chưa bắt đầu — khung Java `services/rag-service` hiện có sẽ bỏ |
 | `services/platform-service` | 🔲 Chưa tạo |
 | `services/notification-service` | 🔲 Chưa tạo |
 | `sflow-web` — ảnh phục vụ giao diện React | 🔲 Chưa tạo |
@@ -147,7 +147,7 @@ flannel-iface: "sflow"
 | `sflow-shared-infra` | redpanda | ~129 MiB | 600 MiB | Kafka API message broker |
 | **TỔNG CỘNG** | **Toàn bộ cụm K3s** | **~432 MiB** | — | **Chỉ 2.7% RAM máy 16GB!** |
 
-> **Kế hoạch tài nguyên cho Phase 2:** Mỗi microservice Spring Boot được giới hạn `limits: memory: 250Mi`. 8 service đồng thời = 2 GB, cộng `sflow-web` ~50 MiB. Tổng cụm sau Phase 2 ≈ 2,5 GB RAM — an toàn trên máy 16 GB.
+> **Kế hoạch tài nguyên cho Phase 2:** Mỗi microservice Spring Boot được giới hạn `limits: memory: 250Mi`. 7 service Java đồng thời ≈ 1,75 GB, cộng `rag-service` (Python — giới hạn chốt theo số đo khi đóng gói, dự trù 250–400 MiB) và `sflow-web` ~50 MiB. Tổng cụm sau Phase 2 ≈ 2,5 GB RAM — an toàn trên máy 16 GB.
 
 ---
 
@@ -304,7 +304,7 @@ Con số chốt ghi lại vào `01` `NFR-05`, `RB-06`.
 | RAM Thực đo | ~3 MiB |
 
 **Chức năng:**
-- Cache tập 38 quyền động của user (TTL: 30-60s, evict ngay khi phân quyền thay đổi — `ADR-19`). Đệm dùng chung cho cả 8 service: `org-service` xoá khoá là mọi service thấy ngay.
+- Cache tập 38 quyền động của user (TTL: 30-60s, evict ngay khi phân quyền thay đổi — `ADR-19`). Đệm dùng chung cho cả bảy service Java: `org-service` xoá khoá là mọi service thấy ngay. `rag-service` không dùng khoá này — nó đệm hồ sơ quyền lấy từ `org-service` trong 30 giây (`05` §9.5).
 - Bộ đếm Rate Limiting theo IP và nhóm điểm cuối — chặn Brute Force đăng nhập (`07` §1.8).
 - Cache thông số kết nối và trạng thái vòng đời tenant (`ACTIVE`, `READ_ONLY`, `SUSPENDED`…), cache hạn mức gói — `platform-service` xoá khoá khi trạng thái hay gói thay đổi (`05` §9.3).
 
@@ -343,7 +343,7 @@ Con số chốt ghi lại vào `01` `NFR-05`, `RB-06`.
 ```text
 multi-tenant-sflow-backend-infra/
 ├── libs/
-│   ├── common/                    # Thư viện dùng chung cho tất cả 8 service — MOD-02 + định tuyến của MOD-01
+│   ├── common/                    # Thư viện dùng chung cho bảy service Java — MOD-02 + định tuyến của MOD-01
 │   │   └── src/main/java/com/doan/sflow/
 │   │       ├── response/
 │   │       │   ├── ApiResponse.java          # Envelope { success, data, meta, error }
@@ -360,7 +360,7 @@ multi-tenant-sflow-backend-infra/
     ├── form-service/              # Port 8083 — MOD-06 FormTemplate
     ├── workflow-service/          # Port 8084 — MOD-07 Workflow
     ├── ticket-service/            # Port 8085 — MOD-08 Ticket + MOD-10 Report phạm vi tenant
-    ├── rag-service/               # Port 8086 — MOD-11 Assistant
+    ├── (rag-service)              # Port 8086 — MOD-11 Assistant — Python, mã ở sflow-rag/ của repo tài liệu (11 §4.8)
     ├── platform-service/          # Port 8087 — MOD-03 Platform + cấp phát, nâng cấp tenant (MOD-01)
     └── notification-service/      # Port 8088 — MOD-09 Notification
 ```
@@ -378,6 +378,7 @@ Bảng đầy đủ module → service, bảng sở hữu và FR: `05` §9.1 và
 | RAM Limit per Pod (K8s) | `250 MiB` |
 | Lib dùng chung | `com.doan:common:0.0.1-SNAPSHOT` |
 | Gói gốc | `com.doan.sflow` |
+| `rag-service` | Python **3.13** · FastAPI · phụ thuộc khoá trong `uv.lock` · ảnh `python:3.13-slim` · cổng 8086 (`03` §3.2.1) |
 
 ### 7.3. Port Dev Local
 
@@ -398,7 +399,7 @@ Bảng đầy đủ module → service, bảng sở hữu và FR: `05` §9.1 và
 
 ### 7.4. Hợp đồng `libs/common` ↔ `07`
 
-`libs/common` là hiện thực duy nhất của khung phản hồi `07` §1.3 — sửa ở đây là cả 8 service cùng đúng.
+`libs/common` là hiện thực khung phản hồi `07` §1.3 của bảy service Java — sửa ở đây là cả bảy cùng đúng. `rag-service` hiện thực cùng khuôn bằng Python (`sflow_rag/common/`) và nối với các service Java qua `rag-service-contract.md`.
 
 **Đã khớp `07`:** bốn khoá `success`, `data`, `meta`, `error` luôn có mặt · `error.code` là mã `MSG-*` · `error.fields[].key` + `message` · `error.reference` 8 ký tự chỉ ở lỗi 500, ghi kèm vào nhật ký · `@Valid` thất bại → 400 `MSG-58` · `BusinessException` mặc định 422 · `PageMeta` đủ năm trường `page`, `size`, `totalElements`, `totalPages`, `sort`.
 
@@ -443,7 +444,7 @@ multi-tenant-sflow-backend-infra/
 │       ├── ingress-traefik.yaml
 │       └── update.sh
 ├── libs/
-│   ├── common/                    # Maven library — dùng chung cho 8 service
+│   ├── common/                    # Maven library — dùng chung cho bảy service Java
 │   └── workflow-assignment/       # Bộ phân công của MOD-07
 └── services/                      # 8 Business Microservices
     ├── auth-service/
@@ -451,7 +452,7 @@ multi-tenant-sflow-backend-infra/
     ├── form-service/
     ├── workflow-service/
     ├── ticket-service/
-    ├── rag-service/
+    ├── (rag-service — mã ở sflow-rag/ của repo tài liệu)
     ├── platform-service/
     └── notification-service/
 ```
@@ -505,6 +506,6 @@ gantt
 
 ---
 
-**Lịch sử phiên bản:** v2.0 — 13/10/2026 — Cập nhật theo trạng thái thực tế cụm K3s. · v2.1 — 15/10/2026 — Đồng bộ với bộ tài liệu: mỗi tenant một cơ sở dữ liệu, định tuyến theo `07` §1.14, thêm `platform-service`, `notification-service`, `sflow-web`; 21/10/2026 — phần mở rộng `vector`, `unaccent` phải cài vào `template1` của cụm.
+**Lịch sử phiên bản:** v2.0 — 13/10/2026 — Cập nhật theo trạng thái thực tế cụm K3s. · v2.1 — 15/10/2026 — Đồng bộ với bộ tài liệu: mỗi tenant một cơ sở dữ liệu, định tuyến theo `07` §1.14, thêm `platform-service`, `notification-service`, `sflow-web`; 21/10/2026 — phần mở rộng `vector`, `unaccent` phải cài vào `template1` của cụm; 28/10/2026 — `rag-service` viết bằng Python ở repo tài liệu: §2.3, §3, §4, §6.3, §7.1, §7.2, §7.4, §8.
 
 *Hết tài liệu INF-MTA-01 v2.1.*

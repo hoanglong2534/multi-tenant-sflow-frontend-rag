@@ -6,7 +6,7 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Cấu trúc module (Module Structure) — MOD-MTA-01 |
 | **Phiên bản** | v1.1 |
-| **Ngày** | 21/10/2026 |
+| **Ngày** | 28/10/2026 |
 | **Trạng thái** | Draft |
 
 > **Phạm vi.** Ranh giới module: ai sở hữu bảng nào, ai gọi được gì của ai, cây thư mục, quy ước đặt tên, ma trận bao phủ, thứ tự phát triển. Đặc tả cột và kiểu dữ liệu ở `06-database-design.md`; đặc tả điểm cuối API ở `07-api-specification.md`.
@@ -626,7 +626,7 @@ Mỗi module viết theo cùng bảy phần. Phần **KHÔNG làm** quan trọng
 
 ## MOD-11 · Assistant — Trợ lý ảo
 
-**Trách nhiệm.** Hỏi đáp có trích dẫn nguồn trên tài liệu của **đúng doanh nghiệp đó**, chỉ trong phạm vi **người hỏi được đọc**. Chạy ở `rag-service` (§9.1). Lõi ở mức **M**, Giai đoạn 3 (`rag-decisions.md` RAD-01).
+**Trách nhiệm.** Hỏi đáp có trích dẫn nguồn trên tài liệu của **đúng doanh nghiệp đó**, chỉ trong phạm vi **người hỏi được đọc**. Chạy ở `rag-service` (§9.1), viết bằng Python, lấy dữ liệu của module khác **qua API** (§9.5). Lõi ở mức **M**, Giai đoạn 3 (`rag-decisions.md` RAD-01).
 
 **Làm**
 - Kho tài liệu tri thức: nạp tệp 4 định dạng, tối đa 10 tệp một lượt, thay tệp mà bản cũ vẫn phục vụ (`FR-68`, `FR-82`, `BR-98`)
@@ -646,8 +646,8 @@ Mỗi module viết theo cùng bảy phần. Phần **KHÔNG làm** quan trọng
 - **Không đặt véc-tơ ngoài Tenant DB của tenant hiện tại** — không kho véc-tơ chung, không cột `tenant_id` (`BR-78`, `ADR-13`)
 - **Không lọc quyền sau bước xếp hạng**; mô hình chỉ nhận kiểu `AuthorizedChunk` (`ADR-27`)
 - **Không suy đoán.** Không có căn cứ — hoặc căn cứ nằm trong tài liệu người hỏi không được đọc — thì trả cùng một lời từ chối (`BR-93`)
-- Không ghi bảng nào của MOD-08; đọc đơn qua lớp `readmodel/` đã áp ràng buộc quyền của người hỏi (§9.2, `BR-76`)
-- Không sở hữu `tenant_settings` — khoá mô hình ngôn ngữ đọc qua hàm hẹp của MOD-05
+- Không đọc, không ghi bảng nào của module khác — đơn tra qua API đơn bằng mã thông báo của người hỏi, nên ràng buộc quyền do MOD-08 ép (§9.5, `BR-76`)
+- Không sở hữu `tenant_settings` — khoá mô hình ngôn ngữ đọc, ghi qua điểm cuối nội bộ của MOD-05 (§9.5)
 - Không có hàm ghi nào khai báo cho mô hình (`BR-77`)
 
 **Phụ trách**
@@ -956,20 +956,20 @@ Chỉ những module **không có cạnh nối nhau** trong đồ thị §3.1 m�
 
 # 9. ÁNH XẠ MODULE → SERVICE VÀ GIAO TIẾP GIỮA SERVICE
 
-Backend chạy thành **tám service** Spring Boot cộng một thư viện dùng chung `libs/common`, trên cụm K3s mô tả ở `12-infra-architecture.md`. Mười một module ở §1 **giữ nguyên ranh giới** — mỗi module nằm trọn trong một service, hoặc trong thư viện. Mục này chốt module nào ở đâu và các module ở hai service khác nhau nói chuyện với nhau bằng cách nào.
+Backend chạy thành **tám service** — bảy service Spring Boot cộng một thư viện dùng chung `libs/common`, và `rag-service` viết bằng Python (`03` ADR-25) — trên cụm K3s mô tả ở `12-infra-architecture.md`. Mười một module ở §1 **giữ nguyên ranh giới** — mỗi module nằm trọn trong một service, hoặc trong thư viện. Mục này chốt module nào ở đâu và các module ở hai service khác nhau nói chuyện với nhau bằng cách nào.
 
 ## 9.1. Bảng ánh xạ
 
 | Service | Cổng | Module | Bảng sở hữu (§7.1) | Ghi chú |
 |---|---:|---|---|---|
-| `libs/common` | — | **MOD-02** Common · phần **định tuyến** của **MOD-01** Tenancy | `tenant_audit_logs` *(chỉ ghi thêm)* | Envelope, bắt lỗi tập trung, `TenantFilter` + `TenantContext`, bộ định tuyến nguồn dữ liệu, kiểm mã thông báo, bộ đệm quyền, hạn mức, giới hạn tần suất, ghi nhật ký. Mọi service cùng nhúng |
+| `libs/common` | — | **MOD-02** Common · phần **định tuyến** của **MOD-01** Tenancy | `tenant_audit_logs` *(chỉ ghi thêm)* | Envelope, bắt lỗi tập trung, `TenantFilter` + `TenantContext`, bộ định tuyến nguồn dữ liệu, kiểm mã thông báo, bộ đệm quyền, hạn mức, giới hạn tần suất, ghi nhật ký. Bảy service Java cùng nhúng; `rag-service` tự làm các bảo đảm tương đương bằng Python và nối với phần còn lại qua hợp đồng (§9.5) |
 | `auth-service` | 8081 | **MOD-04** Auth | — | Đăng nhập hai phạm vi, cấp mã thông báo, mật khẩu, `/me` |
 | `org-service` | 8082 | **MOD-05** Organization · điểm cuối tra cứu nhật ký của **MOD-02** (`EP-02-01`, `02`) | 10 bảng Tenant của MOD-05 | Nhật ký tenant do mọi service ghi; org-service chỉ phục vụ màn tra cứu `SCR-38` |
 | `form-service` | 8083 | **MOD-06** FormTemplate | 4 bảng Tenant | |
 | `workflow-service` | 8084 | **MOD-07** Workflow | 3 bảng Tenant | Định nghĩa và kiểm hợp lệ quy trình. Bộ phân công (`assignment/`) đóng gói thành thư viện để ticket-service nhúng — §9.3 |
 | `ticket-service` | 8085 | **MOD-08** Ticket · **MOD-10** Report phạm vi tenant | 9 bảng Tenant | Chạy bộ định thời cảnh báo quá hạn (`FR-61`) |
-| `rag-service` | 8086 | **MOD-11** Assistant | 7 bảng Tenant — kho véc-tơ là bảng `knowledge_chunks` | Chạy hàng đợi đánh chỉ mục và bộ quét bù mỗi 2 phút (`ADR-26`); bộ đếm trần ngày của trợ lý trên Redis (`BR-91`) |
-| `platform-service` | 8087 | **MOD-03** Platform · phần **cấp phát, nâng cấp, kiểm chứng cô lập** của **MOD-01** · **MOD-10** Report phạm vi nền tảng | 10 bảng Master | **Service duy nhất chạy Flyway** — cả nhánh `master/` lẫn nhánh `tenant/` (`FR-02`, `FR-08`). Service khác không chạy migration, chỉ kiểm cấu trúc lúc khởi động |
+| `rag-service` | 8086 | **MOD-11** Assistant | 7 bảng Tenant — kho véc-tơ là bảng `knowledge_chunks` | **Viết bằng Python.** Chạy hàng đợi đánh chỉ mục và bộ quét bù mỗi 2 phút (`ADR-26`); bộ đếm trần ngày của trợ lý trên Redis (`BR-91`). Không đọc bảng module khác — lấy qua API (§9.5); tự chạy migration cho 7 bảng của mình |
+| `platform-service` | 8087 | **MOD-03** Platform · phần **cấp phát, nâng cấp, kiểm chứng cô lập** của **MOD-01** · **MOD-10** Report phạm vi nền tảng | 10 bảng Master | **Service duy nhất chạy Flyway** — cả nhánh `master/` lẫn nhánh `tenant/` (`FR-02`, `FR-08`). Service khác không chạy migration, chỉ kiểm cấu trúc lúc khởi động — trừ 7 bảng tri thức do `rag-service` tự áp (§9.5) |
 | `notification-service` | 8088 | **MOD-09** Notification | `notifications` | Nhận yêu cầu gửi qua Redpanda; phục vụ chuông và `SCR-07` |
 
 Danh sách đường dẫn mà Traefik chuyển tới từng service sinh tự động ở **`07` §1.14** — phép kiểm 10 của `07` bảo đảm mỗi điểm cuối thuộc đúng một service.
@@ -978,10 +978,10 @@ Danh sách đường dẫn mà Traefik chuyển tới từng service sinh tự �
 
 Mọi service phục vụ tenant đều mở kết nối tới **cùng một Tenant DB** của tenant đang phục vụ — mỗi tenant vẫn một cơ sở dữ liệu riêng (`ADR-01`), service không có cơ sở dữ liệu riêng của nó. Từ đó bốn luật:
 
-1. **Đọc bảng của module khác — được, chỉ đọc**, ngay trên Tenant DB đang mở. Đây là chỗ **nới nguyên tắc (2)** ở đầu tài liệu: trong một ứng dụng nguyên khối, đọc chéo đi qua giao diện công khai trong cùng tiến trình; giữa hai service, đi qua HTTP cho mỗi lần đọc sẽ nhân độ trễ và số đường lỗi lên mà không thêm cô lập nào, vì hai bên vẫn cùng một cơ sở dữ liệu. Lớp đọc chéo đặt trong gói `readmodel/` của service gọi, tách khỏi `repository/` của chính nó, để nhìn là biết chỗ nào đọc bảng người khác.
+1. **Đọc bảng của module khác — được, chỉ đọc**, ngay trên Tenant DB đang mở. Đây là chỗ **nới nguyên tắc (2)** ở đầu tài liệu: trong một ứng dụng nguyên khối, đọc chéo đi qua giao diện công khai trong cùng tiến trình; giữa hai service, đi qua HTTP cho mỗi lần đọc sẽ nhân độ trễ và số đường lỗi lên mà không thêm cô lập nào, vì hai bên vẫn cùng một cơ sở dữ liệu. Lớp đọc chéo đặt trong gói `readmodel/` của service gọi, tách khỏi `repository/` của chính nó, để nhìn là biết chỗ nào đọc bảng người khác. **Ngoại lệ: `rag-service` không đọc chéo** — §9.5.
 2. **Ghi bảng của module khác — không**, trừ hai ngoại lệ ở §9.3. Cần ghi thì gọi **HTTP nội bộ** `/internal/**` của service chủ sở hữu. Đường `/internal/**` chỉ mở trong cụm — Traefik không chuyển tới (`07` §1.14).
 3. **Tác động xảy ra sau** — gửi thư, phát thông báo trong ứng dụng — đi qua **Redpanda**, bên gửi không chờ. Bên gửi **truyền sẵn địa chỉ và ngôn ngữ người nhận** như cách cắt vòng 5 ở §3.2, nên notification-service không phải tra ngược.
-4. **Nhật ký tenant ghi trực tiếp trong cùng giao dịch** bằng `TenantAuditWriter` của `libs/common`, không qua hàng đợi sự kiện: ghi qua sự kiện thì service chết giữa chừng là mất dòng nhật ký, trái `NFR-17`.
+4. **Nhật ký tenant ghi trực tiếp trong cùng giao dịch** bằng `TenantAuditWriter` của `libs/common`, không qua hàng đợi sự kiện: ghi qua sự kiện thì service chết giữa chừng là mất dòng nhật ký, trái `NFR-17`. `rag-service` ghi qua điểm cuối nội bộ của org-service ngay sau khi lưu (§9.5).
 
 ## 9.3. Hai mươi hai cạnh và bốn cổng
 
@@ -992,7 +992,7 @@ Mọi service phục vụ tenant đều mở kết nối tới **cùng một Ten
 | Cạnh | Việc cần làm qua cạnh | Cách làm |
 |---|---|---|
 | MOD-10 → MOD-05 · MOD-10 → MOD-06 | Báo cáo lấy tên đơn vị, người, mẫu đơn | Đọc trực tiếp |
-| MOD-11 → MOD-08 · MOD-11 → MOD-05 | Bốn hàm tra cứu của trợ lý, kiểm phạm vi quyền | Đọc trực tiếp — bốn hàm vốn **chỉ đọc** |
+| MOD-11 → MOD-08 · MOD-11 → MOD-05 | Bốn hàm tra cứu của trợ lý, kiểm phạm vi quyền | **Qua API** — bốn hàm gọi API đơn `07` bằng mã thông báo của người hỏi; phạm vi đọc tài liệu lấy từ hồ sơ quyền ở điểm cuối nội bộ của org-service (§9.5) |
 | MOD-08 → MOD-06 | Lấy phiên bản mẫu đơn đang xuất bản khi gửi đơn | Đọc trực tiếp |
 | MOD-08 → MOD-05 | Người gửi, trưởng đơn vị, trạng thái tài khoản | Đọc trực tiếp |
 | MOD-08 → MOD-07 | Sinh `ticket_steps` từ định nghĩa, chọn người xử lý (`BR-44`) | **Thư viện + ngoại lệ ghi 1** — dưới bảng |
@@ -1003,18 +1003,18 @@ Mọi service phục vụ tenant đều mở kết nối tới **cùng một Ten
 
 **Ngoại lệ ghi 1 — con trỏ xoay vòng.** Luật *chia đều* phải khoá dòng `workflow_steps` (`SELECT … FOR UPDATE`) rồi cập nhật `last_assigned_user_id` **trong cùng giao dịch** sinh bước của đơn. Khoá dòng và giao dịch không đi qua HTTP được, nên ticket-service ghi đúng **một cột** này của bảng `workflow_steps`. Mã phân công vẫn do MOD-07 viết, đóng gói thành thư viện `libs/workflow-assignment` (chiến lược của `ADR-20` và `TicketAssignmentContext`) mà ticket-service nhúng — module sở hữu thuật toán, service chạy nó trong giao dịch của đơn.
 
-**Ngoại lệ ghi 2 — siêu dữ liệu vận hành.** Bộ đếm `tenant_usages` (`FR-74`), tự chuyển `EXPIRED` (`BR-85`) và nhật ký nền tảng `system_audit_logs` do `libs/common` ghi thẳng vào Master DB từ bất kỳ service nào. Đây đúng là hai lượt ghi `BR-88` đã gọi tên, cộng nhật ký chỉ ghi thêm.
+**Ngoại lệ ghi 2 — siêu dữ liệu vận hành.** Bộ đếm `tenant_usages` (`FR-74`), tự chuyển `EXPIRED` (`BR-85`) và nhật ký nền tảng `system_audit_logs` do `libs/common` ghi thẳng vào Master DB từ bất kỳ service nào. Đây đúng là hai lượt ghi `BR-88` đã gọi tên, cộng nhật ký chỉ ghi thêm. `rag-service` không ghi thẳng Master: giữ chỗ lượt hỏi, hoàn lượt, cập nhật số đoạn đi qua điểm cuối nội bộ của platform-service (§9.5).
 
 **Bốn cổng đảo phụ thuộc của §3.3:**
 
 | Cổng | Cách hiện thực khi tách service |
 |---|---|
-| `TenantRegistryPort` | `libs/common` đọc bảng `tenants` của Master, đệm trên **Redis**; platform-service xoá khoá đệm khi đổi trạng thái tenant |
+| `TenantRegistryPort` | `libs/common` đọc bảng `tenants` của Master, đệm trên **Redis**; platform-service xoá khoá đệm khi đổi trạng thái tenant. `rag-service` lấy qua điểm cuối nội bộ của platform-service (§9.5) |
 | `PackageLimitPort` | Như trên, với hạn mức và mô-đun của gói đang dùng |
-| `QuotaCounterPort` | Service tạo bản ghi tự đếm bảng của mình. Riêng **dung lượng** cộng tệp đính kèm (ticket-service) với tài liệu tri thức (rag-service) — mỗi bên đọc trực tiếp phần của bên kia |
+| `QuotaCounterPort` | Service tạo bản ghi tự đếm bảng của mình. Riêng **dung lượng** cộng tệp đính kèm (ticket-service) với tài liệu tri thức (rag-service): ticket-service đọc trực tiếp phần tri thức hoặc gọi điểm cuối nội bộ của rag-service; rag-service gọi điểm cuối nội bộ của ticket-service (§9.5) |
 | `PersonalDataContributorPort` | **HTTP nội bộ**: org-service gọi `/internal/personal-data/{userId}` của ticket-service, notification-service, rag-service — `GET` để xuất, `POST …/anonymize` để ẩn danh (`FR-79`). Ẩn danh là **ghi**, nên phải qua service chủ |
 
-**Bộ đệm quyền** (`PermissionCacheService`, cuối §3.3) chuyển lên **Redis**: org-service xoá khoá đệm ở sáu điểm cuối đổi quyền, mọi service thấy ngay — không còn mỗi tiến trình một bản đệm riêng.
+**Bộ đệm quyền** (`PermissionCacheService`, cuối §3.3) chuyển lên **Redis**: org-service xoá khoá đệm ở sáu điểm cuối đổi quyền, mọi service thấy ngay — không còn mỗi tiến trình một bản đệm riêng. `rag-service` không dùng bộ đệm này: nó đệm hồ sơ quyền của riêng nó 30 giây (§9.5).
 
 **Tenant tự kéo hoá đơn** (vòng 6 ở §3.2, `BR-88`) chạy ở **notification-service** khi phục vụ `EP-09-01`, `EP-09-02`: chuông hỏi mỗi 60 giây (`ADR-11`), nên đây là chỗ mọi phiên tenant chắc chắn đi qua. Service đọc hoá đơn chưa báo ở Master — chỉ đọc — rồi ghi thông báo vào bảng `notifications` của chính nó.
 
@@ -1026,8 +1026,36 @@ Mọi service phục vụ tenant đều mở kết nối tới **cùng một Ten
 
 Một topic là đủ cho đợt đầu. Thêm topic mới thì ghi vào bảng này trước rồi mới viết mã. Bên nhận phải chịu được **nhận lặp** — cùng sự kiện tới hai lần không được sinh hai thông báo — vì Redpanda bảo đảm *ít nhất một lần*.
 
+## 9.5. `rag-service` — lấy dữ liệu qua API
+
+`rag-service` viết bằng Python (`03` ADR-25). Nó không dùng `libs/common` và **không đọc bảng của module khác** — khác luật 1 ở §9.2. Lý do: mã của nó không được gắn vào tên bảng, tên cột của service khác, để nối với service thật chỉ phải đổi đường dẫn.
+
+**Sở hữu.** 7 bảng ở MOD-11, thư mục tệp tri thức, các khoá Redis của trợ lý. Bảy bảng này **không có khoá ngoại** sang bảng của module khác, chỉ lưu id. `rag-service` tự tạo và nâng cấp chúng trong từng Tenant DB lúc chạm tenant lần đầu.
+
+**Lấy dữ liệu khác:**
+
+| Cần | Lấy từ | Cách gọi |
+|---|---|---|
+| Đơn, việc chờ, đơn của đơn vị, chi tiết đơn — bốn hàm tra cứu | ticket-service, API công khai `07` (`EP-08-09`, `08-10`, `08-12`, `08-14`) | Chuyển tiếp mã thông báo của người hỏi — quyền, phạm vi xem đơn do ticket-service kiểm (`BR-75`, `BR-76`) |
+| Tên mẫu đơn, lĩnh vực, bước hiện tại — gợi ý tài liệu | ticket-service, `EP-08-02`, `EP-08-14` | Như trên |
+| Hồ sơ quyền: trạng thái tài khoản, chuỗi đơn vị lên gốc, vai trò (trực tiếp ∪ theo chức danh), tập quyền | org-service, điểm cuối nội bộ | Chuyển tiếp mã thông báo; đệm 30 giây |
+| Tên đơn vị, vai trò, người cho bảng tài liệu | org-service, điểm cuối nội bộ | Chuyển tiếp mã thông báo |
+| Khoá mô hình ngôn ngữ của tenant · ghi nhật ký tenant | org-service, điểm cuối nội bộ | Chuyển tiếp mã thông báo; nhật ký ghi ngay sau khi lưu |
+| Thông số kết nối Tenant DB, trạng thái tenant, hạn mức gói | platform-service, điểm cuối nội bộ | Mã tenant trên đường dẫn — cả việc nền không có người dùng cũng gọi được |
+| Giữ chỗ, hoàn lượt hỏi; số đoạn tri thức; mức dùng theo tháng | platform-service, điểm cuối nội bộ | Như trên |
+| Dung lượng tệp đính kèm đơn | ticket-service, điểm cuối nội bộ | Chuyển tiếp mã thông báo |
+
+**Cung cấp cho service khác:** `/internal/personal-data/{userId}` (`PersonalDataContributorPort`, §9.3) và tổng dung lượng tài liệu tri thức.
+
+**Một nguồn hợp đồng.** Đường dẫn, mẫu JSON, mã lỗi của mọi điểm cuối nội bộ trên, cùng các bí mật dùng chung (khoá ký mã thông báo, khoá mã hoá, mã xác thực nội bộ), ghi ở **`rag-service-contract.md`**. Thêm điểm cuối thì ghi vào đó trước rồi mới viết mã. Bộ kiểm hợp đồng của `rag-service` chạy được với service thật, chỉ ra đúng chỗ lệch (`03` RR-20).
+
+**Đổi lại:**
+- Thêm độ trễ một lời gọi mỗi câu hỏi (đệm 30 giây).
+- Nhật ký tenant không cùng giao dịch.
+- Gỡ vai trò có hiệu lực ở trợ lý chậm tối đa 30 giây.
+
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Thêm ánh xạ module → service và luật giao tiếp giữa service (§9); 21/10/2026 — MOD-11 viết lại theo tri thức và RAG: 12 FR, 7 màn, 7 bảng; đổi chỗ Giai đoạn 3 và 4; ma trận bao phủ 86 FR, 68 màn, 32 popup, 45 bảng, 67 UC.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Thêm ánh xạ module → service và luật giao tiếp giữa service (§9); 21/10/2026 — MOD-11 viết lại theo tri thức và RAG: 12 FR, 7 màn, 7 bảng; đổi chỗ Giai đoạn 3 và 4; ma trận bao phủ 86 FR, 68 màn, 32 popup, 45 bảng, 67 UC; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: thêm §9.5, sửa MOD-11, §9.1 → §9.3.
 
 *Hết tài liệu MOD-MTA-01 v1.1.*

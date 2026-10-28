@@ -6,7 +6,7 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Quyết định kiến trúc RAG (RAG Architecture Decisions) — RAD-MTA-01 |
 | **Phiên bản** | v1.1 |
-| **Ngày** | 21/10/2026 |
+| **Ngày** | 28/10/2026 |
 | **Trạng thái** | Draft |
 
 > **Phạm vi.** Mười bốn quyết định kiến trúc cho phần truy xuất tăng cường sinh (RAG) của phân hệ I — trợ lý ảo, MOD-11, chạy ở `rag-service`. Tài liệu chốt *chọn gì, vì sao, phải gánh hệ quả gì*. Cột, điểm cuối, màn hình cụ thể thuộc `06`, `07`, `02`; tài liệu này ghi lý do và nơi mỗi quyết định đã được tiếp nhận (§10).
@@ -55,6 +55,8 @@
 - **Kho véc-tơ** chuyển từ Qdrant sang **pgvector ngay trong Tenant DB** (RAD-04) — kéo theo RAD-03, RAD-07, RAD-08, RAD-13 gọn hơn, vì véc-tơ và dữ liệu quan hệ nay nằm chung một cơ sở dữ liệu, chung giao dịch.
 - **Nơi chạy** chuyển từ gói `module/i_assistant/` của một ứng dụng sang **`rag-service`** cổng 8086 (RAD-02, `05` §9.1).
 
+Ngày 28/10/2026, thêm một thay đổi: `rag-service` viết bằng **Python** và lấy dữ liệu của module khác **qua API** thay vì đọc thẳng bảng (RAD-02). RAD-03, RAD-06, RAD-07, RAD-08, RAD-11, RAD-13 sửa theo.
+
 **Nguyên tắc không đổi.** Mọi quyết định dưới đây tôn trọng các bất biến đã chốt:
 - Mỗi tenant một cơ sở dữ liệu; không bảng Tenant DB nào có cột `tenant_id`.
 - Mã tenant chỉ lấy từ JWT claim `tenant`.
@@ -102,9 +104,10 @@ Tra cứu ngày 13/10/2026; C5, C6, C12, C14 tra lại ngày 21/10/2026. Cột *
 | C9 | Lọc quyền **trước** khi xếp hạng là khuyến nghị phổ biến; lọc sau làm hụt kết quả và rò rỉ khi sót một đường mã. OWASP xếp kho véc-tơ cần nhận biết quyền vào nhóm LLM08 | OWASP Top 10 for LLM 2025; các bài thực hành | Đồng thuận thực hành |
 | C10 | *Spotlighting* — bọc ranh giới hoặc đánh dấu văn bản không tin cậy — giảm tỉ lệ tấn công injection gián tiếp từ trên 50% xuống dưới 2% trong thí nghiệm với các mô hình GPT | Hines và cộng sự, Microsoft, 2024 | Bài báo |
 | C11 | Hệ tác tử nên bị ràng buộc sao cho đầu vào không tin cậy **không kích hoạt được hành động hệ trọng**; kiểm soát an ninh phải nằm ngoài mô hình | *Design Patterns for Securing LLM Agents against Prompt Injections*, 2025 | Bài báo |
-| C12 | **Spring AI 2.0 GA ngày 12/06/2026**, nhắm Spring Boot 4.0/4.1 và Spring Framework 7; nâng từ 1.1 là thay đổi phá vỡ *(đổi tên mô-đun, dời lớp, đổi advisor)*. Google có SDK Java chính thức `com.google.genai:google-genai` (có gọi hàm) | Blog Spring; Maven Central | Chính thức |
+| C12 | **Spring AI 2.0 GA ngày 12/06/2026**, nhắm Spring Boot 4.0/4.1 và Spring Framework 7; nâng từ 1.1 là thay đổi phá vỡ *(đổi tên mô-đun, dời lớp, đổi advisor)*. Google có SDK chính thức cho Java (`com.google.genai:google-genai`) và cho Python (`google-genai`, giấy phép Apache-2.0), cả hai có nhúng và gọi hàm | Blog Spring; Maven Central; kho `googleapis/python-genai` | Chính thức |
 | C13 | Giá gói trả phí theo bảng tổng hợp tháng 9–10/2026: 3.5 Flash $1,50 vào / $9,00 ra mỗi 1 triệu token · 3.5 Flash-Lite $0,30 / $2,50 · `gemini-embedding-2` $0,20 mỗi 1 triệu token văn bản | Các trang tổng hợp giá | Bên thứ ba |
 | C14 | `com.pgvector:pgvector` 0.1.6 — thư viện Java chính thức của pgvector, đăng ký kiểu `vector` cho JDBC và Spring JDBC; giấy phép MIT | Kho pgvector-java; Maven Central | Chính thức |
+| C15 | `pgvector` cho Python — thư viện chính thức của pgvector, `register_vector` đăng ký kiểu `vector` cho psycopg 3 (cả kết nối đồng bộ và bất đồng bộ); giấy phép MIT | Kho pgvector-python | Chính thức |
 
 ---
 
@@ -144,43 +147,58 @@ Tra cứu ngày 13/10/2026; C5, C6, C12, C14 tra lại ngày 21/10/2026. Cột *
 
 ## RAD-02 — Nơi hiện thực
 
-**Bối cảnh.** Dự án RAG trước của nhóm, EDURAG, tách phần RAG thành một dịch vụ Python (FastAPI + LlamaIndex) cạnh lõi Node.js. SFLOW có backend Java Spring Boot 4.1 chia tám service (`05` §9.1); MOD-11 chạy ở **`rag-service`**. Bốn hàm tra cứu đơn (FR-72) đọc thẳng bảng của MOD-08, MOD-05 trên cùng Tenant DB (`05` §9.3).
+**Bối cảnh.**
+- EDURAG, dự án RAG trước của nhóm, tách phần RAG thành một dịch vụ Python (FastAPI + LlamaIndex) đứng sau lõi Node.js.
+- SFLOW có tám service (`05` §9.1); MOD-11 chạy ở **`rag-service`**; bảy service còn lại viết bằng Java Spring Boot 4.1.
+- Bản 21/10/2026 chọn Java và cho `rag-service` **đọc thẳng** bảng của MOD-08, MOD-05 trên cùng Tenant DB (`05` §9.3).
+- Ngày 28/10/2026, đối chiếu với mã backend đã dựng: bảng thật của các service Java **khác `06` ở nhiều cột** — tên cột trưởng đơn vị, cách lưu quyền của vai trò, thiếu bảng vai trò mặc định theo chức danh, tên cột người gửi đơn. Đọc thẳng bảng thì mỗi lần bên kia đổi lược đồ phải viết lại câu truy vấn. Hợp đồng chắc chắn được giữ là **API `07`**, vì giao diện cũng gọi chính nó.
 
 **Phương án đã xét.**
 
 | Phương án | Ưu | Nhược |
 |---|---|---|
-| **Java trong `rag-service`, SDK chính thức, JDBC thuần cho pgvector** | Một ngôn ngữ; cô lập dùng chung `TenantContext` và bộ định tuyến nguồn dữ liệu của `libs/common`; mọi bước lọc quyền nằm trong mã của nhóm | Không dùng lại được mã Python của EDURAG; tự viết bộ chia đoạn |
-| Giữ dịch vụ Python riêng như EDURAG | Dùng lại mã và 120 ca kiểm thử đã có | Python phải nhận mã tenant, phạm vi quyền, khoá riêng qua mạng ở mỗi câu hỏi; phải tự định tuyến tới Tenant DB lần nữa; thêm một ngôn ngữ, một ảnh |
+| **Python, chính là `rag-service`, lấy dữ liệu module khác qua API** | Tự kiểm mã thông báo, tự kết nối Tenant DB — không truyền mã tenant qua mạng ở mỗi câu hỏi; không phụ thuộc lược đồ bảng của service khác, nối với service Java thật chỉ đổi đường dẫn; dùng lại thiết kế và bài học của EDURAG; thực nghiệm (bge-m3, chấm độ bám nguồn) chạy cùng ngôn ngữ | Hai ngôn ngữ ở backend; service Java phải làm thêm khoảng mười điểm cuối nội bộ nhỏ; hợp đồng lệch chỉ lộ lúc chạy (`03` RR-20) |
+| Java trong `rag-service`, đọc thẳng bảng module khác *(bản 21/10)* | Một ngôn ngữ; dùng chung `TenantContext` và bộ định tuyến của `libs/common` | Gắn vào lược đồ bảng của service khác — đã lệch `06`; không dùng lại được mã Python của EDURAG; tự viết bộ chia đoạn |
+| Dịch vụ Python đứng sau một service Java, như EDURAG | Dùng lại mã và 120 ca kiểm thử đã có | Mỗi câu hỏi phải truyền mã tenant, phạm vi quyền, khoá riêng qua mạng; định tuyến tới Tenant DB lần nữa; thêm một tiến trình |
+| Python + LangChain hoặc LlamaIndex | Có sẵn bộ chia đoạn, kho véc-tơ pgvector, nhiều mã mẫu | Lớp trừu tượng che phần ghép prompt và bộ lọc — đúng phần đồ án phải trình bày; kho véc-tơ dựng sẵn giả định một bảng chung có cột siêu dữ liệu, không khớp lược đồ có `knowledge_files` và phạm vi đọc nối từ `knowledge_documents` |
 | Java + LangChain4j | Có sẵn bộ chia đoạn, kho véc-tơ pgvector, mô hình | Phát hành dày; lớp trừu tượng che prompt và bộ lọc, khó chứng minh luồng lọc quyền |
-| Java + Spring AI 2.0 | Đã GA, hợp Spring Boot 4 (C12) | `PgVectorStore` dùng **một bảng véc-tơ chung có cột siêu dữ liệu JSON**, lọc bằng biểu thức của framework — không khớp lược đồ có `knowledge_files`, phạm vi đọc nối từ `knowledge_documents`; mới qua một đợt thay đổi phá vỡ; che phần ghép prompt — đúng phần đồ án phải trình bày |
+| Java + Spring AI 2.0 | Đã GA, hợp Spring Boot 4 (C12) | `PgVectorStore` dùng **một bảng véc-tơ chung có cột siêu dữ liệu JSON**, lọc bằng biểu thức của framework — không khớp lược đồ phạm vi đọc; mới qua một đợt thay đổi phá vỡ; che phần ghép prompt |
 
-**Quyết định.** Viết bằng Java trong `rag-service` (`11` §4.8). Bốn phụ thuộc:
-- `com.google.genai:google-genai` — sinh véc-tơ nhúng, sinh câu trả lời có gọi hàm.
-- `com.pgvector:pgvector` (C14) — đăng ký kiểu `vector` cho JDBC; truy vấn viết bằng `JdbcTemplate`, không qua JPA.
-- Apache Tika — đã chốt ở `03` §3.
-- `libs/common` — `TenantContext`, bộ định tuyến, bộ đệm quyền, hạn mức.
+**Quyết định.** Viết bằng **Python 3.13 + FastAPI** trong `rag-service`; mã nguồn ở thư mục `sflow-rag/` (`11` §4.8).
+- **Ranh giới dữ liệu:** `rag-service` chỉ sở hữu 7 bảng tri thức, thư mục tệp tri thức và khoá Redis của mình. Mọi dữ liệu khác lấy qua API:
+  - **đơn, mẫu đơn:** API công khai `07`, gửi kèm mã thông báo của người hỏi — service chủ tự kiểm quyền và phạm vi;
+  - **hồ sơ quyền** (chuỗi đơn vị, vai trò, quyền), **thông số kết nối Tenant DB**, **hạn mức gói**, **bộ đếm lượt dùng**, **khoá riêng**, **nhật ký**: điểm cuối nội bộ đặc tả ở `rag-service-contract.md`.
+- **Phụ thuộc chính:**
+  - `google-genai` — SDK Python chính thức của Google (C12), sinh véc-tơ nhúng, sinh câu trả lời có gọi hàm;
+  - `psycopg` 3 + `pgvector` (C15) — đăng ký kiểu `vector`; SQL viết tay, không ORM;
+  - pypdf, python-docx, openpyxl — bóc tách (`03` §3.2.1);
+  - httpx — gọi service khác;
+  - PyJWT, cryptography — cùng khoá ký mã thông báo và cùng định dạng mã hoá với các service Java.
+- Không dùng LangChain, LlamaIndex, Spring AI.
 
-Không dùng LangChain4j, Spring AI hay dịch vụ Python. **Giữ thiết kế của EDURAG, viết lại bằng Java:**
+**Giữ thiết kế của EDURAG, viết lại theo ranh giới mới:**
 
 | EDURAG | SFLOW (`11` §4.8) | Giữ lại |
 |---|---|---|
-| `parser.py` | `ingestion/TextExtractor` | Nhận dạng tiêu đề; luật phát hiện trang quét |
-| `ingestion.py` | `ingestion/IngestionPipeline`, `TextChunker` | Cách chia đoạn; giao thức chỉ bật đoạn sau khi lưu xong |
-| `llm_setup.py` | `llm/GeminiClient` | Mô hình chọn qua cấu hình; temperature thấp |
-| `rag_engine.py` | `retrieval/RetrievalService`, `chat/ChatService`, `retrieval/CitationBuilder` | Top-k, ngưỡng, lịch sử 6 tin, hậu kiểm `[n]` |
-| Gọi `qdrant-client` | `vectorstore/PgVectorStore` | Bộ lọc trong câu truy vấn |
+| `parser.py` | `ingestion/extract/` | Nhận dạng tiêu đề; luật phát hiện trang quét |
+| `ingestion.py` | `ingestion/pipeline.py`, `ingestion/chunker.py` | Cách chia đoạn; giao thức chỉ bật đoạn sau khi lưu xong |
+| `llm_setup.py` | `llm/` | Mô hình chọn qua cấu hình; temperature thấp |
+| `rag_engine.py` | `retrieval/`, `chat/` | Top-k, ngưỡng, lịch sử 6 tin, hậu kiểm `[n]` |
+| Gọi `qdrant-client` | `vectorstore/pg_vector_store.py` | Bộ lọc trong câu truy vấn |
 
 **Lý do.**
-- Phần điều phối RAG gắn chặt với cơ chế đa người thuê và phân quyền vốn đã ở Java.
-- Các lớp tự viết (`AuthorizedChunk`, hậu kiểm trích dẫn, 4 hàm có kiểm quyền) chính là nội dung đồ án, không nên ẩn sau framework.
+- Cô lập vẫn chứng minh bằng chính cơ sở dữ liệu của tenant (RAD-03): `rag-service` kết nối đúng Tenant DB theo mã tenant trong mã thông báo, không cần chung mã với service Java.
+- Bốn hàm tra cứu đơn gọi API đơn bằng quyền của người hỏi, nên `BR-75`, `BR-76` do chính service chủ ép — không phải viết lại luật phạm vi xem đơn lần thứ hai.
+- Các lớp tự viết (`AuthorizedChunk`, hậu kiểm trích dẫn, 4 hàm tra cứu) chính là nội dung đồ án, không nên ẩn sau framework.
 - SDK chính thức đủ cho hai việc cần dùng (nhúng, sinh có gọi hàm); không cần lớp trừu tượng đa nhà cung cấp.
 
 **Hệ quả phải gánh.**
-- Viết lại khoảng 1.500 dòng tương đương bằng Java; tự viết `TextChunker`.
-- Đổi nhà cung cấp mô hình phải sửa `llm/` (`11` §4.8 đã ghi).
+- Hai ngôn ngữ ở backend; hợp đồng giữ bằng `rag-service-contract.md`, một BE giả lập và bộ kiểm hợp đồng (`03` RR-20).
+- Mỗi câu hỏi thêm một lời gọi lấy hồ sơ quyền, đệm 30 giây — gỡ vai trò có hiệu lực ở trợ lý chậm tối đa 30 giây.
+- 7 bảng tri thức không có khoá ngoại sang bảng của service khác; `rag-service` tự chạy migration cho chúng.
+- Tự viết bộ chia đoạn; đổi nhà cung cấp mô hình phải sửa `llm/`.
 
-**Căn cứ.** C12, C14; `05` §9.1, §9.3; `11` §4.8.
+**Căn cứ.** C12, C15; `03` ADR-25, RR-20; `05` §9.1 → §9.3; `11` §4.8; `rag-service-contract.md`.
 
 ## RAD-03 — Cô lập dữ liệu ở tầng véc-tơ
 
@@ -196,14 +214,14 @@ Không dùng LangChain4j, Spring AI hay dịch vụ Python. **Giữ thiết kế
 | Khớp tầng quan hệ | **Trùng khớp** — chính là tầng quan hệ | Đưa `tenant_id` trở lại, trái bất biến | Một phần |
 
 **Quyết định.** Véc-tơ nằm ở bảng `knowledge_chunks` **trong Tenant DB của từng tenant** (RAD-04). Cô lập tầng véc-tơ **là** cô lập tầng quan hệ. Năm lớp phòng thủ:
-1. **Nguồn mã tenant** chỉ từ JWT claim `tenant` → `TenantFilter` → `TenantContext`. Không điểm cuối EP-11-* nào nhận mã tenant từ client.
-2. **Chốt ở tầng định tuyến.** `VectorStorePort` không có tham số tenant; câu truy vấn chạy trên kết nối do bộ định tuyến của `libs/common` chọn theo `TenantContext`. Ngữ cảnh rỗng thì **ném lỗi**, không có cơ sở dữ liệu mặc định.
-3. **Luồng nền.** Tác vụ đánh chỉ mục chạy trong `TenantScopedRunner`, nạp ngữ cảnh rồi xoá trong khối `try/finally`; `@Async` dùng `TaskDecorator` (`03` RR-01).
-4. **Quy tắc ArchUnit.** Chỉ gói `vectorstore/` được viết câu SQL có toán tử véc-tơ.
+1. **Nguồn mã tenant** chỉ từ JWT claim `tenant`. Không điểm cuối EP-11-* nào nhận mã tenant từ client.
+2. **Chốt ở tầng kết nối.** `VectorStorePort` không có tham số tenant; câu truy vấn chạy trên kết nối mà tầng tenancy của `rag-service` cấp cho đúng yêu cầu đó, theo mã tenant trong mã thông báo (*dependency* của FastAPI, trả lại trong `finally`). Không có cơ sở dữ liệu mặc định; thiếu mã tenant thì từ chối. Không biến toàn cục nào giữ tenant.
+3. **Luồng nền.** Việc đánh chỉ mục tự mở kết nối theo tenant một cách tường minh và đóng trong `finally` — không dựa vào ngữ cảnh của yêu cầu HTTP (`03` RR-01).
+4. **Luật import-linter.** Chỉ gói `vectorstore/` được viết câu SQL có toán tử véc-tơ.
 5. **Kiểm thử chứng minh:**
    - **Canary:** nạp vào tenant A tài liệu chứa một chuỗi độc nhất; hỏi từ tenant B 1.000 lần, một nửa song song trên bể luồng dùng lại (`01` NFR-57). Kỳ vọng 0 đoạn của A trong kết quả và 0 lần chuỗi xuất hiện trong câu trả lời.
    - **Nạp đồng thời** A và B → mỗi đoạn nằm đúng Tenant DB.
-   - Mở rộng ca nhóm *tài liệu* trong `PerEntityGroupIsolationIT` (`11` §14) và màn kiểm chứng cô lập SCR-28.
+   - Bộ kiểm thử cô lập của `rag-service` (`11` §6) và ca nhóm *tài liệu* ở màn kiểm chứng cô lập SCR-28.
 
 **Lý do.** Đồ án lấy cô lập dữ liệu làm trọng tâm học thuật (`01` §1.4). Đặt véc-tơ trong Tenant DB thì chứng minh cô lập **bằng đúng một cơ chế** cho mọi loại dữ liệu, thay vì hai cơ chế song song (cơ sở dữ liệu riêng + collection riêng) như bản 13/10.
 
@@ -297,7 +315,7 @@ Không dùng LangChain4j, Spring AI hay dịch vụ Python. **Giữ thiết kế
 - PDF quét: **không OCR** · OCR bằng LlamaParse như EDURAG · OCR bằng Tesseract · Gemini đọc trang ảnh.
 
 **Quyết định.**
-1. **Bóc tách** bằng Apache Tika, dò kiểu nội dung thật của tệp (`NFR-19`).
+1. **Bóc tách** bằng pypdf (theo trang), python-docx, openpyxl, charset-normalizer; dò kiểu nội dung thật của tệp bằng chữ ký tệp (`NFR-19`).
 2. **Chia theo cấu trúc** như EDURAG:
    - Nhận dạng tiêu đề *Chương / Phần / Mục / Bài / 1.2.*, thêm mẫu *Điều n*.
    - Tiêu đề kế thừa qua trang; không cắt xuyên mục trừ khi mục quá ngắn.
@@ -312,7 +330,7 @@ Không dùng LangChain4j, Spring AI hay dịch vụ Python. **Giữ thiết kế
 
 **Hệ quả phải gánh.** Tự viết bộ chia đoạn · không có bộ đếm token cục bộ cho Gemini → ước lượng theo ký tự, kiểm bằng API đếm token trên mẫu · văn bản ẩn trong PDF *(chữ trắng)* vẫn bị bóc ra (RAD-10) · PDF quét bị từ chối ở bản Must.
 
-**Căn cứ.** `01` FR-68, BR-89; `02` SCR-61, SCR-62; `03` §3 (Tika); `11` §4.8 `ingestion/`.
+**Căn cứ.** `01` FR-68, BR-89; `02` SCR-61, SCR-62; `03` §3.2.1; `11` §4.8 `ingestion/`.
 
 ## RAD-07 — Pipeline đánh chỉ mục
 
@@ -323,7 +341,7 @@ Không dùng LangChain4j, Spring AI hay dịch vụ Python. **Giữ thiết kế
 | Phương án | Kết luận |
 |---|---|
 | `@Async` thuần, khởi động lại thì đánh dấu lỗi *(v1.0)* | Không thử lại, không lũy đẳng, mất việc khi khởi động lại |
-| **Bảng `knowledge_files` trong Tenant DB làm hàng đợi bền + `@Async` đánh thức + `@Scheduled` quét bù** | **Chọn** |
+| **Bảng `knowledge_files` trong Tenant DB làm hàng đợi bền + luồng nền đánh thức + bộ quét bù định kỳ** | **Chọn** |
 | Topic Redpanda `knowledge.ingest.requested` | Loại: hàng đợi phải bền theo từng tenant và mang trạng thái hiển thị được (giai đoạn, lần thử) — trạng thái đó đằng nào cũng phải ghi vào Tenant DB; thêm topic là thêm một nơi lệch nhau. `05` §9.4 chỉ giữ một topic cho thông báo |
 | Thư viện job dùng bảng (db-scheduler, JobRunr) | Loại: bảng hàng đợi chung phải đặt ở một cơ sở dữ liệu chung — Master — tức ghi từ phạm vi tenant vào Master, phạm phép kiểm 6 của `07` |
 
@@ -334,7 +352,7 @@ Không dùng LangChain4j, Spring AI hay dịch vụ Python. **Giữ thiết kế
 
    | Giai đoạn | Việc | Lỗi ở bước này |
    |---|---|---|
-   | EXTRACT | Tika bóc chữ; kiểm số trang, số dòng, bản quét | Vi phạm `BR-89` hay bản quét → *thất bại*, không thử lại |
+   | EXTRACT | Bóc chữ (RAD-06); kiểm số trang, số dòng, bản quét | Vi phạm `BR-89` hay bản quét → *thất bại*, không thử lại |
    | CHUNK | Chia đoạn theo RAD-06; dò câu ra lệnh để gắn cờ (RAD-10); kiểm trần số đoạn (RAD-11) | Vượt trần → *thất bại* `CHUNK_LIMIT` |
    | EMBED | Nhúng theo lô qua bộ giới hạn tốc độ | Lỗi tạm thời → thử lại; lỗi vĩnh viễn → *thất bại* |
    | INDEX | Ghi các đoạn của tệp này vào `knowledge_chunks` — **chưa ai tìm thấy**, vì truy xuất chỉ đọc đoạn của tệp đang phục vụ | Rollback giao dịch ghi, thử lại |
@@ -343,7 +361,7 @@ Không dùng LangChain4j, Spring AI hay dịch vụ Python. **Giữ thiết kế
    Từ lúc giao dịch kích hoạt **commit**, câu hỏi kế tiếp chỉ thấy đoạn mới; trước đó chỉ thấy đoạn cũ (`BR-98`). Không có khoảnh khắc lẫn hai bản.
 4. **Thử lại.** Lỗi tạm thời *(429, 5xx, hết thời gian chờ)* → tệp về `UPLOADED` với `next_attempt_at` lùi 1 / 5 / 15 phút, **tối đa 3 lần** (`BR-99`). Quá 3 lần → *thất bại* `RETRY_EXHAUSTED`. Mỗi lần thử một dòng `knowledge_index_runs` *(lần, bắt đầu, kết thúc, giai đoạn dừng, kết quả, lý do)* — nguồn của bảng *Lịch sử xử lý* SCR-67. Nút *Xử lý lại* (EP-11-07) đặt lại số lần thử.
 5. **Lũy đẳng.** Trùng `content_hash` và `index_version` với tệp đang phục vụ thì bỏ qua EMBED — chép véc-tơ sẵn có.
-6. **Bộ quét bù** `@Scheduled` mỗi 2 phút trong `rag-service`, đi qua các tenant có bật trợ lý bằng `TenantScopedRunner`, nhặt việc chờ và việc `PROCESSING` treo quá 15 phút (`claimed_at`). Lúc khởi động, việc dở **được xếp lại hàng** thay vì chuyển thẳng *thất bại*.
+6. **Bộ quét bù** mỗi 2 phút trong `rag-service`, đi qua các tenant có bật trợ lý, mỗi tenant tự mở kết nối riêng, nhặt việc chờ và việc `PROCESSING` treo quá 15 phút (`claimed_at`). Lúc khởi động, việc dở **được xếp lại hàng** thay vì chuyển thẳng *thất bại*.
 7. **Giới hạn tốc độ.** Bộ giới hạn tốc độ nhúng cho khoá nền tảng nằm trên **Redis**, dùng chung mọi bản sao; lùi dần khi gặp 429. Mỗi tenant tối đa 1 việc cùng lúc; bộ thực thi 2 luồng mỗi bản sao. Tenant có khoá riêng thì nhúng bằng khoá riêng.
 8. **Báo tiến độ.** `current_stage`, `attempt_count`, `next_attempt_at` hiện ở SCR-61, SCR-67. Giao diện hỏi vòng 5 giây khi còn tài liệu đang xử lý — cùng khuôn với `03` ADR-11, không dùng SSE.
 
@@ -372,12 +390,13 @@ Không dùng LangChain4j, Spring AI hay dịch vụ Python. **Giữ thiết kế
 1. **Một phạm vi mỗi tài liệu**, giữ mô hình `scope_type` ALL · DEPARTMENT · ROLE. Phạm vi DEPARTMENT **gồm cả các đơn vị con**.
 2. **Tập được phép tính ở mỗi câu hỏi**, từ danh tính trong phiên máy chủ:
    - Chuỗi đơn vị từ đơn vị của người hỏi lên tới gốc — tối đa 5 cấp.
-   - Vai trò của người hỏi (`user_roles` ∪ `position_roles`), dùng lại bộ đệm quyền trên Redis (`03` ADR-19).
+   - Vai trò của người hỏi (`user_roles` ∪ `position_roles`).
+   - Cả hai lấy từ **hồ sơ quyền** do service tổ chức trả qua điểm cuối nội bộ (`rag-service-contract.md`), đệm 30 giây trên Redis — `rag-service` không đọc thẳng bảng tổ chức (RAD-02).
 3. **Một câu SQL** làm cả bốn việc: nối `knowledge_chunks` → `knowledge_files` → `knowledge_documents`; giữ đoạn của **tệp đang phục vụ** (`d.active_file_id = c.file_id`); giữ đúng **phiên bản chỉ mục** của câu hỏi; áp phạm vi `(scope_type = 'ALL' OR scope_dept_id = ANY(:chuỗiĐơnVị) OR scope_role_id = ANY(:vaiTrò))`; rồi mới **xếp hạng** theo `embedding <=> :véc-tơCâuHỏi`. Người có `KNOWLEDGE_MANAGE` bỏ điều kiện phạm vi.
 
    Tính theo chuỗi tổ tiên của người hỏi, không theo cây con của tài liệu, nên **đổi cơ cấu tổ chức không phải cập nhật gì ở đoạn**. Phạm vi đọc là cột của tài liệu, đọc **trong cùng ảnh chụp giao dịch** với đoạn — không có độ trễ đồng bộ để bắt lại.
-4. **Ràng buộc bằng kiểu.** Chỉ hàm truy vấn duy nhất của `PgVectorStore` dựng được kiểu `AuthorizedChunk`; `PromptAssembler` chỉ nhận kiểu này. Lập trình viên không thể đưa đoạn chưa lọc vào prompt.
-5. **Đổi phạm vi** (EP-11-05) có hiệu lực ngay ở câu hỏi kế tiếp — chỉ một câu `UPDATE` trên `knowledge_documents`. Đơn vị bị xoá làm `scope_dept_id` thành NULL → tài liệu **đóng lại** (không phạm vi nào khớp).
+4. **Ràng buộc bằng kiểu.** Chỉ hàm truy vấn duy nhất của `PgVectorStore` dựng được kiểu `AuthorizedChunk`; bộ ghép prompt chỉ nhận kiểu này. Ép bằng mypy (kiểu) và import-linter (không gói nào khác import được hàm dựng). Lập trình viên không thể đưa đoạn chưa lọc vào prompt.
+5. **Đổi phạm vi** (EP-11-05) có hiệu lực ngay ở câu hỏi kế tiếp — chỉ một câu `UPDATE` trên `knowledge_documents`. Đơn vị hay vai trò bị xoá thì không còn nằm trong hồ sơ quyền của ai → tài liệu **đóng lại** (không phạm vi nào khớp) — cùng ý nghĩa với `SET NULL` dù bảng tri thức không có khoá ngoại sang bảng tổ chức.
 6. **Lời từ chối thống nhất.** *"Không có tài liệu"* và *"không được xem"* trả cùng một câu (`BR-93`), không để lộ sự tồn tại của tài liệu.
 
 **Nguyên tắc chống lộ qua mô hình: mô hình chỉ biết những gì người hỏi được đọc.**
@@ -392,9 +411,9 @@ Không dùng LangChain4j, Spring AI hay dịch vụ Python. **Giữ thiết kế
 
 **Lý do.** Chỉ đoạn được phép mới vào tập xếp hạng → không hụt kết quả (`BR-92`). Lọc và xếp hạng trong cùng câu truy vấn trên cùng cơ sở dữ liệu → không còn lớp *"kiểm lại với CSDL"* phải viết riêng như bản 13/10. Ràng buộc bằng kiểu dữ liệu khiến không thể bỏ sót bước lọc.
 
-**Hệ quả phải gánh.** Bộ lọc hẹp làm HNSW phải quét lặp nhiều hơn (RAD-04) → đo ở §9. Mỗi câu hỏi thêm một truy vấn chuỗi đơn vị (đệm được).
+**Hệ quả phải gánh.** Bộ lọc hẹp làm HNSW phải quét lặp nhiều hơn (RAD-04) → đo ở §9. Mỗi câu hỏi thêm một lời gọi lấy hồ sơ quyền (đệm 30 giây) — gỡ vai trò có hiệu lực ở trợ lý chậm tối đa 30 giây.
 
-**Căn cứ.** C5, C9; `01` FR-69, BR-75, BR-76, BR-92, BR-93, CH-25; `03` ADR-19; `07` EP-11-05, EP-11-08.
+**Căn cứ.** C5, C9; `01` FR-69, BR-75, BR-76, BR-92, BR-93, CH-25; `07` EP-11-05, EP-11-08; `rag-service-contract.md`.
 
 ## RAD-09 — Luồng truy vấn
 
@@ -412,7 +431,7 @@ Không dùng LangChain4j, Spring AI hay dịch vụ Python. **Giữ thiết kế
 |---|---|---|
 | 1 | Kiểm đầu vào | 3–2.000 ký tự (SCR-64) → sai thì **MSG-137** |
 | 2 | Lời chào, cảm ơn | Khớp danh sách mẫu phía máy chủ → trả câu cố định **MSG-124**, **không gọi mô hình, không tính lượt** |
-| 3 | Giữ chỗ hạn mức | Tăng bộ đếm tháng nguyên tử và bộ đếm ngày toàn nền tảng, xem RAD-11 |
+| 3 | Giữ chỗ hạn mức | Giữ chỗ lượt tháng qua điểm cuối nội bộ của service nền tảng (tăng nguyên tử ở phía đó) và tăng bộ đếm ngày toàn nền tảng trên Redis, xem RAD-11 |
 | 4 | Câu dùng để truy xuất | Câu ngắn hoặc có đại từ chỉ ngược *("còn … thì sao", "nó", "cái đó")* → ghép thêm câu hỏi liền trước. Không viết lại bằng mô hình |
 | 5 | Truy xuất | Dense top-20, cộng từ khoá top-20 từ `search_text` nếu tìm kiếm lai qua được xác minh ở §9, hợp nhất bằng **RRF** ngay trong SQL → lấy **top-5**. Luôn áp bộ lọc RAD-08. Bỏ đoạn bị gắn cờ nghi vấn khỏi tập đưa vào prompt (RAD-10) |
 | 6 | Ngưỡng có căn cứ | Ít nhất một đoạn có điểm cô-sin ≥ ngưỡng. Ngưỡng **hiệu chỉnh bằng RAD-12**; không dùng con số 0,35 của EDURAG |
@@ -463,13 +482,13 @@ Không dùng LangChain4j, Spring AI hay dịch vụ Python. **Giữ thiết kế
 
 | Đại lượng | Chặn? | Đếm ở đâu | Ghi chú |
 |---|---|---|---|
-| Lượt hỏi mỗi tháng (`BR-80`, `BR-84`) | **Chặn** — `MSG-44` | `tenant_usages.ai_call_count`, Master *(ngoại lệ đã có của `BR-88`)* | Một lượt = một câu hỏi có gọi mô hình trả lời. Chỉ trừ khi dùng khoá nền tảng (FR-70) |
+| Lượt hỏi mỗi tháng (`BR-80`, `BR-84`) | **Chặn** — `MSG-44` | `tenant_usages.ai_call_count`, Master *(ngoại lệ đã có của `BR-88`)* — `rag-service` giữ chỗ và hoàn lượt qua điểm cuối nội bộ của service nền tảng | Một lượt = một câu hỏi có gọi mô hình trả lời. Chỉ trừ khi dùng khoá nền tảng (FR-70) |
 | **Trần ngày toàn nền tảng** (`BR-91`) | **Chặn tạm** — `MSG-122` | Bộ đếm **Redis** theo ngày, hết hạn lúc 0 giờ giờ Việt Nam, dùng chung mọi bản sao | Đếm **lượt gọi API** (cả nhúng lẫn trả lời), không đếm câu hỏi — Google tính theo lượt gọi. Trần đặt bằng cấu hình triển khai của `rag-service` *(ConfigMap)*, khoảng 80% hạn mức ngày đo được ở §9 — **không có màn hình**. Redis mất dữ liệu thì bộ đếm về 0; khi đó lỗi 429 của Google được xử lý mềm |
-| **Số đoạn đã đánh chỉ mục** (`BR-90`) | **Chặn ghi, không chặn đọc** *(khuôn CH-07)*: tệp vượt trần → *thất bại* `CHUNK_LIMIT` | Đếm trực tiếp từ Tenant DB khi kiểm; bản chụp cho System Admin ở `tenant_usages.knowledge_chunk_count` *(cùng ngoại lệ `BR-88`)* | Trần theo gói **0 / 5.000 / 20.000**, cột `service_packages.max_knowledge_chunks`. Áp cả khi tenant dùng khoá riêng, vì đoạn nằm trên hạ tầng nền tảng |
+| **Số đoạn đã đánh chỉ mục** (`BR-90`) | **Chặn ghi, không chặn đọc** *(khuôn CH-07)*: tệp vượt trần → *thất bại* `CHUNK_LIMIT` | Đếm trực tiếp từ Tenant DB khi kiểm; bản chụp cho System Admin ở `tenant_usages.knowledge_chunk_count` *(cùng ngoại lệ `BR-88`)*, gửi qua điểm cuối nội bộ của service nền tảng | Trần theo gói **0 / 5.000 / 20.000**, cột `service_packages.max_knowledge_chunks`. Áp cả khi tenant dùng khoá riêng, vì đoạn nằm trên hạ tầng nền tảng |
 | Dung lượng tệp | Chặn — `MSG-41` | Như v1.0, cộng tệp tri thức với tệp đính kèm đơn | — |
 | Token | **Đo, không chặn** | Bảng `llm_usage_logs` ở Tenant DB, mỗi lượt gọi một dòng *(theo EDURAG)*: thao tác, mô hình, nguồn khoá, token vào, token ra kể cả token suy nghĩ, độ trễ, kết quả | Mỗi lượt đã có trần đầu vào và đầu ra, nên token bị chặn gián tiếp (`NFR-60`) |
 
-- **Chống vượt khi chạy đồng thời:** tăng bộ đếm tháng bằng một câu `UPDATE … WHERE ai_call_count < :limit` **trước** khi gọi mô hình; gọi lỗi thì hoàn lại, giữ đúng nhánh E5 của `04` §6.2.9.
+- **Chống vượt khi chạy đồng thời:** điểm cuối giữ chỗ của service nền tảng tăng bộ đếm tháng bằng một câu `UPDATE … WHERE ai_call_count < :limit`; `rag-service` gọi nó **trước** khi gọi mô hình, gọi mô hình lỗi thì gọi điểm cuối hoàn lượt — giữ đúng nhánh E5 của `04` §6.2.9.
 - **Hiển thị cho Tenant Admin:** màn **SCR-69** *Mức dùng trợ lý* (EP-11-21) — lượt đã dùng / hạn mức · số đoạn / trần · tài liệu theo trạng thái · dung lượng tri thức · token trong tháng · lượt theo ngày. Cảnh báo khi đạt 90% (CH-07). SCR-63 chỉ hiện thanh lượt hỏi. System Admin xem lượt hỏi và số đoạn ở SCR-21.
 
 **Lý do.**
@@ -531,11 +550,11 @@ Không dùng LangChain4j, Spring AI hay dịch vụ Python. **Giữ thiết kế
 
 | Thao tác | Việc với tầng tri thức |
 |---|---|
-| FR-02 khởi tạo | Migration `V1` của nhánh `tenant/` tạo luôn các bảng tri thức, phần mở rộng `vector` và chỉ mục HNSW |
+| FR-02 khởi tạo | Cụm cài sẵn `vector`, `unaccent` vào `template1`, nên Tenant DB mới có luôn phần mở rộng. `rag-service` tự tạo các bảng tri thức và chỉ mục HNSW khi chạm tenant lần đầu |
 | FR-09 sao lưu | `pg_dump` của Tenant DB **chứa luôn véc-tơ**; thư mục tệp gốc `/data/uploads/tenant_<mã>/knowledge/` sao kèm, đẩy ra ngoài máy bằng rclone |
 | FR-09 phục hồi | Phục hồi Tenant DB là phục hồi luôn chỉ mục — cùng một thời điểm, không có độ lệch. Tệp gốc thiếu so với `knowledge_files` thì tài liệu vẫn tra cứu được, chỉ nút *Mở tài liệu gốc* báo không mở được |
 | FR-03 xoá sau 90 ngày | `DROP DATABASE` xoá cả đoạn và véc-tơ; xoá thư mục tệp |
-| FR-08 nâng cấp cấu trúc | Migration bình thường. Đổi số chiều véc-tơ = migration đổi kiểu cột + đánh dấu mọi tệp cần đánh chỉ mục lại |
+| FR-08 nâng cấp cấu trúc | Migration riêng của `rag-service`, áp cho từng tenant dưới khoá `pg_advisory_xact_lock`. Đổi số chiều véc-tơ = migration đổi kiểu cột + đánh dấu mọi tệp cần đánh chỉ mục lại |
 
 **Lý do.** Một bản sao duy nhất cho một tenant thì phục hồi luôn nhất quán; sinh lại véc-tơ cho cả kho khi phục hồi sẽ tiêu hạn mức nhúng nhiều ngày (C1) — nay không cần. Mọi thao tác vẫn nằm trong các ngoại lệ vòng đời của `BR-88`.
 
@@ -551,7 +570,7 @@ Không dùng LangChain4j, Spring AI hay dịch vụ Python. **Giữ thiết kế
 
 **Quyết định — FR-81, mức S:**
 1. Khối *Tài liệu liên quan* ở SCR-52 *(soạn đơn)* và SCR-54 *(chi tiết đơn)* hiện **tối đa 3 tài liệu**, mỗi tài liệu một đoạn liên quan nhất, kèm vị trí.
-2. **Câu truy vấn** = tên mẫu đơn + lĩnh vực + tên bước hiện tại. Không lấy nội dung người dùng nhập.
+2. **Câu truy vấn** = tên mẫu đơn + lĩnh vực + tên bước hiện tại. Không lấy nội dung người dùng nhập. Các tên này lấy qua API mẫu đơn, đơn của `07` bằng mã thông báo của người xem — không xem được đơn thì không có gợi ý.
 3. **Chỉ truy xuất — 0 lượt gọi mô hình trả lời, không tính lượt hỏi.** Véc-tơ của câu truy vấn được đệm trên **Redis** theo khoá *(mã tenant, mã mẫu đơn, tên bước, phiên bản chỉ mục)*; câu truy vấn không chứa dữ liệu cá nhân nên đệm được an toàn. Kết quả vẫn lọc theo quyền của từng người xem (RAD-08).
 4. Chỉ hiện khi gói bật mô-đun trợ lý và người xem có `KNOWLEDGE_QUERY`.
 5. Điểm cuối **EP-11-20** `GET /api/t/ai/related-documents?formId=` hoặc `?ticketId=`.
@@ -573,6 +592,7 @@ Không dùng LangChain4j, Spring AI hay dịch vụ Python. **Giữ thiết kế
 | Cô lập tầng véc-tơ + kiểm thử canary (RAD-03) | **Must** | 1–2 | ★★★ Nối thẳng trọng tâm đa người thuê |
 | Phân quyền ở tầng truy xuất (RAD-08) | **Must** | 2 | ★★ Phân tích được rủi ro lộ qua mô hình |
 | Pipeline bền: hàng đợi trong Tenant DB, thử lại, lũy đẳng, kích hoạt một giao dịch (RAD-07) | **Must** | 2 | ★ Giải trình được vì sao không cần broker |
+| Hợp đồng với service Java, BE giả lập, bộ kiểm hợp đồng (RAD-02) | **Must** | 2–3 | ★ Nối với service thật chỉ đổi đường dẫn |
 | Chống prompt injection mức cơ bản (RAD-10) | **Must** | 2 | ★★ Chủ đề thời sự, có kịch bản trình diễn |
 | Hạn mức và đo lường theo tenant (RAD-11) | **Must** | 2 | ★ Khía cạnh SaaS |
 | Đánh giá chất lượng ngoại tuyến (RAD-12) | **Must** | 3–4 | ★★★ Biến nhận định thành số đo |
@@ -585,7 +605,7 @@ Không dùng LangChain4j, Spring AI hay dịch vụ Python. **Giữ thiết kế
 | Phản hồi dần, OCR bằng LlamaParse, bộ đệm ngữ nghĩa, viết lại câu hỏi bằng mô hình, router riêng | **Won't** | — | Lý do ở RAD-06, RAD-08, RAD-09 |
 | Tinh chỉnh *(fine-tune)* mô hình | **Won't** | — | Lý do ở §7 |
 
-**Tổng Must ≈ 20–24 ngày-người**, khoảng 2,5–3 tuần cho 2 người. Should thêm khoảng 4–5. Chuyển sang pgvector bớt khoảng 1 ngày-người so với bản 13/10 — không còn giao thức nhất quán hai kho và bước đối chiếu khi phục hồi.
+**Tổng Must ≈ 22–27 ngày-người**, khoảng 3 tuần cho 2 người — tính cả phần hợp đồng với service Java do chuyển sang Python. Should thêm khoảng 4–5. Chuyển sang pgvector bớt khoảng 1 ngày-người so với bản 13/10 — không còn giao thức nhất quán hai kho và bước đối chiếu khi phục hồi.
 
 ---
 
@@ -595,10 +615,10 @@ EDURAG là dự án RAG trước của nhóm: trợ lý học tập, **một ng�
 
 | Nhóm | Hạng mục |
 |---|---|
-| **Giữ nguyên** | Chọn mô hình qua cấu hình · nhận dạng tiêu đề và kế thừa tiêu đề qua trang · chia 512/50 · top-5 · lịch sử 6 tin · temperature thấp · hậu kiểm `[n]`, không có nguồn thì từ chối · `content_hash` · lưu phiên bản mô hình nhúng · đoạn chỉ được tìm thấy sau khi lưu xong · báo giai đoạn xử lý · `llm_usage_logs` mỗi lượt gọi một dòng · luật phát hiện trang quét · kiểm thử ngoại tuyến bằng nhà cung cấp giả tất định |
+| **Giữ nguyên** | Viết bằng Python, FastAPI · chọn mô hình qua cấu hình · nhận dạng tiêu đề và kế thừa tiêu đề qua trang · chia 512/50 · top-5 · lịch sử 6 tin · temperature thấp · hậu kiểm `[n]`, không có nguồn thì từ chối · `content_hash` · lưu phiên bản mô hình nhúng · đoạn chỉ được tìm thấy sau khi lưu xong · báo giai đoạn xử lý · `llm_usage_logs` mỗi lượt gọi một dòng · luật phát hiện trang quét · kiểm thử ngoại tuyến bằng nhà cung cấp giả tất định |
 | **Đổi** | Qdrant → **pgvector trong Tenant DB** · giao thức bật đoạn hai kho → **kích hoạt trong một giao dịch** · mô hình nhúng `001` → `gemini-embedding-2` (C3) · mô hình trả lời mặc định 3.5 Flash → Flash-Lite (C1) · router 2 lượt → 1 lượt có gọi hàm + mẫu chào cố định · OCR bằng LlamaParse → không OCR ở Must · ngưỡng 0,35 → hiệu chỉnh lại · Markdown + LaTeX → định dạng cơ bản có lọc · bảng job riêng → `knowledge_files` vừa là tệp vừa là hàng đợi · bảng `citations` riêng → `chat_messages.sources` kiểu `JSONB` |
 | **Bổ sung — EDURAG không có** | Cô lập theo tenant · phân quyền theo đơn vị và vai trò · 4 hàm tra cứu đơn · hạn mức theo gói · chống prompt injection · đánh giá bằng số đo thật · định dạng XLSX · lịch sử từng lần thử |
-| **Không mang sang** | Dịch vụ Python riêng · chuyển DOCX sang PDF bằng LibreOffice · kho dữ liệu mẫu phát hành qua lưu trữ đám mây · ẩn/hiện tài liệu và xoá mềm *(FR-68 là xoá hẳn)* |
+| **Không mang sang** | Dịch vụ Python đứng sau một lõi khác — `rag-service` tự nhận yêu cầu và tự kết nối Tenant DB · LlamaIndex, `qdrant-client` · chuyển DOCX sang PDF bằng LibreOffice · kho dữ liệu mẫu phát hành qua lưu trữ đám mây · ẩn/hiện tài liệu và xoá mềm *(FR-68 là xoá hẳn)* |
 
 ---
 
@@ -638,7 +658,20 @@ EDURAG là dự án RAG trước của nhóm: trợ lý học tập, **một ng�
 
 **Làm sao chắc không rò chéo tenant?** Mã tenant chỉ đến từ JWT · cổng véc-tơ không nhận tham số tenant · véc-tơ nằm trong cơ sở dữ liệu riêng của tenant, tài khoản cơ sở dữ liệu của tenant này không kết nối được cơ sở dữ liệu của tenant khác (`REVOKE CONNECT`) · kiểm thử canary chạy song song cho kết quả 0 rò (RAD-03, RAD-12).
 
-**Vì sao không dùng Spring AI khi nó đã hỗ trợ Spring Boot 4?** Kho véc-tơ của Spring AI giả định một bảng chung có cột siêu dữ liệu và bộ lọc theo biểu thức của framework — không khớp lược đồ có phạm vi đọc nối từ bảng tài liệu; và nó che phần ghép prompt, đúng phần đồ án phải trình bày (RAD-02).
+**Vì sao không dùng LangChain, LlamaIndex hay Spring AI?** Kho véc-tơ dựng sẵn của chúng giả định một bảng chung có cột siêu dữ liệu và bộ lọc theo biểu thức của framework — không khớp lược đồ có phạm vi đọc nối từ bảng tài liệu; và chúng che phần ghép prompt, đúng phần đồ án phải trình bày (RAD-02).
+
+**Vì sao backend dùng hai ngôn ngữ?** Bảy service viết bằng Java, riêng `rag-service` viết bằng Python vì:
+- dùng lại thiết kế và bài học của dự án RAG trước (EDURAG, viết bằng Python);
+- thực nghiệm so sánh mô hình nhúng và chấm độ bám nguồn chạy cùng ngôn ngữ với service;
+- `rag-service` không cần chung mã với service Java — nó chỉ cần chung **hợp đồng**: khoá ký mã thông báo, khuôn phản hồi `07` §1.3, định dạng mã hoá, các điểm cuối nội bộ.
+
+Hợp đồng được giữ bằng một tài liệu duy nhất và một bộ kiểm hợp đồng chạy được với service thật (`03` RR-20).
+
+**Vì sao `rag-service` không đọc thẳng bảng của module khác như các service Java?** Đọc thẳng thì mã của nó gắn vào tên bảng, tên cột của service khác — đổi lược đồ bên kia là hỏng bên này. Lấy qua API thì:
+- đơn được tra **bằng chính quyền của người hỏi**, do service chủ kiểm (`BR-75`, `BR-76`);
+- nối với service thật chỉ đổi đường dẫn.
+
+Cô lập không yếu đi: `rag-service` vẫn kết nối đúng Tenant DB theo mã tenant trong mã thông báo (RAD-03).
 
 ---
 
@@ -653,6 +686,8 @@ EDURAG là dự án RAG trước của nhóm: trợ lý học tập, **một ng�
 | 5 | Không OCR ở bản Must | Báo lỗi rõ ràng ở SCR-61; Could là Gemini đọc trang ảnh |
 | 6 | Không có số đo tiếng Việt công khai cho Gemini (C8) | Thực nghiệm RAD-12 |
 | 7 | PostgreSQL không có từ điển tiếng Việt cho tìm kiếm toàn văn (C7) | Cấu hình `simple` + `unaccent`; tìm kiếm lai ở mức Should, chỉ bật khi §9 cho thấy có ích |
+| 8 | `rag-service` (Python) và service Java chỉ nối nhau bằng hợp đồng — lệch chỉ lộ lúc chạy | `rag-service-contract.md`, BE giả lập, bộ kiểm hợp đồng chạy với service thật (`03` RR-20) |
+| 9 | Hồ sơ quyền đệm 30 giây, không xoá tường minh — gỡ vai trò có hiệu lực ở trợ lý chậm tối đa 30 giây | Chấp nhận ở quy mô đồ án; cần nhanh hơn thì giảm thời gian đệm |
 
 ---
 
@@ -680,7 +715,7 @@ Một phép thăm dò ngắn ở đầu Giai đoạn 3 (RAD-01), trước khi vi
 | RAD | Mã chính thức | Tiếp nhận ở |
 |---|---|---|
 | RAD-01 | Phụ lục C.1, C.2 của `01` | `01` mức ưu tiên FR-68 → FR-73, FR-81 → FR-86; `01` C.2 đổi chỗ Giai đoạn 3 ↔ 4; `03` RR-14; `05` §8 |
-| RAD-02 | ADR-25 | `03` §3.2, §6; `05` §9.1; `11` §4.8 |
+| RAD-02 | ADR-25 | `03` §3.2.1, §6, RR-20, Phụ lục A.2; `05` §9.1 → §9.3; `11` §4.8; `12` §7.2; `rag-service-contract.md` |
 | RAD-03 | CH-24 | `01` BR-78, NFR-57; `04` §4.7, §7.4 |
 | RAD-04 | ADR-13 | `03` §3.3, §6; `04` §3.1, §7.4; `06` `knowledge_chunks` |
 | RAD-05 | CH-28 · ADR-29 | `01` BR-97; `06` `embedding_model`, `index_version`; `04` §7.3 |
@@ -723,9 +758,13 @@ Một phép thăm dò ngắn ở đầu Giai đoạn 3 (RAD-01), trước khi vi
 | 21 | [pgvector Java — Maven Central](https://central.sonatype.com/artifact/com.pgvector/pgvector) |
 | 22 | [Gemini API pricing — tổng hợp tháng 9/2026](https://developer.puter.com/tutorials/gemini-api-pricing/) |
 | 23 | [Agent Platform pricing — Google Cloud](https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing) |
+| 24 | [Google Gen AI Python SDK — googleapis/python-genai](https://github.com/googleapis/python-genai) |
+| 25 | [pgvector-python](https://github.com/pgvector/pgvector-python) |
+| 26 | [Psycopg 3 — tài liệu](https://www.psycopg.org/psycopg3/docs/) |
+| 27 | [FastAPI — tài liệu](https://fastapi.tiangolo.com/) |
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu. · v1.1 — 21/10/2026 — Theo hạ tầng `12`: kho véc-tơ pgvector trong Tenant DB, chạy ở `rag-service`; pipeline kích hoạt trong một giao dịch; trần ngày đếm trên Redis; sao lưu bằng `pg_dump`; ghi nơi các quyết định đã được tiếp nhận.
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu. · v1.1 — 21/10/2026 — Theo hạ tầng `12`: kho véc-tơ pgvector trong Tenant DB, chạy ở `rag-service`; pipeline kích hoạt trong một giao dịch; trần ngày đếm trên Redis; sao lưu bằng `pg_dump`; ghi nơi các quyết định đã được tiếp nhận; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: RAD-02 viết lại, sửa RAD-03, RAD-06 → RAD-08, RAD-11, RAD-13, RAD-14, thêm C15, dòng hợp đồng ở §5, hai câu hỏi bảo vệ ở §7, hai giới hạn ở §8, bốn nguồn ở §11.
 
 *Hết tài liệu RAD-MTA-01 v1.1.*

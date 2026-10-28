@@ -6,7 +6,7 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Kiến trúc hệ thống (Architecture Document) — ARC-MTA-01 |
 | **Phiên bản** | v1.1 |
-| **Ngày** | 21/10/2026 |
+| **Ngày** | 28/10/2026 |
 | **Trạng thái** | Draft |
 
 > **Phạm vi.** Kiến trúc hệ thống: C4 Level 1–2, kiến trúc nội bộ frontend và backend, luồng tương tác, tích hợp ngoài, vấn đề xuyên suốt, kiến trúc triển khai. Thiết kế cơ sở dữ liệu ở `06-database-design.md`; đặc tả từng điểm cuối API ở `07-api-specification.md`.
@@ -37,7 +37,7 @@
 
 ## 1.1. Quyết định
 
-> **Client–Server** — ứng dụng trang đơn tĩnh nói chuyện với một API REST — **cộng tám service phân tầng** ở phía máy chủ, mỗi service `Controller → Service → Repository → DataSource`, cùng nhúng thư viện `libs/common` *(envelope, bắt lỗi, cơ chế cô lập, hạn mức, bật tắt mô-đun, nhật ký tenant, đa ngôn ngữ)*. Mười một module của `05-module-structure.md` giữ nguyên ranh giới, mỗi module nằm trọn trong một service (`05` §9.1). Hạ tầng chạy thật ở `12-infra-architecture.md`.
+> **Client–Server** — ứng dụng trang đơn tĩnh nói chuyện với một API REST — **cộng tám service phân tầng** ở phía máy chủ, mỗi service `Controller → Service → Repository → DataSource`. Bảy service Java cùng nhúng thư viện `libs/common` *(envelope, bắt lỗi, cơ chế cô lập, hạn mức, bật tắt mô-đun, nhật ký tenant, đa ngôn ngữ)*; `rag-service` viết bằng Python, làm lại cùng các bảo đảm đó và lấy dữ liệu module khác qua API (`05` §9.5, `03` ADR-25). Mười một module của `05-module-structure.md` giữ nguyên ranh giới, mỗi module nằm trọn trong một service (`05` §9.1). Hạ tầng chạy thật ở `12-infra-architecture.md`.
 
 Ba mệnh đề tạo nên lựa chọn này, mỗi mệnh đề có một căn cứ riêng:
 
@@ -239,7 +239,7 @@ flowchart TB
 
         WEB["<b>sflow-web</b><br/>React 18 · TypeScript · Vite<br/><i>Tệp tĩnh — không có Node chạy</i>"]
 
-        SVCS["<b>8 service</b> — Spring Boot 4 · JVM 21<br/>auth · org · form · workflow<br/>ticket · rag · platform · notification<br/><i>libs/common chung · 05 §9.1</i>"]
+        SVCS["<b>8 service</b> — 7 Spring Boot 4 · JVM 21 + rag bằng Python<br/>auth · org · form · workflow<br/>ticket · rag · platform · notification<br/><i>libs/common chung cho 7 service Java · 05 §9.1</i>"]
 
         PG[("<b>PostgreSQL 18</b> — CloudNativePG<br/>chính + sao<br/><i>1 Master DB + N Tenant DB · pgvector</i>")]
         RD[("<b>Redis 7</b><br/><i>đệm quyền, đệm tenant,<br/>giới hạn tần suất</i>")]
@@ -290,7 +290,7 @@ Toàn bộ hệ thống chạy trong **một cụm K3s do nhóm tự quản**, v
 |---|---|---|---|---|
 | **sflow-web** | React 18.3.1 · TypeScript 5 · Vite 6, bản dựng tĩnh | Kết xuất 68 màn hình và 32 popup; chặn tuyến theo quyền; dựng biểu mẫu động từ siêu dữ liệu | Không có kết xuất phía máy chủ vì toàn hệ thống nằm sau đăng nhập, không FR nào đòi SEO | `ADR-05`, `TD-26` |
 | **Traefik** | Traefik v3, đi kèm K3s | Phục vụ tĩnh, chuyển `/api/**` tới tám service theo luật sinh ở `07` §1.14, gắn header bảo mật | Một origin cho giao diện và API; mỗi service triển khai độc lập sau cùng một cửa | `RB-05`, `TD-06`, `03` §3.7 |
-| **Tám service** | Spring Boot 4.1 · JVM 21 · `libs/common` | Nghiệp vụ chia theo `05` §9.1; mỗi service tự dựng `TenantContext` từ mã thông báo và tự giữ sổ đăng ký bể kết nối; bộ định thời nằm ở service sở hữu bảng | Module giữ nguyên ranh giới, mỗi module trọn trong một service (`ADR-02`) | `ADR-02`, `TD-02`, `TD-07` |
+| **Tám service** | Bảy service Spring Boot 4.1 · JVM 21 · `libs/common`; `rag-service` Python 3.13 · FastAPI (`03` §3.2.1) | Nghiệp vụ chia theo `05` §9.1; mỗi service tự dựng `TenantContext` từ mã thông báo và tự giữ sổ đăng ký bể kết nối; bộ định thời nằm ở service sở hữu bảng | Module giữ nguyên ranh giới, mỗi module trọn trong một service (`ADR-02`) | `ADR-02`, `TD-02`, `TD-07` |
 | **PostgreSQL** | PostgreSQL 18, CloudNativePG, bản chính + bản sao | Master DB 10 bảng + N Tenant DB 35 bảng *(chốt ở `06-database-design.md`)*; véc-tơ nhúng bằng `pgvector` | `SELECT … FOR UPDATE` cho xoay vòng và sinh mã đơn; tài khoản quản trị có quyền tạo cơ sở dữ liệu lúc chạy | `ADR-01`, `ADR-09`, `ADR-13`, `TD-01`, `TD-20` |
 | **Redis** | Redis 7 | Đệm bản ghi tenant, hạn mức gói, tập quyền; bộ đếm giới hạn tần suất | Tám tiến trình cần **cùng một** bộ đệm để xoá đệm có hiệu lực ở mọi service | `ADR-12`, `ADR-19`, `TD-21` |
 | **Redpanda** | Redpanda 24, tương thích Kafka | Chở yêu cầu gửi thư và phát thông báo tới `notification-service` | Bên gửi không chờ thư — `BR-70` | `ADR-12`, `05` §9.4 |
@@ -357,7 +357,7 @@ multi-tenant-sflow-backend-infra/          gói gốc com.doan.sflow
     ├── form-service/          MOD-06  FR-29 → FR-35
     ├── workflow-service/      MOD-07  FR-36 → FR-42
     ├── ticket-service/        MOD-08  FR-43 → FR-58, FR-61 · MOD-10 phạm vi tenant
-    ├── rag-service/           MOD-11  FR-68 → FR-73, FR-81 → FR-86
+    ├── rag-service/           MOD-11  FR-68 → FR-73, FR-81 → FR-86 — Python, mã ở sflow-rag/ (11 §4.8)
     ├── platform-service/      MOD-03  FR-01 → FR-11 · cấp phát, nâng cấp, kiểm chứng cô lập FR-76
     │                          Flyway hai nhánh db/migration/master/ và tenant/ (NFR-34) · MOD-10 phạm vi nền tảng
     └── notification-service/  MOD-09  FR-59 → FR-60
@@ -443,7 +443,7 @@ sequenceDiagram
 
 Sơ đồ này là **khuôn chung cho mọi yêu cầu nghiệp vụ** trong hệ thống; chín sơ đồ ở §6.2 chỉ vẽ phần riêng của từng nghiệp vụ và ngầm hiểu đã đi qua chuỗi này. Thứ tự hai bộ lọc không đảo được: `JwtAuthFilter` phải chạy trước vì `TenantFilter` lấy mã tenant **từ mã thông báo**, không từ đường dẫn (`BR-16`, `NFR-11`) — ngoại lệ duy nhất là điểm cuối đăng nhập tenant, nơi chưa có mã thông báo nên buộc phải đọc mã tenant từ đường dẫn. Bước tra quyền nằm **sau** `TenantFilter` chứ không nằm trong mã thông báo, vì `CH-13` chốt rằng gỡ vai trò phải có hiệu lực ngay chứ không chờ hết 8 giờ; cache Redis bù lại chi phí, và nó **có đường xoá tường minh** nên cửa sổ lệch thực tế là tức thì (`ADR-19`). Khối `finally` ở cuối vẽ tách ra vì nó chạy **cả khi có ngoại lệ** — đây là `RR-01`, rủi ro duy nhất trong danh sách có thể không bao giờ lộ ra khi kiểm thử thủ công.
 
-Chuỗi trên chạy **trong từng service**: mỗi service có `TenantFilter` của chính nó từ `libs/common`, tự đọc mã tenant từ mã thông báo — không service nào nhận mã tenant do service khác báo. Bước *tenant tự kéo* hoá đơn (`BR-88`, `02` §5.8) **không** nằm trong chuỗi lọc chung: nó chạy ở `notification-service` khi phục vụ chuông thông báo — trình duyệt hỏi mỗi 60 giây nên mọi phiên tenant đều đi qua — đọc hoá đơn chưa báo của đúng tenant ở Master DB rồi ghi thông báo vào bảng của chính nó. Lệnh ghi chạy trong phiên của chính tenant, nên đây **không phải** một đường ghi từ phạm vi nền tảng vào Tenant DB (`05` §9.3, `ADR-22`).
+Chuỗi trên chạy **trong từng service**: mỗi service Java có `TenantFilter` của chính nó từ `libs/common`, `rag-service` có tầng tenancy tương đương viết bằng Python; service nào cũng tự đọc mã tenant từ mã thông báo — không service nào nhận mã tenant do service khác báo. Bước *tenant tự kéo* hoá đơn (`BR-88`, `02` §5.8) **không** nằm trong chuỗi lọc chung: nó chạy ở `notification-service` khi phục vụ chuông thông báo — trình duyệt hỏi mỗi 60 giây nên mọi phiên tenant đều đi qua — đọc hoá đơn chưa báo của đúng tenant ở Master DB rồi ghi thông báo vào bảng của chính nó. Lệnh ghi chạy trong phiên của chính tenant, nên đây **không phải** một đường ghi từ phạm vi nền tảng vào Tenant DB (`05` §9.3, `ADR-22`).
 
 ## 4.4. Định tuyến nguồn dữ liệu
 
@@ -498,7 +498,7 @@ Năm tầng ở §4.1 là **trục dọc** — `Controller → Service → Repos
 1. **Mỗi module có một thư mục `api/` — cửa ngang duy nhất.** Module khác chỉ được gọi những gì nằm trong `api/`; mọi thứ ngoài `api/` là nội bộ. `entity/` và `repository/` **không bao giờ** nằm trong `api/` — module khác nhận DTO, không nhận thực thể. Ví dụ: trong `ticket-service`, phần báo cáo lấy số liệu đơn qua `TicketQueryService` trong `api/` của module đơn, **không** gọi thẳng `TicketRepository`.
 2. **Bốn cổng đảo phụ thuộc là ngoại lệ duy nhất** cho hướng gọi thông thường: `TenantRegistryPort` · `PackageLimitPort` · `QuotaCounterPort` · `PersonalDataContributorPort`. Cổng khai ở module tầng dưới, module tầng trên hiện thực, để tầng dưới không phải gọi ngược lên. Ngoài bốn cổng này, hệ thống không áp mô hình cổng–bộ tiếp hợp ở đâu khác (§1.1).
 3. **Đồ thị phụ thuộc giữa 11 module không có vòng**, và thứ tự phát triển là một phép sắp xếp tô-pô của đồ thị đó.
-4. **Giữa hai service, `api/` đổi hình**: đọc thì đọc thẳng Tenant DB qua lớp `readmodel/`, ghi thì gọi HTTP nội bộ `/internal/**` của service chủ, việc chạy sau thì phát sự kiện Redpanda. Hai mươi hai cạnh của đồ thị và bốn cổng được xếp theo ba cách này ở `05` §9.3.
+4. **Giữa hai service, `api/` đổi hình**: đọc thì đọc thẳng Tenant DB qua lớp `readmodel/`, ghi thì gọi HTTP nội bộ `/internal/**` của service chủ, việc chạy sau thì phát sự kiện Redpanda. Hai mươi hai cạnh của đồ thị và bốn cổng được xếp theo ba cách này ở `05` §9.3. Ngoại lệ: `rag-service` không đọc thẳng bảng của module khác — lấy qua API (`05` §9.5).
 
 Danh sách dịch vụ công khai của từng module, bốn cổng, đồ thị phụ thuộc và sáu vòng đã cắt nằm ở `05-module-structure.md` §2, §3. **Mục này chỉ nêu nguyên tắc**, không chép lại chi tiết để hai tài liệu không lệch nhau.
 
@@ -1297,20 +1297,23 @@ sequenceDiagram
     participant FE as SPA · SCR-64
     participant CS as ChatService · rag-service
     participant RD as Redis
-    participant MR as Master DB · tenant_usages
+    participant OG as org-service · hồ sơ quyền
+    participant MR as platform-service · tenant_usages ở Master
     participant VS as PgVectorStore · Tenant DB của ĐÚNG tenant
-    participant TDB as Tenant DB · bảng nghiệp vụ
+    participant TDB as Tenant DB · bảng của trợ lý
+    participant TK as ticket-service · API đơn 07
     participant LLM as Google Gemini
 
     NV->>FE: Nhập câu hỏi
     FE->>CS: POST câu hỏi · 07 EP-11-18
     CS->>CS: Lấy danh tính người hỏi TỪ PHIÊN MÁY CHỦ · BR-75
     Note over CS: TUYỆT ĐỐI không lấy danh tính từ nội dung câu hỏi
+    CS->>OG: Hồ sơ quyền của người hỏi — chuỗi đơn vị, vai trò, quyền · đệm 30 giây · 05 §9.5
 
     alt A1 · Câu chào hỏi khớp danh sách mẫu
         CS-->>FE: MSG-124 · không gọi mô hình, không tính lượt
     else Câu hỏi cần trả lời
-        CS->>MR: Giữ chỗ lượt tháng — UPDATE … WHERE ai_call_count < hạn mức · BR-80, BR-88
+        CS->>MR: Giữ chỗ lượt tháng qua điểm cuối nội bộ — UPDATE … WHERE ai_call_count < hạn mức · BR-80, BR-88
         CS->>RD: Tăng bộ đếm trần ngày toàn nền tảng · BR-91
         alt E3 · Hết lượt tháng
             CS-->>FE: 429 MSG-44
@@ -1330,8 +1333,8 @@ sequenceDiagram
                 CS->>LLM: MỘT lượt: đoạn bọc thẻ dữ liệu · 6 tin gần nhất · khai báo 4 hàm chỉ đọc · CH-27, BR-95
                 opt Mô hình yêu cầu tra cứu đơn
                     LLM-->>CS: Gọi hàm
-                    CS->>TDB: Đọc đơn qua lớp đọc chéo, ÁP RÀNG BUỘC QUYỀN CỦA NGƯỜI HỎI · hai lớp với đơn cấp đơn vị · BR-76
-                    TDB-->>CS: Kết quả đã lọc — rỗng nếu ngoài phạm vi
+                    CS->>TK: Gọi API đơn KÈM MÃ THÔNG BÁO CỦA NGƯỜI HỎI — ticket-service áp ràng buộc quyền · hai lớp với đơn cấp đơn vị · BR-76
+                    TK-->>CS: Kết quả đã lọc — rỗng nếu ngoài phạm vi
                     CS->>LLM: Trả kết quả hàm
                 end
                 alt E5 · Dịch vụ không phản hồi hoặc hết thời gian chờ
@@ -1348,9 +1351,9 @@ sequenceDiagram
     end
 ```
 
-Trợ lý ảo là chỗ **dễ rò dữ liệu nhất** của hệ thống, nên bốn hàng rào xếp chồng. **Danh tính** luôn lấy từ phiên máy chủ, vì câu hỏi là chuỗi người dùng nhập và có thể chứa đúng thứ người ta muốn hệ thống tin. **Truy xuất** lọc phạm vi đọc **trong chính câu truy vấn xếp hạng**, nên đoạn ngoài phạm vi không bao giờ chiếm chỗ trong top-k và mô hình chỉ nhận kiểu `AuthorizedChunk` (`03` ADR-27). **Bốn hàm tra cứu** chỉ đọc và áp ràng buộc quyền của chính người hỏi. **Trích dẫn** do máy chủ kiểm: câu trả lời dựa trên tài liệu mà không còn dấu `[n]` hợp lệ thì bị thay bằng lời từ chối thống nhất. Khi không có căn cứ — hoặc căn cứ nằm trong tài liệu người hỏi không được đọc — hệ thống trả **cùng một câu**, không để lộ tài liệu tồn tại.
+Trợ lý ảo là chỗ **dễ rò dữ liệu nhất** của hệ thống, nên bốn hàng rào xếp chồng. **Danh tính** luôn lấy từ phiên máy chủ, vì câu hỏi là chuỗi người dùng nhập và có thể chứa đúng thứ người ta muốn hệ thống tin. **Truy xuất** lọc phạm vi đọc **trong chính câu truy vấn xếp hạng**, nên đoạn ngoài phạm vi không bao giờ chiếm chỗ trong top-k và mô hình chỉ nhận kiểu `AuthorizedChunk` (`03` ADR-27). **Bốn hàm tra cứu** chỉ đọc và chạy bằng quyền của chính người hỏi — chúng gọi API đơn kèm mã thông báo của người hỏi, nên ràng buộc quyền do ticket-service ép. **Trích dẫn** do máy chủ kiểm: câu trả lời dựa trên tài liệu mà không còn dấu `[n]` hợp lệ thì bị thay bằng lời từ chối thống nhất. Khi không có căn cứ — hoặc căn cứ nằm trong tài liệu người hỏi không được đọc — hệ thống trả **cùng một câu**, không để lộ tài liệu tồn tại.
 
-> **Điểm dễ bị chất vấn:** *"Làm sao chắc trợ lý không trả dữ liệu của tenant khác?"* — Véc-tơ **nằm trong cơ sở dữ liệu của tenant**, nên câu truy vấn véc-tơ chạy trên kết nối mà `TenantFilter` đã chọn và tài khoản cơ sở dữ liệu của tenant đó **không kết nối được** cơ sở dữ liệu của tenant khác (`REVOKE CONNECT`, `12` §6.2). Đây đúng là cơ chế đã chứng minh cho mọi dữ liệu khác — không có lớp thứ hai nào để quên. Rủi ro *trợ lý ảo trả dữ liệu ngoài phạm vi quyền* được xếp mức **Cao** ở `01-requirements.md` Phụ lục D; `NFR-57`, `NFR-58` đo nó bằng số.
+> **Điểm dễ bị chất vấn:** *"Làm sao chắc trợ lý không trả dữ liệu của tenant khác?"* — Véc-tơ **nằm trong cơ sở dữ liệu của tenant**, nên câu truy vấn véc-tơ chạy trên kết nối mà tầng tenancy của `rag-service` cấp theo mã tenant trong mã thông báo, và tài khoản cơ sở dữ liệu của tenant đó **không kết nối được** cơ sở dữ liệu của tenant khác (`REVOKE CONNECT`, `12` §6.2). Đây đúng là cơ chế đã chứng minh cho mọi dữ liệu khác — không có lớp thứ hai nào để quên. Rủi ro *trợ lý ảo trả dữ liệu ngoài phạm vi quyền* được xếp mức **Cao** ở `01-requirements.md` Phụ lục D; `NFR-57`, `NFR-58` đo nó bằng số.
 
 ### 6.2.10. Đánh chỉ mục tài liệu chạy nền và kích hoạt trong một giao dịch — `SCR-62`, `SCR-61` · `FR-68`, `FR-86`
 
@@ -1520,7 +1523,7 @@ Nguyên tắc chung cho cả bốn tích hợp, đến từ `NFR-22` và `TD-42`
 
 | Hạng mục | Chi tiết |
 |---|---|
-| **Kiểu tương tác** | Một chiều, đồng bộ trong phạm vi một câu hỏi hoặc một lô nhúng. SDK chính thức `com.google.genai:google-genai`, gói miễn phí (`03` ADR-25) |
+| **Kiểu tương tác** | Một chiều, đồng bộ trong phạm vi một câu hỏi hoặc một lô nhúng. SDK Python chính thức `google-genai`, gói miễn phí (`03` ADR-25) |
 | **Mô hình** | **Chọn bằng cấu hình** của `rag-service`: mặc định Flash-Lite để trả lời, `gemini-embedding-2` cắt 768 chiều để nhúng. Đổi mô hình trả lời chỉ sửa cấu hình; đổi mô hình nhúng là đánh chỉ mục lại (`03` ADR-29, `BR-97`) |
 | **Dữ liệu gửi đi** | Câu hỏi, **chỉ các đoạn đã lọc theo quyền người hỏi**, 6 tin gần nhất và khai báo 4 hàm tra cứu — **không bao giờ gửi cả kho tài liệu**. Lúc đánh chỉ mục: nội dung các đoạn của tệp |
 | **Hạn mức** | Gói miễn phí tính **theo project**, không theo khoá → mỗi tenant demo một project. Ba lớp chặn: lượt tháng của gói (`BR-80`) · **trần ngày toàn nền tảng** trên Redis, đặt bằng cấu hình triển khai (`BR-91`) · giới hạn tốc độ nhúng có lùi dần. Số liệu hạn mức là đo của bên thứ ba — kiểm lại ở đầu Giai đoạn 3 (`rag-decisions.md` §9) |
@@ -1594,7 +1597,7 @@ Không phải hệ thống ngoài: véc-tơ nhúng lưu ở cột `knowledge_chu
 | **Biểu thức chính quy do tenant nhập** | Tenant khai được biểu thức kiểm định dạng ở `SCR-42`. Một mẫu độc có thể treo luồng xử lý. Chặn bằng: giới hạn độ dài mẫu, giới hạn độ dài chuỗi đầu vào, so khớp **có thời hạn và ngắt khi quá hạn** | Kiểm tra tự viết | Backend — bộ kiểm động |
 | **Bộ nhớ đệm** | **Hai** thứ được đệm để kiểm quyền: siêu dữ liệu tenant và tập quyền người dùng. Ngoài ra Redis giữ **véc-tơ câu truy vấn gợi ý tài liệu** theo *(mã tenant, mã mẫu đơn, tên bước)* — không chứa dữ liệu cá nhân (`FR-81`) — và **bộ đếm trần ngày toàn nền tảng** của trợ lý (`BR-91`). Thời hạn ngắn 30–60 giây **và xoá tường minh** ở **mọi thao tác đổi quyền hoặc đổi trạng thái tài khoản** — sáu điểm cuối: sửa quyền của vai trò, gán vai trò cho một người, gán hàng loạt, khoá và mở khoá, xoá mềm, ẩn danh (`07` §1.2: EP-05-19, 31, 32, 27, 30, 34) | Redis, dùng chung cho tám service | Backend — tầng lọc và phân quyền |
 | **Tác vụ nền định kỳ** | **Chín việc:** thu hồi bể kết nối mỗi 10 phút · **quét bù hàng đợi đánh chỉ mục tài liệu** mỗi 2 phút ở `rag-service` (`FR-86`, `ADR-26`) · cảnh báo bước quá hạn · chụp số liệu sử dụng · dọn nhật ký quá hạn — **không xoá** bốn loại dòng bằng chứng `DATA_DELETE`, `RESTORE`, `LOG_PURGE`, `SECURITY_ALERT` (`BR-52`) · sao lưu hằng ngày · **chuyển kỳ hợp đồng tới hạn** sang hiệu lực, đổi `tenants.package_id` khi hạ gói (`06` §5.2, `07` §7.3) · **gửi lại thư lỗi** — quét `notifications.email_sent = false` trong 24 giờ, thử lại tối đa 3 lần qua `MailService.resend` (`BR-70`, `FR-60` kịch bản 3) · **lúc khởi động ứng dụng:** chuyển mọi bản ghi `PROVISIONING`, `RUNNING` *(nâng cấp)*, `RUNNING` *(sao lưu, phục hồi)* sang trạng thái lỗi tương ứng với lý do *"gián đoạn do khởi động lại"*, để nút *chạy lại* có sẵn nhận được (`ADR-12`, `NFR-24`); riêng tệp tri thức `PROCESSING` **xếp lại hàng** chứ không chuyển lỗi, vì hàng đợi bền nằm trong Tenant DB (`ADR-26`). **Cảnh báo bắt buộc:** tác vụ nền chạy ngoài yêu cầu HTTP nên ngữ cảnh tenant rỗng — phải duyệt danh sách tenant và **tự nạp, tự xoá ngữ cảnh cho từng tenant** | `@Scheduled` | Backend — hạ tầng |
-| **Tác vụ bất đồng bộ** | Trong một service: khởi tạo tenant, đánh chỉ mục tài liệu — riêng đánh chỉ mục có **hàng đợi bền là bảng `knowledge_files`**, `@Async` chỉ đánh thức (§6.2.10). Giữa các service: gửi thư và phát thông báo qua Redpanda, sự kiện mang mã tenant. **Cảnh báo bắt buộc:** luồng của bộ thực thi **không kế thừa** biến cục bộ theo luồng → phải dùng bộ trang trí tác vụ để truyền ngữ cảnh, hoặc nạp lại thủ công | `@Async` + `ThreadPoolTaskExecutor` có giới hạn · Redpanda | Backend — hạ tầng |
+| **Tác vụ bất đồng bộ** | Trong một service: khởi tạo tenant, đánh chỉ mục tài liệu — riêng đánh chỉ mục có **hàng đợi bền là bảng `knowledge_files`**, luồng nền của `rag-service` chỉ đánh thức (§6.2.10). Giữa các service: gửi thư và phát thông báo qua Redpanda, sự kiện mang mã tenant. **Cảnh báo bắt buộc:** luồng của bộ thực thi **không kế thừa** biến cục bộ theo luồng → phải dùng bộ trang trí tác vụ để truyền ngữ cảnh, hoặc nạp lại thủ công | `@Async` + `ThreadPoolTaskExecutor` có giới hạn · Redpanda | Backend — hạ tầng |
 | **Đa ngôn ngữ** | **Hai hệ độc lập**: react-i18next phía trình duyệt cho khoảng 202 chuỗi thông báo cộng nhãn giao diện; nguồn thông điệp phía máy chủ cộng 18 tệp mẫu thư. `NFR-25` đòi song ngữ **100%** chuỗi hiển thị — kiểm bằng cách so hai bộ tệp ngôn ngữ có cùng tập khoá. Trình duyệt gửi `Accept-Language` theo mỗi yêu cầu, và **ngôn ngữ không nằm trong mã thông báo** — nhờ vậy đổi ngôn ngữ **không phải đăng nhập lại** và hoàn tất dưới 2 giây (`NFR-26`). Ngôn ngữ lưu **trên hồ sơ người dùng** vì `BR-69`; bên gửi thư truyền ngôn ngữ người nhận trong sự kiện gửi tới `notification-service` | react-i18next; `MessageSource` + Thymeleaf | Frontend + Backend |
 | **Suy giảm mềm** | Thời hạn chờ ngắn cho mọi lời gọi ra ngoài; lỗi **không lan ngược** vào giao dịch nghiệp vụ. Ở quy mô ba tích hợp, không cần thư viện ngắt mạch | Redpanda + thời hạn chờ + tác vụ nền gửi lại thư | Backend — tầng tích hợp |
 | **Đo lường sức khoẻ** | Điểm kiểm tra sức khoẻ công khai, chi tiết bể kết nối chỉ hiện với tài khoản SA; các điểm cuối đo lường khác của Actuator **tắt** (`07` EP-01-06). Thêm một chỉ báo tự viết **liệt kê các bể kết nối tenant đang mở** — vừa là công cụ vận hành vừa là màn trình diễn kiến trúc trực quan (`NFR-13`, chi tiết §4.7) | Spring Boot Actuator | Backend — `platform-service` |
@@ -1695,6 +1698,6 @@ Một máy chạy cụm là **điểm hỏng duy nhất**, không có dự phòn
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Tám service trên cụm K3s theo `12`: kiểu kiến trúc, C4 mức 2, triển khai, PostgreSQL, Redis, Redpanda, pgvector; 21/10/2026 — trợ lý ảo: §6.2.9 vẽ lại theo lọc quyền trước khi xếp hạng và hậu kiểm trích dẫn, thêm §6.2.10 đánh chỉ mục chạy nền, viết lại §7.3, §7.4, cô lập tầng tri thức ở §4.7, tác vụ nền ở §8.1.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Tám service trên cụm K3s theo `12`: kiểu kiến trúc, C4 mức 2, triển khai, PostgreSQL, Redis, Redpanda, pgvector; 21/10/2026 — trợ lý ảo: §6.2.9 vẽ lại theo lọc quyền trước khi xếp hạng và hậu kiểm trích dẫn, thêm §6.2.10 đánh chỉ mục chạy nền, viết lại §7.3, §7.4, cô lập tầng tri thức ở §4.7, tác vụ nền ở §8.1; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: §1.1, §3.1, §3.2, §4.2, §4.3, §4.6, sơ đồ và lời giải thích §6.2.9, §7.3, §8.1.
 
 *Hết tài liệu ARC-MTA-01 v1.1.*
