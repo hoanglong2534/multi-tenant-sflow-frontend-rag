@@ -6,7 +6,6 @@ service Java thật để rag-service đi đúng các nhánh lỗi.
 """
 
 import hmac
-from datetime import UTC, date, datetime, timedelta, timezone
 from typing import Annotated, Any
 
 import jwt
@@ -17,11 +16,9 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from dev.be_stub.builders import build_access_profile, build_runtime
 from dev.be_stub.seed import SeedTenant, load_seed
 from dev.dev_config import get_dev_settings
+from sflow_rag.common.clock import today_in_vietnam
 from sflow_rag.common.envelope import fail, ok
 from sflow_rag.config import get_settings
-
-VIETNAM_TIME = timezone(timedelta(hours=7))
-"""Giờ Việt Nam — không đổi giờ theo mùa nên dùng độ lệch cố định."""
 
 BEARER_PREFIX = "Bearer "
 
@@ -40,11 +37,6 @@ class StubError(Exception):
         super().__init__(code)
         self.status_code = status_code
         self.code = code
-
-
-def today_in_vietnam() -> date:
-    """Ngày hôm nay theo giờ Việt Nam."""
-    return datetime.now(UTC).astimezone(VIETNAM_TIME).date()
 
 
 def require_internal_token(x_internal_token: str | None) -> None:

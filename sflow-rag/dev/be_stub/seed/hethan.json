@@ -1,0 +1,42 @@
+{
+  "tenantCode": "hethan",
+  "tenantName": "Công ty TNHH Hết Hạn",
+  "packageCode": "ADVANCED",
+  "status": "ACTIVE",
+  "effectiveDate": "2025-07-01",
+  "expireDate": "2026-06-30",
+  "orgLevels": [
+    "Công ty"
+  ],
+  "departments": [
+    {
+      "id": 1,
+      "name": "Công ty TNHH Hết Hạn",
+      "levelOrder": 1,
+      "parentId": null,
+      "managerId": 1
+    }
+  ],
+  "roles": [
+    {
+      "id": 1,
+      "code": "TENANT_ADMIN"
+    }
+  ],
+  "positions": [],
+  "users": [
+    {
+      "id": 1,
+      "username": "admin",
+      "fullName": "Quản trị Công ty TNHH Hết Hạn",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 1,
+      "positionId": null,
+      "roleIds": [
+        1
+      ]
+    }
+  ]
+}

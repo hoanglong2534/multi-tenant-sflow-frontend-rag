@@ -10,7 +10,7 @@ import time
 
 import jwt
 
-from dev.be_stub.seed import TENANT_CODES, load_seed
+from dev.be_stub.seed import ALL_TENANT_CODES, load_seed
 from sflow_rag.config import get_settings
 
 DEFAULT_HOURS = 8
@@ -42,7 +42,7 @@ def list_users(tenant_code: str) -> None:
 def main(argv: list[str]) -> int:
     """Đọc tham số dòng lệnh rồi in mã thông báo hoặc danh sách người dùng."""
     parser = argparse.ArgumentParser(description="Ký mã thông báo thử cho rag-service")
-    parser.add_argument("tenant", choices=TENANT_CODES, help="mã doanh nghiệp mẫu")
+    parser.add_argument("tenant", choices=ALL_TENANT_CODES, help="mã doanh nghiệp mẫu")
     parser.add_argument("user_id", nargs="?", type=int, help="id người dùng (xem bằng --list)")
     parser.add_argument("--list", action="store_true", help="in danh sách người dùng mẫu rồi thoát")
     parser.add_argument("--hours", type=float, default=DEFAULT_HOURS, help="thời hạn, giờ; số âm để thử mã hết hạn")

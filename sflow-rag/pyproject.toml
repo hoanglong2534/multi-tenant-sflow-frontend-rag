@@ -13,6 +13,11 @@ dependencies = [
     "pydantic>=2.12",
     "pydantic-settings>=2.11",
     "cryptography>=46",
+    "httpx>=0.28",
+    "pyjwt>=2.10",
+    "psycopg[binary]>=3.2",
+    "psycopg-pool>=3.2",
+    "redis>=6",
 ]
 
 [dependency-groups]
@@ -22,9 +27,7 @@ dev = [
     "mypy>=1.18",
     "import-linter>=2.5",
     "pytest>=8.4",
-    "httpx>=0.28",
-    "pyjwt>=2.10",
-    "psycopg[binary]>=3.2",
+    "testcontainers[postgres,redis]>=4.10",
 ]
 
 [build-system]
@@ -81,6 +84,21 @@ markers = [
 root_packages = ["sflow_rag"]
 
 [[tool.importlinter.contracts]]
-name = "Tầng: main → clients → common (tầng dưới không gọi ngược lên)"
+name = "Tầng: tầng dưới không nhập tầng trên (cùng một dòng có '|' thì độc lập nhau)"
 type = "layers"
-layers = ["sflow_rag.main", "sflow_rag.clients", "sflow_rag.common"]
+layers = [
+    "sflow_rag.main",
+    "sflow_rag.devtools",
+    "sflow_rag.deps",
+    "sflow_rag.context",
+    "sflow_rag.tenancy",
+    "sflow_rag.security | sflow_rag.migrations",
+    "sflow_rag.clients",
+    "sflow_rag.common",
+]
+
+[[tool.importlinter.contracts]]
+name = "Chỉ config được đọc biến môi trường; phần dùng chung và client không phụ thuộc cấu hình"
+type = "forbidden"
+source_modules = ["sflow_rag.common", "sflow_rag.clients", "sflow_rag.security", "sflow_rag.tenancy", "sflow_rag.migrations"]
+forbidden_modules = ["sflow_rag.config"]

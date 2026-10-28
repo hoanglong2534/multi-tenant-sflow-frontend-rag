@@ -1,18 +1,26 @@
-"""Dựng ứng dụng FastAPI của rag-service: đọc cấu hình, gắn các điểm cuối, cấu hình trang Swagger.
+"""Dựng ứng dụng FastAPI của rag-service: đọc cấu hình, dựng thành phần dùng chung, gắn bộ xử lý lỗi, các điểm cuối
+và trang Swagger.
 
 Chạy trên máy: `uv run uvicorn --factory sflow_rag.main:create_app --port 8086` rồi mở http://localhost:8086/docs.
 """
 
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI
 from fastapi.openapi.utils import get_openapi
 
-from sflow_rag.config import get_settings
+from sflow_rag.common.errors import install_error_handlers
+from sflow_rag.config import AppEnv, get_settings
+from sflow_rag.context import AppContext, build_context
+from sflow_rag.devtools import whoami
 
 SERVICE_TITLE = "SFLOW rag-service"
 SERVICE_VERSION = "0.1.0"
 BEARER_SCHEME = "bearerAuth"
+LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s — %(message)s"
 
 
 def health() -> dict[str, str]:
@@ -41,14 +49,30 @@ def build_openapi(app: FastAPI) -> dict[str, Any]:
     return schema
 
 
-def create_app() -> FastAPI:
-    """Tạo ứng dụng. Đọc cấu hình ngay tại đây nên thiếu biến môi trường là dừng lúc khởi động, không đợi lúc gọi."""
+def create_app(context: AppContext | None = None) -> FastAPI:
+    """Tạo ứng dụng. Đọc cấu hình ngay tại đây nên thiếu biến môi trường là dừng lúc khởi động, không đợi lúc gọi.
+
+    Kiểm thử truyền `context` dựng sẵn; chạy thật để trống thì dựng từ cấu hình.
+    """
+    logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
     settings = get_settings()
+    app_context = context or build_context(settings)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        yield
+        app_context.close()
+
     app = FastAPI(
         title=SERVICE_TITLE,
         version=SERVICE_VERSION,
         description=f"Kho tri thức và trợ lý hỏi đáp của SFLOW. Môi trường: `{settings.app_env.value}`.",
+        lifespan=lifespan,
     )
+    app.state.context = app_context
+    install_error_handlers(app)
     app.add_api_route("/health", health, methods=["GET"], tags=["Vận hành"], summary="Kiểm tra sức khoẻ")
+    if settings.app_env == AppEnv.DEV:
+        app.include_router(whoami.router)
     app.openapi = lambda: build_openapi(app)  # type: ignore[method-assign]  # cách FastAPI cho phép thay bộ sinh OpenAPI
     return app

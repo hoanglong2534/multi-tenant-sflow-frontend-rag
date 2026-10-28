@@ -313,6 +313,39 @@
       "roleIds": [
         5
       ]
+    },
+    {
+      "id": 13,
+      "username": "nv.khoa",
+      "fullName": "Hồ Văn Khánh",
+      "status": "LOCKED",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 8,
+      "positionId": 8,
+      "roleIds": []
+    },
+    {
+      "id": 14,
+      "username": "nv.moi",
+      "fullName": "Lý Thị Ngân",
+      "status": "ACTIVE",
+      "mustChangePassword": true,
+      "language": "vi",
+      "departmentId": 8,
+      "positionId": 8,
+      "roleIds": []
+    },
+    {
+      "id": 15,
+      "username": "nv.nghi",
+      "fullName": "Phùng Văn Tài",
+      "status": "INACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 6,
+      "positionId": 8,
+      "roleIds": []
     }
   ]
 }

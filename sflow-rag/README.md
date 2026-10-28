@@ -45,6 +45,8 @@ Ba doanh nghiệp mẫu, dữ liệu ở `dev/be_stub/seed/`:
 | `minhlong` | Công ty Cổ phần Minh Long | Nâng cao | 5 | Bật, 500 lượt/tháng |
 | `daiviet` | Tập đoàn Đại Việt | Doanh nghiệp | 4 | Bật, 2.000 lượt/tháng |
 
+Thêm ba doanh nghiệp **chỉ để thử nhánh lỗi** (không có CSDL vì bị chặn trước): `tamkhoa` (tạm khoá), `hethan` (quá ngày hết hạn), `chuamo` (chưa tới ngày hiệu lực). Minh Long có ba người dùng đặc biệt: `13` bị khoá, `14` phải đổi mật khẩu, `15` đã ngừng.
+
 Ký mã thông báo rồi dán vào nút **Authorize** của Swagger:
 
 ```bash
@@ -53,6 +55,21 @@ uv run python -m dev.mint_token minhlong 1           # quản trị doanh nghi�
 uv run python -m dev.mint_token minhlong 10          # một nhân viên
 uv run python -m dev.mint_token minhlong 1 --hours -1   # mã đã hết hạn, để thử nhánh lỗi
 ```
+
+## Xem cô lập dữ liệu ở Swagger
+
+Điểm cuối thử nghiệm `GET /dev/whoami` (chỉ có khi `APP_ENV=dev`) trả người gọi, quyền và **CSDL mà kết nối của chính yêu cầu đó đang trỏ tới**. Dán mã thông báo của `minhlong` → `database` là `tenant_minhlong`; đổi sang mã của `daiviet` → `tenant_daiviet`. Thử các nhánh lỗi:
+
+| Mã thông báo | Kết quả |
+|---|---|
+| `anphat 1` | 403 — gói không bao gồm mô-đun Trợ lý ảo |
+| `tamkhoa 1` · `hethan 1` · `chuamo 1` | 403 — doanh nghiệp tạm khoá · đã hết hạn · chưa tới ngày bắt đầu |
+| `minhlong 13` · `minhlong 14` · `minhlong 15` | 403 tài khoản bị khoá · 403 phải đổi mật khẩu · 401 |
+| `minhlong 1 --hours -1` | 401 — phiên làm việc đã hết hạn |
+| tắt CSDL dev | 503 — không kết nối được tới dữ liệu doanh nghiệp |
+| tắt BE giả lập | 500 — không tải được dữ liệu, kèm mã tham chiếu 8 ký tự (trùng mã trong nhật ký) |
+
+Lần đầu chạm một doanh nghiệp, rag-service tự tạo 7 bảng tri thức trong CSDL của doanh nghiệp đó (`schemaVersion` trong kết quả).
 
 Gọi thử BE giả lập (mã xác thực nội bộ lấy ở `.env`):
 
@@ -83,8 +100,10 @@ uv run mypy                                            # kiểm kiểu, chế đ
 uv run lint-imports                                    # luật tầng giữa các gói
 uv run pytest                                          # toàn bộ kiểm thử
 uv run pytest -m contract                              # phản hồi của BE đúng hợp đồng
-uv run pytest -m isolation                             # cô lập giữa các doanh nghiệp (cần CSDL dev đang chạy)
+uv run pytest -m isolation                             # cô lập giữa các doanh nghiệp
 ```
+
+Kiểm thử tích hợp (`tests/integration/`) và kiểm cô lập (`tests/isolation/`) tự dựng một PostgreSQL 18 + pgvector dùng một lần bằng **Docker** (testcontainers) — Docker Desktop phải đang chạy, không thì các ca đó được bỏ qua kèm lý do. Riêng `tests/isolation/test_dev_databases.py` kiểm CSDL dev do `dev.reset_db` dựng.
 
 Bộ kiểm hợp đồng chạy với BE giả lập ngay trong tiến trình. Muốn kiểm service Java thật:
 
@@ -99,15 +118,20 @@ sflow-rag/
 ├── src/sflow_rag/
 │   ├── main.py            dựng ứng dụng FastAPI, Swagger
 │   ├── config.py          MỘT chỗ đọc biến môi trường
-│   ├── common/            khuôn phản hồi bốn khoá — giống service Java
-│   ├── security/          mã hoá AES-256-GCM dùng chung với service Java
-│   └── clients/           mô hình phản hồi của service Java (schemas.py)
+│   ├── context.py         thành phần dùng chung tạo một lần lúc khởi động
+│   ├── deps.py            kiểm của mỗi yêu cầu: mã thông báo → doanh nghiệp → gói → tài khoản → quyền
+│   ├── common/            khuôn phản hồi, lỗi, câu báo vi/en, phân trang, bộ đệm — giống service Java
+│   ├── security/          mã thông báo, hồ sơ quyền, mã hoá AES-256-GCM dùng chung với service Java
+│   ├── clients/           bộ gọi HTTP + client platform-service, org-service + mô hình phản hồi
+│   ├── tenancy/           thông số doanh nghiệp, bể kết nối riêng mỗi doanh nghiệp
+│   ├── migrations/        7 bảng tri thức — tự áp lần đầu chạm doanh nghiệp
+│   └── devtools/          /dev/whoami — chỉ ở môi trường dev
 ├── dev/
 │   ├── be_stub/           BE giả lập + dữ liệu mẫu JSON
 │   ├── db-init/           cài vector, unaccent vào template1 khi cụm dev khởi tạo
 │   ├── reset_db.py        dựng CSDL mỗi doanh nghiệp + kiểm cô lập
 │   └── mint_token.py      ký mã thông báo thử
-├── tests/                 unit/ · contract/ · isolation/
+├── tests/                 unit/ · contract/ · integration/ · isolation/
 └── docker-compose.dev.yml PostgreSQL 18 + pgvector, Redis
 ```
 

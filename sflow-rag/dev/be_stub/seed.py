@@ -18,7 +18,13 @@ SEED_DIR = Path(__file__).parent / "seed"
 """Thư mục chứa các tệp dữ liệu mẫu."""
 
 TENANT_CODES = ("anphat", "minhlong", "daiviet")
-"""Ba doanh nghiệp mẫu theo phụ lục dữ liệu mẫu của tài liệu yêu cầu."""
+"""Ba doanh nghiệp mẫu theo phụ lục dữ liệu mẫu của tài liệu yêu cầu — mỗi doanh nghiệp có CSDL dev riêng."""
+
+BRANCH_TENANT_CODES = ("tamkhoa", "hethan", "chuamo")
+"""Doanh nghiệp chỉ để thử nhánh lỗi: tạm khoá, đã hết hạn, chưa tới ngày hiệu lực — không có CSDL vì bị chặn trước."""
+
+ALL_TENANT_CODES = TENANT_CODES + BRANCH_TENANT_CODES
+"""Mọi doanh nghiệp BE giả lập biết."""
 
 MAX_ORG_LEVELS = 5
 """Tối đa 5 cấp tổ chức, tính cả cấp gốc."""
@@ -217,7 +223,7 @@ def load_seed() -> SeedData:
     """Đọc toàn bộ dữ liệu mẫu một lần và kiểm chéo giữa các tệp."""
     catalog = Catalog.model_validate(_read_json("catalog"))
     package_list = PackageList.model_validate(_read_json("packages"))
-    tenants = {code: SeedTenant.model_validate(_read_json(code)) for code in TENANT_CODES}
+    tenants = {code: SeedTenant.model_validate(_read_json(code)) for code in ALL_TENANT_CODES}
     data = SeedData(
         catalog=catalog,
         packages={package.package_code: package for package in package_list.packages},
