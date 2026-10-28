@@ -81,8 +81,12 @@ class TenantPools:
             self._ensure_schema_once(entry, connection, runtime.tenant_code)
             yield connection
             connection.commit()
-        except BaseException:
+        except BaseException as error:
             _rollback_quietly(connection, runtime.tenant_code)
+            # Kết nối đứt giữa chừng (CSDL khởi động lại, chuyển máy chủ chính): CSDL không sẵn sàng, không phải lỗi mã
+            if isinstance(error, psycopg.OperationalError) and connection.broken:
+                logger.warning("Mất kết nối CSDL của doanh nghiệp %s giữa chừng: %s", runtime.tenant_code, error)
+                raise database_unavailable() from error
             raise
         finally:
             entry.pool.putconn(connection)
@@ -133,7 +137,15 @@ class TenantPools:
             application_name=APPLICATION_NAME,
         )
         logger.info("Mở bể kết nối cho doanh nghiệp %s", tenant_code)
-        return ConnectionPool(conninfo, min_size=0, max_size=self._max_size, open=True, name=f"tenant-{tenant_code}")
+        # `check`: thử kết nối mỗi lần lấy ra khỏi bể, kết nối đã chết (CSDL vừa khởi động lại) thì bỏ và mở cái mới
+        return ConnectionPool(
+            conninfo,
+            min_size=0,
+            max_size=self._max_size,
+            open=True,
+            name=f"tenant-{tenant_code}",
+            check=ConnectionPool.check_connection,
+        )
 
     def _pop_idle(self, keep: str) -> list[_TenantPool]:
         """Gỡ các bể rảnh quá hạn khỏi bảng (gọi khi đang giữ khoá); đóng bể để ngoài khoá."""
