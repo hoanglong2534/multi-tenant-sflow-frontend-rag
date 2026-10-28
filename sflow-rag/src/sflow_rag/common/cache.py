@@ -32,6 +32,10 @@ class Cache(Protocol):
         """Xoá khoá; không có cũng không lỗi."""
         ...
 
+    def increment(self, key: str, ttl_seconds: int) -> int | None:
+        """Tăng bộ đếm lên 1 và trả giá trị mới; lần đầu đặt thời hạn. `None` khi bộ đệm không dùng được."""
+        ...
+
 
 REDIS_PAUSE_SECONDS = 30
 """Sau một lần Redis lỗi, bỏ qua Redis chừng này giây — không để mỗi yêu cầu chờ hết thời hạn kết nối."""
@@ -83,6 +87,20 @@ class RedisCache:
         except redis.RedisError as error:
             self._pause("xoá", key, error)
 
+    def increment(self, key: str, ttl_seconds: int) -> int | None:
+        """Tăng nguyên tử trên Redis — mọi bản sao đếm chung; Redis lỗi hoặc đang tạm bỏ qua thì `None`."""
+        if self._is_paused():
+            return None
+        try:
+            pipeline = self._client.pipeline()
+            pipeline.incr(KEY_PREFIX + key)
+            pipeline.expire(KEY_PREFIX + key, ttl_seconds, nx=True)
+            count, _ = pipeline.execute()
+        except redis.RedisError as error:
+            self._pause("đếm", key, error)
+            return None
+        return int(count)
+
     def _is_paused(self) -> bool:
         with self._lock:
             return time.monotonic() < self._paused_until
@@ -123,3 +141,14 @@ class MemoryCache:
         """Xoá khoá."""
         with self._lock:
             self._items.pop(key, None)
+
+    def increment(self, key: str, ttl_seconds: int) -> int | None:
+        """Tăng bộ đếm trong bộ nhớ; khoá hết hạn thì đếm lại từ 1."""
+        with self._lock:
+            item = self._items.get(key)
+            if item is None or time.monotonic() >= item[1]:
+                self._items[key] = ("1", time.monotonic() + ttl_seconds)
+                return 1
+            count = int(item[0]) + 1
+            self._items[key] = (str(count), item[1])
+            return count

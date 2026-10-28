@@ -5,8 +5,9 @@ from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
 
-from psycopg.rows import class_row, scalar_row
+from psycopg.rows import class_row
 
+from sflow_rag.indexing.store import active_chunk_total, fetch_int
 from sflow_rag.tenancy.pools import TenantConnection
 
 
@@ -71,24 +72,14 @@ class NewFile:
     content_hash: str
 
 
-def _single_int(connection: TenantConnection, sql: str, params: tuple[object, ...] = ()) -> int:
-    """Chạy câu trả đúng một số nguyên (tổng, đếm, khoá vừa tạo)."""
-    with connection.cursor(row_factory=scalar_row) as cursor:
-        value = cursor.execute(sql, params).fetchone()
-    if value is None:
-        raise RuntimeError(f"Câu SQL không trả giá trị: {sql.split()[0]}")
-    return int(value)
-
-
 def knowledge_bytes(connection: TenantConnection) -> int:
     """Tổng dung lượng mọi tệp tri thức đang lưu (gồm tệp đang chờ thay), byte."""
-    return _single_int(connection, "SELECT COALESCE(SUM(file_size), 0) FROM knowledge_files")
+    return fetch_int(connection, "SELECT COALESCE(SUM(file_size), 0) FROM knowledge_files")
 
 
 def used_chunks(connection: TenantConnection) -> int:
     """Tổng số đoạn của các tài liệu đang dùng được — đem so với trần số đoạn của gói."""
-    sql = "SELECT COALESCE(SUM(chunk_count), 0) FROM knowledge_documents WHERE active_file_id IS NOT NULL"
-    return _single_int(connection, sql)
+    return active_chunk_total(connection)
 
 
 def insert_document(connection: TenantConnection, document: NewDocument, file: NewFile) -> int:
@@ -110,7 +101,7 @@ def insert_document(connection: TenantConnection, document: NewDocument, file: N
         document.scope_role_id,
         document.uploaded_by,
     )
-    document_id = _single_int(connection, document_sql, document_values)
+    document_id = fetch_int(connection, document_sql, document_values)
     file_sql = """
         INSERT INTO knowledge_files
           (document_id, generation, file_name, file_url, file_type, file_size, page_count, content_hash, uploaded_by)

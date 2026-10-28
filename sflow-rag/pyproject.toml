@@ -23,6 +23,8 @@ dependencies = [
     "openpyxl>=3.1",
     "charset-normalizer>=3.4",
     "python-multipart>=0.0.20",
+    "google-genai>=1.40",
+    "pgvector>=0.4",
 ]
 
 [dependency-groups]
@@ -103,6 +105,7 @@ layers = [
     "sflow_rag.context",
     "sflow_rag.indexing",
     "sflow_rag.tenancy",
+    "sflow_rag.llm",
     "sflow_rag.security | sflow_rag.migrations | sflow_rag.ingestion | sflow_rag.storage",
     "sflow_rag.clients",
     "sflow_rag.common",
@@ -120,6 +123,7 @@ source_modules = [
     "sflow_rag.ingestion",
     "sflow_rag.storage",
     "sflow_rag.indexing",
+    "sflow_rag.llm",
 ]
 forbidden_modules = ["sflow_rag.config"]
 

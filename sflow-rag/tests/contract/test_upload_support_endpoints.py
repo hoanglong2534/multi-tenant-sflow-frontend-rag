@@ -1,11 +1,12 @@
-"""Hợp đồng ba điểm cuối nội bộ mà việc tải tài liệu tri thức và hàng đợi đánh chỉ mục dùng: tên theo id
-(org-service), dung lượng tệp đính kèm (ticket-service), danh sách doanh nghiệp có trợ lý (platform-service).
+"""Hợp đồng các điểm cuối nội bộ mà việc tải tài liệu tri thức, hàng đợi và bước đánh chỉ mục dùng: tên theo id
+(org-service), dung lượng tệp đính kèm (ticket-service), danh sách doanh nghiệp có trợ lý và ghi số đoạn tri thức
+(platform-service).
 """
 
 import pytest
 from pydantic import TypeAdapter
 
-from sflow_rag.clients.schemas import AttachmentStorage, Directory, TenantRef
+from sflow_rag.clients.schemas import AttachmentStorage, Directory, KnowledgeChunkUsage, TenantRef
 from tests.contract.conftest import ContractTarget, assert_envelope_error, sign_token, user_headers
 
 pytestmark = pytest.mark.contract
@@ -75,4 +76,19 @@ def test_danh_sach_doanh_nghiep_co_tro_ly(platform_target: ContractTarget) -> No
 def test_danh_sach_doanh_nghiep_thieu_ma_xac_thuc_noi_bo_bi_tu_choi(platform_target: ContractTarget) -> None:
     """Thiếu mã xác thực nội bộ → 403."""
     response = platform_target.client.get(TENANTS_PATH, params={"aiEnabled": "true"})
+    assert_envelope_error(response, 403, "MSG-30")
+
+
+def test_ghi_so_doan_tri_thuc_tra_thang_va_so_vua_ghi(platform_target: ContractTarget) -> None:
+    """Ghi tổng số đoạn đang dùng của Minh Long: phản hồi đọc được bằng mô hình, đúng số vừa ghi."""
+    headers = {"X-Internal-Token": platform_target.internal_token}
+    path = "/internal/tenants/minhlong/usage/knowledge-chunks"
+    response = platform_target.client.put(path, json={"count": 3180}, headers=headers)
+    assert response.status_code == 200, response.text
+    assert KnowledgeChunkUsage.model_validate(response.json()["data"]).count == 3180
+
+
+def test_ghi_so_doan_tri_thuc_thieu_ma_xac_thuc_noi_bo_bi_tu_choi(platform_target: ContractTarget) -> None:
+    """Thiếu mã xác thực nội bộ → 403."""
+    response = platform_target.client.put("/internal/tenants/minhlong/usage/knowledge-chunks", json={"count": 1})
     assert_envelope_error(response, 403, "MSG-30")

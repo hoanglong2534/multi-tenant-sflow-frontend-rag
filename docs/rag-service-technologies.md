@@ -42,13 +42,13 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 | 3 | FastAPI + Uvicorn | Thư viện + máy chủ | Khung API REST, tự sinh tài liệu OpenAPI và Swagger UI | Đang dùng |
 | 4 | Pydantic v2 + pydantic-settings | Thư viện | Mô hình dữ liệu có kiểm kiểu; đọc cấu hình từ biến môi trường | Đang dùng |
 | 5 | psycopg 3 + psycopg_pool | Thư viện | Kết nối PostgreSQL, bể kết nối mỗi tenant | Đang dùng |
-| 6 | pgvector (Python) | Thư viện | Đăng ký kiểu `vector` cho psycopg | Đã chọn |
+| 6 | pgvector (Python) | Thư viện | Đăng ký kiểu `vector` cho psycopg | Đang dùng — ghi véc-tơ; truy vấn đã chọn |
 | 7 | httpx | Thư viện | Gọi API của service khác | Đang dùng |
 | 8 | PyJWT | Thư viện | Kiểm mã thông báo HS256 | Đang dùng |
 | 9 | cryptography | Thư viện | Mã hoá, giải mã AES-256-GCM | Đang dùng |
-| 10 | redis-py | Thư viện | Bộ đếm, bộ đệm dùng chung trên Redis | Đang dùng — bộ đệm; bộ đếm đã chọn |
+| 10 | redis-py | Thư viện | Bộ đếm, bộ đệm dùng chung trên Redis | Đang dùng |
 | 11 | pypdf · python-docx · openpyxl · charset-normalizer | Thư viện | Đọc chữ từ PDF, DOCX, XLSX, TXT | Đang dùng |
-| 12 | google-genai | SDK | Gọi Gemini: nhúng, trả lời có gọi hàm | Đã chọn |
+| 12 | google-genai | SDK | Gọi Gemini: nhúng, trả lời có gọi hàm | Đang dùng — nhúng; trả lời đã chọn |
 | 13 | ruff · mypy · import-linter | Công cụ | Lint và định dạng · kiểm kiểu · luật tầng | Đang dùng |
 | 14 | pytest · testcontainers · pip-audit | Công cụ | Kiểm thử · PostgreSQL dùng một lần · quét lỗ hổng phụ thuộc | pytest, testcontainers đang dùng — pip-audit đã chọn |
 | 15 | sentence-transformers | Thư viện | Chạy bge-m3 trên máy để so sánh mô hình nhúng — chỉ cho thực nghiệm | Đã chọn |
@@ -118,7 +118,7 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 |---|---|
 | **Tên / Loại** | Mô-đun có sẵn của Python 3.13 |
 | **Công dụng** | Luồng chạy nền trong cùng tiến trình với máy chủ API |
-| **Cách dùng trong dự án** | `indexing/worker.py` lớp `IndexingWorker`: **một luồng điều phối** (`threading.Thread`) chờ trên `threading.Event` — được đánh thức khi có tài liệu tải lên (`wake(mã doanh nghiệp)`) hoặc tới chu kỳ quét bù 2 phút; **một bể 2 luồng làm việc** (`ThreadPoolExecutor(max_workers=2)`). Hai tập `_pending`, `_running` bảo vệ bằng `threading.Lock` bảo đảm **mỗi doanh nghiệp tối đa một luồng** — doanh nghiệp tải nhiều tài liệu không chiếm hết chỗ của doanh nghiệp khác. Lúc khởi động xếp lại mọi tệp đang xử lý dở; khi chạy, tệp nhận quá 15 phút chưa xong cũng được xếp lại (lần chạy bị cắt ngang không tính vào số lần thử). Luồng làm việc nhận từng việc trong giao dịch riêng rồi gọi hàm xử lý được truyền vào (`JobHandler`); lỗi bất ngờ chỉ ghi nhật ký. Khởi động và dừng theo vòng đời ứng dụng FastAPI (`lifespan` → `AppContext.start_background()` / `close()`); bộ chạy nền chỉ được dựng khi có hàm xử lý việc |
+| **Cách dùng trong dự án** | `indexing/worker.py` lớp `IndexingWorker`: **một luồng điều phối** (`threading.Thread`) chờ trên `threading.Event` — được đánh thức khi có tài liệu tải lên (`wake(mã doanh nghiệp)`) hoặc tới chu kỳ quét bù 2 phút; **một bể 2 luồng làm việc** (`ThreadPoolExecutor(max_workers=2)`). Hai tập `_pending`, `_running` bảo vệ bằng `threading.Lock` bảo đảm **mỗi doanh nghiệp tối đa một luồng** — doanh nghiệp tải nhiều tài liệu không chiếm hết chỗ của doanh nghiệp khác. Lúc khởi động xếp lại mọi tệp đang xử lý dở; khi chạy, tệp nhận quá 15 phút chưa xong cũng được xếp lại (lần chạy bị cắt ngang không tính vào số lần thử). Luồng làm việc nhận từng việc trong giao dịch riêng rồi gọi hàm xử lý được truyền vào (`JobHandler`); lỗi bất ngờ chỉ ghi nhật ký. Khởi động và dừng theo vòng đời ứng dụng FastAPI (`lifespan` → `AppContext.start_background()` / `close()`). Hàm xử lý là `indexing/pipeline.py` lớp `IndexingPipeline` (năm giai đoạn bóc chữ → chia đoạn → nhúng → ghi chỉ mục → kích hoạt): mỗi giai đoạn và mỗi lần thử ghi ngay vào CSDL bằng giao dịch ngắn; lỗi cố định → tệp thất bại; lỗi tạm thời và cả lỗi bất ngờ → về hàng đợi chờ 1 rồi 5 phút, lần thứ 3 vẫn lỗi → thất bại vì hết số lần thử (lỗi bất ngờ cũng tính lần thử để không treo mãi); gặp quá tốc độ giữa chừng thì lùi 2 rồi 4 giây gọi lại lô đó |
 | **Lưu ý** | Hàng đợi bền là bảng `knowledge_files`, không phải bộ nhớ của luồng — tiến trình tắt thì việc vẫn còn trong CSDL. Lúc khởi động xếp lại **mọi** tệp đang xử lý: đúng khi chạy một bản sao; chạy nhiều bản sao thì phải chỉ dựa vào mốc 15 phút |
 | **Tài liệu** | https://docs.python.org/3/library/threading.html · https://docs.python.org/3/library/concurrent.futures.html |
 
@@ -142,7 +142,7 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 |---|---|
 | **Tên / Loại** | `pgvector` (gói Python). MIT |
 | **Công dụng** | `register_vector` đăng ký kiểu `vector` của PostgreSQL cho psycopg 3 — ghi và đọc véc-tơ như mảng số |
-| **Cách dùng trong dự án** | Chỉ `vectorstore/pg_vector_store.py`: ghi véc-tơ của đoạn, chạy câu truy vấn lọc phạm vi rồi xếp hạng bằng `<=>` với `hnsw.iterative_scan` (`03` ADR-27). Luật import-linter cấm gói khác dùng |
+| **Cách dùng trong dự án** | **Đang có:** `tenancy/pools.py` hàm `prepare_connection` — gắn vào `configure` của mỗi bể kết nối: gọi `register_vector(connection)` cho mỗi kết nối mới mở rồi xác nhận giao dịch (bể đòi kết nối trả về ở trạng thái rảnh). Ghi véc-tơ ở `indexing/store.py` `write_chunks`: bọc danh sách số bằng `pgvector.Vector(...)` rồi truyền như mọi tham số (`executemany`); chép véc-tơ của tệp trùng nội dung bằng một câu `INSERT … SELECT` không qua Python. Kiểm thử đọc số chiều bằng hàm `vector_dims(embedding)` của PostgreSQL. Gói `pgvector` 0.5 không cần numpy. **Sẽ có:** câu truy vấn lọc phạm vi rồi xếp hạng bằng `<=>` với `hnsw.iterative_scan` ở `vectorstore/pg_vector_store.py` (`03` ADR-27) — chỉ gói đó dùng toán tử véc-tơ |
 | **Lưu ý** | Số chiều cố định 768 theo kiểu cột (`06` `knowledge_chunks.embedding`) |
 | **Tài liệu** | https://github.com/pgvector/pgvector-python |
 
@@ -196,7 +196,7 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 |---|---|
 | **Tên / Loại** | `redis` 8.1. MIT |
 | **Công dụng** | Máy khách Redis |
-| **Cách dùng trong dự án** | **Đang có:** `common/cache.py` — giao diện `Cache` (`get`, `set` có thời hạn, `delete`), hai cách làm: `RedisCache` (thời hạn chờ 1 giây, mọi khoá thêm tiền tố `rag:`) và `MemoryCache` (trong tiến trình, cho kiểm thử). Đệm thông số doanh nghiệp 5 phút (khoá `rag:runtime:<mã>` — platform-service xoá khi đổi trạng thái, gói) và hồ sơ quyền 30 giây (`rag:profile:<mã>:<id>`). **Sẽ có:** trần ngày toàn nền tảng (`BR-91`) · giới hạn tốc độ nhúng của khoá nền tảng · đệm véc-tơ câu truy vấn gợi ý tài liệu (`FR-81`) |
+| **Cách dùng trong dự án** | **Đang có:** `common/cache.py` — giao diện `Cache` (`get`, `set` có thời hạn, `delete`), hai cách làm: `RedisCache` (thời hạn chờ 1 giây, mọi khoá thêm tiền tố `rag:`) và `MemoryCache` (trong tiến trình, cho kiểm thử). Đệm thông số doanh nghiệp 5 phút (khoá `rag:runtime:<mã>` — platform-service xoá khi đổi trạng thái, gói) và hồ sơ quyền 30 giây (`rag:profile:<mã>:<id>`). **Sẽ có:** trần ngày toàn nền tảng (`BR-91`) · giới hạn tốc độ nhúng của khoá nền tảng · đệm véc-tơ câu truy vấn gợi ý tài liệu (`FR-81`) <br>**Bộ đếm:** `Cache.increment(khoá, thời hạn)` — `RedisCache` gửi `INCR` và `EXPIRE … NX` trong một `pipeline` (một vòng mạng, thời hạn chỉ đặt lần đầu); `MemoryCache` đếm trong bộ nhớ. `llm/rate_limit.py` `MinuteRateLimiter` dùng nó đếm số lần gọi nhúng bằng khoá nền tảng theo từng phút (`rag:rate:embed:<phút>`), **chung mọi bản sao**; vượt `EMBEDDING_REQUESTS_PER_MINUTE` thì chờ sang phút kế; Redis không dùng được thì cho qua |
 | **Lưu ý** | Redis lỗi thì coi như không có trong đệm, ghi cảnh báo, rồi **tạm bỏ qua Redis 30 giây** — nếu không, mỗi lần chạm một Redis đã chết mất 1 giây chờ và một yêu cầu chậm thêm vài giây (đo được khi chạy thử không bật Redis). Redis mất dữ liệu thì bộ đếm về 0 — lỗi 429 của Google vẫn được xử lý mềm |
 | **Tài liệu** | https://redis.readthedocs.io/ |
 
@@ -224,9 +224,9 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 
 | | |
 |---|---|
-| **Tên / Loại** | `google-genai` — SDK Python chính thức của Google cho Gemini. Apache-2.0 |
+| **Tên / Loại** | `google-genai` 2.33 — SDK Python chính thức của Google cho Gemini. Apache-2.0 |
 | **Công dụng** | Sinh véc-tơ nhúng (`embed_content`); sinh câu trả lời có gọi hàm |
-| **Cách dùng trong dự án** | `llm/gemini.py`: nhúng bằng `gemini-embedding-2` cắt 768 chiều, tách loại tác vụ tài liệu và câu hỏi; trả lời bằng Flash-Lite, khai đúng 4 hàm tra cứu đơn. Tên mô hình đọc từ cấu hình (`ADR-29`). `llm/provider.py` là giao diện chung để kiểm thử thay bằng `llm/fake.py` |
+| **Cách dùng trong dự án** | **Đang có — nhúng:** `llm/gemini.py` lớp `GeminiEmbeddingProvider`: `genai.Client(api_key=…, http_options=HttpOptions(timeout=30000))`, `client.models.embed_content(model, contents, config=EmbedContentConfig(task_type="RETRIEVAL_DOCUMENT", output_dimensionality=768))`. Một lô nhiều đoạn đi **một lần gọi** `…:batchEmbedContents`. Véc-tơ cắt 768 chiều được chuẩn hoá về độ dài 1 (bản cắt ngắn không tự chuẩn hoá). Lỗi SDK đổi thành hai loại ở `llm/embedding.py`: `LlmTemporaryError` (429 — đánh dấu quá tốc độ, 408, lỗi 5xx, hết thời gian chờ, mất kết nối) và `LlmPermanentError` (khoá sai, yêu cầu sai). Số token: lấy `statistics.token_count` nếu dịch vụ báo, không thì ước theo ký tự. Giao diện chung `EmbeddingProvider`; bản giả `llm/fake.py` (véc-tơ tất định từ băm các từ đã bỏ dấu, cài lỗi trước cho kiểm thử) dùng khi máy phát triển chưa có khoá. Chọn bằng `LLM_PROVIDER` (`gemini` · `fake` · để trống = có khoá thì Gemini, chưa có khoá thì bộ giả — bộ giả chỉ chạy ở `APP_ENV=dev`); tên mô hình `EMBEDDING_MODEL`. Kiểm thử gắn `httpx.MockTransport` vào `HttpOptions(httpx_client=…)` để chạy đúng mã SDK mà không gọi mạng. **Sẽ có — trả lời:** Flash-Lite, khai đúng 4 hàm tra cứu đơn (`ADR-29`) |
 | **Lưu ý** | Thời hạn chờ ngắn để kịp trần 30 giây của giao diện (`NFR-61`). Ghi số token báo về, kể cả token suy nghĩ, vào `llm_usage_logs` (`NFR-60`) |
 | **Tài liệu** | https://github.com/googleapis/python-genai |
 
@@ -319,6 +319,6 @@ Khi mã `sflow-rag/` bắt đầu dùng một thư viện, công cụ chưa có 
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 28/10/2026 — Bản nháp đầu: danh mục các công nghệ đã chọn cho `rag-service` viết bằng Python; khung `sflow-rag/`: chín công nghệ chuyển sang đang dùng, ghi phiên bản và cách dùng thật, thêm môi trường dev Docker Compose (§3.3). Nền dùng chung: psycopg-pool, httpx, PyJWT, redis-py, testcontainers chuyển sang đang dùng; chốt giữ `httpx`. Bể kết nối kiểm kết nối khi lấy ra (`check`), kết nối đứt giữa chừng báo 503. Dữ liệu kiểm thử của trợ lý: thêm reportlab, Pillow, phông Noto Sans (§7.5); pypdf, python-docx, openpyxl đang dùng ở dữ liệu kiểm thử (§5.1). Bóc tách và chia đoạn: pypdf, python-docx, openpyxl, charset-normalizer chuyển lên phụ thuộc chạy và sang đang dùng — kiểm tệp theo chữ ký nội dung, bốn bộ đọc, chia đoạn theo cấu trúc, gắn cờ câu ra lệnh (§5.1). Tải tài liệu lên và hàng đợi: thêm python-multipart (§2.5), luồng nền bằng thư viện chuẩn (§2.6), cách tải tệp của FastAPI (§2.3), `class_row` / `scalar_row` và hàng đợi `FOR UPDATE SKIP LOCKED` của psycopg (§3.1).
+**Lịch sử phiên bản:** v1.0 — 28/10/2026 — Bản nháp đầu: danh mục các công nghệ đã chọn cho `rag-service` viết bằng Python; khung `sflow-rag/`: chín công nghệ chuyển sang đang dùng, ghi phiên bản và cách dùng thật, thêm môi trường dev Docker Compose (§3.3). Nền dùng chung: psycopg-pool, httpx, PyJWT, redis-py, testcontainers chuyển sang đang dùng; chốt giữ `httpx`. Bể kết nối kiểm kết nối khi lấy ra (`check`), kết nối đứt giữa chừng báo 503. Dữ liệu kiểm thử của trợ lý: thêm reportlab, Pillow, phông Noto Sans (§7.5); pypdf, python-docx, openpyxl đang dùng ở dữ liệu kiểm thử (§5.1). Bóc tách và chia đoạn: pypdf, python-docx, openpyxl, charset-normalizer chuyển lên phụ thuộc chạy và sang đang dùng — kiểm tệp theo chữ ký nội dung, bốn bộ đọc, chia đoạn theo cấu trúc, gắn cờ câu ra lệnh (§5.1). Tải tài liệu lên và hàng đợi: thêm python-multipart (§2.5), luồng nền bằng thư viện chuẩn (§2.6), cách tải tệp của FastAPI (§2.3), `class_row` / `scalar_row` và hàng đợi `FOR UPDATE SKIP LOCKED` của psycopg (§3.1). Đánh chỉ mục: google-genai (nhúng) và pgvector (ghi véc-tơ) chuyển sang đang dùng, bộ đếm Redis (`increment`, bộ giới hạn tốc độ), luồng nền gắn bộ xử lý năm giai đoạn (§2.6, §3.2, §4.4, §6.1).
 
 *Hết tài liệu TEC-MTA-02 v1.0.*

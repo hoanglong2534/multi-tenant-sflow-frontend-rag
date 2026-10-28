@@ -7,17 +7,22 @@ truyền vào `create_app`.
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
-from typing import Any
+from dataclasses import dataclass, field
 
 from sflow_rag.clients.http import CallContext, ServiceClient
 from sflow_rag.clients.org_client import OrgClient
 from sflow_rag.clients.platform_client import PlatformClient
+from sflow_rag.clients.schemas import TenantPackage
 from sflow_rag.clients.ticket_client import TicketClient
 from sflow_rag.common.cache import Cache, RedisCache
 from sflow_rag.common.clock import today_in_vietnam
-from sflow_rag.config import BackendService, Settings
-from sflow_rag.indexing.worker import IndexingWorker, JobHandler
+from sflow_rag.config import BackendService, LlmProvider, Settings
+from sflow_rag.indexing.pipeline import IndexingPipeline
+from sflow_rag.indexing.worker import IndexingWorker
+from sflow_rag.llm.embedding import EmbeddingProvider
+from sflow_rag.llm.fake import FakeEmbeddingProvider
+from sflow_rag.llm.gemini import GeminiEmbeddingProvider
+from sflow_rag.llm.rate_limit import MinuteRateLimiter
 from sflow_rag.security.access_profile import AccessProfileService
 from sflow_rag.storage.file_store import FileStore
 from sflow_rag.tenancy.pools import TenantConnection, TenantPools
@@ -38,18 +43,21 @@ class AppContext:
     profiles: AccessProfileService
     pools: TenantPools
     files: FileStore
-    indexing: IndexingWorker | None = None
-    """Bộ chạy nền; `None` khi chưa có hàm xử lý việc — tài liệu tải lên nằm chờ trong hàng đợi."""
+    embedder: EmbeddingProvider
+    indexing: IndexingWorker = field(init=False)
+    """Bộ chạy nền đánh chỉ mục — dựng sau cùng vì cần chính các thành phần ở trên."""
 
     def wake_indexing(self, tenant_code: str) -> None:
-        """Báo bộ chạy nền doanh nghiệp vừa có tài liệu mới; chưa có bộ chạy nền thì thôi."""
-        if self.indexing is not None:
-            self.indexing.wake(tenant_code)
+        """Báo bộ chạy nền doanh nghiệp vừa có tài liệu mới."""
+        self.indexing.wake(tenant_code)
 
     def start_background(self) -> None:
         """Khởi động bộ chạy nền — gọi khi ứng dụng bắt đầu nhận yêu cầu."""
-        if self.indexing is not None:
-            self.indexing.start()
+        self.indexing.start()
+
+    def package_of(self, tenant_code: str) -> TenantPackage:
+        """Gói đang dùng của một doanh nghiệp, cho việc nền không có người dùng."""
+        return self.registry.get(tenant_code, CallContext()).package
 
     @contextmanager
     def open_tenant_connection(self, tenant_code: str) -> Iterator[TenantConnection]:
@@ -64,8 +72,7 @@ class AppContext:
 
     def close(self) -> None:
         """Dừng bộ chạy nền, đóng bể kết nối và kết nối HTTP giữ sẵn."""
-        if self.indexing is not None:
-            self.indexing.stop()
+        self.indexing.stop()
         self.pools.close_all()
         for client in self.service_clients:
             client.close()
@@ -75,12 +82,9 @@ def build_context(
     settings: Settings,
     cache: Cache | None = None,
     service_clients: dict[BackendService, ServiceClient] | None = None,
-    index_handler: JobHandler | None = None,
+    embedder: EmbeddingProvider | None = None,
 ) -> AppContext:
-    """Dựng các thành phần từ cấu hình. Kiểm thử truyền bộ đệm và client riêng; chạy thật thì để trống.
-
-    `index_handler` là hàm xử lý một việc đánh chỉ mục; có thì dựng bộ chạy nền.
-    """
+    """Dựng các thành phần từ cấu hình. Kiểm thử truyền bộ đệm, client, bộ nhúng riêng; chạy thật thì để trống."""
     internal_token = settings.sflow_internal_token.get_secret_value()
     clients = service_clients or {
         service: ServiceClient.create(f"{service.value}-service", settings.service_url(service), internal_token)
@@ -100,16 +104,33 @@ def build_context(
         profiles=AccessProfileService(org, used_cache),
         pools=TenantPools(settings.aes_key, settings.tenant_pool_max_size, settings.tenant_pool_idle_seconds),
         files=FileStore(settings.upload_dir),
+        embedder=embedder or build_embedder(settings),
     )
-    if index_handler is not None:
-        context.indexing = _build_worker(context, index_handler)
+    context.indexing = IndexingWorker(
+        context.platform.list_ai_tenants, context.open_tenant_connection, build_pipeline(context, used_cache)
+    )
     return context
 
 
-def _build_worker(context: AppContext, handler: JobHandler) -> IndexingWorker:
-    """Bộ chạy nền lấy danh sách doanh nghiệp từ platform-service và mở kết nối như việc nền không có người dùng."""
+def build_embedder(settings: Settings) -> EmbeddingProvider:
+    """Bộ nhúng theo cấu hình: Gemini bằng khoá nền tảng, hoặc bộ giả khi máy phát triển chưa có khoá."""
+    if settings.resolved_llm_provider() is LlmProvider.FAKE or settings.gemini_api_key is None:
+        return FakeEmbeddingProvider()
+    return GeminiEmbeddingProvider(settings.gemini_api_key.get_secret_value(), settings.embedding_model)
 
-    def open_connection(tenant_code: str) -> Any:
-        return context.open_tenant_connection(tenant_code)
 
-    return IndexingWorker(context.platform.list_ai_tenants, open_connection, handler)
+def build_pipeline(context: AppContext, cache: Cache) -> IndexingPipeline:
+    """Bộ xử lý một việc đánh chỉ mục. Giới hạn tốc độ chỉ áp cho Gemini — bộ giả không gọi mạng."""
+    settings = context.settings
+    limiter = None
+    if isinstance(context.embedder, GeminiEmbeddingProvider):
+        limiter = MinuteRateLimiter(cache, "embed", settings.embedding_requests_per_minute)
+    return IndexingPipeline(
+        context.open_tenant_connection,
+        context.files,
+        context.embedder,
+        context.package_of,
+        context.platform.set_knowledge_chunk_count,
+        batch_size=settings.embedding_batch_size,
+        limiter=limiter,
+    )

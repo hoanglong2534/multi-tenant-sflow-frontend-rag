@@ -1,0 +1,92 @@
+"""Bộ nhúng gọi Gemini qua SDK chính thức `google-genai`.
+
+Véc-tơ cắt còn 768 chiều rồi chuẩn hoá về độ dài 1 — bản cắt ngắn của Gemini không tự chuẩn hoá, mà so khoảng cách
+cô-sin cần véc-tơ cùng thang. Loại tác vụ "tài liệu" cho đoạn tri thức, "câu hỏi" cho câu người dùng hỏi.
+"""
+
+import math
+
+import httpx
+from google import genai
+from google.genai import errors, types
+
+from sflow_rag.ingestion.limits import CHARS_PER_TOKEN
+from sflow_rag.llm.embedding import EMBEDDING_DIMENSIONS, EmbeddingBatch, LlmPermanentError, LlmTemporaryError
+
+REQUEST_TIMEOUT_MS = 30_000
+"""Chờ tối đa một lần gọi nhúng, mili giây."""
+
+TOO_MANY_REQUESTS = 429
+"""Mã HTTP khi vượt hạn mức tốc độ của khoá."""
+
+REQUEST_TIMEOUT = 408
+"""Mã HTTP khi dịch vụ hết thời gian chờ phía nó."""
+
+DOCUMENT_TASK = "RETRIEVAL_DOCUMENT"
+"""Loại tác vụ khi nhúng đoạn tài liệu."""
+
+
+class GeminiEmbeddingProvider:
+    """Nhúng bằng một khoá Gemini. An toàn đa luồng (SDK dùng một kết nối HTTP giữ sẵn)."""
+
+    def __init__(self, api_key: str, model: str, http_client: httpx.Client | None = None) -> None:
+        """`http_client` chỉ để kiểm thử gắn bộ trả lời giả; chạy thật để trống."""
+        options = types.HttpOptions(timeout=REQUEST_TIMEOUT_MS, httpx_client=http_client)
+        self._client = genai.Client(api_key=api_key, http_options=options)
+        self._model = model
+
+    @property
+    def model_id(self) -> str:
+        """Tên mô hình nhúng."""
+        return self._model
+
+    def embed_documents(self, texts: list[str]) -> EmbeddingBatch:
+        """Nhúng một lô đoạn tài liệu trong một lần gọi."""
+        config = types.EmbedContentConfig(task_type=DOCUMENT_TASK, output_dimensionality=EMBEDDING_DIMENSIONS)
+        contents = [types.Content(parts=[types.Part(text=text)]) for text in texts]
+        try:
+            response = self._client.models.embed_content(model=self._model, contents=contents, config=config)
+        except errors.APIError as error:
+            raise _classify(error) from error
+        except httpx.TimeoutException as error:
+            raise LlmTemporaryError(f"Gemini hết thời gian chờ: {error}", timed_out=True) from error
+        except httpx.TransportError as error:
+            raise LlmTemporaryError(f"Không kết nối được Gemini: {error}") from error
+        embeddings = response.embeddings or []
+        if len(embeddings) != len(texts):
+            raise LlmTemporaryError(f"Gemini trả {len(embeddings)} véc-tơ cho {len(texts)} đoạn")
+        vectors = [_normalize(embedding.values or []) for embedding in embeddings]
+        return EmbeddingBatch(vectors=vectors, input_tokens=_token_count(embeddings, texts))
+
+
+def _classify(error: errors.APIError) -> Exception:
+    """429, 408 và lỗi phía máy chủ là tạm thời; lỗi yêu cầu khác (khoá sai, mô hình sai) là vĩnh viễn."""
+    detail = f"Gemini trả lỗi {error.code}: {error.message}"
+    if error.code == TOO_MANY_REQUESTS:
+        return LlmTemporaryError(detail, rate_limited=True)
+    if error.code == REQUEST_TIMEOUT:
+        return LlmTemporaryError(detail, timed_out=True)
+    if isinstance(error, errors.ServerError):
+        return LlmTemporaryError(detail)
+    return LlmPermanentError(detail)
+
+
+def _normalize(values: list[float]) -> list[float]:
+    if len(values) != EMBEDDING_DIMENSIONS:
+        raise LlmPermanentError(f"Gemini trả véc-tơ {len(values)} chiều, cần {EMBEDDING_DIMENSIONS}")
+    length = math.sqrt(sum(value * value for value in values))
+    if length == 0:
+        return values
+    return [value / length for value in values]
+
+
+def _token_count(embeddings: list[types.ContentEmbedding], texts: list[str]) -> int:
+    """Số token dịch vụ báo; không báo thì ước theo ký tự."""
+    counts = [
+        item.statistics.token_count
+        for item in embeddings
+        if item.statistics is not None and item.statistics.token_count is not None
+    ]
+    if counts and len(counts) == len(embeddings):
+        return int(sum(counts))
+    return sum(len(text) for text in texts) // CHARS_PER_TOKEN

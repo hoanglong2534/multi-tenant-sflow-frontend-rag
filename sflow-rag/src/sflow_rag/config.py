@@ -28,6 +28,13 @@ class BackendService(StrEnum):
     TICKET = "ticket"
 
 
+class LlmProvider(StrEnum):
+    """Nơi gọi mô hình: Gemini thật, hoặc bộ giả tất định (không gọi mạng) cho máy phát triển chưa có khoá."""
+
+    GEMINI = "gemini"
+    FAKE = "fake"
+
+
 class AppEnv(StrEnum):
     """Môi trường chạy: `dev` mở thêm các điểm cuối thử nghiệm, `prod` thì không."""
 
@@ -64,6 +71,15 @@ class Settings(BaseSettings):
     redis_url: str = Field(default="redis://localhost:6390/0", description="Địa chỉ Redis")
     upload_dir: Path = Field(default=Path("data/uploads"), description="Thư mục gốc chứa tệp tri thức")
     gemini_api_key: SecretStr | None = Field(default=None, description="Khoá Gemini của nền tảng; trống khi chưa có")
+    llm_provider: LlmProvider | None = Field(
+        default=None,
+        description="Nơi gọi mô hình; để trống thì có khoá Gemini dùng Gemini, chưa có khoá (chỉ ở dev) dùng bộ giả",
+    )
+    embedding_model: str = Field(default="gemini-embedding-2", description="Mô hình nhúng của Gemini")
+    embedding_batch_size: int = Field(default=20, ge=1, le=100, description="Số đoạn nhúng trong một lần gọi")
+    embedding_requests_per_minute: int = Field(
+        default=60, ge=1, description="Số lần gọi nhúng tối đa mỗi phút bằng khoá nền tảng, tính chung mọi bản sao"
+    )
 
     tenant_pool_max_size: int = Field(default=2, ge=1, le=10, description="Số kết nối tối đa mỗi tenant")
     tenant_pool_idle_seconds: int = Field(default=1800, ge=60, description="Đóng bể của tenant sau chừng này giây rảnh")
@@ -75,6 +91,14 @@ class Settings(BaseSettings):
         if value is None or value.strip() == "":
             return None
         return value.strip().rstrip("/")
+
+    @field_validator("llm_provider", mode="before")
+    @classmethod
+    def empty_provider_is_unset(cls, value: object) -> object:
+        """`LLM_PROVIDER=` để trống trong tệp `.env` nghĩa là chưa khai."""
+        if isinstance(value, str) and value.strip() == "":
+            return None
+        return value
 
     @model_validator(mode="after")
     def check_required_values(self) -> "Settings":
@@ -89,7 +113,19 @@ class Settings(BaseSettings):
             raise ValueError(f"SFLOW_APP_AES_KEY_BASE64 phải đúng {AES_KEY_BYTES} byte, đang có {len(aes_key)}")
         if self.sflow_internal_token.get_secret_value().strip() == "":
             raise ValueError("SFLOW_INTERNAL_TOKEN không được để trống")
+        self.resolved_llm_provider()
         return self
+
+    def resolved_llm_provider(self) -> LlmProvider:
+        """Nơi gọi mô hình sau khi xét khoá: khai rõ thì theo khai báo; để trống thì có khoá dùng Gemini, chưa có khoá
+        thì dùng bộ giả — chỉ được ở dev, chạy thật thiếu khoá là dừng ngay lúc khởi động."""
+        has_key = self.gemini_api_key is not None and self.gemini_api_key.get_secret_value().strip() != ""
+        provider = self.llm_provider or (LlmProvider.GEMINI if has_key else LlmProvider.FAKE)
+        if provider is LlmProvider.GEMINI and not has_key:
+            raise ValueError("LLM_PROVIDER=gemini cần GEMINI_API_KEY")
+        if provider is LlmProvider.FAKE and self.app_env is not AppEnv.DEV:
+            raise ValueError("Bộ mô hình giả chỉ dùng ở APP_ENV=dev — đặt GEMINI_API_KEY cho môi trường chạy thật")
+        return provider
 
     def service_url(self, service: BackendService) -> str:
         """Địa chỉ của một service: biến riêng `SFLOW_URL_<TÊN>` nếu có, không thì `SFLOW_BE_BASE_URL`."""

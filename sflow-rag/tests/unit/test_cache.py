@@ -73,3 +73,33 @@ def test_redis_loi_thi_doc_ra_khong_co_va_ghi_khong_nem_loi() -> None:
     assert cache.get("runtime:minhlong") is None
     cache.set("runtime:minhlong", "{}", 300)
     cache.delete("runtime:minhlong")
+
+
+def test_bo_dem_bo_nho_tang_dan_va_dem_lai_khi_het_han(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Bộ đếm tăng 1, 2, 3 trong thời hạn; quá thời hạn thì đếm lại từ 1."""
+    clock = [1000.0]
+    monkeypatch.setattr("sflow_rag.common.cache.time.monotonic", lambda: clock[0])
+    cache = MemoryCache()
+    assert [cache.increment("rate:embed:1", 120) for _ in range(3)] == [1, 2, 3]
+    clock[0] += 121
+    assert cache.increment("rate:embed:1", 120) == 1
+
+
+def test_redis_loi_thi_bo_dem_tra_khong_co() -> None:
+    """Redis mất kết nối: đếm trả `None` để nơi gọi tự quyết (bộ giới hạn tốc độ cho qua)."""
+
+    class _BrokenPipelineRedis:
+        def pipeline(self) -> "_BrokenPipelineRedis":
+            return self
+
+        def incr(self, key: str) -> None:
+            return None
+
+        def expire(self, key: str, seconds: int, nx: bool) -> None:
+            return None
+
+        def execute(self) -> list[int]:
+            raise redis.ConnectionError("Redis không chạy")
+
+    cache = RedisCache(_BrokenPipelineRedis())  # type: ignore[arg-type]  # Redis giả chỉ có các hàm cần dùng
+    assert cache.increment("rate:embed:1", 120) is None

@@ -2,7 +2,7 @@
 đường dẫn nên việc nền không có người dùng cũng gọi được."""
 
 from sflow_rag.clients.http import CallContext, QueryParams, ServiceClient
-from sflow_rag.clients.schemas import TenantRef, TenantRuntime
+from sflow_rag.clients.schemas import KnowledgeChunkUsage, TenantRef, TenantRuntime
 
 
 class PlatformClient:
@@ -20,3 +20,9 @@ class PlatformClient:
         params: QueryParams = {"aiEnabled": "true"}
         tenants = self._client.get_list("/internal/tenants", TenantRef, CallContext(), params=params)
         return [tenant.tenant_code for tenant in tenants]
+
+    def set_knowledge_chunk_count(self, tenant_code: str, count: int) -> KnowledgeChunkUsage:
+        """Ghi tổng số đoạn tri thức đang dùng của doanh nghiệp (giá trị tuyệt đối) — gọi sau khi tài liệu kích hoạt
+        hoặc bị xoá. Lệnh ghi nên bộ gọi chung không tự thử lại."""
+        path = f"/internal/tenants/{tenant_code}/usage/knowledge-chunks"
+        return self._client.send_data("PUT", path, KnowledgeChunkUsage, CallContext(), body={"count": count})

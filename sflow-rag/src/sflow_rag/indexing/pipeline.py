@@ -1,0 +1,245 @@
+"""Đánh chỉ mục một tệp tri thức qua năm giai đoạn: bóc chữ → chia đoạn → nhúng → ghi chỉ mục → kích hoạt.
+
+- Mỗi giai đoạn ghi ngay vào CSDL để giao diện thấy tiến trình; mỗi lần thử một dòng lịch sử.
+- Lỗi cố định (bản quét, tệp hỏng, vượt trần số đoạn) → tệp thất bại, không thử lại.
+- Lỗi tạm thời (dịch vụ mô hình quá tải, hết thời gian chờ, CSDL mất kết nối, lỗi bất ngờ) → về hàng đợi chờ 1 rồi 5
+  phút; lần thử thứ 3 vẫn lỗi → thất bại vì hết số lần thử.
+- Kích hoạt trong một giao dịch: trước đó câu hỏi chỉ thấy tệp cũ, sau đó chỉ thấy tệp mới.
+"""
+
+import logging
+import time
+from collections.abc import Callable, Sequence
+from contextlib import AbstractContextManager
+from dataclasses import dataclass
+from datetime import timedelta
+
+from sflow_rag.clients.schemas import TenantPackage
+from sflow_rag.indexing import store
+from sflow_rag.indexing.queue import IndexJob
+from sflow_rag.ingestion.chunker import chunk_document
+from sflow_rag.ingestion.extract import extract_document
+from sflow_rag.ingestion.limits import CHUNKER_VERSION
+from sflow_rag.ingestion.model import Chunk, ExtractedDocument, ExtractionError, FailureReason, IndexStage
+from sflow_rag.llm.embedding import EmbeddingProvider, LlmPermanentError, LlmTemporaryError, index_version
+from sflow_rag.llm.rate_limit import MinuteRateLimiter
+from sflow_rag.storage.file_store import FileStore
+from sflow_rag.tenancy.pools import TenantConnection
+
+logger = logging.getLogger(__name__)
+
+MAX_ATTEMPTS = 3
+"""Số lần thử tối đa của một tệp."""
+
+RETRY_DELAYS = (timedelta(minutes=1), timedelta(minutes=5))
+"""Chờ trước lần thử thứ 2 và thứ 3."""
+
+RATE_LIMIT_BACKOFF_SECONDS = (2.0, 4.0)
+"""Gặp giới hạn tốc độ giữa chừng thì lùi chừng này giây rồi gọi lại lô đó, trước khi coi là lỗi tạm thời."""
+
+SERVICE_BUSY = "SERVICE_BUSY"
+"""Lý do của lần thử dừng vì lỗi tạm thời."""
+
+
+class IndexingFailedError(Exception):
+    """Lỗi cố định của tệp — thất bại luôn, không thử lại."""
+
+    def __init__(self, reason: FailureReason, detail: str, chunk_count: int | None = None) -> None:
+        super().__init__(f"{reason}: {detail}")
+        self.reason = reason
+        self.detail = detail
+        self.chunk_count = chunk_count
+        """Số đoạn tệp cần, khi thất bại vì vượt trần — để giao diện điền câu báo."""
+
+
+@dataclass
+class _Progress:
+    """Lần thử đang chạy: dòng lịch sử và giai đoạn hiện tại."""
+
+    run_id: int
+    stage: IndexStage = IndexStage.EXTRACT
+
+
+class IndexingPipeline:
+    """Hàm xử lý một việc của bộ chạy nền — gọi như hàm: `pipeline(mã doanh nghiệp, việc)`."""
+
+    def __init__(
+        self,
+        open_connection: Callable[[str], AbstractContextManager[TenantConnection]],
+        files: FileStore,
+        embedder: EmbeddingProvider,
+        package_of: Callable[[str], TenantPackage],
+        report_chunk_total: Callable[[str, int], object],
+        *,
+        batch_size: int,
+        limiter: MinuteRateLimiter | None = None,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        """`package_of` đọc gói của doanh nghiệp (trần số đoạn); `report_chunk_total` báo tổng số đoạn cho
+        platform-service; `sleep` chỉ để kiểm thử chạy nhanh."""
+        self._open = open_connection
+        self._files = files
+        self._embedder = embedder
+        self._package_of = package_of
+        self._report_chunk_total = report_chunk_total
+        self._batch_size = batch_size
+        self._limiter = limiter
+        self._sleep = sleep
+        self.index_version = index_version(embedder.model_id, CHUNKER_VERSION)
+        """Phiên bản chỉ mục hiện hành — ghi vào mỗi tệp, mỗi đoạn."""
+
+    def __call__(self, tenant_code: str, job: IndexJob) -> None:
+        """Xử lý trọn một việc; mọi kết quả (xong, thử lại, thất bại) đều ghi vào CSDL trước khi trả về."""
+        with self._open(tenant_code) as connection:
+            progress = _Progress(run_id=store.start_run(connection, job))
+        try:
+            self._run_stages(tenant_code, job, progress)
+        except IndexingFailedError as failure:
+            self._fail(tenant_code, job, progress, failure)
+        except Exception as error:
+            # Lỗi tạm thời đã biết và cả lỗi bất ngờ: đều tính một lần thử, để lỗi lặp lại cuối cùng thành thất bại
+            # thay vì treo ở trạng thái đang xử lý
+            if not isinstance(error, LlmTemporaryError):
+                logger.exception("Đánh chỉ mục tệp %s của doanh nghiệp %s lỗi", job.file_id, tenant_code)
+            self._retry_later(tenant_code, job, progress, str(error))
+
+    def _run_stages(self, tenant_code: str, job: IndexJob, progress: _Progress) -> None:
+        with self._open(tenant_code) as connection:
+            context = store.load_job_context(connection, job.file_id)
+        if context is None:
+            logger.info("Tệp %s của doanh nghiệp %s không còn — bỏ việc", job.file_id, tenant_code)
+            return  # tài liệu bị xoá cùng dòng lịch sử, không còn gì để ghi
+        self._enter(tenant_code, job, progress, IndexStage.EXTRACT)
+        extracted = self._extract(job)
+        self._enter(tenant_code, job, progress, IndexStage.CHUNK)
+        chunks = chunk_document(extracted)
+        self._check_chunk_room(tenant_code, job, len(chunks))
+        self._enter(tenant_code, job, progress, IndexStage.EMBED)
+        reuse = context.can_reuse_active(self.index_version)
+        vectors = [] if reuse else self._embed(tenant_code, job, context.doc_name, chunks)
+        self._enter(tenant_code, job, progress, IndexStage.INDEX)
+        chunk_count = self._index(tenant_code, job, context, chunks, vectors)
+        self._enter(tenant_code, job, progress, IndexStage.ACTIVATE)
+        self._activate(tenant_code, job, progress, chunk_count)
+
+    def _enter(self, tenant_code: str, job: IndexJob, progress: _Progress, stage: IndexStage) -> None:
+        progress.stage = stage
+        with self._open(tenant_code) as connection:
+            store.set_stage(connection, job.file_id, stage)
+
+    def _extract(self, job: IndexJob) -> ExtractedDocument:
+        try:
+            content = self._files.read(job.file_url)
+        except OSError as error:
+            raise IndexingFailedError(FailureReason.UNREADABLE, f"không đọc được tệp gốc: {error}") from error
+        try:
+            return extract_document(content, job.file_type)
+        except ExtractionError as error:
+            raise IndexingFailedError(error.reason, error.detail) from error
+
+    def _check_chunk_room(self, tenant_code: str, job: IndexJob, needed: int) -> None:
+        """Tổng số đoạn của kho (trừ chính tài liệu này nếu đang thay tệp) cộng số đoạn mới không được vượt trần."""
+        limit = self._package_of(tenant_code).max_knowledge_chunks
+        if limit is None:
+            return
+        with self._open(tenant_code) as connection:
+            used = store.active_chunk_total(connection, except_document_id=job.document_id)
+        if used + needed > limit:
+            detail = f"kho đã dùng {used}/{limit} đoạn, tệp cần {needed}"
+            raise IndexingFailedError(FailureReason.CHUNK_LIMIT, detail, chunk_count=needed)
+
+    def _embed(self, tenant_code: str, job: IndexJob, doc_name: str, chunks: Sequence[Chunk]) -> list[list[float]]:
+        """Nhúng theo lô; mỗi lô một dòng nhật ký mức dùng."""
+        vectors: list[list[float]] = []
+        for start in range(0, len(chunks), self._batch_size):
+            batch = [chunk.embedding_text(doc_name) for chunk in chunks[start : start + self._batch_size]]
+            vectors.extend(self._embed_batch(tenant_code, job, batch))
+        return vectors
+
+    def _embed_batch(self, tenant_code: str, job: IndexJob, texts: list[str]) -> list[list[float]]:
+        """Một lô qua bộ giới hạn tốc độ; gặp giới hạn tốc độ thì lùi vài giây rồi gọi lại, hết lượt lùi mới báo lỗi."""
+        backoffs = list(RATE_LIMIT_BACKOFF_SECONDS)
+        while True:
+            try:
+                return self._call_embedder(tenant_code, job, texts)
+            except LlmTemporaryError as error:
+                if not error.rate_limited or not backoffs:
+                    raise
+                self._sleep(backoffs.pop(0))
+
+    def _call_embedder(self, tenant_code: str, job: IndexJob, texts: list[str]) -> list[list[float]]:
+        """Một lần gọi dịch vụ nhúng kèm một dòng nhật ký mức dùng, dù thành công hay lỗi."""
+        if self._limiter is not None:
+            self._limiter.acquire()
+        started = time.monotonic()
+        try:
+            result = self._embedder.embed_documents(texts)
+        except LlmTemporaryError as error:
+            self._log_usage(tenant_code, job, 0, started, _usage_result(error))
+            raise
+        except LlmPermanentError as error:
+            # Khoá sai, mô hình sai là lỗi cấu hình người quản trị sửa được — tính như lỗi tạm thời
+            self._log_usage(tenant_code, job, 0, started, "FAILED")
+            raise LlmTemporaryError(str(error)) from error
+        self._log_usage(tenant_code, job, result.input_tokens, started, "SUCCESS")
+        return result.vectors
+
+    def _log_usage(self, tenant_code: str, job: IndexJob, tokens: int, started: float, result: str) -> None:
+        latency_ms = int((time.monotonic() - started) * 1000)
+        with self._open(tenant_code) as connection:
+            store.log_usage(connection, job.file_id, self._embedder.model_id, tokens, latency_ms, result)
+
+    def _index(
+        self,
+        tenant_code: str,
+        job: IndexJob,
+        context: store.JobContext,
+        chunks: Sequence[Chunk],
+        vectors: Sequence[list[float]],
+    ) -> int:
+        """Ghi đoạn của tệp mới — chép từ tệp đang phục vụ khi nội dung giống hệt. Trả số đoạn đã ghi."""
+        with self._open(tenant_code) as connection:
+            if not vectors and context.active_file_id is not None:
+                return store.copy_chunks(connection, context.active_file_id, job.file_id)
+            store.write_chunks(connection, job.file_id, chunks, vectors, self.index_version)
+            return len(chunks)
+
+    def _activate(self, tenant_code: str, job: IndexJob, progress: _Progress, chunk_count: int) -> None:
+        """Một giao dịch: tệp mới thành tệp đang phục vụ, tệp cũ bị xoá, lần thử thành công. Sau khi xác nhận mới xoá
+        tệp gốc cũ trên đĩa và báo tổng số đoạn cho platform-service."""
+        with self._open(tenant_code) as connection:
+            old_urls = store.activate(connection, job, chunk_count, self.index_version)
+            store.finish_run(connection, progress.run_id, "SUCCESS")
+            total = store.active_chunk_total(connection)
+        for url in old_urls:
+            self._files.delete(url)
+        try:
+            self._report_chunk_total(tenant_code, total)
+        except Exception as error:
+            # Con số chỉ phục vụ màn giám sát của nền tảng; trần số đoạn do rag-service tự kiểm trên bảng của mình
+            logger.warning("Không báo được số đoạn tri thức của doanh nghiệp %s: %s", tenant_code, error)
+
+    def _fail(self, tenant_code: str, job: IndexJob, progress: _Progress, failure: IndexingFailedError) -> None:
+        with self._open(tenant_code) as connection:
+            store.mark_failed(connection, job, failure.reason, progress.stage, failure.detail, failure.chunk_count)
+            store.finish_run(connection, progress.run_id, "FAILED", progress.stage, failure.reason)
+
+    def _retry_later(self, tenant_code: str, job: IndexJob, progress: _Progress, detail: str) -> None:
+        """Lần thử chưa tới mức tối đa → hẹn thử lại; đã là lần cuối → thất bại vì hết số lần thử."""
+        with self._open(tenant_code) as connection:
+            if job.attempt < MAX_ATTEMPTS:
+                store.schedule_retry(connection, job, progress.stage, RETRY_DELAYS[job.attempt - 1], detail)
+                store.finish_run(connection, progress.run_id, "RETRY", progress.stage, SERVICE_BUSY)
+                return
+            reason = FailureReason.RETRY_EXHAUSTED
+            store.mark_failed(connection, job, reason, progress.stage, detail)
+            store.finish_run(connection, progress.run_id, "FAILED", progress.stage, reason)
+
+
+def _usage_result(error: LlmTemporaryError) -> str:
+    """Kết quả ghi nhật ký mức dùng cho một lần gọi lỗi tạm thời."""
+    if error.rate_limited:
+        return "RATE_LIMITED"
+    if error.timed_out:
+        return "TIMEOUT"
+    return "FAILED"

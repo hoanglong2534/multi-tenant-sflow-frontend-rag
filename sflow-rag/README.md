@@ -73,7 +73,9 @@ Lần đầu chạm một doanh nghiệp, rag-service tự tạo 7 bảng tri th
 
 ## Tải tài liệu tri thức lên ở Swagger
 
-`POST /api/t/knowledge/documents` (cần quyền quản lý tài liệu tri thức — `minhlong 1`, `minhlong 12`, `daiviet 1`): chọn tệp ở ô `file`, dán vào ô `meta` một chuỗi JSON, ví dụ `{"docName": "Quy chế nghỉ phép 2026", "scopeType": "DEPARTMENT", "scopeDeptId": 3}`. Tệp mẫu sinh bằng lệnh ở mục *Kiểm mã và kiểm thử*. Kết quả 202 là dòng tài liệu ở trạng thái chờ xử lý; tệp lưu ở `data/uploads/tenant_<mã>/knowledge/` (đổi bằng `UPLOAD_DIR`). Thử lỗi: nhân viên `minhlong 10` → 403 · tệp đổi đuôi → 400 "Tệp không hợp lệ" · `meta` thiếu đơn vị khi phạm vi theo đơn vị → 400 kèm ô lỗi · đơn vị không tồn tại (`scopeDeptId: 999`) → 400 "Không còn tồn tại".
+`POST /api/t/knowledge/documents` (cần quyền quản lý tài liệu tri thức — `minhlong 1`, `minhlong 12`, `daiviet 1`): chọn tệp ở ô `file`, dán vào ô `meta` một chuỗi JSON, ví dụ `{"docName": "Quy chế nghỉ phép 2026", "scopeType": "DEPARTMENT", "scopeDeptId": 3}`. Tệp mẫu sinh bằng lệnh ở mục *Kiểm mã và kiểm thử*. Kết quả 202 là dòng tài liệu ở trạng thái chờ xử lý; tệp lưu ở `data/uploads/tenant_<mã>/knowledge/` (đổi bằng `UPLOAD_DIR`). Bộ chạy nền trong rag-service nhận việc ngay và đánh chỉ mục qua năm giai đoạn (bóc chữ → chia đoạn → nhúng → ghi chỉ mục → kích hoạt); trạng thái, giai đoạn, lịch sử lần thử nằm ở bảng `knowledge_files`, `knowledge_index_runs` trong CSDL của doanh nghiệp (điểm cuối xem danh sách tài liệu làm ở lô quản lý kho tri thức).
+
+**Bộ nhúng.** Chưa có `GEMINI_API_KEY` thì ở dev dùng bộ nhúng giả (không gọi mạng, véc-tơ tất định); dán khoá vào `.env` là tự dùng Gemini (`gemini-embedding-2`, 768 chiều). Ép một bên bằng `LLM_PROVIDER=gemini` hoặc `fake`. Véc-tơ của hai bên không so lẫn được — đổi bên thì đánh chỉ mục lại tài liệu. Thử lỗi: nhân viên `minhlong 10` → 403 · tệp đổi đuôi → 400 "Tệp không hợp lệ" · `meta` thiếu đơn vị khi phạm vi theo đơn vị → 400 kèm ô lỗi · đơn vị không tồn tại (`scopeDeptId: 999`) → 400 "Không còn tồn tại".
 
 Gọi thử BE giả lập (mã xác thực nội bộ lấy ở `.env`):
 
@@ -144,7 +146,8 @@ sflow-rag/
 │   ├── migrations/        7 bảng tri thức — tự áp lần đầu chạm doanh nghiệp
 │   ├── ingestion/         kiểm tệp tải lên, bóc chữ PDF/DOCX/TXT/XLSX, chia đoạn theo mục, gắn cờ câu ra lệnh
 │   ├── storage/           kho tệp gốc trên đĩa, mỗi doanh nghiệp một thư mục
-│   ├── indexing/          hàng đợi đánh chỉ mục (chính bảng tệp) và bộ chạy nền trong tiến trình
+│   ├── indexing/          hàng đợi (chính bảng tệp), bộ chạy nền, bộ xử lý năm giai đoạn và SQL của nó
+│   ├── llm/               bộ nhúng Gemini, bộ nhúng giả, giới hạn tốc độ gọi trên Redis
 │   ├── knowledge/         điểm cuối kho tri thức: api → service → repository, kiểm hạn mức gói
 │   └── devtools/          /dev/whoami — chỉ ở môi trường dev
 ├── dev/

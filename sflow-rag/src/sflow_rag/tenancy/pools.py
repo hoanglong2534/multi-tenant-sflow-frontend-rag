@@ -14,6 +14,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 
 import psycopg
+from pgvector.psycopg import register_vector
 from psycopg.conninfo import make_conninfo
 from psycopg_pool import ConnectionPool, PoolTimeout
 
@@ -35,6 +36,13 @@ APPLICATION_NAME = "sflow-rag"
 
 TenantConnection = psycopg.Connection[tuple[object, ...]]
 """Kết nối tới CSDL của một doanh nghiệp; dòng đọc ra là tuple."""
+
+
+def prepare_connection(connection: TenantConnection) -> None:
+    """Chuẩn bị kết nối mới mở: đăng ký kiểu `vector` để đọc ghi véc-tơ như danh sách số. Bể đòi kết nối trả về ở
+    trạng thái rảnh nên xác nhận giao dịch của câu tra kiểu."""
+    register_vector(connection)
+    connection.commit()
 
 
 def database_unavailable() -> AppError:
@@ -145,6 +153,7 @@ class TenantPools:
             open=True,
             name=f"tenant-{tenant_code}",
             check=ConnectionPool.check_connection,
+            configure=prepare_connection,
         )
 
     def _pop_idle(self, keep: str) -> list[_TenantPool]:

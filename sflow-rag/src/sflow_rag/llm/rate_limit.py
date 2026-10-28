@@ -1,0 +1,45 @@
+"""Bộ giới hạn tốc độ gọi mô hình bằng khoá của nền tảng, đếm chung mọi bản sao rag-service trên Redis.
+
+Đếm theo phút: khoá `rag:rate:<tên>:<phút>` tăng 1 mỗi lần gọi; vượt mức thì chờ sang phút kế. Redis không dùng được thì
+cho qua — lỗi 429 của dịch vụ khi đó vẫn được xử lý như lỗi tạm thời.
+"""
+
+import time
+from collections.abc import Callable
+
+from sflow_rag.common.cache import Cache
+
+SECONDS_PER_MINUTE = 60
+"""Độ dài một ô đếm."""
+
+COUNTER_TTL_SECONDS = 120
+"""Khoá đếm tự hết hạn sau hai phút."""
+
+
+class MinuteRateLimiter:
+    """Cho phép tối đa `per_minute` lần gọi mỗi phút trên mọi bản sao."""
+
+    def __init__(
+        self,
+        cache: Cache,
+        name: str,
+        per_minute: int,
+        clock: Callable[[], float] = time.time,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        """`clock`, `sleep` chỉ để kiểm thử chạy nhanh; chạy thật để mặc định."""
+        self._cache = cache
+        self._name = name
+        self._per_minute = per_minute
+        self._clock = clock
+        self._sleep = sleep
+
+    def acquire(self) -> None:
+        """Chờ tới khi được phép gọi thêm một lần."""
+        while True:
+            now = self._clock()
+            minute = int(now // SECONDS_PER_MINUTE)
+            count = self._cache.increment(f"rate:{self._name}:{minute}", COUNTER_TTL_SECONDS)
+            if count is None or count <= self._per_minute:
+                return
+            self._sleep((minute + 1) * SECONDS_PER_MINUTE - now)

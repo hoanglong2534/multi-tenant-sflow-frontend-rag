@@ -532,19 +532,23 @@ sflow-rag/                               MOD-11 · Phân hệ I · FR-68 → FR-
 │   ├── knowledge/                       ─── KHO TÀI LIỆU — FR-68, FR-69, FR-82
 │   │   ├── api.py                       EP-11-01 → 09, 22 — SCR-61, 62, 67
 │   │   ├── service.py                   vòng đời tài liệu; xoá = một giao dịch (BR-96); tải lên kiểm BR-89, BR-90 rồi xếp hàng
-│   │   ├── repository.py                SQL trên knowledge_documents, knowledge_files, knowledge_index_runs
-│   │   └── file_store.py                tệp gốc trong cây thư mục của tenant trên volume (ADR-16)
-│   ├── ingestion/                       ─── ĐÁNH CHỈ MỤC CHẠY NỀN — FR-86 · 02 §5.11 · ADR-26
-│   │   ├── extract/                     pypdf · python-docx · TXT · openpyxl; dò kiểu thật bằng chữ ký tệp; phát hiện bản quét (NFR-19)
+│   │   ├── repository.py                SQL trên knowledge_documents, knowledge_files, knowledge_chunks (đếm cờ)
+│   │   ├── rows.py                      dựng dòng tài liệu: tệp đang phục vụ / tệp đang chờ → tiến trình, lỗi, bản thay
+│   │   └── quota.py                     dung lượng (chung với tệp đính kèm đơn) và trần số đoạn trước khi nhận tệp (BR-90)
+│   ├── storage/
+│   │   └── file_store.py                tệp gốc trong cây thư mục của tenant trên volume (ADR-16) — tải lên ghi, đánh chỉ mục đọc
+│   ├── ingestion/                       ─── BÓC TÁCH, CHIA ĐOẠN — hàm thuần, không chạm CSDL
+│   │   ├── file_check.py                kiểm tệp lúc tải lên: loại theo chữ ký nội dung, cỡ, số trang, số dòng (BR-89, NFR-19)
+│   │   ├── extract/                     pypdf · python-docx · TXT (charset-normalizer) · openpyxl; phát hiện bản quét
 │   │   ├── chunker.py                   chia theo Chương / Mục / Điều, ~512 token chồng 50; bảng tính theo nhóm dòng (02 §5.10)
-│   │   ├── flagger.py                   gắn cờ đoạn giống câu ra lệnh cho trợ lý (BR-95) — không chặn tài liệu
+│   │   └── flagger.py                   gắn cờ đoạn giống câu ra lệnh cho trợ lý (BR-95) — không chặn tài liệu
+│   ├── indexing/                        ─── ĐÁNH CHỈ MỤC CHẠY NỀN — FR-86 · 02 §5.11 · ADR-26
 │   │   ├── queue.py                     nhận việc: UPDATE … FOR UPDATE SKIP LOCKED trên knowledge_files — không chạy trùng
-│   │   ├── pipeline.py                  năm giai đoạn EXTRACT → CHUNK → EMBED → INDEX → ACTIVATE; ghi knowledge_index_runs
-│   │   ├── activation.py                KÍCH HOẠT trong MỘT giao dịch: tài liệu trỏ tệp mới, xoá tệp cũ (BR-98)
-│   │   ├── retry.py                     lỗi tạm thời → UPLOADED, lùi 1 / 5 / 15 phút, tối đa 3 lần (BR-99)
-│   │   └── worker.py                    TÁC VỤ NỀN 9 — luồng nền; quét bù mỗi 2 phút và lúc khởi động; mỗi việc tự mở kết nối theo tenant
+│   │   ├── pipeline.py                  năm giai đoạn EXTRACT → CHUNK → EMBED → INDEX → ACTIVATE; lỗi tạm thời → lùi 1 rồi 5 phút, tối đa 3 lần (BR-99)
+│   │   ├── store.py                     SQL: lịch sử lần thử, giai đoạn, ghi đoạn + véc-tơ, KÍCH HOẠT trong MỘT giao dịch (BR-98), nhật ký mức dùng
+│   │   └── worker.py                    TÁC VỤ NỀN 9 — luồng nền; quét bù mỗi 2 phút và lúc khởi động; mỗi tenant tối đa một việc
 │   ├── vectorstore/                     ─── RANH GIỚI CỔNG / BỘ ĐIỀU HỢP — ADR-13
-│   │   ├── port.py                      VectorStorePort: ghi đoạn của một tệp · tìm ĐÃ LỌC PHẠM VI — luôn trên kết nối Tenant DB đang mở
+│   │   ├── port.py                      VectorStorePort: tìm ĐÃ LỌC PHẠM VI — luôn trên kết nối Tenant DB đang mở
 │   │   ├── authorized_chunk.py          kiểu đoạn ĐÃ QUA BỘ LỌC — chỉ pg_vector_store.py dựng được (ADR-27)
 │   │   └── pg_vector_store.py           BỘ ĐIỀU HỢP DUY NHẤT: MỘT câu SQL nối đoạn → tệp → tài liệu, lọc phạm vi, rồi xếp hạng <=> · RRF khi bật tìm kiếm lai
 │   ├── retrieval/                       ─── TRUY XUẤT — 02 §5.9
@@ -563,13 +567,11 @@ sflow-rag/                               MOD-11 · Phân hệ I · FR-68 → FR-
 │   │   ├── registry.py                  gom 4 hàm khai cho mô hình
 │   │   └── ticket_tools.py              đơn của tôi · chi tiết đơn · việc chờ tôi · đơn của đơn vị — gọi ticket_client bằng mã thông báo của người hỏi (BR-76)
 │   ├── llm/                             ─── MÔ HÌNH NGÔN NGỮ
-│   │   ├── provider.py                  giao diện nhúng + trả lời — để kiểm thử thay bằng nhà cung cấp giả
+│   │   ├── embedding.py                 giao diện bộ nhúng, lỗi tạm thời / vĩnh viễn, phiên bản chỉ mục mô hình@768/bộ chia đoạn (ADR-29)
 │   │   ├── gemini.py                    SDK google-genai: hội thoại có gọi hàm + nhúng; thời hạn chờ ngắn (NFR-22, NFR-61)
-│   │   ├── fake.py                      nhà cung cấp giả tất định — chỉ dùng trong kiểm thử
-│   │   ├── models.py                    hai khoá cấu hình chọn mô hình trả lời, mô hình nhúng + phiên bản chỉ mục (ADR-29)
+│   │   ├── fake.py                      bộ giả tất định — kiểm thử và máy phát triển chưa có khoá (chỉ APP_ENV=dev)
 │   │   ├── daily_cap.py                 bộ đếm trần ngày toàn nền tảng trên Redis (BR-91)
-│   │   ├── rate_limiter.py              giới hạn tốc độ nhúng của khoá nền tảng trên Redis, lùi dần khi gặp 429
-│   │   ├── usage_recorder.py            mỗi lượt gọi một dòng llm_usage_logs — token, độ trễ, kết quả (NFR-60)
+│   │   ├── rate_limit.py                giới hạn tốc độ nhúng của khoá nền tảng theo phút trên Redis, chung mọi bản sao
 │   │   └── key_resolver.py              khoá riêng của tenant qua org_client; khoá nền tảng CHỈ khi tenant không khai
 │   ├── aikey/                           FR-70 — EP-11-10 → 13: hiển thị dạng che, thử khoá; khoá bị từ chối → MSG-57 + LLM_KEY_INVALID
 │   ├── usage/                           FR-85 — EP-11-21: lượt hỏi, số đoạn, tài liệu theo trạng thái, token theo tháng
@@ -587,9 +589,9 @@ sflow-rag/                               MOD-11 · Phân hệ I · FR-68 → FR-
 
 **Không đọc bảng của module khác** (`05` §9.5). Không có `readmodel/`; mọi dữ liệu khác đi qua `clients/`. Đổi đích gọi từ BE giả lập sang service thật chỉ bằng biến môi trường `SFLOW_URL_*`.
 
-**Kho véc-tơ là `pgvector` trong Tenant DB** (`ADR-13`). Bảy bảng do chính `rag-service` tạo bằng `migrations/` — không nằm trong `db/migration/tenant/` của `platform-service`. `ingestion/` và `retrieval/` chỉ biết `VectorStorePort`; không tệp nào ngoài `vectorstore/pg_vector_store.py` được viết câu SQL có toán tử véc-tơ (luật import-linter, `rag-decisions.md` RAD-03).
+**Kho véc-tơ là `pgvector` trong Tenant DB** (`ADR-13`). Bảy bảng do chính `rag-service` tạo bằng `migrations/` — không nằm trong `db/migration/tenant/` của `platform-service`. `indexing/store.py` ghi đoạn và véc-tơ bằng câu `INSERT` thường; `retrieval/` chỉ biết `VectorStorePort`; không tệp nào ngoài `vectorstore/pg_vector_store.py` được viết câu SQL có toán tử véc-tơ (luật import-linter, `rag-decisions.md` RAD-03).
 
-**Đổi nhà cung cấp mô hình ngôn ngữ** thì viết một bộ điều hợp mới cạnh `llm/gemini.py` theo giao diện `llm/provider.py`, cộng khoá cấu hình. **Đổi mô hình** trong cùng nhà cung cấp chỉ sửa cấu hình (`llm/models.py`, `ADR-29`).
+**Đổi nhà cung cấp mô hình ngôn ngữ** thì viết một bộ điều hợp mới cạnh `llm/gemini.py` theo giao diện `llm/embedding.py`, cộng khoá cấu hình. **Đổi mô hình** trong cùng nhà cung cấp chỉ sửa cấu hình (`EMBEDDING_MODEL` trong `config.py`, `ADR-29`).
 
 ## 4.9. Các module còn lại — tới cấp thư mục con
 
@@ -671,7 +673,7 @@ module/h_report/                         MOD-10 · Phân hệ H · FR-62 → FR-
 | 6 | Chuyển kỳ hợp đồng tới hạn | `SubscriptionRolloverScheduler` | `module/a_platform/billing/` | Hằng ngày | Master |
 | 7 | Gửi lại thư lỗi | `MailRetryScheduler` | `module/g_notify/service/` | Định kỳ, cửa sổ 24 giờ | `TenantScopedRunner` |
 | 8 | Lúc khởi động — đánh dấu việc nền dở dang | `InterruptedJobRecovery` | `module/a_platform/tenant/` | Khi ứng dụng sẵn sàng | Master |
-| 9 | Quét bù hàng đợi đánh chỉ mục — kể cả lúc khởi động: **xếp lại hàng**, không chuyển lỗi | `ingestion/worker.py` *(Python)* | `sflow-rag/src/sflow_rag/ingestion/` | Mỗi 2 phút và khi `rag-service` sẵn sàng | Mỗi tenant tự mở kết nối riêng — chỉ tenant có bật trợ lý |
+| 9 | Quét bù hàng đợi đánh chỉ mục — kể cả lúc khởi động: **xếp lại hàng**, không chuyển lỗi | `indexing/worker.py` *(Python)* | `sflow-rag/src/sflow_rag/indexing/` | Mỗi 2 phút và khi `rag-service` sẵn sàng | Mỗi tenant tự mở kết nối riêng — chỉ tenant có bật trợ lý |
 
 **Quy tắc:** tác vụ nền nằm trong module **sở hữu bảng nó quét**, không gom vào một gói `scheduler/` chung. Tác vụ nào đọc dữ liệu tenant **bắt buộc** đi qua `infra/context/TenantScopedRunner`. Luồng định thời không có ngữ cảnh tenant, nên quên bộ duyệt là đọc nhầm CSDL hoặc không đọc được gì (`04` §8.2).
 
@@ -1122,7 +1124,7 @@ CD đẩy ảnh lên GHCR với nhãn ở §10.12; Deployment trong `infra/app/`
 | 19 | Thêm một quyền mới | `01` Phụ lục A · migration tenant seed quyền và gán cho vai trò hệ thống · `common/security/PermissionCode.java` · `src/config/permissions.ts` · `@PreAuthorize` ở điểm cuối dùng nó | Màn hình cho tenant tự tạo quyền | `RB-11`, `ADR-19` |
 | 20 | Thêm một mô-đun bật/tắt theo gói | `common/module/ModuleCode.java` · `src/config/modules.ts` · seed `service_packages` nhánh master | Kiểm theo tên gói dịch vụ | `FR-75` |
 | 21 | Thêm một định dạng tài liệu cho trợ lý | `sflow-rag/…/ingestion/extract/` *(một tệp mỗi định dạng + chữ ký tệp)* + danh sách đuôi cho phép ở `knowledge/` | `retrieval/`, `chat/`, `vectorstore/` | `TD-27`, `FR-68` |
-| 22 | Đổi nhà cung cấp mô hình ngôn ngữ | `sflow-rag/…/llm/`: bộ điều hợp mới theo `provider.py` + khoá cấu hình + Secret | Rải lời gọi HTTP ra `chat/`, `tools/` | Quyết định 07/10/2026, §4.8 |
+| 22 | Đổi nhà cung cấp mô hình ngôn ngữ | `sflow-rag/…/llm/`: bộ điều hợp mới theo `embedding.py` + khoá cấu hình + Secret | Rải lời gọi HTTP ra `chat/`, `tools/` | Quyết định 07/10/2026, §4.8 |
 | 23 | Đổi kho véc-tơ | Thêm một bộ điều hợp cạnh `sflow-rag/…/vectorstore/pg_vector_store.py` | Mọi gói khác của `sflow_rag` | `ADR-13`, §4.8 |
 | 24 | Thêm một hàm tra cứu cho trợ lý | `sflow-rag/…/tools/` — chỉ đọc, gọi API đơn qua `clients/ticket_client.py` bằng mã thông báo của người hỏi | Hàm ghi · truy vấn thẳng `tickets` | `BR-77`, `FR-72` |
 | 25 | Thêm một ca kiểm thử cô lập | `src/test/java/com/doan/sflow/isolation/<Tên>IT.java` của service chứa dữ liệu, dựng dữ liệu bằng `support/TwoTenantFixture` | `integration/` · hậu tố `*Test` | `NFR-12`, §6 |
@@ -1428,6 +1430,6 @@ Tra cứu ngày 07/10/2026. Cột *Cảnh báo* ghi rõ nguồn nào không kh�
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Bản nháp đầu. · v1.1 — 15/10/2026 — Hai repo, tám service, hạ tầng K3s theo `12`; 21/10/2026 — `rag-service` khai triển đầy đủ (pgvector trong Tenant DB, hàng đợi đánh chỉ mục, 7 bảng), tác vụ nền thứ chín, gói kiểm thử trợ lý, trợ lý lên Giai đoạn 3; 28/10/2026 — `rag-service` viết bằng Python ở `sflow-rag/` trong repo tài liệu, lấy dữ liệu module khác qua API: §2, §3, §4 (bảng đổi chỗ, §4.1), §4.8 vẽ lại, tác vụ nền 9 ở §4.10, kiểm thử của trợ lý ở §6, ảnh `rag-service` ở §8, dòng 21 → 24 và 43 ở §9, §11, §13, §14.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Bản nháp đầu. · v1.1 — 15/10/2026 — Hai repo, tám service, hạ tầng K3s theo `12`; 21/10/2026 — `rag-service` khai triển đầy đủ (pgvector trong Tenant DB, hàng đợi đánh chỉ mục, 7 bảng), tác vụ nền thứ chín, gói kiểm thử trợ lý, trợ lý lên Giai đoạn 3; 28/10/2026 — `rag-service` viết bằng Python ở `sflow-rag/` trong repo tài liệu, lấy dữ liệu module khác qua API: §2, §3, §4 (bảng đổi chỗ, §4.1), §4.8 vẽ lại, tác vụ nền 9 ở §4.10, kiểm thử của trợ lý ở §6, ảnh `rag-service` ở §8, dòng 21 → 24 và 43 ở §9, §11, §13, §14. Cây §4.8 khớp mã đã dựng: bóc tách là hàm thuần ở `ingestion/`, hàng đợi + bộ xử lý + bộ chạy nền ở `indexing/`, kho tệp ở `storage/`, `llm/embedding.py` thay `provider.py`; tác vụ nền 9 ở §4.10; dòng 22 ở §9.
 
 *Hết tài liệu PRS-MTA-01 v1.0.*

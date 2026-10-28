@@ -24,7 +24,10 @@ TEST_ENVIRONMENT = {
     "SFLOW_JWT_SECRET_BASE64": TEST_JWT_KEY_BASE64,
     "SFLOW_APP_AES_KEY_BASE64": TEST_AES_KEY_BASE64,
     "SFLOW_INTERNAL_TOKEN": TEST_INTERNAL_TOKEN,
+    "LLM_PROVIDER": "fake",
+    "GEMINI_API_KEY": "",
 }
+"""Biến môi trường của kiểm thử — luôn dùng bộ mô hình giả, kể cả khi tệp `.env` trên máy đã có khoá Gemini."""
 
 os.environ.update(TEST_ENVIRONMENT)
 

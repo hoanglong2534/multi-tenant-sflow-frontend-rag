@@ -132,3 +132,10 @@ class AttachmentStorage(CamelModel):
     """Dung lượng tệp đính kèm đơn của doanh nghiệp — tính chung hạn mức dung lượng với tài liệu tri thức."""
 
     total_bytes: int = Field(ge=0, description="Tổng kích thước mọi tệp đính kèm, kể cả của đơn nháp, byte")
+
+
+class KnowledgeChunkUsage(CamelModel):
+    """Số đoạn tri thức platform-service đã ghi cho tháng hiện tại — phục vụ màn giám sát mức dùng của nền tảng."""
+
+    month: str = Field(pattern=r"^\d{4}-\d{2}$", description="Tháng, dạng `yyyy-MM` giờ Việt Nam")
+    count: int = Field(ge=0, description="Tổng số đoạn của các tài liệu đang dùng được")

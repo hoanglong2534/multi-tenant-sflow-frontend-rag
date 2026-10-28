@@ -27,6 +27,9 @@ BEARER_PREFIX = "Bearer "
 MAX_DIRECTORY_IDS = 200
 """Số id tối đa mỗi loại trong một lần hỏi tên."""
 
+KNOWLEDGE_CHUNK_COUNTS: dict[str, int] = {}
+"""Số đoạn tri thức rag-service đã báo, theo mã doanh nghiệp — để kiểm thử đọc lại."""
+
 MESSAGES = {
     "MSG-16": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
     "MSG-58": "Dữ liệu gửi lên chưa hợp lệ.",
@@ -113,6 +116,21 @@ def ai_tenants(
     return ok([{"tenantCode": code} for code in codes])
 
 
+def set_knowledge_chunks(
+    tenant_code: str,
+    body: dict[str, Any],
+    x_internal_token: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    """Ghi số đoạn tri thức của tháng hiện tại — vai platform-service. BE giả lập chỉ giữ trong bộ nhớ."""
+    require_internal_token(x_internal_token)
+    find_tenant(tenant_code)
+    count = body.get("count")
+    if not isinstance(count, int) or count < 0:
+        raise StubError(400, "MSG-58")
+    KNOWLEDGE_CHUNK_COUNTS[tenant_code] = count
+    return ok({"month": today_in_vietnam().strftime("%Y-%m"), "count": count})
+
+
 def directory(
     department_ids: Annotated[list[int] | None, Query(alias="departmentIds")] = None,
     role_ids: Annotated[list[int] | None, Query(alias="roleIds")] = None,
@@ -163,6 +181,12 @@ def create_stub_app() -> FastAPI:
         "/internal/tenants/{tenant_code}/runtime", tenant_runtime, methods=["GET"], tags=["platform-service"]
     )
     app.add_api_route("/internal/tenants", ai_tenants, methods=["GET"], tags=["platform-service"])
+    app.add_api_route(
+        "/internal/tenants/{tenant_code}/usage/knowledge-chunks",
+        set_knowledge_chunks,
+        methods=["PUT"],
+        tags=["platform-service"],
+    )
     app.add_api_route("/internal/users/me/access-profile", access_profile, methods=["GET"], tags=["org-service"])
     app.add_api_route("/internal/directory", directory, methods=["GET"], tags=["org-service"])
     app.add_api_route(

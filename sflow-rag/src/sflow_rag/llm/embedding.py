@@ -1,0 +1,55 @@
+"""Giao diện bộ nhúng (biến chữ thành véc-tơ) và hai loại lỗi mà bước đánh chỉ mục phân biệt: lỗi tạm thời thì thử
+lại sau, lỗi vĩnh viễn thì tệp thất bại luôn."""
+
+from dataclasses import dataclass
+from typing import Protocol
+
+EMBEDDING_DIMENSIONS = 768
+"""Số chiều véc-tơ — bằng kiểu cột `VECTOR(768)` trong CSDL; đổi số chiều phải đổi cả cột."""
+
+
+class LlmTemporaryError(Exception):
+    """Dịch vụ mô hình tạm không phục vụ được: quá tốc độ, lỗi phía máy chủ, hết thời gian chờ — thử lại sau."""
+
+    def __init__(self, detail: str, *, rate_limited: bool = False, timed_out: bool = False) -> None:
+        super().__init__(detail)
+        self.rate_limited = rate_limited
+        self.timed_out = timed_out
+
+
+class LlmPermanentError(Exception):
+    """Dịch vụ mô hình từ chối yêu cầu theo cách thử lại cũng không khác: khoá sai, yêu cầu sai."""
+
+
+@dataclass(frozen=True)
+class EmbeddingBatch:
+    """Kết quả nhúng một lô chữ."""
+
+    vectors: list[list[float]]
+    """Mỗi chữ một véc-tơ, cùng thứ tự đầu vào, độ dài 1."""
+    input_tokens: int
+    """Số token đầu vào — dịch vụ không báo thì là số ước theo ký tự."""
+
+
+class EmbeddingProvider(Protocol):
+    """Bộ nhúng. Bản thật gọi Gemini; bản giả sinh véc-tơ tất định từ chữ."""
+
+    @property
+    def model_id(self) -> str:
+        """Tên mô hình nhúng, ví dụ `gemini-embedding-2` — ghép vào phiên bản chỉ mục."""
+        ...
+
+    def embed_documents(self, texts: list[str]) -> EmbeddingBatch:
+        """Nhúng một lô đoạn tài liệu.
+
+        Raises:
+            LlmTemporaryError: quá tốc độ, lỗi phía dịch vụ, hết thời gian chờ.
+            LlmPermanentError: dịch vụ từ chối yêu cầu.
+        """
+        ...
+
+
+def index_version(model_id: str, chunker_version: str) -> str:
+    """Phiên bản chỉ mục `mô hình@số chiều/bộ chia đoạn`, ví dụ `gemini-embedding-2@768/c1` — đổi một trong ba thì
+    mọi tài liệu phải đánh chỉ mục lại."""
+    return f"{model_id}@{EMBEDDING_DIMENSIONS}/{chunker_version}"
