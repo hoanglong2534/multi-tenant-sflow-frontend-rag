@@ -12,9 +12,9 @@ from sflow_rag.common.errors import AppError
 from sflow_rag.common.messages import Language, render_message
 from sflow_rag.ingestion.file_check import check_knowledge_file, detect_file_type
 from sflow_rag.ingestion.model import FileType
+from tests.conftest import BuiltFiles
 from tests.fixtures.rag import bad_files
 from tests.fixtures.rag.catalog import FileFormat, FixtureDocument, load_manifest
-from tests.unit.conftest import BuiltFiles
 
 MANIFEST = load_manifest()
 

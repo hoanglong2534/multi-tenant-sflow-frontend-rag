@@ -14,6 +14,7 @@ from sflow_rag.ingestion.file_check import check_knowledge_file
 from sflow_rag.ingestion.limits import MAX_CHUNK_CHARS
 from sflow_rag.ingestion.model import Chunk, ExtractionError, FailureReason
 from sflow_rag.ingestion.text_tools import normalize_spaces
+from tests.conftest import BuiltFiles
 from tests.fixtures.rag.catalog import (
     FileFormat,
     FixtureDocument,
@@ -23,7 +24,6 @@ from tests.fixtures.rag.catalog import (
     load_manifest,
 )
 from tests.fixtures.rag.markdown_blocks import Table
-from tests.unit.conftest import BuiltFiles
 
 MANIFEST = load_manifest()
 READABLE_DOCUMENTS = [document for document in MANIFEST.documents if document.format is not FileFormat.SCANNED_PDF]

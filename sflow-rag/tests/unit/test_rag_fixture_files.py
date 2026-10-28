@@ -13,6 +13,7 @@ from openpyxl import load_workbook
 from pypdf import PdfReader
 
 from sflow_rag.ingestion.limits import MAX_FILE_BYTES, MAX_PDF_PAGES, MAX_XLSX_DATA_ROWS, SCANNED_TEXT_LIMIT
+from tests.conftest import BuiltFiles
 from tests.fixtures.rag import bad_files
 from tests.fixtures.rag.build_fixtures import build_all
 from tests.fixtures.rag.catalog import (
@@ -24,7 +25,6 @@ from tests.fixtures.rag.catalog import (
     load_manifest,
 )
 from tests.fixtures.rag.markdown_blocks import Heading, ListItem, Table, normalize_spaces
-from tests.unit.conftest import BuiltFiles
 
 MULTI_PAGE_DOCUMENTS = (("minhlong", "quy-che-nghi-phep", 3), ("daiviet", "so-tay-nhan-vien", 2))
 """Tài liệu phải dài nhiều trang để thử tiêu đề kế thừa qua trang: (doanh nghiệp, khoá, số trang tối thiểu)."""

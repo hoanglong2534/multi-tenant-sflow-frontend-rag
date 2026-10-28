@@ -1,19 +1,20 @@
 """Ứng dụng FastAPI của BE giả lập — đóng vai platform-service, org-service, ticket-service lúc dev.
 
-Chạy: `uv run uvicorn --factory dev.be_stub.app:create_stub_app --port 9000`. Hiện trả hai điểm cuối gọi ở mọi yêu
-cầu: thông số chạy của doanh nghiệp và hồ sơ quyền của người hỏi. Kiểm `X-Internal-Token` và mã thông báo giống
-service Java thật để rag-service đi đúng các nhánh lỗi.
+Chạy: `uv run uvicorn --factory dev.be_stub.app:create_stub_app --port 9000`. Trả các điểm cuối nội bộ trong hợp
+đồng tích hợp mà rag-service đang dùng: thông số chạy và danh sách doanh nghiệp có trợ lý (vai platform-service),
+hồ sơ quyền và tên theo id (vai org-service), dung lượng tệp đính kèm (vai ticket-service). Kiểm `X-Internal-Token`
+và mã thông báo giống service Java thật để rag-service đi đúng các nhánh lỗi.
 """
 
 import hmac
 from typing import Annotated, Any
 
 import jwt
-from fastapi import FastAPI, Header, Request
+from fastapi import FastAPI, Header, Query, Request
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from dev.be_stub.builders import build_access_profile, build_runtime
+from dev.be_stub.builders import ai_tenant_codes, build_access_profile, build_directory, build_runtime
 from dev.be_stub.seed import SeedTenant, load_seed
 from dev.dev_config import get_dev_settings
 from sflow_rag.common.clock import today_in_vietnam
@@ -23,8 +24,12 @@ from sflow_rag.config import get_settings
 BEARER_PREFIX = "Bearer "
 """Tiền tố của tiêu đề Authorization."""
 
+MAX_DIRECTORY_IDS = 200
+"""Số id tối đa mỗi loại trong một lần hỏi tên."""
+
 MESSAGES = {
     "MSG-16": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
+    "MSG-58": "Dữ liệu gửi lên chưa hợp lệ.",
     "MSG-30": "Bạn không có quyền truy cập chức năng này.",
     "MSG-32": "Không tìm thấy nội dung bạn yêu cầu. Nội dung có thể đã bị xoá hoặc bạn không có quyền xem.",
 }
@@ -96,6 +101,45 @@ def access_profile(
     return ok(profile.model_dump(mode="json"))
 
 
+def ai_tenants(
+    ai_enabled: Annotated[bool, Query(alias="aiEnabled")] = True,
+    x_internal_token: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    """Danh sách doanh nghiệp đang hoạt động có trợ lý — vai platform-service. Chỉ hỗ trợ `aiEnabled=true`."""
+    require_internal_token(x_internal_token)
+    if not ai_enabled:
+        raise StubError(400, "MSG-58")
+    codes = ai_tenant_codes(load_seed(), today_in_vietnam())
+    return ok([{"tenantCode": code} for code in codes])
+
+
+def directory(
+    department_ids: Annotated[list[int] | None, Query(alias="departmentIds")] = None,
+    role_ids: Annotated[list[int] | None, Query(alias="roleIds")] = None,
+    user_ids: Annotated[list[int] | None, Query(alias="userIds")] = None,
+    authorization: Annotated[str | None, Header()] = None,
+    x_internal_token: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    """Tên đơn vị, vai trò, người dùng theo id trong doanh nghiệp của người gọi — vai org-service."""
+    require_internal_token(x_internal_token)
+    tenant_code, _user_id = read_user_token(authorization)
+    id_lists = (department_ids or [], role_ids or [], user_ids or [])
+    if any(len(ids) > MAX_DIRECTORY_IDS for ids in id_lists):
+        raise StubError(400, "MSG-58")
+    result = build_directory(load_seed(), find_tenant(tenant_code), *id_lists)
+    return ok(result.model_dump(mode="json"))
+
+
+def ticket_attachments(
+    authorization: Annotated[str | None, Header()] = None,
+    x_internal_token: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    """Tổng dung lượng tệp đính kèm đơn của doanh nghiệp người gọi — vai ticket-service."""
+    require_internal_token(x_internal_token)
+    tenant_code, _user_id = read_user_token(authorization)
+    return ok({"totalBytes": find_tenant(tenant_code).ticket_attachment_bytes})
+
+
 async def handle_stub_error(_request: Request, error: Exception) -> JSONResponse:
     """Lỗi do BE giả lập chủ động trả, theo khuôn bốn khoá."""
     assert isinstance(error, StubError)  # noqa: S101  # FastAPI chỉ gọi hàm này với đúng loại lỗi đã đăng ký
@@ -118,7 +162,12 @@ def create_stub_app() -> FastAPI:
     app.add_api_route(
         "/internal/tenants/{tenant_code}/runtime", tenant_runtime, methods=["GET"], tags=["platform-service"]
     )
+    app.add_api_route("/internal/tenants", ai_tenants, methods=["GET"], tags=["platform-service"])
     app.add_api_route("/internal/users/me/access-profile", access_profile, methods=["GET"], tags=["org-service"])
+    app.add_api_route("/internal/directory", directory, methods=["GET"], tags=["org-service"])
+    app.add_api_route(
+        "/internal/storage/ticket-attachments", ticket_attachments, methods=["GET"], tags=["ticket-service"]
+    )
     app.add_exception_handler(StubError, handle_stub_error)
     app.add_exception_handler(StarletteHTTPException, handle_not_found)
     return app

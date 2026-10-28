@@ -119,6 +119,7 @@ class SeedTenant(CamelModel):
     roles: list[SeedRole]
     positions: list[SeedPosition]
     users: list[SeedUser]
+    ticket_attachment_bytes: int = Field(default=0, ge=0, description="Tổng dung lượng tệp đính kèm đơn, byte")
 
     @model_validator(mode="after")
     def check_references(self) -> Self:
@@ -189,6 +190,16 @@ class SeedData(CamelModel):
     catalog: Catalog
     packages: dict[str, SeedPackage]
     tenants: dict[str, SeedTenant]
+
+    def role_name(self, tenant: SeedTenant, role_id: int) -> str | None:
+        """Tên vai trò; vai trò mẫu lấy tên từ danh mục. `None` khi doanh nghiệp không có vai trò này."""
+        role = next((role for role in tenant.roles if role.id == role_id), None)
+        if role is None:
+            return None
+        if role.name is not None:
+            return role.name
+        template = next((item for item in self.catalog.template_roles if item.code == role.code), None)
+        return template.name if template is not None else role.code
 
     def role_permissions(self, tenant: SeedTenant, role_id: int) -> list[str]:
         """Mã quyền của một vai trò; vai trò mẫu lấy quyền từ danh mục."""

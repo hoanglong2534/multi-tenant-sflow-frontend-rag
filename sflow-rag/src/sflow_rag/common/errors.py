@@ -7,8 +7,10 @@ không bao giờ trả vết lỗi, tên bảng hay câu truy vấn cho người
 
 import logging
 import secrets
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from http import HTTPStatus
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -25,6 +27,9 @@ READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 REFERENCE_BYTES = 4
 """Mã tham chiếu 8 ký tự hệ mười sáu = 4 byte ngẫu nhiên."""
+
+LOCATION_PREFIXES = ("body", "query", "path", "header", "form")
+"""Phần đầu của vị trí lỗi do FastAPI ghi — bỏ đi để còn đúng tên trường."""
 
 AUTH_ERROR_CODES = {HTTPStatus.UNAUTHORIZED: "MSG-16", HTTPStatus.FORBIDDEN: "MSG-30"}
 """Mã câu báo khi tầng định tuyến tự trả 401 (phiên hết hạn) hoặc 403 (không có quyền)."""
@@ -64,6 +69,26 @@ class AppError(Exception):
 def bad_request(fields: list[FieldProblem], code: str = "MSG-58") -> AppError:
     """400 — dữ liệu gửi lên sai ở một hay nhiều ô."""
     return AppError(400, code, {"n": len(fields)}, fields=fields)
+
+
+def field_problems(errors: Sequence[Any]) -> list[FieldProblem]:
+    """Đổi danh sách lỗi kiểm dữ liệu của FastAPI / Pydantic thành lỗi từng ô kèm câu báo phù hợp."""
+    problems: list[FieldProblem] = []
+    for item in errors:
+        location = [str(part) for part in item.get("loc", ()) if part not in LOCATION_PREFIXES]
+        message_key, params = _field_message(item.get("type"), item.get("ctx") or {})
+        problems.append(FieldProblem(key=".".join(location) or "body", message_key=message_key, params=params))
+    return problems
+
+
+def _field_message(error_type: str | None, context: dict[str, Any]) -> tuple[str, dict[str, object]]:
+    if error_type == "missing":
+        return "required", {}
+    if error_type == "string_too_short":
+        return "min_length", {"min": context.get("min_length")}
+    if error_type == "string_too_long":
+        return "max_length", {"max": context.get("max_length")}
+    return "invalid", {}
 
 
 def unauthorized() -> AppError:
@@ -121,12 +146,7 @@ async def handle_app_error(request: Request, error: Exception) -> JSONResponse:
 async def handle_validation_error(request: Request, error: Exception) -> JSONResponse:
     """Tham số, thân yêu cầu sai kiểu hay thiếu → 400 kèm từng ô lỗi."""
     assert isinstance(error, RequestValidationError)  # noqa: S101  # như trên
-    problems = []
-    for item in error.errors():
-        location = [str(part) for part in item.get("loc", ()) if part not in ("body", "query", "path", "header")]
-        message_key = "required" if item.get("type") == "missing" else "invalid"
-        problems.append(FieldProblem(key=".".join(location) or "body", message_key=message_key))
-    return _response(request, bad_request(problems))
+    return _response(request, bad_request(field_problems(error.errors())))
 
 
 async def handle_http_error(request: Request, error: Exception) -> JSONResponse:

@@ -54,6 +54,8 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 | 15 | sentence-transformers | Thư viện | Chạy bge-m3 trên máy để so sánh mô hình nhúng — chỉ cho thực nghiệm | Đã chọn |
 | 16 | Docker Compose · `pgvector/pgvector:pg18` · `redis:7-alpine` | Công cụ | CSDL và Redis cho máy phát triển | Đang dùng |
 | 17 | reportlab · Pillow · phông Noto Sans | Thư viện + phông | Sinh tài liệu hư cấu PDF, bản quét, DOCX, XLSX cho kiểm thử — chỉ máy phát triển | Đang dùng |
+| 18 | python-multipart | Thư viện | Đọc thân `multipart/form-data` cho FastAPI — tải tài liệu lên | Đang dùng |
+| 19 | `threading` · `concurrent.futures` *(thư viện chuẩn)* | Kỹ thuật | Bộ chạy nền đánh chỉ mục trong tiến trình | Đang dùng |
 
 ---
 
@@ -86,6 +88,7 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 | **Tên / Loại** | `fastapi` 0.162 — khung API; `uvicorn` 0.54 — máy chủ ASGI. FastAPI: MIT; Uvicorn: BSD-3-Clause |
 | **Công dụng** | Khai báo điểm cuối bằng hàm Python có chú thích kiểu; tự kiểm đầu vào, tự sinh tài liệu OpenAPI và trang **Swagger UI** ở `/docs` để bấm thử |
 | **Cách dùng trong dự án** | **Đang có:** `main.py` hàm `create_app()` tạo ứng dụng — chạy bằng `uvicorn --factory sflow_rag.main:create_app --port 8086`, đọc cấu hình ngay lúc tạo nên thiếu biến là dừng khi khởi động; điểm `/health`; `build_openapi()` thêm lược đồ bảo mật Bearer vào OpenAPI để Swagger có nút **Authorize**. BE giả lập `dev/be_stub/app.py` cũng là một ứng dụng FastAPI (`create_stub_app()`, cổng 9000), bộ xử lý lỗi trả khuôn bốn khoá cả với đường không tồn tại. **Sẽ có:** gắn router của `knowledge/`, `chat/`, `aikey/`, `usage/`, `related/`, `internal/`. **Dependency** của FastAPI cấp cho mỗi yêu cầu: người gọi (từ mã thông báo), hồ sơ quyền, kết nối Tenant DB của đúng tenant — trả lại kết nối trong `finally`, không có biến toàn cục giữ tenant (`03` RR-01). Bộ xử lý lỗi chung đổi mọi lỗi sang khuôn `07` §1.3 |
+| **Tải tệp** | Điểm cuối tải tài liệu lên (`knowledge/api.py`) khai `file: UploadFile = File()` và `meta: str = Form()` — phần `meta` là **chuỗi JSON** như giao diện gửi, đọc bằng `UploadMeta.model_validate` trong tầng nghiệp vụ để lỗi từng ô cùng khuôn với lỗi kiểm tham số của FastAPI (`errors.field_problems`). Chỉ đọc `file.file.read(20 MB + 1)` — đủ biết tệp vượt cỡ mà không nạp cả tệp lớn; cỡ thật lấy ở `file.size`. Trả `202` bằng `status_code` của decorator. Trang Swagger hiện ô chọn tệp và ô nhập `meta` kèm ví dụ JSON |
 | **Lưu ý** | Hàm điểm cuối viết dạng đồng bộ (`def`) — FastAPI chạy chúng trong bể luồng, hợp với psycopg đồng bộ. Swagger UI cần khai lược đồ bảo mật Bearer để thử được điểm cuối sau đăng nhập. Tiêu đề `X-Internal-Token` khai bằng tham số `x_internal_token: Header()` — FastAPI tự đổi `_` thành `-`. `TestClient` của Starlette 1.10 khuyên dùng `httpx2` thay `httpx` (cảnh báo đã tắt trong cấu hình pytest — xét lại khi viết bộ gọi service khác, §4.1) |
 | **Tài liệu** | https://fastapi.tiangolo.com/ · https://www.uvicorn.org/ |
 
@@ -99,6 +102,26 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 | **Lưu ý** | BE giả lập ở `dev/be_stub/` dựng phản hồi từ chính các mô hình trong `clients/schemas.py`, nên không thể lệch hợp đồng. Mô hình bỏ qua trường lạ — service Java thêm trường mới không làm hỏng rag-service. Plugin `pydantic.mypy` bật trong mypy nên gọi `Settings()` không cần truyền tham số mà vẫn đúng kiểu |
 | **Tài liệu** | https://docs.pydantic.dev/ · https://docs.pydantic.dev/latest/concepts/pydantic_settings/ |
 
+## 2.5. python-multipart
+
+| | |
+|---|---|
+| **Tên / Loại** | `python-multipart` 0.0.32 — Apache-2.0 |
+| **Công dụng** | Bộ đọc thân `multipart/form-data`; FastAPI cần nó để nhận tham số `File()`, `Form()` |
+| **Cách dùng trong dự án** | Không gọi trực tiếp — chỉ cài để FastAPI đọc được yêu cầu tải tài liệu lên (phần `file` + phần `meta`). Starlette ghi phần tệp ra bộ nhớ hoặc tệp tạm (`SpooledTemporaryFile`) trước khi hàm điểm cuối chạy |
+| **Lưu ý** | Thiếu thư viện này FastAPI báo lỗi ngay lúc khai điểm cuối có `File()` |
+| **Tài liệu** | https://github.com/Kludex/python-multipart · https://fastapi.tiangolo.com/tutorial/request-files/ |
+
+## 2.6. `threading` · `concurrent.futures` *(thư viện chuẩn)*
+
+| | |
+|---|---|
+| **Tên / Loại** | Mô-đun có sẵn của Python 3.13 |
+| **Công dụng** | Luồng chạy nền trong cùng tiến trình với máy chủ API |
+| **Cách dùng trong dự án** | `indexing/worker.py` lớp `IndexingWorker`: **một luồng điều phối** (`threading.Thread`) chờ trên `threading.Event` — được đánh thức khi có tài liệu tải lên (`wake(mã doanh nghiệp)`) hoặc tới chu kỳ quét bù 2 phút; **một bể 2 luồng làm việc** (`ThreadPoolExecutor(max_workers=2)`). Hai tập `_pending`, `_running` bảo vệ bằng `threading.Lock` bảo đảm **mỗi doanh nghiệp tối đa một luồng** — doanh nghiệp tải nhiều tài liệu không chiếm hết chỗ của doanh nghiệp khác. Lúc khởi động xếp lại mọi tệp đang xử lý dở; khi chạy, tệp nhận quá 15 phút chưa xong cũng được xếp lại (lần chạy bị cắt ngang không tính vào số lần thử). Luồng làm việc nhận từng việc trong giao dịch riêng rồi gọi hàm xử lý được truyền vào (`JobHandler`); lỗi bất ngờ chỉ ghi nhật ký. Khởi động và dừng theo vòng đời ứng dụng FastAPI (`lifespan` → `AppContext.start_background()` / `close()`); bộ chạy nền chỉ được dựng khi có hàm xử lý việc |
+| **Lưu ý** | Hàng đợi bền là bảng `knowledge_files`, không phải bộ nhớ của luồng — tiến trình tắt thì việc vẫn còn trong CSDL. Lúc khởi động xếp lại **mọi** tệp đang xử lý: đúng khi chạy một bản sao; chạy nhiều bản sao thì phải chỉ dựa vào mốc 15 phút |
+| **Tài liệu** | https://docs.python.org/3/library/threading.html · https://docs.python.org/3/library/concurrent.futures.html |
+
 ---
 
 # 3. Cơ sở dữ liệu
@@ -109,7 +132,7 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 |---|---|
 | **Tên / Loại** | `psycopg` 3.3 (bản kèm thư viện dựng sẵn `psycopg[binary]`), `psycopg-pool` 3.3. LGPL-3.0 |
 | **Công dụng** | Trình điều khiển PostgreSQL; bể kết nối |
-| **Cách dùng trong dự án** | `tenancy/pools.py` lớp `TenantPools`: **một `ConnectionPool` cho mỗi doanh nghiệp**, tạo lười ở yêu cầu đầu tiên, `min_size=0`, cỡ tối đa đọc từ cấu hình (mặc định 2); bể rảnh quá `TENANT_POOL_IDLE_SECONDS` (30 phút) bị đóng khi có yêu cầu kế; thông số đổi (mật khẩu, máy chủ) thì bỏ bể cũ. Lấy kết nối bằng `getconn(timeout=5)` trong một `contextmanager`: xong khối thì `commit`, lỗi thì `rollback`, luôn `putconn` trong `finally` — không biến toàn cục nào giữ doanh nghiệp đang phục vụ. Bể khai `check=ConnectionPool.check_connection`: mỗi lần lấy kết nối ra thì thử một vòng, kết nối đã chết (CSDL vừa khởi động lại, chuyển máy chủ chính) bị bỏ và mở cái mới — yêu cầu đầu tiên sau khi CSDL lên lại vẫn chạy được. Lấy kết nối thất bại, hoặc kết nối đứt giữa lúc đang dùng (`connection.broken`) → 503 *Không kết nối được tới dữ liệu doanh nghiệp*, không phải 500. Chuỗi kết nối dựng bằng `psycopg.conninfo.make_conninfo` kèm `application_name=sflow-rag`, `connect_timeout=3`. `migrations/runner.py`: áp kịch bản SQL trong `connection.transaction()` dưới `pg_advisory_xact_lock`. `dev/reset_db.py`: kết nối quản trị `autocommit=True` (vì `CREATE DATABASE` không chạy trong giao dịch), tên CSDL, tài khoản dựng bằng `psycopg.sql.Identifier`, mật khẩu bằng `sql.Literal`. **Sẽ có:** SQL viết tay trong các tệp `repository.py` và `vectorstore/pg_vector_store.py` — không ORM; nhận việc đánh chỉ mục bằng `FOR UPDATE SKIP LOCKED` (`03` ADR-26) |
+| **Cách dùng trong dự án** | `tenancy/pools.py` lớp `TenantPools`: **một `ConnectionPool` cho mỗi doanh nghiệp**, tạo lười ở yêu cầu đầu tiên, `min_size=0`, cỡ tối đa đọc từ cấu hình (mặc định 2); bể rảnh quá `TENANT_POOL_IDLE_SECONDS` (30 phút) bị đóng khi có yêu cầu kế; thông số đổi (mật khẩu, máy chủ) thì bỏ bể cũ. Lấy kết nối bằng `getconn(timeout=5)` trong một `contextmanager`: xong khối thì `commit`, lỗi thì `rollback`, luôn `putconn` trong `finally` — không biến toàn cục nào giữ doanh nghiệp đang phục vụ. Bể khai `check=ConnectionPool.check_connection`: mỗi lần lấy kết nối ra thì thử một vòng, kết nối đã chết (CSDL vừa khởi động lại, chuyển máy chủ chính) bị bỏ và mở cái mới — yêu cầu đầu tiên sau khi CSDL lên lại vẫn chạy được. Lấy kết nối thất bại, hoặc kết nối đứt giữa lúc đang dùng (`connection.broken`) → 503 *Không kết nối được tới dữ liệu doanh nghiệp*, không phải 500. Chuỗi kết nối dựng bằng `psycopg.conninfo.make_conninfo` kèm `application_name=sflow-rag`, `connect_timeout=3`. `migrations/runner.py`: áp kịch bản SQL trong `connection.transaction()` dưới `pg_advisory_xact_lock`. `dev/reset_db.py`: kết nối quản trị `autocommit=True` (vì `CREATE DATABASE` không chạy trong giao dịch), tên CSDL, tài khoản dựng bằng `psycopg.sql.Identifier`, mật khẩu bằng `sql.Literal`. **Sẽ có:** SQL viết tay trong các tệp `repository.py` và `vectorstore/pg_vector_store.py` — không ORM; nhận việc đánh chỉ mục bằng `FOR UPDATE SKIP LOCKED` (`03` ADR-26) <br>**Đọc dòng thành đối tượng:** `cursor(row_factory=class_row(DocumentRecord))` đọc mỗi dòng thành một `dataclass` (`knowledge/repository.py`, `indexing/queue.py`); `scalar_row` cho câu trả đúng một giá trị (tổng dung lượng, khoá vừa tạo). <br>**Hàng đợi bằng chính bảng:** nhận việc bằng một câu `UPDATE … FROM (SELECT … ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING …` — hai luồng hay hai bản sao cùng nhận không trùng việc vì dòng đang bị khoá bị bỏ qua. Nhận việc **xác nhận giao dịch ngay** rồi mới xử lý, không giữ khoá dòng trong lúc xử lý lâu. Tải lên gọi `connection.commit()` tường minh trước khi đánh thức bộ chạy nền, để việc đã nằm trong hàng đợi khi luồng nền tìm |
 | **Lưu ý** | Tham số luôn truyền qua chỗ giữ chỗ của psycopg, không ghép chuỗi. Tên cột trong `ORDER BY` lấy từ danh sách cho phép, không lấy từ người dùng. mypy chế độ nghiêm chỉ nhận câu SQL là chuỗi hằng — nội dung kịch bản đọc từ tệp truyền dạng `bytes`. Huỷ giao dịch trên kết nối đã đứt cũng có thể lỗi — bắt riêng để lỗi gốc không bị che |
 | **Tài liệu** | https://www.psycopg.org/psycopg3/docs/ |
 
@@ -296,6 +319,6 @@ Khi mã `sflow-rag/` bắt đầu dùng một thư viện, công cụ chưa có 
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 28/10/2026 — Bản nháp đầu: danh mục các công nghệ đã chọn cho `rag-service` viết bằng Python; khung `sflow-rag/`: chín công nghệ chuyển sang đang dùng, ghi phiên bản và cách dùng thật, thêm môi trường dev Docker Compose (§3.3). Nền dùng chung: psycopg-pool, httpx, PyJWT, redis-py, testcontainers chuyển sang đang dùng; chốt giữ `httpx`. Bể kết nối kiểm kết nối khi lấy ra (`check`), kết nối đứt giữa chừng báo 503. Dữ liệu kiểm thử của trợ lý: thêm reportlab, Pillow, phông Noto Sans (§7.5); pypdf, python-docx, openpyxl đang dùng ở dữ liệu kiểm thử (§5.1). Bóc tách và chia đoạn: pypdf, python-docx, openpyxl, charset-normalizer chuyển lên phụ thuộc chạy và sang đang dùng — kiểm tệp theo chữ ký nội dung, bốn bộ đọc, chia đoạn theo cấu trúc, gắn cờ câu ra lệnh (§5.1).
+**Lịch sử phiên bản:** v1.0 — 28/10/2026 — Bản nháp đầu: danh mục các công nghệ đã chọn cho `rag-service` viết bằng Python; khung `sflow-rag/`: chín công nghệ chuyển sang đang dùng, ghi phiên bản và cách dùng thật, thêm môi trường dev Docker Compose (§3.3). Nền dùng chung: psycopg-pool, httpx, PyJWT, redis-py, testcontainers chuyển sang đang dùng; chốt giữ `httpx`. Bể kết nối kiểm kết nối khi lấy ra (`check`), kết nối đứt giữa chừng báo 503. Dữ liệu kiểm thử của trợ lý: thêm reportlab, Pillow, phông Noto Sans (§7.5); pypdf, python-docx, openpyxl đang dùng ở dữ liệu kiểm thử (§5.1). Bóc tách và chia đoạn: pypdf, python-docx, openpyxl, charset-normalizer chuyển lên phụ thuộc chạy và sang đang dùng — kiểm tệp theo chữ ký nội dung, bốn bộ đọc, chia đoạn theo cấu trúc, gắn cờ câu ra lệnh (§5.1). Tải tài liệu lên và hàng đợi: thêm python-multipart (§2.5), luồng nền bằng thư viện chuẩn (§2.6), cách tải tệp của FastAPI (§2.3), `class_row` / `scalar_row` và hàng đợi `FOR UPDATE SKIP LOCKED` của psycopg (§3.1).
 
 *Hết tài liệu TEC-MTA-02 v1.0.*

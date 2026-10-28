@@ -49,6 +49,20 @@ def org_target(request: pytest.FixtureRequest) -> Iterator[ContractTarget]:
     yield from _open_target(request, "--org-url")
 
 
+@pytest.fixture
+def ticket_target(request: pytest.FixtureRequest) -> Iterator[ContractTarget]:
+    """ticket-service cần kiểm."""
+    yield from _open_target(request, "--ticket-url")
+
+
+def user_headers(target: ContractTarget, token: str | None) -> dict[str, str]:
+    """Tiêu đề của lời gọi nội bộ chuyển tiếp mã thông báo người dùng; `token=None` để thử thiếu mã thông báo."""
+    headers = {"X-Internal-Token": target.internal_token}
+    if token is not None:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
+
+
 def sign_token(claims: dict[str, Any], key: bytes | None = None) -> str:
     """Ký mã thông báo thử bằng khoá dùng chung (hoặc khoá truyền vào để thử chữ ký sai)."""
     issued_at = int(time.time())

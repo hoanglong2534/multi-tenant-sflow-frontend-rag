@@ -71,6 +71,10 @@ uv run python -m dev.mint_token minhlong 1 --hours -1   # mã đã hết hạn, 
 
 Lần đầu chạm một doanh nghiệp, rag-service tự tạo 7 bảng tri thức trong CSDL của doanh nghiệp đó (`schemaVersion` trong kết quả).
 
+## Tải tài liệu tri thức lên ở Swagger
+
+`POST /api/t/knowledge/documents` (cần quyền quản lý tài liệu tri thức — `minhlong 1`, `minhlong 12`, `daiviet 1`): chọn tệp ở ô `file`, dán vào ô `meta` một chuỗi JSON, ví dụ `{"docName": "Quy chế nghỉ phép 2026", "scopeType": "DEPARTMENT", "scopeDeptId": 3}`. Tệp mẫu sinh bằng lệnh ở mục *Kiểm mã và kiểm thử*. Kết quả 202 là dòng tài liệu ở trạng thái chờ xử lý; tệp lưu ở `data/uploads/tenant_<mã>/knowledge/` (đổi bằng `UPLOAD_DIR`). Thử lỗi: nhân viên `minhlong 10` → 403 · tệp đổi đuôi → 400 "Tệp không hợp lệ" · `meta` thiếu đơn vị khi phạm vi theo đơn vị → 400 kèm ô lỗi · đơn vị không tồn tại (`scopeDeptId: 999`) → 400 "Không còn tồn tại".
+
 Gọi thử BE giả lập (mã xác thực nội bộ lấy ở `.env`):
 
 ```bash
@@ -135,10 +139,13 @@ sflow-rag/
 │   ├── deps.py            kiểm của mỗi yêu cầu: mã thông báo → doanh nghiệp → gói → tài khoản → quyền
 │   ├── common/            khuôn phản hồi, lỗi, câu báo vi/en, phân trang, bộ đệm — giống service Java
 │   ├── security/          mã thông báo, hồ sơ quyền, mã hoá AES-256-GCM dùng chung với service Java
-│   ├── clients/           bộ gọi HTTP + client platform-service, org-service + mô hình phản hồi
+│   ├── clients/           bộ gọi HTTP + client platform-service, org-service, ticket-service + mô hình phản hồi
 │   ├── tenancy/           thông số doanh nghiệp, bể kết nối riêng mỗi doanh nghiệp
 │   ├── migrations/        7 bảng tri thức — tự áp lần đầu chạm doanh nghiệp
 │   ├── ingestion/         kiểm tệp tải lên, bóc chữ PDF/DOCX/TXT/XLSX, chia đoạn theo mục, gắn cờ câu ra lệnh
+│   ├── storage/           kho tệp gốc trên đĩa, mỗi doanh nghiệp một thư mục
+│   ├── indexing/          hàng đợi đánh chỉ mục (chính bảng tệp) và bộ chạy nền trong tiến trình
+│   ├── knowledge/         điểm cuối kho tri thức: api → service → repository, kiểm hạn mức gói
 │   └── devtools/          /dev/whoami — chỉ ở môi trường dev
 ├── dev/
 │   ├── be_stub/           BE giả lập + dữ liệu mẫu JSON

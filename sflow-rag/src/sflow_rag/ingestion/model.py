@@ -1,4 +1,5 @@
-"""Kiểu dữ liệu của bước nạp tài liệu: loại tệp, lý do thất bại, khối chữ bóc ra từ tệp và đoạn sau khi chia."""
+"""Kiểu dữ liệu của bước nạp tài liệu: loại tệp, trạng thái và giai đoạn xử lý, lý do thất bại, khối chữ bóc ra từ
+tệp và đoạn sau khi chia."""
 
 from dataclasses import dataclass
 from enum import StrEnum
@@ -16,6 +17,27 @@ class FileType(StrEnum):
     def extension(self) -> str:
         """Đuôi tệp đúng của loại này, viết thường, có dấu chấm."""
         return "." + self.value.lower()
+
+
+class ProcessingStatus(StrEnum):
+    """Trạng thái xử lý của tài liệu và của từng tệp — cùng bốn giá trị ở hai cột trạng thái."""
+
+    UPLOADED = "UPLOADED"
+    """Chờ xử lý — với tệp, đây chính là việc đang nằm trong hàng đợi."""
+    PROCESSING = "PROCESSING"
+    INDEXED = "INDEXED"
+    """Dùng được để trả lời."""
+    FAILED = "FAILED"
+
+
+class IndexStage(StrEnum):
+    """Năm giai đoạn đánh chỉ mục một tệp, theo thứ tự."""
+
+    EXTRACT = "EXTRACT"
+    CHUNK = "CHUNK"
+    EMBED = "EMBED"
+    INDEX = "INDEX"
+    ACTIVATE = "ACTIVATE"
 
 
 class FailureReason(StrEnum):

@@ -23,8 +23,8 @@ class Language(StrEnum):
 class Message:
     """Một câu báo hai ngôn ngữ.
 
-    `vi`, `en` có thể chứa chỗ điền `{ten}`; `vi_plain`, `en_plain` là câu không chỗ điền, dùng khi máy chủ không có
-    đủ tham số (ví dụ không biết tên chức năng đang bị chặn).
+    `vi`, `en` có thể chứa chỗ điền `{ten}`; `vi_plain`, `en_plain` là câu ngắn hơn dùng khi máy chủ không có đủ
+    tham số (ví dụ không biết tên chức năng đang bị chặn) — câu ngắn cũng có thể có chỗ điền của các tham số luôn có.
     """
 
     vi: str
@@ -118,6 +118,18 @@ MESSAGES: dict[str, Message] = {
         "The file {ten_tep} is over the limit: PDF files may have at most 300 pages, spreadsheets at most "
         "10,000 rows. This file has {so_luong}. Split it into several files.",
     ),
+    "MSG-121": Message(
+        "Kho tri thức đã dùng {hien_tai}/{tran} đoạn của gói {ten_goi}. Tài liệu {ten_tai_lieu} cần thêm khoảng "
+        "{so_doan} đoạn nên chưa đưa vào kho được. Các tài liệu đã có vẫn dùng bình thường. Hãy xoá bớt tài liệu cũ "
+        "hoặc nâng gói.",
+        "The knowledge base has used {hien_tai}/{tran} chunks of the {ten_goi} package. The document {ten_tai_lieu} "
+        "needs about {so_doan} more chunks, so it was not added. Existing documents still work. Delete old "
+        "documents or upgrade the package.",
+        vi_plain="Kho tri thức đã dùng {hien_tai}/{tran} đoạn của gói {ten_goi} nên chưa nhận thêm tài liệu. "
+        "Các tài liệu đã có vẫn dùng bình thường. Hãy xoá bớt tài liệu cũ hoặc nâng gói.",
+        en_plain="The knowledge base has used {hien_tai}/{tran} chunks of the {ten_goi} package, so no more "
+        "documents can be added. Existing documents still work. Delete old documents or upgrade the package.",
+    ),
     "MSG-58": Message(
         "Dữ liệu gửi lên chưa hợp lệ ở {n} ô. Sửa các ô được đánh dấu rồi gửi lại.",
         "The submitted data is invalid in {n} fields. Fix the highlighted fields and submit again.",
@@ -140,6 +152,11 @@ FIELD_MESSAGES: dict[str, Message] = {
         "Không sắp xếp được theo {truong}. Chỉ nhận: {cho_phep}.",
         "Cannot sort by {truong}. Allowed: {cho_phep}.",
     ),
+    "min_length": Message("Cần ít nhất {min} ký tự.", "Enter at least {min} characters."),
+    "max_length": Message("Tối đa {max} ký tự.", "Enter at most {max} characters."),
+    "not_allowed": Message("Bỏ trống ô này với phạm vi đã chọn.", "Leave this empty for the selected scope."),
+    "missing_ref": Message("Không còn tồn tại — hãy chọn lại.", "No longer exists — choose again."),
+    "json": Message("Phải là một đối tượng JSON.", "Must be a JSON object."),
 }
 """Câu báo của từng ô nhập trong `error.fields`."""
 
@@ -183,9 +200,14 @@ def render(
     try:
         return template.format_map(values)
     except KeyError:
-        if plain is not None:
-            return plain
-        return template.format_map(_KeepMissing(values))
+        fallback = template if plain is None else plain
+        return fallback.format_map(_KeepMissing(values))
+
+
+def decimal_message(value: float, digits: int = 1) -> Message:
+    """Số thập phân viết theo ngôn ngữ: dấu phẩy ở tiếng Việt ("20,1"), dấu chấm ở tiếng Anh ("20.1")."""
+    text = f"{value:.{digits}f}"
+    return Message(text.replace(".", ","), text)
 
 
 def render_message(code: str, language: Language, params: Mapping[str, object] | None = None) -> str:

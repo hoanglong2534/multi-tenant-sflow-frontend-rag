@@ -1,4 +1,5 @@
-"""Cấu hình chung của kiểm thử: biến môi trường giả, tham số chọn đích cho bộ kiểm hợp đồng.
+"""Cấu hình chung của kiểm thử: biến môi trường giả, tham số chọn đích cho bộ kiểm hợp đồng, tệp tài liệu mẫu của trợ
+lý sinh một lần cho cả phiên.
 
 Biến môi trường đặt ngay khi pytest nạp tệp này — trước khi nạp mã của rag-service — để kiểm thử không phụ thuộc
 tệp `.env` trên máy. Hai khoá dưới là khoá của bộ số kiểm trong hợp đồng tích hợp.
@@ -6,6 +7,7 @@ tệp `.env` trên máy. Hai khoá dưới là khoá của bộ số kiểm tron
 
 import os
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 
@@ -46,3 +48,15 @@ def fresh_settings() -> Iterator[None]:
     yield
     get_settings.cache_clear()
     get_dev_settings.cache_clear()
+
+
+BuiltFiles = dict[tuple[str, str], Path]
+"""Tệp tài liệu mẫu đã sinh theo (mã doanh nghiệp, khoá tài liệu)."""
+
+
+@pytest.fixture(scope="session")
+def built_files(tmp_path_factory: pytest.TempPathFactory) -> BuiltFiles:
+    """Sinh mọi tệp tài liệu mẫu (khoảng 5 giây) vào thư mục tạm, dùng chung cho mọi tệp kiểm thử."""
+    from tests.fixtures.rag.build_fixtures import build_all  # nạp lười: chỉ ca dùng tệp mẫu mới cần reportlab
+
+    return build_all(tmp_path_factory.mktemp("rag-fixtures"))

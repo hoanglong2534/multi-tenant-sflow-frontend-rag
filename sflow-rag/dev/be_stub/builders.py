@@ -10,6 +10,10 @@ from dev.be_stub.seed import SeedData, SeedTenant
 from dev.dev_config import DevSettings
 from sflow_rag.clients.schemas import (
     AccessProfile,
+    Directory,
+    DirectoryDepartment,
+    DirectoryRole,
+    DirectoryUser,
     TenantDatasource,
     TenantPackage,
     TenantRuntime,
@@ -47,6 +51,34 @@ def build_runtime(
         ),
         package=TenantPackage.model_validate(package.model_dump()),
     )
+
+
+def build_directory(
+    seed: SeedData, tenant: SeedTenant, department_ids: list[int], role_ids: list[int], user_ids: list[int]
+) -> Directory:
+    """Tên theo id như org-service trả; id không có trong doanh nghiệp thì bỏ qua, không báo lỗi."""
+    departments = [
+        DirectoryDepartment(id=department.id, name=department.name, parent_id=department.parent_id)
+        for department in tenant.departments
+        if department.id in department_ids
+    ]
+    roles: list[DirectoryRole] = []
+    for role_id in role_ids:
+        name = seed.role_name(tenant, role_id)
+        if name is not None:
+            roles.append(DirectoryRole(id=role_id, name=name))
+    users = [DirectoryUser(id=user.id, full_name=user.full_name) for user in tenant.users if user.id in user_ids]
+    return Directory(departments=departments, roles=roles, users=users)
+
+
+def ai_tenant_codes(seed: SeedData, today: date) -> list[str]:
+    """Mã các doanh nghiệp đang hoạt động, đã tới ngày hiệu lực, có gói bật trợ lý."""
+    codes: list[str] = []
+    for tenant in seed.tenants.values():
+        is_serving = effective_status(tenant, today) == TenantStatus.ACTIVE and tenant.effective_date <= today
+        if is_serving and seed.packages[tenant.package_code].ai_enabled:
+            codes.append(tenant.tenant_code)
+    return codes
 
 
 def department_chain(tenant: SeedTenant, department_id: int | None) -> list[int]:

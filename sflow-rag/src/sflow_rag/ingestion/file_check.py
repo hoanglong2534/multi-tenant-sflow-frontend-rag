@@ -10,7 +10,7 @@ from pathlib import PurePath
 from zipfile import BadZipFile, ZipFile
 
 from sflow_rag.common.errors import AppError
-from sflow_rag.common.messages import Message
+from sflow_rag.common.messages import Message, decimal_message
 from sflow_rag.ingestion.extract.pdf_reader import count_pdf_pages
 from sflow_rag.ingestion.extract.xlsx_reader import count_xlsx_data_rows
 from sflow_rag.ingestion.limits import MAX_FILE_BYTES, MAX_PDF_PAGES, MAX_XLSX_DATA_ROWS
@@ -54,19 +54,24 @@ class CheckedFile:
     """Số trang; chỉ PDF có."""
 
 
-def check_knowledge_file(file_name: str, content: bytes) -> CheckedFile:
+def check_knowledge_file(file_name: str, content: bytes, size_bytes: int | None = None) -> CheckedFile:
     """Kiểm một tệp tải lên.
+
+    Args:
+        size_bytes: cỡ thật của tệp khi `content` chỉ là phần đầu — máy chủ không đọc hết tệp quá lớn vào bộ nhớ.
+            Bỏ trống thì cỡ là độ dài `content`.
 
     Raises:
         AppError: 400 tệp sai loại, đuôi lệch nội dung, rỗng hoặc quá 20 MB ("Tệp không hợp lệ…");
             400 PDF quá 300 trang hoặc bảng tính quá 10.000 dòng ("Tệp … vượt giới hạn…").
     """
+    real_size = len(content) if size_bytes is None else size_bytes
     extension = PurePath(file_name).suffix.lower()
     detected = detect_file_type(content)
     if not isinstance(detected, FileType) or detected.extension != extension:
-        raise _invalid_file(extension, detected, len(content))
-    if not content or len(content) > MAX_FILE_BYTES:
-        raise _invalid_file(extension, detected, len(content))
+        raise _invalid_file(extension, detected, real_size)
+    if not content or real_size > MAX_FILE_BYTES:
+        raise _invalid_file(extension, detected, real_size)
     page_count = _check_length(file_name, detected, content)
     return CheckedFile(file_type=detected, size_bytes=len(content), page_count=page_count)
 
@@ -148,5 +153,4 @@ def _describe_actual(extension: str, detected: FileType | str | Message) -> str 
 
 def _megabytes(size_bytes: int) -> Message:
     """Dung lượng tính bằng MB, một chữ số thập phân, làm tròn lên — tệp vượt trần 1 byte vẫn hiện lớn hơn trần."""
-    size_mb = math.ceil(size_bytes * 10 / BYTES_PER_MB) / 10
-    return Message(f"{size_mb:.1f}".replace(".", ","), f"{size_mb:.1f}")
+    return decimal_message(math.ceil(size_bytes * 10 / BYTES_PER_MB) / 10)

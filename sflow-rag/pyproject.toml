@@ -22,6 +22,7 @@ dependencies = [
     "python-docx>=1.2",
     "openpyxl>=3.1",
     "charset-normalizer>=3.4",
+    "python-multipart>=0.0.20",
 ]
 
 [dependency-groups]
@@ -97,11 +98,12 @@ name = "Tầng: tầng dưới không nhập tầng trên (cùng một dòng có
 type = "layers"
 layers = [
     "sflow_rag.main",
-    "sflow_rag.devtools",
+    "sflow_rag.devtools | sflow_rag.knowledge",
     "sflow_rag.deps",
     "sflow_rag.context",
+    "sflow_rag.indexing",
     "sflow_rag.tenancy",
-    "sflow_rag.security | sflow_rag.migrations | sflow_rag.ingestion",
+    "sflow_rag.security | sflow_rag.migrations | sflow_rag.ingestion | sflow_rag.storage",
     "sflow_rag.clients",
     "sflow_rag.common",
 ]
@@ -116,5 +118,20 @@ source_modules = [
     "sflow_rag.tenancy",
     "sflow_rag.migrations",
     "sflow_rag.ingestion",
+    "sflow_rag.storage",
+    "sflow_rag.indexing",
 ]
 forbidden_modules = ["sflow_rag.config"]
+
+[[tool.importlinter.contracts]]
+name = "Điểm cuối kho tri thức chỉ gọi tầng nghiệp vụ — không chạm SQL hay client service Java"
+type = "forbidden"
+source_modules = ["sflow_rag.knowledge.api"]
+forbidden_modules = [
+    "sflow_rag.knowledge.repository",
+    "sflow_rag.clients.http",
+    "sflow_rag.clients.org_client",
+    "sflow_rag.clients.platform_client",
+    "sflow_rag.clients.ticket_client",
+]
+allow_indirect_imports = true  # tầng nghiệp vụ được gọi xuống SQL và client; chỉ cấm điểm cuối import thẳng

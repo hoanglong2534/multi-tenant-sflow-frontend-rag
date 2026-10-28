@@ -78,3 +78,57 @@ class AccessProfile(CamelModel):
     role_ids: list[int] = Field(description="Vai trò gán trực tiếp hợp vai trò mặc định theo chức danh")
     permissions: list[str] = Field(description="Mã quyền của các vai trò trên")
     managed_department_ids: list[int] = Field(description="Các đơn vị người dùng đang làm trưởng")
+
+
+class TenantRef(CamelModel):
+    """Một doanh nghiệp trong danh sách doanh nghiệp có trợ lý — bộ quét bù của hàng đợi đánh chỉ mục dùng."""
+
+    tenant_code: str = Field(pattern=r"^[a-z0-9-]{3,30}$", description="Mã doanh nghiệp")
+
+
+class DirectoryDepartment(CamelModel):
+    """Tên một đơn vị."""
+
+    id: int
+    name: str
+    parent_id: int | None = Field(description="Đơn vị cấp trên; `null` với đơn vị gốc")
+
+
+class DirectoryRole(CamelModel):
+    """Tên một vai trò."""
+
+    id: int
+    name: str
+
+
+class DirectoryUser(CamelModel):
+    """Tên một người dùng — người đã ẩn danh trả tên đã ẩn danh."""
+
+    id: int
+    full_name: str
+
+
+class Directory(CamelModel):
+    """Tên theo id của đơn vị, vai trò, người dùng. Id không còn tồn tại thì không có trong danh sách."""
+
+    departments: list[DirectoryDepartment]
+    roles: list[DirectoryRole]
+    users: list[DirectoryUser]
+
+    def department_name(self, department_id: int) -> str | None:
+        """Tên đơn vị; `None` khi đơn vị không còn."""
+        return next((item.name for item in self.departments if item.id == department_id), None)
+
+    def role_name(self, role_id: int) -> str | None:
+        """Tên vai trò; `None` khi vai trò không còn."""
+        return next((item.name for item in self.roles if item.id == role_id), None)
+
+    def user_name(self, user_id: int) -> str | None:
+        """Họ tên người dùng; `None` khi người dùng không còn."""
+        return next((item.full_name for item in self.users if item.id == user_id), None)
+
+
+class AttachmentStorage(CamelModel):
+    """Dung lượng tệp đính kèm đơn của doanh nghiệp — tính chung hạn mức dung lượng với tài liệu tri thức."""
+
+    total_bytes: int = Field(ge=0, description="Tổng kích thước mọi tệp đính kèm, kể cả của đơn nháp, byte")
