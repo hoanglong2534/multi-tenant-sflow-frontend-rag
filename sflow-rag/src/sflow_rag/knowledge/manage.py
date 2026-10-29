@@ -117,8 +117,8 @@ def reindex(context: AppContext, tenant: TenantRuntime, call: CallContext, docum
     """Xử lý lại tệp lỗi: về hàng đợi với số lần thử bằng 0. Tệp lỗi có thể là tệp đầu tiên hoặc bản thay.
 
     Raises:
-        AppError: 404 khi tài liệu không có; 409 khi tệp đang chờ hoặc đang xử lý, khi không có tệp lỗi nào, hoặc tệp
-            là bản quét (xử lý lại vẫn không đọc được chữ).
+        AppError: 404 khi tài liệu không có; 409 khi tệp đang chờ hoặc đang xử lý, khi không có tệp lỗi nào ("đang ở
+            trạng thái …"), hoặc tệp là bản quét ("là bản quét ảnh… hãy tải bản có chữ").
     """
     language = Language(call.language)
     with context.pools.connection(tenant) as connection:
@@ -126,8 +126,11 @@ def reindex(context: AppContext, tenant: TenantRuntime, call: CallContext, docum
         files = repository.find_files(connection, [document_id])
         _require_idle(document, files)
         failed = next((file for file in files if file.status == ProcessingStatus.FAILED), None)
-        if failed is None or failed.failure_reason == FailureReason.SCANNED:
+        if failed is None:
             raise _status_conflict(document, language)
+        if failed.failure_reason == FailureReason.SCANNED:
+            # Chạy lại vẫn không đọc được chữ — báo đúng lý do và cách gỡ: tải bản có chữ
+            raise AppError(409, "MSG-127", {"ten_tep": failed.file_name})
         repository.requeue_failed_file(connection, failed.id)
         repository.mark_waiting_if_inactive(connection, document_id)
         connection.commit()

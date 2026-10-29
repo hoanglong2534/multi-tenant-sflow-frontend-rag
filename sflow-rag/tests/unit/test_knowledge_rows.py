@@ -212,13 +212,13 @@ def test_chi_tiet_co_dong_cho_thu_lai_o_dau_va_danh_dau_ban_thay() -> None:
     )
 
 
-def test_lan_thu_bi_huy_hien_nhu_loi_han() -> None:
-    """Kết quả "huỷ" không có trên giao diện nên hiện là lỗi hẳn; tài liệu chưa dùng được không có phiên bản chỉ mục."""
+def test_tai_lieu_chua_dung_duoc_khong_co_phien_ban_chi_muc() -> None:
+    """Tài liệu lỗi ở lần đầu: lịch sử có lần thử lỗi hẳn, chưa có phiên bản chỉ mục, số trang lấy từ tệp lỗi."""
     document = _document(status="FAILED")
     file = _file(status="FAILED", failure_reason="UNREADABLE")
-    detail = build_detail(document, [file], [_run(result="CANCELLED")], _context({}, DIRECTORY, Language.VI), "v")
+    detail = build_detail(document, [file], [_run(result="FAILED")], _context({}, DIRECTORY, Language.VI), "v")
     assert [run.result for run in detail.runs] == [RunResult.FAILED]
-    assert detail.index_version is None
+    assert (detail.index_version, detail.page_count) == (None, 3)
 
 
 def test_tieu_de_luu_tep_giu_ten_goc_va_ban_khong_dau() -> None:

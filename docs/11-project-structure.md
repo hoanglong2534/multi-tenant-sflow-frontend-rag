@@ -529,6 +529,7 @@ sflow-rag/                               MOD-11 · Phân hệ I · FR-68 → FR-
 │   │   └── pools.py                     MỘT bể kết nối mỗi tenant, mở lười, thu hồi sau 30 phút; cấp qua dependency, trả trong finally (RR-01)
 │   ├── migrations/
 │   │   ├── V1__knowledge.sql            7 bảng (06 §3.3.29 → §3.3.35) — không khoá ngoại sang bảng của module khác
+│   │   ├── V2__index_runs_no_cancelled.sql  bỏ kết quả "huỷ" khỏi lịch sử lần thử — kịch bản đã áp không sửa, chỉ thêm kịch bản mới
 │   │   └── runner.py                    áp cho từng tenant lúc chạm lần đầu, dưới pg_advisory_xact_lock; ghi bảng rag_schema_version
 │   ├── knowledge/                       ─── KHO TÀI LIỆU — FR-68, FR-69, FR-82
 │   │   ├── api.py                       EP-11-01 → 09, 22 — SCR-61, 62, 67
@@ -1433,6 +1434,6 @@ Tra cứu ngày 07/10/2026. Cột *Cảnh báo* ghi rõ nguồn nào không kh�
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Bản nháp đầu. · v1.1 — 15/10/2026 — Hai repo, tám service, hạ tầng K3s theo `12`; 21/10/2026 — `rag-service` khai triển đầy đủ (pgvector trong Tenant DB, hàng đợi đánh chỉ mục, 7 bảng), tác vụ nền thứ chín, gói kiểm thử trợ lý, trợ lý lên Giai đoạn 3; 28/10/2026 — `rag-service` viết bằng Python ở `sflow-rag/` trong repo tài liệu, lấy dữ liệu module khác qua API: §2, §3, §4 (bảng đổi chỗ, §4.1), §4.8 vẽ lại, tác vụ nền 9 ở §4.10, kiểm thử của trợ lý ở §6, ảnh `rag-service` ở §8, dòng 21 → 24 và 43 ở §9, §11, §13, §14. Cây §4.8 khớp mã đã dựng: bóc tách là hàm thuần ở `ingestion/`, hàng đợi + bộ xử lý + bộ chạy nền ở `indexing/`, kho tệp ở `storage/`, `llm/embedding.py` thay `provider.py`; tác vụ nền 9 ở §4.10; dòng 22 ở §9. 29/10/2026 — §4.8: kho tri thức tách `browse.py`, `manage.py`, `views.py`; phạm vi đọc `reader_scope.py` chuyển từ `retrieval/` sang `security/` (tải tệp gốc và truy xuất dùng chung).
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Bản nháp đầu. · v1.1 — 15/10/2026 — Hai repo, tám service, hạ tầng K3s theo `12`; 21/10/2026 — `rag-service` khai triển đầy đủ (pgvector trong Tenant DB, hàng đợi đánh chỉ mục, 7 bảng), tác vụ nền thứ chín, gói kiểm thử trợ lý, trợ lý lên Giai đoạn 3; 28/10/2026 — `rag-service` viết bằng Python ở `sflow-rag/` trong repo tài liệu, lấy dữ liệu module khác qua API: §2, §3, §4 (bảng đổi chỗ, §4.1), §4.8 vẽ lại, tác vụ nền 9 ở §4.10, kiểm thử của trợ lý ở §6, ảnh `rag-service` ở §8, dòng 21 → 24 và 43 ở §9, §11, §13, §14. Cây §4.8 khớp mã đã dựng: bóc tách là hàm thuần ở `ingestion/`, hàng đợi + bộ xử lý + bộ chạy nền ở `indexing/`, kho tệp ở `storage/`, `llm/embedding.py` thay `provider.py`; tác vụ nền 9 ở §4.10; dòng 22 ở §9. 29/10/2026 — §4.8: kho tri thức tách `browse.py`, `manage.py`, `views.py`; phạm vi đọc `reader_scope.py` chuyển từ `retrieval/` sang `security/` (tải tệp gốc và truy xuất dùng chung); migration thêm `V2__index_runs_no_cancelled.sql`.
 
 *Hết tài liệu PRS-MTA-01 v1.0.*

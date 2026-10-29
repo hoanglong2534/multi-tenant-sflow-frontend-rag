@@ -220,7 +220,7 @@ def replace_file(
     summary="Xử lý lại tệp lỗi — đặt lại số lần thử",
     description=(
         "Trả 202 kèm chi tiết tài liệu. Lỗi: 404 MSG-32 · 409 MSG-136 tệp đang chờ hoặc đang xử lý · 409 MSG-34 "
-        "không có tệp lỗi, hoặc tệp lỗi là bản quét."
+        "không có tệp lỗi · 409 MSG-127 tệp lỗi là bản quét."
     ),
 )
 def reindex_document(

@@ -5,7 +5,13 @@ import threading
 import psycopg
 import pytest
 
-from sflow_rag.migrations.runner import MigrationError, current_version, ensure_schema
+from sflow_rag.migrations.runner import (
+    VERSION_TABLE_SQL,
+    MigrationError,
+    current_version,
+    ensure_schema,
+    load_scripts,
+)
 from sflow_rag.tenancy.pools import prepare_connection
 from tests.db_server import DbServer
 
@@ -20,6 +26,8 @@ KNOWLEDGE_TABLES = {
     "rag_schema_version",
 }
 VECTOR_DIMENSIONS = 768
+LATEST_VERSIONS = [1, 2]
+"""Các phiên bản cấu trúc hiện có, theo thứ tự áp."""
 
 
 def _connect(server: DbServer, code: str) -> psycopg.Connection[tuple[object, ...]]:
@@ -27,16 +35,16 @@ def _connect(server: DbServer, code: str) -> psycopg.Connection[tuple[object, ..
 
 
 def test_ap_hai_lan_lan_sau_khong_doi_gi(db_server: DbServer) -> None:
-    """Lần đầu áp phiên bản 1 và tạo đủ 7 bảng + bảng phiên bản; lần hai không áp gì thêm."""
+    """Lần đầu áp mọi phiên bản và tạo đủ 7 bảng + bảng phiên bản; lần hai không áp gì thêm."""
     db_server.create_tenant("migmot")
     with _connect(db_server, "migmot") as connection:
-        assert ensure_schema(connection) == [1]
+        assert ensure_schema(connection) == LATEST_VERSIONS
         assert ensure_schema(connection) == []
         rows = connection.execute(
             "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'"
         ).fetchall()
         assert {str(row[0]) for row in rows} == KNOWLEDGE_TABLES
-        assert current_version(connection) == 1
+        assert current_version(connection) == LATEST_VERSIONS[-1]
 
 
 def test_khong_co_khoa_ngoai_sang_bang_cua_module_khac(db_server: DbServer) -> None:
@@ -69,7 +77,7 @@ def test_hai_ban_sao_cung_ap_mot_luc_chi_ap_mot_lan(db_server: DbServer) -> None
     for thread in threads:
         thread.join()
     assert errors == []
-    assert sorted(results) == [[], [1]]
+    assert sorted(results) == [[], LATEST_VERSIONS]
 
 
 def test_kich_ban_da_ap_bi_sua_thi_dung_va_bao(db_server: DbServer) -> None:
@@ -133,3 +141,34 @@ def test_bang_dung_duoc_ve_tinh_va_tim_toan_van_bo_dau(db_server: DbServer) -> N
         ).fetchone()
         assert hit is not None
         assert hit[0] == 1
+
+
+def test_csdl_dang_o_phien_ban_1_nang_len_2_doi_ket_qua_huy_thanh_loi(db_server: DbServer) -> None:
+    """CSDL đã áp phiên bản 1 và có một lần thử "huỷ": áp tiếp chỉ chạy phiên bản 2, lần thử đó thành "lỗi hẳn", từ đó
+    không ghi được kết quả "huỷ" nữa."""
+    db_server.create_tenant("migvhai")
+    first = load_scripts()[0]
+    with _connect(db_server, "migvhai") as connection:
+        connection.execute(first.sql.encode("utf-8"))
+        connection.execute(VERSION_TABLE_SQL)
+        connection.execute(
+            "INSERT INTO rag_schema_version (version, script, checksum) VALUES (%s, %s, %s)",
+            (first.version, first.name, first.checksum),
+        )
+        connection.execute("INSERT INTO knowledge_documents (doc_name, uploaded_by) VALUES ('Tài liệu', 1)")
+        connection.execute(
+            "INSERT INTO knowledge_files (document_id, generation, file_name, file_url, file_type, file_size, "
+            "uploaded_by) VALUES (1, 1, 'a.txt', 'tenant_migvhai/knowledge/a.txt', 'TXT', 1, 1)"
+        )
+        connection.execute(
+            "INSERT INTO knowledge_index_runs (file_id, attempt_no, started_at, result) "
+            "VALUES (1, 1, now(), 'CANCELLED')"
+        )
+        connection.commit()
+        assert ensure_schema(connection) == [2]
+        assert connection.execute("SELECT result FROM knowledge_index_runs").fetchall() == [("FAILED",)]
+        with pytest.raises(psycopg.errors.CheckViolation):
+            connection.execute(
+                "INSERT INTO knowledge_index_runs (file_id, attempt_no, started_at, result) "
+                "VALUES (1, 2, now(), 'CANCELLED')"
+            )

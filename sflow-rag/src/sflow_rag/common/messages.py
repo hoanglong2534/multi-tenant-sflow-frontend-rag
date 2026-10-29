@@ -130,6 +130,12 @@ MESSAGES: dict[str, Message] = {
         en_plain="The knowledge base has used {hien_tai}/{tran} chunks of the {ten_goi} package, so no more "
         "documents can be added. Existing documents still work. Delete old documents or upgrade the package.",
     ),
+    "MSG-127": Message(
+        "Tệp {ten_tep} là bản quét ảnh, Hệ thống không đọc được chữ trong đó. Hãy tải lên bản PDF có chữ chọn được, "
+        "hoặc tệp DOCX.",
+        "The file {ten_tep} is a scanned image, so the System cannot read any text in it. Upload a PDF with "
+        "selectable text, or a DOCX file.",
+    ),
     "MSG-136": Message(
         "Tài liệu {ten_tai_lieu} đang được xử lý. Vui lòng chờ xử lý xong rồi thao tác lại.",
         "The document {ten_tai_lieu} is being processed. Please wait until processing finishes and try again.",

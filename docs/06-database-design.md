@@ -1362,7 +1362,7 @@ Lịch sử **từng lần thử** đánh chỉ mục một tệp — bảng *L�
 | `started_at` | TIMESTAMPTZ |  | ✗ | — | — | Bắt đầu |
 | `finished_at` | TIMESTAMPTZ |  | ✓ | — | — | Kết thúc; NULL khi đang chạy |
 | `stopped_stage` | VARCHAR(20) |  | ✓ | — | CHECK NULL hoặc IN EXTRACT · CHUNK · EMBED · INDEX · ACTIVATE | Giai đoạn dừng lại; NULL khi chạy hết |
-| `result` | VARCHAR(20) |  | ✗ | 'RUNNING' | CHECK IN RUNNING · SUCCESS · RETRY · FAILED · CANCELLED | `RETRY` = lỗi tạm thời, sẽ thử lại · `CANCELLED` = tài liệu bị xoá hoặc bấm xử lý lại giữa chừng |
+| `result` | VARCHAR(20) |  | ✗ | 'RUNNING' | CHECK IN RUNNING · SUCCESS · RETRY · FAILED | `RETRY` = lỗi tạm thời, sẽ thử lại. Không có kết quả huỷ: xoá tài liệu, xử lý lại bị chặn khi tệp đang chờ hoặc đang xử lý |
 | `reason` | VARCHAR(30) |  | ✓ | — | CHECK NULL hoặc IN SERVICE_BUSY · SCANNED · CHUNK_LIMIT · RETRY_EXHAUSTED · TOO_LARGE · UNREADABLE | Lý do dừng; `SERVICE_BUSY` = dịch vụ nhúng giới hạn tần suất hoặc không phản hồi |
 | `created_at` | TIMESTAMPTZ |  | ✗ | CURRENT_TIMESTAMP | — | Mốc tạo bản ghi |
 
@@ -3462,7 +3462,7 @@ CREATE TABLE knowledge_index_runs (
   CONSTRAINT uq_knowledge_index_runs_file_started UNIQUE (file_id, started_at),
   CONSTRAINT ck_knowledge_index_runs_attempt CHECK (attempt_no BETWEEN 1 AND 3),
   CONSTRAINT ck_knowledge_index_runs_stopped_stage CHECK (stopped_stage IS NULL OR stopped_stage IN ('EXTRACT', 'CHUNK', 'EMBED', 'INDEX', 'ACTIVATE')),
-  CONSTRAINT ck_knowledge_index_runs_result CHECK (result IN ('RUNNING', 'SUCCESS', 'RETRY', 'FAILED', 'CANCELLED')),
+  CONSTRAINT ck_knowledge_index_runs_result CHECK (result IN ('RUNNING', 'SUCCESS', 'RETRY', 'FAILED')),
   CONSTRAINT ck_knowledge_index_runs_reason CHECK (reason IS NULL OR reason IN ('SERVICE_BUSY', 'SCANNED', 'CHUNK_LIMIT', 'RETRY_EXHAUSTED', 'TOO_LARGE', 'UNREADABLE')),
   CONSTRAINT fk_knowledge_index_runs_file_id FOREIGN KEY (file_id) REFERENCES knowledge_files (id) ON DELETE CASCADE ON UPDATE RESTRICT
 );
@@ -3560,6 +3560,6 @@ ALTER TABLE knowledge_documents ADD CONSTRAINT fk_knowledge_documents_active_fil
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 21/10/2026 — Chuyển sang PostgreSQL 18 theo hạ tầng `12`; thêm phần tri thức và RAG: 4 bảng `knowledge_files`, `knowledge_chunks`, `knowledge_index_runs`, `llm_usage_logs`, cột mới của `knowledge_documents`, `chat_messages`, `service_packages`, `tenant_usages`; đo lại chỉ mục và chạy lại DDL trên ảnh của cụm.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 21/10/2026 — Chuyển sang PostgreSQL 18 theo hạ tầng `12`; thêm phần tri thức và RAG: 4 bảng `knowledge_files`, `knowledge_chunks`, `knowledge_index_runs`, `llm_usage_logs`, cột mới của `knowledge_documents`, `chat_messages`, `service_packages`, `tenant_usages`; đo lại chỉ mục và chạy lại DDL trên ảnh của cụm; 29/10/2026 — `knowledge_index_runs.result` bỏ `CANCELLED` (không thao tác nào sinh ra).
 
 *Hết tài liệu DBD-MTA-01 v1.1.*

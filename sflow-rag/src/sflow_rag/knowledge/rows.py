@@ -225,8 +225,7 @@ def _runs(document: DocumentRecord, files: list[FileRecord], runs: Sequence[RunR
 
 
 def _run(run: RunRecord, for_replacement: bool) -> KnowledgeRun:
-    # Lần thử bị huỷ không có trên giao diện — hiện như lỗi hẳn
-    result = RunResult.FAILED if run.result == "CANCELLED" else RunResult(run.result)
+    result = RunResult(run.result)
     stopped = IndexStage(run.stopped_stage) if run.stopped_stage is not None else None
     return KnowledgeRun(
         attempt=run.attempt_no,

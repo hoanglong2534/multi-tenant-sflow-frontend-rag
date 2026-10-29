@@ -67,7 +67,7 @@ def finish_run(
     stopped_stage: IndexStage | None = None,
     reason: str | None = None,
 ) -> None:
-    """Đóng dòng lịch sử: kết quả `SUCCESS` · `RETRY` · `FAILED` · `CANCELLED`, giai đoạn dừng và lý do nếu có."""
+    """Đóng dòng lịch sử: kết quả `SUCCESS` · `RETRY` · `FAILED`, giai đoạn dừng và lý do nếu có."""
     sql = """
         UPDATE knowledge_index_runs SET finished_at = clock_timestamp(), result = %s, stopped_stage = %s, reason = %s
         WHERE id = %s

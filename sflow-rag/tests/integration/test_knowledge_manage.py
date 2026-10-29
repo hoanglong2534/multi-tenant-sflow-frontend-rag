@@ -322,15 +322,16 @@ def test_thay_tep_ban_cu_van_phuc_vu_toi_khi_ban_moi_dung_duoc(
 def test_thay_tep_cua_tai_lieu_loi_la_thay_thang(
     client: TestClient, context: AppContext, db_server: DbServer, built_files: BuiltFiles
 ) -> None:
-    """Bản quét lỗi ở lần đầu: xử lý lại bị từ chối (vẫn không đọc được); thay bằng tệp có chữ → tệp lỗi bị bỏ, tài liệu
-    về chờ xử lý không còn lỗi; đánh chỉ mục xong thì dùng được."""
+    """Bản quét lỗi ở lần đầu: xử lý lại bị từ chối kèm câu "là bản quét ảnh… hãy tải bản có chữ"; thay bằng tệp có
+    chữ → tệp lỗi bị bỏ, tài liệu về chờ xử lý không còn lỗi; đánh chỉ mục xong thì dùng được."""
     scanned = _upload(client, built_files[(TENANT, "quyet-dinh-bo-nhiem")], {"docName": "Quyết định bổ nhiệm"})
     _index(context)
     path = f"{DOCUMENTS}/{scanned['id']}"
     _, before = _call(client, "GET", path)
     assert before["data"]["failure"]["reason"] == "SCANNED"
     status_code, body = _call(client, "POST", f"{path}/reindex")
-    assert (status_code, body["error"]["code"]) == (409, "MSG-34")
+    assert (status_code, body["error"]["code"]) == (409, "MSG-127")
+    assert "bản quét ảnh" in body["error"]["message"]
 
     text = built_files[(TENANT, "noi-quy-lao-dong")]
     status_code, body = _call(client, "PUT", f"{path}/file", files={"file": (text.name, text.read_bytes())})
