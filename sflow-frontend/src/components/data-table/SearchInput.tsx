@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 const SEARCH_DEBOUNCE_MS = 400;
 /** Độ dài tối đa của từ khoá. */
 const MAX_QUERY_LENGTH = 100;
-/** Bề rộng ô tìm kiếm. */
+/** Bề rộng ô tìm kiếm; khung hẹp hơn (điện thoại) thì co theo khung. */
 const SEARCH_WIDTH = 280;
 
 /** Props của `SearchInput`. */
@@ -51,7 +51,7 @@ export function SearchInput({ value, onSearch, placeholder, ariaLabel }: SearchI
       maxLength={MAX_QUERY_LENGTH}
       value={text}
       onChange={(event) => setText(event.target.value)}
-      style={{ width: SEARCH_WIDTH }}
+      style={{ width: SEARCH_WIDTH, maxWidth: '100%' }}
     />
   );
 }

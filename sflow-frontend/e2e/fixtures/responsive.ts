@@ -1,6 +1,6 @@
 /**
- * Hàm kiểm dùng chung cho ca giao diện điện thoại (e2e/mobile/): trang không cuộn ngang, nút đủ lớn để chạm, chạy lại một
- * phép kiểm ở nhiều bề rộng màn.
+ * Hàm kiểm dùng chung cho ca giao diện điện thoại (e2e/mobile/): trang không cuộn ngang, nút đủ lớn để chạm, thanh nút dính
+ * đáy màn, popup phủ trọn màn, chạy lại một phép kiểm ở nhiều bề rộng màn.
  */
 import { expect, type Locator, type Page } from '@playwright/test';
 
@@ -41,4 +41,25 @@ export async function atPhoneWidths(page: Page, check: (width: number) => Promis
     await check(width);
   }
   await page.setViewportSize({ width: 390, height: PHONE_HEIGHT });
+}
+
+/** Phần tử nằm sát mép dưới khung nhìn (thanh nút dính đáy màn): mép dưới lệch đáy màn không quá 2 px. */
+export async function expectPinnedToBottom(page: Page, target: Locator) {
+  await expect(target).toBeVisible();
+  const viewportHeight = page.viewportSize()?.height ?? 0;
+  await expect
+    .poll(async () => {
+      const box = await target.boundingBox();
+      return box ? Math.abs(box.y + box.height - viewportHeight) : Number.POSITIVE_INFINITY;
+    }, { message: 'khoảng cách từ mép dưới thanh tới đáy màn' })
+    .toBeLessThanOrEqual(2);
+}
+
+/** Popup đang mở phủ trọn bề ngang màn (popup toàn màn trên điện thoại); trả popup để kiểm tiếp. */
+export async function expectFullScreenDialog(page: Page): Promise<Locator> {
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  const viewportWidth = page.viewportSize()?.width ?? 0;
+  await expect.poll(async () => Math.round((await dialog.boundingBox())?.width ?? 0), { message: 'bề rộng popup' }).toBe(viewportWidth);
+  return dialog;
 }

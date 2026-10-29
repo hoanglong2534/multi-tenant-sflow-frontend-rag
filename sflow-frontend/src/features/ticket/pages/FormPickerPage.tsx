@@ -21,6 +21,7 @@ import { PageHeader } from '@/components/page/PageHeader';
 import { SectionCard } from '@/components/page/SectionCard';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
+import { useViewport } from '@/hooks/useViewport';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { formatRelativeTime } from '@/utils/format/dateTime';
 
@@ -54,6 +55,7 @@ function FormCard({ form, icon, blocked }: { form: CatalogForm; icon: CatalogGro
   const { token } = theme.useToken();
   const navigate = useAppNavigate();
   const screenPath = useTenantScreenPath();
+  const { isPhone } = useViewport();
   // Tên mẫu đơn bay sang tiêu đề trang soạn đơn khi bấm Tạo đơn
   const nameRef = useRef<HTMLSpanElement>(null);
   return (
@@ -73,7 +75,7 @@ function FormCard({ form, icon, blocked }: { form: CatalogForm; icon: CatalogGro
         <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
           {t('picker.meta', { fields: form.fieldCount, minutes: form.estimatedMinutes })}
         </Typography.Text>
-        <Button type="primary" size="small" disabled={blocked} aria-label={t('picker.createLabel', { name: form.formName })} onClick={() => navigate(screenPath('SCR-52', { formId: form.id }), { sharedElement: nameRef.current })}>
+        <Button type="primary" size={isPhone ? 'middle' : 'small'} disabled={blocked} aria-label={t('picker.createLabel', { name: form.formName })} onClick={() => navigate(screenPath('SCR-52', { formId: form.id }), { sharedElement: nameRef.current })}>
           {t('picker.create')}
         </Button>
       </Flex>
@@ -116,6 +118,7 @@ export function FormPickerPage() {
   const { token } = theme.useToken();
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState(ALL_CATEGORIES);
+  const { isPhone } = useViewport();
   const catalog = useFormCatalog({ q: query || undefined });
   const catalogRef = useStaggerReveal<HTMLDivElement>(catalog.data !== undefined, { selector: '[data-testid="catalog-form"]' });
   const groups = catalog.data?.groups ?? [];
@@ -155,7 +158,10 @@ export function FormPickerPage() {
         <Flex vertical gap={token.margin}>
           <SearchInput value={query} onSearch={setQuery} placeholder={t('picker.searchPlaceholder')} ariaLabel={t('picker.searchPlaceholder')} />
           {groups.length > 0 ? (
-            <Segmented<string> aria-label={t('picker.categoryFilter')} value={category} onChange={setCategory} options={categoryOptions} />
+            // Trên điện thoại dải lĩnh vực dài hơn màn thì vuốt ngang trong dải, trang không bị cuộn ngang
+            <div style={isPhone ? { overflowX: 'auto' } : undefined} data-testid="category-strip">
+              <Segmented<string> aria-label={t('picker.categoryFilter')} value={category} onChange={setCategory} options={categoryOptions} />
+            </div>
           ) : null}
           <QueryStateView isLoading={false} error={catalog.error} onRetry={() => void catalog.refetch()}>
             {catalog.isLoading ? (

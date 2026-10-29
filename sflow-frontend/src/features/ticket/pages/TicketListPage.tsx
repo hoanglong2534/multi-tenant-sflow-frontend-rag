@@ -4,18 +4,20 @@
  * điểm · bước đang xử lý và người đang giữ. Bộ lọc, tab, trang nằm trên địa chỉ trang; đổi tab giữ nguyên bộ lọc phụ.
  * Ở tab "Chờ tôi xử lý" mỗi dòng có nút duyệt nhanh mở popup duyệt mà không phải vào trang chi tiết; tab này còn lọc được
  * các bước về tay mình do một uỷ quyền (mở từ trang Uỷ quyền). Các trang báo cáo mở trang này kèm bộ lọc riêng (người xử lý,
- * khoảng ngày kết thúc, khoảng thời gian xử lý) — các bộ lọc đó chỉ hiện thành chip gỡ được. Dữ liệu lấy qua hook ở
- * ticketQueries.ts.
+ * khoảng ngày kết thúc, khoảng thời gian xử lý) — các bộ lọc đó chỉ hiện thành chip gỡ được. Trên điện thoại mỗi đơn là
+ * một thẻ ba tầng (bảng một cột, ẩn tiêu đề), ô tìm nằm ngoài, các bộ lọc và cách sắp xếp gom vào ngăn kéo. Dữ liệu lấy qua
+ * hook ở ticketQueries.ts.
  */
 import { CheckCircleFilled, ClockCircleOutlined, ExclamationCircleFilled } from '@ant-design/icons';
 import { Button, Checkbox, DatePicker, Flex, Select, Space, Tabs, TreeSelect, Typography, theme } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs, { type Dayjs } from 'dayjs';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ExportButton } from '@/components/data-table/ExportButton';
 import { FilterBar, type FilterChip } from '@/components/data-table/FilterBar';
+import { PhoneSortSelect } from '@/components/data-table/PhoneSortSelect';
 import { SearchInput } from '@/components/data-table/SearchInput';
 import { ServerTable } from '@/components/data-table/ServerTable';
 import { useTableParams } from '@/components/data-table/useTableParams';
@@ -27,6 +29,7 @@ import { SectionCard } from '@/components/page/SectionCard';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { usePermission } from '@/hooks/usePermission';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
+import { useViewport } from '@/hooks/useViewport';
 import { useDirectoryDepartmentTree } from '@/lib/directory/orgDirectoryQueries';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { PROCESSING_DURATION_BUCKETS, TICKET_STATUSES, type ProcessingDurationBucket, type TicketStatus } from '@/types/enums';
@@ -102,8 +105,11 @@ function toStatuses(values: string[]): TicketStatus[] {
   return values.filter((value): value is TicketStatus => (TICKET_STATUSES as readonly string[]).includes(value));
 }
 
-/** Ô đơn ba tầng: mã đơn kèm chỉ báo hạn · loại đơn, người gửi, thời điểm · bước đang xử lý và người giữ. */
-function TicketCell({ row }: { row: TicketRow }) {
+/**
+ * Ô đơn ba tầng: mã đơn kèm chỉ báo hạn · loại đơn, người gửi, thời điểm · bước đang xử lý và người giữ.
+ * @param tags nhãn đặt cạnh mã đơn ở tầng đầu — thẻ đơn trên điện thoại đưa trạng thái lên đây.
+ */
+function TicketCell({ row, tags }: { row: TicketRow; tags?: ReactNode }) {
   const { t } = useTranslation('f_ticket');
   const { token } = theme.useToken();
   const language = useSessionStore((state) => state.language);
@@ -117,11 +123,12 @@ function TicketCell({ row }: { row: TicketRow }) {
   const holder = row.assignee?.fullName ?? t('list.noHolder');
   return (
     <Flex vertical gap={2} data-testid="ticket-row">
-      <Space size={token.marginXS}>
+      <Space size={token.marginXS} wrap>
         {signal}
         <TransitionLink to={target} style={{ fontFamily: token.fontFamilyCode }} shared={!isDraft}>
           {row.ticketCode ?? t('list.draftCode')}
         </TransitionLink>
+        {tags}
       </Space>
       <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
         {row.form.formName} · {row.creator.fullName} · {sentText}
@@ -157,10 +164,11 @@ function RowAction({ row, onQuickApprove }: { row: TicketRow; onQuickApprove: ((
   const { t } = useTranslation('f_ticket');
   const userId = useSessionStore((state) => state.user?.id);
   const screenPath = useTenantScreenPath();
+  const { isPhone } = useViewport();
   const isMine = row.status === 'PENDING' && row.assignee?.id === userId;
   if (onQuickApprove && isMine) {
     return (
-      <Button size="small" onClick={() => onQuickApprove(row.id)} data-testid="quick-approve">
+      <Button size={isPhone ? 'middle' : 'small'} onClick={() => onQuickApprove(row.id)} data-testid="quick-approve">
         {t('list.quickApprove')}
       </Button>
     );
@@ -182,9 +190,38 @@ function QuickApprove({ ticketId, onClose }: { ticketId: number; onClose: () => 
   return <ApproveStepModal ticket={ticket} open onClose={onClose} />;
 }
 
-/** Các cột của bảng đơn. */
-function useColumns(now: number, onQuickApprove: ((ticketId: number) => void) | null): ColumnsType<TicketRow> {
+/** Nhãn trạng thái và độ ưu tiên của đơn. */
+function StatusTags({ row }: { row: TicketRow }) {
+  return (
+    <Space size={4} wrap>
+      <TicketStatusTag status={row.status} />
+      <PriorityTag priority={row.priority} />
+    </Space>
+  );
+}
+
+/**
+ * Thẻ đơn trên điện thoại (bảng một cột): ba tầng của ô đơn với trạng thái cạnh mã đơn, rồi một dòng hạn và nút trên dòng.
+ */
+function PhoneTicketCard({ row, now, onQuickApprove }: { row: TicketRow; now: number; onQuickApprove: ((ticketId: number) => void) | null }) {
+  const { token } = theme.useToken();
+  return (
+    <Flex vertical gap={token.marginXS}>
+      <TicketCell row={row} tags={<StatusTags row={row} />} />
+      <Flex justify="space-between" align="center" gap={token.marginSM} wrap>
+        <DeadlineCell row={row} now={now} />
+        <RowAction row={row} onQuickApprove={onQuickApprove} />
+      </Flex>
+    </Flex>
+  );
+}
+
+/** Các cột của bảng đơn; trên điện thoại chỉ một cột thẻ đơn. */
+function useColumns(now: number, onQuickApprove: ((ticketId: number) => void) | null, isPhone: boolean): ColumnsType<TicketRow> {
   const { t } = useTranslation('f_ticket');
+  if (isPhone) {
+    return [{ key: 'card', title: t('list.ticket'), render: (_value, row) => <PhoneTicketCard row={row} now={now} onQuickApprove={onQuickApprove} /> }];
+  }
   return [
     { key: 'submittedAt', title: t('list.ticket'), sorter: true, render: (_value, row) => <TicketCell row={row} /> },
     {
@@ -192,12 +229,7 @@ function useColumns(now: number, onQuickApprove: ((ticketId: number) => void) | 
       title: t('list.status'),
       sorter: true,
       width: 170,
-      render: (_value, row) => (
-        <Space size={4} wrap>
-          <TicketStatusTag status={row.status} />
-          <PriorityTag priority={row.priority} />
-        </Space>
-      ),
+      render: (_value, row) => <StatusTags row={row} />,
     },
     { key: 'dueDate', title: t('list.deadline'), sorter: true, width: 150, render: (_value, row) => <DeadlineCell row={row} now={now} /> },
     { key: 'actions', title: t('list.actions'), width: 140, render: (_value, row) => <RowAction row={row} onQuickApprove={onQuickApprove} /> },
@@ -228,6 +260,7 @@ export function TicketListPage() {
   const canExport = usePermission('REPORT_EXPORT');
   const managed = useSessionStore((state) => state.managedDepartmentIds);
   const params = useTableParams(FILTERS);
+  const { isPhone } = useViewport();
   const tabs = useAvailableTabs();
   const assignedCount = useTicketCount('assigned', {});
   const now = useMemo(() => Date.now(), []);
@@ -276,7 +309,7 @@ export function TicketListPage() {
   };
   const catalog = useFormCatalog({});
   const departments = useDirectoryDepartmentTree();
-  const columns = useColumns(now, scope === 'assigned' ? setQuickApproveId : null);
+  const columns = useColumns(now, scope === 'assigned' ? setQuickApproveId : null, isPhone);
 
   const categoryOptions = (catalog.data?.groups ?? [])
     .filter((group) => group.category !== null)
@@ -355,6 +388,13 @@ export function TicketListPage() {
     { label: t('list.thisMonth'), value: [today.startOf('month'), today] as [Dayjs, Dayjs] },
   ];
 
+  const sortOptions = [
+    { value: 'submittedAt,desc', label: t('list.sortNewest') },
+    { value: 'submittedAt,asc', label: t('list.sortOldest') },
+    { value: 'priority,desc', label: t('list.sortPriority') },
+    { value: 'dueDate,asc', label: t('list.sortDue') },
+  ];
+
   const emptyKey = scope ?? 'mine';
   const tabItems = tabs.map((tab) => {
     const count = counts[tab].data;
@@ -383,13 +423,16 @@ export function TicketListPage() {
           chips={chips}
           onClearAll={clearFilters}
           extra={canExport && scope ? <ExportButton onExport={() => ticketApi.exportTickets(scope, query)} /> : null}
+          search={
+            <SearchInput
+              value={params.filters.q ?? ''}
+              onSearch={(q) => params.setFilters({ q: q || undefined })}
+              placeholder={t('list.searchPlaceholder')}
+              ariaLabel={t('list.searchPlaceholder')}
+            />
+          }
         >
-          <SearchInput
-            value={params.filters.q ?? ''}
-            onSearch={(q) => params.setFilters({ q: q || undefined })}
-            placeholder={t('list.searchPlaceholder')}
-            ariaLabel={t('list.searchPlaceholder')}
-          />
+          {isPhone ? <PhoneSortSelect options={sortOptions} value={params.filters.sort} onChange={(sort) => params.setFilters({ sort })} /> : null}
           <Select<TicketStatus[]>
             mode="multiple"
             optionFilterProp="label"
@@ -455,7 +498,8 @@ export function TicketListPage() {
         </FilterBar>
         <ServerTable<TicketRow>
           rowKey="id"
-          size="middle"
+          size={isPhone ? 'small' : 'middle'}
+          showHeader={!isPhone}
           columns={columns}
           page={list.data}
           loading={list.isFetching || scope === null}

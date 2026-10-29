@@ -155,19 +155,20 @@ test.describe('Bảng điều khiển và báo cáo doanh nghiệp', () => {
 
   test('Báo cáo đơn: tổng 12 tháng khớp số đơn ở tab Toàn bộ đơn; bấm một thanh đơn vị thì thêm bộ lọc và tổng thu về đúng thanh đó', async ({ page }) => {
     await loginBcPhong(page, USERS.admin);
+    await page.goto('/t/bcphong/tickets?tab=all');
+    const allTickets = await tabCount(page, 'Toàn bộ đơn');
+
     await page.goto('/t/bcphong/reports/tickets');
     await pickQuickRange(page, '12 tháng');
     await expect(page).toHaveURL(/from=/);
-    const total = await numberIn(cardValue(page, 'card-total'));
+    // So bằng toHaveText (tự chờ) — đọc số một lần thì có thể trúng lúc khối còn hiện số của khoảng cũ hoặc đang đếm lên
+    await expect(cardValue(page, 'card-total')).toHaveText(String(allTickets));
 
     const sales = page.getByTestId('by-department').getByRole('button', { name: /^Phòng Kinh doanh:/ });
     const salesCount = await numberIn(sales);
     await sales.click();
     await expect(page.getByText('Đơn vị: Phòng Kinh doanh')).toBeVisible();
     await expect(cardValue(page, 'card-total')).toHaveText(String(salesCount));
-
-    await page.goto('/t/bcphong/tickets?tab=all');
-    expect(await tabCount(page, 'Toàn bộ đơn')).toBe(total);
   });
 
   test('Báo cáo đơn: bấm một mẫu đơn mở danh sách đơn đã lọc đúng mẫu đơn và khoảng ngày, số dòng bằng tổng của mẫu đơn', async ({ page }) => {

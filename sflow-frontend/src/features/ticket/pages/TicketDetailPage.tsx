@@ -2,7 +2,8 @@
  * Trang Chi tiết đơn và dòng thời gian: đầu trang (mã đơn, trạng thái, mẫu đơn đúng phiên bản, người gửi, vòng nộp), khối
  * tình trạng và hành động cùng các popup xử lý (duyệt, từ chối, hiệu chỉnh, chuyển tiếp, ghi đè, xin chuyển việc, thu hồi,
  * đề nghị huỷ), ba tab Nội dung đơn · Tiến độ xử lý · Tệp đính kèm. Đơn nháp mở thẳng trang soạn; đơn không tồn tại hoặc
- * ngoài phạm vi xem mở trang "không tìm thấy" (do bộ xử lý lỗi chung). Dữ liệu lấy qua hook ở ticketQueries.ts.
+ * ngoài phạm vi xem mở trang "không tìm thấy" (do bộ xử lý lỗi chung). Trên điện thoại các nút xử lý nằm ở thanh dính đáy
+ * màn, khối tài liệu liên quan xuống cuối trang. Dữ liệu lấy qua hook ở ticketQueries.ts.
  */
 import { Flex, Skeleton, Space, Tabs, Typography, theme } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
@@ -18,13 +19,14 @@ import { StatusTag } from '@/components/status/StatusTag';
 import { UserAvatar } from '@/components/user/UserAvatar';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
+import { useViewport } from '@/hooks/useViewport';
 import { goToStatusPage } from '@/lib/api/errorHandler';
 import { formatDateTime } from '@/utils/format/dateTime';
 
 import { useTicket, useTicketTimeline } from '../api/ticketQueries';
 import { ForwardStepModal, ReassignStepModal, TransferRequestModal } from '../components/StepAssignModals';
 import { ApproveStepModal, RejectTicketModal, RevisionRequestModal } from '../components/StepDecisionModals';
-import { TicketActionPanel, type TicketModal } from '../components/TicketActionPanel';
+import { PhoneTicketActionBar, TicketActionPanel, useTicketActions, type TicketModal } from '../components/TicketActionPanel';
 import { TicketAttachmentsView, TicketFieldsView } from '../components/TicketContent';
 import { CancelRequestModal, RecallTicketModal } from '../components/TicketRequestModals';
 import { PriorityTag, TicketStatusTag } from '../components/TicketTags';
@@ -62,6 +64,8 @@ function TicketView({ ticket }: { ticket: TicketDetail }) {
   const now = useMemo(() => Date.now(), []);
   const [round, setRound] = useState<number | null>(null);
   const [openModal, setOpenModal] = useState<TicketModal>(null);
+  const actions = useTicketActions(ticket, setOpenModal);
+  const { isPhone } = useViewport();
   const allEntries = useTicketTimeline(ticket.id, null);
   const roundEntries = useTicketTimeline(ticket.id, round);
   const current = ticket.steps.find((step) => step.id === ticket.currentStepId) ?? null;
@@ -80,6 +84,17 @@ function TicketView({ ticket }: { ticket: TicketDetail }) {
     { key: 'attachments', label: t('detail.tabs.attachments', { n: ticket.attachments.length }), children: <TicketAttachmentsView ticket={ticket} /> },
   ];
 
+  const actionCard = (
+    <SectionCard>
+      <TicketActionPanel ticket={ticket} entries={allEntries.data ?? []} now={now} actions={actions} showActions={!isPhone} />
+    </SectionCard>
+  );
+  const tabsCard = (
+    <SectionCard>
+      <Tabs items={tabs} />
+    </SectionCard>
+  );
+
   return (
     <>
       <PageHeader
@@ -95,16 +110,21 @@ function TicketView({ ticket }: { ticket: TicketDetail }) {
         }
         description={<TicketSubtitle ticket={ticket} />}
       />
-      <Flex vertical gap={token.margin}>
-        <WithRelatedDocuments target={{ ticketId: ticket.id }}>
-          <SectionCard>
-            <TicketActionPanel ticket={ticket} entries={allEntries.data ?? []} now={now} onOpen={setOpenModal} />
-          </SectionCard>
-        </WithRelatedDocuments>
-        <SectionCard>
-          <Tabs items={tabs} />
-        </SectionCard>
-      </Flex>
+      {isPhone ? (
+        // Điện thoại: tài liệu liên quan xuống cuối trang; thanh nút neo đáy màn, khoảng chừa của nó nằm sau nội dung
+        <Flex vertical gap={token.margin}>
+          <WithRelatedDocuments target={{ ticketId: ticket.id }}>
+            {actionCard}
+            {tabsCard}
+          </WithRelatedDocuments>
+          <PhoneTicketActionBar actions={actions} />
+        </Flex>
+      ) : (
+        <Flex vertical gap={token.margin}>
+          <WithRelatedDocuments target={{ ticketId: ticket.id }}>{actionCard}</WithRelatedDocuments>
+          {tabsCard}
+        </Flex>
+      )}
       <ApproveStepModal ticket={ticket} open={openModal === 'approve'} onClose={closeModal} />
       <RejectTicketModal
         ticket={ticket}

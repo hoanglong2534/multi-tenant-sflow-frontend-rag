@@ -163,7 +163,11 @@
     "delegationChip": "Via delegation",
     "handledChip": "Handled by: {{name}} ({{range}})",
     "completedChip": "Finished: {{range}}",
-    "durationChip": "Processing time: {{value}}"
+    "durationChip": "Processing time: {{value}}",
+    "sortNewest": "Newest first",
+    "sortOldest": "Oldest first",
+    "sortPriority": "Highest priority first",
+    "sortDue": "Nearest deadline first"
   },
   "detail": {
     "formVersion": "{{name}} v{{version}}",

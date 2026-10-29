@@ -4,6 +4,7 @@
  * (giữ bộ lọc) · hai câu rỗng tách bạch — chưa có dữ liệu, và rỗng do bộ lọc kèm nút Xoá bộ lọc.
  * Cột có `sorter: true` sắp ở máy chủ: bảng báo lên `onSortChange` dạng `truong,asc|desc`.
  * `staggerRows` bật hiệu ứng các hàng hiện lệch nhịp ở lần nạp đầu (chuyển trang, lọc sau đó không chạy lại).
+ * Trên điện thoại chân bảng bỏ ô chọn số dòng mỗi trang để vừa một hàng.
  */
 import { Button, Result, Skeleton, Table, type TableProps } from 'antd';
 import type { SorterResult } from 'antd/es/table/interface';
@@ -13,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { MessageText } from '@/components/feedback/MessageText';
 import { useStaggerReveal } from '@/components/motion/useStaggerReveal';
+import { useViewport } from '@/hooks/useViewport';
 import { isAppError } from '@/lib/api/envelope';
 import { PAGE_SIZES, type Page } from '@/lib/api/pagination';
 
@@ -61,6 +63,7 @@ export function ServerTable<T extends object>(props: ServerTableProps<T>) {
   const { page, loading, error, onRetry, onPageChange, emptyText, isFiltered, onClearFilters, onSortChange, staggerRows = false, ...tableProps } = props;
   const { t } = useTranslation('common');
   const rowsRef = useStaggerReveal<HTMLDivElement>(staggerRows && page !== undefined, { selector: DATA_ROW_SELECTOR });
+  const { isPhone } = useViewport();
 
   if (error && !page) {
     return (
@@ -97,7 +100,7 @@ export function ServerTable<T extends object>(props: ServerTableProps<T>) {
                 current: page.meta.page + 1,
                 pageSize: page.meta.size,
                 total: page.meta.totalElements,
-                showSizeChanger: true,
+                showSizeChanger: !isPhone,
                 pageSizeOptions: PAGE_SIZES.map(String),
                 showTotal: (total) => t('table.total', { n: total }),
               }

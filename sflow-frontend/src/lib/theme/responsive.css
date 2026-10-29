@@ -9,3 +9,28 @@
   min-width: 0 !important;
   max-width: none !important;
 }
+
+/* Thanh nút neo đáy màn trên điện thoại (components/page/PhoneStickyBar.tsx): nút gửi đơn, khối hành động của chi tiết đơn.
+ * Neo theo màn (`fixed`) để trang ngắn thanh vẫn ở đáy; chừa vạch an toàn của máy có tai thỏ. Dưới lớp ngăn kéo, popup của
+ * antd (z-index 1000). */
+.sflow-phone-sticky-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--sflow-surface);
+  border-top: 1px solid var(--sflow-border);
+  box-shadow: var(--sflow-shadow-raised-up);
+}
+
+/* Các nút trong thanh chia đều bề ngang; nhiều nút quá một hàng thì xuống hàng. */
+.sflow-phone-sticky-bar > .ant-flex {
+  flex-wrap: wrap;
+}
+
+.sflow-phone-sticky-bar > .ant-flex > .ant-btn {
+  flex: 1 1 0;
+  min-width: max-content;
+}

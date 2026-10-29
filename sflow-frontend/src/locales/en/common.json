@@ -256,7 +256,9 @@
     "emptyFiltered": "No records match the current filters.",
     "columns": "Columns",
     "filters": "Filters",
-    "showResults": "Show results"
+    "showResults": "Show results",
+    "sort": "Sort by",
+    "sortDefault": "Default"
   },
   "audit": {
     "description": "Look up sensitive actions within your organization — the internal record of evidence in case of disputes. The log is append-only: nothing can be edited or deleted.",

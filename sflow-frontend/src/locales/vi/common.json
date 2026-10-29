@@ -256,7 +256,9 @@
     "emptyFiltered": "Không có bản ghi nào khớp bộ lọc hiện tại.",
     "columns": "Cột",
     "filters": "Bộ lọc",
-    "showResults": "Xem kết quả"
+    "showResults": "Xem kết quả",
+    "sort": "Sắp xếp",
+    "sortDefault": "Mặc định"
   },
   "audit": {
     "description": "Tra cứu thao tác nhạy cảm trong doanh nghiệp — căn cứ đối chứng nội bộ khi có tranh chấp. Nhật ký chỉ ghi thêm, không sửa, không xoá.",

@@ -2,7 +2,8 @@
  * Trang Hàng đợi việc chung: các việc chưa có người nhận mà người xem thuộc nhóm ứng viên của bước (nhóm tính lại mỗi lần
  * mở, không lưu). Thứ tự cố định — quá hạn lên đầu, rồi hạn gần nhất, rồi ưu tiên — không cho đổi để ai cũng nhận việc
  * theo đúng thứ tự. Lọc theo bộ phận, loại đơn, chỉ việc sắp quá hạn. Nhận việc thì việc thuộc về mình và mở trang chi tiết
- * đơn; người khác vừa nhận trước thì báo tên người đó và bỏ việc khỏi danh sách. Dữ liệu lấy qua hook ở ticketQueries.ts.
+ * đơn; người khác vừa nhận trước thì báo tên người đó và bỏ việc khỏi danh sách. Trên điện thoại ô lọc giãn hết bề ngang.
+ * Dữ liệu lấy qua hook ở ticketQueries.ts.
  */
 import { CheckCircleFilled, CheckOutlined, ClockCircleOutlined, ExclamationCircleFilled } from '@ant-design/icons';
 import { Alert, Button, Card, Checkbox, Flex, Pagination, Select, Skeleton, Space, Typography, theme } from 'antd';
@@ -19,6 +20,7 @@ import { PageHeader } from '@/components/page/PageHeader';
 import { SectionCard } from '@/components/page/SectionCard';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
+import { useViewport } from '@/hooks/useViewport';
 import { DEFAULT_PAGE_SIZE } from '@/lib/api/pagination';
 import { formatDateTime } from '@/utils/format/dateTime';
 
@@ -92,6 +94,7 @@ export function SharedQueuePage() {
   const navigate = useAppNavigate();
   const screenPath = useTenantScreenPath();
   const now = useMemo(() => Date.now(), []);
+  const { isPhone } = useViewport();
   const [page, setPage] = useState(1);
   const [departmentId, setDepartmentId] = useState<number[]>([]);
   const [formId, setFormId] = useState<number[]>([]);
@@ -161,7 +164,7 @@ export function SharedQueuePage() {
               }}
               options={(filters?.departments ?? []).map((department) => ({ value: department.id, label: department.name }))}
               optionFilterProp="label"
-              style={{ minWidth: FILTER_WIDTH }}
+              style={{ minWidth: FILTER_WIDTH, width: isPhone ? '100%' : undefined }}
             />
             <Select<number[]>
               mode="multiple"
@@ -175,7 +178,7 @@ export function SharedQueuePage() {
               }}
               options={(filters?.forms ?? []).map((form) => ({ value: form.id, label: form.formName }))}
               optionFilterProp="label"
-              style={{ minWidth: FILTER_WIDTH }}
+              style={{ minWidth: FILTER_WIDTH, width: isPhone ? '100%' : undefined }}
             />
             <Checkbox
               checked={nearDueOnly}

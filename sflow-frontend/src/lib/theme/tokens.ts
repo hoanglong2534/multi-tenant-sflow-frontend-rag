@@ -42,6 +42,8 @@ export const palette = {
 export const elevation = {
   /** Bóng nhẹ hai lớp, màu lấy từ `palette.text` (#0F172A) */
   raised: '0 1px 2px rgb(15 23 42 / 4%), 0 4px 12px rgb(15 23 42 / 6%)',
+  /** Bóng hắt lên trên của thanh nút dính đáy màn trên điện thoại — cùng màu với `raised`. */
+  raisedUp: '0 -4px 12px rgb(15 23 42 / 6%)',
   /** Nền thẻ còn 82% độ đặc để thấy được lớp mờ phía sau */
   surfaceGlass: `color-mix(in srgb, ${palette.bgContainer} 82%, transparent)`,
 } as const;

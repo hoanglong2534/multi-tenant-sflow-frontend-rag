@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { FormErrorAlert } from '@/components/form/FormErrorAlert';
 import { FieldValueView } from '@/components/form-renderer/FieldValueView';
 import { ReasonModal } from '@/components/modal/ReasonModal';
+import { usePhoneModalProps } from '@/components/modal/usePhoneModalProps';
 
 import { useApproveStep, useRejectTicket, useRequestRevision } from '../api/ticketQueries';
 import type { TicketDetail } from '../types/ticket';
@@ -45,6 +46,7 @@ function stepsAround(ticket: TicketDetail) {
 export function ApproveStepModal({ ticket, open, onClose }: DecisionModalProps) {
   const { t } = useTranslation(['f_ticket', 'common']);
   const { token } = theme.useToken();
+  const phoneModalProps = usePhoneModalProps();
   const [form] = Form.useForm<{ comment?: string }>();
   const approve = useApproveStep();
   const { current, next } = stepsAround(ticket);
@@ -69,6 +71,7 @@ export function ApproveStepModal({ ticket, open, onClose }: DecisionModalProps) 
 
   return (
     <Modal
+      {...phoneModalProps}
       open={open}
       title={t(isTask ? 'decision.completeTitle' : 'decision.approveTitle', { code: ticket.ticketCode ?? '' })}
       onCancel={close}

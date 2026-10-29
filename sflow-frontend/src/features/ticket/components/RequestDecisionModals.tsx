@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { FormErrorAlert } from '@/components/form/FormErrorAlert';
 import { useServerFieldErrors } from '@/components/form/useServerFieldErrors';
 import { ReasonModal } from '@/components/modal/ReasonModal';
+import { usePhoneModalProps } from '@/components/modal/usePhoneModalProps';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
 import { useApproveCancel, useApproveTransfer, useRejectCancel, useRejectTransfer } from '../api/requestQueries';
@@ -63,6 +64,7 @@ function ReceiverField({ ticketId, initial, value, onChange, id }: ReceiverField
 export function ApproveRequestModal({ target, onClose }: RequestModalProps) {
   const { t } = useTranslation(['f_ticket', 'common']);
   const { token } = theme.useToken();
+  const phoneModalProps = usePhoneModalProps();
   const [form] = Form.useForm<{ toUserId?: number | null; note?: string }>();
   const applyFieldErrors = useServerFieldErrors(form);
   const approveTransfer = useApproveTransfer();
@@ -92,6 +94,7 @@ export function ApproveRequestModal({ target, onClose }: RequestModalProps) {
   const code = target?.row.ticket.ticketCode ?? '';
   return (
     <Modal
+      {...phoneModalProps}
       open={target !== null}
       title={t(target?.kind === 'cancel' ? 'requests.approveCancelTitle' : 'requests.approveTransferTitle', { code })}
       onCancel={close}

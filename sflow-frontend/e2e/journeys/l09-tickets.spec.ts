@@ -148,6 +148,8 @@ test('Tệp đính kèm: chọn tệp sai đuôi bị báo ngay dưới ô; tệ
 });
 
 test('Thu hồi đơn chưa ai xử lý: đơn chuyển "Đã thu hồi" và giữ mã; trưởng phòng không còn thấy ở "Chờ tôi xử lý"; người gửi sửa và gửi lại vẫn đúng mã cũ', async ({ page }) => {
+  // Ba lần đăng nhập nối nhau — trên Firefox ca chạy sát giới hạn 30 giây mặc định
+  test.slow();
   await loginBcPhong(page, USERS.staff);
   await openTicket(page, 21);
   const code = (await page.getByTestId('ticket-code').textContent())?.trim() ?? '';

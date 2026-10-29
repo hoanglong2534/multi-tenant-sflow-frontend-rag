@@ -3,13 +3,16 @@
  * nút xử lý; người khác thấy đơn đang chờ ai ở bước nào; đơn đã kết thúc thấy câu kết luận. Chỉ hiện nút có trong danh sách
  * thao tác máy chủ cho phép — duyệt / hoàn tất, từ chối, yêu cầu hiệu chỉnh, chuyển tiếp, ghi đè hoặc giao việc, xin chuyển
  * việc, nhận việc, trả việc; người gửi có thu hồi hoặc đề nghị huỷ, sửa và gửi lại. Nút In đơn luôn có. Đang gửi một thao
- * tác thì cả khối khoá lại để không bấm hai lần.
+ * tác thì cả khối khoá lại để không bấm hai lần. Trên điện thoại các nút xử lý không nằm trong khối mà ở thanh dính đáy màn
+ * (`PhoneTicketActionBar`): hai nút đầu hiện thẳng, còn lại gom vào "Thêm".
  */
 import { CheckOutlined, CloseOutlined, MoreOutlined, RollbackOutlined, SendOutlined, ThunderboltFilled, UserSwitchOutlined } from '@ant-design/icons';
-import { Alert, App, Button, Dropdown, Flex, Space, theme } from 'antd';
+import { Alert, App, Button, Dropdown, Flex, Space, theme, type MenuProps } from 'antd';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FormErrorAlert } from '@/components/form/FormErrorAlert';
+import { PhoneStickyBar } from '@/components/page/PhoneStickyBar';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { useSessionStore } from '@/lib/store/sessionStore';
@@ -33,8 +36,43 @@ interface TicketActionPanelProps {
   entries: TimelineEntry[];
   /** Mốc so sánh, mili giây. */
   now: number;
-  /** Mở một popup. */
-  onOpen: (modal: TicketModal) => void;
+  /** Các nút xử lý (từ `useTicketActions`). */
+  actions: TicketActions;
+  /** `false` = không vẽ các nút xử lý trong khối (trên điện thoại chúng ở thanh dính đáy). */
+  showActions: boolean;
+}
+
+/** Số nút hiện thẳng trên thanh dính đáy ở điện thoại; các nút sau gom vào menu "Thêm". */
+const PHONE_DIRECT_ACTIONS = 2;
+
+/** Một nút xử lý đơn. */
+interface TicketAction {
+  /** Khoá duy nhất của nút. */
+  key: string;
+  /** Chữ trên nút. */
+  label: string;
+  /** Biểu tượng trước chữ, nếu có. */
+  icon?: ReactNode;
+  /** `true` = nút chính (tô màu chủ đạo). */
+  primary?: boolean;
+  /** `true` = nút đỏ (từ chối). */
+  danger?: boolean;
+  /** Đang gửi thao tác của chính nút này. */
+  loading?: boolean;
+  /** `true` = trên máy tính nằm trong menu "Thêm" (thao tác ít dùng). */
+  inMore?: boolean;
+  /** Bấm nút. */
+  onClick: () => void;
+}
+
+/** Các nút xử lý người xem được bấm, cùng trạng thái gửi của chúng — dựng một lần, khối hành động và thanh đáy dùng chung. */
+export interface TicketActions {
+  /** Các nút theo thứ tự hiện. */
+  items: TicketAction[];
+  /** Đang gửi một thao tác — khoá mọi nút. */
+  busy: boolean;
+  /** Lỗi của lần nhận việc / trả việc gần nhất. */
+  error: unknown;
 }
 
 /** Câu kết luận của đơn đã kết thúc hoặc đã thu hồi; `null` khi đơn còn đang chạy. */
@@ -79,22 +117,21 @@ function StatusBanner({ ticket, conclusion, isHolder }: { ticket: TicketDetail; 
   return <Alert type="info" showIcon message={message} data-testid="waiting-banner" />;
 }
 
-/** Khối tình trạng, hành động của đơn. */
-export function TicketActionPanel({ ticket, entries, now, onOpen }: TicketActionPanelProps) {
+/**
+ * Dựng danh sách nút xử lý theo các thao tác máy chủ cho phép trên đơn, kèm việc nhận việc / trả việc (gửi ngay, không mở
+ * popup); các thao tác khác mở popup qua `onOpen`.
+ */
+export function useTicketActions(ticket: TicketDetail, onOpen: (modal: TicketModal) => void): TicketActions {
   const { t } = useTranslation(['f_ticket', 'common']);
-  const { token } = theme.useToken();
   const { modal } = App.useApp();
   const userId = useSessionStore((state) => state.user?.id);
   const screenPath = useTenantScreenPath();
   const navigate = useAppNavigate();
   const claim = useClaimStep();
   const release = useReleaseStep();
-  const conclusion = useConclusion(ticket, entries, now);
   const current = ticket.steps.find((step) => step.id === ticket.currentStepId) ?? null;
-  const isHolder = ticket.status === 'PENDING' && current?.status === 'IN_PROGRESS' && current.assignee?.id === userId;
   const isCreator = ticket.creator.id === userId;
   const allowed = new Set(ticket.allowedActions);
-  const busy = claim.isPending || release.isPending;
   const isTask = current?.stepType === 'TASK';
 
   const onRelease = () =>
@@ -105,12 +142,104 @@ export function TicketActionPanel({ ticket, entries, now, onOpen }: TicketAction
       cancelText: t('common:action.cancel'),
       onOk: () => release.mutateAsync({ id: ticket.id, version: ticket.version }).catch(refreshOnConflict),
     });
+  const onClaim = () => claim.mutate({ id: ticket.id, version: ticket.version }, { onError: refreshOnConflict });
+  const reassignLabel = t(current?.assignee ? 'detail.reassign' : 'detail.assignManual');
 
-  // Nút ít dùng gom vào menu "Thêm" để hàng nút chính không quá dài
-  const moreItems = [
-    allowed.has('TRANSFER_REQUEST') ? { key: 'transfer', label: t('detail.transferRequest'), onClick: () => onOpen('transfer') } : null,
-    allowed.has('RELEASE') ? { key: 'release', label: t('detail.release'), onClick: onRelease } : null,
-  ].filter((item) => item !== null);
+  const candidates: (TicketAction | null)[] = [
+    allowed.has('APPROVE')
+      ? { key: 'approve', label: t(isTask ? 'detail.complete' : 'detail.approve'), icon: <CheckOutlined />, primary: true, onClick: () => onOpen('approve') }
+      : null,
+    allowed.has('REJECT') ? { key: 'reject', label: t('detail.reject'), icon: <CloseOutlined />, danger: true, onClick: () => onOpen('reject') } : null,
+    allowed.has('REQUEST_REVISION') ? { key: 'revision', label: t('detail.requestRevision'), icon: <RollbackOutlined />, onClick: () => onOpen('revision') } : null,
+    allowed.has('FORWARD') ? { key: 'forward', label: t('detail.forward'), icon: <SendOutlined />, onClick: () => onOpen('forward') } : null,
+    allowed.has('REASSIGN') ? { key: 'reassign', label: reassignLabel, icon: <UserSwitchOutlined />, onClick: () => onOpen('reassign') } : null,
+    allowed.has('CLAIM') ? { key: 'claim', label: t('detail.claim'), primary: true, loading: claim.isPending, onClick: onClaim } : null,
+    // Thao tác ít dùng gom vào menu "Thêm" để hàng nút chính không quá dài
+    allowed.has('TRANSFER_REQUEST') ? { key: 'transfer', label: t('detail.transferRequest'), inMore: true, onClick: () => onOpen('transfer') } : null,
+    allowed.has('RELEASE') ? { key: 'release', label: t('detail.release'), inMore: true, onClick: onRelease } : null,
+    allowed.has('RECALL') ? { key: 'recall', label: t('detail.recall'), onClick: () => onOpen('recall') } : null,
+    allowed.has('CANCEL_REQUEST') ? { key: 'cancel', label: t('detail.cancelRequest'), onClick: () => onOpen('cancel') } : null,
+    allowed.has('RESUBMIT')
+      ? { key: 'resubmit', label: t('detail.resubmit'), primary: true, onClick: () => navigate(screenPath('SCR-55', { ticketId: ticket.id })) }
+      : null,
+    isCreator && ticket.status === 'RECALLED'
+      ? { key: 'editRecalled', label: t('detail.editRecalled'), primary: true, onClick: () => navigate(screenPath('SCR-52', { ticketId: ticket.id })) }
+      : null,
+  ];
+  return {
+    items: candidates.filter((action) => action !== null),
+    busy: claim.isPending || release.isPending,
+    error: claim.error ?? release.error,
+  };
+}
+
+/** Một nút xử lý dạng nút bấm. */
+function ActionButton({ action, busy }: { action: TicketAction; busy: boolean }) {
+  return (
+    <Button
+      type={action.primary ? 'primary' : 'default'}
+      danger={action.danger}
+      icon={action.icon}
+      loading={action.loading}
+      disabled={busy && !action.loading}
+      onClick={action.onClick}
+    >
+      {action.label}
+    </Button>
+  );
+}
+
+/** Nút "Thêm" mở menu các thao tác còn lại. */
+function MoreButton({ actions, busy }: { actions: TicketAction[]; busy: boolean }) {
+  const { t } = useTranslation('f_ticket');
+  const items: MenuProps['items'] = actions.map((action) => ({ key: action.key, label: action.label, onClick: action.onClick }));
+  return (
+    <Dropdown menu={{ items }} trigger={['click']} disabled={busy}>
+      <Button icon={<MoreOutlined />}>{t('detail.more')}</Button>
+    </Dropdown>
+  );
+}
+
+/** Hàng nút trên máy tính: đúng thứ tự, menu "Thêm" đặt ở chỗ của thao tác ít dùng đầu tiên. */
+function DesktopActionButtons({ actions }: { actions: TicketActions }) {
+  const moreActions = actions.items.filter((action) => action.inMore);
+  const firstMoreKey = moreActions[0]?.key;
+  return actions.items.map((action) => {
+    if (!action.inMore) return <ActionButton key={action.key} action={action} busy={actions.busy} />;
+    if (action.key !== firstMoreKey) return null;
+    return <MoreButton key="more" actions={moreActions} busy={actions.busy} />;
+  });
+}
+
+/**
+ * Thanh nút xử lý dính đáy màn trên điện thoại: hai nút đầu hiện thẳng, còn lại gom vào "Thêm". Không có thao tác nào thì
+ * không vẽ gì. Đặt làm phần tử cuối của khối bọc cả trang chi tiết.
+ */
+export function PhoneTicketActionBar({ actions }: { actions: TicketActions }) {
+  const { token } = theme.useToken();
+  if (actions.items.length === 0) return null;
+  const direct = actions.items.slice(0, PHONE_DIRECT_ACTIONS);
+  const rest = actions.items.slice(PHONE_DIRECT_ACTIONS);
+  return (
+    <PhoneStickyBar testId="ticket-actions">
+      <Flex gap={token.marginSM}>
+        {direct.map((action) => (
+          <ActionButton key={action.key} action={action} busy={actions.busy} />
+        ))}
+        {rest.length > 0 ? <MoreButton actions={rest} busy={actions.busy} /> : null}
+      </Flex>
+    </PhoneStickyBar>
+  );
+}
+
+/** Khối tình trạng, hành động của đơn. */
+export function TicketActionPanel({ ticket, entries, now, actions, showActions }: TicketActionPanelProps) {
+  const { t } = useTranslation('f_ticket');
+  const { token } = theme.useToken();
+  const userId = useSessionStore((state) => state.user?.id);
+  const conclusion = useConclusion(ticket, entries, now);
+  const current = ticket.steps.find((step) => step.id === ticket.currentStepId) ?? null;
+  const isHolder = ticket.status === 'PENDING' && current?.status === 'IN_PROGRESS' && current.assignee?.id === userId;
 
   return (
     <Flex vertical gap={token.marginSM}>
@@ -119,59 +248,9 @@ export function TicketActionPanel({ ticket, entries, now, onOpen }: TicketAction
         <Alert type="warning" showIcon message={t('detail.pendingCancel', { name: current?.assignee?.fullName ?? '' })} data-testid="pending-cancel" />
       ) : null}
       {ticket.pendingRequests.transferRequest ? <Alert type="warning" showIcon message={t('detail.pendingTransfer')} /> : null}
-      <FormErrorAlert error={claim.error ?? release.error} />
-      <Space wrap data-testid="ticket-actions">
-        {allowed.has('APPROVE') ? (
-          <Button type="primary" icon={<CheckOutlined />} disabled={busy} onClick={() => onOpen('approve')}>
-            {t(isTask ? 'detail.complete' : 'detail.approve')}
-          </Button>
-        ) : null}
-        {allowed.has('REJECT') ? (
-          <Button danger icon={<CloseOutlined />} disabled={busy} onClick={() => onOpen('reject')}>
-            {t('detail.reject')}
-          </Button>
-        ) : null}
-        {allowed.has('REQUEST_REVISION') ? (
-          <Button icon={<RollbackOutlined />} disabled={busy} onClick={() => onOpen('revision')}>
-            {t('detail.requestRevision')}
-          </Button>
-        ) : null}
-        {allowed.has('FORWARD') ? (
-          <Button icon={<SendOutlined />} disabled={busy} onClick={() => onOpen('forward')}>
-            {t('detail.forward')}
-          </Button>
-        ) : null}
-        {allowed.has('REASSIGN') ? (
-          <Button icon={<UserSwitchOutlined />} disabled={busy} onClick={() => onOpen('reassign')}>
-            {t(current?.assignee ? 'detail.reassign' : 'detail.assignManual')}
-          </Button>
-        ) : null}
-        {allowed.has('CLAIM') ? (
-          <Button
-            type="primary"
-            loading={claim.isPending}
-            onClick={() => claim.mutate({ id: ticket.id, version: ticket.version }, { onError: refreshOnConflict })}
-          >
-            {t('detail.claim')}
-          </Button>
-        ) : null}
-        {moreItems.length > 0 ? (
-          <Dropdown menu={{ items: moreItems }} trigger={['click']} disabled={busy}>
-            <Button icon={<MoreOutlined />}>{t('detail.more')}</Button>
-          </Dropdown>
-        ) : null}
-        {allowed.has('RECALL') ? <Button onClick={() => onOpen('recall')}>{t('detail.recall')}</Button> : null}
-        {allowed.has('CANCEL_REQUEST') ? <Button onClick={() => onOpen('cancel')}>{t('detail.cancelRequest')}</Button> : null}
-        {allowed.has('RESUBMIT') ? (
-          <Button type="primary" onClick={() => navigate(screenPath('SCR-55', { ticketId: ticket.id }))}>
-            {t('detail.resubmit')}
-          </Button>
-        ) : null}
-        {isCreator && ticket.status === 'RECALLED' ? (
-          <Button type="primary" onClick={() => navigate(screenPath('SCR-52', { ticketId: ticket.id }))}>
-            {t('detail.editRecalled')}
-          </Button>
-        ) : null}
+      <FormErrorAlert error={actions.error} />
+      <Space wrap data-testid={showActions ? 'ticket-actions' : undefined}>
+        {showActions ? <DesktopActionButtons actions={actions} /> : null}
         <TicketPrintButton ticket={ticket} entries={entries} />
       </Space>
     </Flex>

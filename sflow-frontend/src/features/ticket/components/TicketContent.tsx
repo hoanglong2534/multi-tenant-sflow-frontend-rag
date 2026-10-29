@@ -87,10 +87,11 @@ export function TicketAttachmentsView({ ticket }: { ticket: TicketDetail }) {
             </Button>
           ),
         },
-        { key: 'field', title: t('attachments.field'), render: (_value, attachment) => fieldLabel(attachment.fieldKey) },
+        // Cột phụ ẩn trên điện thoại (hẹp hơn 768 px) — chỉ còn tên tệp và kích thước
+        { key: 'field', title: t('attachments.field'), responsive: ['md'], render: (_value, attachment) => fieldLabel(attachment.fieldKey) },
         { key: 'size', title: t('attachments.size'), render: (_value, attachment) => formatBytes(attachment.fileSize, language) },
-        { key: 'uploader', title: t('attachments.uploader'), render: (_value, attachment) => attachment.uploadedBy?.fullName ?? '—' },
-        { key: 'uploadedAt', title: t('attachments.uploadedAt'), render: (_value, attachment) => <Typography.Text>{formatDateTime(attachment.uploadedAt)}</Typography.Text> },
+        { key: 'uploader', title: t('attachments.uploader'), responsive: ['md'], render: (_value, attachment) => attachment.uploadedBy?.fullName ?? '—' },
+        { key: 'uploadedAt', title: t('attachments.uploadedAt'), responsive: ['md'], render: (_value, attachment) => <Typography.Text>{formatDateTime(attachment.uploadedAt)}</Typography.Text> },
       ]}
     />
   );

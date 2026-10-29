@@ -3,6 +3,7 @@
  * ở bước nào, lúc nào, nội dung đầy đủ, lần thứ mấy trên ba); biểu mẫu dựng đúng phiên bản mẫu đơn của đơn, ô đã sửa có dấu
  * "Đã đổi"; khối "Đường đi sẽ thay đổi" nêu bước sẽ thêm, bỏ khi dữ liệu mới làm đổi điều kiện, cùng các bước đã xử lý giữ
  * nguyên kết quả. Gửi lại thì đơn quay về đúng bước đã yêu cầu. Đơn không còn chờ hiệu chỉnh thì về trang chi tiết đơn.
+ * Trên điện thoại hàng nút Huỷ · Lưu nháp · Gửi lại neo đáy màn.
  */
 import { DeleteOutlined } from '@ant-design/icons';
 import { Alert, App, Button, Flex, Form, Skeleton, Space, Typography, theme } from 'antd';
@@ -24,6 +25,7 @@ import { SectionCard } from '@/components/page/SectionCard';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
+import { useViewport } from '@/hooks/useViewport';
 import { goToStatusPage } from '@/lib/api/errorHandler';
 import { isAppError } from '@/lib/api/envelope';
 import { useSessionStore } from '@/lib/store/sessionStore';
@@ -154,6 +156,7 @@ function ReviseEditor({ ticket, request, onLeaving }: ReviseEditorProps) {
   const { modal } = App.useApp();
   const navigate = useAppNavigate();
   const screenPath = useTenantScreenPath();
+  const { isPhone } = useViewport();
   const [form] = Form.useForm();
   const applyFieldErrors = useServerFieldErrors(form);
   const saveDraft = useSaveDraft();
@@ -289,6 +292,13 @@ function ReviseEditor({ ticket, request, onLeaving }: ReviseEditorProps) {
     else navigate(target);
   };
 
+  // Trên điện thoại nút huỷ đơn nằm trên thanh nút dính đáy, để thanh chỉ còn một hàng
+  const cancelButton = (
+    <Button danger icon={<DeleteOutlined />} disabled={busy} onClick={onCancelTicket} style={{ alignSelf: 'flex-start' }}>
+      {t('revise.cancelTicket')}
+    </Button>
+  );
+
   return (
     <>
       <PageHeader
@@ -321,10 +331,9 @@ function ReviseEditor({ ticket, request, onLeaving }: ReviseEditorProps) {
           </Flex>
         </SectionCard>
         <RevisionPathBox ticket={ticket} values={watched} />
-        <FormActions>
-          <Button danger icon={<DeleteOutlined />} disabled={busy} onClick={onCancelTicket}>
-            {t('revise.cancelTicket')}
-          </Button>
+        {isPhone ? cancelButton : null}
+        <FormActions stickyOnPhone>
+          {isPhone ? null : cancelButton}
           <Button disabled={busy} onClick={() => leaveTo(detailPath)}>
             {t('common:action.cancel')}
           </Button>

@@ -102,6 +102,10 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã cài, ch
 | 61 | Ngăn kéo antd (`Drawer`) cho điện thoại | Thư viện React | Gom phần không vừa màn hẹp vào ngăn kéo: bộ lọc (trượt lên), ô tìm mã đơn (trượt xuống), bảng thông báo (toàn bề rộng) | Đang dùng — `FilterBar`, `TopBar`, `NotificationBell` |
 | 62 | Đơn vị `dvh` | Tính năng CSS | Chiều cao theo khung nhìn thật của điện thoại (không tính thanh địa chỉ đang hiện) | Đang dùng — chiều cao tối đa ngăn kéo bộ lọc |
 | 63 | Giả lập điện thoại của Playwright | Công cụ kiểm thử | Chạy ca kiểm ở khổ điện thoại, chạm bằng `tap()`, đổi khổ 360 / 390 / 768 px giữa ca | Đang dùng — project `edge-phone`, `e2e/mobile/` |
+| 64 | Cột bảng antd theo khổ màn (`responsive`, `showHeader`) | Thư viện React | Ẩn cột phụ trên điện thoại; danh sách đơn đổi thành một cột thẻ ba tầng, ẩn tiêu đề cột | Đang dùng — tệp đính kèm SCR-54, danh sách đơn SCR-53 |
+| 65 | Thanh nút neo đáy (`position: fixed` + `env(safe-area-inset-bottom)` + `ResizeObserver`) | CSS + API trình duyệt | Nút gửi đơn, duyệt đơn luôn ở mép dưới màn điện thoại; chừa vạch an toàn của máy có tai thỏ; chừa chỗ cuối trang đúng bằng chiều cao thanh | Đang dùng — `components/page/PhoneStickyBar.tsx` (SCR-52, 54, 55) |
+| 66 | Popup antd phủ trọn màn (`width`, `style`, `styles` của `Modal`) | Thư viện React | Popup xử lý đơn trên điện thoại chiếm cả màn, thân popup tự cuộn | Đang dùng — `components/modal/usePhoneModalProps.ts` |
+| 67 | Ô chọn cách sắp xếp thay tiêu đề cột | Thư viện React (`Select`) | Sắp danh sách khi bảng ẩn tiêu đề cột trên điện thoại | Đang dùng — `components/data-table/PhoneSortSelect.tsx` (SCR-53) |
 
 ---
 
@@ -739,7 +743,7 @@ Nhóm này ra đời ở lô P00 — làm các màn dùng hằng ngày chạy đ
 |---|---|
 | **Loại** | Tính năng CSS (đơn vị chiều cao khung nhìn động) |
 | **Công dụng** | `100dvh` bằng chiều cao phần nhìn thấy thật của trình duyệt điện thoại — co giãn theo thanh địa chỉ hiện hay ẩn; `100vh` thì luôn tính như thanh địa chỉ đã ẩn nên phần đáy bị che |
-| **Cách dùng trong dự án** | Chiều cao tối đa ngăn kéo bộ lọc `85dvh` (`FilterBar`) |
+| **Cách dùng trong dự án** | Chiều cao tối đa ngăn kéo bộ lọc `85dvh` (`FilterBar`); chiều cao tối thiểu của popup toàn màn `100dvh` (`usePhoneModalProps`) |
 | **Lưu ý** | Chrome, Edge từ 108, Firefox từ 101, Safari từ 15.4 |
 | **Tài liệu** | https://developer.mozilla.org/docs/Web/CSS/length#dynamic_viewport_units |
 
@@ -749,9 +753,49 @@ Nhóm này ra đời ở lô P00 — làm các màn dùng hằng ngày chạy đ
 |---|---|
 | **Loại** | Công cụ kiểm thử — `devices`, `isMobile`, `hasTouch`, `locator.tap()`, `page.setViewportSize()` |
 | **Công dụng** | Chạy ca kiểm giao diện điện thoại trên Edge cài sẵn mà không cần máy thật |
-| **Cách dùng trong dự án** | `playwright.config.ts`: project `edge-phone` (CI: `chrome-phone`) = `devices['Pixel 7']` đổi khung nhìn 390 × 844, chỉ chạy `e2e/mobile/`; các project máy tính bỏ qua thư mục đó (`testIgnore`). `e2e/fixtures/responsive.ts`: `atPhoneWidths` đổi lần lượt 360 / 390 / 768 px rồi chạy phép kiểm, `expectNoHorizontalScroll` (bề rộng trang ≤ bề rộng khung nhìn), `expectTouchTarget` (cao ≥ 44 px, nút chỉ có biểu tượng thêm rộng ≥ 44 px). Ca dùng `tap()` thay `click()` để đi đúng đường chạm |
+| **Cách dùng trong dự án** | `playwright.config.ts`: project `edge-phone` (CI: `chrome-phone`) = `devices['Pixel 7']` đổi khung nhìn 390 × 844, chỉ chạy `e2e/mobile/`; các project máy tính bỏ qua thư mục đó (`testIgnore`). `e2e/fixtures/responsive.ts`: `atPhoneWidths` đổi lần lượt 360 / 390 / 768 px rồi chạy phép kiểm, `expectNoHorizontalScroll` (bề rộng trang ≤ bề rộng khung nhìn), `expectTouchTarget` (cao ≥ 44 px, nút chỉ có biểu tượng thêm rộng ≥ 44 px), `expectPinnedToBottom` (mép dưới thanh nút lệch đáy màn ≤ 2 px), `expectFullScreenDialog` (popup rộng đúng bằng khung nhìn). Ca dùng `tap()` thay `click()` để đi đúng đường chạm |
 | **Lưu ý** | Giả lập dùng nhân Chromium — không thay được Safari trên iPhone (chưa kiểm). Firefox không có `isMobile` |
 | **Tài liệu** | https://playwright.dev/docs/emulation |
+
+## 8.6. Cột bảng antd theo khổ màn — `responsive`, `showHeader`
+
+| | |
+|---|---|
+| **Loại** | Thuộc tính của thành phần antd `Table` |
+| **Công dụng** | `responsive: ['md']` trên một cột: cột chỉ hiện khi màn rộng từ 768 px. `showHeader={false}`: ẩn hàng tiêu đề cột |
+| **Cách dùng trong dự án** | Tab tệp đính kèm của chi tiết đơn (`features/ticket/components/TicketContent.tsx`): ba cột *Thuộc trường*, *Người tải*, *Lúc tải* gắn `responsive: ['md']` — điện thoại chỉ còn tên tệp và kích thước. Danh sách đơn (`features/ticket/pages/TicketListPage.tsx`): trên điện thoại `useColumns` trả **một cột** vẽ thẻ ba tầng (mã đơn kèm trạng thái · mẫu đơn, người gửi, thời điểm · bước và người giữ, rồi dòng hạn và nút trên dòng), bảng `size="small"`, `showHeader={false}`. Chân bảng `ServerTable` bỏ ô chọn số dòng mỗi trang trên điện thoại (`showSizeChanger`) |
+| **Lưu ý** | Không dùng `responsive` cho cột thẻ của điện thoại: antd hiện cột khi **một trong** các mốc khớp, mà mốc `sm` khớp mọi màn từ 576 px trở lên (kể cả máy tính) — không có cách nói "chỉ dưới 768 px". Vì vậy danh sách đơn chọn bộ cột bằng `isPhone` của `useViewport()` |
+| **Tài liệu** | https://ant.design/components/table#column |
+
+## 8.7. Thanh nút neo đáy — `position: fixed`, `env(safe-area-inset-bottom)`, `ResizeObserver`
+
+| | |
+|---|---|
+| **Loại** | CSS (`position: fixed`, hàm `env()`) + API trình duyệt (`ResizeObserver`) |
+| **Công dụng** | Nút chính của biểu mẫu dài và khối hành động của chi tiết đơn luôn ở mép dưới màn điện thoại, người dùng không phải cuộn tìm nút |
+| **Cách dùng trong dự án** | `components/page/PhoneStickyBar.tsx`: trên điện thoại vẽ thanh lớp `.sflow-phone-sticky-bar` (`lib/theme/responsive.css`: `fixed`, đáy màn, nền thẻ, viền và bóng hắt lên, lề đáy `calc(12px + env(safe-area-inset-bottom))`) và một khoảng trống cao đúng bằng thanh ở chỗ đặt thanh — chiều cao đo bằng `ResizeObserver` vì thanh cao thêm khi nút xuống hàng. Trên máy tính chỉ vẽ nội dung. Dùng qua `FormActions stickyOnPhone` (soạn đơn, hiệu chỉnh — nút xoá nháp / huỷ đơn đặt trên thanh để thanh một hàng) và `PhoneTicketActionBar` (chi tiết đơn: hai nút đầu hiện thẳng, còn lại gom vào *Thêm*). Màu viền, bóng là biến CSS `--sflow-border`, `--sflow-shadow-raised-up` ghi từ `lib/theme/tokens.ts` (`lib/theme/cssVariables.ts`) |
+| **Lưu ý** | Bản đầu dùng `position: sticky` (không cần khoảng chừa) nhưng trang ngắn hơn màn thì thanh nằm giữa màn — đổi sang `fixed`. `fixed` sẽ neo theo tổ tiên có `transform` thay vì theo màn: đã soát, vùng nội dung chỉ có `transform` trong lúc hiệu ứng chuyển màn chạy, đứng yên thì không. `env(safe-area-inset-bottom)` chỉ có giá trị khác 0 khi trang khai `viewport-fit=cover`; không khai thì bằng 0, không hại gì |
+| **Tài liệu** | https://developer.mozilla.org/docs/Web/CSS/env · https://developer.mozilla.org/docs/Web/API/ResizeObserver |
+
+## 8.8. Popup antd phủ trọn màn
+
+| | |
+|---|---|
+| **Loại** | Tham số của thành phần antd `Modal` (`width`, `centered`, `style`, `styles.content`, `styles.body`) |
+| **Công dụng** | Popup trên điện thoại chiếm cả màn: không bo góc, cao tối thiểu `100dvh`, thân popup tự cuộn, hàng nút luôn ở đáy |
+| **Cách dùng trong dự án** | Hook `components/modal/usePhoneModalProps.ts` trả bộ tham số khi đang ở điện thoại, đối tượng rỗng trên máy tính; popup trải vào: `<Modal {...phoneModalProps} … />`. Đang gắn ở `ReasonModal` dùng chung (từ chối, yêu cầu hiệu chỉnh, thu hồi, đề nghị huỷ, từ chối đề nghị — và mọi popup lý do ở màn khác), popup duyệt, khung chung của chuyển tiếp / giao việc / xin chuyển việc, popup chấp thuận đề nghị |
+| **Lưu ý** | Lề đáy popup cộng `env(safe-area-inset-bottom)` như thanh neo đáy. Hộp xác nhận `modal.confirm` không đổi (ngắn, vừa màn) |
+| **Tài liệu** | https://ant.design/components/modal#api |
+
+## 8.9. Ô chọn cách sắp xếp thay tiêu đề cột
+
+| | |
+|---|---|
+| **Loại** | Thành phần antd `Select` dựng lại thành thành phần dùng chung |
+| **Công dụng** | Bảng ẩn tiêu đề cột trên điện thoại thì không bấm tiêu đề để sắp được — ô chọn trong ngăn kéo bộ lọc thay việc đó |
+| **Cách dùng trong dự án** | `components/data-table/PhoneSortSelect.tsx`: nhãn *Sắp xếp*, mục đầu *Mặc định* (thứ tự của máy chủ), các mục do trang truyền dạng `truong,asc|desc` — cùng dạng tham số `sort` mà bảng gửi khi bấm tiêu đề cột, nên đọc / ghi chung tham số trên địa chỉ trang qua `useTableParams`. Danh sách đơn đặt ô này đầu ngăn kéo bộ lọc với bốn cách: gửi mới nhất, gửi cũ nhất, ưu tiên cao, hạn gần nhất |
+| **Lưu ý** | `Select` của antd không nhận `undefined` làm một mục — *Mặc định* mang giá trị chuỗi rỗng, chọn nó thì xoá tham số `sort` |
+| **Tài liệu** | https://ant.design/components/select |
 
 ---
 
@@ -775,6 +819,6 @@ Khi một lô màn hình đưa vào mã một thư viện, API trình duyệt, t
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01), bổ sung cách dùng ở lô L02 (§5.1, §5.2), thêm §5.7 jsPDF + html2canvas, §5.8 Clipboard API ở lô L03; 15/10/2026 thêm §5.9 `File` + `FormData`, §5.10 Web Crypto, §5.11 `performance.now()`, bổ sung cách dùng ở lô L04 (§5.2, §5.7); 16/10/2026 thêm §5.12 đọc và làm sạch ảnh, §5.13 độ tương phản màu, nhóm §6 Kéo thả và sơ đồ (dnd-kit, kéo thả antd Tree, sơ đồ cây tự vẽ, dagre chưa dùng), bổ sung cách dùng ở lô L05 (§5.7, §5.9); 17/10/2026 thêm §6.4 sơ đồ dòng chảy dọc tự vẽ, §6.5 Pointer Events, §6.6 đã xét không dùng (React Flow, dagre — đã gỡ), bổ sung cách dùng ở lô L07 (§5.2, §5.7, §6.1, §6.3), sửa tên kho ảnh mock ở §5.12; 17/10/2026 thêm §5.14 biểu mẫu động dựng từ cấu hình, bổ sung cách dùng ở lô L08 (§5.2, §6.1); 17/10/2026 thêm §5.15 IndexedDB (kho tệp của dữ liệu mock), §5.16 phím tắt bàn phím toàn cục, bổ sung cách dùng ở lô L09 (§5.2, §5.7, §5.14); 18/10/2026 thêm §5.17 nhận diện loại tệp theo nội dung, §5.18 tiến trình tải lên, nhóm §7 Biểu đồ (Recharts), mục cách thêm thành §8, bổ sung cách dùng ở lô L11 (§5.1, §5.2, §5.9, §5.15); 18/10/2026 thêm §5.19 tải theo lô bằng TanStack Query, §5.20 mở PDF đúng trang, §5.21 `KeyboardEvent.isComposing`, §5.22 hiển thị định dạng cơ bản tự dựng (react-markdown, marked đã xét không dùng), bổ sung cách dùng ở lô hỏi đáp (§2.3 chỉ báo đang soạn); 18/10/2026 thêm §7.2 biểu đồ thanh ngang dựng bằng HTML, §7.3 bảng màu biểu đồ, bổ sung cách dùng ở lô báo cáo (§5.1, §5.2, §7.1); 20/10/2026 thêm §5.23 React Router 7 (thay bản 6 ở lần rà soát toàn bộ), sửa §2.2; bổ sung §3.2 cách đo màn sau đăng nhập và kết quả lần rà soát toàn bộ; 20/10/2026 chuyển động tầng 2: Motion đổi sang Đang dùng (`animate`, `inView` bản cho DOM ở HU-05), thêm §2.10 Intersection Observer, §2.11 hàm tính trong CSS, bổ sung tiêu đề tách từ ở §2.3, biến lệch nhịp ở §2.7, ca kiểm tầng 2 ở §3.1; 21/10/2026 chuyển động tầng 5: thêm §2.12 Web Animations API, §2.13 `MutationObserver`, §2.14 `:focus-visible` và `:has()`, §2.15 ngữ cảnh xếp chồng; bổ sung vi tương tác ở §2.3, có chuột thật ở §2.6, màu chủ đạo qua `theme.getDesignToken()` ở §2.7, ca kiểm tầng 5 ở §3.1; 21/10/2026 chuyển động tầng 3, 4: thêm §2.16 vẽ nét SVG, §2.17 hoạt cảnh `clip-path`, §2.18 `React.lazy` cho một thành phần; Motion thêm `m` + `AnimatePresence` + `layout`, `useAnimate` (§2.1); phần tử chung ở §2.2; dòng thời gian, vẽ nét, hé lộ ở §2.3; lưu ý `requestAnimationFrame` trong View Transition ở §2.8; trễ vẽ nét ở §2.11; lệch nhịp bằng Web Animations API ở §2.12; ca kiểm tầng 3, 4 ở §3.1; 21/10/2026 thêm §5.24 plugin Vite chặn địa chỉ mở trình soạn thảo của máy chủ dev, bổ sung `opener = null` ở §5.20; §5.12 đọc kích thước ảnh qua data URL thay `blob:` (hợp CSP); §5.1 làm mờ khối báo cáo trong lúc tải bộ lọc mới (`isPlaceholderData` + `Spin`); thêm §3.3 knip, §3.4 jscpd (đợt dọn mã), bỏ `--sflow-layout-bg` ở §2.7; 29/10/2026 thêm nhóm Giao diện đáp ứng (§8, lô điện thoại P00), dòng 59 → 63 ở §1; mục *Cách thêm* chuyển thành §9.
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01), bổ sung cách dùng ở lô L02 (§5.1, §5.2), thêm §5.7 jsPDF + html2canvas, §5.8 Clipboard API ở lô L03; 15/10/2026 thêm §5.9 `File` + `FormData`, §5.10 Web Crypto, §5.11 `performance.now()`, bổ sung cách dùng ở lô L04 (§5.2, §5.7); 16/10/2026 thêm §5.12 đọc và làm sạch ảnh, §5.13 độ tương phản màu, nhóm §6 Kéo thả và sơ đồ (dnd-kit, kéo thả antd Tree, sơ đồ cây tự vẽ, dagre chưa dùng), bổ sung cách dùng ở lô L05 (§5.7, §5.9); 17/10/2026 thêm §6.4 sơ đồ dòng chảy dọc tự vẽ, §6.5 Pointer Events, §6.6 đã xét không dùng (React Flow, dagre — đã gỡ), bổ sung cách dùng ở lô L07 (§5.2, §5.7, §6.1, §6.3), sửa tên kho ảnh mock ở §5.12; 17/10/2026 thêm §5.14 biểu mẫu động dựng từ cấu hình, bổ sung cách dùng ở lô L08 (§5.2, §6.1); 17/10/2026 thêm §5.15 IndexedDB (kho tệp của dữ liệu mock), §5.16 phím tắt bàn phím toàn cục, bổ sung cách dùng ở lô L09 (§5.2, §5.7, §5.14); 18/10/2026 thêm §5.17 nhận diện loại tệp theo nội dung, §5.18 tiến trình tải lên, nhóm §7 Biểu đồ (Recharts), mục cách thêm thành §8, bổ sung cách dùng ở lô L11 (§5.1, §5.2, §5.9, §5.15); 18/10/2026 thêm §5.19 tải theo lô bằng TanStack Query, §5.20 mở PDF đúng trang, §5.21 `KeyboardEvent.isComposing`, §5.22 hiển thị định dạng cơ bản tự dựng (react-markdown, marked đã xét không dùng), bổ sung cách dùng ở lô hỏi đáp (§2.3 chỉ báo đang soạn); 18/10/2026 thêm §7.2 biểu đồ thanh ngang dựng bằng HTML, §7.3 bảng màu biểu đồ, bổ sung cách dùng ở lô báo cáo (§5.1, §5.2, §7.1); 20/10/2026 thêm §5.23 React Router 7 (thay bản 6 ở lần rà soát toàn bộ), sửa §2.2; bổ sung §3.2 cách đo màn sau đăng nhập và kết quả lần rà soát toàn bộ; 20/10/2026 chuyển động tầng 2: Motion đổi sang Đang dùng (`animate`, `inView` bản cho DOM ở HU-05), thêm §2.10 Intersection Observer, §2.11 hàm tính trong CSS, bổ sung tiêu đề tách từ ở §2.3, biến lệch nhịp ở §2.7, ca kiểm tầng 2 ở §3.1; 21/10/2026 chuyển động tầng 5: thêm §2.12 Web Animations API, §2.13 `MutationObserver`, §2.14 `:focus-visible` và `:has()`, §2.15 ngữ cảnh xếp chồng; bổ sung vi tương tác ở §2.3, có chuột thật ở §2.6, màu chủ đạo qua `theme.getDesignToken()` ở §2.7, ca kiểm tầng 5 ở §3.1; 21/10/2026 chuyển động tầng 3, 4: thêm §2.16 vẽ nét SVG, §2.17 hoạt cảnh `clip-path`, §2.18 `React.lazy` cho một thành phần; Motion thêm `m` + `AnimatePresence` + `layout`, `useAnimate` (§2.1); phần tử chung ở §2.2; dòng thời gian, vẽ nét, hé lộ ở §2.3; lưu ý `requestAnimationFrame` trong View Transition ở §2.8; trễ vẽ nét ở §2.11; lệch nhịp bằng Web Animations API ở §2.12; ca kiểm tầng 3, 4 ở §3.1; 21/10/2026 thêm §5.24 plugin Vite chặn địa chỉ mở trình soạn thảo của máy chủ dev, bổ sung `opener = null` ở §5.20; §5.12 đọc kích thước ảnh qua data URL thay `blob:` (hợp CSP); §5.1 làm mờ khối báo cáo trong lúc tải bộ lọc mới (`isPlaceholderData` + `Spin`); thêm §3.3 knip, §3.4 jscpd (đợt dọn mã), bỏ `--sflow-layout-bg` ở §2.7; 29/10/2026 thêm nhóm Giao diện đáp ứng (§8, lô điện thoại P00), dòng 59 → 63 ở §1; mục *Cách thêm* chuyển thành §9; 29/10/2026 thêm §8.6 cột bảng theo khổ màn, §8.7 thanh nút neo đáy, §8.8 popup phủ trọn màn, §8.9 ô chọn cách sắp xếp (lô điện thoại P01), dòng 64 → 67 ở §1, bổ sung §8.4, §8.5.
 
 *Hết tài liệu TEC-MTA-01 v1.0.*

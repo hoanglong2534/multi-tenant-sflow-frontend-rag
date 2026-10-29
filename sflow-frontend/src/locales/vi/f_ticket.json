@@ -163,7 +163,11 @@
     "delegationChip": "Do uỷ quyền",
     "handledChip": "Người xử lý: {{name}} ({{range}})",
     "completedChip": "Kết thúc: {{range}}",
-    "durationChip": "Thời gian xử lý: {{value}}"
+    "durationChip": "Thời gian xử lý: {{value}}",
+    "sortNewest": "Gửi mới nhất trước",
+    "sortOldest": "Gửi cũ nhất trước",
+    "sortPriority": "Ưu tiên cao trước",
+    "sortDue": "Hạn gần nhất trước"
   },
   "detail": {
     "formVersion": "{{name}} v{{version}}",

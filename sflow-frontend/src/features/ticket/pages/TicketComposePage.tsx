@@ -2,7 +2,7 @@
  * Trang Soạn đơn và sửa nháp: biểu mẫu dựng động từ đúng phiên bản mẫu đơn, khối người gửi tự điền, độ ưu tiên, tệp đính
  * kèm, khối "Đơn sẽ đi qua" xem trước các bước. Lưu nháp không kiểm đủ ràng buộc; Gửi đơn kiểm đủ (sai thì chỉ rõ từng ô
  * và giữ nguyên nháp) rồi chuyển sang trang chi tiết đơn. Hai địa chỉ: soạn mới theo mẫu đơn, hoặc sửa một đơn nháp / đơn
- * đã thu hồi; đơn ở trạng thái khác mở thẳng trang chi tiết.
+ * đã thu hồi; đơn ở trạng thái khác mở thẳng trang chi tiết. Trên điện thoại hàng nút Huỷ · Lưu nháp · Gửi đơn neo đáy màn.
  */
 import { DeleteOutlined } from '@ant-design/icons';
 import { Alert, App, Button, Descriptions, Flex, Form, Select, Skeleton, Space, Typography, theme } from 'antd';
@@ -23,6 +23,7 @@ import { PageHeader } from '@/components/page/PageHeader';
 import { SectionCard } from '@/components/page/SectionCard';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
+import { useViewport } from '@/hooks/useViewport';
 import { PRIORITIES, type Priority } from '@/types/enums';
 import type { FieldValue, FormFieldDefinition } from '@/types/form';
 import { formatDate } from '@/utils/format/dateTime';
@@ -81,6 +82,7 @@ function ComposeEditor({ source }: { source: ComposeSource }) {
   const { modal } = App.useApp();
   const navigate = useAppNavigate();
   const screenPath = useTenantScreenPath();
+  const { isPhone } = useViewport();
   const [form] = Form.useForm();
   const applyFieldErrors = useServerFieldErrors(form);
   const saveDraft = useSaveDraft();
@@ -223,6 +225,14 @@ function ComposeEditor({ source }: { source: ComposeSource }) {
     });
   };
 
+  // Trên điện thoại nút xoá nháp nằm trên thanh nút dính đáy, để thanh chỉ còn một hàng
+  const deleteButton =
+    ticket?.status === 'DRAFT' ? (
+      <Button danger icon={<DeleteOutlined />} disabled={busy} onClick={onDelete} style={{ alignSelf: 'flex-start' }}>
+        {t('compose.deleteDraft')}
+      </Button>
+    ) : null;
+
   const removeSaved = async (attachmentId: number) => {
     if (!saved) return;
     await deleteAttachment.mutateAsync({ id: saved.id, attachmentId });
@@ -278,12 +288,9 @@ function ComposeEditor({ source }: { source: ComposeSource }) {
             </Flex>
           </SectionCard>
           {hasNoFields ? null : <PathPreviewBox formId={source.formId} values={previewValues} ticketId={null} />}
-          <FormActions>
-            {ticket?.status === 'DRAFT' ? (
-              <Button danger icon={<DeleteOutlined />} disabled={busy} onClick={onDelete}>
-                {t('compose.deleteDraft')}
-              </Button>
-            ) : null}
+          {isPhone ? deleteButton : null}
+          <FormActions stickyOnPhone>
+            {isPhone ? null : deleteButton}
             <Button disabled={busy} onClick={() => leaveTo(backTarget)}>
               {t('common:action.cancel')}
             </Button>

@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 
 import { FormErrorAlert } from '@/components/form/FormErrorAlert';
 import { useServerFieldErrors } from '@/components/form/useServerFieldErrors';
+import { usePhoneModalProps } from '@/components/modal/usePhoneModalProps';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
 import { useCandidates, useForwardStep, useReassignStep, useRequestTransfer, type CandidateKind } from '../api/ticketQueries';
@@ -95,8 +96,10 @@ interface AssignShellProps {
 function AssignShell(props: AssignShellProps) {
   const { t } = useTranslation(['f_ticket', 'common']);
   const { token } = theme.useToken();
+  const phoneModalProps = usePhoneModalProps();
   return (
     <Modal
+      {...phoneModalProps}
       open={props.open}
       title={props.title}
       onCancel={props.onCancel}

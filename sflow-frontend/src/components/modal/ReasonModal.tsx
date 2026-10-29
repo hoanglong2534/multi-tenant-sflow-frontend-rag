@@ -5,7 +5,8 @@
  *   `reasonMax` (ví dụ đề nghị huỷ đơn 5–2000).
  * - Gõ lại mã: nút xác nhận chỉ bật khi gõ khớp khít.
  * - Hai bước: bước 1 chỉ hiện nội dung cảnh báo + "Tiếp tục", bước 2 mới hiện ô nhập (dùng cho xoá dữ liệu doanh nghiệp).
- * Lỗi máy chủ hiện ngay trong popup: lỗi theo ô gắn dưới ô, lỗi chung hiện thành câu báo ở đầu.
+ * Lỗi máy chủ hiện ngay trong popup: lỗi theo ô gắn dưới ô, lỗi chung hiện thành câu báo ở đầu. Trên điện thoại popup phủ
+ * trọn màn.
  */
 import { Alert, Button, Flex, Form, Input, Modal, theme } from 'antd';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -15,6 +16,8 @@ import { MessageText } from '@/components/feedback/MessageText';
 import { useServerFieldErrors } from '@/components/form/useServerFieldErrors';
 import { isMsgCode } from '@/config/messages';
 import { isAppError } from '@/lib/api/envelope';
+
+import { usePhoneModalProps } from './usePhoneModalProps';
 
 /** Độ dài lý do mặc định, ký tự. */
 const DEFAULT_REASON_MIN = 5;
@@ -78,6 +81,7 @@ export function ReasonModal(props: ReasonModalProps) {
   const applyFieldErrors = useServerFieldErrors(form);
   const [step, setStep] = useState(twoStep ? 1 : 2);
   const typedCode = Form.useWatch('confirmCode', form) ?? '';
+  const phoneModalProps = usePhoneModalProps();
 
   // Mở lại popup thì về trạng thái ban đầu
   useEffect(() => {
@@ -119,7 +123,7 @@ export function ReasonModal(props: ReasonModalProps) {
     );
 
   return (
-    <Modal open={open} title={title} onCancel={onCancel} footer={footer} destroyOnHidden maskClosable={!loading}>
+    <Modal {...phoneModalProps} open={open} title={title} onCancel={onCancel} footer={footer} destroyOnHidden maskClosable={!loading}>
       <Flex vertical gap={token.margin}>
         <Alert type={danger ? 'error' : 'warning'} showIcon message={description} />
         {generalError?.code && isMsgCode(generalError.code) ? (

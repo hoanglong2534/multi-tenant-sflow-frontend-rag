@@ -2,6 +2,7 @@
  * Khối "Tài liệu liên quan" ở trang soạn đơn và trang chi tiết đơn: tối đa 3 tài liệu nội bộ liên quan tới loại đơn (tìm
  * theo tên mẫu đơn, lĩnh vực và bước hiện tại — không theo nội dung người dùng nhập), nhấp một tài liệu mở popup xem đoạn
  * liên quan. Chỉ hiện khi gói bật trợ lý ảo và người xem có quyền hỏi; tìm lỗi thì ẩn hẳn, không cản việc xử lý đơn.
+ * Máy tính: cột bên phải nội dung, mở sẵn. Điện thoại: dưới nội dung, gập sẵn còn một dòng đếm số tài liệu.
  */
 import { DownOutlined, FileTextOutlined, UpOutlined } from '@ant-design/icons';
 import { Button, Card, Flex, Skeleton, Typography, theme } from 'antd';
@@ -10,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useModuleEnabled } from '@/hooks/useModuleEnabled';
 import { usePermission } from '@/hooks/usePermission';
+import { useViewport } from '@/hooks/useViewport';
 import { useRelatedDocuments } from '@/lib/knowledge/knowledgeSourceQueries';
 import { formatSourceLocation } from '@/lib/knowledge/sourceFormat';
 import type { KnowledgeExcerpt, RelatedDocumentsTarget } from '@/lib/knowledge/sourceTypes';
@@ -28,13 +30,17 @@ function useRelatedDocumentsVisible(): boolean {
   return moduleEnabled && canQuery;
 }
 
-/** Khối tài liệu liên quan tới mẫu đơn đang soạn hoặc đơn đang xem. */
-function RelatedDocumentsPanel({ target }: { target: RelatedDocumentsTarget }) {
+/**
+ * Khối tài liệu liên quan tới mẫu đơn đang soạn hoặc đơn đang xem.
+ * @param defaultExpanded `false` = mở trang thì khối gập, chỉ hiện số tài liệu.
+ */
+function RelatedDocumentsPanel({ target, defaultExpanded }: { target: RelatedDocumentsTarget; defaultExpanded: boolean }) {
   const { t } = useTranslation('common');
   const { token } = theme.useToken();
   const visible = useRelatedDocumentsVisible();
   const related = useRelatedDocuments(target, visible);
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(defaultExpanded);
+  const { isPhone } = useViewport();
   const [opened, setOpened] = useState<KnowledgeExcerpt | null>(null);
 
   if (!visible || related.isError) return null;
@@ -42,7 +48,7 @@ function RelatedDocumentsPanel({ target }: { target: RelatedDocumentsTarget }) {
   const toggle = (
     <Button
       type="text"
-      size="small"
+      size={isPhone ? 'middle' : 'small'}
       icon={expanded ? <UpOutlined /> : <DownOutlined />}
       aria-label={expanded ? t('knowledgeSource.collapse') : t('knowledgeSource.expand')}
       aria-expanded={expanded}
@@ -100,8 +106,8 @@ function RelatedDocumentsPanel({ target }: { target: RelatedDocumentsTarget }) {
 }
 
 /**
- * Bố cục hai cột: nội dung chính bên trái, khối tài liệu liên quan bên phải. Gói không bật trợ lý ảo hoặc người xem thiếu
- * quyền hỏi thì nội dung chiếm trọn bề ngang.
+ * Bố cục hai cột: nội dung chính bên trái, khối tài liệu liên quan bên phải; trên điện thoại khối xuống dưới nội dung và gập
+ * sẵn. Gói không bật trợ lý ảo hoặc người xem thiếu quyền hỏi thì chỉ có nội dung.
  */
 export function WithRelatedDocuments({
   target,
@@ -112,12 +118,21 @@ export function WithRelatedDocuments({
 }) {
   const { token } = theme.useToken();
   const visible = useRelatedDocumentsVisible();
+  const { isPhone } = useViewport();
   if (!visible) return <>{children}</>;
+  if (isPhone) {
+    return (
+      <Flex vertical gap={token.margin}>
+        {children}
+        <RelatedDocumentsPanel target={target} defaultExpanded={false} />
+      </Flex>
+    );
+  }
   return (
     <Flex gap={token.margin} align="start">
       <div style={{ flex: 1, minWidth: 0 }}>{children}</div>
       <div style={{ width: SIDE_COLUMN_WIDTH, flexShrink: 0, position: 'sticky', top: token.margin }}>
-        <RelatedDocumentsPanel target={target} />
+        <RelatedDocumentsPanel target={target} defaultExpanded />
       </div>
     </Flex>
   );

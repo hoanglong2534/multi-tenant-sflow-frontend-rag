@@ -121,6 +121,8 @@ test('khởi tạo doanh nghiệp mới: 6 bước chạy xong → quản trị 
 });
 
 test('mã trùng → báo trùng mã, không sang bước 2; mã "loi-…" hỏng ở bước nạp dữ liệu nền → báo khởi tạo thất bại → chạy lại → hoạt động', async ({ page }) => {
+  // Hai lần chạy khởi tạo giả lập (mỗi lần vài giây qua sáu bước) — giới hạn 30 giây mặc định không đủ khi máy chậm
+  test.slow();
   await loginPlatform(page);
   await fillProvisionInfo(page, TENANTS.hoanglong.code, 'Công ty trùng mã');
   await expect(msg(page, 'MSG-63')).toBeVisible();
