@@ -270,7 +270,6 @@ export function PlatformDashboardPage() {
     <PageContainer>
       <PageHeader
         title={t('screens.SCR-10')}
-        splitTitle
         description={t('platform.description')}
         extra={
           <Flex align="center" gap={token.marginXS}>

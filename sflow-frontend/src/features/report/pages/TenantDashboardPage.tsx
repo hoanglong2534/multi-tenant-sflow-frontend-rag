@@ -419,7 +419,6 @@ export function TenantDashboardPage() {
     <PageContainer>
       <PageHeader
         title={greeting}
-        splitTitle
         description={t('screens.SCR-29')}
         extra={
           canCreate ? (

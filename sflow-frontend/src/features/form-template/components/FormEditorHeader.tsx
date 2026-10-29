@@ -6,6 +6,7 @@
 import { Alert, Flex, Steps, theme, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
 
+import { TitleRise } from '@/components/motion/TitleRise';
 import { TransitionLink } from '@/components/motion/TransitionLink';
 import { StatusTag } from '@/components/status/StatusTag';
 import { FORM_STATUS_TONE } from '@/components/status/statusTones';
@@ -74,14 +75,16 @@ export function FormEditorHeader({ form, current, onStepClick, canPublish, showV
 
   return (
     <Flex vertical gap={token.margin} style={{ marginBottom: token.margin }}>
-      <Flex align="center" gap={token.marginSM} wrap>
-        <Typography.Title level={4} style={{ margin: 0 }}>
-          {/* Đích của hiệu ứng tên mẫu đơn bay từ danh sách sang */}
-          {form ? <span data-shared-target="">{form.formName}</span> : t('general.createTitle')}
-        </Typography.Title>
-        <StatusTag tone={FORM_STATUS_TONE[baseStatusOf(statusKey)]}>{t(`status.${statusKey}`)}</StatusTag>
-        {form ? <Typography.Text type="secondary">{t('editor.versionOf', { version: form.version, code: form.formCode })}</Typography.Text> : null}
-      </Flex>
+      <TitleRise>
+        <Flex align="center" gap={token.marginSM} wrap>
+          <Typography.Title level={4} style={{ margin: 0 }}>
+            {/* Đích của hiệu ứng tên mẫu đơn bay từ danh sách sang */}
+            {form ? <span data-shared-target="">{form.formName}</span> : t('general.createTitle')}
+          </Typography.Title>
+          <StatusTag tone={FORM_STATUS_TONE[baseStatusOf(statusKey)]}>{t(`status.${statusKey}`)}</StatusTag>
+          {form ? <Typography.Text type="secondary">{t('editor.versionOf', { version: form.version, code: form.formCode })}</Typography.Text> : null}
+        </Flex>
+      </TitleRise>
       <Steps
         size="small"
         type="navigation"

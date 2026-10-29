@@ -148,3 +148,76 @@ test('Bảng điều khiển doanh nghiệp: lời chào đủ câu và trượt
   await expect(page.getByRole('heading', { name: /^Chào buổi/ })).toBeFocused();
   await expect(departments).toHaveText(/^\d+$/);
 });
+
+/**
+ * Ghi lại mọi hoạt cảnh CSS bắt đầu trên khối trượt của tiêu đề trang (kèm chữ của khối) — gắn trước khi trang tải.
+ * Bản ghi nằm ở `sessionStorage` để còn qua các lần tải trang; `clearTitleAnimations` xoá trước mỗi bước.
+ */
+async function recordTitleAnimations(page: Page) {
+  await page.addInitScript(() => {
+    document.addEventListener(
+      'animationstart',
+      (event) => {
+        const target = event.target as Element;
+        if (!target.classList.contains('sflow-split-word') || !target.closest('[data-page-title]')) return;
+        const records = JSON.parse(sessionStorage.getItem('__titleAnimations') ?? '[]') as { name: string; text: string }[];
+        records.push({ name: event.animationName, text: target.textContent ?? '' });
+        sessionStorage.setItem('__titleAnimations', JSON.stringify(records));
+      },
+      true,
+    );
+  });
+}
+
+const titleAnimations = (page: Page) =>
+  page.evaluate(() => JSON.parse(sessionStorage.getItem('__titleAnimations') ?? '[]') as { name: string; text: string }[]);
+const clearTitleAnimations = (page: Page) => page.evaluate(() => sessionStorage.removeItem('__titleAnimations'));
+
+test('Tiêu đề mọi trang sau đăng nhập đều trượt lên: trang danh sách theo từng từ, trang chi tiết kèm nhãn trạng thái cả khối; mã đơn bay từ danh sách sang thì tiêu đề không trượt thêm', async ({
+  page,
+}) => {
+  await recordTitleAnimations(page);
+  await login(page, tenantLogin(TENANTS.bcphong.code), USERS.admin);
+  await expect(page).toHaveURL(/\/t\/bcphong$/);
+  const reduced = await prefersReducedMotion(page);
+  const expected = reduced ? 'sflow-fade-in' : 'sflow-split-rise';
+
+  // Trang danh sách mở thẳng: tiêu đề chữ thuần, mỗi từ một khối trượt
+  await expect(page.getByRole('heading', { name: /^Chào buổi/ })).toBeVisible();
+  await waitForMotionSettled(page);
+  await clearTitleAnimations(page);
+  await page.goto('/t/bcphong/tickets?tab=all');
+  const title = page.locator('[data-page-title]');
+  await expect(title).toHaveText('Danh sách đơn');
+  await waitForMotionSettled(page);
+  const listRecords = await titleAnimations(page);
+  expect(listRecords.map((record) => record.text)).toEqual(['Danh', 'sách', 'đơn']);
+  expect(listRecords.every((record) => record.name === expected)).toBe(true);
+  await expect(title.locator('.sflow-split-play')).toHaveCount(0);
+
+  // Trang chi tiết mở thẳng: mã đơn và các nhãn trượt chung một khối
+  const codeLink = page.getByTestId('ticket-row').first().getByRole('link').first();
+  const code = (await codeLink.textContent())?.trim() ?? '';
+  const detailPath = (await codeLink.getAttribute('href')) ?? '';
+  await clearTitleAnimations(page);
+  await page.goto(detailPath);
+  await expect(page.getByTestId('ticket-code')).toHaveText(code);
+  await waitForMotionSettled(page);
+  const detailRecords = await titleAnimations(page);
+  expect(detailRecords).toHaveLength(1);
+  expect(detailRecords[0]?.name).toBe(expected);
+  expect(detailRecords[0]?.text).toContain(code);
+  await expect(title.locator('.sflow-split-play')).toHaveCount(0);
+
+  // Từ danh sách bấm sang: mã đơn bay sang tiêu đề (khi trình duyệt có View Transitions) nên khối tiêu đề không trượt nữa
+  await page.goto('/t/bcphong/tickets?tab=all');
+  await expect(title).toHaveText('Danh sách đơn');
+  await waitForMotionSettled(page);
+  await clearTitleAnimations(page);
+  await page.getByTestId('ticket-row').first().getByRole('link').first().click();
+  await expect(page.getByTestId('ticket-code')).toHaveText(code);
+  await waitForMotionSettled(page);
+  const flies = !reduced && (await page.evaluate(() => typeof document.startViewTransition === 'function'));
+  expect(await titleAnimations(page)).toHaveLength(flies ? 0 : 1);
+  await expect(page.locator('html')).not.toHaveAttribute('data-vt-shared-pending');
+});

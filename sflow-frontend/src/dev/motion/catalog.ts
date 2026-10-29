@@ -62,9 +62,9 @@ export const MOTION_EFFECTS: readonly MotionEffect[] = [
     code: 'HU-04',
     name: 'Tiêu đề trượt lên từ mặt nạ, tách theo từ',
     layer: 2,
-    usedAt: 'Khẩu hiệu khung màn trước đăng nhập (SCR-01 → 05) · tiêu đề SCR-09 · tiêu đề SCR-10, lời chào SCR-29',
+    usedAt: 'Khẩu hiệu khung màn trước đăng nhập (SCR-01 → 05) · tiêu đề SCR-09 · tiêu đề mọi màn sau đăng nhập (PageHeader, đầu trang soạn mẫu đơn)',
     usage:
-      'Đặt <SplitText text="…" /> bên trong thẻ tiêu đề có sẵn; đầu trang dùng <PageHeader splitTitle>. playOnceKey = chỉ chạy một lần mỗi lần tải trang. CSS thuần (.sflow-split-* ở motion.css).',
+      'PageHeader tự gắn: tiêu đề chữ thuần tách theo từ (<SplitText>), tiêu đề kèm nhãn trượt cả khối (<TitleRise>, bỏ qua khi tên đang bay từ danh sách sang). Chỗ khác: đặt <SplitText text="…" /> bên trong thẻ tiêu đề có sẵn. playOnceKey = chỉ chạy một lần mỗi lần tải trang. CSS thuần (.sflow-split-* ở motion.css).',
     ready: true,
   },
   {

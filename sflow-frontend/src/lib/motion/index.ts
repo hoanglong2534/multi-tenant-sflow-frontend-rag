@@ -19,6 +19,7 @@ export {
   notifyPageMounted,
   supportsViewTransitions,
   isViewTransitionRunning,
+  isSharedFlightPending,
   navigateWithTransition,
   type TransitionOptions,
 } from './core/viewTransition';

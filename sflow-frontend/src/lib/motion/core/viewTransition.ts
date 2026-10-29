@@ -104,6 +104,14 @@ export function isViewTransitionRunning(): boolean {
   return typeof document !== 'undefined' && document.documentElement.hasAttribute('data-vt-active');
 }
 
+/**
+ * Đang có lần chuyển màn mà một phần tử sẽ bay từ màn cũ sang tiêu đề màn mới (cờ `data-vt-shared-pending` trên <html>,
+ * gắn từ lúc bắt đầu chuyển tới khi xong). Tiêu đề gắn trong lúc đó không tự trượt lên — tên đã có hiệu ứng bay.
+ */
+export function isSharedFlightPending(): boolean {
+  return typeof document !== 'undefined' && document.documentElement.hasAttribute('data-vt-shared-pending');
+}
+
 /** `true` khi trình duyệt có View Transitions API. */
 export function supportsViewTransitions(): boolean {
   return typeof document !== 'undefined' && typeof document.startViewTransition === 'function';
@@ -157,7 +165,10 @@ export async function navigateWithTransition(go: () => void, to: string, options
   const shared = options.sharedElement?.isConnected ? options.sharedElement : null;
   const root = document.documentElement;
   // Đặt tên ngay trước khi trình duyệt chụp màn cũ
-  if (shared) shared.style.viewTransitionName = SHARED_NAME;
+  if (shared) {
+    shared.style.viewTransitionName = SHARED_NAME;
+    root.dataset.vtSharedPending = 'true';
+  }
   try {
     await runViewTransition(async () => {
       // Màn cũ đã chụp xong — gỡ tên ở phần tử cũ để màn mới không có hai phần tử cùng tên
@@ -172,5 +183,6 @@ export async function navigateWithTransition(go: () => void, to: string, options
   } finally {
     if (shared) shared.style.viewTransitionName = '';
     delete root.dataset.vtShared;
+    delete root.dataset.vtSharedPending;
   }
 }
