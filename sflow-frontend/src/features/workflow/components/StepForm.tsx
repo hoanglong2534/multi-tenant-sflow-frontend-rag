@@ -14,7 +14,7 @@ import { UserPicker } from '@/components/form/UserPicker';
 import { useServerFieldErrors } from '@/components/form/useServerFieldErrors';
 import { UnsavedChangesDialog } from '@/components/modal/UnsavedChangesDialog';
 import { TransitionLink } from '@/components/motion/TransitionLink';
-import { toDepartmentOptions } from '@/components/org/departmentOptions';
+import { DEPARTMENT_TREE_POPUP, toDepartmentOptions } from '@/components/org/departmentOptions';
 import { SectionCard } from '@/components/page/SectionCard';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { useDirectoryDepartmentTree, useDirectoryPositions, useDirectoryRoles } from '@/lib/directory/orgDirectoryQueries';
@@ -208,7 +208,7 @@ function ApproverSubField({ approverType, step, readOnly }: { approverType: Appr
           ) : undefined
         }
       >
-        <TreeSelect<number>
+        <TreeSelect<number> {...DEPARTMENT_TREE_POPUP}
           showSearch
           treeNodeFilterProp="title"
           treeDefaultExpandAll

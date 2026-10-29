@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { FormActions } from '@/components/form/FormActions';
 import { FormErrorAlert } from '@/components/form/FormErrorAlert';
 import { useServerFieldErrors } from '@/components/form/useServerFieldErrors';
-import { toDepartmentOptions } from '@/components/org/departmentOptions';
+import { DEPARTMENT_TREE_POPUP, toDepartmentOptions } from '@/components/org/departmentOptions';
 
 import { useCreatePosition, useRoleOptions, useUpdatePosition } from '../api/organizationQueries';
 import type { DepartmentNode, PositionInput, PositionRow, PositionSaveResult } from '../types/organization';
@@ -165,7 +165,7 @@ export function PositionDrawer({ open, position, tree, onClose }: PositionDrawer
           <InputNumber min={RANK_MIN} max={RANK_MAX} precision={0} style={{ width: '100%' }} />
         </Form.Item>
         <Form.Item name="departmentId" label={t('positions.department')}>
-          <TreeSelect<number>
+          <TreeSelect<number> {...DEPARTMENT_TREE_POPUP}
             allowClear
             showSearch
             treeNodeFilterProp="title"

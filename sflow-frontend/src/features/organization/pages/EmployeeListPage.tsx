@@ -33,7 +33,7 @@ import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { USER_STATUSES, type UserStatus } from '@/types/enums';
 import { formatDateTime, formatRelativeTime } from '@/utils/format/dateTime';
-import { toDepartmentOptions } from '@/components/org/departmentOptions';
+import { DEPARTMENT_TREE_POPUP, toDepartmentOptions } from '@/components/org/departmentOptions';
 
 import { useDepartmentTree, usePositionLadder } from '../api/organizationQueries';
 import { useAllRoles } from '../api/roleQueries';
@@ -378,7 +378,7 @@ export function EmployeeListPage() {
             placeholder={t('users.searchPlaceholder')}
             ariaLabel={t('users.searchPlaceholder')}
           />
-          <TreeSelect<number[]>
+          <TreeSelect<number[]> {...DEPARTMENT_TREE_POPUP}
             multiple
             allowClear
             showSearch

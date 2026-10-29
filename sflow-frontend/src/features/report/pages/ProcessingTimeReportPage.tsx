@@ -17,7 +17,7 @@ import { useTableParams } from '@/components/data-table/useTableParams';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { CountUp } from '@/components/motion/CountUp';
 import { TransitionLink } from '@/components/motion/TransitionLink';
-import { managedBranches, toDepartmentOptions } from '@/components/org/departmentOptions';
+import { DEPARTMENT_TREE_POPUP, managedBranches, toDepartmentOptions } from '@/components/org/departmentOptions';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
 import { SectionCard } from '@/components/page/SectionCard';
@@ -216,7 +216,7 @@ export function ProcessingTimeReportPage() {
               maxTagCount="responsive"
               style={{ minWidth: FILTER_WIDTH }}
             />
-            <TreeSelect<number[]>
+            <TreeSelect<number[]> {...DEPARTMENT_TREE_POPUP}
               multiple
               aria-label={t('filter.department')}
               placeholder={t('filter.department')}

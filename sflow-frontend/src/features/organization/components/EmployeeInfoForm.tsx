@@ -16,7 +16,7 @@ import { TransitionLink } from '@/components/motion/TransitionLink';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { GENDERS, LANGUAGES, type Gender, type Language } from '@/types/enums';
 import { suggestUsername } from '@/utils/text/suggest';
-import { toDepartmentOptions } from '@/components/org/departmentOptions';
+import { DEPARTMENT_TREE_POPUP, toDepartmentOptions } from '@/components/org/departmentOptions';
 
 import { useDepartmentTree, usePositionLadder } from '../api/organizationQueries';
 import { useAssignRoles, useCreateUser, useUpdateUser } from '../api/userQueries';
@@ -315,7 +315,7 @@ export function EmployeeInfoForm({ profile, readOnly, onCreated, onLeave }: Empl
               ) : undefined
             }
           >
-            <TreeSelect<number> showSearch treeNodeFilterProp="title" treeDefaultExpandAll treeData={toDepartmentOptions(tree)} />
+            <TreeSelect<number> {...DEPARTMENT_TREE_POPUP} showSearch treeNodeFilterProp="title" treeDefaultExpandAll treeData={toDepartmentOptions(tree)} />
           </Form.Item>
         </Col>
         <Col xs={24} md={12}>

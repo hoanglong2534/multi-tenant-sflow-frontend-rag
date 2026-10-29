@@ -7,7 +7,7 @@ import { Alert, Flex, Form, Radio, Select, theme, TreeSelect, Typography } from 
 import { useTranslation } from 'react-i18next';
 
 import { TransitionLink } from '@/components/motion/TransitionLink';
-import { toDepartmentOptions } from '@/components/org/departmentOptions';
+import { DEPARTMENT_TREE_POPUP, toDepartmentOptions } from '@/components/org/departmentOptions';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { useDirectoryDepartmentTree, useDirectoryRoles } from '@/lib/directory/orgDirectoryQueries';
 import { DOC_SCOPE_TYPES, type DocScopeType } from '@/types/enums';
@@ -48,7 +48,7 @@ function DepartmentPicker({ disabled }: { disabled?: boolean }) {
   }
   return (
     <Form.Item name="scopeDeptId" rules={[{ required: true, message: t('scopeField.departmentRequired') }]} style={{ marginBottom: 0 }}>
-      <TreeSelect<number>
+      <TreeSelect<number> {...DEPARTMENT_TREE_POPUP}
         aria-label={t('scopeField.department')}
         placeholder={t('scopeField.department')}
         showSearch

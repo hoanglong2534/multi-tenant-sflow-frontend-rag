@@ -12,7 +12,7 @@ import { FormErrorAlert } from '@/components/form/FormErrorAlert';
 import { UserPicker } from '@/components/form/UserPicker';
 import { useServerFieldErrors } from '@/components/form/useServerFieldErrors';
 import { UnsavedChangesDialog } from '@/components/modal/UnsavedChangesDialog';
-import { toDepartmentOptions } from '@/components/org/departmentOptions';
+import { DEPARTMENT_TREE_POPUP, toDepartmentOptions } from '@/components/org/departmentOptions';
 
 import { useCreateDepartment, useUpdateDepartment } from '../api/organizationQueries';
 import type { DepartmentInput, DepartmentNode, DepartmentRow, OrgLevel } from '../types/organization';
@@ -211,7 +211,7 @@ export function DepartmentFormModal({ open, department, defaultParentId, tree, l
           <Input.TextArea rows={2} />
         </Form.Item>
         <Form.Item name="parentId" label={t('deptForm.parent')}>
-          <TreeSelect<number>
+          <TreeSelect<number> {...DEPARTMENT_TREE_POPUP}
             allowClear
             showSearch
             treeNodeFilterProp="title"

@@ -21,7 +21,7 @@ import { PageHeader } from '@/components/page/PageHeader';
 import { SectionCard } from '@/components/page/SectionCard';
 import { usePermission } from '@/hooks/usePermission';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
-import { toDepartmentOptions } from '@/components/org/departmentOptions';
+import { DEPARTMENT_TREE_POPUP, toDepartmentOptions } from '@/components/org/departmentOptions';
 
 import { useDeletePosition, useDepartmentTree, usePositionLadder, usePositions } from '../api/organizationQueries';
 import { findById } from '../components/departmentTree';
@@ -223,7 +223,7 @@ export function PositionListPage() {
             placeholder={t('positions.searchPlaceholder')}
             ariaLabel={t('positions.searchPlaceholder')}
           />
-          <TreeSelect<number>
+          <TreeSelect<number> {...DEPARTMENT_TREE_POPUP}
             allowClear
             showSearch
             treeNodeFilterProp="title"
