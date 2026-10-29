@@ -1,9 +1,11 @@
 /**
  * Thanh trên cùng của khung trang (mẫu Figma): nút menu (điện thoại) · đường dẫn phân cấp · ô tìm mã đơn · chuông ·
- * ngôn ngữ · tài khoản. Ô tìm mã đơn: TicketCodeSearch (chỉ khu doanh nghiệp). Chuông: NotificationBell.
+ * ngôn ngữ · tài khoản. Ô tìm mã đơn: TicketCodeSearch (chỉ khu doanh nghiệp) — màn hẹp thu thành nút kính lúp, bấm thì mở
+ * ô tìm trong ngăn kéo trên cùng. Chuông: NotificationBell.
  */
-import { MenuOutlined } from '@ant-design/icons';
-import { Breadcrumb, Button, Flex, Grid, theme } from 'antd';
+import { MenuOutlined, SearchOutlined } from '@ant-design/icons';
+import { Breadcrumb, Button, Drawer, Flex, Grid, theme, type InputRef } from 'antd';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { screenOf, type MenuGroup, type ScreenCode } from '@/config/screens';
@@ -33,6 +35,10 @@ export function TopBar({ tree, tenantCode, current, currentGroup, onOpenMenu }: 
   const { t } = useTranslation();
   const { token } = theme.useToken();
   const screens = Grid.useBreakpoint();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchInputRef = useRef<InputRef>(null);
+  // Ô tìm đầy đủ chỉ vừa thanh trên từ khổ lg; hẹp hơn thì thu thành nút
+  const showSearchButton = tree === 'tenant' && !screens.lg;
 
   const crumbs = [
     { title: t('common:brand.name') },
@@ -48,10 +54,30 @@ export function TopBar({ tree, tenantCode, current, currentGroup, onOpenMenu }: 
       </Flex>
       <Flex align="center" gap={token.marginXS}>
         {tree === 'tenant' && screens.lg ? <TicketCodeSearch width={layoutSize.topBarSearchWidth} /> : null}
+        {showSearchButton ? (
+          <Button type="text" shape="circle" icon={<SearchOutlined />} aria-label={t('common:layout.searchTicketTitle')} onClick={() => setSearchOpen(true)} />
+        ) : null}
         <NotificationBell tree={tree} tenantCode={tenantCode} />
         <LanguageSwitcher compact />
         <AccountMenu tree={tree} />
       </Flex>
+      {showSearchButton ? (
+        <Drawer
+          placement="top"
+          height="auto"
+          open={searchOpen}
+          onClose={() => setSearchOpen(false)}
+          destroyOnHidden
+          // Ngăn kéo mở xong thì đặt con trỏ vào ô tìm (đặt lúc gắn thì hụt — ngăn kéo còn đang trượt ra)
+          autoFocus={false}
+          afterOpenChange={(opened) => {
+            if (opened) searchInputRef.current?.focus();
+          }}
+          title={t('common:layout.searchTicketTitle')}
+        >
+          <TicketCodeSearch width="100%" inputRef={searchInputRef} hideShortcut onFound={() => setSearchOpen(false)} />
+        </Drawer>
+      ) : null}
     </Flex>
   );
 }

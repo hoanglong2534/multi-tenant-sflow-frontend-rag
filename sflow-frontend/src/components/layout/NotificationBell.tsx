@@ -5,10 +5,10 @@
  * mới nhất — nhấp dòng thì đánh dấu đã đọc và mở đối tượng, nút "Đánh dấu tất cả đã đọc" khi còn chưa đọc, chân bảng
  * "Xem tất cả thông báo" → trang Trung tâm thông báo. Lỗi tải: chuông giữ giá trị cũ.
  * Khu quản trị nền tảng: cảnh báo nền tảng tính tại chỗ, KHÔNG có trạng thái đọc nên không có số.
- * Chuông luôn nhìn thấy, kể cả trên điện thoại.
+ * Chuông luôn nhìn thấy, kể cả trên điện thoại; trên điện thoại bảng mở thành ngăn kéo toàn bề rộng thay cho bảng thả xuống.
  */
 import { BellOutlined, RightOutlined } from '@ant-design/icons';
-import { Badge, Button, Divider, Flex, Popover, Result, Skeleton, theme, Typography } from 'antd';
+import { Badge, Button, Divider, Drawer, Flex, Popover, Result, Skeleton, theme, Typography } from 'antd';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -18,6 +18,7 @@ import { NotificationRow } from '@/components/notification/NotificationRow';
 import { ALERT_VISUAL, NOTIFICATION_VISUAL } from '@/components/notification/notificationVisual';
 import { pathOf } from '@/config/screens';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
+import { useViewport } from '@/hooks/useViewport';
 import { currentLanguage } from '@/lib/i18n/i18n';
 import {
   BELL_ALERT_DAYS,
@@ -204,6 +205,7 @@ function AdminPanel({ onClose }: { onClose: () => void }) {
 export function NotificationBell({ tree, tenantCode }: NotificationBellProps) {
   const { t } = useTranslation(['common', 'g_notify']);
   const { token } = theme.useToken();
+  const { isPhone } = useViewport();
   const [open, setOpen] = useState(false);
   const unreadQuery = useUnreadCount(tree === 'tenant');
   const unread = unreadQuery.data?.unread ?? 0;
@@ -219,6 +221,31 @@ export function NotificationBell({ tree, tenantCode }: NotificationBellProps) {
   const panel =
     tree === 'tenant' ? <TenantPanel tenantCode={tenantCode} unread={unread} onClose={close} /> : <AdminPanel onClose={close} />;
 
+  const bellButton = (
+    <Badge count={unread} overflowCount={MAX_BADGE_COUNT} size="small" offset={BADGE_OFFSET}>
+      <Button
+        type="text"
+        shape="circle"
+        className="sflow-press"
+        icon={<BellOutlined />}
+        aria-label={label}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={isPhone ? () => setOpen(true) : undefined}
+      />
+    </Badge>
+  );
+
+  if (isPhone) {
+    return (
+      <>
+        {bellButton}
+        <Drawer placement="right" width="100%" open={open} onClose={close} destroyOnHidden styles={{ body: { padding: token.paddingXXS } }}>
+          {panel}
+        </Drawer>
+      </>
+    );
+  }
   return (
     <Popover
       trigger="click"
@@ -230,9 +257,7 @@ export function NotificationBell({ tree, tenantCode }: NotificationBellProps) {
       styles={{ body: { padding: 0, width: layoutSize.bellPanelWidth } }}
       content={<div style={{ maxHeight: layoutSize.bellPanelMaxHeight, overflowY: 'auto', padding: token.paddingXXS }}>{panel}</div>}
     >
-      <Badge count={unread} overflowCount={MAX_BADGE_COUNT} size="small" offset={BADGE_OFFSET}>
-        <Button type="text" shape="circle" className="sflow-press" icon={<BellOutlined />} aria-label={label} aria-haspopup="dialog" aria-expanded={open} />
-      </Badge>
+      {bellButton}
     </Popover>
   );
 }

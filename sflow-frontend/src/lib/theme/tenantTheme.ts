@@ -4,12 +4,16 @@
  * (máy chủ trả ở trang đăng nhập và sau đăng nhập) đi vào đây dưới dạng tham số.
  * Token chuyển động của antd lấy từ lib/motion/tokens.ts để modal, dropdown cùng nhịp với hiệu ứng tự viết;
  * người xem bật giảm chuyển động thì tắt hẳn chuyển động của antd (`motion: false`).
+ * Trên điện thoại nút và ô nhập cao 44 px để chạm bằng ngón tay không trượt.
  */
 import type { ThemeConfig } from 'antd';
 
 import { antdMotionTokens } from '@/lib/motion/tokens';
 
-import { baseTheme, palette, PLATFORM_DEFAULT_PRIMARY } from './tokens';
+import { baseTheme, layoutSize, palette, PLATFORM_DEFAULT_PRIMARY } from './tokens';
+
+/** Chiều cao nút, ô nhập cỡ nhỏ trên điện thoại (nút phụ trong bảng, chip lọc). */
+const PHONE_CONTROL_HEIGHT_SM = 36;
 
 /** Mã màu dạng `#RRGGBB` — 6 chữ số thập lục phân. */
 const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
@@ -35,14 +39,25 @@ interface ThemeOptions {
   primaryColor?: string | null;
   /** true = người xem bật giảm chuyển động */
   reducedMotion?: boolean;
+  /** true = đang xem trên điện thoại — nút, ô nhập cao hơn để dễ chạm. */
+  isPhone?: boolean;
 }
 
-/** Dựng theme antd: màu chủ đạo của doanh nghiệp, token chuyển động, tắt chuyển động khi người xem bật giảm chuyển động. */
+/**
+ * Dựng theme antd: màu chủ đạo của doanh nghiệp, token chuyển động, tắt chuyển động khi người xem bật giảm chuyển động,
+ * nút và ô nhập cao hơn trên điện thoại.
+ */
 export function buildTheme(options: ThemeOptions = {}): ThemeConfig {
   const colorPrimary = resolvePrimaryColor(options.primaryColor);
   return {
     ...baseTheme,
-    token: { ...baseTheme.token, ...antdMotionTokens, motion: !options.reducedMotion, colorPrimary },
+    token: {
+      ...baseTheme.token,
+      ...antdMotionTokens,
+      motion: !options.reducedMotion,
+      colorPrimary,
+      ...(options.isPhone ? { controlHeight: layoutSize.touchTargetSize, controlHeightSM: PHONE_CONTROL_HEIGHT_SM } : {}),
+    },
     components: {
       ...baseTheme.components,
       // Mục menu đang chọn: nền màu chủ đạo, chữ trắng — đúng mẫu Figma, đổi theo tenant

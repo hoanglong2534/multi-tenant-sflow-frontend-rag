@@ -75,6 +75,8 @@ interface ScreenDef {
   access?: ScreenAccess;
   /** Mục menu: nhóm + thứ tự; không có = chỉ tới được từ màn khác */
   menu?: Partial<Record<'admin' | 'tenant', { group: MenuGroup | null; order: number }>>;
+  /** `true` = màn dùng được trên điện thoại (từ 360 px); bỏ trống = màn chỉ dành cho máy tính, hẹp hơn 1280 px thì hiện dải báo. */
+  mobile?: boolean;
 }
 
 const pub = (path: string): ScreenRoute => ({ tree: 'public', path });
@@ -84,21 +86,22 @@ const ten = (path: string): ScreenRoute => ({ tree: 'tenant', path });
 /** Danh mục màn hình, theo mã màn. */
 export const SCREENS = {
   // ─── Nhóm 0 — Chung và xác thực ───
-  'SCR-01': { ns: 'b_auth', routes: [pub('/login')] },
-  'SCR-02': { ns: 'b_auth', routes: [pub('/t/:tenantCode/login')] },
-  'SCR-03': { ns: 'b_auth', routes: [pub('/forgot-password'), pub('/t/:tenantCode/forgot-password')] },
-  'SCR-04': { ns: 'b_auth', routes: [pub('/reset-password/:token'), pub('/t/:tenantCode/reset-password/:token')] },
+  'SCR-01': { ns: 'b_auth', routes: [pub('/login')], mobile: true },
+  'SCR-02': { ns: 'b_auth', routes: [pub('/t/:tenantCode/login')], mobile: true },
+  'SCR-03': { ns: 'b_auth', routes: [pub('/forgot-password'), pub('/t/:tenantCode/forgot-password')], mobile: true },
+  'SCR-04': { ns: 'b_auth', routes: [pub('/reset-password/:token'), pub('/t/:tenantCode/reset-password/:token')], mobile: true },
   'SCR-05': {
     ns: 'b_auth',
     // Người dùng tự đổi mật khẩu thì ở trong khung trang; đổi bắt buộc ở lần đăng nhập đầu thì toàn màn, dưới /first-login
     routes: [adm('change-password'), ten('change-password'), adm('first-login/change-password'), ten('first-login/change-password')],
     menu: { admin: { group: 'platformSystem', order: 3 } },
+    mobile: true,
   },
-  'SCR-06': { ns: 'b_auth', routes: [ten('profile')] },
-  'SCR-07': { ns: 'g_notify', routes: [adm('notifications'), ten('notifications')] },
+  'SCR-06': { ns: 'b_auth', routes: [ten('profile')], mobile: true },
+  'SCR-07': { ns: 'g_notify', routes: [adm('notifications'), ten('notifications')], mobile: true },
   // Khung trang (components/layout), không phải một tuyến
-  'SCR-08': { ns: 'common', routes: [] },
-  'SCR-09': { ns: 'common', routes: [pub('/status/:kind'), adm('status/:kind'), ten('status/:kind')] },
+  'SCR-08': { ns: 'common', routes: [], mobile: true },
+  'SCR-09': { ns: 'common', routes: [pub('/status/:kind'), adm('status/:kind'), ten('status/:kind')], mobile: true },
 
   // ─── Nhóm A — Quản trị nền tảng ───
   'SCR-10': { ns: 'h_report', routes: [adm('')], menu: { admin: { group: null, order: 0 } } },
@@ -111,8 +114,8 @@ export const SCREENS = {
   'SCR-17': { ns: 'a_platform', routes: [adm('invoices')], menu: { admin: { group: 'finance', order: 1 } } },
   'SCR-18': { ns: 'a_platform', routes: [adm('invoices/:invoiceId')] },
   // Trang thanh toán: ngoại lệ duy nhất bắc cầu hai khu — doanh nghiệp mở từ thư báo hoá đơn, không có đường đi tiếp
-  'SCR-19': { ns: 'a_platform', routes: [pub('/pay/:invoiceNo')] },
-  'SCR-20': { ns: 'a_platform', routes: [pub('/pay/:invoiceNo/result')] },
+  'SCR-19': { ns: 'a_platform', routes: [pub('/pay/:invoiceNo')], mobile: true },
+  'SCR-20': { ns: 'a_platform', routes: [pub('/pay/:invoiceNo/result')], mobile: true },
   'SCR-21': { ns: 'a_platform', routes: [adm('monitoring')], menu: { admin: { group: 'operations', order: 1 } } },
   'SCR-22': { ns: 'a_platform', routes: [adm('schema-upgrades')], menu: { admin: { group: 'operations', order: 2 } } },
   'SCR-23': { ns: 'a_platform', routes: [adm('backups')], menu: { admin: { group: 'operations', order: 3 } } },
@@ -134,7 +137,7 @@ export const SCREENS = {
   },
 
   // ─── Nhóm C — Tổ chức, phân quyền, hệ thống tenant ───
-  'SCR-29': { ns: 'h_report', routes: [ten('')], menu: { tenant: { group: null, order: 0 } } },
+  'SCR-29': { ns: 'h_report', routes: [ten('')], menu: { tenant: { group: null, order: 0 } }, mobile: true },
   'SCR-30': {
     ns: 'c_org',
     routes: [ten('org/levels')],
@@ -218,29 +221,34 @@ export const SCREENS = {
     routes: [ten('tickets/new')],
     access: { anyOf: ['TICKET_CREATE'] },
     menu: { tenant: { group: 'tickets', order: 1 } },
+    mobile: true,
   },
   'SCR-52': {
     ns: 'f_ticket',
     routes: [ten('tickets/compose/:formId'), ten('tickets/:ticketId/edit')],
     access: { anyOf: ['TICKET_CREATE'] },
+    mobile: true,
   },
   'SCR-53': {
     ns: 'f_ticket',
     routes: [ten('tickets')],
     access: { anyOf: ['TICKET_VIEW_OWN', 'TICKET_VIEW_DEPT', 'TICKET_VIEW_ALL'] },
     menu: { tenant: { group: 'tickets', order: 2 } },
+    mobile: true,
   },
   'SCR-54': {
     ns: 'f_ticket',
     routes: [ten('tickets/:ticketId')],
     access: { anyOf: ['TICKET_VIEW_OWN', 'TICKET_VIEW_DEPT', 'TICKET_VIEW_ALL'] },
+    mobile: true,
   },
-  'SCR-55': { ns: 'f_ticket', routes: [ten('tickets/:ticketId/revise')], access: { anyOf: ['TICKET_CREATE'] } },
+  'SCR-55': { ns: 'f_ticket', routes: [ten('tickets/:ticketId/revise')], access: { anyOf: ['TICKET_CREATE'] }, mobile: true },
   'SCR-56': {
     ns: 'f_ticket',
     routes: [ten('requests')],
     access: { anyOf: ['TICKET_REASSIGN', 'TICKET_CANCEL'] },
     menu: { tenant: { group: 'tickets', order: 3 } },
+    mobile: true,
   },
   'SCR-57': {
     ns: 'f_ticket',
@@ -253,6 +261,7 @@ export const SCREENS = {
     routes: [ten('queue')],
     access: { anyOf: ['TICKET_PROCESS'] },
     menu: { tenant: { group: 'tickets', order: 5 } },
+    mobile: true,
   },
 
   // ─── Nhóm H — Báo cáo tenant ───
@@ -292,6 +301,7 @@ export const SCREENS = {
     routes: [ten('assistant')],
     access: { anyOf: ['KNOWLEDGE_QUERY'], module: 'ai' },
     menu: { tenant: { group: 'assistant', order: 1 } },
+    mobile: true,
   },
   'SCR-67': {
     ns: 'i_assistant',
@@ -303,6 +313,7 @@ export const SCREENS = {
     routes: [ten('assistant/history')],
     access: { anyOf: ['KNOWLEDGE_QUERY'], module: 'ai' },
     menu: { tenant: { group: 'assistant', order: 2 } },
+    mobile: true,
   },
   'SCR-69': {
     ns: 'i_assistant',
@@ -328,6 +339,11 @@ function absolutePattern(route: ScreenRoute): string {
   if (route.tree === 'public') return route.path;
   const prefix = route.tree === 'admin' ? '/admin' : '/t/:tenantCode';
   return route.path ? `${prefix}/${route.path}` : prefix;
+}
+
+/** `true` khi màn dùng được trên điện thoại; màn còn lại chỉ dành cho máy tính. */
+export function isMobileScreen(code: ScreenCode): boolean {
+  return screenOf(code).mobile === true;
 }
 
 /** Giá trị điền vào tham số đường dẫn, theo tên tham số. */

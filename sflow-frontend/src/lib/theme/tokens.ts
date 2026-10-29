@@ -57,6 +57,10 @@ export const layoutSize = {
   authCardMaxWidth: 420,
   /** Màn hẹp hơn mức này thì menu bên chuyển thành ngăn kéo. */
   mobileBreakpoint: 768,
+  /** Màn chỉ dành cho máy tính hoạt động đúng từ bề rộng này; hẹp hơn thì hiện dải báo khuyên dùng máy tính. */
+  desktopMinWidth: 1280,
+  /** Cạnh nhỏ nhất của nút, ô nhập trên điện thoại — đủ lớn để chạm bằng ngón tay. */
+  touchTargetSize: 44,
   /** Ô tìm kiếm trên thanh trên (Figma) */
   topBarSearchWidth: 280,
   /** Thanh tiến trình của màn chờ khởi động. */

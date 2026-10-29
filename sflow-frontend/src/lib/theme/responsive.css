@@ -1,0 +1,11 @@
+/* Luật bố cục cho điện thoại mà thuộc tính của antd không làm được. Mỗi lớp ghi rõ thành phần nào gắn nó.
+ * Chỉ thêm ở đây khi antd không có sẵn tham số tương ứng. */
+
+/* Ô lọc trong ngăn kéo bộ lọc (components/data-table/FilterBar.tsx): mỗi ô giãn hết bề rộng ngăn kéo.
+ * Các trang đặt bề rộng cố định cho ô lọc bằng style nội dòng (đúng cho khổ máy tính), nên ở đây phải dùng !important
+ * để ghi đè — sửa từng trang thì 19 trang phải truyền thêm tham số chỉ để đổi bề rộng. */
+.sflow-filter-drawer-fields > * {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}

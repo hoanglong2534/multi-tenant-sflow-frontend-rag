@@ -55,7 +55,9 @@
     "notifications": "Thông báo",
     "openMenu": "Mở menu",
     "searchTicket": "Tìm theo mã đơn…",
-    "actingFor": "Bạn đang thay mặt {{name}} duyệt đơn tới hết ngày {{date}}."
+    "actingFor": "Bạn đang thay mặt {{name}} duyệt đơn tới hết ngày {{date}}.",
+    "desktopOnly": "Màn này được thiết kế cho máy tính (bề rộng từ 1280 px). Trên màn hình nhỏ một số phần có thể chưa hiển thị gọn — nên mở bằng máy tính để thao tác thuận tiện.",
+    "searchTicketTitle": "Tìm đơn theo mã"
   },
   "menu": {
     "group": {
@@ -252,7 +254,9 @@
     "total": "Tổng {{n}} bản ghi",
     "filtering": "Đang lọc",
     "emptyFiltered": "Không có bản ghi nào khớp bộ lọc hiện tại.",
-    "columns": "Cột"
+    "columns": "Cột",
+    "filters": "Bộ lọc",
+    "showResults": "Xem kết quả"
   },
   "audit": {
     "description": "Tra cứu thao tác nhạy cảm trong doanh nghiệp — căn cứ đối chứng nội bộ khi có tranh chấp. Nhật ký chỉ ghi thêm, không sửa, không xoá.",

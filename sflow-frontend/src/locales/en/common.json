@@ -55,7 +55,9 @@
     "notifications": "Notifications",
     "openMenu": "Open menu",
     "searchTicket": "Search by request code…",
-    "actingFor": "You are approving on behalf of {{name}} until {{date}}."
+    "actingFor": "You are approving on behalf of {{name}} until {{date}}.",
+    "desktopOnly": "This screen is designed for computers (1280 px wide or more). On a small screen some parts may not fit well — use a computer for the best experience.",
+    "searchTicketTitle": "Find a request by code"
   },
   "menu": {
     "group": {
@@ -252,7 +254,9 @@
     "total": "{{n}} records in total",
     "filtering": "Filtering",
     "emptyFiltered": "No records match the current filters.",
-    "columns": "Columns"
+    "columns": "Columns",
+    "filters": "Filters",
+    "showResults": "Show results"
   },
   "audit": {
     "description": "Look up sensitive actions within your organization — the internal record of evidence in case of disputes. The log is append-only: nothing can be edited or deleted.",

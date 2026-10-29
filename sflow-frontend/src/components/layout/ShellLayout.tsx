@@ -1,20 +1,23 @@
 /**
  * Khung trang chung của HAI khu: thanh bên 240 px · thanh trên 72 px · vùng nội dung (mẫu Figma).
  * Dưới 768 px menu bên thu thành ngăn kéo phủ lên nội dung; chuông và menu tài khoản luôn nhìn thấy.
+ * Màn chỉ dành cho máy tính mở ở cửa sổ hẹp hơn 1280 px thì có dải báo khuyên dùng máy tính trên đầu nội dung.
  * AdminLayout và TenantLayout chỉ khác nhau phần nhận diện và nguồn menu — không lặp lại khung này.
  *
  * Chuyển động (lib/motion/motion.css): vùng nội dung mang tên `sflow-content` cho hiệu ứng chuyển màn, thanh trên mang
  * tên riêng để đứng yên và luôn vẽ trên nội dung; thanh trên đổi sang nền kính mờ khi nội dung cuộn dưới nó.
  * Thanh trên KHÔNG ẩn khi cuộn — chuông và menu tài khoản phải luôn nhìn thấy.
  */
-import { Drawer, Flex, Grid, Layout, theme } from 'antd';
+import { Drawer, Flex, Layout, theme } from 'antd';
 import { useRef, type ReactNode } from 'react';
 import { Outlet } from 'react-router';
 
+import { useViewport } from '@/hooks/useViewport';
 import { useScrolledFlag } from '@/lib/motion';
 import { useUiStore } from '@/lib/store/uiStore';
 import { layoutSize } from '@/lib/theme/tokens';
 
+import { DesktopOnlyNotice } from './DesktopOnlyNotice';
 import type { MenuEntry } from './menu/menuTypes';
 import { Sidebar } from './Sidebar';
 import { TopBar } from './TopBar';
@@ -38,8 +41,7 @@ interface ShellLayoutProps {
 /** Khung trang: thanh bên, thanh trên, vùng nội dung chứa màn đang mở. */
 export function ShellLayout({ tree, brand, menu, tenantCode, notice }: ShellLayoutProps) {
   const { token } = theme.useToken();
-  const screens = Grid.useBreakpoint();
-  const isDesktop = screens.md ?? true;
+  const isDesktop = !useViewport().isPhone;
   const { mobileMenuOpen, setMobileMenuOpen } = useUiStore();
   const current = useCurrentScreen(tree);
   const currentGroup = menu.find((entry) => entry.code === current)?.group ?? null;
@@ -106,6 +108,7 @@ export function ShellLayout({ tree, brand, menu, tenantCode, notice }: ShellLayo
           />
         </Layout.Header>
         <Layout.Content ref={contentRef} className="sflow-vt-content">
+          <DesktopOnlyNotice current={current} />
           {notice}
           <Outlet />
         </Layout.Content>

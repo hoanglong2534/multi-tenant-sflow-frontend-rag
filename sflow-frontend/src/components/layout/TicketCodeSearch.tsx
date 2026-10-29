@@ -5,7 +5,7 @@
  */
 import { SearchOutlined } from '@ant-design/icons';
 import { Input, Tooltip, type InputRef } from 'antd';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { MessageText } from '@/components/feedback/MessageText';
@@ -31,13 +31,26 @@ function useLookupScopes(): LookupScope[] {
   return scopes;
 }
 
+/** Tham số của ô tìm mã đơn. */
+interface TicketCodeSearchProps {
+  /** Bề rộng ô: số điểm ảnh, hoặc `'100%'` khi nằm trong ngăn kéo tìm kiếm trên điện thoại. */
+  width: number | string;
+  /** Ô nhập của nơi chứa muốn tự đặt con trỏ (ngăn kéo tìm kiếm trên điện thoại đặt khi đã mở xong). */
+  inputRef?: RefObject<InputRef>;
+  /** Gọi khi đã tìm thấy và chuyển sang trang chi tiết đơn — để nơi chứa đóng ngăn kéo. */
+  onFound?: () => void;
+  /** Ẩn gợi ý phím tắt Ctrl K — điện thoại không có bàn phím vật lý. */
+  hideShortcut?: boolean;
+}
+
 /** Ô tìm mã đơn. */
-export function TicketCodeSearch({ width }: { width: number }) {
+export function TicketCodeSearch({ width, inputRef: outerRef, onFound, hideShortcut = false }: TicketCodeSearchProps) {
   const { t } = useTranslation('common');
   const navigate = useAppNavigate();
   const screenPath = useTenantScreenPath();
   const scopes = useLookupScopes();
-  const inputRef = useRef<InputRef>(null);
+  const ownRef = useRef<InputRef>(null);
+  const inputRef = outerRef ?? ownRef;
   const [code, setCode] = useState('');
   const [searching, setSearching] = useState(false);
   const [notFound, setNotFound] = useState(false);
@@ -52,7 +65,7 @@ export function TicketCodeSearch({ width }: { width: number }) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [inputRef]);
 
   /** Tra lần lượt từng phạm vi; phạm vi nào lỗi (ví dụ không còn phụ trách đơn vị) thì bỏ qua, tra phạm vi sau. */
   const search = async () => {
@@ -71,6 +84,7 @@ export function TicketCodeSearch({ width }: { width: number }) {
       return;
     }
     setCode('');
+    onFound?.();
     navigate(screenPath('SCR-54', { ticketId: foundId }));
   };
 
@@ -80,7 +94,7 @@ export function TicketCodeSearch({ width }: { width: number }) {
         ref={inputRef}
         allowClear
         prefix={<SearchOutlined />}
-        suffix={<kbd style={{ fontSize: 11, opacity: 0.6 }}>Ctrl K</kbd>}
+        suffix={hideShortcut ? undefined : <kbd style={{ fontSize: 11, opacity: 0.6 }}>Ctrl K</kbd>}
         placeholder={t('layout.searchTicket')}
         aria-label={t('layout.searchTicket')}
         maxLength={MAX_CODE_LENGTH}

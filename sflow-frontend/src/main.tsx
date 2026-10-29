@@ -4,6 +4,7 @@
  */
 import '@/lib/i18n/i18n';
 import '@/lib/motion/motion.css';
+import '@/lib/theme/responsive.css';
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

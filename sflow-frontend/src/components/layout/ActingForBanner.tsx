@@ -5,6 +5,7 @@
 import { Alert, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
 
+import { useViewport } from '@/hooks/useViewport';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { formatDate } from '@/utils/format/dateTime';
 
@@ -12,10 +13,11 @@ import { formatDate } from '@/utils/format/dateTime';
 export function ActingForBanner() {
   const { t } = useTranslation('common');
   const { token } = theme.useToken();
+  const { isPhone } = useViewport();
   const actingFor = useSessionStore((state) => state.actingFor);
   if (actingFor.length === 0) return null;
   return (
-    <div style={{ paddingInline: token.paddingXL, paddingTop: token.padding }}>
+    <div style={{ paddingInline: isPhone ? token.padding : token.paddingXL, paddingTop: token.padding }}>
       {actingFor.map((item) => (
         <Alert
           key={`${item.fullName}-${item.toDate}`}

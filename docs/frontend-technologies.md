@@ -11,7 +11,7 @@
 
 > **Phạm vi.** Mỗi công nghệ mà mã `sflow-frontend/` thật sự dùng — thư viện, API của trình duyệt, tính năng CSS, công cụ kiểm thử — được ghi một mục gồm: **tên · công dụng · cách dùng trong dự án** (tệp nào, gọi API nào, quy tắc gì). Lý do *chọn* công nghệ vẫn thuộc `03-tech-stack.md`; tài liệu này trả lời *đang dùng nó ở đâu và như thế nào*.
 >
-> **Hiện có.** Nhóm 1 — Chuyển động (§2 → §4). Nhóm 2 — Dữ liệu, định dạng và tệp (§5), từ lô L01. Nhóm 3 — Kéo thả và sơ đồ (§6), từ lô L05. Nhóm 4 — Biểu đồ (§7), từ lô L11, mở rộng ở lô báo cáo L13. Nhóm khác được thêm khi lô màn hình đưa công nghệ đó vào mã (§8).
+> **Hiện có.** Nhóm 1 — Chuyển động (§2 → §4). Nhóm 2 — Dữ liệu, định dạng và tệp (§5), từ lô L01. Nhóm 3 — Kéo thả và sơ đồ (§6), từ lô L05. Nhóm 4 — Biểu đồ (§7), từ lô L11, mở rộng ở lô báo cáo L13. Nhóm 5 — Giao diện đáp ứng (§8), từ lô điện thoại P00. Nhóm khác được thêm khi lô màn hình đưa công nghệ đó vào mã (§9).
 >
 > **Cách đọc.** Tra nhanh ở bảng tổng hợp §1. Chi tiết từng công nghệ ở §2 → §5. Hiệu ứng `HU-xx` được nói tới ở đây đặc tả trong `motion-language.md`.
 
@@ -26,7 +26,8 @@
 5. [Dữ liệu, định dạng và tệp](#5-dữ-liệu-định-dạng-và-tệp)
 6. [Kéo thả và sơ đồ](#6-kéo-thả-và-sơ-đồ)
 7. [Biểu đồ](#7-biểu-đồ)
-8. [Cách thêm một công nghệ vào danh mục](#8-cách-thêm-một-công-nghệ-vào-danh-mục)
+8. [Giao diện đáp ứng](#8-giao-diện-đáp-ứng)
+9. [Cách thêm một công nghệ vào danh mục](#9-cách-thêm-một-công-nghệ-vào-danh-mục)
 
 ---
 
@@ -96,6 +97,11 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã cài, ch
 | 56 | Hoạt cảnh `clip-path: inset()` | CSS | Hé lộ một khối sau khung cắt mà không đổi bố cục | Đang dùng — HU-09 hình minh hoạ đăng nhập, logo xem trước SCR-37 |
 | 57 | `React.lazy` + `Suspense` cho một thành phần | Thư viện React | Tải mã của một thành phần khi nó hiện lần đầu, trong lúc tải hiện bản tĩnh | Đang dùng — danh sách thông báo trong bảng thả xuống của chuông (giữ Motion ngoài gói tải đầu) |
 | 58 | Plugin Vite chặn địa chỉ của máy chủ dev (`configureServer`) | Cấu hình công cụ dựng | Từ chối `/__open-in-editor` của máy chủ dev — đường chạm lỗ hổng chạy lệnh của gói `launch-editor` | Đang dùng — `vite.config.ts` |
+| 59 | `window.matchMedia` + `useSyncExternalStore` | API trình duyệt + React | Biết khổ màn đang xem (điện thoại, hẹp hơn khổ máy tính) và vẽ lại ngay khi xoay máy hay kéo cửa sổ | Đang dùng — `hooks/useViewport.ts` |
+| 60 | Token `controlHeight` của antd theo khổ màn | Cấu hình thư viện | Nút, ô nhập cao 44 px trên điện thoại để chạm bằng ngón tay | Đang dùng — `lib/theme/tenantTheme.ts` |
+| 61 | Ngăn kéo antd (`Drawer`) cho điện thoại | Thư viện React | Gom phần không vừa màn hẹp vào ngăn kéo: bộ lọc (trượt lên), ô tìm mã đơn (trượt xuống), bảng thông báo (toàn bề rộng) | Đang dùng — `FilterBar`, `TopBar`, `NotificationBell` |
+| 62 | Đơn vị `dvh` | Tính năng CSS | Chiều cao theo khung nhìn thật của điện thoại (không tính thanh địa chỉ đang hiện) | Đang dùng — chiều cao tối đa ngăn kéo bộ lọc |
+| 63 | Giả lập điện thoại của Playwright | Công cụ kiểm thử | Chạy ca kiểm ở khổ điện thoại, chạm bằng `tap()`, đổi khổ 360 / 390 / 768 px giữa ca | Đang dùng — project `edge-phone`, `e2e/mobile/` |
 
 ---
 
@@ -693,7 +699,63 @@ Nhóm này ra đời ở lô L11 — trang Mức dùng trợ lý (SCR-69); các 
 
 ---
 
-# 8. Cách thêm một công nghệ vào danh mục
+# 8. Giao diện đáp ứng
+
+Nhóm này ra đời ở lô P00 — làm các màn dùng hằng ngày chạy được trên điện thoại từ 360 px, các màn chỉ dành cho máy tính hiện dải báo khi cửa sổ hẹp hơn 1280 px. Nguyên tắc: dùng tham số có sẵn của Ant Design trước, chỉ viết CSS riêng khi antd không có.
+
+## 8.1. Khổ màn bằng `matchMedia` + `useSyncExternalStore`
+
+| | |
+|---|---|
+| **Loại** | API trình duyệt (`window.matchMedia`) + hook React 18 (`useSyncExternalStore`) |
+| **Công dụng** | Trả lời "đang xem trên điện thoại không" và "cửa sổ có hẹp hơn khổ máy tính tối thiểu không"; đổi ngay khi người dùng xoay máy hoặc kéo cửa sổ |
+| **Cách dùng trong dự án** | `hooks/useViewport.ts` trả `{ isPhone, isBelowDesktop }` — điện thoại là hẹp hơn 768 px (`layoutSize.mobileBreakpoint`), khổ máy tính tối thiểu 1280 px (`layoutSize.desktopMinWidth`), cả hai ở `lib/theme/tokens.ts`. Mọi chỗ đổi bố cục theo khổ màn đọc qua hook này: khung (`ShellLayout`, `AccountMenu`, `PageContainer`, `ActingForBanner`), `FilterBar`, `SectionCard`, `NotificationRow`, `NotificationBell`, theme ở `App.tsx`. Cờ màn dùng cho điện thoại (`mobile: true`) khai một chỗ ở `config/screens.ts`, đọc bằng `isMobileScreen()` |
+| **Lưu ý** | Chọn `matchMedia` thay vì `Grid.useBreakpoint()` của antd vì antd chỉ có các mốc 576 / 768 / 992 / 1200 / 1600 (không có 1280), và lần vẽ đầu của `useBreakpoint` trả rỗng — trang sẽ nháy bố cục máy tính rồi mới đổi. `useSyncExternalStore` đọc đồng bộ nên lần vẽ đầu đã đúng khổ. Thanh trên vẫn dùng `useBreakpoint` cho mốc `lg` (ô tìm mã đơn đầy đủ từ 992 px) — mốc đó antd có sẵn |
+| **Tài liệu** | https://developer.mozilla.org/docs/Web/API/Window/matchMedia · https://react.dev/reference/react/useSyncExternalStore |
+
+## 8.2. Token antd theo khổ màn — vùng chạm 44 px
+
+| | |
+|---|---|
+| **Loại** | Cấu hình thư viện — token của `ConfigProvider` |
+| **Công dụng** | Mọi nút, ô nhập, ô chọn trên điện thoại cao 44 px (đủ cho ngón tay theo yêu cầu điện thoại của tài liệu yêu cầu) mà không sửa từng trang |
+| **Cách dùng trong dự án** | `buildTheme({ isPhone })` ở `lib/theme/tenantTheme.ts` ghi đè `controlHeight` = `layoutSize.touchTargetSize` (44), `controlHeightSM` = 36 khi đang ở điện thoại; `App.tsx` truyền `isPhone` từ `useViewport()`. Trên máy tính giữ 40 / 32 như cũ. `Card` dùng `size="small"` trên điện thoại (lề 12 px) qua `components/page/SectionCard.tsx` để lề trang và lề thẻ không cộng dồn ép hẹp nội dung |
+| **Lưu ý** | Đổi khổ màn thì antd đổi chiều cao nút có hiệu ứng chuyển (~0,2 giây) — ca kiểm đo vùng chạm phải chờ kích thước ổn định (`expectTouchTarget` dùng `expect.poll`). Khung xem trước nhận diện SCR-37 có `ConfigProvider` riêng, không truyền `isPhone` — xem trước luôn theo khổ máy tính |
+| **Tài liệu** | https://ant.design/docs/react/customize-theme |
+
+## 8.3. Ngăn kéo antd cho điện thoại
+
+| | |
+|---|---|
+| **Loại** | Thành phần antd `Drawer` |
+| **Công dụng** | Gom phần không vừa màn hẹp vào ngăn kéo thay vì xếp dọc chiếm cả màn |
+| **Cách dùng trong dự án** | `components/data-table/FilterBar.tsx`: trên điện thoại các ô lọc và nút phụ vào ngăn kéo trượt lên (`placement="bottom"`, `height="auto"`, cao tối đa `85dvh`) sau nút *Bộ lọc* có huy hiệu số bộ lọc đang bật; ô tìm (tham số `search`) và dòng chip "Đang lọc" vẫn ở ngoài; chân ngăn kéo có *Xoá bộ lọc* và *Xem kết quả*. Ô lọc trong ngăn kéo giãn hết bề rộng nhờ lớp `.sflow-filter-drawer-fields` ở `lib/theme/responsive.css`. `components/layout/TopBar.tsx`: dưới 992 px ô tìm mã đơn thu thành nút kính lúp, bấm mở ngăn kéo trên cùng (`placement="top"`); con trỏ đặt vào ô trong `afterOpenChange` (đặt lúc gắn thì hụt vì ngăn kéo còn đang trượt ra; `autoFocus={false}` để ngăn kéo không giành focus); gợi ý phím Ctrl K ẩn. `components/layout/NotificationBell.tsx`: trên điện thoại bảng thông báo mở thành ngăn kéo toàn bề rộng (`width="100%"`) thay cho bảng thả xuống 400 px |
+| **Lưu ý** | Ô lọc của các trang đặt bề rộng bằng style nội dòng (đúng cho khổ máy tính) nên luật giãn bề rộng trong ngăn kéo phải dùng `!important` — có chú thích lý do ở tệp CSS |
+| **Tài liệu** | https://ant.design/components/drawer |
+
+## 8.4. Đơn vị `dvh`
+
+| | |
+|---|---|
+| **Loại** | Tính năng CSS (đơn vị chiều cao khung nhìn động) |
+| **Công dụng** | `100dvh` bằng chiều cao phần nhìn thấy thật của trình duyệt điện thoại — co giãn theo thanh địa chỉ hiện hay ẩn; `100vh` thì luôn tính như thanh địa chỉ đã ẩn nên phần đáy bị che |
+| **Cách dùng trong dự án** | Chiều cao tối đa ngăn kéo bộ lọc `85dvh` (`FilterBar`) |
+| **Lưu ý** | Chrome, Edge từ 108, Firefox từ 101, Safari từ 15.4 |
+| **Tài liệu** | https://developer.mozilla.org/docs/Web/CSS/length#dynamic_viewport_units |
+
+## 8.5. Giả lập điện thoại của Playwright
+
+| | |
+|---|---|
+| **Loại** | Công cụ kiểm thử — `devices`, `isMobile`, `hasTouch`, `locator.tap()`, `page.setViewportSize()` |
+| **Công dụng** | Chạy ca kiểm giao diện điện thoại trên Edge cài sẵn mà không cần máy thật |
+| **Cách dùng trong dự án** | `playwright.config.ts`: project `edge-phone` (CI: `chrome-phone`) = `devices['Pixel 7']` đổi khung nhìn 390 × 844, chỉ chạy `e2e/mobile/`; các project máy tính bỏ qua thư mục đó (`testIgnore`). `e2e/fixtures/responsive.ts`: `atPhoneWidths` đổi lần lượt 360 / 390 / 768 px rồi chạy phép kiểm, `expectNoHorizontalScroll` (bề rộng trang ≤ bề rộng khung nhìn), `expectTouchTarget` (cao ≥ 44 px, nút chỉ có biểu tượng thêm rộng ≥ 44 px). Ca dùng `tap()` thay `click()` để đi đúng đường chạm |
+| **Lưu ý** | Giả lập dùng nhân Chromium — không thay được Safari trên iPhone (chưa kiểm). Firefox không có `isMobile` |
+| **Tài liệu** | https://playwright.dev/docs/emulation |
+
+---
+
+# 9. Cách thêm một công nghệ vào danh mục
 
 Khi một lô màn hình đưa vào mã một thư viện, API trình duyệt, tính năng CSS hay công cụ chưa có ở đây:
 
@@ -713,6 +775,6 @@ Khi một lô màn hình đưa vào mã một thư viện, API trình duyệt, t
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01), bổ sung cách dùng ở lô L02 (§5.1, §5.2), thêm §5.7 jsPDF + html2canvas, §5.8 Clipboard API ở lô L03; 15/10/2026 thêm §5.9 `File` + `FormData`, §5.10 Web Crypto, §5.11 `performance.now()`, bổ sung cách dùng ở lô L04 (§5.2, §5.7); 16/10/2026 thêm §5.12 đọc và làm sạch ảnh, §5.13 độ tương phản màu, nhóm §6 Kéo thả và sơ đồ (dnd-kit, kéo thả antd Tree, sơ đồ cây tự vẽ, dagre chưa dùng), bổ sung cách dùng ở lô L05 (§5.7, §5.9); 17/10/2026 thêm §6.4 sơ đồ dòng chảy dọc tự vẽ, §6.5 Pointer Events, §6.6 đã xét không dùng (React Flow, dagre — đã gỡ), bổ sung cách dùng ở lô L07 (§5.2, §5.7, §6.1, §6.3), sửa tên kho ảnh mock ở §5.12; 17/10/2026 thêm §5.14 biểu mẫu động dựng từ cấu hình, bổ sung cách dùng ở lô L08 (§5.2, §6.1); 17/10/2026 thêm §5.15 IndexedDB (kho tệp của dữ liệu mock), §5.16 phím tắt bàn phím toàn cục, bổ sung cách dùng ở lô L09 (§5.2, §5.7, §5.14); 18/10/2026 thêm §5.17 nhận diện loại tệp theo nội dung, §5.18 tiến trình tải lên, nhóm §7 Biểu đồ (Recharts), mục cách thêm thành §8, bổ sung cách dùng ở lô L11 (§5.1, §5.2, §5.9, §5.15); 18/10/2026 thêm §5.19 tải theo lô bằng TanStack Query, §5.20 mở PDF đúng trang, §5.21 `KeyboardEvent.isComposing`, §5.22 hiển thị định dạng cơ bản tự dựng (react-markdown, marked đã xét không dùng), bổ sung cách dùng ở lô hỏi đáp (§2.3 chỉ báo đang soạn); 18/10/2026 thêm §7.2 biểu đồ thanh ngang dựng bằng HTML, §7.3 bảng màu biểu đồ, bổ sung cách dùng ở lô báo cáo (§5.1, §5.2, §7.1); 20/10/2026 thêm §5.23 React Router 7 (thay bản 6 ở lần rà soát toàn bộ), sửa §2.2; bổ sung §3.2 cách đo màn sau đăng nhập và kết quả lần rà soát toàn bộ; 20/10/2026 chuyển động tầng 2: Motion đổi sang Đang dùng (`animate`, `inView` bản cho DOM ở HU-05), thêm §2.10 Intersection Observer, §2.11 hàm tính trong CSS, bổ sung tiêu đề tách từ ở §2.3, biến lệch nhịp ở §2.7, ca kiểm tầng 2 ở §3.1; 21/10/2026 chuyển động tầng 5: thêm §2.12 Web Animations API, §2.13 `MutationObserver`, §2.14 `:focus-visible` và `:has()`, §2.15 ngữ cảnh xếp chồng; bổ sung vi tương tác ở §2.3, có chuột thật ở §2.6, màu chủ đạo qua `theme.getDesignToken()` ở §2.7, ca kiểm tầng 5 ở §3.1; 21/10/2026 chuyển động tầng 3, 4: thêm §2.16 vẽ nét SVG, §2.17 hoạt cảnh `clip-path`, §2.18 `React.lazy` cho một thành phần; Motion thêm `m` + `AnimatePresence` + `layout`, `useAnimate` (§2.1); phần tử chung ở §2.2; dòng thời gian, vẽ nét, hé lộ ở §2.3; lưu ý `requestAnimationFrame` trong View Transition ở §2.8; trễ vẽ nét ở §2.11; lệch nhịp bằng Web Animations API ở §2.12; ca kiểm tầng 3, 4 ở §3.1; 21/10/2026 thêm §5.24 plugin Vite chặn địa chỉ mở trình soạn thảo của máy chủ dev, bổ sung `opener = null` ở §5.20; §5.12 đọc kích thước ảnh qua data URL thay `blob:` (hợp CSP); §5.1 làm mờ khối báo cáo trong lúc tải bộ lọc mới (`isPlaceholderData` + `Spin`); thêm §3.3 knip, §3.4 jscpd (đợt dọn mã), bỏ `--sflow-layout-bg` ở §2.7.
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01), bổ sung cách dùng ở lô L02 (§5.1, §5.2), thêm §5.7 jsPDF + html2canvas, §5.8 Clipboard API ở lô L03; 15/10/2026 thêm §5.9 `File` + `FormData`, §5.10 Web Crypto, §5.11 `performance.now()`, bổ sung cách dùng ở lô L04 (§5.2, §5.7); 16/10/2026 thêm §5.12 đọc và làm sạch ảnh, §5.13 độ tương phản màu, nhóm §6 Kéo thả và sơ đồ (dnd-kit, kéo thả antd Tree, sơ đồ cây tự vẽ, dagre chưa dùng), bổ sung cách dùng ở lô L05 (§5.7, §5.9); 17/10/2026 thêm §6.4 sơ đồ dòng chảy dọc tự vẽ, §6.5 Pointer Events, §6.6 đã xét không dùng (React Flow, dagre — đã gỡ), bổ sung cách dùng ở lô L07 (§5.2, §5.7, §6.1, §6.3), sửa tên kho ảnh mock ở §5.12; 17/10/2026 thêm §5.14 biểu mẫu động dựng từ cấu hình, bổ sung cách dùng ở lô L08 (§5.2, §6.1); 17/10/2026 thêm §5.15 IndexedDB (kho tệp của dữ liệu mock), §5.16 phím tắt bàn phím toàn cục, bổ sung cách dùng ở lô L09 (§5.2, §5.7, §5.14); 18/10/2026 thêm §5.17 nhận diện loại tệp theo nội dung, §5.18 tiến trình tải lên, nhóm §7 Biểu đồ (Recharts), mục cách thêm thành §8, bổ sung cách dùng ở lô L11 (§5.1, §5.2, §5.9, §5.15); 18/10/2026 thêm §5.19 tải theo lô bằng TanStack Query, §5.20 mở PDF đúng trang, §5.21 `KeyboardEvent.isComposing`, §5.22 hiển thị định dạng cơ bản tự dựng (react-markdown, marked đã xét không dùng), bổ sung cách dùng ở lô hỏi đáp (§2.3 chỉ báo đang soạn); 18/10/2026 thêm §7.2 biểu đồ thanh ngang dựng bằng HTML, §7.3 bảng màu biểu đồ, bổ sung cách dùng ở lô báo cáo (§5.1, §5.2, §7.1); 20/10/2026 thêm §5.23 React Router 7 (thay bản 6 ở lần rà soát toàn bộ), sửa §2.2; bổ sung §3.2 cách đo màn sau đăng nhập và kết quả lần rà soát toàn bộ; 20/10/2026 chuyển động tầng 2: Motion đổi sang Đang dùng (`animate`, `inView` bản cho DOM ở HU-05), thêm §2.10 Intersection Observer, §2.11 hàm tính trong CSS, bổ sung tiêu đề tách từ ở §2.3, biến lệch nhịp ở §2.7, ca kiểm tầng 2 ở §3.1; 21/10/2026 chuyển động tầng 5: thêm §2.12 Web Animations API, §2.13 `MutationObserver`, §2.14 `:focus-visible` và `:has()`, §2.15 ngữ cảnh xếp chồng; bổ sung vi tương tác ở §2.3, có chuột thật ở §2.6, màu chủ đạo qua `theme.getDesignToken()` ở §2.7, ca kiểm tầng 5 ở §3.1; 21/10/2026 chuyển động tầng 3, 4: thêm §2.16 vẽ nét SVG, §2.17 hoạt cảnh `clip-path`, §2.18 `React.lazy` cho một thành phần; Motion thêm `m` + `AnimatePresence` + `layout`, `useAnimate` (§2.1); phần tử chung ở §2.2; dòng thời gian, vẽ nét, hé lộ ở §2.3; lưu ý `requestAnimationFrame` trong View Transition ở §2.8; trễ vẽ nét ở §2.11; lệch nhịp bằng Web Animations API ở §2.12; ca kiểm tầng 3, 4 ở §3.1; 21/10/2026 thêm §5.24 plugin Vite chặn địa chỉ mở trình soạn thảo của máy chủ dev, bổ sung `opener = null` ở §5.20; §5.12 đọc kích thước ảnh qua data URL thay `blob:` (hợp CSP); §5.1 làm mờ khối báo cáo trong lúc tải bộ lọc mới (`isPlaceholderData` + `Spin`); thêm §3.3 knip, §3.4 jscpd (đợt dọn mã), bỏ `--sflow-layout-bg` ở §2.7; 29/10/2026 thêm nhóm Giao diện đáp ứng (§8, lô điện thoại P00), dòng 59 → 63 ở §1; mục *Cách thêm* chuyển thành §9.
 
 *Hết tài liệu TEC-MTA-01 v1.0.*

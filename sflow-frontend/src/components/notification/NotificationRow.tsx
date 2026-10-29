@@ -9,6 +9,7 @@ import { Button, Flex, theme, Tooltip, Typography, type GlobalToken } from 'antd
 import { useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react';
 
 import { VisuallyHidden } from '@/components/a11y/VisuallyHidden';
+import { useViewport } from '@/hooks/useViewport';
 
 import type { NotificationTone } from './notificationVisual';
 
@@ -102,10 +103,18 @@ function rowBackground(unread: boolean | undefined, hovered: boolean, clickable:
   return 'transparent';
 }
 
+/** Lề của vùng nhấp: gọn ở bảng của chuông, gọn hơn nữa trên điện thoại (màn hẹp), rộng ở trang thông báo trên máy tính. */
+function rowPadding(token: GlobalToken, compact: boolean, isPhone: boolean): string {
+  if (isPhone) return `${token.paddingSM}px ${token.paddingXS}px`;
+  if (compact) return `${token.paddingSM}px ${token.padding}px`;
+  return `${token.padding}px ${token.paddingLG}px`;
+}
+
 /** Một dòng thông báo: chấm đọc, biểu tượng, tiêu đề, nội dung, thời điểm và nút đánh dấu đã đọc. */
 export function NotificationRow(props: NotificationRowProps) {
   const { icon, tone, title, content, time, unread, compact = false, onOpen, onMarkRead, markReadLabel, unreadLabel } = props;
   const { token } = theme.useToken();
+  const { isPhone } = useViewport();
   // Dòng đang được rê chuột hoặc có focus bàn phím — để hiện nút đánh dấu đã đọc
   const [active, setActive] = useState(false);
 
@@ -147,7 +156,7 @@ export function NotificationRow(props: NotificationRowProps) {
   const areaStyle: CSSProperties = {
     flex: 1,
     minWidth: 0,
-    padding: compact ? `${token.paddingSM}px ${token.padding}px` : `${token.padding}px ${token.paddingLG}px`,
+    padding: rowPadding(token, compact, isPhone),
     background: 'transparent',
     border: 'none',
     font: 'inherit',

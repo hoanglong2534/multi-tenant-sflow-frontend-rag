@@ -1,11 +1,12 @@
 /** Menu tài khoản trên thanh trên cùng: Hồ sơ cá nhân (chỉ khu doanh nghiệp) · Đổi mật khẩu · Đăng xuất. */
 import { KeyOutlined, LogoutOutlined, UserOutlined } from '@ant-design/icons';
-import { Avatar, Button, Dropdown, Flex, Grid, theme, Typography } from 'antd';
+import { Avatar, Button, Dropdown, Flex, theme, Typography } from 'antd';
 import type { MenuProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 
 import { pathOf } from '@/config/screens';
+import { useViewport } from '@/hooks/useViewport';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { logout } from '@/lib/store/sessionActions';
 import { useSessionStore } from '@/lib/store/sessionStore';
@@ -15,7 +16,7 @@ export function AccountMenu({ tree }: { tree: 'admin' | 'tenant' }) {
   const { t } = useTranslation('common');
   const { token } = theme.useToken();
   const navigate = useAppNavigate();
-  const screens = Grid.useBreakpoint();
+  const { isPhone } = useViewport();
   const { user, tenantCode } = useSessionStore(useShallow((s) => ({ user: s.user, tenantCode: s.tenantCode })));
   const params = { tenantCode: tenantCode ?? '' };
 
@@ -39,7 +40,7 @@ export function AccountMenu({ tree }: { tree: 'admin' | 'tenant' }) {
     <Dropdown menu={{ items }} trigger={['click']} placement="bottomRight">
       <Button type="text" className="sflow-press" aria-label={t('layout.account')} style={{ height: 'auto', paddingInline: token.paddingXS }}>
         <Flex align="center" gap={token.marginXS}>
-          {screens.md ? <Typography.Text strong>{user?.fullName}</Typography.Text> : null}
+          {isPhone ? null : <Typography.Text strong>{user?.fullName}</Typography.Text>}
           <Avatar style={{ background: token.colorPrimary }}>{initial}</Avatar>
         </Flex>
       </Button>
