@@ -120,6 +120,13 @@ class SeedTenant(CamelModel):
     positions: list[SeedPosition]
     users: list[SeedUser]
     ticket_attachment_bytes: int = Field(default=0, ge=0, description="Tổng dung lượng tệp đính kèm đơn, byte")
+    ai_calls_this_month: int = Field(default=0, ge=0, description="Lượt hỏi trợ lý của tháng hiện tại")
+    ai_call_history: dict[str, int] = Field(
+        default_factory=dict, description="Lượt hỏi các tháng trước, khoá `yyyy-MM` — tháng có khoá là tháng có số liệu"
+    )
+    llm_api_key: str | None = Field(
+        default=None, description="Khoá mô hình riêng dạng chữ thuần (khoá giả lúc dev); BE giả lập mã hoá khi trả"
+    )
 
     @model_validator(mode="after")
     def check_references(self) -> Self:

@@ -1,10 +1,10 @@
 """Dựng phản hồi của BE giả lập từ dữ liệu mẫu, bằng đúng mô hình mà rag-service dùng để đọc.
 
 Cách tính bám hợp đồng tích hợp: chuỗi đơn vị lên tới gốc, vai trò trực tiếp hợp vai trò theo chức danh,
-trạng thái hết hạn tự chuyển khi quá ngày.
+trạng thái hết hạn tự chuyển khi quá ngày, mức dùng theo tháng, khoá mô hình riêng mã hoá khi trả.
 """
 
-from datetime import date
+from datetime import UTC, date, datetime
 
 from dev.be_stub.seed import SeedData, SeedTenant
 from dev.dev_config import DevSettings
@@ -14,10 +14,12 @@ from sflow_rag.clients.schemas import (
     DirectoryDepartment,
     DirectoryRole,
     DirectoryUser,
+    LlmKeyConfig,
     TenantDatasource,
     TenantPackage,
     TenantRuntime,
     TenantStatus,
+    TenantUsage,
     UserStatus,
 )
 from sflow_rag.security.crypto import encrypt_text
@@ -69,6 +71,38 @@ def build_directory(
             roles.append(DirectoryRole(id=role_id, name=name))
     users = [DirectoryUser(id=user.id, full_name=user.full_name) for user in tenant.users if user.id in user_ids]
     return Directory(departments=departments, roles=roles, users=users)
+
+
+LLM_KEY_SAVED_AT = datetime(2026, 10, 20, 3, 0, tzinfo=UTC)
+"""Mốc lưu khoá riêng giả định của doanh nghiệp mẫu có khoá."""
+
+
+def build_usage(tenant: SeedTenant, month: str, current_month: str, chunk_count: int | None) -> TenantUsage:
+    """Mức dùng một tháng. Tháng hiện tại có số liệu khi có lượt hỏi hoặc rag-service đã báo số đoạn; tháng trước lấy
+    từ lịch sử mẫu. `chunk_count` là số đoạn rag-service báo lần cuối (chỉ ghi cho tháng hiện tại)."""
+    months = set(tenant.ai_call_history)
+    if tenant.ai_calls_this_month > 0 or chunk_count is not None:
+        months.add(current_month)
+    if month == current_month:
+        ai_calls = tenant.ai_calls_this_month
+        chunks = chunk_count or 0
+    else:
+        ai_calls = tenant.ai_call_history.get(month, 0)
+        chunks = 0
+    return TenantUsage(
+        month=month,
+        has_data=month in months,
+        ai_call_count=ai_calls,
+        knowledge_chunk_count=chunks,
+        months=sorted(months, reverse=True),
+    )
+
+
+def build_llm_key(tenant: SeedTenant, aes_key: bytes) -> LlmKeyConfig:
+    """Khoá mô hình riêng của doanh nghiệp, mã hoá như org-service lưu; không có khoá thì cả hai trường rỗng."""
+    if tenant.llm_api_key is None:
+        return LlmKeyConfig(encrypted_key=None, updated_at=None)
+    return LlmKeyConfig(encrypted_key=encrypt_text(tenant.llm_api_key, aes_key), updated_at=LLM_KEY_SAVED_AT)
 
 
 def ai_tenant_codes(seed: SeedData, today: date) -> list[str]:

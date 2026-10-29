@@ -19,7 +19,8 @@ from sflow_rag.common.clock import today_in_vietnam
 from sflow_rag.config import BackendService, LlmProvider, Settings
 from sflow_rag.indexing.pipeline import IndexingPipeline
 from sflow_rag.indexing.worker import IndexingWorker
-from sflow_rag.llm.embedding import EmbeddingProvider
+from sflow_rag.ingestion.limits import CHUNKER_VERSION
+from sflow_rag.llm.embedding import EmbeddingProvider, index_version
 from sflow_rag.llm.fake import FakeEmbeddingProvider
 from sflow_rag.llm.gemini import GeminiEmbeddingProvider
 from sflow_rag.llm.rate_limit import MinuteRateLimiter
@@ -55,6 +56,11 @@ class AppContext:
         """Khởi động bộ chạy nền — gọi khi ứng dụng bắt đầu nhận yêu cầu."""
         self.indexing.start()
 
+    def current_index_version(self) -> str:
+        """Phiên bản chỉ mục hiện hành: mô hình nhúng, số chiều và cách chia đoạn đang dùng — tài liệu đánh chỉ mục bằng
+        phiên bản khác thì cần đánh chỉ mục lại."""
+        return index_version(self.embedder.model_id, CHUNKER_VERSION)
+
     def package_of(self, tenant_code: str) -> TenantPackage:
         """Gói đang dùng của một doanh nghiệp, cho việc nền không có người dùng."""
         return self.registry.get(tenant_code, CallContext()).package
@@ -83,8 +89,10 @@ def build_context(
     cache: Cache | None = None,
     service_clients: dict[BackendService, ServiceClient] | None = None,
     embedder: EmbeddingProvider | None = None,
+    files: FileStore | None = None,
 ) -> AppContext:
-    """Dựng các thành phần từ cấu hình. Kiểm thử truyền bộ đệm, client, bộ nhúng riêng; chạy thật thì để trống."""
+    """Dựng các thành phần từ cấu hình. Kiểm thử truyền bộ đệm, client, bộ nhúng, kho tệp riêng; chạy thật thì để
+    trống."""
     internal_token = settings.sflow_internal_token.get_secret_value()
     clients = service_clients or {
         service: ServiceClient.create(f"{service.value}-service", settings.service_url(service), internal_token)
@@ -103,7 +111,7 @@ def build_context(
         registry=TenantRegistry(platform, used_cache),
         profiles=AccessProfileService(org, used_cache),
         pools=TenantPools(settings.aes_key, settings.tenant_pool_max_size, settings.tenant_pool_idle_seconds),
-        files=FileStore(settings.upload_dir),
+        files=files or FileStore(settings.upload_dir),
         embedder=embedder or build_embedder(settings),
     )
     context.indexing = IndexingWorker(

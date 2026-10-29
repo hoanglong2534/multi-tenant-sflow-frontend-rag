@@ -4,7 +4,7 @@ Mỗi mô hình khớp một mẫu JSON trong hợp đồng tích hợp. BE gi�
 hai bên không lệch nhau; trường lạ do service Java thêm sau được bỏ qua (thêm trường là thay đổi tương thích).
 """
 
-from datetime import date
+from datetime import date, datetime
 from enum import StrEnum
 
 from pydantic import Field
@@ -139,3 +139,20 @@ class KnowledgeChunkUsage(CamelModel):
 
     month: str = Field(pattern=r"^\d{4}-\d{2}$", description="Tháng, dạng `yyyy-MM` giờ Việt Nam")
     count: int = Field(ge=0, description="Tổng số đoạn của các tài liệu đang dùng được")
+
+
+class TenantUsage(CamelModel):
+    """Mức dùng của doanh nghiệp trong một tháng, kèm danh sách các tháng có số liệu."""
+
+    month: str = Field(pattern=r"^\d{4}-\d{2}$", description="Tháng, dạng `yyyy-MM` giờ Việt Nam")
+    has_data: bool = Field(description="`false` khi tháng chưa có dòng mức dùng — các số bằng 0")
+    ai_call_count: int = Field(ge=0, description="Lượt hỏi trợ lý đã tính vào hạn mức trong tháng")
+    knowledge_chunk_count: int = Field(ge=0, description="Số đoạn tri thức ghi lần cuối trong tháng")
+    months: list[str] = Field(description="Các tháng có số liệu, mới nhất trước")
+
+
+class LlmKeyConfig(CamelModel):
+    """Khoá mô hình ngôn ngữ riêng của doanh nghiệp, dạng đã mã hoá — org-service không bao giờ giải mã."""
+
+    encrypted_key: str | None = Field(description="Khoá đã mã hoá AES-256-GCM; `null` khi dùng khoá của nền tảng")
+    updated_at: datetime | None = Field(description="Mốc lưu cấu hình doanh nghiệp gần nhất; `null` khi chưa lưu")

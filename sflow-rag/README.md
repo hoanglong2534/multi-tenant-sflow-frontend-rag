@@ -73,9 +73,26 @@ Lần đầu chạm một doanh nghiệp, rag-service tự tạo 7 bảng tri th
 
 ## Tải tài liệu tri thức lên ở Swagger
 
-`POST /api/t/knowledge/documents` (cần quyền quản lý tài liệu tri thức — `minhlong 1`, `minhlong 12`, `daiviet 1`): chọn tệp ở ô `file`, dán vào ô `meta` một chuỗi JSON, ví dụ `{"docName": "Quy chế nghỉ phép 2026", "scopeType": "DEPARTMENT", "scopeDeptId": 3}`. Tệp mẫu sinh bằng lệnh ở mục *Kiểm mã và kiểm thử*. Kết quả 202 là dòng tài liệu ở trạng thái chờ xử lý; tệp lưu ở `data/uploads/tenant_<mã>/knowledge/` (đổi bằng `UPLOAD_DIR`). Bộ chạy nền trong rag-service nhận việc ngay và đánh chỉ mục qua năm giai đoạn (bóc chữ → chia đoạn → nhúng → ghi chỉ mục → kích hoạt); trạng thái, giai đoạn, lịch sử lần thử nằm ở bảng `knowledge_files`, `knowledge_index_runs` trong CSDL của doanh nghiệp (điểm cuối xem danh sách tài liệu làm ở lô quản lý kho tri thức).
+`POST /api/t/knowledge/documents` (cần quyền quản lý tài liệu tri thức — `minhlong 1`, `minhlong 12`, `daiviet 1`): chọn tệp ở ô `file`, dán vào ô `meta` một chuỗi JSON, ví dụ `{"docName": "Quy chế nghỉ phép 2026", "scopeType": "DEPARTMENT", "scopeDeptId": 3}`. Tệp mẫu sinh bằng lệnh ở mục *Kiểm mã và kiểm thử*. Kết quả 202 là dòng tài liệu ở trạng thái chờ xử lý; tệp lưu ở `data/uploads/tenant_<mã>/knowledge/` (đổi bằng `UPLOAD_DIR`). Bộ chạy nền trong rag-service nhận việc ngay và đánh chỉ mục qua năm giai đoạn (bóc chữ → chia đoạn → nhúng → ghi chỉ mục → kích hoạt); trạng thái, giai đoạn, lịch sử lần thử nằm ở bảng `knowledge_files`, `knowledge_index_runs` trong CSDL của doanh nghiệp — xem bằng các điểm cuối ở mục dưới.
 
 **Bộ nhúng.** Chưa có `GEMINI_API_KEY` thì ở dev dùng bộ nhúng giả (không gọi mạng, véc-tơ tất định); dán khoá vào `.env` là tự dùng Gemini (`gemini-embedding-2`, 768 chiều). Ép một bên bằng `LLM_PROVIDER=gemini` hoặc `fake`. Véc-tơ của hai bên không so lẫn được — đổi bên thì đánh chỉ mục lại tài liệu. Thử lỗi: nhân viên `minhlong 10` → 403 · tệp đổi đuôi → 400 "Tệp không hợp lệ" · `meta` thiếu đơn vị khi phạm vi theo đơn vị → 400 kèm ô lỗi · đơn vị không tồn tại (`scopeDeptId: 999`) → 400 "Không còn tồn tại".
+
+## Quản lý kho tri thức ở Swagger
+
+Cùng mã thông báo quản trị (`minhlong 1`):
+
+| Điểm cuối | Thử |
+|---|---|
+| `GET /api/t/knowledge/documents` | Bảng tài liệu, mới nhất trước; `meta.summary` là số liệu cả kho (lượt hỏi tháng này, dung lượng gồm tệp đính kèm đơn). Lọc `status`, `stage`, `scopeType`, `fileType` (chọn nhiều), `flaggedOnly=true`, `q` không dấu (`QUY CHE` tìm ra *Quy chế*); `sort=docName,asc` |
+| `GET …/documents/{id}` | Chi tiết: số trang, phiên bản chỉ mục, lịch sử các lần thử |
+| `GET …/documents/{id}/chunks` | Đoạn của tệp đang dùng, 50 một trang; `flaggedOnly`, `q` |
+| `PUT …/documents/{id}` · `PUT …/{id}/scope` | Sửa tên, mô tả · đổi phạm vi (`{"scopeType": "ROLE", "scopeRoleId": 4}`) |
+| `PUT …/documents/{id}/file` | Thay tệp — 202, bản cũ vẫn dùng tới khi bản mới xong; thay lần nữa lúc bản mới còn chờ → 409 |
+| `POST …/documents/{id}/reindex` | Xử lý lại tệp lỗi; tài liệu dùng được hoặc bản quét → 409 |
+| `GET …/documents/{id}/file` | Tải tệp gốc. Nhân viên chỉ được hỏi trợ lý cũng tải được tài liệu trong phạm vi đọc: `minhlong 6` (Phòng Nhân sự) tải được tài liệu gắn Khối Văn phòng, `minhlong 5` (Phòng Kế hoạch) bị 403 |
+| `DELETE …/documents/{id}` | Xoá tài liệu cùng tệp, đoạn, lịch sử |
+
+Đại Việt (`daiviet 1`) có khoá mô hình riêng giả trong BE giả lập — số liệu đầu trang báo `usesOwnKey: true`.
 
 Gọi thử BE giả lập (mã xác thực nội bộ lấy ở `.env`):
 

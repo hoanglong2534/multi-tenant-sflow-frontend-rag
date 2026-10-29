@@ -1,12 +1,13 @@
 """Ứng dụng FastAPI của BE giả lập — đóng vai platform-service, org-service, ticket-service lúc dev.
 
 Chạy: `uv run uvicorn --factory dev.be_stub.app:create_stub_app --port 9000`. Trả các điểm cuối nội bộ trong hợp
-đồng tích hợp mà rag-service đang dùng: thông số chạy và danh sách doanh nghiệp có trợ lý (vai platform-service),
-hồ sơ quyền và tên theo id (vai org-service), dung lượng tệp đính kèm (vai ticket-service). Kiểm `X-Internal-Token`
-và mã thông báo giống service Java thật để rag-service đi đúng các nhánh lỗi.
+đồng tích hợp mà rag-service đang dùng: thông số chạy, danh sách doanh nghiệp có trợ lý, mức dùng theo tháng (vai
+platform-service); hồ sơ quyền, tên theo id, khoá mô hình riêng (vai org-service); dung lượng tệp đính kèm (vai
+ticket-service). Kiểm `X-Internal-Token` và mã thông báo giống service Java thật để rag-service đi đúng các nhánh lỗi.
 """
 
 import hmac
+import re
 from typing import Annotated, Any
 
 import jwt
@@ -14,7 +15,14 @@ from fastapi import FastAPI, Header, Query, Request
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from dev.be_stub.builders import ai_tenant_codes, build_access_profile, build_directory, build_runtime
+from dev.be_stub.builders import (
+    ai_tenant_codes,
+    build_access_profile,
+    build_directory,
+    build_llm_key,
+    build_runtime,
+    build_usage,
+)
 from dev.be_stub.seed import SeedTenant, load_seed
 from dev.dev_config import get_dev_settings
 from sflow_rag.common.clock import today_in_vietnam
@@ -23,6 +31,9 @@ from sflow_rag.config import get_settings
 
 BEARER_PREFIX = "Bearer "
 """Tiền tố của tiêu đề Authorization."""
+
+MONTH_PATTERN = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+"""Tháng dạng `yyyy-MM`."""
 
 MAX_DIRECTORY_IDS = 200
 """Số id tối đa mỗi loại trong một lần hỏi tên."""
@@ -131,6 +142,29 @@ def set_knowledge_chunks(
     return ok({"month": today_in_vietnam().strftime("%Y-%m"), "count": count})
 
 
+def tenant_usage(
+    tenant_code: str,
+    month: str | None = None,
+    x_internal_token: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    """Mức dùng một tháng của doanh nghiệp — vai platform-service. Thiếu `month` thì lấy tháng hiện tại."""
+    require_internal_token(x_internal_token)
+    tenant = find_tenant(tenant_code)
+    current_month = today_in_vietnam().strftime("%Y-%m")
+    wanted = month if month is not None else current_month
+    if not MONTH_PATTERN.match(wanted):
+        raise StubError(400, "MSG-58")
+    usage = build_usage(tenant, wanted, current_month, KNOWLEDGE_CHUNK_COUNTS.get(tenant_code))
+    return ok(usage.model_dump(mode="json"))
+
+
+def llm_key(tenant_code: str, x_internal_token: Annotated[str | None, Header()] = None) -> dict[str, Any]:
+    """Khoá mô hình riêng đã mã hoá của doanh nghiệp — vai org-service."""
+    require_internal_token(x_internal_token)
+    config = build_llm_key(find_tenant(tenant_code), get_settings().aes_key)
+    return ok(config.model_dump(mode="json"))
+
+
 def directory(
     department_ids: Annotated[list[int] | None, Query(alias="departmentIds")] = None,
     role_ids: Annotated[list[int] | None, Query(alias="roleIds")] = None,
@@ -186,6 +220,10 @@ def create_stub_app() -> FastAPI:
         set_knowledge_chunks,
         methods=["PUT"],
         tags=["platform-service"],
+    )
+    app.add_api_route("/internal/tenants/{tenant_code}/usage", tenant_usage, methods=["GET"], tags=["platform-service"])
+    app.add_api_route(
+        "/internal/tenants/{tenant_code}/settings/llm-key", llm_key, methods=["GET"], tags=["org-service"]
     )
     app.add_api_route("/internal/users/me/access-profile", access_profile, methods=["GET"], tags=["org-service"])
     app.add_api_route("/internal/directory", directory, methods=["GET"], tags=["org-service"])

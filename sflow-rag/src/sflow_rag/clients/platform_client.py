@@ -2,7 +2,7 @@
 đường dẫn nên việc nền không có người dùng cũng gọi được."""
 
 from sflow_rag.clients.http import CallContext, QueryParams, ServiceClient
-from sflow_rag.clients.schemas import KnowledgeChunkUsage, TenantRef, TenantRuntime
+from sflow_rag.clients.schemas import KnowledgeChunkUsage, TenantRef, TenantRuntime, TenantUsage
 
 
 class PlatformClient:
@@ -26,3 +26,10 @@ class PlatformClient:
         hoặc bị xoá. Lệnh ghi nên bộ gọi chung không tự thử lại."""
         path = f"/internal/tenants/{tenant_code}/usage/knowledge-chunks"
         return self._client.send_data("PUT", path, KnowledgeChunkUsage, CallContext(), body={"count": count})
+
+    def get_usage(self, tenant_code: str, month: str | None = None) -> TenantUsage:
+        """Mức dùng của doanh nghiệp trong một tháng `yyyy-MM`; bỏ trống là tháng hiện tại theo giờ Việt Nam."""
+        params: QueryParams = {"month": month} if month is not None else {}
+        return self._client.get_data(
+            f"/internal/tenants/{tenant_code}/usage", TenantUsage, CallContext(), params=params
+        )

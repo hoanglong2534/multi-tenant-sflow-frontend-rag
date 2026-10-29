@@ -348,5 +348,7 @@
       "roleIds": []
     }
   ],
-  "ticketAttachmentBytes": 734003200
+  "ticketAttachmentBytes": 734003200,
+  "aiCallsThisMonth": 243,
+  "aiCallHistory": {"2026-09": 412, "2026-08": 380}
 }

@@ -516,7 +516,8 @@ sflow-rag/                               MOD-11 · Phân hệ I · FR-68 → FR-
 │   ├── security/
 │   │   ├── jwt.py                       kiểm HS256 bằng cùng khoá với service Java; đọc sub, tenant (ADR-15)
 │   │   ├── access_profile.py            hồ sơ quyền của người hỏi qua org_client, đệm 30 giây (05 §9.5)
-│   │   └── guards.py                    dependency kiểm quyền và mô-đun trợ lý của gói (MSG-30, MSG-31)
+│   │   ├── guards.py                    dependency kiểm quyền và mô-đun trợ lý của gói (MSG-30, MSG-31)
+│   │   └── reader_scope.py              phạm vi đọc của người hỏi: chuỗi đơn vị tổ tiên + vai trò, người quản lý kho đọc hết (BR-92)
 │   ├── clients/                         ─── ĐƯỜNG DUY NHẤT TỚI SERVICE KHÁC — rag-service-contract.md
 │   │   ├── http.py                      httpx dùng chung: thời hạn chờ, chuyển tiếp mã thông báo hoặc gắn mã xác thực nội bộ, đổi lỗi
 │   │   ├── platform_client.py           thông số Tenant DB, trạng thái tenant, hạn mức gói · giữ chỗ, hoàn lượt hỏi · số đoạn
@@ -531,9 +532,12 @@ sflow-rag/                               MOD-11 · Phân hệ I · FR-68 → FR-
 │   │   └── runner.py                    áp cho từng tenant lúc chạm lần đầu, dưới pg_advisory_xact_lock; ghi bảng rag_schema_version
 │   ├── knowledge/                       ─── KHO TÀI LIỆU — FR-68, FR-69, FR-82
 │   │   ├── api.py                       EP-11-01 → 09, 22 — SCR-61, 62, 67
-│   │   ├── service.py                   vòng đời tài liệu; xoá = một giao dịch (BR-96); tải lên kiểm BR-89, BR-90 rồi xếp hàng
-│   │   ├── repository.py                SQL trên knowledge_documents, knowledge_files, knowledge_chunks (đếm cờ)
-│   │   ├── rows.py                      dựng dòng tài liệu: tệp đang phục vụ / tệp đang chờ → tiến trình, lỗi, bản thay
+│   │   ├── service.py                   tải lên: kiểm BR-89, BR-90, lưu tệp, ghi tài liệu rồi xếp hàng
+│   │   ├── browse.py                    đọc: bảng kèm số liệu đầu trang, chi tiết, đoạn, tệp gốc theo phạm vi đọc
+│   │   ├── manage.py                    sửa: tên, phạm vi, thay tệp (BR-98), xử lý lại, xoá = một giao dịch (BR-96)
+│   │   ├── views.py                     đọc bản ghi rồi dựng dòng / chi tiết — một lần gọi org-service cho cả trang
+│   │   ├── repository.py                SQL trên knowledge_documents, knowledge_files, knowledge_chunks, knowledge_index_runs
+│   │   ├── rows.py                      dựng dòng tài liệu: tệp đang phục vụ / tệp đang chờ → tiến trình, lỗi, bản thay, lịch sử
 │   │   └── quota.py                     dung lượng (chung với tệp đính kèm đơn) và trần số đoạn trước khi nhận tệp (BR-90)
 │   ├── storage/
 │   │   └── file_store.py                tệp gốc trong cây thư mục của tenant trên volume (ADR-16) — tải lên ghi, đánh chỉ mục đọc
@@ -552,7 +556,6 @@ sflow-rag/                               MOD-11 · Phân hệ I · FR-68 → FR-
 │   │   ├── authorized_chunk.py          kiểu đoạn ĐÃ QUA BỘ LỌC — chỉ pg_vector_store.py dựng được (ADR-27)
 │   │   └── pg_vector_store.py           BỘ ĐIỀU HỢP DUY NHẤT: MỘT câu SQL nối đoạn → tệp → tài liệu, lọc phạm vi, rồi xếp hạng <=> · RRF khi bật tìm kiếm lai
 │   ├── retrieval/                       ─── TRUY XUẤT — 02 §5.9
-│   │   ├── reader_scope.py              chuỗi đơn vị tổ tiên + vai trò của người hỏi — lấy từ hồ sơ quyền
 │   │   ├── service.py                   câu hỏi → véc-tơ → VectorStorePort → ngưỡng có căn cứ → top-5 AuthorizedChunk
 │   │   ├── query_cache.py               đệm véc-tơ câu truy vấn gợi ý tài liệu trên Redis (FR-81) — không chứa dữ liệu cá nhân
 │   │   └── citation.py                  HẬU KIỂM: chỉ giữ [n] trỏ đúng đoạn đã cấp; không còn trích dẫn hợp lệ → MSG-123 (BR-94)
@@ -1430,6 +1433,6 @@ Tra cứu ngày 07/10/2026. Cột *Cảnh báo* ghi rõ nguồn nào không kh�
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Bản nháp đầu. · v1.1 — 15/10/2026 — Hai repo, tám service, hạ tầng K3s theo `12`; 21/10/2026 — `rag-service` khai triển đầy đủ (pgvector trong Tenant DB, hàng đợi đánh chỉ mục, 7 bảng), tác vụ nền thứ chín, gói kiểm thử trợ lý, trợ lý lên Giai đoạn 3; 28/10/2026 — `rag-service` viết bằng Python ở `sflow-rag/` trong repo tài liệu, lấy dữ liệu module khác qua API: §2, §3, §4 (bảng đổi chỗ, §4.1), §4.8 vẽ lại, tác vụ nền 9 ở §4.10, kiểm thử của trợ lý ở §6, ảnh `rag-service` ở §8, dòng 21 → 24 và 43 ở §9, §11, §13, §14. Cây §4.8 khớp mã đã dựng: bóc tách là hàm thuần ở `ingestion/`, hàng đợi + bộ xử lý + bộ chạy nền ở `indexing/`, kho tệp ở `storage/`, `llm/embedding.py` thay `provider.py`; tác vụ nền 9 ở §4.10; dòng 22 ở §9.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Bản nháp đầu. · v1.1 — 15/10/2026 — Hai repo, tám service, hạ tầng K3s theo `12`; 21/10/2026 — `rag-service` khai triển đầy đủ (pgvector trong Tenant DB, hàng đợi đánh chỉ mục, 7 bảng), tác vụ nền thứ chín, gói kiểm thử trợ lý, trợ lý lên Giai đoạn 3; 28/10/2026 — `rag-service` viết bằng Python ở `sflow-rag/` trong repo tài liệu, lấy dữ liệu module khác qua API: §2, §3, §4 (bảng đổi chỗ, §4.1), §4.8 vẽ lại, tác vụ nền 9 ở §4.10, kiểm thử của trợ lý ở §6, ảnh `rag-service` ở §8, dòng 21 → 24 và 43 ở §9, §11, §13, §14. Cây §4.8 khớp mã đã dựng: bóc tách là hàm thuần ở `ingestion/`, hàng đợi + bộ xử lý + bộ chạy nền ở `indexing/`, kho tệp ở `storage/`, `llm/embedding.py` thay `provider.py`; tác vụ nền 9 ở §4.10; dòng 22 ở §9. 29/10/2026 — §4.8: kho tri thức tách `browse.py`, `manage.py`, `views.py`; phạm vi đọc `reader_scope.py` chuyển từ `retrieval/` sang `security/` (tải tệp gốc và truy xuất dùng chung).
 
 *Hết tài liệu PRS-MTA-01 v1.0.*

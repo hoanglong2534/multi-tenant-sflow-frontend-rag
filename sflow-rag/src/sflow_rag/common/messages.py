@@ -130,6 +130,10 @@ MESSAGES: dict[str, Message] = {
         en_plain="The knowledge base has used {hien_tai}/{tran} chunks of the {ten_goi} package, so no more "
         "documents can be added. Existing documents still work. Delete old documents or upgrade the package.",
     ),
+    "MSG-136": Message(
+        "Tài liệu {ten_tai_lieu} đang được xử lý. Vui lòng chờ xử lý xong rồi thao tác lại.",
+        "The document {ten_tai_lieu} is being processed. Please wait until processing finishes and try again.",
+    ),
     "MSG-58": Message(
         "Dữ liệu gửi lên chưa hợp lệ ở {n} ô. Sửa các ô được đánh dấu rồi gửi lại.",
         "The submitted data is invalid in {n} fields. Fix the highlighted fields and submit again.",

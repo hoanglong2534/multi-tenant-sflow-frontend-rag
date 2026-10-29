@@ -255,5 +255,8 @@
       "roleIds": []
     }
   ],
-  "ticketAttachmentBytes": 1610612736
+  "ticketAttachmentBytes": 1610612736,
+  "aiCallsThisMonth": 1250,
+  "aiCallHistory": {"2026-09": 2100},
+  "llmApiKey": "AIzaDEV-khoa-gia-lap-cua-dai-viet-000"
 }
