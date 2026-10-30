@@ -151,6 +151,22 @@ class TenantUsage(CamelModel):
     months: list[str] = Field(description="Các tháng có số liệu, mới nhất trước")
 
 
+class AiCallReservation(CamelModel):
+    """Kết quả giữ chỗ một lượt hỏi trong hạn mức tháng. Hết lượt không phải lỗi: `granted = false`."""
+
+    granted: bool = Field(description="`true` khi đã giữ được chỗ — bộ đếm đã tăng 1")
+    month: str = Field(pattern=r"^\d{4}-\d{2}$", description="Tháng đã giữ chỗ, `yyyy-MM` giờ Việt Nam")
+    used: int = Field(ge=0, description="Số lượt đã dùng trong tháng sau lần giữ chỗ này")
+    limit: int | None = Field(ge=0, description="Hạn mức lượt hỏi mỗi tháng; `null` = không giới hạn")
+
+
+class AiCallRelease(CamelModel):
+    """Kết quả hoàn một lượt hỏi đã giữ chỗ."""
+
+    month: str = Field(pattern=r"^\d{4}-\d{2}$", description="Tháng được hoàn lượt")
+    used: int = Field(ge=0, description="Số lượt đã dùng trong tháng sau khi hoàn")
+
+
 class LlmKeyConfig(CamelModel):
     """Khoá mô hình ngôn ngữ riêng của doanh nghiệp, dạng đã mã hoá — org-service không bao giờ giải mã."""
 

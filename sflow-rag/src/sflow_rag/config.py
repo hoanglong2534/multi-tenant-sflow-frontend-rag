@@ -84,6 +84,12 @@ class Settings(BaseSettings):
         description="Nơi gọi mô hình; để trống thì có khoá Gemini dùng Gemini, chưa có khoá (chỉ ở dev) dùng bộ giả",
     )
     embedding_model: str = Field(default="gemini-embedding-2", description="Mô hình nhúng của Gemini")
+    chat_model: str = Field(default="gemini-flash-lite-latest", description="Mô hình trả lời của Gemini")
+    ai_daily_call_cap: int = Field(
+        default=800,
+        ge=1,
+        description="Số lượt gọi mô hình (nhúng câu hỏi + trả lời) mỗi ngày bằng khoá nền tảng, chung mọi doanh nghiệp",
+    )
     embedding_batch_size: int = Field(default=20, ge=1, le=100, description="Số đoạn nhúng trong một lần gọi")
     embedding_requests_per_minute: int = Field(
         default=60, ge=1, description="Số lần gọi nhúng tối đa mỗi phút bằng khoá nền tảng, tính chung mọi bản sao"

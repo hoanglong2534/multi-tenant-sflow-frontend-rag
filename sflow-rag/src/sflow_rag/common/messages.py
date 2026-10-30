@@ -130,6 +130,28 @@ MESSAGES: dict[str, Message] = {
         en_plain="The knowledge base has used {hien_tai}/{tran} chunks of the {ten_goi} package, so no more "
         "documents can be added. Existing documents still work. Delete old documents or upgrade the package.",
     ),
+    "MSG-122": Message(
+        "Trợ lý ảo đã hết lượt dùng chung của hôm nay. Vui lòng quay lại sau {gio_dat_lai}. Lượt hỏi trong tháng của "
+        "doanh nghiệp không bị trừ.",
+        "The assistant has used up today's shared allowance. Please come back after {gio_dat_lai}. Your company's "
+        "monthly questions were not deducted.",
+    ),
+    "MSG-123": Message(
+        "Tôi không tìm thấy căn cứ trong các tài liệu nội bộ bạn được xem để trả lời câu hỏi này, nên không đưa ra câu "
+        "trả lời. Bạn có thể hỏi cụ thể hơn, hoặc liên hệ bộ phận phụ trách.",
+        "I could not find support in the internal documents you can view to answer this question, so I will not "
+        "give an answer. Try asking more specifically, or contact the responsible department.",
+    ),
+    "MSG-124": Message(
+        'Xin chào! Tôi trả lời câu hỏi về quy định nội bộ kèm nguồn, và tra cứu được đơn của bạn. Ví dụ: "Nghỉ phép '
+        'năm được bao nhiêu ngày?"',
+        "Hello! I answer questions about internal rules with sources, and I can look up your requests. For example: "
+        '"How many days of annual leave do I get?"',
+    ),
+    "MSG-137": Message(
+        "Câu hỏi cần từ 3 đến 2.000 ký tự. Câu hỏi hiện có {n} ký tự.",
+        "A question must be between 3 and 2,000 characters. Yours has {n} characters.",
+    ),
     "MSG-127": Message(
         "Tệp {ten_tep} là bản quét ảnh, Hệ thống không đọc được chữ trong đó. Hãy tải lên bản PDF có chữ chọn được, "
         "hoặc tệp DOCX.",

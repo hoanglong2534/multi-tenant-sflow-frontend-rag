@@ -1,8 +1,8 @@
 """Các thành phần dùng chung của cả tiến trình — tạo một lần lúc khởi động, đóng khi dừng.
 
 Gồm cấu hình, bộ đệm, client tới ba service Java, bộ đọc thông số doanh nghiệp, hồ sơ quyền, các bể kết nối, kho tệp,
-bộ truy xuất và bộ chạy nền đánh chỉ mục. Kiểm thử dựng `AppContext` riêng (bộ đệm trong bộ nhớ, BE giả lập trong tiến
-trình) rồi truyền vào `create_app`.
+bộ truy xuất, mô hình trả lời, trần ngày và bộ chạy nền đánh chỉ mục. Kiểm thử dựng `AppContext` riêng (bộ đệm trong
+bộ nhớ, BE giả lập trong tiến trình) rồi truyền vào `create_app`.
 """
 
 from collections.abc import Iterator
@@ -20,9 +20,11 @@ from sflow_rag.config import BackendService, LlmProvider, Settings
 from sflow_rag.indexing.pipeline import IndexingPipeline
 from sflow_rag.indexing.worker import IndexingWorker
 from sflow_rag.ingestion.limits import CHUNKER_VERSION
+from sflow_rag.llm.chat import ChatProvider
+from sflow_rag.llm.daily_cap import DailyCallCap
 from sflow_rag.llm.embedding import EmbeddingProvider, index_version
-from sflow_rag.llm.fake import FakeEmbeddingProvider
-from sflow_rag.llm.gemini import GeminiEmbeddingProvider
+from sflow_rag.llm.fake import FakeChatProvider, FakeEmbeddingProvider
+from sflow_rag.llm.gemini import GeminiChatProvider, GeminiEmbeddingProvider
 from sflow_rag.llm.rate_limit import MinuteRateLimiter
 from sflow_rag.retrieval.retriever import RetrievalSettings, Retriever
 from sflow_rag.security.access_profile import AccessProfileService
@@ -47,6 +49,9 @@ class AppContext:
     files: FileStore
     embedder: EmbeddingProvider
     retriever: Retriever
+    chat_model: ChatProvider
+    daily_cap: DailyCallCap
+    """Trần ngày toàn nền tảng cho lượt gọi mô hình bằng khoá nền tảng."""
     indexing: IndexingWorker = field(init=False)
     """Bộ chạy nền đánh chỉ mục — dựng sau cùng vì cần chính các thành phần ở trên."""
 
@@ -92,9 +97,10 @@ def build_context(
     service_clients: dict[BackendService, ServiceClient] | None = None,
     embedder: EmbeddingProvider | None = None,
     files: FileStore | None = None,
+    chat_model: ChatProvider | None = None,
 ) -> AppContext:
-    """Dựng các thành phần từ cấu hình. Kiểm thử truyền bộ đệm, client, bộ nhúng, kho tệp riêng; chạy thật thì để
-    trống."""
+    """Dựng các thành phần từ cấu hình. Kiểm thử truyền bộ đệm, client, bộ nhúng, mô hình trả lời, kho tệp riêng; chạy
+    thật thì để trống."""
     internal_token = settings.sflow_internal_token.get_secret_value()
     clients = service_clients or {
         service: ServiceClient.create(f"{service.value}-service", settings.service_url(service), internal_token)
@@ -117,6 +123,8 @@ def build_context(
         files=files or FileStore(settings.upload_dir),
         embedder=used_embedder,
         retriever=build_retriever(settings, used_embedder),
+        chat_model=chat_model or build_chat_model(settings),
+        daily_cap=DailyCallCap(used_cache, settings.ai_daily_call_cap),
     )
     context.indexing = IndexingWorker(
         context.platform.list_ai_tenants, context.open_tenant_connection, build_pipeline(context, used_cache)
@@ -129,6 +137,13 @@ def build_embedder(settings: Settings) -> EmbeddingProvider:
     if settings.resolved_llm_provider() is LlmProvider.FAKE or settings.gemini_api_key is None:
         return FakeEmbeddingProvider()
     return GeminiEmbeddingProvider(settings.gemini_api_key.get_secret_value(), settings.embedding_model)
+
+
+def build_chat_model(settings: Settings) -> ChatProvider:
+    """Mô hình trả lời theo cấu hình: Gemini bằng khoá nền tảng, hoặc bộ giả khi máy phát triển chưa có khoá."""
+    if settings.resolved_llm_provider() is LlmProvider.FAKE or settings.gemini_api_key is None:
+        return FakeChatProvider()
+    return GeminiChatProvider(settings.gemini_api_key.get_secret_value(), settings.chat_model)
 
 
 def build_retriever(settings: Settings, embedder: EmbeddingProvider) -> Retriever:

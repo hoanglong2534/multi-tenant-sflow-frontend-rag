@@ -12,6 +12,7 @@ from typing import Any
 from fastapi import FastAPI
 from fastapi.openapi.utils import get_openapi
 
+from sflow_rag.chat import api as chat_api
 from sflow_rag.common.errors import install_error_handlers
 from sflow_rag.config import AppEnv, get_settings
 from sflow_rag.context import AppContext, build_context
@@ -82,6 +83,7 @@ def create_app(context: AppContext | None = None) -> FastAPI:
     install_error_handlers(app)
     app.add_api_route("/health", health, methods=["GET"], tags=["Vận hành"], summary="Kiểm tra sức khoẻ")
     app.include_router(knowledge_api.router)
+    app.include_router(chat_api.router)
     if settings.app_env == AppEnv.DEV:
         app.include_router(whoami.router)
         app.include_router(retrieve.router)

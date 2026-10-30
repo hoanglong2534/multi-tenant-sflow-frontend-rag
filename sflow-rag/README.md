@@ -114,6 +114,27 @@ curl -H "X-Internal-Token: dev-internal-token-khong-dung-o-cum-that" \
   http://localhost:9000/internal/tenants/minhlong/runtime
 ```
 
+## Hỏi đáp ở Swagger
+
+Mọi điểm cuối dưới `/api/t/ai` cần quyền hỏi trợ lý (mọi người dùng mẫu của Minh Long, Đại Việt đều có). Chưa có `GEMINI_API_KEY` thì câu trả lời do **mô hình giả** dựng: lấy câu của đoạn tài liệu chung nhiều từ nhất với câu hỏi, kèm `[n]` — đủ để thấy luồng, nguồn, hạn mức; dán khoá vào `.env` là trả lời bằng Gemini (`CHAT_MODEL`).
+
+| Bước | Thử |
+|---|---|
+| `POST /api/t/ai/sessions` (mã thông báo `minhlong 10`) | 201 — phiên rỗng |
+| `POST /api/t/ai/sessions/{id}/messages` `{"question": "Nghỉ phép năm được bao nhiêu ngày?"}` | Câu trả lời `SOURCED` có `[1]`, `sources` là bản chụp (tên tài liệu, vị trí, trang, đoạn trích, câu tô sáng); tính 1 lượt |
+| hỏi tiếp `Còn nghỉ ốm thì sao?` | Câu nối tiếp — truy xuất ghép câu hỏi trước |
+| `Chào bạn` | `GREETING` `MSG-124`, không gọi mô hình, không tính lượt |
+| câu không liên quan tài liệu nào | `REFUSED` `MSG-123`, không gọi mô hình, không tính lượt |
+| `Lương hằng tháng được trả vào ngày nào?` | Người không giữ vai trò Nhân sự không bao giờ thấy *Quy chế lương thưởng* trong nguồn |
+| `GET /api/t/ai/sessions` | Phiên của chính mình; `meta.quota` — 243 + số lượt vừa hỏi / 500 lượt, ngày đặt lại, trần ngày, số tài liệu |
+| `GET …/sessions/{id}/messages?sort=createdAt,desc` | Tin nhắn mới nhất trước, 50 một lô |
+| `PUT /api/t/ai/messages/{id}/rating` `{"rating": "NOT_HELPFUL"}` | Ghi đè được, `null` để bỏ; câu hỏi và lời chào → 400 |
+| `GET /api/t/ai/sources/{documentId}?generation=1` | Nguồn còn mở được không; mọi trường hợp không mở được trả cùng `available: false` |
+| `minhlong 9` mở phiên của `minhlong 10` | 404 |
+| `daiviet 1` | Khoá riêng — không trừ lượt tháng, không bị trần ngày chặn |
+
+Hết lượt tháng → 429 `MSG-44` kèm tên gói; nền tảng chạm `AI_DAILY_CALL_CAP` lượt gọi trong ngày → 429 `MSG-122`; mô hình không phản hồi → 503 `MSG-57`, câu hỏi vẫn lưu, lượt được hoàn — gửi lại kèm `"retryOfMessageId": <khoá câu hỏi>` để không lặp câu hỏi.
+
 ## Biến môi trường — dev và cụm
 
 | Biến | Máy dev | Trong cụm K3s |
@@ -177,9 +198,12 @@ sflow-rag/
 │   ├── ingestion/         kiểm tệp tải lên, bóc chữ PDF/DOCX/TXT/XLSX, chia đoạn theo mục, gắn cờ câu ra lệnh
 │   ├── storage/           kho tệp gốc trên đĩa, mỗi doanh nghiệp một thư mục
 │   ├── indexing/          hàng đợi (chính bảng tệp), bộ chạy nền, bộ xử lý năm giai đoạn và SQL của nó
-│   ├── llm/               bộ nhúng Gemini, bộ nhúng giả, giới hạn tốc độ gọi trên Redis
+│   ├── llm/               bộ nhúng và mô hình trả lời (Gemini, bộ giả), giới hạn tốc độ, trần ngày trên Redis
+│   ├── vectorstore/       MỘT câu SQL lọc phạm vi rồi xếp hạng; đoạn đã kiểm quyền niêm phong
+│   ├── retrieval/         truy xuất theo phạm vi người hỏi, ngưỡng có căn cứ, hậu kiểm trích dẫn
 │   ├── knowledge/         điểm cuối kho tri thức: api → service → repository, kiểm hạn mức gói
-│   └── devtools/          /dev/whoami — chỉ ở môi trường dev
+│   ├── chat/              điểm cuối hỏi đáp: phiên, tin nhắn, luồng hỏi, hạn mức lượt hỏi
+│   └── devtools/          /dev/whoami, /dev/retrieve — chỉ ở môi trường dev
 ├── dev/
 │   ├── be_stub/           BE giả lập + dữ liệu mẫu JSON
 │   ├── db-init/           cài vector, unaccent vào template1 khi cụm dev khởi tạo

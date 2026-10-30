@@ -562,16 +562,21 @@ sflow-rag/                               MOD-11 · Phân hệ I · FR-68 → FR-
 │   │   └── citation.py                  HẬU KIỂM: chỉ giữ [n] trỏ đúng đoạn đã cấp; không còn trích dẫn hợp lệ → MSG-123 (BR-94)
 │   ├── chat/                            ─── HỘI THOẠI — FR-71, FR-73, FR-84
 │   │   ├── api.py                       EP-11-14 → 19, 23, 24 — SCR-64, 68
-│   │   ├── service.py                   danh tính người hỏi LUÔN từ mã thông báo (BR-75); giữ chỗ và hoàn lượt (BR-80, BR-91)
+│   │   ├── ask.py                       luồng hỏi: danh tính LUÔN từ mã thông báo (BR-75) → câu chào → giữ chỗ → truy xuất → 1 lượt mô hình → hậu kiểm
+│   │   ├── service.py                   phiên của chính mình, tin nhắn, đánh giá, kiểm lại nguồn (EP-11-23)
+│   │   ├── quota.py                     nguồn khoá; giữ chỗ và hoàn lượt tháng (BR-80); trần ngày (BR-91); hạn mức đầu trang
 │   │   ├── greeting.py                  câu chào khớp danh sách mẫu → MSG-124, không gọi mô hình, không tính lượt
-│   │   ├── prompt.py                    đoạn bọc thẻ dữ liệu + 6 tin gần nhất + 4 hàm — CHỈ nhận AuthorizedChunk (BR-95)
+│   │   ├── prompt.py                    đoạn bọc thẻ dữ liệu + 6 tin gần nhất + câu nối tiếp — CHỈ nhận AuthorizedChunk (BR-95)
 │   │   ├── sanitizer.py                 lọc định dạng: không ảnh, không HTML thô, không liên kết ngoài
-│   │   └── repository.py                SQL trên chat_sessions, chat_messages — bản chụp nguồn, ticket_refs kiểu JSONB
+│   │   ├── snapshot.py                  bản chụp nguồn (đoạn trích ≤ 1.500 ký tự, câu tô sáng) → JSONB
+│   │   ├── schemas.py                   thân và phản hồi khớp kiểu dữ liệu của giao diện
+│   │   └── repository.py                SQL trên chat_sessions, chat_messages, llm_usage_logs — bản chụp nguồn, ticket_refs kiểu JSONB
 │   ├── tools/                           ─── 4 HÀM TRA CỨU CHỈ ĐỌC — FR-72 · không có hàm ghi (BR-77)
 │   │   ├── registry.py                  gom 4 hàm khai cho mô hình
 │   │   └── ticket_tools.py              đơn của tôi · chi tiết đơn · việc chờ tôi · đơn của đơn vị — gọi ticket_client bằng mã thông báo của người hỏi (BR-76)
 │   ├── llm/                             ─── MÔ HÌNH NGÔN NGỮ
 │   │   ├── embedding.py                 giao diện bộ nhúng, lỗi tạm thời / vĩnh viễn, phiên bản chỉ mục mô hình@768/bộ chia đoạn (ADR-29)
+│   │   ├── chat.py                      giao diện mô hình trả lời: hướng dẫn hệ thống + lịch sử + lời nhắc → câu trả lời + token
 │   │   ├── gemini.py                    SDK google-genai: hội thoại có gọi hàm + nhúng; thời hạn chờ ngắn (NFR-22, NFR-61)
 │   │   ├── fake.py                      bộ giả tất định — kiểm thử và máy phát triển chưa có khoá (chỉ APP_ENV=dev)
 │   │   ├── daily_cap.py                 bộ đếm trần ngày toàn nền tảng trên Redis (BR-91)
@@ -1434,6 +1439,6 @@ Tra cứu ngày 07/10/2026. Cột *Cảnh báo* ghi rõ nguồn nào không kh�
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Bản nháp đầu. · v1.1 — 15/10/2026 — Hai repo, tám service, hạ tầng K3s theo `12`; 21/10/2026 — `rag-service` khai triển đầy đủ (pgvector trong Tenant DB, hàng đợi đánh chỉ mục, 7 bảng), tác vụ nền thứ chín, gói kiểm thử trợ lý, trợ lý lên Giai đoạn 3; 28/10/2026 — `rag-service` viết bằng Python ở `sflow-rag/` trong repo tài liệu, lấy dữ liệu module khác qua API: §2, §3, §4 (bảng đổi chỗ, §4.1), §4.8 vẽ lại, tác vụ nền 9 ở §4.10, kiểm thử của trợ lý ở §6, ảnh `rag-service` ở §8, dòng 21 → 24 và 43 ở §9, §11, §13, §14. Cây §4.8 khớp mã đã dựng: bóc tách là hàm thuần ở `ingestion/`, hàng đợi + bộ xử lý + bộ chạy nền ở `indexing/`, kho tệp ở `storage/`, `llm/embedding.py` thay `provider.py`; tác vụ nền 9 ở §4.10; dòng 22 ở §9. 29/10/2026 — §4.8: kho tri thức tách `browse.py`, `manage.py`, `views.py`; phạm vi đọc `reader_scope.py` chuyển từ `retrieval/` sang `security/` (tải tệp gốc và truy xuất dùng chung); migration thêm `V2__index_runs_no_cancelled.sql`. 30/10/2026 — §4.8: `vectorstore/` khớp mã (`seal.py`, `authorized.py`, `pg_vector_store.py`, bỏ `port.py`), `retrieval/retriever.py` thay `service.py`, điểm cuối dev xem truy xuất.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Bản nháp đầu. · v1.1 — 15/10/2026 — Hai repo, tám service, hạ tầng K3s theo `12`; 21/10/2026 — `rag-service` khai triển đầy đủ (pgvector trong Tenant DB, hàng đợi đánh chỉ mục, 7 bảng), tác vụ nền thứ chín, gói kiểm thử trợ lý, trợ lý lên Giai đoạn 3; 28/10/2026 — `rag-service` viết bằng Python ở `sflow-rag/` trong repo tài liệu, lấy dữ liệu module khác qua API: §2, §3, §4 (bảng đổi chỗ, §4.1), §4.8 vẽ lại, tác vụ nền 9 ở §4.10, kiểm thử của trợ lý ở §6, ảnh `rag-service` ở §8, dòng 21 → 24 và 43 ở §9, §11, §13, §14. Cây §4.8 khớp mã đã dựng: bóc tách là hàm thuần ở `ingestion/`, hàng đợi + bộ xử lý + bộ chạy nền ở `indexing/`, kho tệp ở `storage/`, `llm/embedding.py` thay `provider.py`; tác vụ nền 9 ở §4.10; dòng 22 ở §9. 29/10/2026 — §4.8: kho tri thức tách `browse.py`, `manage.py`, `views.py`; phạm vi đọc `reader_scope.py` chuyển từ `retrieval/` sang `security/` (tải tệp gốc và truy xuất dùng chung); migration thêm `V2__index_runs_no_cancelled.sql`. 30/10/2026 — §4.8: `vectorstore/` khớp mã (`seal.py`, `authorized.py`, `pg_vector_store.py`, bỏ `port.py`), `retrieval/retriever.py` thay `service.py`, điểm cuối dev xem truy xuất. 30/10/2026 — §4.8: `chat/` khớp mã (`ask.py`, `quota.py`, `snapshot.py`, `schemas.py` thêm), `llm/chat.py`.
 
 *Hết tài liệu PRS-MTA-01 v1.0.*

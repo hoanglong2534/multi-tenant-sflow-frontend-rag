@@ -2,8 +2,9 @@
 
 Chạy: `uv run uvicorn --factory dev.be_stub.app:create_stub_app --port 9000`. Trả các điểm cuối nội bộ trong hợp
 đồng tích hợp mà rag-service đang dùng: thông số chạy, danh sách doanh nghiệp có trợ lý, mức dùng theo tháng (vai
-platform-service); hồ sơ quyền, tên theo id, khoá mô hình riêng (vai org-service); dung lượng tệp đính kèm (vai
-ticket-service). Kiểm `X-Internal-Token` và mã thông báo giống service Java thật để rag-service đi đúng các nhánh lỗi.
+platform-service, kèm giữ chỗ và hoàn lượt hỏi); hồ sơ quyền, tên theo id, khoá mô hình riêng (vai org-service); dung
+lượng tệp đính kèm (vai ticket-service). Kiểm `X-Internal-Token` và mã thông báo giống service Java thật để
+rag-service đi đúng các nhánh lỗi.
 """
 
 import hmac
@@ -40,6 +41,10 @@ MAX_DIRECTORY_IDS = 200
 
 KNOWLEDGE_CHUNK_COUNTS: dict[str, int] = {}
 """Số đoạn tri thức rag-service đã báo, theo mã doanh nghiệp — để kiểm thử đọc lại."""
+
+AI_CALL_DELTAS: dict[str, int] = {}
+"""Số lượt hỏi đã giữ chỗ trừ số đã hoàn trong tháng hiện tại, cộng vào số mẫu của dữ liệu seed — kiểm thử đặt trực
+tiếp để giả lập doanh nghiệp đã hết lượt."""
 
 MESSAGES = {
     "MSG-16": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
@@ -155,7 +160,40 @@ def tenant_usage(
     if not MONTH_PATTERN.match(wanted):
         raise StubError(400, "MSG-58")
     usage = build_usage(tenant, wanted, current_month, KNOWLEDGE_CHUNK_COUNTS.get(tenant_code))
+    if wanted == current_month:
+        usage.ai_call_count += AI_CALL_DELTAS.get(tenant_code, 0)
     return ok(usage.model_dump(mode="json"))
+
+
+def _ai_calls_used(tenant: SeedTenant) -> int:
+    return tenant.ai_calls_this_month + AI_CALL_DELTAS.get(tenant.tenant_code, 0)
+
+
+def reserve_ai_call(tenant_code: str, x_internal_token: Annotated[str | None, Header()] = None) -> dict[str, Any]:
+    """Giữ chỗ một lượt hỏi tháng hiện tại — vai platform-service. Hết lượt trả `granted: false`, không phải lỗi."""
+    require_internal_token(x_internal_token)
+    tenant = find_tenant(tenant_code)
+    limit = load_seed().packages[tenant.package_code].max_ai_calls_per_month
+    granted = limit is None or _ai_calls_used(tenant) < limit
+    if granted:
+        AI_CALL_DELTAS[tenant_code] = AI_CALL_DELTAS.get(tenant_code, 0) + 1
+    month = today_in_vietnam().strftime("%Y-%m")
+    return ok({"granted": granted, "month": month, "used": _ai_calls_used(tenant), "limit": limit})
+
+
+def release_ai_call(
+    tenant_code: str, body: dict[str, Any], x_internal_token: Annotated[str | None, Header()] = None
+) -> dict[str, Any]:
+    """Hoàn một lượt đã giữ chỗ — vai platform-service. BE giả lập chỉ giữ số của tháng hiện tại; tháng khác thì không
+    đổi gì."""
+    require_internal_token(x_internal_token)
+    tenant = find_tenant(tenant_code)
+    month = body.get("month")
+    if not isinstance(month, str) or not MONTH_PATTERN.match(month):
+        raise StubError(400, "MSG-58")
+    if month == today_in_vietnam().strftime("%Y-%m") and _ai_calls_used(tenant) > 0:
+        AI_CALL_DELTAS[tenant_code] = AI_CALL_DELTAS.get(tenant_code, 0) - 1
+    return ok({"month": month, "used": _ai_calls_used(tenant)})
 
 
 def llm_key(tenant_code: str, x_internal_token: Annotated[str | None, Header()] = None) -> dict[str, Any]:
@@ -222,6 +260,18 @@ def create_stub_app() -> FastAPI:
         tags=["platform-service"],
     )
     app.add_api_route("/internal/tenants/{tenant_code}/usage", tenant_usage, methods=["GET"], tags=["platform-service"])
+    app.add_api_route(
+        "/internal/tenants/{tenant_code}/usage/ai-calls/reserve",
+        reserve_ai_call,
+        methods=["POST"],
+        tags=["platform-service"],
+    )
+    app.add_api_route(
+        "/internal/tenants/{tenant_code}/usage/ai-calls/release",
+        release_ai_call,
+        methods=["POST"],
+        tags=["platform-service"],
+    )
     app.add_api_route(
         "/internal/tenants/{tenant_code}/settings/llm-key", llm_key, methods=["GET"], tags=["org-service"]
     )

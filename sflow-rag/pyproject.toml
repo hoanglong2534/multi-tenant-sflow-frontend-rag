@@ -100,7 +100,7 @@ name = "Tầng: tầng dưới không nhập tầng trên (cùng một dòng có
 type = "layers"
 layers = [
     "sflow_rag.main",
-    "sflow_rag.devtools | sflow_rag.knowledge",
+    "sflow_rag.devtools | sflow_rag.knowledge | sflow_rag.chat",
     "sflow_rag.deps",
     "sflow_rag.context",
     "sflow_rag.indexing | sflow_rag.retrieval",
@@ -144,12 +144,26 @@ forbidden_modules = [
 allow_indirect_imports = true  # tầng nghiệp vụ được gọi xuống SQL và client; chỉ cấm điểm cuối import thẳng
 
 [[tool.importlinter.contracts]]
+name = "Điểm cuối hỏi đáp chỉ gọi tầng nghiệp vụ — không chạm SQL hay client service Java"
+type = "forbidden"
+source_modules = ["sflow_rag.chat.api"]
+forbidden_modules = [
+    "sflow_rag.chat.repository",
+    "sflow_rag.clients.http",
+    "sflow_rag.clients.org_client",
+    "sflow_rag.clients.platform_client",
+    "sflow_rag.clients.ticket_client",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
 name = "Chỉ kho véc-tơ cầm dấu niêm phong — ngoài kho véc-tơ không ai dựng được đoạn đã kiểm quyền"
 type = "forbidden"
 source_modules = [
     "sflow_rag.main",
     "sflow_rag.devtools",
     "sflow_rag.knowledge",
+    "sflow_rag.chat",
     "sflow_rag.deps",
     "sflow_rag.context",
     "sflow_rag.indexing",

@@ -2,7 +2,14 @@
 đường dẫn nên việc nền không có người dùng cũng gọi được."""
 
 from sflow_rag.clients.http import CallContext, QueryParams, ServiceClient
-from sflow_rag.clients.schemas import KnowledgeChunkUsage, TenantRef, TenantRuntime, TenantUsage
+from sflow_rag.clients.schemas import (
+    AiCallRelease,
+    AiCallReservation,
+    KnowledgeChunkUsage,
+    TenantRef,
+    TenantRuntime,
+    TenantUsage,
+)
 
 
 class PlatformClient:
@@ -26,6 +33,16 @@ class PlatformClient:
         hoặc bị xoá. Lệnh ghi nên bộ gọi chung không tự thử lại."""
         path = f"/internal/tenants/{tenant_code}/usage/knowledge-chunks"
         return self._client.send_data("PUT", path, KnowledgeChunkUsage, CallContext(), body={"count": count})
+
+    def reserve_ai_call(self, tenant_code: str) -> AiCallReservation:
+        """Giữ chỗ một lượt hỏi trong hạn mức tháng của doanh nghiệp — tăng nguyên tử ở platform-service."""
+        path = f"/internal/tenants/{tenant_code}/usage/ai-calls/reserve"
+        return self._client.send_data("POST", path, AiCallReservation, CallContext(), body={})
+
+    def release_ai_call(self, tenant_code: str, month: str) -> AiCallRelease:
+        """Hoàn một lượt đã giữ chỗ vào đúng tháng đã giữ — gọi khi mô hình lỗi sau khi giữ chỗ."""
+        path = f"/internal/tenants/{tenant_code}/usage/ai-calls/release"
+        return self._client.send_data("POST", path, AiCallRelease, CallContext(), body={"month": month})
 
     def get_usage(self, tenant_code: str, month: str | None = None) -> TenantUsage:
         """Mức dùng của doanh nghiệp trong một tháng `yyyy-MM`; bỏ trống là tháng hiện tại theo giờ Việt Nam."""
