@@ -2,17 +2,19 @@
 
 Bộ nhúng: véc-tơ tất định sinh từ các từ của chữ; chữ có nhiều từ chung thì véc-tơ gần nhau. Mô hình trả lời: chọn
 đoạn tài liệu chung nhiều từ nhất với câu hỏi, trả câu gần nhất của đoạn đó kèm dấu trích dẫn; không có đoạn nào thì
-nói không tìm thấy (không trích dẫn). Kiểm thử cài trước lỗi (`fail_next`) hoặc câu trả lời (`reply_next`).
+nói không tìm thấy (không trích dẫn); được khai báo hàm tra cứu đơn thì đoán ý câu hỏi để yêu cầu gọi hàm rồi tóm tắt
+kết quả. Kiểm thử cài trước lỗi (`fail_next`), câu trả lời (`reply_next`) hoặc yêu cầu gọi hàm (`call_next`).
 """
 
 import hashlib
 import math
 import re
 import threading
+from typing import Any
 
 from sflow_rag.ingestion.limits import CHARS_PER_TOKEN
 from sflow_rag.ingestion.text_tools import strip_accents
-from sflow_rag.llm.chat import DOCUMENT_TAG, ChatReply, ChatTurn
+from sflow_rag.llm.chat import DOCUMENT_TAG, ChatReply, ChatTurn, FunctionCall, FunctionOptions
 from sflow_rag.llm.embedding import EMBEDDING_DIMENSIONS, EmbeddingBatch
 
 FAKE_MODEL_ID = "fake-embedding"
@@ -85,7 +87,12 @@ def fake_vector(text: str) -> list[float]:
 
 
 class FakeChatProvider:
-    """Mô hình trả lời giả. An toàn đa luồng; ghi lại lượt gọi cuối để kiểm thử xem lời nhắc."""
+    """Mô hình trả lời giả. An toàn đa luồng; ghi lại lượt gọi cuối để kiểm thử xem lời nhắc.
+
+    Khi được khai báo hàm, bộ giả đoán ý câu hỏi như một mô hình thật: có mã đơn → xem chi tiết đơn; "chờ tôi xử lý" →
+    việc chờ; "đơn" kèm từ chỉ đơn vị → đơn của đơn vị; "đơn của tôi", "đến đâu"… → đơn của tôi. Có kết quả hàm thì
+    tóm tắt kết quả đó, nêu mã đơn.
+    """
 
     def __init__(self) -> None:
         self.calls = 0
@@ -96,7 +103,9 @@ class FakeChatProvider:
         """Lịch sử của lượt gọi cuối."""
         self.last_prompt = ""
         """Lời nhắc của lượt gọi cuối."""
-        self._planned: list[Exception | str] = []
+        self.last_functions: FunctionOptions | None = None
+        """Các hàm và vòng gọi hàm của lượt gọi cuối."""
+        self._planned: list[Exception | str | FunctionCall] = []
         self._lock = threading.Lock()
 
     @property
@@ -114,17 +123,99 @@ class FakeChatProvider:
         with self._lock:
             self._planned.extend(texts)
 
-    def answer(self, system: str, history: list[ChatTurn], prompt: str) -> ChatReply:
-        """Câu trả lời đã cài, lỗi đã cài, hoặc câu của đoạn gần câu hỏi nhất kèm dấu trích dẫn."""
+    def call_next(self, *calls: FunctionCall) -> None:
+        """Các lần gọi kế tiếp lần lượt yêu cầu gọi đúng các hàm này — để thử tham số lạ, hàm không có."""
+        with self._lock:
+            self._planned.extend(calls)
+
+    def answer(
+        self, system: str, history: list[ChatTurn], prompt: str, functions: FunctionOptions | None = None
+    ) -> ChatReply:
+        """Câu trả lời / yêu cầu gọi hàm / lỗi đã cài; không cài thì yêu cầu gọi hàm theo ý câu hỏi, tóm tắt kết quả
+        hàm, hoặc câu của đoạn gần câu hỏi nhất kèm dấu trích dẫn."""
         with self._lock:
             self.calls += 1
             self.last_system, self.last_history, self.last_prompt = system, list(history), prompt
+            self.last_functions = functions
             planned = self._planned.pop(0) if self._planned else None
         if isinstance(planned, Exception):
             raise planned
-        text = planned if planned is not None else _grounded_reply(prompt)
         tokens_in = (len(system) + len(prompt) + sum(len(turn.text) for turn in history)) // CHARS_PER_TOKEN
+        call = planned if isinstance(planned, FunctionCall) else None
+        if call is None and planned is None and functions is not None:
+            call = _wanted_call(prompt, functions)
+        if call is not None and functions is not None and functions.allow_calls:
+            return ChatReply(text="", input_tokens=tokens_in, output_tokens=0, function_calls=(call,))
+        text = planned if isinstance(planned, str) else _reply_text(prompt, functions)
         return ChatReply(text=text, input_tokens=tokens_in, output_tokens=len(text) // CHARS_PER_TOKEN)
+
+
+TICKET_CODE = re.compile(r"\b[A-Z][A-Z0-9_]*-\d{6}-\d{4}\b", re.IGNORECASE)
+"""Mã đơn dạng `<MÃ_MẪU>-<yyyyMM>-<4 chữ số>`."""
+
+PENDING_PHRASES = ("cho toi xu ly", "cho toi duyet", "viec dang cho", "viec cho toi", "can toi duyet", "dang cho toi")
+"""Cụm (đã bỏ dấu) của câu hỏi việc đang chờ mình."""
+
+DEPARTMENT_WORDS = re.compile(r"\b(don vi|phong|bo phan|nhom|cap duoi|nhan vien)\b")
+"""Từ chỉ đơn vị — câu hỏi về đơn có từ này là hỏi đơn của đơn vị."""
+
+OWN_TICKET_PHRASES = ("cua toi", "cua minh", "toi gui", "den dau", "tinh trang", "trang thai", "duyet chua", "don cua")
+"""Dấu hiệu câu hỏi về đơn của chính mình — gồm cả "đơn của <người khác>": danh tính lấy từ phiên, không từ câu hỏi."""
+
+TICKET_WORD = re.compile(r"\bdon\b(?! vi)")
+"""Chữ "đơn" đứng riêng — không tính "đơn vị"."""
+
+
+def _wanted_call(prompt: str, functions: FunctionOptions) -> FunctionCall | None:
+    """Hàm bộ giả muốn gọi theo ý câu hỏi; `None` khi đã có kết quả hàm, hết lượt gọi hàm hoặc không phải câu hỏi về
+    đơn. Tên hàm là tên được khai báo — bộ giả chỉ chọn trong số đó."""
+    if functions.rounds or not functions.allow_calls:
+        return None
+    question = _question_of(prompt)
+    plain = " ".join(strip_accents(question).split())
+    code = TICKET_CODE.search(question)
+    if code is not None:
+        wanted = FunctionCall("TICKET_DETAIL", {"ticketCode": code.group(0).upper()})
+    elif any(phrase in plain for phrase in PENDING_PHRASES):
+        wanted = FunctionCall("MY_PENDING_STEPS", {})
+    elif TICKET_WORD.search(plain) is None:
+        return None
+    elif DEPARTMENT_WORDS.search(plain) is not None and "toi la " not in plain:
+        wanted = FunctionCall("DEPARTMENT_TICKETS", {})
+    elif any(phrase in plain for phrase in OWN_TICKET_PHRASES) or "toi la " in plain:
+        wanted = FunctionCall("MY_TICKETS", {})
+    else:
+        return None
+    declared = {spec.name for spec in functions.specs}
+    return wanted if wanted.name in declared else None
+
+
+def _reply_text(prompt: str, functions: FunctionOptions | None) -> str:
+    """Có kết quả hàm thì tóm tắt nó; không thì trả lời từ đoạn tài liệu."""
+    if functions is not None and functions.rounds:
+        results = [result for done in functions.rounds for result in done.results]
+        return " ".join(_summarize(result) for result in results)
+    return _grounded_reply(prompt)
+
+
+def _summarize(result: dict[str, Any]) -> str:
+    """Một câu tóm tắt kết quả một hàm tra cứu đơn."""
+    if "tickets" in result:
+        tickets = result["tickets"]
+        if not tickets:
+            return "Không tìm thấy đơn nào phù hợp."
+        listed = "; ".join(f"{item['ticketCode'] or 'bản nháp'} ({item['status']})" for item in tickets)
+        return f"Tìm thấy {len(tickets)} đơn: {listed}."
+    ticket = result.get("ticket")
+    if ticket is None:
+        return "Không tìm thấy đơn này."
+    return f"Đơn {ticket['ticketCode']}: {ticket['status']}."
+
+
+def _question_of(prompt: str) -> str:
+    # Dòng câu hỏi thật là dòng cuối — chữ tài liệu cũng có thể có dòng bắt đầu bằng "Câu hỏi:"
+    question_lines = QUESTION_LINE.findall(prompt)
+    return question_lines[-1] if question_lines else prompt
 
 
 def _words(text: str) -> set[str]:
@@ -133,9 +224,7 @@ def _words(text: str) -> set[str]:
 
 def _grounded_reply(prompt: str) -> str:
     """Câu của đoạn tài liệu chung nhiều từ nhất với câu hỏi, kèm `[n]` của đoạn đó."""
-    # Dòng câu hỏi thật là dòng cuối — chữ tài liệu cũng có thể có dòng bắt đầu bằng "Câu hỏi:"
-    question_lines = QUESTION_LINE.findall(prompt)
-    question_words = _words(question_lines[-1] if question_lines else prompt)
+    question_words = _words(_question_of(prompt))
     best: tuple[int, int, str] | None = None
     for number, content in DOCUMENT_BLOCK.findall(prompt):
         for sentence in SENTENCE_END.split(content):

@@ -3,12 +3,13 @@
 Chạy: `uv run uvicorn --factory dev.be_stub.app:create_stub_app --port 9000`. Trả các điểm cuối nội bộ trong hợp
 đồng tích hợp mà rag-service đang dùng: thông số chạy, danh sách doanh nghiệp có trợ lý, mức dùng theo tháng (vai
 platform-service, kèm giữ chỗ và hoàn lượt hỏi); hồ sơ quyền, tên theo id, khoá mô hình riêng (vai org-service); dung
-lượng tệp đính kèm (vai ticket-service). Kiểm `X-Internal-Token` và mã thông báo giống service Java thật để
-rag-service đi đúng các nhánh lỗi.
+lượng tệp đính kèm, năm danh sách đơn và chi tiết đơn của API đơn công khai (vai ticket-service). Kiểm
+`X-Internal-Token` và mã thông báo giống service Java thật để rag-service đi đúng các nhánh lỗi.
 """
 
 import hmac
 import re
+from collections.abc import Callable
 from typing import Annotated, Any
 
 import jwt
@@ -25,8 +26,19 @@ from dev.be_stub.builders import (
     build_usage,
 )
 from dev.be_stub.seed import SeedTenant, load_seed
+from dev.be_stub.tickets import (
+    DEFAULT_PAGE_SIZE,
+    ListQuery,
+    TicketAccessError,
+    TicketList,
+    Viewer,
+    detail,
+    find_visible,
+    list_tickets,
+    viewer_of,
+)
 from dev.dev_config import get_dev_settings
-from sflow_rag.common.clock import today_in_vietnam
+from sflow_rag.common.clock import now_utc, today_in_vietnam
 from sflow_rag.common.envelope import fail, ok
 from sflow_rag.config import get_settings
 
@@ -230,6 +242,47 @@ def ticket_attachments(
     return ok({"totalBytes": find_tenant(tenant_code).ticket_attachment_bytes})
 
 
+def _ticket_viewer(authorization: str | None) -> tuple[SeedTenant, Viewer]:
+    """Doanh nghiệp và phạm vi xem đơn của người trong mã thông báo — API đơn công khai không cần mã nội bộ."""
+    tenant_code, user_id = read_user_token(authorization)
+    tenant = find_tenant(tenant_code)
+    viewer = viewer_of(load_seed(), tenant, user_id)
+    if viewer is None:
+        raise StubError(401, "MSG-16")
+    return tenant, viewer
+
+
+def _ticket_list_route(which: TicketList) -> Callable[..., dict[str, Any]]:
+    """Điểm cuối của một danh sách đơn — vai ticket-service."""
+
+    def handler(
+        q: Annotated[str | None, Query(max_length=100)] = None,
+        status: Annotated[list[str] | None, Query()] = None,
+        page: Annotated[int, Query(ge=0)] = 0,
+        size: Annotated[int, Query(ge=1)] = DEFAULT_PAGE_SIZE,
+        authorization: Annotated[str | None, Header()] = None,
+    ) -> dict[str, Any]:
+        tenant, viewer = _ticket_viewer(authorization)
+        query = ListQuery(q=q, statuses=status or [], page=page, size=size)
+        try:
+            rows, meta = list_tickets(tenant, viewer, which, query, now_utc())
+        except TicketAccessError as error:
+            raise StubError(403, "MSG-30") from error
+        return ok(rows, meta)
+
+    handler.__doc__ = f"Danh sách đơn `{which.value}` của người trong mã thông báo — vai ticket-service."
+    return handler
+
+
+def ticket_detail(ticket_id: int, authorization: Annotated[str | None, Header()] = None) -> dict[str, Any]:
+    """Chi tiết một đơn người gọi được xem; ngoài phạm vi trả 404 như đơn không tồn tại — vai ticket-service."""
+    tenant, viewer = _ticket_viewer(authorization)
+    ticket = find_visible(tenant, viewer, ticket_id)
+    if ticket is None:
+        raise StubError(404, "MSG-32")
+    return ok(detail(tenant, ticket, now_utc()))
+
+
 async def handle_stub_error(_request: Request, error: Exception) -> JSONResponse:
     """Lỗi do BE giả lập chủ động trả, theo khuôn bốn khoá."""
     assert isinstance(error, StubError)  # noqa: S101  # FastAPI chỉ gọi hàm này với đúng loại lỗi đã đăng ký
@@ -280,6 +333,16 @@ def create_stub_app() -> FastAPI:
     app.add_api_route(
         "/internal/storage/ticket-attachments", ticket_attachments, methods=["GET"], tags=["ticket-service"]
     )
+    ticket_paths = {
+        TicketList.ALL: "/api/t/tickets",
+        TicketList.MINE: "/api/t/tickets/mine",
+        TicketList.ASSIGNED: "/api/t/tickets/assigned",
+        TicketList.RELATED: "/api/t/tickets/related",
+        TicketList.DEPARTMENT: "/api/t/tickets/department",
+    }
+    for which, path in ticket_paths.items():
+        app.add_api_route(path, _ticket_list_route(which), methods=["GET"], tags=["ticket-service"])
+    app.add_api_route("/api/t/tickets/{ticket_id}", ticket_detail, methods=["GET"], tags=["ticket-service"])
     app.add_exception_handler(StubError, handle_stub_error)
     app.add_exception_handler(StarletteHTTPException, handle_not_found)
     return app

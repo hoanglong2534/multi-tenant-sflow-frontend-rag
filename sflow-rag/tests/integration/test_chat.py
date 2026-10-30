@@ -192,10 +192,11 @@ def test_hoi_co_can_cu_tra_loi_kem_nguon_va_tinh_mot_luot(
     assert _model(context).last_system.startswith("Bạn là trợ lý")
 
 
-def test_cau_khong_lien_quan_tu_choi_khong_goi_mo_hinh_khong_tinh_luot(
+def test_cau_khong_lien_quan_van_hoi_mo_hinh_khong_kem_doan_nao_roi_tu_choi(
     client: TestClient, context: AppContext, library: Library
 ) -> None:
-    """Câu không chung từ nào với tài liệu: lời từ chối thống nhất, không gọi mô hình, không trừ lượt."""
+    """Câu không chung từ nào với tài liệu: mô hình vẫn được hỏi (để quyết có tra đơn không) nhưng không kèm đoạn tài
+    liệu nào; nó không gọi hàm, không trích dẫn → lời từ chối thống nhất, đã gọi mô hình nên tính một lượt."""
     session_id = _new_session(client)
     calls_before = _model(context).calls
     status_code, body = _ask(client, session_id, "zyxwv qwrtp kkjjh")
@@ -203,8 +204,9 @@ def test_cau_khong_lien_quan_tu_choi_khong_goi_mo_hinh_khong_tinh_luot(
     answer = body["data"]["answer"]
     assert (answer["answerKind"], answer["messageCode"], answer["sources"]) == ("REFUSED", "MSG-123", [])
     assert "không tìm thấy căn cứ" in answer["content"]
-    assert _model(context).calls == calls_before
-    assert _used(client) == MINHLONG_CALLS_THIS_MONTH
+    assert _model(context).calls == calls_before + 1
+    assert "<tai_lieu" not in _model(context).last_prompt
+    assert _used(client) == MINHLONG_CALLS_THIS_MONTH + 1
 
 
 def test_cau_hoi_ngoai_pham_vi_khong_bao_gio_trich_tai_lieu_bi_cam(

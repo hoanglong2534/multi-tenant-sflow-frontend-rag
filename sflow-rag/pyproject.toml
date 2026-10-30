@@ -103,7 +103,7 @@ layers = [
     "sflow_rag.devtools | sflow_rag.knowledge | sflow_rag.chat",
     "sflow_rag.deps",
     "sflow_rag.context",
-    "sflow_rag.indexing | sflow_rag.retrieval",
+    "sflow_rag.indexing | sflow_rag.retrieval | sflow_rag.tools",
     "sflow_rag.vectorstore",
     "sflow_rag.tenancy",
     "sflow_rag.llm",
@@ -127,6 +127,7 @@ source_modules = [
     "sflow_rag.llm",
     "sflow_rag.vectorstore",
     "sflow_rag.retrieval",
+    "sflow_rag.tools",
 ]
 forbidden_modules = ["sflow_rag.config"]
 
@@ -168,6 +169,7 @@ source_modules = [
     "sflow_rag.context",
     "sflow_rag.indexing",
     "sflow_rag.retrieval",
+    "sflow_rag.tools",
     "sflow_rag.tenancy",
     "sflow_rag.llm",
     "sflow_rag.security",

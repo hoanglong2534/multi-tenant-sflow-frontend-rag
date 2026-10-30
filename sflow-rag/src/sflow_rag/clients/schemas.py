@@ -172,3 +172,82 @@ class LlmKeyConfig(CamelModel):
 
     encrypted_key: str | None = Field(description="Khoá đã mã hoá AES-256-GCM; `null` khi dùng khoá của nền tảng")
     updated_at: datetime | None = Field(description="Mốc lưu cấu hình doanh nghiệp gần nhất; `null` khi chưa lưu")
+
+
+class TicketPerson(CamelModel):
+    """Một người nhắc tới trong đơn: người gửi, người giữ bước, người uỷ quyền."""
+
+    id: int = Field(description="Mã người dùng")
+    full_name: str = Field(description="Họ tên")
+
+
+class TicketFormRef(CamelModel):
+    """Mẫu đơn của một dòng danh sách đơn."""
+
+    form_name: str = Field(description="Tên mẫu đơn")
+
+
+class TicketCurrentStep(CamelModel):
+    """Bước đang xử lý của đơn."""
+
+    step_no: int = Field(ge=1, description="Số thứ tự bước, đếm từ 1")
+    step_count: int = Field(ge=1, description="Tổng số bước của đơn")
+    step_name: str = Field(description="Tên bước")
+
+
+class TicketListRow(CamelModel):
+    """Một dòng của các danh sách đơn — chỉ những trường trợ lý đọc."""
+
+    id: int = Field(description="Khoá đơn")
+    ticket_code: str | None = Field(description="Mã đơn; `null` khi còn là bản nháp")
+    form: TicketFormRef = Field(description="Mẫu đơn")
+    creator: TicketPerson = Field(description="Người gửi")
+    submitted_at: datetime | None = Field(description="Lúc gửi; `null` khi còn là bản nháp")
+    status: str = Field(description="Trạng thái đơn, ví dụ `PENDING`")
+    current_step: TicketCurrentStep | None = Field(description="Bước đang xử lý; `null` khi đơn không còn bước chờ")
+    assignee: TicketPerson | None = Field(description="Người đang giữ bước; `null` ở hàng đợi chung")
+    due_date: datetime | None = Field(description="Hạn của bước đang xử lý")
+    overdue: str | None = Field(description="`OVERDUE` quá hạn, `NEAR` sắp hạn, `null` còn hạn")
+    priority: str = Field(description="Độ ưu tiên, ví dụ `NORMAL`")
+
+
+class TicketCategoryRef(CamelModel):
+    """Lĩnh vực của mẫu đơn."""
+
+    category_name: str = Field(description="Tên lĩnh vực")
+
+
+class TicketDetailForm(CamelModel):
+    """Mẫu đơn mà đơn neo vào."""
+
+    form_code: str = Field(description="Mã mẫu đơn")
+    form_name: str = Field(description="Tên mẫu đơn")
+    category: TicketCategoryRef | None = Field(description="Lĩnh vực; `null` khi chưa phân loại")
+
+
+class TicketStepInfo(CamelModel):
+    """Một bước của đơn."""
+
+    id: int = Field(description="Khoá bước")
+    step_no: int = Field(ge=1, description="Số thứ tự bước, đếm từ 1")
+    step_name: str = Field(description="Tên bước")
+    status: str = Field(description="Trạng thái bước, ví dụ `IN_PROGRESS`")
+    assignee: TicketPerson | None = Field(description="Người giữ bước; `null` khi chưa giao")
+    delegated_from: TicketPerson | None = Field(description="Người uỷ quyền khi bước do người được uỷ quyền xử lý")
+    completed_at: datetime | None = Field(description="Lúc xong bước")
+    due_date: datetime | None = Field(description="Hạn của bước")
+
+
+class TicketDetailView(CamelModel):
+    """Chi tiết một đơn — chỉ những trường trợ lý đọc, không đọc nội dung trường và tệp đính kèm."""
+
+    id: int = Field(description="Khoá đơn")
+    ticket_code: str | None = Field(description="Mã đơn; `null` khi còn là bản nháp")
+    status: str = Field(description="Trạng thái đơn")
+    priority: str = Field(description="Độ ưu tiên")
+    form: TicketDetailForm = Field(description="Mẫu đơn")
+    creator: TicketPerson = Field(description="Người gửi")
+    submitted_at: datetime | None = Field(description="Lúc gửi")
+    completed_at: datetime | None = Field(description="Lúc kết thúc; `null` khi đơn còn chạy")
+    current_step_id: int | None = Field(description="Khoá bước đang xử lý")
+    steps: list[TicketStepInfo] = Field(description="Mọi bước của đơn theo thứ tự")

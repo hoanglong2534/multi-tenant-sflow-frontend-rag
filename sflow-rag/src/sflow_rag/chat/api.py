@@ -12,7 +12,7 @@ from sflow_rag.chat.schemas import AskInput, RatingInput, RenameInput
 from sflow_rag.clients.schemas import AccessProfile
 from sflow_rag.common.envelope import ok
 from sflow_rag.common.paging import DEFAULT_PAGE_SIZE, SortDirection, SortOrder, parse_page_request
-from sflow_rag.deps import CallContextDep, ContextDep, LanguageDep, TenantDep, require_permission
+from sflow_rag.deps import CallContextDep, ContextDep, TenantDep, require_permission
 
 router = APIRouter(prefix="/api/t/ai", tags=["Hỏi đáp"])
 
@@ -119,7 +119,9 @@ def list_messages(
     "/sessions/{session_id}/messages",
     summary="Hỏi trợ lý",
     description=(
-        'Thân `{"question": "…", "retryOfMessageId": null}`. Trả cả câu hỏi đã ghi lẫn câu trả lời. Lỗi: 400 MSG-137 '
+        'Thân `{"question": "…", "retryOfMessageId": null}`. Trả cả câu hỏi đã ghi lẫn câu trả lời. Câu hỏi về đơn '
+        "(đơn của tôi, việc chờ tôi, đơn của đơn vị, một mã đơn) được tra bằng API đơn với mã thông báo của người "
+        "hỏi — câu trả lời có `answerKind = TICKET_LOOKUP`, `functionCalled`, `ticketRefs`. Lỗi: 400 MSG-137 "
         "câu hỏi ngoài 3–2.000 ký tự · 404 MSG-32 · 429 MSG-44 hết lượt tháng · 429 MSG-122 nền tảng hết lượt chung "
         "trong ngày · 503 MSG-57 dịch vụ mô hình không phản hồi (câu hỏi vẫn được lưu, không trừ lượt)."
     ),
@@ -130,10 +132,10 @@ def ask(
     profile: AskerDep,
     tenant: TenantDep,
     context: ContextDep,
-    language: LanguageDep,
+    call: CallContextDep,
 ) -> dict[str, Any]:
     """Câu hỏi và câu trả lời."""
-    result = ask_flow.ask(context, tenant, profile, language, session_id, body)
+    result = ask_flow.ask(context, tenant, profile, call, session_id, body)
     return ok(result.model_dump(mode="json"))
 
 

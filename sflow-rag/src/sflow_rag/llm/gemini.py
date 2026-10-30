@@ -2,7 +2,8 @@
 
 Véc-tơ cắt còn 768 chiều rồi chuẩn hoá về độ dài 1 — bản cắt ngắn của Gemini không tự chuẩn hoá, mà so khoảng cách
 cô-sin cần véc-tơ cùng thang. Loại tác vụ "tài liệu" cho đoạn tri thức, "câu hỏi" cho câu người dùng hỏi. Mô hình
-trả lời gọi một lượt `generate_content`, trần 800 token ra, chờ tối đa 20 giây để kịp trần 30 giây của giao diện.
+trả lời gọi một lượt `generate_content`, trần 800 token ra, chờ tối đa 20 giây để kịp trần 30 giây của giao diện;
+khi được khai báo hàm thì mô hình có thể trả yêu cầu gọi hàm, máy chủ tự chạy rồi gửi kết quả ở lượt sau.
 """
 
 import math
@@ -12,7 +13,14 @@ from google import genai
 from google.genai import errors, types
 
 from sflow_rag.ingestion.limits import CHARS_PER_TOKEN
-from sflow_rag.llm.chat import MAX_OUTPUT_TOKENS, ChatReply, ChatTurn
+from sflow_rag.llm.chat import (
+    MAX_OUTPUT_TOKENS,
+    ChatReply,
+    ChatTurn,
+    FunctionCall,
+    FunctionOptions,
+    FunctionSpec,
+)
 from sflow_rag.llm.embedding import EMBEDDING_DIMENSIONS, EmbeddingBatch, LlmPermanentError, LlmTemporaryError
 
 REQUEST_TIMEOUT_MS = 30_000
@@ -87,19 +95,29 @@ class GeminiChatProvider:
         """Tên mô hình trả lời."""
         return self._model
 
-    def answer(self, system: str, history: list[ChatTurn], prompt: str) -> ChatReply:
-        """Một lượt trả lời: lịch sử rồi lời nhắc của lượt này, hướng dẫn hệ thống tách riêng."""
+    def answer(
+        self, system: str, history: list[ChatTurn], prompt: str, functions: FunctionOptions | None = None
+    ) -> ChatReply:
+        """Một lượt trả lời: lịch sử, lời nhắc của lượt này rồi các vòng gọi hàm đã xong; hướng dẫn hệ thống tách
+        riêng. Máy chủ tự chạy hàm — SDK không được tự gọi hàm nào."""
         contents = [types.Content(role=turn.role.value, parts=[types.Part(text=turn.text)]) for turn in history]
         contents.append(types.Content(role="user", parts=[types.Part(text=prompt)]))
         config = types.GenerateContentConfig(
             system_instruction=system, max_output_tokens=MAX_OUTPUT_TOKENS, temperature=CHAT_TEMPERATURE
         )
+        if functions is not None:
+            contents.extend(_round_contents(functions))
+            config.tools = [types.Tool(function_declarations=[_declaration(spec) for spec in functions.specs])]
+            modes = types.FunctionCallingConfigMode
+            mode = modes.AUTO if functions.allow_calls else modes.NONE
+            config.tool_config = types.ToolConfig(function_calling_config=types.FunctionCallingConfig(mode=mode))
+            config.automatic_function_calling = types.AutomaticFunctionCallingConfig(disable=True)
         try:
             response = self._client.models.generate_content(model=self._model, contents=contents, config=config)
         except (errors.APIError, httpx.TransportError) as error:
             raise _translate(error) from error
-        text = response.text or ""
-        if text.strip() == "":
+        text, calls = _read_parts(response)
+        if text.strip() == "" and not calls:
             raise LlmTemporaryError("Gemini trả câu trả lời rỗng")
         usage = response.usage_metadata
         sent_chars = len(system) + len(prompt) + sum(len(turn.text) for turn in history)
@@ -109,7 +127,50 @@ class GeminiChatProvider:
             input_tokens = usage.prompt_token_count
         if usage is not None and usage.candidates_token_count is not None:
             output_tokens = usage.candidates_token_count + (usage.thoughts_token_count or 0)
-        return ChatReply(text=text, input_tokens=input_tokens, output_tokens=output_tokens)
+        return ChatReply(text=text, input_tokens=input_tokens, output_tokens=output_tokens, function_calls=calls)
+
+
+def _declaration(spec: FunctionSpec) -> types.FunctionDeclaration:
+    return types.FunctionDeclaration(
+        name=spec.name, description=spec.description, parameters_json_schema=spec.parameters
+    )
+
+
+def _round_contents(functions: FunctionOptions) -> list[types.Content]:
+    """Mỗi vòng gọi hàm thành hai tin: yêu cầu của mô hình (kèm chữ ký suy nghĩ nguyên văn) rồi kết quả của máy chủ."""
+    contents: list[types.Content] = []
+    for done in functions.rounds:
+        call_parts = [
+            types.Part(
+                function_call=types.FunctionCall(id=call.call_id, name=call.name, args=call.arguments),
+                thought_signature=call.signature,
+            )
+            for call in done.calls
+        ]
+        result_parts = [
+            types.Part(function_response=types.FunctionResponse(id=call.call_id, name=call.name, response=result))
+            for call, result in zip(done.calls, done.results, strict=True)
+        ]
+        contents.append(types.Content(role="model", parts=call_parts))
+        contents.append(types.Content(role="user", parts=result_parts))
+    return contents
+
+
+def _read_parts(response: types.GenerateContentResponse) -> tuple[str, tuple[FunctionCall, ...]]:
+    """Chữ và các yêu cầu gọi hàm của ứng viên đầu tiên — bỏ phần suy nghĩ."""
+    candidates = response.candidates or []
+    if not candidates or candidates[0].content is None:
+        return "", ()
+    texts: list[str] = []
+    calls: list[FunctionCall] = []
+    for part in candidates[0].content.parts or []:
+        if part.function_call is not None and part.function_call.name:
+            call = part.function_call
+            arguments = dict(call.args or {})
+            calls.append(FunctionCall(call.name or "", arguments, call.id, part.thought_signature))
+        elif part.text and not part.thought:
+            texts.append(part.text)
+    return "".join(texts), tuple(calls)
 
 
 def _translate(error: errors.APIError | httpx.TransportError) -> Exception:

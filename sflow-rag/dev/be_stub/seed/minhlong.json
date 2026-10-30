@@ -350,5 +350,331 @@
   ],
   "ticketAttachmentBytes": 734003200,
   "aiCallsThisMonth": 243,
-  "aiCallHistory": {"2026-09": 412, "2026-08": 380}
+  "aiCallHistory": {"2026-09": 412, "2026-08": 380},
+  "tickets": [
+    {
+      "id": 1,
+      "ticketCode": "NGHI_PHEP-202610-0001",
+      "formId": 11,
+      "formCode": "NGHI_PHEP",
+      "formName": "Đơn xin nghỉ phép",
+      "categoryName": "Nhân sự",
+      "creatorId": 10,
+      "status": "PENDING",
+      "priority": "NORMAL",
+      "createdHoursAgo": 52,
+      "submittedHoursAgo": 50,
+      "completedHoursAgo": null,
+      "steps": [
+        {
+          "id": 101,
+          "stepNo": 1,
+          "stepName": "Trưởng ca duyệt",
+          "status": "DONE",
+          "assigneeId": 9,
+          "delegatedFromId": null,
+          "startedHoursAgo": 50,
+          "completedHoursAgo": 30,
+          "dueInHours": null
+        },
+        {
+          "id": 102,
+          "stepNo": 2,
+          "stepName": "Trưởng bộ phận duyệt",
+          "status": "IN_PROGRESS",
+          "assigneeId": 8,
+          "delegatedFromId": null,
+          "startedHoursAgo": 30,
+          "completedHoursAgo": null,
+          "dueInHours": -5
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "ticketCode": "MUA_SAM-202610-0001",
+      "formId": 12,
+      "formCode": "MUA_SAM",
+      "formName": "Đề nghị mua sắm",
+      "categoryName": "Hành chính",
+      "creatorId": 10,
+      "status": "APPROVED",
+      "priority": "HIGH",
+      "createdHoursAgo": 200,
+      "submittedHoursAgo": 198,
+      "completedHoursAgo": 120,
+      "steps": [
+        {
+          "id": 201,
+          "stepNo": 1,
+          "stepName": "Trưởng ca duyệt",
+          "status": "DONE",
+          "assigneeId": 9,
+          "delegatedFromId": null,
+          "startedHoursAgo": 198,
+          "completedHoursAgo": 170,
+          "dueInHours": null
+        },
+        {
+          "id": 202,
+          "stepNo": 2,
+          "stepName": "Kế toán xác nhận ngân sách",
+          "status": "DONE",
+          "assigneeId": 12,
+          "delegatedFromId": 7,
+          "startedHoursAgo": 170,
+          "completedHoursAgo": 120,
+          "dueInHours": null
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "ticketCode": "NGHI_PHEP-202610-0002",
+      "formId": 11,
+      "formCode": "NGHI_PHEP",
+      "formName": "Đơn xin nghỉ phép",
+      "categoryName": "Nhân sự",
+      "creatorId": 10,
+      "status": "REJECTED",
+      "priority": "NORMAL",
+      "createdHoursAgo": 300,
+      "submittedHoursAgo": 299,
+      "completedHoursAgo": 280,
+      "steps": [
+        {
+          "id": 301,
+          "stepNo": 1,
+          "stepName": "Trưởng ca duyệt",
+          "status": "DONE",
+          "assigneeId": 9,
+          "delegatedFromId": null,
+          "startedHoursAgo": 299,
+          "completedHoursAgo": 280,
+          "dueInHours": null
+        },
+        {
+          "id": 302,
+          "stepNo": 2,
+          "stepName": "Trưởng bộ phận duyệt",
+          "status": "SKIPPED",
+          "assigneeId": null,
+          "delegatedFromId": null,
+          "startedHoursAgo": null,
+          "completedHoursAgo": null,
+          "dueInHours": null
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "ticketCode": null,
+      "formId": 13,
+      "formCode": "TAM_UNG",
+      "formName": "Đề nghị tạm ứng",
+      "categoryName": "Tài chính",
+      "creatorId": 10,
+      "status": "DRAFT",
+      "priority": "NORMAL",
+      "createdHoursAgo": 6,
+      "submittedHoursAgo": null,
+      "completedHoursAgo": null,
+      "steps": []
+    },
+    {
+      "id": 5,
+      "ticketCode": "TAM_UNG-202610-0001",
+      "formId": 13,
+      "formCode": "TAM_UNG",
+      "formName": "Đề nghị tạm ứng",
+      "categoryName": "Tài chính",
+      "creatorId": 9,
+      "status": "PENDING",
+      "priority": "HIGH",
+      "createdHoursAgo": 20,
+      "submittedHoursAgo": 20,
+      "completedHoursAgo": null,
+      "steps": [
+        {
+          "id": 501,
+          "stepNo": 1,
+          "stepName": "Trưởng bộ phận duyệt",
+          "status": "IN_PROGRESS",
+          "assigneeId": 8,
+          "delegatedFromId": null,
+          "startedHoursAgo": 20,
+          "completedHoursAgo": null,
+          "dueInHours": 28
+        },
+        {
+          "id": 502,
+          "stepNo": 2,
+          "stepName": "Kế toán trưởng duyệt",
+          "status": "WAITING",
+          "assigneeId": null,
+          "delegatedFromId": null,
+          "startedHoursAgo": null,
+          "completedHoursAgo": null,
+          "dueInHours": null
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "ticketCode": "NGHI_PHEP-202610-0003",
+      "formId": 11,
+      "formCode": "NGHI_PHEP",
+      "formName": "Đơn xin nghỉ phép",
+      "categoryName": "Nhân sự",
+      "creatorId": 14,
+      "status": "PENDING",
+      "priority": "URGENT",
+      "createdHoursAgo": 22,
+      "submittedHoursAgo": 22,
+      "completedHoursAgo": null,
+      "steps": [
+        {
+          "id": 601,
+          "stepNo": 1,
+          "stepName": "Trưởng ca duyệt",
+          "status": "IN_PROGRESS",
+          "assigneeId": 9,
+          "delegatedFromId": null,
+          "startedHoursAgo": 22,
+          "completedHoursAgo": null,
+          "dueInHours": 2
+        },
+        {
+          "id": 602,
+          "stepNo": 2,
+          "stepName": "Trưởng bộ phận duyệt",
+          "status": "WAITING",
+          "assigneeId": null,
+          "delegatedFromId": null,
+          "startedHoursAgo": null,
+          "completedHoursAgo": null,
+          "dueInHours": null
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "ticketCode": "MUA_SAM-202610-0002",
+      "formId": 12,
+      "formCode": "MUA_SAM",
+      "formName": "Đề nghị mua sắm",
+      "categoryName": "Hành chính",
+      "creatorId": 11,
+      "status": "PENDING",
+      "priority": "NORMAL",
+      "createdHoursAgo": 10,
+      "submittedHoursAgo": 10,
+      "completedHoursAgo": null,
+      "steps": [
+        {
+          "id": 701,
+          "stepNo": 1,
+          "stepName": "Trưởng phòng duyệt",
+          "status": "IN_PROGRESS",
+          "assigneeId": 6,
+          "delegatedFromId": null,
+          "startedHoursAgo": 10,
+          "completedHoursAgo": null,
+          "dueInHours": 38
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "ticketCode": "CONG_TAC-202610-0001",
+      "formId": 14,
+      "formCode": "CONG_TAC",
+      "formName": "Đề nghị đi công tác",
+      "categoryName": null,
+      "creatorId": 5,
+      "status": "PENDING",
+      "priority": "NORMAL",
+      "createdHoursAgo": 30,
+      "submittedHoursAgo": 30,
+      "completedHoursAgo": null,
+      "steps": [
+        {
+          "id": 801,
+          "stepNo": 1,
+          "stepName": "Giám đốc khối duyệt",
+          "status": "DONE",
+          "assigneeId": 3,
+          "delegatedFromId": null,
+          "startedHoursAgo": 30,
+          "completedHoursAgo": 12,
+          "dueInHours": null
+        },
+        {
+          "id": 802,
+          "stepNo": 2,
+          "stepName": "Giám đốc duyệt",
+          "status": "IN_PROGRESS",
+          "assigneeId": 2,
+          "delegatedFromId": null,
+          "startedHoursAgo": 12,
+          "completedHoursAgo": null,
+          "dueInHours": 36
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "ticketCode": "NGHI_PHEP-202609-0007",
+      "formId": 11,
+      "formCode": "NGHI_PHEP",
+      "formName": "Đơn xin nghỉ phép",
+      "categoryName": "Nhân sự",
+      "creatorId": 2,
+      "status": "APPROVED",
+      "priority": "NORMAL",
+      "createdHoursAgo": 900,
+      "submittedHoursAgo": 900,
+      "completedHoursAgo": 880,
+      "steps": [
+        {
+          "id": 901,
+          "stepNo": 1,
+          "stepName": "Chủ tịch hội đồng quản trị duyệt",
+          "status": "DONE",
+          "assigneeId": 1,
+          "delegatedFromId": null,
+          "startedHoursAgo": 900,
+          "completedHoursAgo": 880,
+          "dueInHours": null
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "ticketCode": "TAM_UNG-202610-0002",
+      "formId": 13,
+      "formCode": "TAM_UNG",
+      "formName": "Đề nghị tạm ứng",
+      "categoryName": "Tài chính",
+      "creatorId": 12,
+      "status": "REVISION_REQUESTED",
+      "priority": "NORMAL",
+      "createdHoursAgo": 40,
+      "submittedHoursAgo": 40,
+      "completedHoursAgo": null,
+      "steps": [
+        {
+          "id": 1001,
+          "stepNo": 1,
+          "stepName": "Kế toán trưởng duyệt",
+          "status": "IN_PROGRESS",
+          "assigneeId": 7,
+          "delegatedFromId": null,
+          "startedHoursAgo": 40,
+          "completedHoursAgo": null,
+          "dueInHours": 8
+        }
+      ]
+    }
+  ]
 }

@@ -1,4 +1,4 @@
-"""Đọc và kiểm dữ liệu mẫu của BE giả lập ở `dev/be_stub/seed/`: danh mục quyền, gói, ba doanh nghiệp mẫu.
+"""Đọc và kiểm dữ liệu mẫu của BE giả lập ở `dev/be_stub/seed/`: danh mục quyền, gói, ba doanh nghiệp mẫu kèm đơn mẫu.
 
 Dữ liệu sai (id trỏ tới chỗ không có, cây đơn vị sai cấp) báo lỗi ngay lúc đọc, nêu rõ doanh nghiệp và id.
 """
@@ -105,6 +105,43 @@ class SeedUser(CamelModel):
     role_ids: list[int] = Field(description="Vai trò gán trực tiếp, chưa kể vai trò theo chức danh")
 
 
+class SeedTicketStep(CamelModel):
+    """Một bước của đơn mẫu. Mốc thời gian ghi theo số giờ tính từ lúc BE giả lập trả lời, để trạng thái quá hạn
+    không đổi theo ngày chạy."""
+
+    id: int
+    step_no: int = Field(ge=1)
+    step_name: str
+    status: str = Field(pattern=r"^(WAITING|IN_PROGRESS|DONE|FORWARDED|SKIPPED)$")
+    assignee_id: int | None
+    delegated_from_id: int | None = Field(description="Người uỷ quyền khi bước do người được uỷ quyền xử lý")
+    started_hours_ago: int | None
+    completed_hours_ago: int | None
+    due_in_hours: int | None = Field(description="Hạn còn bao nhiêu giờ; âm là đã quá hạn")
+
+
+class SeedTicket(CamelModel):
+    """Một đơn mẫu — chỉ những gì bốn hàm tra cứu của trợ lý cần."""
+
+    id: int
+    ticket_code: str | None = Field(description="Mã đơn; `null` khi còn là bản nháp")
+    form_id: int
+    form_code: str
+    form_name: str
+    category_name: str | None
+    creator_id: int
+    status: str = Field(pattern=r"^(DRAFT|PENDING|REVISION_REQUESTED|APPROVED|REJECTED|CANCELLED|RECALLED)$")
+    priority: str = Field(pattern=r"^(LOW|NORMAL|HIGH|URGENT)$")
+    created_hours_ago: int
+    submitted_hours_ago: int | None
+    completed_hours_ago: int | None
+    steps: list[SeedTicketStep]
+
+    def current_step(self) -> SeedTicketStep | None:
+        """Bước đang xử lý; `None` khi đơn không còn bước chờ."""
+        return next((step for step in self.steps if step.status == "IN_PROGRESS"), None)
+
+
 class SeedTenant(CamelModel):
     """Một doanh nghiệp mẫu và toàn bộ dữ liệu tổ chức của nó."""
 
@@ -127,6 +164,7 @@ class SeedTenant(CamelModel):
     llm_api_key: str | None = Field(
         default=None, description="Khoá mô hình riêng dạng chữ thuần (khoá giả lúc dev); BE giả lập mã hoá khi trả"
     )
+    tickets: list[SeedTicket] = Field(default_factory=list, description="Đơn mẫu cho các hàm tra cứu của trợ lý")
 
     @model_validator(mode="after")
     def check_references(self) -> Self:
@@ -141,6 +179,14 @@ class SeedTenant(CamelModel):
             self._require_all(position.role_ids, role_ids, f"chức danh {position.id}", "vai trò")
         for seed_user in self.users:
             self._check_user(seed_user, department_by_id, position_ids, role_ids)
+        for seed_ticket in self.tickets:
+            people = [seed_ticket.creator_id]
+            people += [step.assignee_id for step in seed_ticket.steps if step.assignee_id is not None]
+            people += [step.delegated_from_id for step in seed_ticket.steps if step.delegated_from_id is not None]
+            self._require_all(people, user_ids, f"đơn {seed_ticket.id}", "người dùng")
+        ticket_ids = [seed_ticket.id for seed_ticket in self.tickets]
+        if len(set(ticket_ids)) != len(ticket_ids):
+            raise ValueError(f"{self.tenant_code}: khoá đơn mẫu bị trùng")
         return self
 
     def _check_department(

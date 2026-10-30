@@ -78,6 +78,8 @@ class NewMessage:
     answer_kind: str | None = None
     message_code: str | None = None
     reply_to_message_id: int | None = None
+    function_called: str | None = None
+    ticket_refs: list[dict[str, Any]] | None = None
 
 
 @dataclass(frozen=True)
@@ -239,11 +241,12 @@ def insert_message(connection: TenantConnection, message: NewMessage) -> Message
     """Ghi một tin nhắn."""
     sql_text = f"""
         INSERT INTO chat_messages (session_id, sender_type, content, sources, answer_kind, message_code,
-                                   reply_to_message_id, created_at)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, clock_timestamp())
+                                   reply_to_message_id, function_called, ticket_refs, created_at)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, clock_timestamp())
         RETURNING {MESSAGE_COLUMNS}
     """  # noqa: S608
     sources = None if message.sources is None else Jsonb(message.sources)
+    ticket_refs = None if message.ticket_refs is None else Jsonb(message.ticket_refs)
     params = (
         message.session_id,
         message.sender_type,
@@ -252,6 +255,8 @@ def insert_message(connection: TenantConnection, message: NewMessage) -> Message
         message.answer_kind,
         message.message_code,
         message.reply_to_message_id,
+        message.function_called,
+        ticket_refs,
     )
     with connection.cursor(row_factory=class_row(MessageRecord)) as cursor:
         record = cursor.execute(sql_text, params).fetchone()

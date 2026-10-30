@@ -258,5 +258,61 @@
   "ticketAttachmentBytes": 1610612736,
   "aiCallsThisMonth": 1250,
   "aiCallHistory": {"2026-09": 2100},
-  "llmApiKey": "AIzaDEV-khoa-gia-lap-cua-dai-viet-000"
+  "llmApiKey": "AIzaDEV-khoa-gia-lap-cua-dai-viet-000",
+  "tickets": [
+    {
+      "id": 1,
+      "ticketCode": "NGHI_PHEP-202610-0001",
+      "formId": 11,
+      "formCode": "NGHI_PHEP",
+      "formName": "Đơn xin nghỉ phép",
+      "categoryName": "Nhân sự",
+      "creatorId": 9,
+      "status": "PENDING",
+      "priority": "NORMAL",
+      "createdHoursAgo": 15,
+      "submittedHoursAgo": 15,
+      "completedHoursAgo": null,
+      "steps": [
+        {
+          "id": 101,
+          "stepNo": 1,
+          "stepName": "Trưởng nhóm duyệt",
+          "status": "IN_PROGRESS",
+          "assigneeId": 8,
+          "delegatedFromId": null,
+          "startedHoursAgo": 15,
+          "completedHoursAgo": null,
+          "dueInHours": 33
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "ticketCode": "VAN_CHUYEN-202610-0001",
+      "formId": 21,
+      "formCode": "VAN_CHUYEN",
+      "formName": "Phiếu điều xe",
+      "categoryName": "Vận tải",
+      "creatorId": 10,
+      "status": "APPROVED",
+      "priority": "LOW",
+      "createdHoursAgo": 100,
+      "submittedHoursAgo": 100,
+      "completedHoursAgo": 90,
+      "steps": [
+        {
+          "id": 201,
+          "stepNo": 1,
+          "stepName": "Trưởng phòng Điều phối duyệt",
+          "status": "DONE",
+          "assigneeId": 5,
+          "delegatedFromId": null,
+          "startedHoursAgo": 100,
+          "completedHoursAgo": 90,
+          "dueInHours": null
+        }
+      ]
+    }
+  ]
 }

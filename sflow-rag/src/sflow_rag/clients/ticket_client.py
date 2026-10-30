@@ -1,8 +1,37 @@
-"""Gọi ticket-service: dung lượng tệp đính kèm đơn của doanh nghiệp. Chuyển tiếp mã thông báo của người đang thao
-tác — ticket-service lấy doanh nghiệp từ chính mã đó."""
+"""Gọi ticket-service: dung lượng tệp đính kèm đơn (điểm cuối nội bộ) và các danh sách đơn, chi tiết đơn (API công
+khai, như trình duyệt gọi) cho bốn hàm tra cứu của trợ lý. Mọi lời gọi chuyển tiếp mã thông báo của người đang thao
+tác — ticket-service lấy doanh nghiệp và tự kiểm quyền, phạm vi xem đơn từ chính mã đó.
+"""
 
-from sflow_rag.clients.http import CallContext, ServiceClient
-from sflow_rag.clients.schemas import AttachmentStorage
+from sflow_rag.clients.http import CallContext, QueryParams, ServiceClient, UpstreamResponseError
+from sflow_rag.clients.schemas import AttachmentStorage, TicketDetailView, TicketListRow
+
+LOOKUP_PAGE_SIZE = 10
+"""Số đơn tối đa mỗi danh sách trợ lý đọc."""
+
+CODE_SEARCH_PAGE_SIZE = 5
+"""Số dòng đọc khi dò một mã đơn trong danh sách."""
+
+NEWEST_FIRST = "submittedAt,desc"
+"""Sắp đơn gửi gần nhất lên đầu."""
+
+FORBIDDEN = 403
+"""Mã HTTP khi người gọi không có quyền xem danh sách."""
+
+ALL_TICKETS_PATH = "/api/t/tickets"
+"""Toàn bộ đơn của doanh nghiệp — chỉ người có quyền xem mọi đơn."""
+
+MINE_PATH = "/api/t/tickets/mine"
+"""Đơn người gọi đã gửi."""
+
+ASSIGNED_PATH = "/api/t/tickets/assigned"
+"""Việc đang chờ người gọi xử lý."""
+
+RELATED_PATH = "/api/t/tickets/related"
+"""Đơn người gọi gửi hoặc từng xử lý."""
+
+DEPARTMENT_PATH = "/api/t/tickets/department"
+"""Đơn của các đơn vị người gọi đang làm trưởng."""
 
 
 class TicketClient:
@@ -15,3 +44,52 @@ class TicketClient:
         """Tổng dung lượng tệp đính kèm đơn của doanh nghiệp người gọi, byte."""
         storage = self._client.get_data("/internal/storage/ticket-attachments", AttachmentStorage, context)
         return storage.total_bytes
+
+    def list_mine(self, context: CallContext, statuses: list[str]) -> list[TicketListRow]:
+        """Đơn người gọi đã gửi, kể cả nháp, mới nhất trước; `statuses` rỗng = mọi trạng thái."""
+        params: QueryParams = {"size": LOOKUP_PAGE_SIZE, "sort": NEWEST_FIRST}
+        if statuses:
+            params["status"] = statuses
+        return self._client.get_list(MINE_PATH, TicketListRow, context, params)
+
+    def list_assigned(self, context: CallContext) -> list[TicketListRow]:
+        """Bước đang giao cho người gọi — ticket-service sắp quá hạn lên đầu."""
+        return self._client.get_list(ASSIGNED_PATH, TicketListRow, context, {"size": LOOKUP_PAGE_SIZE})
+
+    def list_department(self, context: CallContext, statuses: list[str]) -> list[TicketListRow]:
+        """Đơn của các đơn vị người gọi đang làm trưởng.
+
+        Raises:
+            UpstreamResponseError: 403 khi người gọi không có quyền xem đơn đơn vị hoặc không phụ trách đơn vị nào.
+        """
+        params: QueryParams = {"size": LOOKUP_PAGE_SIZE, "sort": NEWEST_FIRST}
+        if statuses:
+            params["status"] = statuses
+        return self._client.get_list(DEPARTMENT_PATH, TicketListRow, context, params)
+
+    def find_ticket_id(self, context: CallContext, ticket_code: str, can_view_all: bool) -> int | None:
+        """Khoá của đơn có mã trùng khít, dò lần lượt các danh sách người gọi xem được (không có điểm cuối tra theo
+        mã); danh sách nào bị từ chối thì dò danh sách kế. `None` khi không thấy ở danh sách nào."""
+        paths = [RELATED_PATH, DEPARTMENT_PATH, ASSIGNED_PATH]
+        if can_view_all:
+            paths.insert(0, ALL_TICKETS_PATH)
+        params: QueryParams = {"q": ticket_code, "size": CODE_SEARCH_PAGE_SIZE}
+        for path in paths:
+            try:
+                rows = self._client.get_list(path, TicketListRow, context, params)
+            except UpstreamResponseError as error:
+                if error.status_code == FORBIDDEN:
+                    continue
+                raise
+            match = next((row for row in rows if row.ticket_code == ticket_code), None)
+            if match is not None:
+                return match.id
+        return None
+
+    def get_detail(self, context: CallContext, ticket_id: int) -> TicketDetailView:
+        """Chi tiết một đơn.
+
+        Raises:
+            UpstreamResponseError: 404 khi đơn không có hoặc nằm ngoài phạm vi xem của người gọi.
+        """
+        return self._client.get_data(f"/api/t/tickets/{ticket_id}", TicketDetailView, context)
