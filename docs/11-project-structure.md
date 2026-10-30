@@ -552,12 +552,12 @@ sflow-rag/                               MOD-11 · Phân hệ I · FR-68 → FR-
 │   │   ├── pipeline.py                  năm giai đoạn EXTRACT → CHUNK → EMBED → INDEX → ACTIVATE; lỗi tạm thời → lùi 1 rồi 5 phút, tối đa 3 lần (BR-99)
 │   │   ├── store.py                     SQL: lịch sử lần thử, giai đoạn, ghi đoạn + véc-tơ, KÍCH HOẠT trong MỘT giao dịch (BR-98), nhật ký mức dùng
 │   │   └── worker.py                    TÁC VỤ NỀN 9 — luồng nền; quét bù mỗi 2 phút và lúc khởi động; mỗi tenant tối đa một việc
-│   ├── vectorstore/                     ─── RANH GIỚI CỔNG / BỘ ĐIỀU HỢP — ADR-13
-│   │   ├── port.py                      VectorStorePort: tìm ĐÃ LỌC PHẠM VI — luôn trên kết nối Tenant DB đang mở
-│   │   ├── authorized_chunk.py          kiểu đoạn ĐÃ QUA BỘ LỌC — chỉ pg_vector_store.py dựng được (ADR-27)
-│   │   └── pg_vector_store.py           BỘ ĐIỀU HỢP DUY NHẤT: MỘT câu SQL nối đoạn → tệp → tài liệu, lọc phạm vi, rồi xếp hạng <=> · RRF khi bật tìm kiếm lai
+│   ├── vectorstore/                     ─── RANH GIỚI KHO VÉC-TƠ — ADR-13
+│   │   ├── seal.py                      dấu niêm phong — import-linter cấm mọi gói ngoài vectorstore/ nhập (ADR-27)
+│   │   ├── authorized.py                AuthorizedChunk: kiểu đoạn ĐÃ QUA BỘ LỌC — thiếu dấu niêm phong thì không tạo được
+│   │   └── pg_vector_store.py           hàm search DUY NHẤT: MỘT câu SQL nối đoạn → tệp → tài liệu, lọc phạm vi, rồi xếp hạng <=> · RRF khi bật tìm kiếm lai
 │   ├── retrieval/                       ─── TRUY XUẤT — 02 §5.9
-│   │   ├── service.py                   câu hỏi → véc-tơ → VectorStorePort → ngưỡng có căn cứ → top-5 AuthorizedChunk
+│   │   ├── retriever.py                 phạm vi đọc từ hồ sơ quyền → véc-tơ câu hỏi → search → ngưỡng có căn cứ → top-5 AuthorizedChunk
 │   │   ├── query_cache.py               đệm véc-tơ câu truy vấn gợi ý tài liệu trên Redis (FR-81) — không chứa dữ liệu cá nhân
 │   │   └── citation.py                  HẬU KIỂM: chỉ giữ [n] trỏ đúng đoạn đã cấp; không còn trích dẫn hợp lệ → MSG-123 (BR-94)
 │   ├── chat/                            ─── HỘI THOẠI — FR-71, FR-73, FR-84
@@ -593,7 +593,7 @@ sflow-rag/                               MOD-11 · Phân hệ I · FR-68 → FR-
 
 **Không đọc bảng của module khác** (`05` §9.5). Không có `readmodel/`; mọi dữ liệu khác đi qua `clients/`. Đổi đích gọi từ BE giả lập sang service thật chỉ bằng biến môi trường `SFLOW_URL_*`.
 
-**Kho véc-tơ là `pgvector` trong Tenant DB** (`ADR-13`). Bảy bảng do chính `rag-service` tạo bằng `migrations/` — không nằm trong `db/migration/tenant/` của `platform-service`. `indexing/store.py` ghi đoạn và véc-tơ bằng câu `INSERT` thường; `retrieval/` chỉ biết `VectorStorePort`; không tệp nào ngoài `vectorstore/pg_vector_store.py` được viết câu SQL có toán tử véc-tơ (luật import-linter, `rag-decisions.md` RAD-03).
+**Kho véc-tơ là `pgvector` trong Tenant DB** (`ADR-13`). Bảy bảng do chính `rag-service` tạo bằng `migrations/` — không nằm trong `db/migration/tenant/` của `platform-service`. `indexing/store.py` ghi đoạn và véc-tơ bằng câu `INSERT` thường; `retrieval/` chỉ gọi hàm `search` của kho véc-tơ; không tệp nào ngoài `vectorstore/pg_vector_store.py` được viết câu SQL có toán tử véc-tơ (`rag-decisions.md` RAD-03). Chỉ có một bộ điều hợp nên không tách giao diện cổng riêng — thêm kho thứ hai thì mới rút giao diện từ chữ ký hàm `search`. `devtools/retrieve.py` (chỉ ở dev) mở `GET /dev/retrieve?q=` để xem đoạn truy xuất kèm điểm theo phạm vi của người gọi.
 
 **Đổi nhà cung cấp mô hình ngôn ngữ** thì viết một bộ điều hợp mới cạnh `llm/gemini.py` theo giao diện `llm/embedding.py`, cộng khoá cấu hình. **Đổi mô hình** trong cùng nhà cung cấp chỉ sửa cấu hình (`EMBEDDING_MODEL` trong `config.py`, `ADR-29`).
 
@@ -1434,6 +1434,6 @@ Tra cứu ngày 07/10/2026. Cột *Cảnh báo* ghi rõ nguồn nào không kh�
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Bản nháp đầu. · v1.1 — 15/10/2026 — Hai repo, tám service, hạ tầng K3s theo `12`; 21/10/2026 — `rag-service` khai triển đầy đủ (pgvector trong Tenant DB, hàng đợi đánh chỉ mục, 7 bảng), tác vụ nền thứ chín, gói kiểm thử trợ lý, trợ lý lên Giai đoạn 3; 28/10/2026 — `rag-service` viết bằng Python ở `sflow-rag/` trong repo tài liệu, lấy dữ liệu module khác qua API: §2, §3, §4 (bảng đổi chỗ, §4.1), §4.8 vẽ lại, tác vụ nền 9 ở §4.10, kiểm thử của trợ lý ở §6, ảnh `rag-service` ở §8, dòng 21 → 24 và 43 ở §9, §11, §13, §14. Cây §4.8 khớp mã đã dựng: bóc tách là hàm thuần ở `ingestion/`, hàng đợi + bộ xử lý + bộ chạy nền ở `indexing/`, kho tệp ở `storage/`, `llm/embedding.py` thay `provider.py`; tác vụ nền 9 ở §4.10; dòng 22 ở §9. 29/10/2026 — §4.8: kho tri thức tách `browse.py`, `manage.py`, `views.py`; phạm vi đọc `reader_scope.py` chuyển từ `retrieval/` sang `security/` (tải tệp gốc và truy xuất dùng chung); migration thêm `V2__index_runs_no_cancelled.sql`.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Bản nháp đầu. · v1.1 — 15/10/2026 — Hai repo, tám service, hạ tầng K3s theo `12`; 21/10/2026 — `rag-service` khai triển đầy đủ (pgvector trong Tenant DB, hàng đợi đánh chỉ mục, 7 bảng), tác vụ nền thứ chín, gói kiểm thử trợ lý, trợ lý lên Giai đoạn 3; 28/10/2026 — `rag-service` viết bằng Python ở `sflow-rag/` trong repo tài liệu, lấy dữ liệu module khác qua API: §2, §3, §4 (bảng đổi chỗ, §4.1), §4.8 vẽ lại, tác vụ nền 9 ở §4.10, kiểm thử của trợ lý ở §6, ảnh `rag-service` ở §8, dòng 21 → 24 và 43 ở §9, §11, §13, §14. Cây §4.8 khớp mã đã dựng: bóc tách là hàm thuần ở `ingestion/`, hàng đợi + bộ xử lý + bộ chạy nền ở `indexing/`, kho tệp ở `storage/`, `llm/embedding.py` thay `provider.py`; tác vụ nền 9 ở §4.10; dòng 22 ở §9. 29/10/2026 — §4.8: kho tri thức tách `browse.py`, `manage.py`, `views.py`; phạm vi đọc `reader_scope.py` chuyển từ `retrieval/` sang `security/` (tải tệp gốc và truy xuất dùng chung); migration thêm `V2__index_runs_no_cancelled.sql`. 30/10/2026 — §4.8: `vectorstore/` khớp mã (`seal.py`, `authorized.py`, `pg_vector_store.py`, bỏ `port.py`), `retrieval/retriever.py` thay `service.py`, điểm cuối dev xem truy xuất.
 
 *Hết tài liệu PRS-MTA-01 v1.0.*

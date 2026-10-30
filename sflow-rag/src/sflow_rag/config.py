@@ -35,6 +35,14 @@ class LlmProvider(StrEnum):
     FAKE = "fake"
 
 
+DEFAULT_MIN_SIMILARITY: dict[LlmProvider, float] = {
+    LlmProvider.GEMINI: 0.5,
+    LlmProvider.FAKE: 0.05,
+}
+"""Ngưỡng có căn cứ mặc định theo bộ mô hình khi chưa khai `RETRIEVAL_MIN_SIMILARITY`. Số của Gemini là giá trị tạm,
+hiệu chỉnh lại bằng bộ câu hỏi vàng khi có khoá; số của bộ giả nghĩa là "câu hỏi và đoạn có chung ít nhất một từ"."""
+
+
 class AppEnv(StrEnum):
     """Môi trường chạy: `dev` mở thêm các điểm cuối thử nghiệm, `prod` thì không."""
 
@@ -81,6 +89,18 @@ class Settings(BaseSettings):
         default=60, ge=1, description="Số lần gọi nhúng tối đa mỗi phút bằng khoá nền tảng, tính chung mọi bản sao"
     )
 
+    retrieval_top_k: int = Field(default=5, ge=1, le=20, description="Số đoạn đưa cho mô hình mỗi câu hỏi")
+    retrieval_candidates: int = Field(
+        default=20, ge=1, le=100, description="Số ứng viên mỗi danh sách trước khi cắt còn RETRIEVAL_TOP_K"
+    )
+    retrieval_min_similarity: float | None = Field(
+        default=None,
+        ge=-1,
+        le=1,
+        description="Ngưỡng có căn cứ (độ giống cô-sin của đoạn gần nhất); để trống thì lấy mặc định theo bộ mô hình",
+    )
+    retrieval_hybrid: bool = Field(default=False, description="Tìm kết hợp từ khoá với tìm theo nghĩa")
+
     tenant_pool_max_size: int = Field(default=2, ge=1, le=10, description="Số kết nối tối đa mỗi tenant")
     tenant_pool_idle_seconds: int = Field(default=1800, ge=60, description="Đóng bể của tenant sau chừng này giây rảnh")
 
@@ -92,10 +112,10 @@ class Settings(BaseSettings):
             return None
         return value.strip().rstrip("/")
 
-    @field_validator("llm_provider", mode="before")
+    @field_validator("llm_provider", "retrieval_min_similarity", mode="before")
     @classmethod
     def empty_provider_is_unset(cls, value: object) -> object:
-        """`LLM_PROVIDER=` để trống trong tệp `.env` nghĩa là chưa khai."""
+        """Biến để trống trong tệp `.env` (`LLM_PROVIDER=`, `RETRIEVAL_MIN_SIMILARITY=`) nghĩa là chưa khai."""
         if isinstance(value, str) and value.strip() == "":
             return None
         return value
@@ -126,6 +146,12 @@ class Settings(BaseSettings):
         if provider is LlmProvider.FAKE and self.app_env is not AppEnv.DEV:
             raise ValueError("Bộ mô hình giả chỉ dùng ở APP_ENV=dev — đặt GEMINI_API_KEY cho môi trường chạy thật")
         return provider
+
+    def resolved_min_similarity(self) -> float:
+        """Ngưỡng có căn cứ: khai rõ thì theo khai báo, không thì mặc định của bộ mô hình đang dùng."""
+        if self.retrieval_min_similarity is not None:
+            return self.retrieval_min_similarity
+        return DEFAULT_MIN_SIMILARITY[self.resolved_llm_provider()]
 
     def service_url(self, service: BackendService) -> str:
         """Địa chỉ của một service: biến riêng `SFLOW_URL_<TÊN>` nếu có, không thì `SFLOW_BE_BASE_URL`."""

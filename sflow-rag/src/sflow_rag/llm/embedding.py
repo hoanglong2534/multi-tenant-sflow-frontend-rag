@@ -48,6 +48,15 @@ class EmbeddingProvider(Protocol):
         """
         ...
 
+    def embed_query(self, text: str) -> EmbeddingBatch:
+        """Nhúng một câu hỏi để tìm đoạn gần nhất — loại tác vụ "câu hỏi", khác loại "tài liệu" của đoạn.
+
+        Raises:
+            LlmTemporaryError: quá tốc độ, lỗi phía dịch vụ, hết thời gian chờ.
+            LlmPermanentError: dịch vụ từ chối yêu cầu.
+        """
+        ...
+
 
 def index_version(model_id: str, chunker_version: str) -> str:
     """Phiên bản chỉ mục `mô hình@số chiều/bộ chia đoạn`, ví dụ `gemini-embedding-2@768/c1` — đổi một trong ba thì

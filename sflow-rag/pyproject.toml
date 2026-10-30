@@ -103,7 +103,8 @@ layers = [
     "sflow_rag.devtools | sflow_rag.knowledge",
     "sflow_rag.deps",
     "sflow_rag.context",
-    "sflow_rag.indexing",
+    "sflow_rag.indexing | sflow_rag.retrieval",
+    "sflow_rag.vectorstore",
     "sflow_rag.tenancy",
     "sflow_rag.llm",
     "sflow_rag.security | sflow_rag.migrations | sflow_rag.ingestion | sflow_rag.storage",
@@ -124,6 +125,8 @@ source_modules = [
     "sflow_rag.storage",
     "sflow_rag.indexing",
     "sflow_rag.llm",
+    "sflow_rag.vectorstore",
+    "sflow_rag.retrieval",
 ]
 forbidden_modules = ["sflow_rag.config"]
 
@@ -139,3 +142,26 @@ forbidden_modules = [
     "sflow_rag.clients.ticket_client",
 ]
 allow_indirect_imports = true  # tầng nghiệp vụ được gọi xuống SQL và client; chỉ cấm điểm cuối import thẳng
+
+[[tool.importlinter.contracts]]
+name = "Chỉ kho véc-tơ cầm dấu niêm phong — ngoài kho véc-tơ không ai dựng được đoạn đã kiểm quyền"
+type = "forbidden"
+source_modules = [
+    "sflow_rag.main",
+    "sflow_rag.devtools",
+    "sflow_rag.knowledge",
+    "sflow_rag.deps",
+    "sflow_rag.context",
+    "sflow_rag.indexing",
+    "sflow_rag.retrieval",
+    "sflow_rag.tenancy",
+    "sflow_rag.llm",
+    "sflow_rag.security",
+    "sflow_rag.migrations",
+    "sflow_rag.ingestion",
+    "sflow_rag.storage",
+    "sflow_rag.clients",
+    "sflow_rag.common",
+]
+forbidden_modules = ["sflow_rag.vectorstore.seal"]
+allow_indirect_imports = true  # nhập kiểu đoạn (mô-đun đó nhập dấu để kiểm) thì được; chỉ cấm nhập thẳng dấu

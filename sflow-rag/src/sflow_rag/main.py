@@ -15,7 +15,7 @@ from fastapi.openapi.utils import get_openapi
 from sflow_rag.common.errors import install_error_handlers
 from sflow_rag.config import AppEnv, get_settings
 from sflow_rag.context import AppContext, build_context
-from sflow_rag.devtools import whoami
+from sflow_rag.devtools import retrieve, whoami
 from sflow_rag.knowledge import api as knowledge_api
 
 SERVICE_TITLE = "SFLOW rag-service"
@@ -84,5 +84,6 @@ def create_app(context: AppContext | None = None) -> FastAPI:
     app.include_router(knowledge_api.router)
     if settings.app_env == AppEnv.DEV:
         app.include_router(whoami.router)
+        app.include_router(retrieve.router)
     app.openapi = lambda: build_openapi(app)  # type: ignore[method-assign]  # cách FastAPI cho phép thay bộ sinh OpenAPI
     return app

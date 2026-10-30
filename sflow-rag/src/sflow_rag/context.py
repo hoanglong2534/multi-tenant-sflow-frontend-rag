@@ -1,8 +1,8 @@
 """Các thành phần dùng chung của cả tiến trình — tạo một lần lúc khởi động, đóng khi dừng.
 
-Gồm cấu hình, bộ đệm, client tới ba service Java, bộ đọc thông số doanh nghiệp, hồ sơ quyền, các bể kết nối, kho tệp
-và bộ chạy nền đánh chỉ mục. Kiểm thử dựng `AppContext` riêng (bộ đệm trong bộ nhớ, BE giả lập trong tiến trình) rồi
-truyền vào `create_app`.
+Gồm cấu hình, bộ đệm, client tới ba service Java, bộ đọc thông số doanh nghiệp, hồ sơ quyền, các bể kết nối, kho tệp,
+bộ truy xuất và bộ chạy nền đánh chỉ mục. Kiểm thử dựng `AppContext` riêng (bộ đệm trong bộ nhớ, BE giả lập trong tiến
+trình) rồi truyền vào `create_app`.
 """
 
 from collections.abc import Iterator
@@ -24,6 +24,7 @@ from sflow_rag.llm.embedding import EmbeddingProvider, index_version
 from sflow_rag.llm.fake import FakeEmbeddingProvider
 from sflow_rag.llm.gemini import GeminiEmbeddingProvider
 from sflow_rag.llm.rate_limit import MinuteRateLimiter
+from sflow_rag.retrieval.retriever import RetrievalSettings, Retriever
 from sflow_rag.security.access_profile import AccessProfileService
 from sflow_rag.storage.file_store import FileStore
 from sflow_rag.tenancy.pools import TenantConnection, TenantPools
@@ -45,6 +46,7 @@ class AppContext:
     pools: TenantPools
     files: FileStore
     embedder: EmbeddingProvider
+    retriever: Retriever
     indexing: IndexingWorker = field(init=False)
     """Bộ chạy nền đánh chỉ mục — dựng sau cùng vì cần chính các thành phần ở trên."""
 
@@ -99,6 +101,7 @@ def build_context(
         for service in BackendService
     }
     used_cache = cache if cache is not None else RedisCache.from_url(settings.redis_url)
+    used_embedder = embedder or build_embedder(settings)
     platform = PlatformClient(clients[BackendService.PLATFORM])
     org = OrgClient(clients[BackendService.ORG])
     context = AppContext(
@@ -112,7 +115,8 @@ def build_context(
         profiles=AccessProfileService(org, used_cache),
         pools=TenantPools(settings.aes_key, settings.tenant_pool_max_size, settings.tenant_pool_idle_seconds),
         files=files or FileStore(settings.upload_dir),
-        embedder=embedder or build_embedder(settings),
+        embedder=used_embedder,
+        retriever=build_retriever(settings, used_embedder),
     )
     context.indexing = IndexingWorker(
         context.platform.list_ai_tenants, context.open_tenant_connection, build_pipeline(context, used_cache)
@@ -125,6 +129,17 @@ def build_embedder(settings: Settings) -> EmbeddingProvider:
     if settings.resolved_llm_provider() is LlmProvider.FAKE or settings.gemini_api_key is None:
         return FakeEmbeddingProvider()
     return GeminiEmbeddingProvider(settings.gemini_api_key.get_secret_value(), settings.embedding_model)
+
+
+def build_retriever(settings: Settings, embedder: EmbeddingProvider) -> Retriever:
+    """Bộ truy xuất theo cấu hình, so véc-tơ câu hỏi với đoạn cùng phiên bản chỉ mục của bộ nhúng đang dùng."""
+    retrieval = RetrievalSettings(
+        top_k=settings.retrieval_top_k,
+        candidates=max(settings.retrieval_candidates, settings.retrieval_top_k),
+        min_similarity=settings.resolved_min_similarity(),
+        hybrid=settings.retrieval_hybrid,
+    )
+    return Retriever(embedder, index_version(embedder.model_id, CHUNKER_VERSION), retrieval)
 
 
 def build_pipeline(context: AppContext, cache: Cache) -> IndexingPipeline:

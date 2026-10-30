@@ -1,0 +1,84 @@
+"""Truy xuất các đoạn có căn cứ cho một câu hỏi, theo đúng phạm vi đọc của người hỏi.
+
+Phạm vi đọc dựng từ hồ sơ quyền của chính người hỏi (đơn vị lên tới gốc, vai trò, quyền quản lý kho) — không bao giờ
+từ nội dung câu hỏi. "Không có tài liệu nào nói tới" và "có nhưng người hỏi không được đọc" cùng ra danh sách rỗng, để
+câu từ chối như nhau và không lộ tài liệu cấm có tồn tại.
+"""
+
+from dataclasses import dataclass
+
+from sflow_rag.clients.schemas import AccessProfile
+from sflow_rag.llm.embedding import EmbeddingProvider
+from sflow_rag.security.reader_scope import reader_scope
+from sflow_rag.tenancy.pools import TenantConnection
+from sflow_rag.vectorstore.authorized import AuthorizedChunk
+from sflow_rag.vectorstore.pg_vector_store import VectorQuery, search
+
+
+@dataclass(frozen=True)
+class RetrievalSettings:
+    """Tham số truy xuất, đọc từ cấu hình."""
+
+    top_k: int
+    """Số đoạn đưa cho mô hình."""
+    candidates: int
+    """Số ứng viên mỗi danh sách trước khi cắt còn `top_k`."""
+    min_similarity: float
+    """Ngưỡng có căn cứ: đoạn giống câu hỏi nhất phải đạt độ giống cô-sin này, không thì coi như không có tài liệu."""
+    hybrid: bool
+    """Tìm kết hợp từ khoá."""
+
+
+@dataclass(frozen=True)
+class RetrievalResult:
+    """Kết quả truy xuất một câu hỏi."""
+
+    chunks: list[AuthorizedChunk]
+    """Đoạn có căn cứ, giống câu hỏi nhất trước; rỗng khi không đạt ngưỡng."""
+    best_similarity: float | None
+    """Độ giống của đoạn gần nhất trong phạm vi đọc, kể cả khi không đạt ngưỡng; `None` khi không có đoạn nào."""
+    threshold: float
+    """Ngưỡng có căn cứ đã áp."""
+    query_tokens: int
+    """Số token của lượt nhúng câu hỏi — để ghi mức dùng."""
+
+    @property
+    def grounded(self) -> bool:
+        """Có đoạn đạt ngưỡng để trả lời."""
+        return bool(self.chunks)
+
+
+class Retriever:
+    """Bộ truy xuất dùng chung cả tiến trình; mọi thứ của một câu hỏi truyền qua tham số."""
+
+    def __init__(self, embedder: EmbeddingProvider, index_version: str, settings: RetrievalSettings) -> None:
+        self._embedder = embedder
+        self._index_version = index_version
+        self._settings = settings
+
+    def retrieve(self, connection: TenantConnection, profile: AccessProfile, question: str) -> RetrievalResult:
+        """Đoạn có căn cứ cho câu hỏi trên CSDL của doanh nghiệp người hỏi.
+
+        Raises:
+            LlmTemporaryError: dịch vụ nhúng tạm không phục vụ được.
+            LlmPermanentError: dịch vụ nhúng từ chối yêu cầu.
+        """
+        settings = self._settings
+        embedded = self._embedder.embed_query(question)
+        query = VectorQuery(
+            vector=embedded.vectors[0],
+            index_version=self._index_version,
+            text=question,
+            limit=settings.top_k,
+            candidates=settings.candidates,
+            hybrid=settings.hybrid,
+        )
+        found = search(connection, reader_scope(profile), query)
+        best = max((chunk.similarity for chunk in found), default=None)
+        is_grounded = best is not None and best >= settings.min_similarity
+        return RetrievalResult(
+            chunks=found if is_grounded else [],
+            best_similarity=best,
+            threshold=settings.min_similarity,
+            query_tokens=embedded.input_tokens,
+        )

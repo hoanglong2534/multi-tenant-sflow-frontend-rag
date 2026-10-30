@@ -94,6 +94,19 @@ Cùng mã thông báo quản trị (`minhlong 1`):
 
 Đại Việt (`daiviet 1`) có khoá mô hình riêng giả trong BE giả lập — số liệu đầu trang báo `usesOwnKey: true`.
 
+## Xem truy xuất có lọc quyền ở Swagger
+
+`GET /dev/retrieve?q=<câu hỏi>` (chỉ có khi `APP_ENV=dev`) trả các đoạn trợ lý sẽ dùng để trả lời, gần nhất trước, kèm độ giống cô-sin (`similarity`), ngưỡng có căn cứ đang áp và `grounded` — không gọi mô hình trả lời, không tính lượt hỏi. Tải tài liệu *Định mức văn phòng phẩm 2026* với phạm vi Khối Văn phòng (`{"scopeType": "DEPARTMENT", "scopeDeptId": 3}`) rồi hỏi `Định mức giấy A4 mỗi quý của nhân viên văn phòng là bao nhiêu?`:
+
+| Mã thông báo | Kết quả |
+|---|---|
+| `minhlong 6` (Phòng Nhân sự, thuộc Khối Văn phòng) | Có đoạn của *Định mức văn phòng phẩm* |
+| `minhlong 5` (Phòng Kế hoạch, Khối Sản xuất) | Không có đoạn nào của tài liệu đó — chỉ đoạn của tài liệu toàn công ty |
+| `minhlong 1` (quản trị) | Thấy mọi tài liệu |
+| đổi phạm vi bằng `PUT …/documents/{id}/scope` | Câu hỏi kế tiếp đã theo phạm vi mới |
+
+Câu không liên quan tới tài liệu nào → `grounded: false`, `chunks` rỗng (trợ lý sẽ từ chối). Cấu hình ở `.env`: `RETRIEVAL_TOP_K` (5), `RETRIEVAL_CANDIDATES` (20), `RETRIEVAL_MIN_SIMILARITY` (để trống = Gemini 0,5 tạm thời, bộ nhúng giả 0,05), `RETRIEVAL_HYBRID` (tìm kết hợp từ khoá, mặc định tắt).
+
 Gọi thử BE giả lập (mã xác thực nội bộ lấy ở `.env`):
 
 ```bash

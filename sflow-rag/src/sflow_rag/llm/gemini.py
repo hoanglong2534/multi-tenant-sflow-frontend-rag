@@ -25,6 +25,9 @@ REQUEST_TIMEOUT = 408
 DOCUMENT_TASK = "RETRIEVAL_DOCUMENT"
 """Loại tác vụ khi nhúng đoạn tài liệu."""
 
+QUERY_TASK = "RETRIEVAL_QUERY"
+"""Loại tác vụ khi nhúng câu hỏi để tìm đoạn tài liệu."""
+
 
 class GeminiEmbeddingProvider:
     """Nhúng bằng một khoá Gemini. An toàn đa luồng (SDK dùng một kết nối HTTP giữ sẵn)."""
@@ -42,7 +45,14 @@ class GeminiEmbeddingProvider:
 
     def embed_documents(self, texts: list[str]) -> EmbeddingBatch:
         """Nhúng một lô đoạn tài liệu trong một lần gọi."""
-        config = types.EmbedContentConfig(task_type=DOCUMENT_TASK, output_dimensionality=EMBEDDING_DIMENSIONS)
+        return self._embed(texts, DOCUMENT_TASK)
+
+    def embed_query(self, text: str) -> EmbeddingBatch:
+        """Nhúng một câu hỏi."""
+        return self._embed([text], QUERY_TASK)
+
+    def _embed(self, texts: list[str], task_type: str) -> EmbeddingBatch:
+        config = types.EmbedContentConfig(task_type=task_type, output_dimensionality=EMBEDDING_DIMENSIONS)
         contents = [types.Content(parts=[types.Part(text=text)]) for text in texts]
         try:
             response = self._client.models.embed_content(model=self._model, contents=contents, config=config)

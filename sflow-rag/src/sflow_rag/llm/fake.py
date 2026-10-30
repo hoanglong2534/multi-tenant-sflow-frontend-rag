@@ -49,6 +49,10 @@ class FakeEmbeddingProvider:
         tokens = sum(len(text) for text in texts) // CHARS_PER_TOKEN
         return EmbeddingBatch(vectors=[fake_vector(text) for text in texts], input_tokens=tokens)
 
+    def embed_query(self, text: str) -> EmbeddingBatch:
+        """Véc-tơ của câu hỏi — cùng cách tính với đoạn tài liệu; lỗi đã cài thì ném lỗi đó."""
+        return self.embed_documents([text])
+
 
 def fake_vector(text: str) -> list[float]:
     """Véc-tơ độ dài 1: mỗi từ (đã bỏ dấu, viết thường) cộng 1 vào một chiều chọn theo băm của từ."""

@@ -79,6 +79,29 @@ def test_gemini_mot_lan_goi_cho_ca_lo_dung_loai_tac_vu_va_so_chieu_vec_to_duoc_c
     assert batch.input_tokens > 0
 
 
+def test_gemini_nhung_cau_hoi_dung_loai_tac_vu_cau_hoi() -> None:
+    """Câu hỏi nhúng bằng loại tác vụ "câu hỏi" (khác loại "tài liệu" của đoạn), một véc-tơ 768 chiều đã chuẩn hoá."""
+    sent: list[dict[str, object]] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        sent.extend(json.loads(request.content)["requests"])
+        values = [0.0, 2.0] + [0.0] * (EMBEDDING_DIMENSIONS - 2)
+        return httpx.Response(200, json={"embeddings": [{"values": values}]})
+
+    batch = _gemini(answer).embed_query("Nghỉ phép năm được bao nhiêu ngày?")
+    assert [item["taskType"] for item in sent] == ["RETRIEVAL_QUERY"]
+    assert batch.vectors == [[0.0, 1.0] + [0.0] * (EMBEDDING_DIMENSIONS - 2)]
+
+
+def test_bo_nhung_gia_nhung_cau_hoi_cung_cach_voi_doan() -> None:
+    """Bộ giả nhúng câu hỏi ra đúng véc-tơ như nhúng một đoạn cùng chữ, và cũng ném lỗi đã cài."""
+    provider = FakeEmbeddingProvider()
+    assert provider.embed_query("nghỉ phép năm").vectors == [fake_vector("nghỉ phép năm")]
+    provider.fail_next(LlmTemporaryError("bận"))
+    with pytest.raises(LlmTemporaryError):
+        provider.embed_query("nghỉ phép năm")
+
+
 @pytest.mark.parametrize(
     ("status", "expected", "rate_limited"),
     [
