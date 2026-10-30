@@ -3,9 +3,11 @@
  * từ tài liệu nội bộ người hỏi được đọc (kèm dấu `[n]` mở được đoạn gốc) hoặc tra cứu đơn của chính người hỏi. Câu trả lời
  * chỉ hiện một lần khi máy chủ đã kiểm trích dẫn xong; trong lúc chờ có chỉ báo ba chấm và nút Dừng chờ. Hết lượt hỏi tháng,
  * nền tảng hết lượt chung trong ngày thì khoá ô nhập. Phiên đang mở nằm trên địa chỉ trang (`?session=`); phiên mới chỉ được
- * tạo khi gửi câu hỏi đầu tiên. Dữ liệu lấy qua hook ở chatQueries.ts.
+ * tạo khi gửi câu hỏi đầu tiên. Trên điện thoại cột phiên vào ngăn kéo, vùng hỏi đáp cao trọn màn để ô nhập luôn ở đáy.
+ * Dữ liệu lấy qua hook ở chatQueries.ts.
  */
-import { App, Alert, Button, Card, Flex, Skeleton, Typography, theme } from 'antd';
+import { HistoryOutlined } from '@ant-design/icons';
+import { App, Alert, Button, Card, Drawer, Flex, Skeleton, Typography, theme } from 'antd';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
@@ -16,8 +18,10 @@ import { QueryStateView } from '@/components/feedback/QueryStateView';
 import { SourceModal } from '@/components/knowledge/SourceModal';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
+import { useCompactButtonSize, useViewport } from '@/hooks/useViewport';
 import { isAppError, type AppError } from '@/lib/api/envelope';
 import { currentLanguage } from '@/lib/i18n/i18n';
+import { layoutSize } from '@/lib/theme/tokens';
 import type { KnowledgeSource } from '@/lib/knowledge/sourceTypes';
 import { formatDateTime } from '@/utils/format/dateTime';
 import { formatNumber } from '@/utils/format/number';
@@ -40,6 +44,10 @@ const SIDEBAR_WIDTH = 260;
 /** Chiều cao vùng hỏi đáp: trọn màn hình trừ thanh trên, tiêu đề trang và lề. */
 const CHAT_HEIGHT = 'calc(100vh - 220px)';
 const CHAT_MIN_HEIGHT = 520;
+/** Chiều cao tối thiểu vùng hỏi đáp trên điện thoại — máy màn thấp vẫn thấy vài tin nhắn phía trên ô nhập. */
+const PHONE_CHAT_MIN_HEIGHT = 320;
+/** Bề rộng ngăn kéo phiên trên điện thoại: chừa một dải bên phải để người dùng thấy vẫn đang ở trang hỏi đáp. */
+const PHONE_SESSIONS_WIDTH = 'min(320px, 85vw)';
 /** Cuộn lên cách đỉnh khung hội thoại dưới bấy nhiêu điểm ảnh thì tải lô tin nhắn cũ hơn. */
 const LOAD_OLDER_THRESHOLD_PX = 40;
 /** Bốn câu hỏi gợi ý ở màn chào của phiên mới. */
@@ -133,6 +141,8 @@ export function AssistantChatPage() {
   const { t } = useTranslation('i_assistant');
   const { token } = theme.useToken();
   const { modal } = App.useApp();
+  const { isPhone } = useViewport();
+  const buttonSize = useCompactButtonSize();
   const [searchParams, setSearchParams] = useSearchParams();
   const sessionId = parseId(searchParams.get('session'));
   const sessions = useChatSessions({ page: 0, size: RECENT_SESSIONS });
@@ -148,6 +158,7 @@ export function AssistantChatPage() {
   const [blockedError, setBlockedError] = useState<AppError | null>(null);
   const [sendError, setSendError] = useState<AppError | null>(null);
   const [openedSource, setOpenedSource] = useState<KnowledgeSource | null>(null);
+  const [sessionsOpen, setSessionsOpen] = useState(false);
   const sendCounter = useRef(0);
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -186,6 +197,7 @@ export function AssistantChatPage() {
   }, [lastQuestionId, pendingHere, sessionId]);
 
   const openSession = (id: number | null) => {
+    setSessionsOpen(false);
     setFailure(null);
     setSendError(null);
     setSearchParams(id === null ? {} : { session: String(id) });
@@ -250,43 +262,103 @@ export function AssistantChatPage() {
 
   const showWelcome = !pendingHere && (sessionId === null || (messages.isSuccess && exchanges.length === 0));
 
-  return (
-    <PageContainer>
-      <PageHeader title={t('screens.SCR-64')} extra={quota ? <QuotaLabel quota={quota} /> : null} />
-      <Flex gap={token.margin} align="stretch" style={{ height: CHAT_HEIGHT, minHeight: CHAT_MIN_HEIGHT }}>
+  const sidebar = (
+    <SessionSidebar
+      sessions={sessions.data?.items}
+      activeId={sessionId}
+      onOpen={openSession}
+      onNew={() => openSession(null)}
+      onDelete={confirmDelete}
+      hideHeading={isPhone}
+    />
+  );
+
+  const headerExtra = (
+    <Flex align="center" wrap gap={token.marginSM}>
+      {quota ? <QuotaLabel quota={quota} /> : null}
+      {isPhone ? (
+        <Button icon={<HistoryOutlined />} onClick={() => setSessionsOpen(true)} data-testid="open-sessions">
+          {t('chat.sessions')}
+        </Button>
+      ) : null}
+    </Flex>
+  );
+
+  const chatArea = (
+    <Flex
+      gap={token.margin}
+      align="stretch"
+      style={isPhone ? { flex: 1, minHeight: PHONE_CHAT_MIN_HEIGHT } : { height: CHAT_HEIGHT, minHeight: CHAT_MIN_HEIGHT }}
+    >
+      {isPhone ? null : (
         <Card variant="outlined" style={{ width: SIDEBAR_WIDTH, flexShrink: 0 }} styles={{ body: { height: '100%', padding: token.paddingSM } }}>
-          <SessionSidebar sessions={sessions.data?.items} activeId={sessionId} onOpen={openSession} onNew={() => openSession(null)} onDelete={confirmDelete} />
+          {sidebar}
         </Card>
-        <Card variant="outlined" style={{ flex: 1, minWidth: 0 }} styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', gap: token.marginSM, padding: token.paddingSM } }}>
-          <div ref={scrollRef} onScroll={loadOlderOnScroll} style={{ flex: 1, overflowY: 'auto', paddingInline: token.paddingXS }} data-testid="chat-scroll">
-            <QueryStateView isLoading={false} error={sessionId !== null ? messages.error : null} onRetry={() => void messages.refetch()}>
-              {messages.hasNextPage ? (
-                <Flex justify="center" style={{ marginBottom: token.marginSM }}>
-                  <Button size="small" loading={messages.isFetchingNextPage} onClick={() => void messages.fetchNextPage()}>
-                    {t('chat.loadOlder')}
-                  </Button>
-                </Flex>
-              ) : null}
-              {sessionId !== null && messages.isLoading ? <Skeleton active paragraph={{ rows: 4 }} /> : null}
-              {showWelcome ? <WelcomeView disabled={sendLocked} onAsk={(question) => void send(question)} /> : null}
-              <ChatThread
-                exchanges={exchanges}
-                failedQuestionId={failedQuestionId}
-                pending={pendingHere ? pendingView : null}
-                sendLocked={sendLocked}
-                onStop={stopWaiting}
-                onResend={(question) => void send(question.content, question)}
-                onRate={(answer, rating) => rate.mutate({ messageId: answer.id, rating })}
-                onOpenSource={setOpenedSource}
-              />
-            </QueryStateView>
-          </div>
-          {sendError?.code ? <Alert type="error" showIcon closable onClose={() => setSendError(null)} message={<MessageText code={sendError.code} params={sendError.params} />} /> : null}
-          <ComposerBanners quota={quota} blockedError={blockedError} />
-          <QuestionComposer disabled={sendLocked} onSend={(question) => void send(question)} autoFocus />
-        </Card>
-      </Flex>
+      )}
+      <Card variant="outlined" style={{ flex: 1, minWidth: 0 }} styles={{ body: { height: '100%', display: 'flex', flexDirection: 'column', gap: token.marginSM, padding: token.paddingSM } }}>
+        <div ref={scrollRef} onScroll={loadOlderOnScroll} style={{ flex: 1, overflowY: 'auto', paddingInline: token.paddingXS }} data-testid="chat-scroll">
+          <QueryStateView isLoading={false} error={sessionId !== null ? messages.error : null} onRetry={() => void messages.refetch()}>
+            {messages.hasNextPage ? (
+              <Flex justify="center" style={{ marginBottom: token.marginSM }}>
+                <Button size={buttonSize} loading={messages.isFetchingNextPage} onClick={() => void messages.fetchNextPage()}>
+                  {t('chat.loadOlder')}
+                </Button>
+              </Flex>
+            ) : null}
+            {sessionId !== null && messages.isLoading ? <Skeleton active paragraph={{ rows: 4 }} /> : null}
+            {showWelcome ? <WelcomeView disabled={sendLocked} onAsk={(question) => void send(question)} /> : null}
+            <ChatThread
+              exchanges={exchanges}
+              failedQuestionId={failedQuestionId}
+              pending={pendingHere ? pendingView : null}
+              sendLocked={sendLocked}
+              onStop={stopWaiting}
+              onResend={(question) => void send(question.content, question)}
+              onRate={(answer, rating) => rate.mutate({ messageId: answer.id, rating })}
+              onOpenSource={setOpenedSource}
+            />
+          </QueryStateView>
+        </div>
+        {sendError?.code ? <Alert type="error" showIcon closable onClose={() => setSendError(null)} message={<MessageText code={sendError.code} params={sendError.params} />} /> : null}
+        <ComposerBanners quota={quota} blockedError={blockedError} />
+        {/* Trên điện thoại không tự đặt con trỏ: bàn phím ảo bật lên ngay sẽ che nửa màn khi người dùng chỉ muốn đọc phiên cũ */}
+        <QuestionComposer disabled={sendLocked} onSend={(question) => void send(question)} autoFocus={!isPhone} />
+      </Card>
+    </Flex>
+  );
+
+  const content = (
+    <>
+      <PageHeader title={t('screens.SCR-64')} extra={headerExtra} />
+      {chatArea}
       <SourceModal source={openedSource} snapshot onClose={() => setOpenedSource(null)} />
-    </PageContainer>
+    </>
+  );
+
+  if (!isPhone) return <PageContainer>{content}</PageContainer>;
+  // Trên điện thoại trang cao đúng phần màn dưới thanh trên (đơn vị dvh trừ cả thanh địa chỉ của trình duyệt), vùng hỏi
+  // đáp giãn hết phần còn lại — ô nhập luôn nằm ở đáy màn mà không phải cuộn cả trang
+  return (
+    <div
+      data-testid="chat-phone-page"
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: `calc(100dvh - ${layoutSize.headerHeight + token.lineWidth}px)`,
+        padding: `${token.padding}px ${token.padding}px calc(${token.padding}px + env(safe-area-inset-bottom))`,
+      }}
+    >
+      {content}
+      <Drawer
+        placement="left"
+        width={PHONE_SESSIONS_WIDTH}
+        title={t('chat.sessions')}
+        open={sessionsOpen}
+        onClose={() => setSessionsOpen(false)}
+        styles={{ body: { padding: token.paddingSM } }}
+      >
+        {sidebar}
+      </Drawer>
+    </div>
   );
 }

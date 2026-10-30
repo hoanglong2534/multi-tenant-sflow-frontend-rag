@@ -4,7 +4,7 @@
  * (máy chủ trả ở trang đăng nhập và sau đăng nhập) đi vào đây dưới dạng tham số.
  * Token chuyển động của antd lấy từ lib/motion/tokens.ts để modal, dropdown cùng nhịp với hiệu ứng tự viết;
  * người xem bật giảm chuyển động thì tắt hẳn chuyển động của antd (`motion: false`).
- * Trên điện thoại nút và ô nhập cao 44 px để chạm bằng ngón tay không trượt.
+ * Trên điện thoại nút và ô nhập cao 44 px để chạm bằng ngón tay không trượt; khối kết quả thu nhỏ tiêu đề và biểu tượng.
  */
 import type { ThemeConfig } from 'antd';
 
@@ -14,6 +14,11 @@ import { baseTheme, layoutSize, palette, PLATFORM_DEFAULT_PRIMARY } from './toke
 
 /** Chiều cao nút, ô nhập cỡ nhỏ trên điện thoại (nút phụ trong bảng, chip lọc). */
 const PHONE_CONTROL_HEIGHT_SM = 36;
+/**
+ * Khối kết quả (thanh toán xong, không có quyền, lỗi tải) trên điện thoại: tiêu đề 18 px, biểu tượng 56 px — cỡ mặc định
+ * 24 px / 72 px làm câu báo dài chiếm nửa màn.
+ */
+const PHONE_RESULT = { titleFontSize: 18, iconFontSize: 56 };
 
 /** Mã màu dạng `#RRGGBB` — 6 chữ số thập lục phân. */
 const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
@@ -62,6 +67,7 @@ export function buildTheme(options: ThemeOptions = {}): ThemeConfig {
       ...baseTheme.components,
       // Mục menu đang chọn: nền màu chủ đạo, chữ trắng — đúng mẫu Figma, đổi theo tenant
       Menu: { ...baseTheme.components?.Menu, itemSelectedBg: colorPrimary, itemSelectedColor: palette.onBrand },
+      ...(options.isPhone ? { Result: { ...baseTheme.components?.Result, ...PHONE_RESULT } } : {}),
     },
   };
 }

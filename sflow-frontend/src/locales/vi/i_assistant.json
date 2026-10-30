@@ -321,6 +321,7 @@
     "searchPlaceholder": "Từ khoá trong câu hỏi hoặc câu trả lời",
     "range": "Khoảng ngày",
     "rangeChip": "Từ {{from}} đến {{to}}",
+    "allLoaded": "Đã hiện hết {{n}} phiên",
     "ask": "Hỏi trợ lý",
     "empty": "Bạn chưa đặt câu hỏi nào cho trợ lý ảo. Trợ lý trả lời câu hỏi về quy định nội bộ kèm nguồn, và tra cứu được đơn của bạn."
   }

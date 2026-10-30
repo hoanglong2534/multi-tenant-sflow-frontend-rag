@@ -1,7 +1,8 @@
 /**
  * Popup Xem nguồn trích dẫn: tên tài liệu, vị trí (mục, trang), phạm vi được đọc và đoạn trích có tô sáng phần được dùng để
  * trả lời; nút mở tài liệu gốc (PDF mở đúng trang ở thẻ mới, loại khác tải về). Mỗi lần mở đều hỏi lại máy chủ — tài liệu
- * đã xoá, đã thay bản khác hay người xem hết quyền thì báo "không còn mở được" nhưng vẫn hiện đoạn trích đã chụp.
+ * đã xoá, đã thay bản khác hay người xem hết quyền thì báo "không còn mở được" nhưng vẫn hiện đoạn trích đã chụp. Trên
+ * điện thoại popup phủ trọn màn.
  */
 import { FileSearchOutlined } from '@ant-design/icons';
 import { Alert, Button, Flex, Modal, Skeleton, Typography, theme } from 'antd';
@@ -9,6 +10,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { MessageText } from '@/components/feedback/MessageText';
+import { usePhoneModalProps } from '@/components/modal/usePhoneModalProps';
 import { StatusTag } from '@/components/status/StatusTag';
 import { saveFile } from '@/lib/api/download';
 import { useDownloadOriginal, useSourceAvailability } from '@/lib/knowledge/knowledgeSourceQueries';
@@ -44,6 +46,7 @@ export function SourceModal({ source, snapshot, onClose }: SourceModalProps) {
     source ? { documentId: source.documentId, fileGeneration: source.fileGeneration } : null,
   );
   const download = useDownloadOriginal();
+  const phoneModalProps = usePhoneModalProps();
   const [openFailed, setOpenFailed] = useState(false);
   const availability = check.data;
   const unavailable = openFailed || check.isError || availability?.available === false;
@@ -86,6 +89,7 @@ export function SourceModal({ source, snapshot, onClose }: SourceModalProps) {
       title={source?.docName}
       width={640}
       destroyOnClose
+      {...phoneModalProps}
       footer={
         <Flex justify="end" gap={token.marginXS}>
           <Button onClick={close}>{t('action.close')}</Button>

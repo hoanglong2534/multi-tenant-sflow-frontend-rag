@@ -34,3 +34,10 @@
   flex: 1 1 0;
   min-width: max-content;
 }
+
+/* Tiêu đề thẻ khối trên điện thoại (components/page/SectionCard.tsx): antd cắt tiêu đề thành một dòng có dấu "…", trên màn
+ * hẹp mất phần quan trọng (tên đơn vị, số người) — cho xuống dòng. antd không có tham số đổi cách cắt của tiêu đề thẻ. */
+.sflow-phone-card > .ant-card-head .ant-card-head-title {
+  white-space: normal;
+  padding-block: 8px;
+}

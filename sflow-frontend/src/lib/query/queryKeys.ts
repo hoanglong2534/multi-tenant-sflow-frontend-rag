@@ -149,6 +149,7 @@ export const queryKeys = {
   chat: {
     all: ['chat'] as const,
     sessions: (query: object) => ['chat', 'sessions', query] as const,
+    sessionFeed: (query: object) => ['chat', 'session-feed', query] as const,
     messages: (sessionId: number) => ['chat', 'messages', sessionId] as const,
   },
   // Nguồn tri thức dùng chung: kiểm lại nguồn, tài liệu liên quan tới loại đơn

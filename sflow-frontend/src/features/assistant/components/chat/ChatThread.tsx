@@ -10,7 +10,9 @@ import { useTranslation } from 'react-i18next';
 
 import { MessageText } from '@/components/feedback/MessageText';
 import { AnimatedList } from '@/components/motion/AnimatedList';
+import { useCompactButtonSize, useViewport } from '@/hooks/useViewport';
 import { formatSourceLocation } from '@/lib/knowledge/sourceFormat';
+import { layoutSize } from '@/lib/theme/tokens';
 import type { KnowledgeSource } from '@/lib/knowledge/sourceTypes';
 import type { MessageRating } from '@/types/enums';
 import { formatDateTime } from '@/utils/format/dateTime';
@@ -84,6 +86,7 @@ function QuestionBubble({ text, time }: { text: string; time: string | null }) {
 function SourceList({ sources, onOpenSource }: { sources: KnowledgeSource[]; onOpenSource: (source: KnowledgeSource) => void }) {
   const { t } = useTranslation('i_assistant');
   const { token } = theme.useToken();
+  const { isPhone } = useViewport();
   return (
     <Flex vertical gap={token.marginXXS} data-testid="answer-sources">
       {sources.map((source) => (
@@ -93,7 +96,7 @@ function SourceList({ sources, onOpenSource }: { sources: KnowledgeSource[]; onO
           size="small"
           icon={<PaperClipOutlined />}
           onClick={() => onOpenSource(source)}
-          style={{ padding: 0, height: 'auto', justifyContent: 'flex-start', whiteSpace: 'normal', textAlign: 'left' }}
+          style={{ padding: 0, height: 'auto', minHeight: isPhone ? layoutSize.touchTargetSize : undefined, justifyContent: 'flex-start', whiteSpace: 'normal', textAlign: 'left' }}
         >
           {t('chat.sourceLine', { n: source.index, name: source.docName, location: formatSourceLocation(t, source) })}
         </Button>
@@ -105,12 +108,13 @@ function SourceList({ sources, onOpenSource }: { sources: KnowledgeSource[]; onO
 /** Cặp nút đánh giá; bấm lại nút đang chọn để bỏ đánh giá. */
 function RatingButtons({ answer, onRate }: { answer: ChatMessage; onRate: ChatThreadProps['onRate'] }) {
   const { t } = useTranslation('i_assistant');
+  const buttonSize = useCompactButtonSize();
   const toggle = (rating: MessageRating) => onRate(answer, answer.rating === rating ? null : rating);
   return (
     <Flex gap={4} justify="end">
       <Tooltip title={t('chat.helpful')}>
         <Button
-          size="small"
+          size={buttonSize}
           type={answer.rating === 'HELPFUL' ? 'primary' : 'text'}
           icon={<LikeOutlined />}
           aria-label={t('chat.helpful')}
@@ -120,7 +124,7 @@ function RatingButtons({ answer, onRate }: { answer: ChatMessage; onRate: ChatTh
       </Tooltip>
       <Tooltip title={t('chat.notHelpful')}>
         <Button
-          size="small"
+          size={buttonSize}
           type={answer.rating === 'NOT_HELPFUL' ? 'primary' : 'text'}
           icon={<DislikeOutlined />}
           aria-label={t('chat.notHelpful')}
@@ -167,12 +171,13 @@ function AnswerBubble({ answer, onRate, onOpenSource }: { answer: ChatMessage } 
 function UnansweredNotice({ failed, disabled, onResend }: { failed: boolean; disabled: boolean; onResend: () => void }) {
   const { t } = useTranslation('i_assistant');
   const { token } = theme.useToken();
+  const buttonSize = useCompactButtonSize();
   return (
     <Flex vertical align="start" gap={token.marginXXS} data-testid="chat-unanswered" data-failed={failed}>
       <Typography.Text type={failed ? 'danger' : 'warning'}>
         <MessageText code={failed ? 'MSG-57' : 'MSG-126'} />
       </Typography.Text>
-      <Button size="small" disabled={disabled} onClick={onResend}>
+      <Button size={buttonSize} disabled={disabled} onClick={onResend}>
         {failed ? t('chat.retry') : t('chat.resend')}
       </Button>
     </Flex>
@@ -183,6 +188,7 @@ function UnansweredNotice({ failed, disabled, onResend }: { failed: boolean; dis
 function TypingIndicator({ pending, onStop }: { pending: PendingQuestion; onStop: () => void }) {
   const { t } = useTranslation('i_assistant');
   const { token } = theme.useToken();
+  const buttonSize = useCompactButtonSize();
   return (
     <Flex vertical align="start" gap={token.marginXXS} data-testid="chat-typing" aria-live="polite">
       <Flex align="center" gap={token.marginSM} style={{ padding: `${token.paddingXS}px ${token.paddingSM}px`, background: token.colorFillQuaternary, borderRadius: token.borderRadiusLG }}>
@@ -193,7 +199,7 @@ function TypingIndicator({ pending, onStop }: { pending: PendingQuestion; onStop
             <span className="sflow-typing-dot" />
           </span>
         ) : null}
-        <Button size="small" onClick={onStop}>
+        <Button size={buttonSize} onClick={onStop}>
           {t('chat.stopWaiting')}
         </Button>
       </Flex>

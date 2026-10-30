@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 
 import { TransitionLink } from '@/components/motion/TransitionLink';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
+import { useCompactButtonSize } from '@/hooks/useViewport';
 import { currentLanguage } from '@/lib/i18n/i18n';
 import { formatRelativeTime } from '@/utils/format/dateTime';
 
@@ -25,20 +26,25 @@ interface SessionSidebarProps {
   onNew: () => void;
   /** Xoá một phiên (trang tự hỏi xác nhận). */
   onDelete: (session: ChatSessionRow) => void;
+  /** `true` khi cột nằm trong ngăn kéo đã có tiêu đề riêng (điện thoại) — không lặp dòng tiêu đề "Phiên hỏi đáp". */
+  hideHeading?: boolean;
 }
 
 /** Cột phiên hỏi đáp. */
-export function SessionSidebar({ sessions, activeId, onOpen, onNew, onDelete }: SessionSidebarProps) {
+export function SessionSidebar({ sessions, activeId, onOpen, onNew, onDelete, hideHeading = false }: SessionSidebarProps) {
   const { t } = useTranslation('i_assistant');
   const { token } = theme.useToken();
   const screenPath = useTenantScreenPath();
   const language = currentLanguage();
+  const buttonSize = useCompactButtonSize();
 
   return (
     <Flex vertical gap={token.marginSM} style={{ height: '100%' }}>
-      <Typography.Text strong style={{ textTransform: 'uppercase', fontSize: token.fontSizeSM }} type="secondary">
-        {t('chat.sessions')}
-      </Typography.Text>
+      {hideHeading ? null : (
+        <Typography.Text strong style={{ textTransform: 'uppercase', fontSize: token.fontSizeSM }} type="secondary">
+          {t('chat.sessions')}
+        </Typography.Text>
+      )}
       <Button icon={<PlusOutlined />} onClick={onNew} block>
         {t('chat.newSession')}
       </Button>
@@ -71,7 +77,7 @@ export function SessionSidebar({ sessions, activeId, onOpen, onNew, onDelete }: 
                 </Flex>
               </Button>
               <Tooltip title={t('chat.deleteSession')}>
-                <Button type="text" size="small" icon={<DeleteOutlined />} aria-label={t('chat.deleteSessionNamed', { name: title })} onClick={() => onDelete(session)} />
+                <Button type="text" size={buttonSize} icon={<DeleteOutlined />} aria-label={t('chat.deleteSessionNamed', { name: title })} onClick={() => onDelete(session)} />
               </Tooltip>
             </Flex>
           );

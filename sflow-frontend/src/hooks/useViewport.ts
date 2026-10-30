@@ -36,3 +36,11 @@ export function useViewport(): Viewport {
   const isBelowDesktop = useSyncExternalStore(subscribeBelowDesktop, () => window.matchMedia(BELOW_DESKTOP_QUERY).matches);
   return { isPhone, isBelowDesktop };
 }
+
+/**
+ * Cỡ của nút phụ đặt sát nội dung (đánh giá, xoá dòng, tải thêm): nút nhỏ trên máy tính, cỡ thường trên điện thoại — cỡ
+ * thường mới đủ vùng chạm 44 px. Dùng: `<Button size={useCompactButtonSize()} … />`.
+ */
+export function useCompactButtonSize(): 'small' | 'middle' {
+  return useViewport().isPhone ? 'middle' : 'small';
+}

@@ -23,12 +23,27 @@ export function refreshChat(): Promise<void> {
   return queryClient.invalidateQueries({ queryKey: queryKeys.chat.all });
 }
 
-/** Một trang phiên của chính mình kèm hạn mức lượt hỏi. */
-export function useChatSessions(query: ChatSessionQuery) {
+/**
+ * Một trang phiên của chính mình kèm hạn mức lượt hỏi.
+ * @param enabled `false` = không nạp (trang lịch sử trên điện thoại dùng danh sách cuộn để tải thêm thay cho bảng).
+ */
+export function useChatSessions(query: ChatSessionQuery, enabled = true) {
   return useQuery({
     queryKey: queryKeys.chat.sessions(query),
     queryFn: () => chatApi.listSessions(query),
+    enabled,
     placeholderData: keepPreviousData,
+    meta: { errorMode: 'inline' },
+  });
+}
+
+/** Phiên hỏi đáp theo từng lô nối tiếp — danh sách "cuộn để tải thêm" của trang lịch sử trên điện thoại. */
+export function useChatSessionFeed(query: Omit<ChatSessionQuery, 'page'>) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.chat.sessionFeed(query),
+    queryFn: ({ pageParam }) => chatApi.listSessions({ ...query, page: pageParam }),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage) => (lastPage.meta.page + 1 < lastPage.meta.totalPages ? lastPage.meta.page + 1 : undefined),
     meta: { errorMode: 'inline' },
   });
 }

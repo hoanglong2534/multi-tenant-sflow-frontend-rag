@@ -321,6 +321,7 @@
     "searchPlaceholder": "Keyword in a question or answer",
     "range": "Date range",
     "rangeChip": "From {{from}} to {{to}}",
+    "allLoaded": "All {{n}} sessions shown",
     "ask": "Ask the assistant",
     "empty": "You have not asked the virtual assistant anything yet. It answers questions about internal rules with sources, and can look up your requests."
   }

@@ -23,6 +23,7 @@ import { TICKET_STATUS_TONE } from '@/components/status/statusTones';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { usePermission } from '@/hooks/usePermission';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
+import { useViewport } from '@/hooks/useViewport';
 import { currentLanguage } from '@/lib/i18n/i18n';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import type { ScreenCode } from '@/config/screens';
@@ -56,6 +57,10 @@ const SETUP_SCREEN: Record<SetupTask['key'], ScreenCode> = {
   users: 'SCR-35', // Danh sách nhân viên
 };
 const DEPARTMENT_SELECT_WIDTH = 240;
+/** Bề rộng thẻ số của hàng ba thẻ: hai thẻ một hàng trên điện thoại nhỏ (thẻ thứ ba xuống hàng), ba thẻ từ 576 px. */
+const STAT_OF_THREE = { xs: 12, sm: 8 } as const;
+/** Bề rộng thẻ số của hàng bốn thẻ: hai thẻ một hàng trên điện thoại, bốn thẻ từ 768 px. */
+const STAT_OF_FOUR = { xs: 12, md: 6 } as const;
 
 /** Buổi trong ngày để chọn câu chào. */
 function greetingKey(hour: number): string {
@@ -73,8 +78,17 @@ function quotaTone(value: UsedOfLimit): 'warning' | 'error' | undefined {
 /** Dòng một danh sách nhỏ: nội dung bên trái, phần phụ bên phải. */
 function ListRow({ children, aside, testId }: { children: ReactNode; aside?: ReactNode; testId?: string }) {
   const { token } = theme.useToken();
+  const { isPhone } = useViewport();
   return (
-    <Flex justify="space-between" align="center" gap={token.marginSM} data-testid={testId} style={{ padding: `${token.paddingXXS}px 0`, borderBottom: `1px solid ${token.colorSplit}` }}>
+    // Trên điện thoại phần phụ (hạn, thời gian) xuống hàng dưới khi không đủ chỗ, để phần chính không bị ép thành cột chữ hẹp
+    <Flex
+      justify="space-between"
+      align="center"
+      wrap={isPhone}
+      gap={`0 ${token.marginSM}px`}
+      data-testid={testId}
+      style={{ padding: `${token.paddingXXS}px 0`, borderBottom: `1px solid ${token.colorSplit}` }}
+    >
       <span style={{ minWidth: 0 }}>{children}</span>
       {aside ? <Typography.Text type="secondary" style={{ flex: 'none' }}>{aside}</Typography.Text> : null}
     </Flex>
@@ -101,7 +115,7 @@ function MineBlock({ dashboard }: { dashboard: TenantDashboard }) {
   return (
     <Flex vertical gap={token.marginMD}>
       <Row gutter={[token.margin, token.margin]}>
-        <Col span={8}>
+        <Col {...STAT_OF_THREE}>
           <StatCard
             testId="card-assigned"
             to={`${ticketList}?tab=assigned`}
@@ -113,10 +127,10 @@ function MineBlock({ dashboard }: { dashboard: TenantDashboard }) {
         </Col>
         {myTickets ? (
           <>
-            <Col span={8}>
+            <Col {...STAT_OF_THREE}>
               <StatCard testId="card-my-running" to={`${ticketList}?tab=mine&status=PENDING`} label={t('tenant.myRunning')} value={<CountUp value={myTickets.runningCount} format={(current) => formatNumber(current, language)} />} />
             </Col>
-            <Col span={8}>
+            <Col {...STAT_OF_THREE}>
               <StatCard
                 testId="card-my-revision"
                 to={`${ticketList}?tab=mine&status=REVISION_REQUESTED`}
@@ -129,7 +143,7 @@ function MineBlock({ dashboard }: { dashboard: TenantDashboard }) {
         ) : null}
       </Row>
       <Row gutter={[token.margin, token.margin]}>
-        <Col span={myTickets ? 12 : 24}>
+        <Col xs={24} lg={myTickets ? 12 : 24}>
           <SectionCard title={t('tenant.assignedList')} extra={<TransitionLink to={`${ticketList}?tab=assigned`}>{t('tenant.viewAll')}</TransitionLink>}>
             {mine.items.length === 0 ? (
               <Flex align="center" gap={token.marginSM} data-testid="no-assigned">
@@ -151,7 +165,7 @@ function MineBlock({ dashboard }: { dashboard: TenantDashboard }) {
           </SectionCard>
         </Col>
         {myTickets ? (
-          <Col span={12}>
+          <Col xs={24} lg={12}>
             <SectionCard title={t('tenant.myRecent')} extra={<TransitionLink to={`${ticketList}?tab=mine`}>{t('tenant.viewAll')}</TransitionLink>}>
               {myTickets.items.length === 0 ? <Typography.Text type="secondary">{t('tenant.noMyTickets')}</Typography.Text> : null}
               {myTickets.items.map((item) => (
@@ -178,6 +192,7 @@ function DepartmentBlock({ block, onSelect }: { block: NonNullable<TenantDashboa
   const screenPath = useTenantScreenPath();
   const language = currentLanguage();
   const canViewAll = usePermission('TICKET_VIEW_ALL');
+  const { isPhone } = useViewport();
   const selected = block.departments.find((department) => department.id === block.selectedId);
   // Người xem được mọi đơn không có tab "Đơn của đơn vị" — mở tab "Toàn bộ đơn" lọc theo đơn vị
   const tab = canViewAll ? 'all' : 'department';
@@ -192,17 +207,19 @@ function DepartmentBlock({ block, onSelect }: { block: NonNullable<TenantDashboa
         value={block.selectedId}
         onChange={onSelect}
         options={block.departments.map((department) => ({ value: department.id, label: department.name }))}
-        style={{ width: DEPARTMENT_SELECT_WIDTH }}
+        style={{ width: isPhone ? '100%' : DEPARTMENT_SELECT_WIDTH }}
       />
     ) : null;
   return (
-    <SectionCard title={title} extra={picker}>
+    // Trên điện thoại tiêu đề khối đã dài, ô chọn đơn vị xuống thân khối cho đủ chỗ đọc tên đơn vị
+    <SectionCard title={title} extra={isPhone ? null : picker}>
       <Flex vertical gap={token.marginMD} data-testid="block-department">
+        {isPhone ? picker : null}
         <Row gutter={[token.margin, token.margin]}>
-          <Col span={8}>
+          <Col {...STAT_OF_THREE}>
             <StatCard testId="card-dept-running" to={`${base}&status=PENDING&status=REVISION_REQUESTED`} label={t('tenant.deptRunning')} value={<CountUp value={block.runningCount} format={(current) => formatNumber(current, language)} />} />
           </Col>
-          <Col span={8}>
+          <Col {...STAT_OF_THREE}>
             <StatCard
               testId="card-dept-overdue"
               to={`${base}&overdue=1`}
@@ -211,7 +228,7 @@ function DepartmentBlock({ block, onSelect }: { block: NonNullable<TenantDashboa
               tone={block.overdueCount > 0 ? 'error' : undefined}
             />
           </Col>
-          <Col span={8}>
+          <Col {...STAT_OF_THREE}>
             <StatCard
               testId="card-dept-completed"
               to={`${base}&completedFrom=${monthStart}&completedTo=${today}`}
@@ -271,17 +288,17 @@ function TenantBlock({ block }: { block: NonNullable<TenantDashboard['tenant']> 
     <SectionCard title={t('tenant.tenantTitle')}>
       <Row gutter={[token.margin, token.margin]} data-testid="block-tenant">
         {block.users ? (
-          <Col span={6}>
+          <Col {...STAT_OF_FOUR}>
             <StatCard testId="card-users" to={screenPath('SCR-35')} label={t('tenant.users')} value={usedText(block.users, 'maxUsers')} tone={quotaTone(block.users)} />
           </Col>
         ) : null}
         {block.departmentCount !== undefined ? (
-          <Col span={6}>
+          <Col {...STAT_OF_FOUR}>
             <StatCard testId="card-departments" to={screenPath('SCR-31')} label={t('tenant.departments')} value={<CountUp value={block.departmentCount} format={(current) => formatNumber(current, language)} />} />
           </Col>
         ) : null}
         {block.ticketsThisMonth ? (
-          <Col span={6}>
+          <Col {...STAT_OF_FOUR}>
             <StatCard
               testId="card-tickets-month"
               to={`${screenPath('SCR-53')}?tab=all`}
@@ -292,7 +309,7 @@ function TenantBlock({ block }: { block: NonNullable<TenantDashboard['tenant']> 
           </Col>
         ) : null}
         {block.publishedForms !== undefined ? (
-          <Col span={6}>
+          <Col {...STAT_OF_FOUR}>
             <StatCard testId="card-forms" to={screenPath('SCR-40')} label={t('tenant.publishedForms')} value={<CountUp value={block.publishedForms} format={(current) => formatNumber(current, language)} />} />
           </Col>
         ) : null}
@@ -366,7 +383,7 @@ function ReportLinks() {
   const screenPath = useTenantScreenPath();
   return (
     <SectionCard title={t('tenant.reportsTitle')}>
-      <Flex gap={token.marginLG} data-testid="block-reports">
+      <Flex wrap gap={`${token.marginXS}px ${token.marginLG}px`} data-testid="block-reports">
         <TransitionLink to={screenPath('SCR-59')}>{t('screens.SCR-59')}</TransitionLink>
         <TransitionLink to={screenPath('SCR-60')}>{t('screens.SCR-60')}</TransitionLink>
       </Flex>

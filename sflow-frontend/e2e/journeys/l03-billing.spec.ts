@@ -54,6 +54,8 @@ async function payThroughGateway(page: Page, outcome: string) {
 }
 
 test('lập hoá đơn cho kỳ chưa có → báo đã lập, hiện ở danh sách hoá đơn; tab khác lập trước cùng kỳ → báo kỳ đã có hoá đơn', async ({ page, context }) => {
+  // Hai thẻ trình duyệt, mỗi thẻ nạp cả ứng dụng rồi tải lại trang — trên Firefox chạy sát giới hạn 30 giây
+  test.slow();
   await loginPlatform(page);
   await page.goto(ALL_INVOICES);
   await page.getByRole('button', { name: 'Lập hoá đơn' }).first().click();
