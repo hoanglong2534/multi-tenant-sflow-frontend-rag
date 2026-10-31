@@ -35,7 +35,7 @@ export function AccountMenu({ tree }: { tree: 'admin' | 'tenant' }) {
     { key: 'logout', icon: <LogoutOutlined />, danger: true, label: t('layout.logout'), onClick: () => void logout() },
   ];
 
-  const initial = user?.fullName.trim().split(/\s+/).pop()?.charAt(0).toUpperCase() ?? '';
+  const initial = user?.fullName?.trim().split(/\s+/).pop()?.charAt(0).toUpperCase() ?? '';
   return (
     <Dropdown menu={{ items }} trigger={['click']} placement="bottomRight">
       <Button type="text" className="sflow-press" aria-label={t('layout.account')} style={{ height: 'auto', paddingInline: token.paddingXS }}>

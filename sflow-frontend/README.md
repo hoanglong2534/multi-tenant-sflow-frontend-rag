@@ -141,6 +141,16 @@ Không cần backend, không cần cơ sở dữ liệu: chế độ phát tri�
 
 > Trên Windows dùng Git Bash mà `npm ci` báo lỗi `The "file" argument must be of type string`: chạy `export ComSpec='C:\Windows\System32\cmd.exe'` rồi chạy lại.
 
+### Dùng API backend thật
+
+Chỉ dùng chế độ này sau khi backend đã deploy và trả API qua `https://sflow.io.vn`:
+
+```bash
+npm run dev:http
+```
+
+Lệnh này bật `VITE_API_MODE=http`; Vite chuyển các request `/api/...` tới `https://sflow.io.vn` (có thể đổi bằng `VITE_DEV_PROXY_TARGET` trong `.env.local`). Tài khoản mẫu như `admin / Sflow@2026` chỉ tồn tại ở mock, không dùng để đăng nhập backend thật. Muốn quay lại mock, dừng máy chủ rồi chạy `npm run dev`.
+
 ---
 
 ## 4. Tài khoản và dữ liệu mẫu

@@ -9,7 +9,7 @@ import type { DepartmentApi } from './departmentApi';
 
 /** Bộ điều hợp HTTP của cổng đơn vị tổ chức — gọi máy chủ thật. */
 export const departmentHttpApi: DepartmentApi = {
-  getDepartmentTree: () => http.get<DepartmentNode[]>('EP-05-07', apiPaths.tenant('/departments/tree')),
+  getDepartmentTree: () => http.get<DepartmentNode[]>('EP-05-07', apiPaths.tenant('/orgs/departments/tree')),
   listDepartments: ({ levelId, withoutManager, ...page }) =>
     http.getPage<DepartmentRow>('EP-05-06', apiPaths.tenant('/departments'), {
       params: toPageParams(page, {
@@ -18,7 +18,9 @@ export const departmentHttpApi: DepartmentApi = {
       }),
     }),
   createDepartment: (input) => http.post<DepartmentRow>('EP-05-08', apiPaths.tenant('/departments'), input),
-  updateDepartment: (id, input) => http.put<DepartmentRow>('EP-05-09', apiPaths.tenant(`/departments/${id}`), input),
-  moveDepartment: (id, input) => http.patch<DepartmentRow>('EP-05-10', apiPaths.tenant(`/departments/${id}/parent`), input),
+  updateDepartment: (id, input) =>
+    http.put<DepartmentRow>('EP-05-09', apiPaths.tenant(`/departments/${id}`), input),
+  moveDepartment: (id, input) =>
+    http.patch<DepartmentRow>('EP-05-10', apiPaths.tenant(`/departments/${id}/parent`), input),
   deleteDepartment: (id) => http.delete<void>('EP-05-11', apiPaths.tenant(`/departments/${id}`)),
 };

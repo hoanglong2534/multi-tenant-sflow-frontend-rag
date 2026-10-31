@@ -9,7 +9,13 @@ import type { KnowledgeExcerpt, SourceAvailability } from './sourceTypes';
 export const knowledgeSourceHttpApi: KnowledgeSourceApi = {
   // Kiểm lại nguồn chưa có điểm cuối trong tài liệu API — giao diện tự đặt mã tạm, đang chờ duyệt (EP-11-23)
   checkSource: (documentId, fileGeneration) =>
-    http.get<SourceAvailability>('EP-11-23', apiPaths.tenant(`/ai/sources/${documentId}`), { params: { generation: fileGeneration } }),
-  downloadOriginal: (documentId, fileName) => http.download('EP-11-08', apiPaths.tenant(`/knowledge/documents/${documentId}/file`), fileName),
-  relatedDocuments: (target) => http.get<KnowledgeExcerpt[]>('EP-11-20', apiPaths.tenant('/ai/related-documents'), { params: target }),
+    http.get<SourceAvailability>('EP-11-23', apiPaths.tenant(`/assistant/sources/${documentId}`), {
+      params: { generation: fileGeneration },
+    }),
+  downloadOriginal: (documentId, fileName) =>
+    http.download('EP-11-08', apiPaths.tenant(`/assistant/knowledge/documents/${documentId}/file`), fileName),
+  relatedDocuments: (target) =>
+    http.get<KnowledgeExcerpt[]>('EP-11-20', apiPaths.tenant('/assistant/related-documents'), {
+      params: target,
+    }),
 };
