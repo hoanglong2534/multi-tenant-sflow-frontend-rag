@@ -34,6 +34,39 @@ export async function expectTouchTarget(target: Locator, { iconOnly = false } = 
   }
 }
 
+/**
+ * Mọi nút, ô nhập, ô chọn, nút chuyển trang đang hiện trên trang đều cao ít nhất 44 px — quét cả trang thay vì chỉ định từng
+ * nút. Ô nhập nằm trong khung bọc (ô mật khẩu, ô tìm có biểu tượng, ô chọn, ô ngày) thì đo khung bọc, vì người dùng chạm vào
+ * khung. Hộp kiểm, nút chọn tròn và liên kết trong câu chữ (`data-inline-ref`) không tính. Popup đang mở thì chỉ đo trong
+ * popup — phần trang phía sau bị lớp phủ che, không chạm được.
+ */
+export async function expectNoSmallTouchTargets(page: Page) {
+  await expect
+    .poll(
+      () =>
+        page.evaluate((minSize) => {
+          const targets = 'button, a.ant-btn, input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]), .ant-select-selector, .ant-picker, .ant-input-affix-wrapper, li.ant-pagination-item, .ant-radio-button-wrapper';
+          const wrappers = '.ant-input-affix-wrapper, .ant-select-selector, .ant-picker, .ant-input-number, .ant-pagination-simple-pager';
+          const small: string[] = [];
+          const openDialog = Array.from(document.querySelectorAll('.ant-modal-wrap')).find((wrap) => getComputedStyle(wrap).display !== 'none');
+          const scope = openDialog ?? document;
+          for (const element of Array.from(scope.querySelectorAll(targets))) {
+            if (element.tagName === 'INPUT' && element.parentElement?.closest(wrappers)) continue;
+            if (element.closest('[data-inline-ref]')) continue;
+            const box = element.getBoundingClientRect();
+            const style = getComputedStyle(element);
+            const hidden = box.width === 0 || box.height === 0 || style.visibility === 'hidden' || Number(style.opacity) < 0.05;
+            if (hidden || box.height >= minSize) continue;
+            const name = element.getAttribute('aria-label') ?? element.textContent ?? element.getAttribute('placeholder') ?? '';
+            small.push(`"${name.trim().slice(0, 40)}" cao ${Math.round(box.height)} px`);
+          }
+          return small;
+        }, MIN_TOUCH_SIZE),
+      { message: 'phần tử chạm được nhưng thấp hơn 44 px' },
+    )
+    .toEqual([]);
+}
+
 /** Lần lượt đổi khung nhìn sang 360, 390, 768 px rồi chạy phép kiểm; xong trả về 390 px. */
 export async function atPhoneWidths(page: Page, check: (width: number) => Promise<void>) {
   for (const width of PHONE_WIDTHS) {

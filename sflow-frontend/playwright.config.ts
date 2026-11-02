@@ -59,6 +59,12 @@ export default defineConfig({
         { name: 'edge-phone', testMatch: MOBILE_SPECS, use: { ...PHONE, channel: 'msedge' } },
         // Firefox trên máy phát triển: `npx playwright install firefox` một lần, rồi chạy với PW_FIREFOX=1.
         // Firefox đi đường dự phòng của hiệu ứng thanh trên khi cuộn (chưa có CSS scroll-driven) — Edge không kiểm được đường này.
-        ...(process.env.PW_FIREFOX ? [{ name: 'firefox', testIgnore: MOBILE_SPECS, use: { ...devices['Desktop Firefox'] } }] : []),
+        // `firefox-phone`: Firefox không giả lập được điện thoại (không có `isMobile`) — chỉ khổ hẹp 390 px và màn chạm.
+        ...(process.env.PW_FIREFOX
+          ? [
+              { name: 'firefox', testIgnore: MOBILE_SPECS, use: { ...devices['Desktop Firefox'] } },
+              { name: 'firefox-phone', testMatch: MOBILE_SPECS, use: { ...devices['Desktop Firefox'], viewport: PHONE.viewport, hasTouch: true } },
+            ]
+          : []),
       ],
 });

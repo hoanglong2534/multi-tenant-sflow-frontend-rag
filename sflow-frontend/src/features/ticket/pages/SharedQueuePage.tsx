@@ -209,7 +209,7 @@ export function SharedQueuePage() {
                   style={{ display: 'flex', flexDirection: 'column', gap: token.marginSM }}
                   renderItem={(row) => <QueueCard row={row} now={now} claiming={claimingId === row.ticketId} onClaim={() => onClaim(row)} />}
                 />
-                {total > DEFAULT_PAGE_SIZE ? <Pagination align="end" current={page} pageSize={DEFAULT_PAGE_SIZE} total={total} onChange={setPage} showSizeChanger={false} /> : null}
+                {total > DEFAULT_PAGE_SIZE ? <Pagination align="end" current={page} pageSize={DEFAULT_PAGE_SIZE} total={total} onChange={setPage} showSizeChanger={false} simple={isPhone} /> : null}
               </Flex>
             )}
           </QueryStateView>

@@ -93,6 +93,8 @@ export function AnswerContent({ content, sources, ticketRefs, onOpenSource }: An
           type="link"
           size="small"
           style={{ padding: 0, height: 'auto' }}
+          // Dấu [n] nằm trong câu chữ nên giữ cỡ chữ; trên điện thoại vùng chạm đủ lớn là các dòng nguồn dưới câu trả lời
+          data-inline-ref=""
           aria-label={t('chat.citationLabel', { n: source.index, name: source.docName })}
           onClick={() => onOpenSource(source)}
         >

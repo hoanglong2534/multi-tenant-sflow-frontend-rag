@@ -190,12 +190,12 @@ export function NotificationRow(props: NotificationRowProps) {
         <Tooltip title={markReadLabel}>
           <Button
             type="text"
-            size="small"
+            size={isPhone ? 'middle' : 'small'}
             icon={<CheckOutlined />}
             aria-label={markReadLabel}
             onClick={onMarkRead}
-            // Ẩn bằng độ trong suốt, không gỡ khỏi trang — vẫn nhận được focus bàn phím
-            style={{ marginInlineEnd: token.marginSM, opacity: active ? 1 : 0, transition: `opacity ${token.motionDurationMid}` }}
+            // Ẩn bằng độ trong suốt, không gỡ khỏi trang — vẫn nhận được focus bàn phím. Điện thoại không rê chuột được nên luôn hiện
+            style={{ marginInlineEnd: token.marginSM, opacity: active || isPhone ? 1 : 0, transition: `opacity ${token.motionDurationMid}` }}
           />
         </Tooltip>
       ) : null}

@@ -4,16 +4,19 @@
  * (giữ bộ lọc) · hai câu rỗng tách bạch — chưa có dữ liệu, và rỗng do bộ lọc kèm nút Xoá bộ lọc.
  * Cột có `sorter: true` sắp ở máy chủ: bảng báo lên `onSortChange` dạng `truong,asc|desc`.
  * `staggerRows` bật hiệu ứng các hàng hiện lệch nhịp ở lần nạp đầu (chuyển trang, lọc sau đó không chạy lại).
- * Trên điện thoại chân bảng bỏ ô chọn số dòng mỗi trang để vừa một hàng.
+ * Trên điện thoại chân bảng bỏ ô chọn số dòng mỗi trang và dùng dạng phân trang gọn để vừa một hàng. Hẹp hơn khổ máy tính
+ * thì bảng nhiều cột tự cuộn ngang trong khung, trang không cuộn ngang.
  */
 import { Button, Result, Skeleton, Table, type TableProps } from 'antd';
 import type { SorterResult } from 'antd/es/table/interface';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router';
 
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { MessageText } from '@/components/feedback/MessageText';
 import { useStaggerReveal } from '@/components/motion/useStaggerReveal';
+import { isMobileScreen, screenOfPathname } from '@/config/screens';
 import { useViewport } from '@/hooks/useViewport';
 import { isAppError } from '@/lib/api/envelope';
 import { PAGE_SIZES, type Page } from '@/lib/api/pagination';
@@ -63,7 +66,14 @@ export function ServerTable<T extends object>(props: ServerTableProps<T>) {
   const { page, loading, error, onRetry, onPageChange, emptyText, isFiltered, onClearFilters, onSortChange, staggerRows = false, ...tableProps } = props;
   const { t } = useTranslation('common');
   const rowsRef = useStaggerReveal<HTMLDivElement>(staggerRows && page !== undefined, { selector: DATA_ROW_SELECTOR });
-  const { isPhone } = useViewport();
+  const { isPhone, isBelowDesktop } = useViewport();
+  const { pathname } = useLocation();
+  const screen = screenOfPathname(pathname);
+  const isPhoneLayout = isPhone && screen !== null && isMobileScreen(screen);
+  // Hẹp hơn khổ máy tính: bảng nhiều cột tự cuộn ngang trong khung của nó thay vì đẩy cả trang cuộn ngang. Trừ màn dùng cho
+  // điện thoại đang ở khổ điện thoại (trang tự dựng bảng thẻ một cột, chữ phải xuống dòng), trang đã tự đặt `scroll`, và bảng
+  // cố định bề rộng cột.
+  const scrollInsideTable = isBelowDesktop && !isPhoneLayout && tableProps.scroll === undefined && tableProps.tableLayout !== 'fixed';
 
   if (error && !page) {
     return (
@@ -91,6 +101,7 @@ export function ServerTable<T extends object>(props: ServerTableProps<T>) {
     <div ref={rowsRef}>
       <Table<T>
         {...tableProps}
+        scroll={scrollInsideTable ? { x: 'max-content' } : tableProps.scroll}
         dataSource={page?.items ?? []}
         loading={loading}
         locale={{ emptyText: isFiltered ? filteredEmpty : noDataEmpty }}
@@ -101,6 +112,8 @@ export function ServerTable<T extends object>(props: ServerTableProps<T>) {
                 pageSize: page.meta.size,
                 total: page.meta.totalElements,
                 showSizeChanger: !isPhone,
+                // Điện thoại: dạng gọn "‹ 2 / 9 ›" — dãy số trang với nút 44 px không vừa một hàng ở 360 px
+                simple: isPhone,
                 pageSizeOptions: PAGE_SIZES.map(String),
                 showTotal: (total) => t('table.total', { n: total }),
               }

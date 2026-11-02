@@ -23,6 +23,7 @@ import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
 import { SectionCard } from '@/components/page/SectionCard';
 import { useTenantCode } from '@/hooks/useTenantCode';
+import { useViewport } from '@/hooks/useViewport';
 import { DEFAULT_PAGE_SIZE } from '@/lib/api/pagination';
 import { currentLanguage } from '@/lib/i18n/i18n';
 import {
@@ -71,6 +72,7 @@ function toReadParam(filter: ReadFilter | undefined): boolean | undefined {
 function TenantNotificationCenter() {
   const { t } = useTranslation('g_notify');
   const { token } = theme.useToken();
+  const { isPhone } = useViewport();
   const tenantCode = useTenantCode();
   const params = useTableParams(TENANT_FILTERS);
   const types = params.filters.type.filter(isNotificationType);
@@ -187,7 +189,9 @@ function TenantNotificationCenter() {
                 pageSize={DEFAULT_PAGE_SIZE}
                 total={totalElements}
                 showSizeChanger={false}
-                showTotal={(total) => t('center.total', { n: total })}
+                simple={isPhone}
+                // Trên điện thoại bỏ câu tổng để thanh phân trang vừa một hàng
+                showTotal={isPhone ? undefined : (total) => t('center.total', { n: total })}
                 onChange={(page) => params.setPage(page - 1)}
               />
             </Flex>

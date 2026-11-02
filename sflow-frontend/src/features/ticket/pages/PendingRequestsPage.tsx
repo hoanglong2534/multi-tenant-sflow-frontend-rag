@@ -20,6 +20,7 @@ import { StatusTag } from '@/components/status/StatusTag';
 import { REQUEST_STATUS_TONE } from '@/components/status/statusTones';
 import { UserAvatar } from '@/components/user/UserAvatar';
 import { usePermission } from '@/hooks/usePermission';
+import { useViewport } from '@/hooks/useViewport';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { formatDateTime, formatRelativeTime } from '@/utils/format/dateTime';
@@ -153,6 +154,7 @@ function useMergedRequests(tab: RequestTab) {
 /** Trang đề nghị chờ người xem quyết định. */
 export function PendingRequestsPage() {
   const { t } = useTranslation('f_ticket');
+  const { isPhone } = useViewport();
   const { token } = theme.useToken();
   const [tab, setTab] = useState<RequestTab>('PENDING');
   const [page, setPage] = useState(1);
@@ -203,7 +205,7 @@ export function PendingRequestsPage() {
                 )}
               />
               {merged.items.length > PAGE_SIZE ? (
-                <Pagination align="end" current={page} pageSize={PAGE_SIZE} total={merged.items.length} onChange={setPage} showSizeChanger={false} />
+                <Pagination align="end" current={page} pageSize={PAGE_SIZE} total={merged.items.length} onChange={setPage} showSizeChanger={false} simple={isPhone} />
               ) : null}
             </Flex>
           )}

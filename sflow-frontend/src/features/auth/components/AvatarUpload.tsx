@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { MessageText } from '@/components/feedback/MessageText';
 import { UserAvatar } from '@/components/user/UserAvatar';
 import { isMsgCode } from '@/config/messages';
+import { useCompactButtonSize } from '@/hooks/useViewport';
 import { isAppError } from '@/lib/api/envelope';
 import { BYTES_PER_MB, fileExtension, readImageSize } from '@/utils/file/imageFile';
 
@@ -48,6 +49,7 @@ export function AvatarUpload({ fullName, avatarUrl }: AvatarUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const upload = useUploadAvatar();
   const remove = useDeleteAvatar();
+  const buttonSize = useCompactButtonSize();
   const [rejected, setRejected] = useState<File | null>(null);
 
   const choose = async (file: File | undefined) => {
@@ -79,11 +81,11 @@ export function AvatarUpload({ fullName, avatarUrl }: AvatarUploadProps) {
         }}
       />
       <Space>
-        <Button size="small" icon={<UploadOutlined />} loading={upload.isPending} onClick={() => inputRef.current?.click()}>
+        <Button size={buttonSize} icon={<UploadOutlined />} loading={upload.isPending} onClick={() => inputRef.current?.click()}>
           {t('profile.changeAvatar')}
         </Button>
         {avatarUrl ? (
-          <Button size="small" icon={<DeleteOutlined />} loading={remove.isPending} onClick={() => remove.mutate()}>
+          <Button size={buttonSize} icon={<DeleteOutlined />} loading={remove.isPending} onClick={() => remove.mutate()}>
             {t('profile.removeAvatar')}
           </Button>
         ) : null}
