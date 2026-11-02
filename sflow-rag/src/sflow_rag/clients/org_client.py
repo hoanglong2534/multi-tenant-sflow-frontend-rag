@@ -1,11 +1,11 @@
 """Gọi org-service: hồ sơ quyền của người hỏi, tên đơn vị / vai trò / người dùng theo id (chuyển tiếp mã thông báo
-của người hỏi — org-service tự kiểm); khoá mô hình riêng của doanh nghiệp (mã doanh nghiệp trên đường dẫn, việc nền
-cũng gọi được)."""
+của người hỏi — org-service tự kiểm); khoá mô hình riêng của doanh nghiệp và nhật ký hoạt động của doanh nghiệp (mã
+doanh nghiệp trên đường dẫn, việc nền cũng gọi được)."""
 
 from collections.abc import Collection
 
 from sflow_rag.clients.http import CallContext, QueryParams, ServiceClient
-from sflow_rag.clients.schemas import AccessProfile, Directory, LlmKeyConfig
+from sflow_rag.clients.schemas import AccessProfile, AuditLogCreated, AuditLogEntry, Directory, LlmKeyConfig
 
 
 class OrgClient:
@@ -34,4 +34,23 @@ class OrgClient:
 
     def get_llm_key(self, tenant_code: str) -> LlmKeyConfig:
         """Khoá mô hình riêng đã mã hoá của doanh nghiệp; `encrypted_key` rỗng khi doanh nghiệp dùng khoá nền tảng."""
-        return self._client.get_data(f"/internal/tenants/{tenant_code}/settings/llm-key", LlmKeyConfig, CallContext())
+        return self._client.get_data(_llm_key_path(tenant_code), LlmKeyConfig, CallContext())
+
+    def put_llm_key(self, tenant_code: str, encrypted_key: str) -> LlmKeyConfig:
+        """Lưu khoá riêng đã mã hoá — org-service chỉ cất chuỗi, không giải mã. Trả cấu hình sau khi lưu."""
+        body = {"encryptedKey": encrypted_key}
+        return self._client.send_data("PUT", _llm_key_path(tenant_code), LlmKeyConfig, CallContext(), body=body)
+
+    def delete_llm_key(self, tenant_code: str) -> None:
+        """Gỡ khoá riêng — doanh nghiệp quay về khoá của nền tảng."""
+        self._client.send("DELETE", _llm_key_path(tenant_code), CallContext())
+
+    def write_audit_log(self, tenant_code: str, entry: AuditLogEntry) -> AuditLogCreated:
+        """Ghi một dòng nhật ký hoạt động của doanh nghiệp. Lệnh ghi nên bộ gọi chung không tự thử lại."""
+        path = f"/internal/tenants/{tenant_code}/audit-logs"
+        body = entry.model_dump(mode="json", by_alias=True)
+        return self._client.send_data("POST", path, AuditLogCreated, CallContext(), body=body)
+
+
+def _llm_key_path(tenant_code: str) -> str:
+    return f"/internal/tenants/{tenant_code}/settings/llm-key"

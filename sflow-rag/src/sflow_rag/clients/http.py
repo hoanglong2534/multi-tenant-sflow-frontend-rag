@@ -126,6 +126,11 @@ class ServiceClient:
         response = self._send(method, path, context, json_body=body, retry=False)
         return self._read_data(response, method, path, model)
 
+    def send(self, method: str, path: str, context: CallContext, body: object | None = None) -> None:
+        """POST, PUT hoặc DELETE mà phản hồi không có `data` cần đọc (ví dụ xoá trả `data: null`). Không thử lại."""
+        response = self._send(method, path, context, json_body=body, retry=False)
+        self._read_envelope_data(response, method, path)
+
     def _headers(self, path: str, context: CallContext) -> dict[str, str]:
         headers = {"Accept-Language": context.language, "Accept": "application/json"}
         if path.startswith(INTERNAL_PREFIX):

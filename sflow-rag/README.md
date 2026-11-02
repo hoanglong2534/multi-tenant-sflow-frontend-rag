@@ -151,6 +151,24 @@ Câu hỏi về đơn được mô hình trả lời bằng **bốn hàm chỉ �
 
 Một câu hỏi tối đa hai vòng gọi hàm; lượt gọi mô hình thứ ba bị buộc trả lời bằng chữ. Mỗi lượt gọi mô hình ghi một dòng `llm_usage_logs`; lượt hỏi tháng vẫn tính 1.
 
+## Khoá riêng, mức dùng, tài liệu liên quan ở Swagger
+
+Trang khoá và trang mức dùng cần quyền quản lý kho tri thức — dùng `minhlong 1` (quản trị) hoặc `minhlong 12` (biên tập tri thức).
+
+| Thao tác | Gửi | Thấy |
+|---|---|---|
+| `GET /api/t/ai/config` | `minhlong 1` · `daiviet 1` | Minh Long `PLATFORM_KEY`; Đại Việt `TENANT_KEY`, khoá chỉ hiện `AIza••••••••••••-000` |
+| `PUT /api/t/ai/config` | `{"apiKey": "AIzaKhoaRiengCuaMinhLong0000000000000"}` | Bản che; câu hỏi kế tiếp của Minh Long không trừ lượt, `llm_usage_logs.key_source = TENANT_KEY`; BE giả lập nhận một dòng nhật ký "Đặt khoá riêng…" (không chứa khoá) |
+| `PUT /api/t/ai/config` | khoá không bắt đầu bằng `AIza`, ví dụ `sk-khoa-khong-hop-le-0000000000` | Lưu được; hỏi trợ lý → 503 MSG-57, không trừ lượt, không lùi về khoá nền tảng; nhật ký "khoá bị từ chối" (tối đa một dòng mỗi 10 phút) |
+| `POST /api/t/ai/config/test` | `{"apiKey": "…"}` hoặc `{}` (thử khoá đang lưu) | `{"valid": true, "latencyMs": …}` hoặc `{"valid": false, "latencyMs": null}` |
+| `DELETE /api/t/ai/config` | — | Về `PLATFORM_KEY` |
+| `GET /api/t/ai/usage` | `month=2026-10` (bỏ trống = tháng này) | Lượt hỏi / hạn mức, số đoạn, tài liệu theo trạng thái, token, lượt hỏi từng ngày |
+| `GET /api/t/ai/related-documents` | `minhlong 10`, `formId=11` (đơn xin nghỉ phép) hoặc `ticketId=1` | Tối đa 3 đoạn, mỗi tài liệu một đoạn, chỉ tài liệu người đó được đọc; không tính lượt |
+
+Bộ giả (máy chưa có khoá Gemini) coi khoá bắt đầu bằng `AIza` là hợp lệ, khoá khác bị từ chối. Khoá lưu ở BE giả lập chỉ nằm trong bộ nhớ — khởi động lại BE giả lập là về dữ liệu mẫu.
+
+Ba điểm cuối nội bộ (`/internal/personal-data/{userId}`, `…/anonymize`, `/internal/storage/knowledge-files`) dành cho service Java: gửi mã thông báo của người thao tác **và** tiêu đề `X-Internal-Token` (giá trị `SFLOW_INTERNAL_TOKEN` trong `.env`) — Swagger không tự gửi tiêu đề này, thử bằng `curl`.
+
 ## Biến môi trường — dev và cụm
 
 | Biến | Máy dev | Trong cụm K3s |
@@ -207,18 +225,19 @@ sflow-rag/
 │   ├── context.py         thành phần dùng chung tạo một lần lúc khởi động
 │   ├── deps.py            kiểm của mỗi yêu cầu: mã thông báo → doanh nghiệp → gói → tài khoản → quyền
 │   ├── common/            khuôn phản hồi, lỗi, câu báo vi/en, phân trang, bộ đệm — giống service Java
-│   ├── security/          mã thông báo, hồ sơ quyền, mã hoá AES-256-GCM dùng chung với service Java
+│   ├── security/          mã thông báo, hồ sơ quyền, mã hoá AES-256-GCM dùng chung với service Java, nhật ký khoá riêng
 │   ├── clients/           bộ gọi HTTP + client platform-service, org-service, ticket-service + mô hình phản hồi
-│   ├── tenancy/           thông số doanh nghiệp, bể kết nối riêng mỗi doanh nghiệp
+│   ├── tenancy/           thông số doanh nghiệp, bể kết nối riêng mỗi doanh nghiệp, mức dùng có đệm
 │   ├── migrations/        7 bảng tri thức — tự áp lần đầu chạm doanh nghiệp
 │   ├── ingestion/         kiểm tệp tải lên, bóc chữ PDF/DOCX/TXT/XLSX, chia đoạn theo mục, gắn cờ câu ra lệnh
 │   ├── storage/           kho tệp gốc trên đĩa, mỗi doanh nghiệp một thư mục
 │   ├── indexing/          hàng đợi (chính bảng tệp), bộ chạy nền, bộ xử lý năm giai đoạn và SQL của nó
-│   ├── llm/               bộ nhúng và mô hình trả lời (Gemini, bộ giả), giới hạn tốc độ, trần ngày trên Redis
+│   ├── llm/               bộ nhúng và mô hình trả lời (Gemini, bộ giả), chọn khoá nền tảng / khoá riêng, giới hạn tốc độ, trần ngày
 │   ├── vectorstore/       MỘT câu SQL lọc phạm vi rồi xếp hạng; đoạn đã kiểm quyền niêm phong
 │   ├── retrieval/         truy xuất theo phạm vi người hỏi, ngưỡng có căn cứ, hậu kiểm trích dẫn
-│   ├── knowledge/         điểm cuối kho tri thức: api → service → repository, kiểm hạn mức gói
-│   ├── chat/              điểm cuối hỏi đáp: phiên, tin nhắn, luồng hỏi, hạn mức lượt hỏi
+│   ├── knowledge/         điểm cuối kho tri thức: api → service → repository, kiểm hạn mức gói; khoá riêng, mức dùng
+│   ├── chat/              điểm cuối hỏi đáp: phiên, tin nhắn, luồng hỏi, hạn mức lượt hỏi, tài liệu liên quan
+│   ├── internal/          điểm cuối nội bộ cho service Java: xuất, ẩn danh dữ liệu cá nhân; dung lượng tệp tri thức
 │   ├── tools/             bốn hàm tra cứu đơn chỉ đọc khai cho mô hình, chạy bằng API đơn với mã thông báo người hỏi
 │   └── devtools/          /dev/whoami, /dev/retrieve — chỉ ở môi trường dev
 ├── dev/

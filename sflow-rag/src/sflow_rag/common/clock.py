@@ -11,6 +11,17 @@ def now_utc() -> datetime:
     return datetime.now(UTC)
 
 
+DECEMBER = 12
+"""Tháng cuối năm — tháng sau là tháng 1 năm sau."""
+
+
 def today_in_vietnam() -> date:
     """Ngày hôm nay theo giờ Việt Nam."""
     return now_utc().astimezone(VIETNAM_TIME).date()
+
+
+def first_day_of_next_month(day: date) -> date:
+    """Ngày 1 của tháng sau tháng chứa `day` — ngày bộ đếm lượt hỏi đặt lại."""
+    if day.month == DECEMBER:
+        return date(day.year + 1, 1, 1)
+    return date(day.year, day.month + 1, 1)

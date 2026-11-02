@@ -174,6 +174,40 @@ class LlmKeyConfig(CamelModel):
     updated_at: datetime | None = Field(description="Mốc lưu cấu hình doanh nghiệp gần nhất; `null` khi chưa lưu")
 
 
+class AuditLogEntry(CamelModel):
+    """Một dòng nhật ký hoạt động của doanh nghiệp mà rag-service nhờ org-service ghi — không bao giờ chứa giá trị
+    khoá."""
+
+    actor_user_id: int | None = Field(description="Người thao tác; `null` khi hệ thống tự phát hiện (khoá hỏng)")
+    action: str = Field(pattern=r"^(LLM_KEY_CHANGE|LLM_KEY_INVALID)$", description="Loại thao tác")
+    target_type: str = Field(description="Loại đối tượng, ở đây luôn là `TENANT_SETTINGS`")
+    target_id: str = Field(description="Khoá đối tượng dạng chuỗi")
+    detail: str = Field(max_length=500, description="Mô tả thao tác bằng lời")
+    ip_address: str | None = Field(description="Địa chỉ IP của người thao tác; `null` với việc nền")
+
+
+class AuditLogCreated(CamelModel):
+    """Kết quả ghi một dòng nhật ký hoạt động."""
+
+    id: int = Field(description="Khoá dòng nhật ký vừa ghi")
+
+
+class FormCategoryRef(CamelModel):
+    """Lĩnh vực của mẫu đơn ở danh mục mẫu đơn."""
+
+    id: int = Field(description="Khoá lĩnh vực")
+    category_name: str = Field(description="Tên lĩnh vực")
+
+
+class FormStructure(CamelModel):
+    """Cấu trúc một phiên bản mẫu đơn đang dùng — chỉ những trường trợ lý đọc để dựng câu tìm tài liệu liên quan."""
+
+    id: int = Field(description="Khoá phiên bản mẫu đơn")
+    form_code: str = Field(description="Mã mẫu đơn — giống nhau ở mọi phiên bản")
+    form_name: str = Field(description="Tên mẫu đơn")
+    category: FormCategoryRef | None = Field(description="Lĩnh vực; `null` khi chưa phân loại")
+
+
 class TicketPerson(CamelModel):
     """Một người nhắc tới trong đơn: người gửi, người giữ bước, người uỷ quyền."""
 

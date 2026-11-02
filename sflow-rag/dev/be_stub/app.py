@@ -2,8 +2,9 @@
 
 Chạy: `uv run uvicorn --factory dev.be_stub.app:create_stub_app --port 9000`. Trả các điểm cuối nội bộ trong hợp
 đồng tích hợp mà rag-service đang dùng: thông số chạy, danh sách doanh nghiệp có trợ lý, mức dùng theo tháng (vai
-platform-service, kèm giữ chỗ và hoàn lượt hỏi); hồ sơ quyền, tên theo id, khoá mô hình riêng (vai org-service); dung
-lượng tệp đính kèm, năm danh sách đơn và chi tiết đơn của API đơn công khai (vai ticket-service). Kiểm
+platform-service, kèm giữ chỗ và hoàn lượt hỏi); hồ sơ quyền, tên theo id, xem / lưu / gỡ khoá mô hình riêng, ghi
+nhật ký hoạt động (vai org-service); dung lượng tệp đính kèm, cấu trúc mẫu đơn, năm danh sách đơn và chi tiết đơn của
+API đơn công khai (vai ticket-service). Kiểm
 `X-Internal-Token` và mã thông báo giống service Java thật để rag-service đi đúng các nhánh lỗi.
 """
 
@@ -15,6 +16,7 @@ from typing import Annotated, Any
 import jwt
 from fastapi import FastAPI, Header, Query, Request
 from fastapi.responses import JSONResponse
+from pydantic import ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from dev.be_stub.builders import (
@@ -34,10 +36,12 @@ from dev.be_stub.tickets import (
     Viewer,
     detail,
     find_visible,
+    form_structure,
     list_tickets,
     viewer_of,
 )
 from dev.dev_config import get_dev_settings
+from sflow_rag.clients.schemas import AuditLogEntry, LlmKeyConfig
 from sflow_rag.common.clock import now_utc, today_in_vietnam
 from sflow_rag.common.envelope import fail, ok
 from sflow_rag.config import get_settings
@@ -57,6 +61,15 @@ KNOWLEDGE_CHUNK_COUNTS: dict[str, int] = {}
 AI_CALL_DELTAS: dict[str, int] = {}
 """Số lượt hỏi đã giữ chỗ trừ số đã hoàn trong tháng hiện tại, cộng vào số mẫu của dữ liệu seed — kiểm thử đặt trực
 tiếp để giả lập doanh nghiệp đã hết lượt."""
+
+LLM_KEY_OVERRIDES: dict[str, LlmKeyConfig] = {}
+"""Khoá riêng rag-service đã lưu hoặc gỡ, theo mã doanh nghiệp — đè lên khoá trong dữ liệu mẫu, chỉ giữ trong bộ nhớ."""
+
+AUDIT_LOGS: list[tuple[str, AuditLogEntry]] = []
+"""Các dòng nhật ký hoạt động rag-service nhờ ghi, kèm mã doanh nghiệp — để kiểm thử đọc lại."""
+
+ENCRYPTED_KEY_MAX_CHARS = 500
+"""Độ dài tối đa bản mã hoá của khoá — bằng cột lưu khoá ở org-service."""
 
 MESSAGES = {
     "MSG-16": "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại.",
@@ -208,11 +221,62 @@ def release_ai_call(
     return ok({"month": month, "used": _ai_calls_used(tenant)})
 
 
+def _current_llm_key(tenant_code: str) -> LlmKeyConfig:
+    override = LLM_KEY_OVERRIDES.get(tenant_code)
+    if override is not None:
+        return override
+    return build_llm_key(find_tenant(tenant_code), get_settings().aes_key)
+
+
 def llm_key(tenant_code: str, x_internal_token: Annotated[str | None, Header()] = None) -> dict[str, Any]:
     """Khoá mô hình riêng đã mã hoá của doanh nghiệp — vai org-service."""
     require_internal_token(x_internal_token)
-    config = build_llm_key(find_tenant(tenant_code), get_settings().aes_key)
-    return ok(config.model_dump(mode="json"))
+    find_tenant(tenant_code)
+    return ok(_current_llm_key(tenant_code).model_dump(mode="json"))
+
+
+def save_llm_key(
+    tenant_code: str, body: dict[str, Any], x_internal_token: Annotated[str | None, Header()] = None
+) -> dict[str, Any]:
+    """Cất khoá riêng đã mã hoá — vai org-service: chỉ lưu chuỗi, không giải mã."""
+    require_internal_token(x_internal_token)
+    find_tenant(tenant_code)
+    encrypted = body.get("encryptedKey")
+    if not isinstance(encrypted, str) or not encrypted or len(encrypted) > ENCRYPTED_KEY_MAX_CHARS:
+        raise StubError(400, "MSG-58")
+    LLM_KEY_OVERRIDES[tenant_code] = LlmKeyConfig(encrypted_key=encrypted, updated_at=now_utc())
+    return ok(LLM_KEY_OVERRIDES[tenant_code].model_dump(mode="json"))
+
+
+def delete_llm_key(tenant_code: str, x_internal_token: Annotated[str | None, Header()] = None) -> dict[str, Any]:
+    """Gỡ khoá riêng — vai org-service."""
+    require_internal_token(x_internal_token)
+    find_tenant(tenant_code)
+    LLM_KEY_OVERRIDES[tenant_code] = LlmKeyConfig(encrypted_key=None, updated_at=now_utc())
+    return ok(None)
+
+
+def write_audit_log(
+    tenant_code: str, body: dict[str, Any], x_internal_token: Annotated[str | None, Header()] = None
+) -> JSONResponse:
+    """Ghi một dòng nhật ký hoạt động của doanh nghiệp — vai org-service; chỉ nhận hai loại thao tác về khoá riêng."""
+    require_internal_token(x_internal_token)
+    find_tenant(tenant_code)
+    try:
+        entry = AuditLogEntry.model_validate(body)
+    except ValidationError as error:
+        raise StubError(400, "MSG-58") from error
+    AUDIT_LOGS.append((tenant_code, entry))
+    return JSONResponse(status_code=201, content=ok({"id": len(AUDIT_LOGS)}))
+
+
+def form_catalog_entry(form_id: int, authorization: Annotated[str | None, Header()] = None) -> dict[str, Any]:
+    """Cấu trúc một mẫu đơn đang dùng của doanh nghiệp người gọi — vai ticket-service."""
+    tenant, _viewer = _ticket_viewer(authorization)
+    structure = form_structure(tenant, form_id)
+    if structure is None:
+        raise StubError(404, "MSG-32")
+    return ok(structure)
 
 
 def directory(
@@ -325,8 +389,12 @@ def create_stub_app() -> FastAPI:
         methods=["POST"],
         tags=["platform-service"],
     )
+    llm_key_path = "/internal/tenants/{tenant_code}/settings/llm-key"
+    app.add_api_route(llm_key_path, llm_key, methods=["GET"], tags=["org-service"])
+    app.add_api_route(llm_key_path, save_llm_key, methods=["PUT"], tags=["org-service"])
+    app.add_api_route(llm_key_path, delete_llm_key, methods=["DELETE"], tags=["org-service"])
     app.add_api_route(
-        "/internal/tenants/{tenant_code}/settings/llm-key", llm_key, methods=["GET"], tags=["org-service"]
+        "/internal/tenants/{tenant_code}/audit-logs", write_audit_log, methods=["POST"], tags=["org-service"]
     )
     app.add_api_route("/internal/users/me/access-profile", access_profile, methods=["GET"], tags=["org-service"])
     app.add_api_route("/internal/directory", directory, methods=["GET"], tags=["org-service"])
@@ -340,6 +408,9 @@ def create_stub_app() -> FastAPI:
         TicketList.RELATED: "/api/t/tickets/related",
         TicketList.DEPARTMENT: "/api/t/tickets/department",
     }
+    app.add_api_route(
+        "/api/t/tickets/form-catalog/{form_id}", form_catalog_entry, methods=["GET"], tags=["ticket-service"]
+    )
     for which, path in ticket_paths.items():
         app.add_api_route(path, _ticket_list_route(which), methods=["GET"], tags=["ticket-service"])
     app.add_api_route("/api/t/tickets/{ticket_id}", ticket_detail, methods=["GET"], tags=["ticket-service"])

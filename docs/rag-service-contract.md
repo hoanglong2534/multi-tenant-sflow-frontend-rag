@@ -6,7 +6,7 @@
 |---|---|
 | **Tên tài liệu** | Hợp đồng tích hợp `rag-service` (RAG Service Integration Contract) — INT-MTA-01 |
 | **Phiên bản** | v1.0 |
-| **Ngày** | 28/10/2026 |
+| **Ngày** | 02/11/2026 |
 | **Trạng thái** | Draft |
 
 > **Phạm vi.** Mọi lời gọi **giữa `rag-service` (Python) và bảy service Java**: bí mật dùng chung, quy ước gọi, API công khai mà `rag-service` gọi, điểm cuối nội bộ mỗi bên phải làm, yêu cầu với Tenant DB, định tuyến, cách đổi đích khi nối. Điểm cuối trình duyệt gọi `rag-service` (`EP-11-01` → `EP-11-24`) **không** chép lại ở đây — nguồn là `07` §14.
@@ -140,7 +140,7 @@ Dùng cho `tenants.db_password_encrypted` (`06` §3.2.3) và `tenant_settings.ll
 | Thời gian chờ phía `rag-service` | Kết nối 2 giây, đọc 10 giây |
 | Mục tiêu phía service Java | §5.1 và §5.2.1 — hai điểm cuối gọi ở mọi yêu cầu — dưới **200 ms** ở p95 |
 | Thử lại | `rag-service` thử lại **một lần** với `GET` khi lỗi mạng hoặc 5xx. **Không** thử lại `POST`; `PUT` ở §5.1.4 đặt giá trị tuyệt đối nên thử lại an toàn |
-| Đệm phía `rag-service` | Thông số tenant (§5.1.1) 5 phút trên Redis · hồ sơ quyền (§5.2.1) 30 giây · khoá mô hình (§5.2.3) 60 giây trong bộ nhớ, **bản đã mã hoá** · không đệm phần còn lại |
+| Đệm phía `rag-service` | Thông số tenant (§5.1.1) 5 phút trên Redis · hồ sơ quyền (§5.2.1) 30 giây · khoá mô hình (§5.2.3) 30 giây trên Redis, **bản đã mã hoá**, `rag-service` xoá ngay khi chính nó lưu hay gỡ khoá · mức dùng tháng hiện tại (§5.1.5) 30 giây trên Redis, xoá khi giữ chỗ hay hoàn lượt (§5.1.3) · không đệm phần còn lại |
 | Mã tương quan | `X-Request-Id` do Traefik sinh, `rag-service` chuyển tiếp nguyên văn — ghi vào nhật ký kỹ thuật của hai bên để dò một yêu cầu xuyên service |
 
 ## 3.4. `rag-service` đổi lỗi của service Java thế nào
@@ -328,7 +328,7 @@ Kiểu B — vì **việc nền đánh chỉ mục cũng cần khoá riêng** (`
 | Đường | Thân | `data` trả |
 |---|---|---|
 | `GET /internal/tenants/{tenantCode}/settings/llm-key` | — | `{ "encryptedKey": "…" \| null, "updatedAt": "2026-10-20T03:00:00Z" \| null }` |
-| `PUT /internal/tenants/{tenantCode}/settings/llm-key` | `{ "encryptedKey": "…" }` — ≤ 500 ký tự | Như `GET` |
+| `PUT /internal/tenants/{tenantCode}/settings/llm-key` | `{ "encryptedKey": "…" }` — ≤ 500 ký tự (bằng cột `VARCHAR(500)`; khoá rõ dài tới 347 ký tự thì bản mã hoá còn vừa — `rag-service` chặn khoá dài hơn trước khi gọi) | Như `GET` |
 | `DELETE /internal/tenants/{tenantCode}/settings/llm-key` | — | `null` |
 
 Ghi vào `tenant_settings.llm_api_key_encrypted`. `updatedAt` là `tenant_settings.updated_at` — `06` không có cột mốc riêng cho khoá. Nhật ký `LLM_KEY_CHANGE` do `rag-service` ghi qua §5.2.4, không phải điểm cuối này.
@@ -351,6 +351,7 @@ Kiểu B. `rag-service` gọi **ngay sau khi lưu** thao tác của mình (`05` 
 - `action` chỉ nhận `LLM_KEY_CHANGE`, `LLM_KEY_INVALID` (`06` §5.12); giá trị khác → 400 `MSG-58`.
 - `actorUserId` lấy từ mã thông báo đã kiểm ở `rag-service`; `null` khi do việc nền phát hiện khoá hỏng. `detail` **không bao giờ** chứa giá trị khoá.
 - Phản hồi `201`, `data: { "id": 9812 }`.
+- `LLM_KEY_INVALID` do hệ thống phát hiện (lúc trả lời câu hỏi, đánh chỉ mục, tìm tài liệu liên quan) gửi **tối đa một dòng mỗi 10 phút** cho một tenant; người quản trị bấm thử khoá đang lưu thì luôn gửi, kèm `actorUserId`, `ipAddress`.
 
 ## 5.3. ticket-service
 
@@ -516,6 +517,6 @@ Thứ tự gợi ý theo chức năng của trợ lý dùng tới trước:
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 28/10/2026 — Bản đầu: bí mật dùng chung kèm bộ số kiểm, hai kiểu gọi nội bộ, API đơn mà trợ lý gọi, 13 điểm cuối nội bộ phía service Java, 3 điểm cuối nội bộ phía `rag-service`, yêu cầu với Tenant DB, định tuyến, đổi đích khi nối, bộ kiểm hợp đồng; số mẫu của gói *Nâng cao* sửa theo `BR-84` (500 lượt/tháng, 5 GB).
+**Lịch sử phiên bản:** v1.0 — 28/10/2026 — Bản đầu: bí mật dùng chung kèm bộ số kiểm, hai kiểu gọi nội bộ, API đơn mà trợ lý gọi, 13 điểm cuối nội bộ phía service Java, 3 điểm cuối nội bộ phía `rag-service`, yêu cầu với Tenant DB, định tuyến, đổi đích khi nối, bộ kiểm hợp đồng; số mẫu của gói *Nâng cao* sửa theo `BR-84` (500 lượt/tháng, 5 GB). 02/11/2026 — theo `rag-service` đã dựng phần khoá riêng: đệm khoá mô hình 30 giây trên Redis có xoá khi lưu, đệm mức dùng tháng hiện tại; giới hạn độ dài khoá rõ để bản mã hoá vừa cột lưu; nhật ký khoá bị từ chối tối đa một dòng mỗi 10 phút.
 
 *Hết tài liệu INT-MTA-01 v1.0.*

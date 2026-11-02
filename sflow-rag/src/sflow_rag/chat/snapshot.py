@@ -1,9 +1,17 @@
-"""Dựng bản chụp nguồn trích dẫn và đổi bản ghi tin nhắn sang dạng trả cho giao diện — hàm thuần."""
+"""Dựng đoạn trích, bản chụp nguồn trích dẫn và đổi bản ghi tin nhắn sang dạng trả cho giao diện — hàm thuần."""
 
 import re
 
 from sflow_rag.chat.repository import MessageRecord
-from sflow_rag.chat.schemas import AnswerKind, ChatMessage, ChatSource, MessageRating, SenderType, TicketRef
+from sflow_rag.chat.schemas import (
+    AnswerKind,
+    ChatMessage,
+    ChatSource,
+    KnowledgeExcerpt,
+    MessageRating,
+    SenderType,
+    TicketRef,
+)
 from sflow_rag.ingestion.text_tools import strip_accents
 from sflow_rag.vectorstore.authorized import AuthorizedChunk
 
@@ -20,24 +28,30 @@ WORD = re.compile(r"\w+")
 """Một từ."""
 
 
+def build_excerpt(chunk: AuthorizedChunk, reference_text: str, min_shared_words: int) -> KnowledgeExcerpt:
+    """Đoạn trích của một đoạn đã kiểm quyền; tô câu chung nhiều từ nhất với `reference_text` khi chung ít nhất
+    `min_shared_words` từ."""
+    excerpt = chunk.content[:EXCERPT_MAX_CHARS]
+    return KnowledgeExcerpt(
+        document_id=chunk.document_id,
+        doc_name=chunk.document_name,
+        file_type=chunk.file_type,
+        file_generation=chunk.file_generation,
+        chunk_seq=chunk.seq,
+        position=chunk.section_path,
+        page=chunk.page_from,
+        excerpt=excerpt,
+        highlight=_highlight(excerpt, _words(reference_text), min_shared_words),
+    )
+
+
 def build_sources(chunks: list[AuthorizedChunk], answer_text: str) -> list[ChatSource]:
     """Bản chụp các đoạn được trích, đánh số 1, 2, … theo thứ tự truyền vào (đúng số `[n]` đã đánh lại)."""
-    answer_words = _words(answer_text)
-    return [
-        ChatSource(
-            index=index,
-            document_id=chunk.document_id,
-            doc_name=chunk.document_name,
-            file_type=chunk.file_type,
-            file_generation=chunk.file_generation,
-            chunk_seq=chunk.seq,
-            position=chunk.section_path,
-            page=chunk.page_from,
-            excerpt=chunk.content[:EXCERPT_MAX_CHARS],
-            highlight=_highlight(chunk.content[:EXCERPT_MAX_CHARS], answer_words),
-        )
-        for index, chunk in enumerate(chunks, start=1)
-    ]
+    sources: list[ChatSource] = []
+    for index, chunk in enumerate(chunks, start=1):
+        excerpt = build_excerpt(chunk, answer_text, HIGHLIGHT_MIN_SHARED_WORDS)
+        sources.append(ChatSource(index=index, **excerpt.model_dump(by_alias=False)))
+    return sources
 
 
 def to_message(record: MessageRecord) -> ChatMessage:
@@ -61,13 +75,13 @@ def _words(text: str) -> set[str]:
     return set(WORD.findall(strip_accents(text)))
 
 
-def _highlight(excerpt: str, answer_words: set[str]) -> str | None:
-    """Câu của đoạn trích chung nhiều từ nhất với câu trả lời; không câu nào đủ từ chung thì không tô."""
+def _highlight(excerpt: str, reference_words: set[str], min_shared_words: int) -> str | None:
+    """Câu của đoạn trích chung nhiều từ nhất với chữ đối chiếu; không câu nào đủ từ chung thì không tô."""
     best: tuple[int, str] | None = None
     for sentence in SENTENCE_SPLIT.split(excerpt):
-        shared = len(_words(sentence) & answer_words)
+        shared = len(_words(sentence) & reference_words)
         if sentence.strip() and (best is None or shared > best[0]):
             best = (shared, sentence.strip())
-    if best is None or best[0] < HIGHLIGHT_MIN_SHARED_WORDS:
+    if best is None or best[0] < min_shared_words:
         return None
     return best[1]

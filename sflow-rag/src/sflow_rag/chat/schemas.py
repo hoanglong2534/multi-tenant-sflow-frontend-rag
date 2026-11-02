@@ -8,6 +8,7 @@ from typing import Annotated
 from pydantic import Field, StringConstraints
 
 from sflow_rag.common.envelope import CamelModel
+from sflow_rag.llm.keys import KeySource
 
 
 class SenderType(StrEnum):
@@ -37,11 +38,8 @@ class MessageRating(StrEnum):
     NOT_HELPFUL = "NOT_HELPFUL"
 
 
-class KeyMode(StrEnum):
-    """Nguồn khoá mô hình đang dùng."""
-
-    PLATFORM_KEY = "PLATFORM_KEY"
-    TENANT_KEY = "TENANT_KEY"
+KeyMode = KeySource
+"""Nguồn khoá mô hình đang dùng: `PLATFORM_KEY` hoặc `TENANT_KEY`."""
 
 
 SessionTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
@@ -60,19 +58,24 @@ class ChatSessionRow(CamelModel):
     not_helpful_count: int = Field(description="Số câu trả lời bị đánh giá không hữu ích")
 
 
-class ChatSource(CamelModel):
-    """Một nguồn của câu trả lời — bản chụp lúc trả lời, không đổi khi tài liệu được thay sau đó."""
+class KnowledgeExcerpt(CamelModel):
+    """Một đoạn tài liệu được trích: đủ để hiện tên tài liệu, vị trí và đoạn trích mà không phải mở tài liệu."""
 
-    index: int = Field(description="Số thứ tự nguồn, khớp dấu `[n]`, đếm từ 1")
     document_id: int = Field(description="Khoá tài liệu")
-    doc_name: str = Field(description="Tên tài liệu lúc trả lời")
+    doc_name: str = Field(description="Tên tài liệu lúc trích")
     file_type: str = Field(description="Loại tệp")
-    file_generation: int = Field(description="Thế hệ tệp lúc trả lời — mở lại tệp gốc thì so số này")
+    file_generation: int = Field(description="Thế hệ tệp lúc trích — mở lại tệp gốc thì so số này")
     chunk_seq: int = Field(description="Số thứ tự đoạn trong tệp, đếm từ 1")
     position: str | None = Field(description="Vị trí trong tài liệu, ví dụ `Chương II › Điều 5`")
     page: int | None = Field(description="Trang chứa đoạn — chỉ với PDF")
     excerpt: str = Field(description="Nội dung đoạn, tối đa 1.500 ký tự")
-    highlight: str | None = Field(description="Câu của đoạn được dùng để trả lời, để tô sáng; `null` khi không tô")
+    highlight: str | None = Field(description="Câu của đoạn liên quan nhất, để tô sáng; `null` khi không tô")
+
+
+class ChatSource(KnowledgeExcerpt):
+    """Một nguồn của câu trả lời — bản chụp lúc trả lời, không đổi khi tài liệu được thay sau đó."""
+
+    index: int = Field(description="Số thứ tự nguồn, khớp dấu `[n]`, đếm từ 1")
 
 
 class TicketRef(CamelModel):

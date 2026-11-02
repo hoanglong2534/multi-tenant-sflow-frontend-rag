@@ -5,6 +5,7 @@ Thứ tự kiểm trên mỗi yêu cầu: mã thông báo → doanh nghiệp cò
 chạy song song không thể dùng lẫn của nhau.
 """
 
+import hmac
 from collections.abc import Callable, Iterator
 from typing import Annotated
 
@@ -13,6 +14,7 @@ from fastapi import Depends, Header, Request
 from sflow_rag.clients.http import CallContext
 from sflow_rag.clients.schemas import AccessProfile, TenantRuntime
 from sflow_rag.common.clock import today_in_vietnam
+from sflow_rag.common.errors import forbidden
 from sflow_rag.common.messages import Language, pick_language
 from sflow_rag.context import AppContext
 from sflow_rag.security.guards import check_account, require_any_permission
@@ -32,8 +34,17 @@ def get_language(accept_language: Annotated[str | None, Header()] = None) -> Lan
     return pick_language(accept_language)
 
 
+def get_client_ip(request: Request, x_forwarded_for: Annotated[str | None, Header()] = None) -> str | None:
+    """Địa chỉ IP của người gọi để ghi nhật ký hoạt động: địa chỉ đầu tiên của `X-Forwarded-For` do cổng vào gắn,
+    không có thì địa chỉ kết nối trực tiếp."""
+    if x_forwarded_for:
+        return x_forwarded_for.split(",")[0].strip() or None
+    return request.client.host if request.client is not None else None
+
+
 ContextDep = Annotated[AppContext, Depends(get_context)]
 LanguageDep = Annotated[Language, Depends(get_language)]
+ClientIpDep = Annotated[str | None, Depends(get_client_ip)]
 
 
 def get_caller(request: Request, context: ContextDep, authorization: Annotated[str | None, Header()] = None) -> Caller:
@@ -84,6 +95,30 @@ def get_tenant_connection(tenant: TenantDep, context: ContextDep) -> Iterator[Te
 
 
 TenantConnectionDep = Annotated[TenantConnection, Depends(get_tenant_connection)]
+
+
+def require_internal_token(context: ContextDep, x_internal_token: Annotated[str | None, Header()] = None) -> None:
+    """Đường `/internal/**` chỉ nhận lời gọi mang đúng mã xác thực nội bộ; thiếu hay sai → 403, không nói lý do. So
+    bằng phép so thời gian hằng để không đoán được mã qua thời gian phản hồi."""
+    expected = context.settings.sflow_internal_token.get_secret_value()
+    if x_internal_token is None or not hmac.compare_digest(x_internal_token.encode(), expected.encode()):
+        raise forbidden()
+
+
+def get_internal_tenant(
+    _token: Annotated[None, Depends(require_internal_token)],
+    caller: CallerDep,
+    context: ContextDep,
+    call: CallContextDep,
+) -> TenantRuntime:
+    """Doanh nghiệp của mã thông báo mà service Java chuyển tiếp — phải đang được phục vụ. Không đòi gói có trợ lý: dữ
+    liệu cũ vẫn phải xuất, ẩn danh được khi gói đã tắt trợ lý."""
+    runtime = context.registry.get(caller.tenant_code, call)
+    check_serving(runtime, today_in_vietnam())
+    return runtime
+
+
+InternalTenantDep = Annotated[TenantRuntime, Depends(get_internal_tenant)]
 
 
 def require_permission(*permissions: str) -> Callable[..., AccessProfile]:

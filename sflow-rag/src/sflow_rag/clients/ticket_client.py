@@ -1,10 +1,11 @@
-"""Gọi ticket-service: dung lượng tệp đính kèm đơn (điểm cuối nội bộ) và các danh sách đơn, chi tiết đơn (API công
-khai, như trình duyệt gọi) cho bốn hàm tra cứu của trợ lý. Mọi lời gọi chuyển tiếp mã thông báo của người đang thao
-tác — ticket-service lấy doanh nghiệp và tự kiểm quyền, phạm vi xem đơn từ chính mã đó.
+"""Gọi ticket-service: dung lượng tệp đính kèm đơn (điểm cuối nội bộ); các danh sách đơn, chi tiết đơn, cấu trúc mẫu
+đơn (API công khai, như trình duyệt gọi) cho bốn hàm tra cứu của trợ lý và khối tài liệu liên quan. Mọi lời gọi chuyển
+tiếp mã thông báo của người đang thao tác — ticket-service lấy doanh nghiệp và tự kiểm quyền, phạm vi xem đơn từ chính
+mã đó.
 """
 
 from sflow_rag.clients.http import CallContext, QueryParams, ServiceClient, UpstreamResponseError
-from sflow_rag.clients.schemas import AttachmentStorage, TicketDetailView, TicketListRow
+from sflow_rag.clients.schemas import AttachmentStorage, FormStructure, TicketDetailView, TicketListRow
 
 LOOKUP_PAGE_SIZE = 10
 """Số đơn tối đa mỗi danh sách trợ lý đọc."""
@@ -85,6 +86,14 @@ class TicketClient:
             if match is not None:
                 return match.id
         return None
+
+    def get_form(self, context: CallContext, form_id: int) -> FormStructure:
+        """Cấu trúc một phiên bản mẫu đơn đang dùng, như trang soạn đơn đọc.
+
+        Raises:
+            UpstreamResponseError: 404 khi phiên bản không có hoặc không còn là bản đang dùng.
+        """
+        return self._client.get_data(f"/api/t/tickets/form-catalog/{form_id}", FormStructure, context)
 
     def get_detail(self, context: CallContext, ticket_id: int) -> TicketDetailView:
         """Chi tiết một đơn.

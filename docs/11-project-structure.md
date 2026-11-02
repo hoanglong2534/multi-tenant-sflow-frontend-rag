@@ -517,6 +517,7 @@ sflow-rag/                               MOD-11 · Phân hệ I · FR-68 → FR-
 │   │   ├── jwt.py                       kiểm HS256 bằng cùng khoá với service Java; đọc sub, tenant (ADR-15)
 │   │   ├── access_profile.py            hồ sơ quyền của người hỏi qua org_client, đệm 30 giây (05 §9.5)
 │   │   ├── guards.py                    dependency kiểm quyền và mô-đun trợ lý của gói (MSG-30, MSG-31)
+│   │   ├── audit.py                     nhật ký tenant về khoá riêng qua org_client, sau khi thao tác xong; khoá hỏng ghi tối đa một dòng mỗi 10 phút
 │   │   └── reader_scope.py              phạm vi đọc của người hỏi: chuỗi đơn vị tổ tiên + vai trò, người quản lý kho đọc hết (BR-92)
 │   ├── clients/                         ─── ĐƯỜNG DUY NHẤT TỚI SERVICE KHÁC — rag-service-contract.md
 │   │   ├── http.py                      httpx dùng chung: thời hạn chờ, chuyển tiếp mã thông báo hoặc gắn mã xác thực nội bộ, đổi lỗi
@@ -526,7 +527,8 @@ sflow-rag/                               MOD-11 · Phân hệ I · FR-68 → FR-
 │   │   └── schemas.py                   mô hình Pydantic của MỌI phản hồi từ service khác — BE giả lập dựng từ chính các mô hình này
 │   ├── tenancy/
 │   │   ├── registry.py                  thông số tenant qua platform_client, đệm Redis 5 phút; tenant bị khoá → từ chối
-│   │   └── pools.py                     MỘT bể kết nối mỗi tenant, mở lười, thu hồi sau 30 phút; cấp qua dependency, trả trong finally (RR-01)
+│   │   ├── pools.py                     MỘT bể kết nối mỗi tenant, mở lười, thu hồi sau 30 phút; cấp qua dependency, trả trong finally (RR-01)
+│   │   └── usage.py                     mức dùng qua platform_client — tháng hiện tại đệm Redis 30 giây, xoá khi giữ chỗ / hoàn lượt
 │   ├── migrations/
 │   │   ├── V1__knowledge.sql            7 bảng (06 §3.3.29 → §3.3.35) — không khoá ngoại sang bảng của module khác
 │   │   ├── V2__index_runs_no_cancelled.sql  bỏ kết quả "huỷ" khỏi lịch sử lần thử — kịch bản đã áp không sửa, chỉ thêm kịch bản mới
@@ -539,7 +541,12 @@ sflow-rag/                               MOD-11 · Phân hệ I · FR-68 → FR-
 │   │   ├── views.py                     đọc bản ghi rồi dựng dòng / chi tiết — một lần gọi org-service cho cả trang
 │   │   ├── repository.py                SQL trên knowledge_documents, knowledge_files, knowledge_chunks, knowledge_index_runs
 │   │   ├── rows.py                      dựng dòng tài liệu: tệp đang phục vụ / tệp đang chờ → tiến trình, lỗi, bản thay, lịch sử
-│   │   └── quota.py                     dung lượng (chung với tệp đính kèm đơn) và trần số đoạn trước khi nhận tệp (BR-90)
+│   │   ├── quota.py                     dung lượng (chung với tệp đính kèm đơn) và trần số đoạn trước khi nhận tệp (BR-90)
+│   │   ├── ai_api.py                    EP-11-10 → 13, 21 — SCR-63, 69 (cùng quyền quản lý kho)
+│   │   ├── ai_key.py                    khoá riêng FR-70: dạng che, lưu = mã hoá rồi gửi org_client, gỡ, thử bằng một lượt nhúng (KEY_TEST)
+│   │   ├── ai_usage.py                  mức dùng FR-85: lượt hỏi của platform_client + số đoạn, tài liệu, dung lượng + token, lượt theo ngày
+│   │   ├── ai_schemas.py                thân và phản hồi khớp kiểu dữ liệu của giao diện trang khoá, trang mức dùng
+│   │   └── usage_logs.py                SQL trên llm_usage_logs: ghi lượt thử khoá, cộng token, đếm lượt hỏi theo ngày giờ Việt Nam
 │   ├── storage/
 │   │   └── file_store.py                tệp gốc trong cây thư mục của tenant trên volume (ADR-16) — tải lên ghi, đánh chỉ mục đọc
 │   ├── ingestion/                       ─── BÓC TÁCH, CHIA ĐOẠN — hàm thuần, không chạm CSDL
@@ -557,11 +564,11 @@ sflow-rag/                               MOD-11 · Phân hệ I · FR-68 → FR-
 │   │   ├── authorized.py                AuthorizedChunk: kiểu đoạn ĐÃ QUA BỘ LỌC — thiếu dấu niêm phong thì không tạo được
 │   │   └── pg_vector_store.py           hàm search DUY NHẤT: MỘT câu SQL nối đoạn → tệp → tài liệu, lọc phạm vi, rồi xếp hạng <=> · RRF khi bật tìm kiếm lai
 │   ├── retrieval/                       ─── TRUY XUẤT — 02 §5.9
-│   │   ├── retriever.py                 phạm vi đọc từ hồ sơ quyền → véc-tơ câu hỏi → search → ngưỡng có căn cứ → top-5 AuthorizedChunk
-│   │   ├── query_cache.py               đệm véc-tơ câu truy vấn gợi ý tài liệu trên Redis (FR-81) — không chứa dữ liệu cá nhân
+│   │   ├── retriever.py                 phạm vi đọc từ hồ sơ quyền → véc-tơ câu hỏi (bộ nhúng theo khoá của tenant) → search → ngưỡng có căn cứ → top-5 AuthorizedChunk; mỗi tài liệu một đoạn cho tài liệu liên quan
 │   │   └── citation.py                  HẬU KIỂM: chỉ giữ [n] trỏ đúng đoạn đã cấp; không còn trích dẫn hợp lệ → MSG-123 (BR-94)
 │   ├── chat/                            ─── HỘI THOẠI — FR-71, FR-73, FR-84
-│   │   ├── api.py                       EP-11-14 → 19, 23, 24 — SCR-64, 68
+│   │   ├── api.py                       EP-11-14 → 20, 23, 24 — SCR-64, 68 · khối tài liệu liên quan SCR-52, 54
+│   │   ├── related.py                   FR-81 — câu tìm từ tên mẫu đơn + lĩnh vực + bước (EP-08-02, 08-14), véc-tơ đệm Redis, tối đa 3 tài liệu, không tính lượt
 │   │   ├── ask.py                       luồng hỏi: danh tính LUÔN từ mã thông báo (BR-75) → câu chào / nhờ làm thay → giữ chỗ → truy xuất → mô hình + tối đa 2 vòng gọi hàm → hậu kiểm
 │   │   ├── service.py                   phiên của chính mình, tin nhắn, đánh giá, kiểm lại nguồn (EP-11-23)
 │   │   ├── quota.py                     nguồn khoá; giữ chỗ và hoàn lượt tháng (BR-80); trần ngày (BR-91); hạn mức đầu trang
@@ -583,11 +590,11 @@ sflow-rag/                               MOD-11 · Phân hệ I · FR-68 → FR-
 │   │   ├── fake.py                      bộ giả tất định — kiểm thử và máy phát triển chưa có khoá (chỉ APP_ENV=dev)
 │   │   ├── daily_cap.py                 bộ đếm trần ngày toàn nền tảng trên Redis (BR-91)
 │   │   ├── rate_limit.py                giới hạn tốc độ nhúng của khoá nền tảng theo phút trên Redis, chung mọi bản sao
-│   │   └── key_resolver.py              khoá riêng của tenant qua org_client; khoá nền tảng CHỈ khi tenant không khai
-│   ├── aikey/                           FR-70 — EP-11-10 → 13: hiển thị dạng che, thử khoá; khoá bị từ chối → MSG-57 + LLM_KEY_INVALID
-│   ├── usage/                           FR-85 — EP-11-21: lượt hỏi, số đoạn, tài liệu theo trạng thái, token theo tháng
-│   ├── related/                         FR-81 — EP-11-20: tài liệu liên quan, chỉ truy xuất
-│   └── internal/                        /internal/personal-data/{userId} (FR-79) · tổng dung lượng tài liệu tri thức — không qua Traefik
+│   │   └── keys.py                      chọn khoá: khoá riêng của tenant qua org_client (bản mã hoá đệm 30 giây) cho cả nhúng lẫn trả lời; khoá nền tảng CHỈ khi tenant không khai; khoá riêng hỏng → MSG-57, không lùi
+│   └── internal/                        ─── ĐIỂM CUỐI NỘI BỘ — không qua Traefik, kiểm X-Internal-Token
+│       ├── api.py                       /internal/personal-data/{userId} xuất, …/anonymize ẩn danh (FR-79) · /internal/storage/knowledge-files
+│       ├── service.py                   xuất phiên + tin nhắn hỏi đáp, xoá mọi phiên khi ẩn danh, tổng dung lượng tệp tri thức
+│       └── schemas.py                   phản hồi theo mẫu JSON của rag-service-contract.md §6.2
 ├── tests/                               §6
 ├── eval/                                bộ chạy đánh giá + thực nghiệm (rag-decisions.md RAD-12) — không vào ảnh
 └── dev/
@@ -1441,6 +1448,6 @@ Tra cứu ngày 07/10/2026. Cột *Cảnh báo* ghi rõ nguồn nào không kh�
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Bản nháp đầu. · v1.1 — 15/10/2026 — Hai repo, tám service, hạ tầng K3s theo `12`; 21/10/2026 — `rag-service` khai triển đầy đủ (pgvector trong Tenant DB, hàng đợi đánh chỉ mục, 7 bảng), tác vụ nền thứ chín, gói kiểm thử trợ lý, trợ lý lên Giai đoạn 3; 28/10/2026 — `rag-service` viết bằng Python ở `sflow-rag/` trong repo tài liệu, lấy dữ liệu module khác qua API: §2, §3, §4 (bảng đổi chỗ, §4.1), §4.8 vẽ lại, tác vụ nền 9 ở §4.10, kiểm thử của trợ lý ở §6, ảnh `rag-service` ở §8, dòng 21 → 24 và 43 ở §9, §11, §13, §14. Cây §4.8 khớp mã đã dựng: bóc tách là hàm thuần ở `ingestion/`, hàng đợi + bộ xử lý + bộ chạy nền ở `indexing/`, kho tệp ở `storage/`, `llm/embedding.py` thay `provider.py`; tác vụ nền 9 ở §4.10; dòng 22 ở §9. 29/10/2026 — §4.8: kho tri thức tách `browse.py`, `manage.py`, `views.py`; phạm vi đọc `reader_scope.py` chuyển từ `retrieval/` sang `security/` (tải tệp gốc và truy xuất dùng chung); migration thêm `V2__index_runs_no_cancelled.sql`. 30/10/2026 — §4.8: `vectorstore/` khớp mã (`seal.py`, `authorized.py`, `pg_vector_store.py`, bỏ `port.py`), `retrieval/retriever.py` thay `service.py`, điểm cuối dev xem truy xuất. 30/10/2026 — §4.8: `chat/` khớp mã (`ask.py`, `quota.py`, `snapshot.py`, `schemas.py` thêm), `llm/chat.py`. 30/10/2026 — §4.8: `tools/` khớp mã (`declarations.py`, `runner.py`, `labels.py` thay `registry.py`, `ticket_tools.py`), `chat/action_request.py`.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Bản nháp đầu. · v1.1 — 15/10/2026 — Hai repo, tám service, hạ tầng K3s theo `12`; 21/10/2026 — `rag-service` khai triển đầy đủ (pgvector trong Tenant DB, hàng đợi đánh chỉ mục, 7 bảng), tác vụ nền thứ chín, gói kiểm thử trợ lý, trợ lý lên Giai đoạn 3; 28/10/2026 — `rag-service` viết bằng Python ở `sflow-rag/` trong repo tài liệu, lấy dữ liệu module khác qua API: §2, §3, §4 (bảng đổi chỗ, §4.1), §4.8 vẽ lại, tác vụ nền 9 ở §4.10, kiểm thử của trợ lý ở §6, ảnh `rag-service` ở §8, dòng 21 → 24 và 43 ở §9, §11, §13, §14. Cây §4.8 khớp mã đã dựng: bóc tách là hàm thuần ở `ingestion/`, hàng đợi + bộ xử lý + bộ chạy nền ở `indexing/`, kho tệp ở `storage/`, `llm/embedding.py` thay `provider.py`; tác vụ nền 9 ở §4.10; dòng 22 ở §9. 29/10/2026 — §4.8: kho tri thức tách `browse.py`, `manage.py`, `views.py`; phạm vi đọc `reader_scope.py` chuyển từ `retrieval/` sang `security/` (tải tệp gốc và truy xuất dùng chung); migration thêm `V2__index_runs_no_cancelled.sql`. 30/10/2026 — §4.8: `vectorstore/` khớp mã (`seal.py`, `authorized.py`, `pg_vector_store.py`, bỏ `port.py`), `retrieval/retriever.py` thay `service.py`, điểm cuối dev xem truy xuất. 30/10/2026 — §4.8: `chat/` khớp mã (`ask.py`, `quota.py`, `snapshot.py`, `schemas.py` thêm), `llm/chat.py`. 30/10/2026 — §4.8: `tools/` khớp mã (`declarations.py`, `runner.py`, `labels.py` thay `registry.py`, `ticket_tools.py`), `chat/action_request.py`. 02/11/2026 — §4.8: khoá riêng và mức dùng nằm trong `knowledge/` (`ai_api.py`, `ai_key.py`, `ai_usage.py`, `ai_schemas.py`, `usage_logs.py`) thay `aikey/`, `usage/`; tài liệu liên quan là `chat/related.py` thay `related/`, đệm véc-tơ ngay trong đó (bỏ `retrieval/query_cache.py`); `llm/keys.py` thay `key_resolver.py`; thêm `security/audit.py`, `tenancy/usage.py`; `internal/` khai tới tệp.
 
 *Hết tài liệu PRS-MTA-01 v1.0.*

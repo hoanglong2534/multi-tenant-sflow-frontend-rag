@@ -162,6 +162,23 @@ def detail(tenant: SeedTenant, ticket: SeedTicket, now: datetime) -> dict[str, A
     }
 
 
+def form_structure(tenant: SeedTenant, form_id: int) -> dict[str, Any] | None:
+    """Cấu trúc một mẫu đơn đang dùng theo khuôn của danh mục mẫu đơn — dựng từ các đơn mẫu (BE giả lập không có bảng
+    mẫu đơn riêng); không có đơn nào dùng mẫu đó thì `None`. Danh sách trường để rỗng — trợ lý không đọc."""
+    ticket = next((item for item in tenant.tickets if item.form_id == form_id), None)
+    if ticket is None:
+        return None
+    category = None if ticket.category_name is None else {"id": ticket.form_id, "categoryName": ticket.category_name}
+    return {
+        "id": ticket.form_id,
+        "formCode": ticket.form_code,
+        "formName": ticket.form_name,
+        "version": 1,
+        "category": category,
+        "fields": [],
+    }
+
+
 def _in_list(tenant: SeedTenant, viewer: Viewer, which: TicketList, ticket: SeedTicket) -> bool:
     is_draft = ticket.status == "DRAFT"
     if which is TicketList.MINE:

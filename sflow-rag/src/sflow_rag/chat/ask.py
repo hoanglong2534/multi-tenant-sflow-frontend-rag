@@ -6,6 +6,9 @@ Danh tính và quyền của người hỏi luôn lấy từ mã thông báo, kh
 đơn bằng chính mã thông báo đó. Câu hỏi được xác nhận vào CSDL trước khi gọi mô hình, để mô hình lỗi thì câu hỏi vẫn còn
 cho người dùng gửi lại; khi đó lượt đã giữ chỗ được hoàn. Không có đoạn nào đạt ngưỡng có căn cứ thì mô hình vẫn được
 gọi (không kèm đoạn nào) để nó quyết có gọi hàm tra cứu đơn không.
+
+Doanh nghiệp có khoá riêng thì cả nhúng câu hỏi lẫn trả lời đều dùng khoá riêng; khoá riêng bị dịch vụ từ chối thì báo
+"dịch vụ không phản hồi" và ghi nhật ký hoạt động cho người quản trị — không lùi về khoá nền tảng.
 """
 
 import time
@@ -27,6 +30,7 @@ from sflow_rag.common.messages import Language, render_message
 from sflow_rag.context import AppContext
 from sflow_rag.llm.chat import ChatReply, FunctionOptions, FunctionRound
 from sflow_rag.llm.embedding import LlmPermanentError, LlmTemporaryError
+from sflow_rag.llm.keys import ModelSet
 from sflow_rag.retrieval.citation import check_citations
 from sflow_rag.retrieval.retriever import RetrievalResult
 from sflow_rag.tenancy.pools import TenantConnection
@@ -49,6 +53,9 @@ MAX_FUNCTION_ROUNDS = 2
 MAX_CALLS_PER_ROUND = 2
 """Số hàm chạy tối đa trong một vòng — mô hình xin nhiều hơn thì phần thừa bị bỏ."""
 
+REJECTED_WHILE_ANSWERING = "Dịch vụ mô hình ngôn ngữ từ chối khoá riêng khi trả lời câu hỏi của trợ lý"
+"""Nội dung nhật ký hoạt động khi khoá riêng bị từ chối lúc trả lời."""
+
 
 @dataclass
 class _Turn:
@@ -60,7 +67,8 @@ class _Turn:
     language: Language
     session: SessionRecord
     question: MessageRecord
-    key_source: KeyMode
+    models: ModelSet
+    """Bộ nhúng, mô hình trả lời và nguồn khoá doanh nghiệp đang dùng."""
     lookup: TicketLookup
 
 
@@ -99,16 +107,19 @@ def ask(
             return _greet(connection, session, question_text, language)
         if is_action_request(question_text):
             return _refuse_action(connection, session, question_text, language)
-        mode = quota.key_mode(context, tenant)
+        mode = context.models.key_source(tenant.tenant_code)
         reservation = quota.reserve(context, tenant, mode, language)
         try:
             asked = _save_question(connection, session, question_text)
             connection.commit()
+            models = context.models.resolve(tenant.tenant_code)
             lookup = TicketLookup(context.ticket, call, profile, language)
-            turn = _Turn(context, connection, profile, language, session, asked, mode, lookup)
+            turn = _Turn(context, connection, profile, language, session, asked, models, lookup)
             answer = _answer(turn)
         except (LlmTemporaryError, LlmPermanentError) as error:
             quota.release(context, tenant, reservation)
+            if isinstance(error, LlmPermanentError) and mode is KeyMode.TENANT_KEY:
+                context.audit.key_rejected_in_use(tenant.tenant_code, REJECTED_WHILE_ANSWERING)
             raise AppError(503, "MSG-57") from error
         except Exception:
             quota.release(context, tenant, reservation)
@@ -236,35 +247,35 @@ def _ticket_refs(text: str, outcomes: list[ToolOutcome]) -> list[dict[str, objec
 
 def _retrieve(turn: _Turn, search_text: str) -> RetrievalResult:
     """Truy xuất theo phạm vi đọc của người hỏi; ghi nhật ký lượt nhúng câu hỏi (kể cả khi lỗi)."""
-    context = turn.context
+    embedder = turn.models.embedder
     started = time.monotonic()
     try:
-        result = context.retriever.retrieve(turn.connection, turn.profile, search_text)
+        result = turn.context.retriever.retrieve(turn.connection, turn.profile, search_text, embedder)
     except (LlmTemporaryError, LlmPermanentError) as error:
         _count_call(turn)
-        _log(turn, "QUERY_EMBEDDING", context.embedder.model_id, 0, 0, started, _failure_result(error))
+        _log(turn, "QUERY_EMBEDDING", embedder.model_id, 0, 0, started, _failure_result(error))
         turn.connection.commit()
         raise
     _count_call(turn)
-    _log(turn, "QUERY_EMBEDDING", context.embedder.model_id, result.query_tokens, 0, started, "SUCCESS")
+    _log(turn, "QUERY_EMBEDDING", embedder.model_id, result.query_tokens, 0, started, "SUCCESS")
     return result
 
 
 def _call_model(turn: _Turn, chunks: list[AuthorizedChunk], functions: FunctionOptions) -> ChatReply:
     """Một lượt mô hình trên các đoạn đã kiểm quyền, kèm bốn hàm tra cứu đơn; ghi nhật ký lượt gọi (kể cả khi lỗi)."""
-    context = turn.context
+    chat_model = turn.models.chat_model
     messages = repository.messages_before(turn.connection, turn.session.id, turn.question.id, HISTORY_MESSAGES)
     prompt = build_prompt(turn.question.content, chunks)
     started = time.monotonic()
     try:
-        reply = context.chat_model.answer(SYSTEM_INSTRUCTION, build_history(messages), prompt, functions)
+        reply = chat_model.answer(SYSTEM_INSTRUCTION, build_history(messages), prompt, functions)
     except (LlmTemporaryError, LlmPermanentError) as error:
         _count_call(turn)
-        _log(turn, "CHAT_ANSWER", context.chat_model.model_id, 0, 0, started, _failure_result(error))
+        _log(turn, "CHAT_ANSWER", chat_model.model_id, 0, 0, started, _failure_result(error))
         turn.connection.commit()
         raise
     _count_call(turn)
-    _log(turn, "CHAT_ANSWER", context.chat_model.model_id, reply.input_tokens, reply.output_tokens, started, "SUCCESS")
+    _log(turn, "CHAT_ANSWER", chat_model.model_id, reply.input_tokens, reply.output_tokens, started, "SUCCESS")
     return reply
 
 
@@ -285,7 +296,7 @@ def _save_refusal(turn: _Turn) -> MessageRecord:
 
 def _count_call(turn: _Turn) -> None:
     """Đếm một lượt gọi vào trần ngày — chỉ khi dùng khoá nền tảng."""
-    if turn.key_source is KeyMode.PLATFORM_KEY:
+    if not turn.models.uses_tenant_key:
         turn.context.daily_cap.count_call()
 
 
@@ -298,7 +309,7 @@ def _log(
         UsageLog(
             operation=operation,
             model=model,
-            key_source=turn.key_source.value,
+            key_source=turn.models.key_source.value,
             user_id=turn.profile.user_id,
             chat_message_id=turn.question.id,
             input_tokens=input_tokens,

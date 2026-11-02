@@ -5,6 +5,8 @@
 - Lỗi tạm thời (dịch vụ mô hình quá tải, hết thời gian chờ, CSDL mất kết nối, lỗi bất ngờ) → về hàng đợi chờ 1 rồi 5
   phút; lần thử thứ 3 vẫn lỗi → thất bại vì hết số lần thử.
 - Kích hoạt trong một giao dịch: trước đó câu hỏi chỉ thấy tệp cũ, sau đó chỉ thấy tệp mới.
+- Doanh nghiệp có khoá riêng thì nhúng bằng khoá riêng, không qua bộ giới hạn tốc độ của khoá nền tảng; khoá riêng bị
+  từ chối thì báo để ghi nhật ký hoạt động, không lùi về khoá nền tảng.
 """
 
 import logging
@@ -22,6 +24,7 @@ from sflow_rag.ingestion.extract import extract_document
 from sflow_rag.ingestion.limits import CHUNKER_VERSION
 from sflow_rag.ingestion.model import Chunk, ExtractedDocument, ExtractionError, FailureReason, IndexStage
 from sflow_rag.llm.embedding import EmbeddingProvider, LlmPermanentError, LlmTemporaryError, index_version
+from sflow_rag.llm.keys import KeySource
 from sflow_rag.llm.rate_limit import MinuteRateLimiter
 from sflow_rag.storage.file_store import FileStore
 from sflow_rag.tenancy.pools import TenantConnection
@@ -57,6 +60,14 @@ class _Progress:
     stage: IndexStage = IndexStage.EXTRACT
 
 
+@dataclass(frozen=True)
+class EmbeddingChoice:
+    """Bộ nhúng dùng cho một doanh nghiệp và nguồn khoá của nó."""
+
+    embedder: EmbeddingProvider
+    key_source: KeySource
+
+
 class IndexingPipeline:
     """Hàm xử lý một việc của bộ chạy nền — gọi như hàm: `pipeline(mã doanh nghiệp, việc)`."""
 
@@ -71,9 +82,13 @@ class IndexingPipeline:
         batch_size: int,
         limiter: MinuteRateLimiter | None = None,
         sleep: Callable[[float], None] = time.sleep,
+        embedder_of: Callable[[str], EmbeddingChoice] | None = None,
+        report_rejected_key: Callable[[str], None] | None = None,
     ) -> None:
-        """`package_of` đọc gói của doanh nghiệp (trần số đoạn); `report_chunk_total` báo tổng số đoạn cho
-        platform-service; `sleep` chỉ để kiểm thử chạy nhanh."""
+        """`embedder` là bộ nhúng bằng khoá nền tảng; `package_of` đọc gói của doanh nghiệp (trần số đoạn);
+        `report_chunk_total` báo tổng số đoạn cho platform-service; `embedder_of` chọn bộ nhúng theo khoá của doanh
+        nghiệp (bỏ trống = luôn dùng khoá nền tảng); `report_rejected_key` được gọi khi dịch vụ từ chối khoá riêng;
+        `sleep` chỉ để kiểm thử chạy nhanh."""
         self._open = open_connection
         self._files = files
         self._embedder = embedder
@@ -82,6 +97,8 @@ class IndexingPipeline:
         self._batch_size = batch_size
         self._limiter = limiter
         self._sleep = sleep
+        self._embedder_of = embedder_of
+        self._report_rejected_key = report_rejected_key
         self.index_version = index_version(embedder.model_id, CHUNKER_VERSION)
         """Phiên bản chỉ mục hiện hành — ghi vào mỗi tệp, mỗi đoạn."""
 
@@ -146,47 +163,74 @@ class IndexingPipeline:
             raise IndexingFailedError(FailureReason.CHUNK_LIMIT, detail, chunk_count=needed)
 
     def _embed(self, tenant_code: str, job: IndexJob, doc_name: str, chunks: Sequence[Chunk]) -> list[list[float]]:
-        """Nhúng theo lô; mỗi lô một dòng nhật ký mức dùng."""
+        """Nhúng theo lô bằng khoá doanh nghiệp đang dùng; mỗi lô một dòng nhật ký mức dùng."""
+        choice = self._choose_embedder(tenant_code)
         vectors: list[list[float]] = []
         for start in range(0, len(chunks), self._batch_size):
             batch = [chunk.embedding_text(doc_name) for chunk in chunks[start : start + self._batch_size]]
-            vectors.extend(self._embed_batch(tenant_code, job, batch))
+            vectors.extend(self._embed_batch(tenant_code, job, batch, choice))
         return vectors
 
-    def _embed_batch(self, tenant_code: str, job: IndexJob, texts: list[str]) -> list[list[float]]:
+    def _choose_embedder(self, tenant_code: str) -> EmbeddingChoice:
+        """Bộ nhúng theo khoá của doanh nghiệp. Khoá riêng không giải mã được thì báo như khoá bị từ chối và tính một
+        lần thử lỗi tạm thời — người quản trị sửa khoá được."""
+        if self._embedder_of is None:
+            return EmbeddingChoice(self._embedder, KeySource.PLATFORM_KEY)
+        try:
+            return self._embedder_of(tenant_code)
+        except LlmPermanentError as error:
+            self._key_rejected(tenant_code)
+            raise LlmTemporaryError(str(error)) from error
+
+    def _embed_batch(
+        self, tenant_code: str, job: IndexJob, texts: list[str], choice: EmbeddingChoice
+    ) -> list[list[float]]:
         """Một lô qua bộ giới hạn tốc độ; gặp giới hạn tốc độ thì lùi vài giây rồi gọi lại, hết lượt lùi mới báo lỗi."""
         backoffs = list(RATE_LIMIT_BACKOFF_SECONDS)
         while True:
             try:
-                return self._call_embedder(tenant_code, job, texts)
+                return self._call_embedder(tenant_code, job, texts, choice)
             except LlmTemporaryError as error:
                 if not error.rate_limited or not backoffs:
                     raise
                 self._sleep(backoffs.pop(0))
 
-    def _call_embedder(self, tenant_code: str, job: IndexJob, texts: list[str]) -> list[list[float]]:
-        """Một lần gọi dịch vụ nhúng kèm một dòng nhật ký mức dùng, dù thành công hay lỗi."""
-        if self._limiter is not None:
+    def _call_embedder(
+        self, tenant_code: str, job: IndexJob, texts: list[str], choice: EmbeddingChoice
+    ) -> list[list[float]]:
+        """Một lần gọi dịch vụ nhúng kèm một dòng nhật ký mức dùng, dù thành công hay lỗi. Bộ giới hạn tốc độ chỉ áp
+        cho khoá nền tảng — khoá riêng có hạn mức của riêng doanh nghiệp."""
+        if self._limiter is not None and choice.key_source is KeySource.PLATFORM_KEY:
             self._limiter.acquire()
         started = time.monotonic()
         try:
-            result = self._embedder.embed_documents(texts)
+            result = choice.embedder.embed_documents(texts)
         except LlmTemporaryError as error:
-            self._log_usage(tenant_code, job, 0, started, _usage_result(error))
+            self._log_usage(tenant_code, job, choice, (0, started, _usage_result(error)))
             raise
         except LlmPermanentError as error:
             # Khoá sai, mô hình sai là lỗi cấu hình người quản trị sửa được — tính như lỗi tạm thời
-            self._log_usage(tenant_code, job, 0, started, "FAILED")
+            self._log_usage(tenant_code, job, choice, (0, started, "FAILED"))
+            if choice.key_source is KeySource.TENANT_KEY:
+                self._key_rejected(tenant_code)
             raise LlmTemporaryError(str(error)) from error
-        self._log_usage(tenant_code, job, result.input_tokens, started, "SUCCESS")
+        self._log_usage(tenant_code, job, choice, (result.input_tokens, started, "SUCCESS"))
         return result.vectors
 
-    def _log_usage(self, tenant_code: str, job: IndexJob, tokens: int, started: float, result: str) -> None:
+    def _key_rejected(self, tenant_code: str) -> None:
+        if self._report_rejected_key is not None:
+            self._report_rejected_key(tenant_code)
+
+    def _log_usage(
+        self, tenant_code: str, job: IndexJob, choice: EmbeddingChoice, outcome: tuple[int, float, str]
+    ) -> None:
         """Ghi nhật ký một lần gọi nhúng và làm mới mốc nhận việc — bước nhúng có thể kéo dài nhiều phút, việc
-        đang chạy không được bị coi là bỏ dở."""
+        đang chạy không được bị coi là bỏ dở. `outcome` = (số token, mốc bắt đầu, kết quả)."""
+        tokens, started, result = outcome
         latency_ms = int((time.monotonic() - started) * 1000)
+        model = choice.embedder.model_id
         with self._open(tenant_code) as connection:
-            store.log_usage(connection, job.file_id, self._embedder.model_id, tokens, latency_ms, result)
+            store.log_usage(connection, job.file_id, model, choice.key_source.value, tokens, latency_ms, result)
             store.keep_claim(connection, job.file_id)
 
     def _index(

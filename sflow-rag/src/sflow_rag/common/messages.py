@@ -189,6 +189,18 @@ FIELD_MESSAGES: dict[str, Message] = {
     "not_allowed": Message("Bỏ trống ô này với phạm vi đã chọn.", "Leave this empty for the selected scope."),
     "missing_ref": Message("Không còn tồn tại — hãy chọn lại.", "No longer exists — choose again."),
     "json": Message("Phải là một đối tượng JSON.", "Must be a JSON object."),
+    "no_spaces": Message("Không được chứa khoảng trắng.", "Must not contain spaces."),
+    "key_too_long": Message(
+        "Khoá quá dài để lưu — tối đa {max} ký tự.", "The key is too long to store — at most {max} characters."
+    ),
+    "no_saved_key": Message(
+        "Chưa có khoá riêng nào được lưu — nhập khoá để thử.", "No private key is saved — enter a key to test."
+    ),
+    "month_format": Message("Tháng phải có dạng yyyy-MM.", "Month must look like yyyy-MM."),
+    "month_future": Message("Không xem được tháng chưa tới.", "A future month cannot be viewed."),
+    "one_target": Message(
+        "Gửi đúng một trong hai: mẫu đơn hoặc đơn.", "Send exactly one of the two: a form or a request."
+    ),
 }
 """Câu báo của từng ô nhập trong `error.fields`."""
 

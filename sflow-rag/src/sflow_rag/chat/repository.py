@@ -210,6 +210,59 @@ def delete_session(connection: TenantConnection, session_id: int) -> None:
     connection.execute("DELETE FROM chat_sessions WHERE id = %s", (session_id,))
 
 
+@dataclass(frozen=True)
+class PersonalSession:
+    """Một phiên hỏi đáp trong bản xuất dữ liệu cá nhân."""
+
+    id: int
+    title: str | None
+    created_at: datetime
+    updated_at: datetime
+
+
+@dataclass(frozen=True)
+class PersonalMessage:
+    """Một tin nhắn trong bản xuất dữ liệu cá nhân — cả câu hỏi của người đó lẫn câu trả lời của trợ lý."""
+
+    session_id: int
+    sender_type: str
+    content: str
+    created_at: datetime
+    rating: str | None
+
+
+def sessions_of_user(connection: TenantConnection, user_id: int) -> list[PersonalSession]:
+    """Mọi phiên hỏi đáp của một người, cũ nhất trước."""
+    sql_text = """
+        SELECT id, title, created_at, updated_at FROM chat_sessions WHERE user_id = %s ORDER BY created_at, id
+    """
+    with connection.cursor(row_factory=class_row(PersonalSession)) as cursor:
+        return cursor.execute(sql_text, (user_id,)).fetchall()
+
+
+def messages_of_user(connection: TenantConnection, user_id: int) -> list[PersonalMessage]:
+    """Mọi tin nhắn trong các phiên của một người, theo phiên rồi theo thời gian."""
+    sql_text = """
+        SELECT m.session_id, m.sender_type, m.content, m.created_at, m.rating
+        FROM chat_messages m JOIN chat_sessions s ON s.id = m.session_id
+        WHERE s.user_id = %s
+        ORDER BY m.session_id, m.created_at, m.id
+    """
+    with connection.cursor(row_factory=class_row(PersonalMessage)) as cursor:
+        return cursor.execute(sql_text, (user_id,)).fetchall()
+
+
+def delete_sessions_of_user(connection: TenantConnection, user_id: int) -> tuple[int, int]:
+    """Xoá mọi phiên của một người (tin nhắn xoá theo dây chuyền); trả `(số phiên, số tin nhắn)` đã xoá."""
+    message_count = fetch_int(
+        connection,
+        "SELECT COUNT(*) FROM chat_messages m JOIN chat_sessions s ON s.id = m.session_id WHERE s.user_id = %s",
+        (user_id,),
+    )
+    deleted = connection.execute("DELETE FROM chat_sessions WHERE user_id = %s", (user_id,))
+    return deleted.rowcount, message_count
+
+
 def list_messages(
     connection: TenantConnection, session_id: int, page: PageRequest, newest_first: bool
 ) -> tuple[list[MessageRecord], int]:

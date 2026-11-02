@@ -1,5 +1,5 @@
 """Điểm cuối hỏi đáp dưới `/api/t/ai`: phiên của chính người gọi, tin nhắn, hỏi trợ lý, đánh giá câu trả lời, kiểm lại
-nguồn trích dẫn. Chỉ nhận tham số, kiểm quyền hỏi trợ lý và gọi tầng nghiệp vụ."""
+nguồn trích dẫn, tài liệu liên quan tới loại đơn. Chỉ nhận tham số, kiểm quyền hỏi trợ lý và gọi tầng nghiệp vụ."""
 
 from datetime import date
 from typing import Annotated, Any
@@ -7,7 +7,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Body, Depends, Path, Query, status
 
 from sflow_rag.chat import ask as ask_flow
-from sflow_rag.chat import service
+from sflow_rag.chat import related, service
 from sflow_rag.chat.schemas import AskInput, RatingInput, RenameInput
 from sflow_rag.clients.schemas import AccessProfile
 from sflow_rag.common.envelope import ok
@@ -156,6 +156,29 @@ def rate_message(
 ) -> dict[str, Any]:
     """Tin nhắn sau khi đánh giá."""
     return ok(service.rate_message(context, tenant, profile, message_id, body.rating).model_dump(mode="json"))
+
+
+@router.get(
+    "/related-documents",
+    summary="Tài liệu liên quan tới mẫu đơn hoặc đơn — chỉ truy xuất",
+    description=(
+        "Gửi đúng một trong `formId` (trang soạn đơn) hoặc `ticketId` (chi tiết đơn). Câu tìm ghép từ tên mẫu đơn, tên "
+        "lĩnh vực và tên bước đang xử lý — không lấy nội dung người dùng nhập. Tối đa 3 đoạn, mỗi tài liệu một đoạn, "
+        "trong phạm vi đọc của người gọi; không gọi mô hình trả lời, không tính lượt. Lỗi: 400 MSG-58 thiếu hoặc thừa "
+        "tham số · 404 MSG-32 mẫu đơn không còn dùng hoặc đơn ngoài phạm vi xem."
+    ),
+)
+def related_documents(
+    profile: AskerDep,
+    tenant: TenantDep,
+    context: ContextDep,
+    call: CallContextDep,
+    form_id: Annotated[int | None, Query(alias="formId", ge=1, description="Khoá phiên bản mẫu đơn")] = None,
+    ticket_id: Annotated[int | None, Query(alias="ticketId", ge=1, description="Khoá đơn")] = None,
+) -> dict[str, Any]:
+    """Các đoạn tài liệu liên quan."""
+    excerpts = related.related_documents(context, tenant, profile, call, form_id, ticket_id)
+    return ok([excerpt.model_dump(mode="json") for excerpt in excerpts])
 
 
 @router.get(

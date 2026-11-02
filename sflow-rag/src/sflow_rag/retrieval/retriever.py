@@ -49,25 +49,37 @@ class RetrievalResult:
 
 
 class Retriever:
-    """Bộ truy xuất dùng chung cả tiến trình; mọi thứ của một câu hỏi truyền qua tham số."""
+    """Bộ truy xuất dùng chung cả tiến trình; mọi thứ của một câu hỏi truyền qua tham số.
+
+    Bộ nhúng truyền lúc dựng là bộ dùng khoá nền tảng; doanh nghiệp có khoá riêng thì truyền bộ nhúng của khoá đó ở
+    từng lượt — cùng mô hình nhúng nên cùng phiên bản chỉ mục.
+    """
 
     def __init__(self, embedder: EmbeddingProvider, index_version: str, settings: RetrievalSettings) -> None:
         self._embedder = embedder
-        self._index_version = index_version
         self._settings = settings
+        self.index_version = index_version
+        """Phiên bản chỉ mục của véc-tơ câu hỏi — chỉ so với đoạn cùng phiên bản."""
 
-    def retrieve(self, connection: TenantConnection, profile: AccessProfile, question: str) -> RetrievalResult:
-        """Đoạn có căn cứ cho câu hỏi trên CSDL của doanh nghiệp người hỏi.
+    def retrieve(
+        self,
+        connection: TenantConnection,
+        profile: AccessProfile,
+        question: str,
+        embedder: EmbeddingProvider | None = None,
+    ) -> RetrievalResult:
+        """Đoạn có căn cứ cho câu hỏi trên CSDL của doanh nghiệp người hỏi; `embedder` bỏ trống thì dùng khoá nền
+        tảng.
 
         Raises:
             LlmTemporaryError: dịch vụ nhúng tạm không phục vụ được.
             LlmPermanentError: dịch vụ nhúng từ chối yêu cầu.
         """
         settings = self._settings
-        embedded = self._embedder.embed_query(question)
+        embedded = (embedder or self._embedder).embed_query(question)
         query = VectorQuery(
             vector=embedded.vectors[0],
-            index_version=self._index_version,
+            index_version=self.index_version,
             text=question,
             limit=settings.top_k,
             candidates=settings.candidates,
@@ -82,3 +94,24 @@ class Retriever:
             threshold=settings.min_similarity,
             query_tokens=embedded.input_tokens,
         )
+
+    def nearest_per_document(
+        self, connection: TenantConnection, profile: AccessProfile, vector: list[float], max_documents: int
+    ) -> list[AuthorizedChunk]:
+        """Mỗi tài liệu một đoạn gần véc-tơ nhất, tối đa `max_documents` tài liệu, chỉ đoạn đạt ngưỡng có căn cứ và
+        trong phạm vi đọc của người gọi — cho khối tài liệu liên quan, véc-tơ có thể lấy từ bộ đệm."""
+        query = VectorQuery(
+            vector=vector,
+            index_version=self.index_version,
+            text="",
+            limit=self._settings.candidates,
+            candidates=self._settings.candidates,
+        )
+        best_by_document: dict[int, AuthorizedChunk] = {}
+        for chunk in search(connection, reader_scope(profile), query):
+            if chunk.similarity < self._settings.min_similarity:
+                break  # kết quả đã sắp giảm dần theo độ giống
+            best_by_document.setdefault(chunk.document_id, chunk)
+            if len(best_by_document) == max_documents:
+                break
+        return list(best_by_document.values())

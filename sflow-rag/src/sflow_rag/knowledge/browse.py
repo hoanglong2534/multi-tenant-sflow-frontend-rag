@@ -161,8 +161,8 @@ def _summary(
     """Số liệu đầu trang: tài liệu theo trạng thái, số đoạn, lượt hỏi tháng này, khoá riêng, dung lượng."""
     counts = repository.status_counts(connection)
     package = tenant.package
-    usage = context.platform.get_usage(tenant.tenant_code)
-    key = context.org.get_llm_key(tenant.tenant_code)
+    usage = context.usage.current(tenant.tenant_code)
+    key = context.models.config(tenant.tenant_code)
     used_bytes = repository.knowledge_bytes(connection) + context.ticket.get_attachment_bytes(call)
     storage_limit_mb = package.storage_limit_gb * MB_PER_GB if package.storage_limit_gb is not None else None
     return KnowledgeSummary(

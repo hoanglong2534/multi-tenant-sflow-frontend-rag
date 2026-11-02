@@ -4,6 +4,9 @@ Bộ nhúng: véc-tơ tất định sinh từ các từ của chữ; chữ có n
 đoạn tài liệu chung nhiều từ nhất với câu hỏi, trả câu gần nhất của đoạn đó kèm dấu trích dẫn; không có đoạn nào thì
 nói không tìm thấy (không trích dẫn); được khai báo hàm tra cứu đơn thì đoán ý câu hỏi để yêu cầu gọi hàm rồi tóm tắt
 kết quả. Kiểm thử cài trước lỗi (`fail_next`), câu trả lời (`reply_next`) hoặc yêu cầu gọi hàm (`call_next`).
+
+Khoá riêng của doanh nghiệp ở máy phát triển: bộ giả coi khoá bắt đầu bằng `AIza` (như khoá Google) là hợp lệ; khoá
+khác bị "dịch vụ" từ chối như khoá sai.
 """
 
 import hashlib
@@ -15,7 +18,7 @@ from typing import Any
 from sflow_rag.ingestion.limits import CHARS_PER_TOKEN
 from sflow_rag.ingestion.text_tools import strip_accents
 from sflow_rag.llm.chat import DOCUMENT_TAG, ChatReply, ChatTurn, FunctionCall, FunctionOptions
-from sflow_rag.llm.embedding import EMBEDDING_DIMENSIONS, EmbeddingBatch
+from sflow_rag.llm.embedding import EMBEDDING_DIMENSIONS, EmbeddingBatch, LlmPermanentError
 
 FAKE_MODEL_ID = "fake-embedding"
 """Tên mô hình giả — phiên bản chỉ mục khác bản Gemini nên hai loại véc-tơ không bao giờ bị so lẫn."""
@@ -38,11 +41,24 @@ SENTENCE_END = re.compile(r"(?<=[.!?;:])\s+|\n+")
 NOT_FOUND_TEXT = "Tôi không tìm thấy thông tin này trong tài liệu được cung cấp."
 """Câu bộ giả trả khi không có đoạn tài liệu nào — không trích dẫn nên máy chủ thay bằng lời từ chối."""
 
+ACCEPTED_KEY_PREFIX = "AIza"
+"""Khoá riêng bắt đầu bằng tiền tố này thì bộ giả coi là hợp lệ."""
+
+REJECTED_KEY_DETAIL = "dịch vụ giả từ chối khoá (khoá không bắt đầu bằng AIza)"
+"""Chi tiết lỗi khi bộ giả từ chối khoá."""
+
+
+def fake_key_accepted(api_key: str) -> bool:
+    """Bộ giả có nhận khoá này không — giả lập dịch vụ thật từ chối khoá sai."""
+    return api_key.startswith(ACCEPTED_KEY_PREFIX)
+
 
 class FakeEmbeddingProvider:
     """Bộ nhúng giả. An toàn đa luồng."""
 
-    def __init__(self) -> None:
+    def __init__(self, rejected: bool = False) -> None:
+        """`rejected` giả lập khoá bị dịch vụ từ chối: mọi lần gọi báo lỗi vĩnh viễn."""
+        self.rejected = rejected
         self.calls = 0
         """Số lần đã gọi nhúng — kiểm thử dùng để biết có gọi dịch vụ hay không."""
         self._planned_errors: list[Exception] = []
@@ -65,6 +81,8 @@ class FakeEmbeddingProvider:
             error = self._planned_errors.pop(0) if self._planned_errors else None
         if error is not None:
             raise error
+        if self.rejected:
+            raise LlmPermanentError(REJECTED_KEY_DETAIL)
         tokens = sum(len(text) for text in texts) // CHARS_PER_TOKEN
         return EmbeddingBatch(vectors=[fake_vector(text) for text in texts], input_tokens=tokens)
 
@@ -94,7 +112,9 @@ class FakeChatProvider:
     tóm tắt kết quả đó, nêu mã đơn.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, rejected: bool = False) -> None:
+        """`rejected` giả lập khoá bị dịch vụ từ chối: mọi lần gọi báo lỗi vĩnh viễn."""
+        self.rejected = rejected
         self.calls = 0
         """Số lần đã gọi."""
         self.last_system = ""
@@ -140,6 +160,8 @@ class FakeChatProvider:
             planned = self._planned.pop(0) if self._planned else None
         if isinstance(planned, Exception):
             raise planned
+        if self.rejected:
+            raise LlmPermanentError(REJECTED_KEY_DETAIL)
         tokens_in = (len(system) + len(prompt) + sum(len(turn.text) for turn in history)) // CHARS_PER_TOKEN
         call = planned if isinstance(planned, FunctionCall) else None
         if call is None and planned is None and functions is not None:

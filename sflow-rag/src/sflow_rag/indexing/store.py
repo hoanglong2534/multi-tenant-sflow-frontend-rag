@@ -225,16 +225,18 @@ def log_usage(
     connection: TenantConnection,
     file_id: int,
     model: str,
+    key_source: str,
     input_tokens: int,
     latency_ms: int,
     result: str,
 ) -> None:
-    """Một dòng nhật ký mức dùng cho một lần gọi nhúng bằng khoá nền tảng — chỉ để theo dõi, không chặn."""
+    """Một dòng nhật ký mức dùng cho một lần gọi nhúng — chỉ để theo dõi, không chặn. `key_source` là
+    `PLATFORM_KEY` hoặc `TENANT_KEY`."""
     sql = """
         INSERT INTO llm_usage_logs (operation, model, key_source, file_id, input_tokens, latency_ms, result)
-        VALUES ('DOCUMENT_EMBEDDING', %s, 'PLATFORM_KEY', %s, %s, %s, %s)
+        VALUES ('DOCUMENT_EMBEDDING', %s, %s, %s, %s, %s, %s)
     """
-    connection.execute(sql, (model, file_id, input_tokens, latency_ms, result))
+    connection.execute(sql, (model, key_source, file_id, input_tokens, latency_ms, result))
 
 
 def _set_document_status_if_inactive(connection: TenantConnection, document_id: int, status: str) -> None:
