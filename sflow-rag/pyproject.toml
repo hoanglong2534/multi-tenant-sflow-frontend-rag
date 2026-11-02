@@ -41,6 +41,10 @@ dev = [
     "types-openpyxl>=3.1.5.20261017",
     "types-reportlab>=5.0.0.20261008",
 ]
+eval = [
+    "huggingface-hub<2",
+    "sentence-transformers>=5",
+]
 
 [build-system]
 requires = ["uv_build>=0.11,<0.12"]
@@ -64,12 +68,13 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106"]  # assert và mật khẩu giả là bình thường trong kiểm thử
 "dev/**" = ["S105", "S106", "S608"]    # mật khẩu dev cố định; câu SQL dựng bằng psycopg.sql đã an toàn
+"eval/**" = ["S101"]                   # bộ đánh giá viết bằng pytest — khẳng định bằng assert
 
 # ---------------------------------------------------------------------------------------------- mypy
 [tool.mypy]
 python_version = "3.13"
 strict = true
-files = ["src", "dev", "tests"]
+files = ["src", "dev", "tests", "eval"]
 plugins = ["pydantic.mypy"]
 
 [tool.pydantic-mypy]

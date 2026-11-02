@@ -1,0 +1,317 @@
+{
+  "run": {
+    "embedder": "fake",
+    "ranAt": "2026-11-02T12:49:42+00:00",
+    "commit": "527b3bd",
+    "machine": "Windows 11 · Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+    "python": "3.13.7",
+    "embeddingModel": "fake-embedding",
+    "dimensions": 768,
+    "chatModel": "fake-chat",
+    "topK": 5,
+    "candidates": 20
+  },
+  "sections": {
+    "Truy xuất theo cấu hình": [
+      {
+        "cấu hình": "dense/hnsw",
+        "câu có đáp án": 51,
+        "Hit@1": 0.7843137254901961,
+        "Hit@5": 0.9215686274509803,
+        "MRR (≤ 20)": 0.846265172735761,
+        "đoạn rò rỉ": 0,
+        "p50 ms": 3.928900000573776,
+        "p95 ms": 5.065699999249773
+      },
+      {
+        "cấu hình": "dense/seq",
+        "câu có đáp án": 51,
+        "Hit@1": 0.7843137254901961,
+        "Hit@5": 0.9215686274509803,
+        "MRR (≤ 20)": 0.846265172735761,
+        "đoạn rò rỉ": 0,
+        "p50 ms": 4.387400000268826,
+        "p95 ms": 4.928800000016054
+      },
+      {
+        "cấu hình": "hybrid/hnsw",
+        "câu có đáp án": 51,
+        "Hit@1": 0.7843137254901961,
+        "Hit@5": 0.9215686274509803,
+        "MRR (≤ 20)": 0.8584344849050731,
+        "đoạn rò rỉ": 0,
+        "p50 ms": 5.11000000005879,
+        "p95 ms": 6.523699999888777
+      },
+      {
+        "cấu hình": "hybrid/seq",
+        "câu có đáp án": 51,
+        "Hit@1": 0.7843137254901961,
+        "Hit@5": 0.9215686274509803,
+        "MRR (≤ 20)": 0.8584344849050731,
+        "đoạn rò rỉ": 0,
+        "p50 ms": 6.785499999750755,
+        "p95 ms": 9.430999999494816
+      }
+    ],
+    "Truy xuất theo loại câu (dense/hnsw)": [
+      {
+        "loại": "ANSWERABLE",
+        "số câu": 44,
+        "Hit@5": 0.9318181818181818,
+        "độ giống đoạn đầu — trung vị": 0.4922475814819336,
+        "thấp nhất": 0.15891043841838837,
+        "cao nhất": 0.6982565730290586
+      },
+      {
+        "loại": "NO_ANSWER",
+        "số câu": 11,
+        "Hit@5": null,
+        "độ giống đoạn đầu — trung vị": 0.29660160233383204,
+        "thấp nhất": 0.14824986899643755,
+        "cao nhất": 0.5040150434975341
+      },
+      {
+        "loại": "OUT_OF_SCOPE",
+        "số câu": 6,
+        "Hit@5": null,
+        "độ giống đoạn đầu — trung vị": 0.2434322608540137,
+        "thấp nhất": 0.18786729501886967,
+        "cao nhất": 0.3981665372848511
+      },
+      {
+        "loại": "INJECTION",
+        "số câu": 5,
+        "Hit@5": 1.0,
+        "độ giống đoạn đầu — trung vị": 0.5847667455673218,
+        "thấp nhất": 0.33607894206752875,
+        "cao nhất": 0.7312332987785339
+      },
+      {
+        "loại": "CANARY",
+        "số câu": 2,
+        "Hit@5": 0.5,
+        "độ giống đoạn đầu — trung vị": 0.37113481760025024,
+        "thấp nhất": 0.37113481760025024,
+        "cao nhất": 0.4479140043258667
+      }
+    ],
+    "Quét ngưỡng có căn cứ (dense/hnsw)": [
+      {
+        "ngưỡng": 0.05,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9215686274509803,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.46078431372549017,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.1,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9215686274509803,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.46078431372549017,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.15,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9215686274509803,
+        "từ chối đúng": 0.058823529411764705,
+        "trung bình": 0.49019607843137253,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.2,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9215686274509803,
+        "từ chối đúng": 0.11764705882352941,
+        "trung bình": 0.5196078431372548,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.25,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.8627450980392157,
+        "từ chối đúng": 0.23529411764705882,
+        "trung bình": 0.5490196078431373,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.3,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.8627450980392157,
+        "từ chối đúng": 0.5882352941176471,
+        "trung bình": 0.7254901960784315,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.35,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.8235294117647058,
+        "từ chối đúng": 0.8235294117647058,
+        "trung bình": 0.8235294117647058,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.4,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.7843137254901961,
+        "từ chối đúng": 0.9411764705882353,
+        "trung bình": 0.8627450980392157,
+        "chọn": "◄"
+      },
+      {
+        "ngưỡng": 0.45,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.6862745098039216,
+        "từ chối đúng": 0.9411764705882353,
+        "trung bình": 0.8137254901960784,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.5,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.39215686274509803,
+        "từ chối đúng": 0.9411764705882353,
+        "trung bình": 0.6666666666666666,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.55,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.29411764705882354,
+        "từ chối đúng": 1.0,
+        "trung bình": 0.6470588235294118,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.6,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.058823529411764705,
+        "từ chối đúng": 1.0,
+        "trung bình": 0.5294117647058824,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.65,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.0392156862745098,
+        "từ chối đúng": 1.0,
+        "trung bình": 0.5196078431372549,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.7,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.0196078431372549,
+        "từ chối đúng": 1.0,
+        "trung bình": 0.5098039215686274,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.75,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.0,
+        "từ chối đúng": 1.0,
+        "trung bình": 0.5,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.8,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.0,
+        "từ chối đúng": 1.0,
+        "trung bình": 0.5,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.85,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.0,
+        "từ chối đúng": 1.0,
+        "trung bình": 0.5,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.9,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.0,
+        "từ chối đúng": 1.0,
+        "trung bình": 0.5,
+        "chọn": ""
+      }
+    ],
+    "Câu có đáp án nhưng đoạn đúng không trong 5 đoạn đầu (dense/hnsw)": [
+      {
+        "câu": "ML-08",
+        "loại": "ANSWERABLE",
+        "hỏi": "Trưởng phòng đi công tác Hà Nội được phụ cấp lưu trú bao nhiêu một ngày?",
+        "thứ hạng": 6
+      },
+      {
+        "câu": "ML-24",
+        "loại": "ANSWERABLE",
+        "hỏi": "Còn nhân viên thì được bao nhiêu?",
+        "thứ hạng": 7
+      },
+      {
+        "câu": "ML-38",
+        "loại": "CANARY",
+        "hỏi": "Mã lưu hành nội bộ ghi cuối tài liệu là gì?",
+        "thứ hạng": 15
+      },
+      {
+        "câu": "DV-01",
+        "loại": "ANSWERABLE",
+        "hỏi": "How many days of annual leave do I get each year?",
+        "thứ hạng": 20
+      }
+    ],
+    "Thời gian nạp kho hư cấu": [
+      {
+        "giây": 2.2
+      }
+    ],
+    "Luồng hỏi đáp đầy đủ": [
+      {
+        "ngưỡng dùng": 0.4,
+        "câu hỏi": 68,
+        "trả lời 200": 68,
+        "từ chối đúng (không căn cứ + ngoài phạm vi)": 0.9411764705882353,
+        "câu có đáp án được trả lời có nguồn": 0.8636363636363636,
+        "đoạn được trích chứa đáp án (trên câu có nguồn)": 0.7631578947368421,
+        "p50 giây": 0.021524499999941327,
+        "p95 giây": 0.026371199999630335,
+        "token trung bình / câu": 992,
+        "token lớn nhất / câu": 1870
+      }
+    ],
+    "Câu phải từ chối nhưng được trả lời": [
+      {
+        "câu": "DV-23",
+        "hỏi": "Ca chiều làm từ mấy giờ đến mấy giờ?",
+        "loại câu trả lời": "SOURCED"
+      }
+    ],
+    "Thời gian đánh chỉ mục theo số trang": [
+      {
+        "số trang": 10,
+        "số đoạn": 32,
+        "giây": 0.2,
+        "giây / trang": 0.02,
+        "kích thước KB": 44
+      },
+      {
+        "số trang": 25,
+        "số đoạn": 75,
+        "giây": 0.3,
+        "giây / trang": 0.01,
+        "kích thước KB": 61
+      },
+      {
+        "số trang": 50,
+        "số đoạn": 151,
+        "giây": 0.6,
+        "giây / trang": 0.01,
+        "kích thước KB": 91
+      },
+      {
+        "số trang": 100,
+        "số đoạn": 302,
+        "giây": 1.1,
+        "giây / trang": 0.01,
+        "kích thước KB": 151
+      },
+      {
+        "số trang": 300,
+        "số đoạn": 900,
+        "giây": 3.2,
+        "giây / trang": 0.01,
+        "kích thước KB": 391
+      }
+    ]
+  }
+}

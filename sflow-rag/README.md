@@ -169,6 +169,19 @@ Bộ giả (máy chưa có khoá Gemini) coi khoá bắt đầu bằng `AIza` l�
 
 Ba điểm cuối nội bộ (`/internal/personal-data/{userId}`, `…/anonymize`, `/internal/storage/knowledge-files`) dành cho service Java: gửi mã thông báo của người thao tác **và** tiêu đề `X-Internal-Token` (giá trị `SFLOW_INTERNAL_TOKEN` trong `.env`) — Swagger không tự gửi tiêu đề này, thử bằng `curl`.
 
+## Đánh giá chất lượng và thực nghiệm
+
+Bộ đánh giá ở `eval/` chạy bộ câu hỏi vàng (`tests/fixtures/rag/golden-set.json`) trên PostgreSQL dùng một lần (cần Docker), nạp toàn bộ tài liệu hư cấu rồi đo: Hit@5, MRR, rò rỉ ngoài phạm vi / chéo doanh nghiệp, quét ngưỡng có căn cứ, bốn cấu hình tìm (theo nghĩa / kết hợp từ khoá × HNSW / quét tuần tự), luồng hỏi đáp đầy đủ, thời gian đánh chỉ mục PDF 10 → 300 trang.
+
+```bash
+uv sync --group eval                                   # lần đầu: sentence-transformers, torch (bản CPU)
+uv run --group eval pytest eval --embedder fake        # bộ giả — mốc so sánh, vài chục giây
+uv run --group eval pytest eval --embedder bge-m3      # bge-m3 chạy trên máy — lần đầu tải ~2,2 GB
+EVAL_GEMINI_API_KEY=... uv run --group eval pytest eval --embedder gemini   # khi có khoá Gemini
+```
+
+Kết quả ghi vào `eval/results/<bộ nhúng>.json` và `.md`; chương thực nghiệm ở `docs/rag-evaluation.md`. Ca nào trượt mục tiêu thì lệnh trả mã khác 0 — số đo vẫn được ghi.
+
 ## Biến môi trường — dev và cụm
 
 | Biến | Máy dev | Trong cụm K3s |
@@ -246,6 +259,7 @@ sflow-rag/
 │   ├── reset_db.py        dựng CSDL mỗi doanh nghiệp + kiểm cô lập
 │   ├── mint_token.py      ký mã thông báo thử
 │   └── show_chunks.py     in các đoạn chia ra từ một tệp
+├── eval/                  bộ đánh giá chất lượng + thực nghiệm (pytest riêng), kết quả ở eval/results/
 ├── tests/                 unit/ · contract/ · integration/ · isolation/
 │   └── fixtures/rag/      tài liệu hư cấu, câu hỏi vàng, tài liệu độc, tệp sai
 └── docker-compose.dev.yml PostgreSQL 18 + pgvector, Redis
