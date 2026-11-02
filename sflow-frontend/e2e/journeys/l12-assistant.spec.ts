@@ -183,8 +183,9 @@ test('Tra cứu đơn: đơn của tôi kèm mã đơn bấm được; tự khai
   await expect(page.getByTestId('chat-answer')).toHaveCount(4, { timeout: ANSWER_TIMEOUT });
   await expect(lastAnswer(page)).toContainText('không có quyền xem đơn của đơn vị');
 
-  // Mã đơn trong câu trả lời mở trang chi tiết đơn
-  await page.getByTestId('chat-answer').first().getByRole('link', { name: /^NGHIPHEP-\d{6}-0002$/ }).click();
+  // Mã đơn trong câu trả lời mở trang chi tiết đơn. Danh sách xếp đơn mới nhất trước; không so số thứ tự trong mã
+  // vì đơn nghỉ phép cũ gửi 14 ngày trước — nửa đầu tháng nó mang mã tháng trước, đơn mới thành số 0001
+  await page.getByTestId('chat-answer').first().getByRole('link', { name: /^NGHIPHEP-\d{6}-\d{4}$/ }).first().click();
   await expect(page).toHaveURL(/\/t\/hoanglong\/tickets\/4$/);
 });
 

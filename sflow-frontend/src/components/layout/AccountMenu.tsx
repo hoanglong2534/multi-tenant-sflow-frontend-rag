@@ -5,6 +5,7 @@ import type { MenuProps } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 
+import { VisuallyHidden } from '@/components/a11y/VisuallyHidden';
 import { pathOf } from '@/config/screens';
 import { useViewport } from '@/hooks/useViewport';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
@@ -36,12 +37,17 @@ export function AccountMenu({ tree }: { tree: 'admin' | 'tenant' }) {
   ];
 
   const initial = user?.fullName.trim().split(/\s+/).pop()?.charAt(0).toUpperCase() ?? '';
+  const showName = !isPhone && Boolean(user?.fullName);
+  // Tên đọc lấy từ chữ trên nút (họ tên) cộng phần chữ ẩn "— Tài khoản", không đặt aria-label: aria-label không chứa đúng chữ
+  // đang hiện (kể cả chữ cái trong ảnh đại diện) thì người dùng điều khiển bằng giọng nói gọi tên nút không trúng
+  const hiddenLabel = showName ? ` — ${t('layout.account')}` : t('layout.account');
   return (
     <Dropdown menu={{ items }} trigger={['click']} placement="bottomRight">
-      <Button type="text" className="sflow-press" aria-label={t('layout.account')} style={{ height: 'auto', paddingInline: token.paddingXS }}>
+      <Button type="text" className="sflow-press" style={{ height: 'auto', paddingInline: token.paddingXS }}>
         <Flex align="center" gap={token.marginXS}>
-          {isPhone ? null : <Typography.Text strong>{user?.fullName}</Typography.Text>}
-          <Avatar style={{ background: token.colorPrimary }}>{initial}</Avatar>
+          {showName ? <Typography.Text strong>{user?.fullName}</Typography.Text> : null}
+          <VisuallyHidden>{hiddenLabel}</VisuallyHidden>
+          <Avatar aria-hidden style={{ background: token.colorPrimary }}>{initial}</Avatar>
         </Flex>
       </Button>
     </Dropdown>

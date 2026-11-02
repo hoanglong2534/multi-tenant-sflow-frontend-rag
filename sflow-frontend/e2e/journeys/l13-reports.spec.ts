@@ -164,7 +164,7 @@ test.describe('Bảng điều khiển và báo cáo doanh nghiệp', () => {
     // So bằng toHaveText (tự chờ) — đọc số một lần thì có thể trúng lúc khối còn hiện số của khoảng cũ hoặc đang đếm lên
     await expect(cardValue(page, 'card-total')).toHaveText(String(allTickets));
 
-    const sales = page.getByTestId('by-department').getByRole('button', { name: /^Phòng Kinh doanh:/ });
+    const sales = page.getByTestId('by-department').getByRole('button', { name: /^Phòng Kinh doanh\b/ });
     const salesCount = await numberIn(sales);
     await sales.click();
     await expect(page.getByText('Đơn vị: Phòng Kinh doanh')).toBeVisible();
@@ -203,7 +203,7 @@ test.describe('Bảng điều khiển và báo cáo doanh nghiệp', () => {
     await expect(tableRows(page).first()).toBeVisible();
 
     await page.goBack();
-    const fastBucket = page.getByTestId('distribution').getByRole('button', { name: /^Dưới 1 ngày:/ });
+    const fastBucket = page.getByTestId('distribution').getByRole('button', { name: /^Dưới 1 ngày\b/ });
     const fastCount = await numberIn(fastBucket);
     await fastBucket.click();
     await expect(page).toHaveURL(/duration=UNDER_1D/);

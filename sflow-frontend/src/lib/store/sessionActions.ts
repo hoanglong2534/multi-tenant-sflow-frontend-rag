@@ -65,7 +65,7 @@ async function loadTenantSession(): Promise<void> {
     meta: { errorMode: 'silent' },
   });
   useSessionStore.getState().setTenantSession(me);
-  applyLanguage(me.user.language);
+  await applyLanguage(me.user.language);
 }
 
 async function loadPlatformSession(): Promise<void> {
@@ -76,7 +76,7 @@ async function loadPlatformSession(): Promise<void> {
     meta: { errorMode: 'silent' },
   });
   useSessionStore.getState().setPlatformSession(me);
-  applyLanguage(readBrowserLanguage() ?? DEFAULT_LANGUAGE);
+  await applyLanguage(readBrowserLanguage() ?? DEFAULT_LANGUAGE);
 }
 
 /** Gọi sau khi đăng nhập thành công. Dọn TRƯỚC khi ghi mã mới — đăng nhập doanh nghiệp B sau A không còn gì của A. */
@@ -104,7 +104,7 @@ async function restoreSession(): Promise<void> {
   if (!claims || isExpired(claims)) {
     clearToken();
     useSessionStore.getState().markAnonymous();
-    applyLanguage(readBrowserLanguage() ?? DEFAULT_LANGUAGE);
+    await applyLanguage(readBrowserLanguage() ?? DEFAULT_LANGUAGE);
     return;
   }
   try {

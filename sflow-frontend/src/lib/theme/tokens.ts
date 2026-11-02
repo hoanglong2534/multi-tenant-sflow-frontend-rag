@@ -31,8 +31,12 @@ export const palette = {
   // Màu trạng thái
   success: '#10B981',
   successSoft: '#D1FAE5',
+  /** Chữ màu thành công trên nền nhạt — đậm hơn `success` để đủ tương phản đọc được (≥ 4,5 : 1). */
+  successText: '#047857',
   warning: '#F59E0B',
   warningSoft: '#FEF3C7',
+  /** Chữ màu chờ / cảnh báo trên nền nhạt — vàng của mẫu Figma quá nhạt để làm chữ (tương phản chỉ ~2 : 1). */
+  warningText: '#B45309',
   error: '#C8102E',
   errorSoft: '#FEE2E2',
   link: '#2563EB',
@@ -92,6 +96,10 @@ export const baseTheme: ThemeConfig = {
     colorTextSecondary: palette.textSecondary,
     colorTextTertiary: palette.textTertiary,
     colorTextQuaternary: palette.textQuaternary,
+    // Chữ gợi ý trong ô nhập mặc định lấy màu xám nhạt nhất (tương phản 2,56 : 1) — dùng xám cấp ba cho dễ đọc
+    colorTextPlaceholder: palette.textTertiary,
+    colorSuccessText: palette.successText,
+    colorWarningText: palette.warningText,
     colorBorder: palette.border,
     colorBorderSecondary: palette.border,
     colorBgLayout: palette.bgLayout,

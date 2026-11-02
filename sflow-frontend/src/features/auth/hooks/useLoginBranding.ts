@@ -21,7 +21,7 @@ export function useApplyLoginBranding(tenantCode: string | null) {
     const { displayName, logoUrl, primaryColor, defaultLanguage } = query.data;
     useSessionStore.getState().setLoginBranding({ displayName, logoUrl, primaryColor });
     // Chưa có phiên và người dùng chưa từng chọn ngôn ngữ ở trình duyệt này → theo ngôn ngữ mặc định của tenant
-    if (useSessionStore.getState().status !== 'authenticated' && !readBrowserLanguage()) applyLanguage(defaultLanguage);
+    if (useSessionStore.getState().status !== 'authenticated' && !readBrowserLanguage()) void applyLanguage(defaultLanguage);
   }, [query.data]);
 
   // Rời màn → trả lại nhận diện của phiên (hoặc mặc định nền tảng)

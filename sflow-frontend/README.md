@@ -155,6 +155,8 @@ Mật khẩu chung cho **mọi** tài khoản: **`Sflow@2026`** (chỉ đúng �
 | Công ty Cổ phần Hoàng Long | `/t/hoanglong/login` | Nâng cao                       | Màu xanh lam, cây tổ chức đủ 5 cấp. Kho tri thức 11 tài liệu, phiên hỏi đáp mẫu, vài đơn mẫu                      |
 | Tập đoàn Công Phong        | `/t/congphong/login` | Doanh nghiệp                   | Màu xanh lục. Kho tri thức có khoá mô hình riêng                                                                  |
 
+Tên ba doanh nghiệp này chỉ dùng cho dữ liệu giả của giao diện. Tài liệu yêu cầu, tài liệu CSDL và dịch vụ trợ lý (`sflow-rag`) dùng bộ tên khác cho cùng ba vai trò trình diễn: BC Phong ứng với An Phát (`anphat`), Hoàng Long với Minh Long (`minhlong`), Công Phong với Đại Việt (`daiviet`) — cùng gói, cùng cách dùng.
+
 ### Tài khoản trong mỗi doanh nghiệp
 
 Cả ba doanh nghiệp đều có các tài khoản dưới đây. Tên trùng nhau nhưng là người khác nhau, vì dữ liệu mỗi doanh nghiệp tách riêng.

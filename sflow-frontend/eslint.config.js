@@ -146,6 +146,11 @@ export default tseslint.config(
           selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
           message: 'Cấm chèn HTML thô (NFR-19). Dùng <Trans components> cho chữ có định dạng.',
         },
+        {
+          // Bản dịch tiếng Anh nạp lười: đổi thẳng qua i18next thì giao diện hiện khoá dịch thay vì chữ
+          selector: "CallExpression[callee.property.name='changeLanguage']",
+          message: 'Đổi ngôn ngữ qua applyLanguage / changeLanguage ở lib/i18n/languageSync.ts — hàm đó nạp bản dịch trước.',
+        },
       ],
       'no-restricted-properties': [
         'error',

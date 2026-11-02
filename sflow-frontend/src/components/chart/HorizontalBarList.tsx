@@ -80,7 +80,6 @@ export function HorizontalBarList({ items, formatValue, onSelect, otherLabel, ma
             {isClickable ? (
               <button
                 type="button"
-                aria-label={`${item.label}: ${formatValue(item.value)}`}
                 onClick={() => onSelect?.(item.key)}
                 style={{ width: '100%', padding: `${token.paddingXXS}px ${token.paddingXS}px`, border: 'none', borderRadius: token.borderRadiusSM, background: 'transparent', cursor: 'pointer', font: 'inherit' }}
               >

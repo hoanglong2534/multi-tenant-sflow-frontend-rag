@@ -42,7 +42,7 @@ export async function logout(page: Page) {
   await expect(async () => {
     const logoutItem = page.getByRole('menuitem', { name: 'Đăng xuất' });
     if (!(await logoutItem.isVisible())) {
-      await page.getByRole('button', { name: 'Tài khoản', exact: true }).click();
+      await page.getByRole('button', { name: /Tài khoản$/ }).click();
     }
     await expect(logoutItem).toBeVisible();
     await logoutItem.click();
