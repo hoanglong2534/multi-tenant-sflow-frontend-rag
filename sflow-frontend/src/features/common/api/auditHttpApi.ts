@@ -16,7 +16,7 @@ function filterParams({ from, to, actorUserId, action }: AuditLogFilter) {
 /** Bộ điều hợp HTTP của cổng nhật ký tenant — gọi máy chủ thật. */
 export const auditHttpApi: AuditApi = {
   listAuditLogs: ({ page, size, ...filter }) =>
-    http.getPage<AuditLogRow>('EP-02-01', apiPaths.tenant('/audit-logs'), {
+    http.getPage<AuditLogRow>('EP-02-01', apiPaths.tenantDirect('/audit-logs'), {
       params: toPageParams({ page, size, sort: ['createdAt,desc'] }, filterParams(filter)),
     }),
   exportAuditLogs: (filter) => {
@@ -29,6 +29,6 @@ export const auditHttpApi: AuditApi = {
       }
     }
     const fallbackName = `nhat-ky-tenant-${filter.from}-${filter.to}.xlsx`;
-    return http.download('EP-02-02', apiPaths.tenant('/audit-logs/export'), fallbackName, { params });
+    return http.download('EP-02-02', apiPaths.tenantDirect('/audit-logs/export'), fallbackName, { params });
   },
 };

@@ -6,7 +6,7 @@ import type { FormCategory } from '../types/form';
 
 import type { FormCategoryApi } from './formCategoryApi';
 
-const CATEGORIES_PATH = '/form-categories';
+const CATEGORIES_PATH = '/forms/categories';
 
 /** Bộ điều hợp HTTP của cổng lĩnh vực mẫu đơn — gọi máy chủ thật. */
 export const formCategoryHttpApi: FormCategoryApi = {

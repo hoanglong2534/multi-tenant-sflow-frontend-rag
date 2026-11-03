@@ -1,12 +1,16 @@
 /**
- * Bốn nhóm tiền tố đường dẫn API và cách nhận ra điểm cuối công khai. Mọi bộ điều hợp HTTP dựng URL qua đây.
+ * Các nhóm tiền tố đường dẫn API và cách nhận ra điểm cuối công khai. Mọi bộ điều hợp HTTP dựng URL qua đây.
+ * Ba nhóm `platformReports`, `tenantDirect`, `tenancy` theo đường máy chủ đang mở, khác tài liệu API.
  */
 
 /** Hàm dựng đường dẫn API theo nhóm — không viết chuỗi đường dẫn rải rác. */
 export const apiPaths = {
   /** Phạm vi nền tảng — Master DB */
   admin: (path: string) => `/api/admin${path}`,
-  /** Báo cáo nền tảng — API legacy được mount trực tiếp dưới `/api/reports/admin`. */
+  /**
+   * Báo cáo nền tảng. Máy chủ mở dưới `/api/reports/admin` thay cho `/api/admin/reports` — làm khác tài liệu API
+   * (EP-10-01).
+   */
   platformReports: (path: string) => `/api/reports/admin${path}`,
   /** Phạm vi doanh nghiệp — máy chủ lấy mã doanh nghiệp từ mã đăng nhập, KHÔNG từ đường dẫn. */
   tenant: (path: string) => `/api/t${path}`,
@@ -14,7 +18,12 @@ export const apiPaths = {
   tenantAuth: (tenantCode: string, path: string) => `/api/t/${encodeURIComponent(tenantCode)}/auth${path}`,
   /** Thanh toán công khai — chỉ tin chữ ký */
   payment: (path: string) => `/api/payment${path}`,
-  /** Kiểm chứng cô lập tenant — tài nguyên tenant đặc biệt theo đặc tả */
+  /**
+   * Phạm vi doanh nghiệp mà máy chủ mở thẳng dưới `/api`, không qua `/api/t`: cấu trúc tổ chức (`/orgs`), nhật ký,
+   * gói và hoá đơn, báo cáo. Mã doanh nghiệp vẫn lấy từ mã đăng nhập — làm khác tài liệu API (EP-05-38).
+   */
+  tenantDirect: (path: string) => `/api${path}`,
+  /** Kiểm chứng cô lập doanh nghiệp. Máy chủ mở dưới `/api/tenancy` thay cho `/api/t/system` — làm khác tài liệu API (EP-01-01). */
   tenancy: (path: string) => `/api/tenancy${path}`,
 } as const;
 

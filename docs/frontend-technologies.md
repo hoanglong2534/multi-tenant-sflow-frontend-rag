@@ -27,7 +27,8 @@
 6. [Kéo thả và sơ đồ](#6-kéo-thả-và-sơ-đồ)
 7. [Biểu đồ](#7-biểu-đồ)
 8. [Giao diện đáp ứng](#8-giao-diện-đáp-ứng)
-9. [Cách thêm một công nghệ vào danh mục](#9-cách-thêm-một-công-nghệ-vào-danh-mục)
+9. [Đóng gói và chạy với máy chủ thật](#9-đóng-gói-và-chạy-với-máy-chủ-thật)
+10. [Cách thêm một công nghệ vào danh mục](#10-cách-thêm-một-công-nghệ-vào-danh-mục)
 
 ---
 
@@ -111,6 +112,9 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã cài, ch
 | 70 | Phân trang gọn của antd (`Pagination simple`) | Thư viện React | Trên điện thoại thanh phân trang thu còn "‹ 2 / 9 ›" để vừa một hàng với nút 44 px | Đang dùng — `ServerTable`, thông báo SCR-07, đề nghị SCR-56, hàng đợi SCR-58 |
 | 71 | Bảng cuộn trong khung (`scroll.x: 'max-content'` của `Table`) | Thư viện React | Hẹp hơn 1280 px, bảng nhiều cột tự cuộn ngang trong khung thay vì kéo cả trang cuộn ngang | Đang dùng — `components/data-table/ServerTable.tsx` |
 | 72 | Nạp bản dịch theo ngôn ngữ (`import.meta.glob` + `addResourceBundle` của i18next) | Cấu hình công cụ dựng + thư viện | Bản dịch tiếng Anh tách thành khối riêng, chỉ tải khi có người chọn tiếng Anh — gói tải đầu nhẹ đi | Đang dùng — `lib/i18n/i18n.ts`, `lib/i18n/languageSync.ts` |
+| 73 | Docker hai tầng (`node:22-alpine` → `nginx:stable-alpine`) | Công cụ | Ảnh chạy thật của giao diện cho cụm K3s | Đang dùng — `Dockerfile`, `.dockerignore` (§9.1) |
+| 74 | nginx `try_files` cho ứng dụng một trang | Cấu hình máy chủ web | Địa chỉ sâu vẫn ra ứng dụng; đệm tệp tĩnh 7 ngày, `index.html` không đệm | Đang dùng — `nginx.conf` (§9.2) |
+| 75 | Chế độ chạy của Vite (`vite --mode http`) | Cấu hình công cụ dựng | Máy chủ dev gọi máy chủ thật qua proxy | Đang dùng — `npm run dev:http`, `vite.config.ts` (§9.3) |
 
 ---
 
@@ -856,7 +860,41 @@ Nhóm này ra đời ở lô P00 — làm các màn dùng hằng ngày chạy đ
 
 ---
 
-# 9. Cách thêm một công nghệ vào danh mục
+# 9. Đóng gói và chạy với máy chủ thật
+
+## 9.1. Docker hai tầng — `node:22-alpine` dựng, `nginx:stable-alpine` phục vụ
+
+| | |
+|---|---|
+| **Loại** | Ảnh Docker của giao diện (`sflow-web`) |
+| **Công dụng** | Dựng `dist/` một lần trong ảnh Node rồi chỉ chép tệp tĩnh sang ảnh nginx gọn (~99 MB) để chạy trong cụm K3s |
+| **Cách dùng trong dự án** | `sflow-frontend/Dockerfile`: tầng `build` chép `package*.json`, `npm ci` (lớp ảnh dùng lại khi chỉ sửa mã), chép mã, `npm run build`; tầng chạy chép `nginx.conf` vào `/etc/nginx/conf.d/default.conf` và `dist/` vào `/usr/share/nginx/html`, cổng 80. `npm run build` không truyền mode nên bản dựng gọi máy chủ thật. `sflow-frontend/.dockerignore` chặn `node_modules`, `dist`, báo cáo kiểm thử và mọi `.env*` |
+| **Lưu ý** | Hai dòng `FROM` chưa ghim bản vá (`node:22-alpine`, `nginx:stable-alpine`) — lần dựng sau có thể ra ảnh khác. Mã mock không vào ảnh vì Vite chặn ở bản dựng |
+| **Tài liệu** | https://docs.docker.com/build/building/multi-stage/ · https://hub.docker.com/_/nginx |
+
+## 9.2. nginx — trả `index.html` cho mọi đường của ứng dụng một trang
+
+| | |
+|---|---|
+| **Loại** | Cấu hình máy chủ web |
+| **Công dụng** | Mở thẳng một địa chỉ sâu (`/t/minhlong/login`) hay tải lại trang vẫn ra ứng dụng; tệp tĩnh có tên băm được đệm lâu, `index.html` luôn lấy bản mới |
+| **Cách dùng trong dự án** | `sflow-frontend/nginx.conf`: `location /` dùng `try_files $uri $uri/ /index.html`; `location = /index.html` gắn `Cache-Control: no-cache`; tệp `.js .css .svg .png .jpg .jpeg .webp .woff .woff2` đệm 7 ngày (`immutable`), không có tệp thì 404 thay vì trả `index.html`. Đường `/api` không qua nginx — Traefik của cụm chuyển thẳng tới các service |
+| **Lưu ý** | `expires 7d` cộng `add_header Cache-Control` làm tệp tĩnh có hai dòng `Cache-Control` — vô hại, trình duyệt lấy giá trị chặt hơn |
+| **Tài liệu** | https://nginx.org/en/docs/http/ngx_http_core_module.html#try_files |
+
+## 9.3. Chế độ chạy của Vite — `vite --mode http`
+
+| | |
+|---|---|
+| **Loại** | Tuỳ chọn dòng lệnh của Vite |
+| **Công dụng** | Chạy máy chủ dev nhưng gọi máy chủ thật thay cho dữ liệu mock |
+| **Cách dùng trong dự án** | Lệnh `npm run dev:http` (`package.json`). `vite.config.ts` chọn chế độ API: `VITE_API_MODE` nếu có; không thì `npm run dev` là mock, còn `dev:http` (mode `http`) và bản dựng là http. Lời gọi `/api` được proxy tới `VITE_DEV_PROXY_TARGET`, mặc định `https://sflow.io.vn` |
+| **Lưu ý** | Mode `http` cũng nạp tệp `.env.http` nếu có (cách Vite đọc biến theo mode). Tài khoản mẫu chỉ có ở mock |
+| **Tài liệu** | https://vite.dev/guide/env-and-mode |
+
+---
+
+# 10. Cách thêm một công nghệ vào danh mục
 
 Khi một lô màn hình đưa vào mã một thư viện, API trình duyệt, tính năng CSS hay công cụ chưa có ở đây:
 
@@ -876,6 +914,6 @@ Khi một lô màn hình đưa vào mã một thư viện, API trình duyệt, t
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01), bổ sung cách dùng ở lô L02 (§5.1, §5.2), thêm §5.7 jsPDF + html2canvas, §5.8 Clipboard API ở lô L03; 15/10/2026 thêm §5.9 `File` + `FormData`, §5.10 Web Crypto, §5.11 `performance.now()`, bổ sung cách dùng ở lô L04 (§5.2, §5.7); 16/10/2026 thêm §5.12 đọc và làm sạch ảnh, §5.13 độ tương phản màu, nhóm §6 Kéo thả và sơ đồ (dnd-kit, kéo thả antd Tree, sơ đồ cây tự vẽ, dagre chưa dùng), bổ sung cách dùng ở lô L05 (§5.7, §5.9); 17/10/2026 thêm §6.4 sơ đồ dòng chảy dọc tự vẽ, §6.5 Pointer Events, §6.6 đã xét không dùng (React Flow, dagre — đã gỡ), bổ sung cách dùng ở lô L07 (§5.2, §5.7, §6.1, §6.3), sửa tên kho ảnh mock ở §5.12; 17/10/2026 thêm §5.14 biểu mẫu động dựng từ cấu hình, bổ sung cách dùng ở lô L08 (§5.2, §6.1); 17/10/2026 thêm §5.15 IndexedDB (kho tệp của dữ liệu mock), §5.16 phím tắt bàn phím toàn cục, bổ sung cách dùng ở lô L09 (§5.2, §5.7, §5.14); 18/10/2026 thêm §5.17 nhận diện loại tệp theo nội dung, §5.18 tiến trình tải lên, nhóm §7 Biểu đồ (Recharts), mục cách thêm thành §8, bổ sung cách dùng ở lô L11 (§5.1, §5.2, §5.9, §5.15); 18/10/2026 thêm §5.19 tải theo lô bằng TanStack Query, §5.20 mở PDF đúng trang, §5.21 `KeyboardEvent.isComposing`, §5.22 hiển thị định dạng cơ bản tự dựng (react-markdown, marked đã xét không dùng), bổ sung cách dùng ở lô hỏi đáp (§2.3 chỉ báo đang soạn); 18/10/2026 thêm §7.2 biểu đồ thanh ngang dựng bằng HTML, §7.3 bảng màu biểu đồ, bổ sung cách dùng ở lô báo cáo (§5.1, §5.2, §7.1); 20/10/2026 thêm §5.23 React Router 7 (thay bản 6 ở lần rà soát toàn bộ), sửa §2.2; bổ sung §3.2 cách đo màn sau đăng nhập và kết quả lần rà soát toàn bộ; 20/10/2026 chuyển động tầng 2: Motion đổi sang Đang dùng (`animate`, `inView` bản cho DOM ở HU-05), thêm §2.10 Intersection Observer, §2.11 hàm tính trong CSS, bổ sung tiêu đề tách từ ở §2.3, biến lệch nhịp ở §2.7, ca kiểm tầng 2 ở §3.1; 21/10/2026 chuyển động tầng 5: thêm §2.12 Web Animations API, §2.13 `MutationObserver`, §2.14 `:focus-visible` và `:has()`, §2.15 ngữ cảnh xếp chồng; bổ sung vi tương tác ở §2.3, có chuột thật ở §2.6, màu chủ đạo qua `theme.getDesignToken()` ở §2.7, ca kiểm tầng 5 ở §3.1; 21/10/2026 chuyển động tầng 3, 4: thêm §2.16 vẽ nét SVG, §2.17 hoạt cảnh `clip-path`, §2.18 `React.lazy` cho một thành phần; Motion thêm `m` + `AnimatePresence` + `layout`, `useAnimate` (§2.1); phần tử chung ở §2.2; dòng thời gian, vẽ nét, hé lộ ở §2.3; lưu ý `requestAnimationFrame` trong View Transition ở §2.8; trễ vẽ nét ở §2.11; lệch nhịp bằng Web Animations API ở §2.12; ca kiểm tầng 3, 4 ở §3.1; 21/10/2026 thêm §5.24 plugin Vite chặn địa chỉ mở trình soạn thảo của máy chủ dev, bổ sung `opener = null` ở §5.20; §5.12 đọc kích thước ảnh qua data URL thay `blob:` (hợp CSP); §5.1 làm mờ khối báo cáo trong lúc tải bộ lọc mới (`isPlaceholderData` + `Spin`); thêm §3.3 knip, §3.4 jscpd (đợt dọn mã), bỏ `--sflow-layout-bg` ở §2.7; 29/10/2026 thêm nhóm Giao diện đáp ứng (§8, lô điện thoại P00), dòng 59 → 63 ở §1; mục *Cách thêm* chuyển thành §9; 29/10/2026 thêm §8.6 cột bảng theo khổ màn, §8.7 thanh nút neo đáy, §8.8 popup phủ trọn màn, §8.9 ô chọn cách sắp xếp (lô điện thoại P01), dòng 64 → 67 ở §1, bổ sung §8.4, §8.5; 30/10/2026 thêm §8.10 lưới antd theo mốc khổ màn, §8.11 cuộn để tải thêm (lô điện thoại P02), dòng 68, 69 ở §1, bổ sung §5.19, §8.2, §8.4, §8.6; 30/10/2026 thêm §8.12 phân trang gọn, §8.13 bảng cuộn trong khung (lần rà soát toàn bộ giao diện điện thoại), dòng 70, 71 ở §1, kết quả Lighthouse khổ điện thoại ở §3.2, bổ sung §8.2 (nút chuyển trang 44 px, nút phụ cỡ thường), §8.5 (quét vùng chạm, bộ rà soát theo danh mục màn, `firefox-phone`).
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: nhóm Chuyển động; 14/10/2026 thêm nhóm Dữ liệu, định dạng và tệp (lô L01), bổ sung cách dùng ở lô L02 (§5.1, §5.2), thêm §5.7 jsPDF + html2canvas, §5.8 Clipboard API ở lô L03; 15/10/2026 thêm §5.9 `File` + `FormData`, §5.10 Web Crypto, §5.11 `performance.now()`, bổ sung cách dùng ở lô L04 (§5.2, §5.7); 16/10/2026 thêm §5.12 đọc và làm sạch ảnh, §5.13 độ tương phản màu, nhóm §6 Kéo thả và sơ đồ (dnd-kit, kéo thả antd Tree, sơ đồ cây tự vẽ, dagre chưa dùng), bổ sung cách dùng ở lô L05 (§5.7, §5.9); 17/10/2026 thêm §6.4 sơ đồ dòng chảy dọc tự vẽ, §6.5 Pointer Events, §6.6 đã xét không dùng (React Flow, dagre — đã gỡ), bổ sung cách dùng ở lô L07 (§5.2, §5.7, §6.1, §6.3), sửa tên kho ảnh mock ở §5.12; 17/10/2026 thêm §5.14 biểu mẫu động dựng từ cấu hình, bổ sung cách dùng ở lô L08 (§5.2, §6.1); 17/10/2026 thêm §5.15 IndexedDB (kho tệp của dữ liệu mock), §5.16 phím tắt bàn phím toàn cục, bổ sung cách dùng ở lô L09 (§5.2, §5.7, §5.14); 18/10/2026 thêm §5.17 nhận diện loại tệp theo nội dung, §5.18 tiến trình tải lên, nhóm §7 Biểu đồ (Recharts), mục cách thêm thành §8, bổ sung cách dùng ở lô L11 (§5.1, §5.2, §5.9, §5.15); 18/10/2026 thêm §5.19 tải theo lô bằng TanStack Query, §5.20 mở PDF đúng trang, §5.21 `KeyboardEvent.isComposing`, §5.22 hiển thị định dạng cơ bản tự dựng (react-markdown, marked đã xét không dùng), bổ sung cách dùng ở lô hỏi đáp (§2.3 chỉ báo đang soạn); 18/10/2026 thêm §7.2 biểu đồ thanh ngang dựng bằng HTML, §7.3 bảng màu biểu đồ, bổ sung cách dùng ở lô báo cáo (§5.1, §5.2, §7.1); 20/10/2026 thêm §5.23 React Router 7 (thay bản 6 ở lần rà soát toàn bộ), sửa §2.2; bổ sung §3.2 cách đo màn sau đăng nhập và kết quả lần rà soát toàn bộ; 20/10/2026 chuyển động tầng 2: Motion đổi sang Đang dùng (`animate`, `inView` bản cho DOM ở HU-05), thêm §2.10 Intersection Observer, §2.11 hàm tính trong CSS, bổ sung tiêu đề tách từ ở §2.3, biến lệch nhịp ở §2.7, ca kiểm tầng 2 ở §3.1; 21/10/2026 chuyển động tầng 5: thêm §2.12 Web Animations API, §2.13 `MutationObserver`, §2.14 `:focus-visible` và `:has()`, §2.15 ngữ cảnh xếp chồng; bổ sung vi tương tác ở §2.3, có chuột thật ở §2.6, màu chủ đạo qua `theme.getDesignToken()` ở §2.7, ca kiểm tầng 5 ở §3.1; 21/10/2026 chuyển động tầng 3, 4: thêm §2.16 vẽ nét SVG, §2.17 hoạt cảnh `clip-path`, §2.18 `React.lazy` cho một thành phần; Motion thêm `m` + `AnimatePresence` + `layout`, `useAnimate` (§2.1); phần tử chung ở §2.2; dòng thời gian, vẽ nét, hé lộ ở §2.3; lưu ý `requestAnimationFrame` trong View Transition ở §2.8; trễ vẽ nét ở §2.11; lệch nhịp bằng Web Animations API ở §2.12; ca kiểm tầng 3, 4 ở §3.1; 21/10/2026 thêm §5.24 plugin Vite chặn địa chỉ mở trình soạn thảo của máy chủ dev, bổ sung `opener = null` ở §5.20; §5.12 đọc kích thước ảnh qua data URL thay `blob:` (hợp CSP); §5.1 làm mờ khối báo cáo trong lúc tải bộ lọc mới (`isPlaceholderData` + `Spin`); thêm §3.3 knip, §3.4 jscpd (đợt dọn mã), bỏ `--sflow-layout-bg` ở §2.7; 29/10/2026 thêm nhóm Giao diện đáp ứng (§8, lô điện thoại P00), dòng 59 → 63 ở §1; mục *Cách thêm* chuyển thành §9; 29/10/2026 thêm §8.6 cột bảng theo khổ màn, §8.7 thanh nút neo đáy, §8.8 popup phủ trọn màn, §8.9 ô chọn cách sắp xếp (lô điện thoại P01), dòng 64 → 67 ở §1, bổ sung §8.4, §8.5; 30/10/2026 thêm §8.10 lưới antd theo mốc khổ màn, §8.11 cuộn để tải thêm (lô điện thoại P02), dòng 68, 69 ở §1, bổ sung §5.19, §8.2, §8.4, §8.6; 30/10/2026 thêm §8.12 phân trang gọn, §8.13 bảng cuộn trong khung (lần rà soát toàn bộ giao diện điện thoại), dòng 70, 71 ở §1, kết quả Lighthouse khổ điện thoại ở §3.2, bổ sung §8.2 (nút chuyển trang 44 px, nút phụ cỡ thường), §8.5 (quét vùng chạm, bộ rà soát theo danh mục màn, `firefox-phone`). 03/11/2026 — Đóng gói và chạy với máy chủ thật: nhóm mới §9 — Docker hai tầng, nginx cho ứng dụng một trang, `vite --mode http`; mục cách thêm đổi thành §10.
 
 *Hết tài liệu TEC-MTA-01 v1.0.*

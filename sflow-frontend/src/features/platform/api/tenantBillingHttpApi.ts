@@ -12,19 +12,19 @@ export const tenantBillingHttpApi: TenantBillingApi = {
   async getOverview() {
     // Tài liệu API chưa có điểm cuối cho phần đầu trang (gói, hạn sử dụng) → lấy kèm trong `meta` của danh sách kỳ
     // hợp đồng; giao diện tự thêm, chờ duyệt (EP-03-50)
-    const page = await http.getPage<TenantSubscription>('EP-03-50', apiPaths.tenant('/billing/subscriptions'), {
+    const page = await http.getPage<TenantSubscription>('EP-03-50', apiPaths.tenantDirect('/billing/subscriptions'), {
       params: toPageParams({ page: 0, size: 1 }),
     });
     return (page.meta as unknown as { overview: TenantBillingOverview }).overview;
   },
   async listSubscriptions() {
-    const page = await http.getPage<TenantSubscription>('EP-03-50', apiPaths.tenant('/billing/subscriptions'), {
+    const page = await http.getPage<TenantSubscription>('EP-03-50', apiPaths.tenantDirect('/billing/subscriptions'), {
       params: toPageParams({ page: 0, size: 100 }),
     });
     return page.items;
   },
   listInvoices: ({ status, ...page }) =>
-    http.getPage<InvoiceBrief>('EP-03-51', apiPaths.tenant('/billing/invoices'), { params: toPageParams(page, { status }) }),
+    http.getPage<InvoiceBrief>('EP-03-51', apiPaths.tenantDirect('/billing/invoices'), { params: toPageParams(page, { status }) }),
   getInvoice: (invoiceNo) =>
-    http.get<TenantInvoiceDetail>('EP-03-52', apiPaths.tenant(`/billing/invoices/${encodeURIComponent(invoiceNo)}`)),
+    http.get<TenantInvoiceDetail>('EP-03-52', apiPaths.tenantDirect(`/billing/invoices/${encodeURIComponent(invoiceNo)}`)),
 };
