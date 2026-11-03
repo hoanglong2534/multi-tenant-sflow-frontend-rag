@@ -150,13 +150,32 @@ async def handle_validation_error(request: Request, error: Exception) -> JSONRes
 
 
 async def handle_http_error(request: Request, error: Exception) -> JSONResponse:
-    """Lỗi do tầng định tuyến tự trả: 401, 403 giữ nguyên mã kèm câu báo tương ứng; mọi lỗi khác (đường dẫn không
-    có, sai phương thức) → 404 theo khuôn bốn khoá."""
+    """Lỗi do tầng định tuyến tự trả: 401, 403 giữ nguyên mã kèm câu báo tương ứng; 400 khi không đọc được thân yêu
+    cầu; mọi lỗi khác (đường dẫn không có, sai phương thức) → 404 theo khuôn bốn khoá."""
     status_code = error.status_code if isinstance(error, StarletteHTTPException) else HTTPStatus.NOT_FOUND
     code = AUTH_ERROR_CODES.get(HTTPStatus(status_code))
     if code is not None:
         return _response(request, AppError(status_code, code))
+    if status_code == HTTPStatus.BAD_REQUEST:
+        return _unreadable_body_response(request, error)
     return _response(request, not_found())
+
+
+def _unreadable_body_response(request: Request, error: Exception) -> JSONResponse:
+    """FastAPI không đọc được thân yêu cầu. Lỗi ghi tệp tạm (thư mục tạm hết chỗ khi nhiều tệp lớn tải lên cùng lúc)
+    là lỗi máy chủ → 500 kèm mã tham chiếu; còn lại là thân gửi lên hỏng → 400."""
+    cause = error.__cause__
+    if isinstance(cause, OSError):
+        reference = new_reference()
+        logger.error(
+            "Không đọc được thân yêu cầu %s %s · tham chiếu %s · %s",
+            request.method,
+            request.url.path,
+            reference,
+            cause,
+        )
+        return server_error_response(request, reference)
+    return _response(request, bad_request([FieldProblem(key="body", message_key="invalid")]))
 
 
 async def handle_unexpected_error(request: Request, error: Exception) -> JSONResponse:

@@ -1,0 +1,23 @@
+# Những gì KHÔNG gửi vào lúc dựng ảnh rag-service: bí mật, môi trường ảo, dữ liệu chạy, kiểm thử, công cụ dev.
+# Ảnh chỉ cần pyproject.toml, uv.lock, README.md và src/.
+.env
+.env.*
+!.env.example
+.venv/
+data/
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.import_linter_cache/
+.coverage
+htmlcov/
+tests/
+eval/
+dev/
+deploy/
+docker-compose*.yml
+Dockerfile
+.dockerignore
+.gitignore

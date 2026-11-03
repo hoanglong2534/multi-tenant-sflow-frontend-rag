@@ -502,7 +502,9 @@ module/e_workflow/                       MOD-07 · Phân hệ E · FR-36 → FR-
 ```text
 sflow-rag/                               MOD-11 · Phân hệ I · FR-68 → FR-73, FR-81 → FR-86 · 7 bảng ◄ TENANT DB · EP-11-* (24) · GĐ3 · Python 3.13
 ├── pyproject.toml · uv.lock             phụ thuộc ghim chính xác; cấu hình ruff, mypy, pytest, import-linter
-├── Dockerfile                           python:3.13-slim · cài theo uv.lock · người dùng không phải root · cổng 8086
+├── Dockerfile                           hai tầng: uv cài theo uv.lock → python:3.13-slim · uid 10001 · một tiến trình · cổng 8086
+├── .dockerignore                        chặn .env, .venv/, data/, tests/, eval/, dev/ khỏi ảnh
+├── deploy/k8s/                          manifest K3s nháp (Deployment một bản sao, Service, ConfigMap, PVC) — chép sang infra/app/
 ├── docker-compose.dev.yml               PostgreSQL 18 + pgvector, Redis cho máy phát triển
 ├── .env.example                         mọi biến môi trường — không chứa giá trị thật
 ├── src/sflow_rag/
@@ -607,7 +609,8 @@ sflow-rag/                               MOD-11 · Phân hệ I · FR-68 → FR-
 └── dev/
     ├── be_stub/                         BE GIẢ LẬP — trả đúng rag-service-contract.md từ dữ liệu mẫu JSON
     ├── reset_db.py                      dựng mỗi tenant mẫu một CSDL + tài khoản riêng + REVOKE CONNECT … FROM PUBLIC
-    └── mint_token.py                    ký mã thông báo đúng dạng của auth-service
+    ├── mint_token.py                    ký mã thông báo đúng dạng của auth-service
+    └── smoke_image.py                   thử nhanh một rag-service đang chạy (ảnh, pod) qua HTTP
 ```
 
 **Viết bằng Python, nằm ở repo tài liệu + giao diện** (`03` ADR-25, §2.1). Không nhúng `libs/common`: `common/`, `security/`, `tenancy/` làm lại các bảo đảm tương đương — khuôn phản hồi, kiểm mã thông báo, một bể kết nối mỗi tenant — với cùng khoá ký và cùng định dạng mã hoá.
@@ -1116,7 +1119,7 @@ SaaS-Multi-tenant-SFLOW/
 
 | Ảnh | Dockerfile | Tầng dựng → tầng chạy | Chứa |
 |---|---|---|---|
-| `rag-service` | `sflow-rag/Dockerfile` | uv cài theo `uv.lock` → `python:3.13-slim` | mã `sflow_rag` · người dùng không phải root · giới hạn Pod chốt theo số đo khi đóng gói |
+| `rag-service` | `sflow-rag/Dockerfile` | uv cài theo `uv.lock` → `python:3.13-slim` | mã `sflow_rag` · uid 10001, hệ tệp gốc chỉ đọc · Pod yêu cầu 256 MiB, giới hạn 512 MiB theo số đo khi đóng gói · một bản sao, thay kiểu `Recreate` (`sflow-rag/deploy/k8s/`) |
 | `<x>-service` × 7 | `services/<x>-service/Dockerfile` | Maven + Temurin 21 → Temurin 21 JRE | tệp JAR · `-XX:MaxRAMPercentage=65.0`, giới hạn Pod 250 MiB · riêng `platform-service` thêm **`postgresql-client`** cho `pg_dump` (`TD-22`) và **`rclone`** (`06` §10.4) |
 | `sflow-web` | `sflow-frontend/Dockerfile` | Node 22 dựng Vite → máy chủ web tĩnh | `dist/`; đường không khớp tệp nào trả `index.html` |
 
@@ -1455,6 +1458,6 @@ Tra cứu ngày 07/10/2026. Cột *Cảnh báo* ghi rõ nguồn nào không kh�
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Bản nháp đầu. · v1.1 — 15/10/2026 — Hai repo, tám service, hạ tầng K3s theo `12`; 21/10/2026 — `rag-service` khai triển đầy đủ (pgvector trong Tenant DB, hàng đợi đánh chỉ mục, 7 bảng), tác vụ nền thứ chín, gói kiểm thử trợ lý, trợ lý lên Giai đoạn 3; 28/10/2026 — `rag-service` viết bằng Python ở `sflow-rag/` trong repo tài liệu, lấy dữ liệu module khác qua API: §2, §3, §4 (bảng đổi chỗ, §4.1), §4.8 vẽ lại, tác vụ nền 9 ở §4.10, kiểm thử của trợ lý ở §6, ảnh `rag-service` ở §8, dòng 21 → 24 và 43 ở §9, §11, §13, §14. Cây §4.8 khớp mã đã dựng: bóc tách là hàm thuần ở `ingestion/`, hàng đợi + bộ xử lý + bộ chạy nền ở `indexing/`, kho tệp ở `storage/`, `llm/embedding.py` thay `provider.py`; tác vụ nền 9 ở §4.10; dòng 22 ở §9. 29/10/2026 — §4.8: kho tri thức tách `browse.py`, `manage.py`, `views.py`; phạm vi đọc `reader_scope.py` chuyển từ `retrieval/` sang `security/` (tải tệp gốc và truy xuất dùng chung); migration thêm `V2__index_runs_no_cancelled.sql`. 30/10/2026 — §4.8: `vectorstore/` khớp mã (`seal.py`, `authorized.py`, `pg_vector_store.py`, bỏ `port.py`), `retrieval/retriever.py` thay `service.py`, điểm cuối dev xem truy xuất. 30/10/2026 — §4.8: `chat/` khớp mã (`ask.py`, `quota.py`, `snapshot.py`, `schemas.py` thêm), `llm/chat.py`. 30/10/2026 — §4.8: `tools/` khớp mã (`declarations.py`, `runner.py`, `labels.py` thay `registry.py`, `ticket_tools.py`), `chat/action_request.py`. 02/11/2026 — §4.8: khoá riêng và mức dùng nằm trong `knowledge/` (`ai_api.py`, `ai_key.py`, `ai_usage.py`, `ai_schemas.py`, `usage_logs.py`) thay `aikey/`, `usage/`; tài liệu liên quan là `chat/related.py` thay `related/`, đệm véc-tơ ngay trong đó (bỏ `retrieval/query_cache.py`); `llm/keys.py` thay `key_resolver.py`; thêm `security/audit.py`, `tenancy/usage.py`; `internal/` khai tới tệp. 02/11/2026 — §4.8: `eval/` khai tới tệp theo bộ đánh giá đã dựng.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Bản nháp đầu. · v1.1 — 15/10/2026 — Hai repo, tám service, hạ tầng K3s theo `12`; 21/10/2026 — `rag-service` khai triển đầy đủ (pgvector trong Tenant DB, hàng đợi đánh chỉ mục, 7 bảng), tác vụ nền thứ chín, gói kiểm thử trợ lý, trợ lý lên Giai đoạn 3; 28/10/2026 — `rag-service` viết bằng Python ở `sflow-rag/` trong repo tài liệu, lấy dữ liệu module khác qua API: §2, §3, §4 (bảng đổi chỗ, §4.1), §4.8 vẽ lại, tác vụ nền 9 ở §4.10, kiểm thử của trợ lý ở §6, ảnh `rag-service` ở §8, dòng 21 → 24 và 43 ở §9, §11, §13, §14. Cây §4.8 khớp mã đã dựng: bóc tách là hàm thuần ở `ingestion/`, hàng đợi + bộ xử lý + bộ chạy nền ở `indexing/`, kho tệp ở `storage/`, `llm/embedding.py` thay `provider.py`; tác vụ nền 9 ở §4.10; dòng 22 ở §9. 29/10/2026 — §4.8: kho tri thức tách `browse.py`, `manage.py`, `views.py`; phạm vi đọc `reader_scope.py` chuyển từ `retrieval/` sang `security/` (tải tệp gốc và truy xuất dùng chung); migration thêm `V2__index_runs_no_cancelled.sql`. 30/10/2026 — §4.8: `vectorstore/` khớp mã (`seal.py`, `authorized.py`, `pg_vector_store.py`, bỏ `port.py`), `retrieval/retriever.py` thay `service.py`, điểm cuối dev xem truy xuất. 30/10/2026 — §4.8: `chat/` khớp mã (`ask.py`, `quota.py`, `snapshot.py`, `schemas.py` thêm), `llm/chat.py`. 30/10/2026 — §4.8: `tools/` khớp mã (`declarations.py`, `runner.py`, `labels.py` thay `registry.py`, `ticket_tools.py`), `chat/action_request.py`. 02/11/2026 — §4.8: khoá riêng và mức dùng nằm trong `knowledge/` (`ai_api.py`, `ai_key.py`, `ai_usage.py`, `ai_schemas.py`, `usage_logs.py`) thay `aikey/`, `usage/`; tài liệu liên quan là `chat/related.py` thay `related/`, đệm véc-tơ ngay trong đó (bỏ `retrieval/query_cache.py`); `llm/keys.py` thay `key_resolver.py`; thêm `security/audit.py`, `tenancy/usage.py`; `internal/` khai tới tệp. 02/11/2026 — §4.8: `eval/` khai tới tệp theo bộ đánh giá đã dựng. 03/11/2026 — §4.8: `Dockerfile` hai tầng, `.dockerignore`, `deploy/k8s/`, `dev/smoke_image.py`; §8 dòng ảnh `rag-service` theo số đo khi đóng gói.
 
 *Hết tài liệu PRS-MTA-01 v1.0.*

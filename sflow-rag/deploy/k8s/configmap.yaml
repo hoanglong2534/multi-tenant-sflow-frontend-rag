@@ -1,0 +1,30 @@
+# Biến môi trường không bí mật của rag-service trong cụm. Ba địa chỉ service Java là tên DNS của Service trong cùng
+# namespace; Redis ở namespace sflow-shared-infra. Thông số CSDL của từng doanh nghiệp không khai ở đây — rag-service
+# hỏi platform-service lúc chạy. Danh sách đủ các biến và ý nghĩa ở .env.example.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rag-service-config
+data:
+  APP_ENV: "prod"
+
+  SFLOW_URL_PLATFORM: "http://platform-service:8087"
+  SFLOW_URL_ORG: "http://org-service:8082"
+  SFLOW_URL_TICKET: "http://ticket-service:8085"
+
+  REDIS_URL: "redis://redis-service.sflow-shared-infra:6379/0"
+  UPLOAD_DIR: "/data/uploads"
+
+  LLM_PROVIDER: "gemini"
+  EMBEDDING_MODEL: "gemini-embedding-2"
+  CHAT_MODEL: "gemini-flash-lite-latest"
+  AI_DAILY_CALL_CAP: "800"
+  EMBEDDING_BATCH_SIZE: "20"
+  EMBEDDING_REQUESTS_PER_MINUTE: "60"
+
+  RETRIEVAL_TOP_K: "5"
+  RETRIEVAL_CANDIDATES: "20"
+  RETRIEVAL_HYBRID: "false"
+
+  TENANT_POOL_MAX_SIZE: "2"
+  TENANT_POOL_IDLE_SECONDS: "1800"

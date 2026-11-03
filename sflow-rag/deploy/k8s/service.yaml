@@ -1,0 +1,14 @@
+# Địa chỉ trong cụm của rag-service: rag-service:8086. Traefik chuyển /api/t/ai, /api/t/knowledge tới đây theo luật
+# trong ingressroute.yaml chung của cụm; các đường /internal/** chỉ gọi được từ service khác trong cụm.
+apiVersion: v1
+kind: Service
+metadata:
+  name: rag-service
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: rag-service
+  ports:
+    - name: http
+      port: 8086
+      targetPort: http

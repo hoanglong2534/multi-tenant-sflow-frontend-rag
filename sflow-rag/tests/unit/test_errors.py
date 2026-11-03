@@ -1,13 +1,20 @@
 """Kiểm bộ xử lý lỗi chung: mỗi loại lỗi ra đúng mã HTTP, đúng mã câu báo, đủ bốn khoá, không lộ vết lỗi."""
 
+import errno
 import re
+from tempfile import SpooledTemporaryFile
+from typing import Annotated
 
-from fastapi import FastAPI
+import pytest
+from fastapi import FastAPI, File, UploadFile
 from fastapi.testclient import TestClient
 
 from sflow_rag.common.errors import AppError, FieldProblem, bad_request, install_error_handlers, not_found
 
 SECRET_DETAIL = "SELECT * FROM knowledge_chunks WHERE bi_mat"
+
+MULTIPART_FIELD_LIMIT_BYTES = 1024 * 1024
+"""Cỡ tối đa một ô chữ trong thân multipart mà Starlette chịu đọc."""
 
 
 def _app() -> FastAPI:
@@ -37,6 +44,10 @@ def _app() -> FastAPI:
     @app.post("/loi-bat-ngo")
     def crash_write() -> None:
         raise RuntimeError(SECRET_DETAIL)
+
+    @app.post("/tai-tep")
+    def upload(file: Annotated[UploadFile, File()]) -> dict[str, str]:
+        return {"name": file.filename or ""}
 
     return app
 
@@ -85,6 +96,31 @@ def test_vuot_han_muc_tra_429_kem_viec_can_lam_va_retry_after() -> None:
     assert response.status_code == 429
     assert response.headers["Retry-After"] == "120"
     assert error["action"] == "Dùng khoá riêng của doanh nghiệp."
+
+
+def test_than_yeu_cau_hong_tra_400_khong_tra_404() -> None:
+    """Bộ đọc multipart từ chối thân gửi lên (ô chữ vượt 1 MB) → 400 "Dữ liệu gửi lên chưa hợp lệ", không báo nhầm
+    "Không tìm thấy"."""
+    oversized_field = "x" * (MULTIPART_FIELD_LIMIT_BYTES + 1)
+    response = CLIENT.post("/tai-tep", files={"file": ("a.txt", b"noi dung")}, data={"meta": oversized_field})
+    assert response.status_code == 400
+    error = _assert_envelope(response.json(), "MSG-58")
+    assert error["fields"] == [{"key": "body", "message": "Giá trị không hợp lệ."}]
+
+
+def test_thu_muc_tam_het_cho_khi_doc_than_tra_500_kem_ma_tham_chieu(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Máy chủ không ghi được tệp tạm của phần tải lên (hết chỗ) → 500 kèm mã tham chiếu, không báo "Không tìm thấy"
+    và không lộ câu lỗi của hệ điều hành."""
+
+    def disk_full(*_args: object, **_kwargs: object) -> None:
+        raise OSError(errno.ENOSPC, "No space left on device /tmp/bi-mat")
+
+    monkeypatch.setattr(SpooledTemporaryFile, "write", disk_full)
+    response = CLIENT.post("/tai-tep", files={"file": ("a.txt", b"noi dung")})
+    assert response.status_code == 500
+    error = _assert_envelope(response.json(), "MSG-59")
+    assert re.fullmatch(r"[0-9A-F]{8}", str(error["reference"]))
+    assert "bi-mat" not in response.text
 
 
 def test_duong_dan_khong_co_tra_404_khuon_bon_khoa() -> None:

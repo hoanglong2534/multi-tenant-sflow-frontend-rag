@@ -13,7 +13,7 @@
 >
 > **Hiện trạng.** Danh mục lập cùng quyết định viết `rag-service` bằng Python. Mục ở trạng thái **Đang dùng** ghi cách dùng thật trong mã; mục **Đã chọn** ghi chỗ sẽ dùng theo `11` §4.8 và được viết lại thành mô tả thật khi mã đưa thư viện đó vào. Mục dùng một phần tách hai ý **Đang có** và **Sẽ có**. Phiên bản chính xác ghim trong `sflow-rag/uv.lock`.
 >
-> **Cách đọc.** Tra nhanh ở bảng tổng hợp §1. Chi tiết theo nhóm ở §2 → §7. Đã xét mà loại ở §8.
+> **Cách đọc.** Tra nhanh ở bảng tổng hợp §1. Chi tiết theo nhóm ở §2 → §8. Đã xét mà loại ở §9.
 
 ---
 
@@ -26,14 +26,15 @@
 5. [Bóc tách tài liệu](#5-bóc-tách-tài-liệu)
 6. [Mô hình ngôn ngữ](#6-mô-hình-ngôn-ngữ)
 7. [Kiểm mã và kiểm thử](#7-kiểm-mã-và-kiểm-thử)
-8. [Đã xét, không dùng](#8-đã-xét-không-dùng)
-9. [Cách thêm một công nghệ vào danh mục](#9-cách-thêm-một-công-nghệ-vào-danh-mục)
+8. [Đóng gói và chạy trong cụm](#8-đóng-gói-và-chạy-trong-cụm)
+9. [Đã xét, không dùng](#9-đã-xét-không-dùng)
+10. [Cách thêm một công nghệ vào danh mục](#10-cách-thêm-một-công-nghệ-vào-danh-mục)
 
 ---
 
 # 1. Bảng tổng hợp
 
-Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn** — đã chốt, mã chưa dùng tới · **Không dùng** — đã xét và loại (§8).
+Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn** — đã chốt, mã chưa dùng tới · **Không dùng** — đã xét và loại (§9).
 
 | # | Tên | Loại | Công dụng một dòng | Trạng thái |
 |---|---|---|---|---|
@@ -56,6 +57,8 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 | 17 | reportlab · Pillow · phông Noto Sans | Thư viện + phông | Sinh tài liệu hư cấu PDF, bản quét, DOCX, XLSX cho kiểm thử — chỉ máy phát triển | Đang dùng |
 | 18 | python-multipart | Thư viện | Đọc thân `multipart/form-data` cho FastAPI — tải tài liệu lên | Đang dùng |
 | 19 | `threading` · `concurrent.futures` *(thư viện chuẩn)* | Kỹ thuật | Bộ chạy nền đánh chỉ mục trong tiến trình | Đang dùng |
+| 20 | Docker — `Dockerfile` hai tầng, uv trong ảnh | Công cụ | Dựng ảnh chạy thật `rag-service` | Đang dùng |
+| 21 | Kubernetes (K3s) · Kustomize · kubeconform | Công cụ | Manifest nháp cho cụm K3s; kiểm lược đồ, thử trên K3s dùng một lần | Đang dùng |
 
 ---
 
@@ -295,7 +298,31 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 
 ---
 
-# 8. Đã xét, không dùng
+# 8. Đóng gói và chạy trong cụm
+
+## 8.1. Docker — `Dockerfile` hai tầng · uv trong ảnh · `python:3.13.18-slim-trixie`
+
+| | |
+|---|---|
+| **Tên / Loại** | Docker Engine 28 (Apache-2.0) · ảnh `python:3.13.18-slim-trixie` (Python 3.13 trên Debian 13 bản gọn) · ảnh `ghcr.io/astral-sh/uv:0.11.3` chỉ để lấy tệp chạy `uv` |
+| **Công dụng** | Dựng ảnh chạy thật của `rag-service`: một ảnh, một tiến trình, chạy được ở máy phát triển lẫn trong cụm K3s |
+| **Cách dùng trong dự án** | `sflow-rag/Dockerfile`. **Tầng `build`:** chép `uv` từ ảnh uv, `uv sync --frozen --no-dev` hai lần — lần đầu chỉ phụ thuộc (`--no-install-project`, lớp ảnh dùng lại khi chỉ sửa mã), lần sau cài chính gói `sflow_rag` dạng không sửa tại chỗ (`--no-editable`, ảnh chạy không cần thư mục `src/`). `--no-dev` bỏ nhóm `dev`; nhóm `eval` không phải nhóm mặc định nên cũng không vào. `UV_COMPILE_BYTECODE=1` biên dịch sẵn `.pyc` vì ảnh chạy với hệ tệp chỉ đọc. **Tầng `runtime`:** chỉ chép `/app/.venv`; người dùng `sflow` uid 10001; `APP_ENV=prod` sẵn (thiếu khoá Gemini là dừng ngay lúc khởi động); `HEALTHCHECK` gọi `/health` bằng chính Python (ảnh gọn không có curl); `CMD` chạy `uvicorn --factory sflow_rag.main:create_app` **một tiến trình** (bộ chạy nền đánh chỉ mục sống trong tiến trình), `--proxy-headers`, dừng êm trong 20 giây. `sflow-rag/.dockerignore` chặn `.env`, `.venv/`, `data/`, `tests/`, `eval/`, `dev/` khỏi ảnh. Ảnh 330 MB, môi trường ảo 116 MB |
+| **Lưu ý** | `pyproject.toml` khai `readme` nên phải chép `README.md` trước lần `uv sync` thứ hai, không thì dựng gói lỗi. Hai dòng `FROM` ghim đúng bản vá — nâng thì sửa cả hai. Thư mục tạm `/tmp` giữ phần tệp đang tải lên (Starlette ghi ra đĩa khi quá 1 MB): thiếu chỗ thì FastAPI báo "không đọc được thân yêu cầu" — bộ bắt lỗi chung đổi thành 500 kèm mã tham chiếu và ghi `No space left on device` vào nhật ký. Số đo RAM ở `deploy/k8s/deployment.yaml` |
+| **Tài liệu** | https://docs.docker.com/build/building/multi-stage/ · https://docs.astral.sh/uv/guides/integration/docker/ · https://hub.docker.com/_/python |
+
+## 8.2. Kubernetes (K3s) · Kustomize · kubeconform
+
+| | |
+|---|---|
+| **Tên / Loại** | Manifest Kubernetes (Deployment, Service, ConfigMap, PersistentVolumeClaim) · Kustomize 5.5 có sẵn trong `kubectl` 1.32 (Apache-2.0) · kubeconform 0.6.7 (Apache-2.0) chạy bằng ảnh Docker · `rancher/k3s:v1.32.9-k3s1` dùng một lần để thử |
+| **Công dụng** | Bản nháp cách chạy `rag-service` trong cụm K3s của nhóm, để thành viên hạ tầng chép sang repo backend; kiểm manifest đúng lược đồ và chạy được thật trước khi chép |
+| **Cách dùng trong dự án** | `sflow-rag/deploy/k8s/`: `kustomization.yaml` gom bốn tệp, đặt namespace `sflow-app` và nhãn chung. `configmap.yaml` — biến không bí mật, địa chỉ service Java theo tên DNS (`http://platform-service:8087`…), Redis `redis-service.sflow-shared-infra`. `deployment.yaml` — **một bản sao, kiểu thay `Recreate`** (ổ local-path chỉ gắn một pod; lúc khởi động bộ chạy nền xếp lại mọi tệp đang xử lý dở); bốn bí mật lấy từ Secret `rag-service-secrets` tạo ngoài Git; chạy uid 10001, hệ tệp gốc chỉ đọc, bỏ mọi capability, `seccompProfile: RuntimeDefault`; `startupProbe`, `readinessProbe`, `livenessProbe` cùng gọi `/health`; yêu cầu 100m CPU / 256 MiB, giới hạn 1 CPU / 512 MiB; `/tmp` là `emptyDir` trên đĩa giới hạn 512 MiB. `pvc.yaml` — 10 GiB lớp `local-path` có sẵn của K3s cho `/data/uploads`. `service.yaml` — `rag-service:8086`. Kiểm: `kubectl kustomize deploy/k8s` dựng ra bốn đối tượng, kubeconform `-strict` theo lược đồ Kubernetes 1.32, rồi áp vào một K3s chạy trong Docker và chạy `dev/smoke_image.py` qua pod (README của thư mục) |
+| **Lưu ý** | Luật Traefik cho `/api/t/(ai\|knowledge)` **không** nằm ở đây — chép từ `07` §1.14 vào `ingressroute.yaml` chung của cụm. Chưa có kho ảnh: ảnh dựng ở máy rồi nạp thẳng vào containerd của K3s (`k3s ctr images import`), `imagePullPolicy: IfNotPresent`. K3s trong Docker không phân giải được tên container của Docker Compose từ trong pod — khi thử phải dùng địa chỉ IP |
+| **Tài liệu** | https://kubernetes.io/docs/concepts/workloads/controllers/deployment/ · https://kubectl.docs.kubernetes.io/references/kustomize/ · https://github.com/yannh/kubeconform · https://docs.k3s.io/storage |
+
+---
+
+# 9. Đã xét, không dùng
 
 | Tên | Lý do |
 |---|---|
@@ -310,17 +337,17 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 
 ---
 
-# 9. Cách thêm một công nghệ vào danh mục
+# 10. Cách thêm một công nghệ vào danh mục
 
 Khi mã `sflow-rag/` bắt đầu dùng một thư viện, công cụ chưa có ở đây, hoặc dùng thư viện cũ theo cách mới:
 
 1. **Bảng tổng hợp §1:** thêm một dòng hoặc đổi trạng thái *Đã chọn* → *Đang dùng*.
 2. **Mục chi tiết** trong nhóm phù hợp, tối thiểu: tên gói, phiên bản ghim, giấy phép · công dụng · cách dùng trong dự án (tệp nào, hàm nào, quy tắc gì) · lưu ý · tài liệu chính thức.
 3. Chưa có trong `03` §3.2.1 thì cập nhật `03` cùng lúc.
-4. Đã xét mà loại thì ghi vào §8 kèm lý do.
+4. Đã xét mà loại thì ghi vào §9 kèm lý do.
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 28/10/2026 — Bản nháp đầu: danh mục các công nghệ đã chọn cho `rag-service` viết bằng Python; khung `sflow-rag/`: chín công nghệ chuyển sang đang dùng, ghi phiên bản và cách dùng thật, thêm môi trường dev Docker Compose (§3.3). Nền dùng chung: psycopg-pool, httpx, PyJWT, redis-py, testcontainers chuyển sang đang dùng; chốt giữ `httpx`. Bể kết nối kiểm kết nối khi lấy ra (`check`), kết nối đứt giữa chừng báo 503. Dữ liệu kiểm thử của trợ lý: thêm reportlab, Pillow, phông Noto Sans (§7.5); pypdf, python-docx, openpyxl đang dùng ở dữ liệu kiểm thử (§5.1). Bóc tách và chia đoạn: pypdf, python-docx, openpyxl, charset-normalizer chuyển lên phụ thuộc chạy và sang đang dùng — kiểm tệp theo chữ ký nội dung, bốn bộ đọc, chia đoạn theo cấu trúc, gắn cờ câu ra lệnh (§5.1). Tải tài liệu lên và hàng đợi: thêm python-multipart (§2.5), luồng nền bằng thư viện chuẩn (§2.6), cách tải tệp của FastAPI (§2.3), `class_row` / `scalar_row` và hàng đợi `FOR UPDATE SKIP LOCKED` của psycopg (§3.1). Đánh chỉ mục: google-genai (nhúng) và pgvector (ghi véc-tơ) chuyển sang đang dùng, bộ đếm Redis (`increment`, bộ giới hạn tốc độ), luồng nền gắn bộ xử lý năm giai đoạn (§2.6, §3.2, §4.4, §6.1). Sửa lỗi hàng đợi: lần chạy bị cắt ngang tính một lần thử, đóng dòng lịch sử, làm mới mốc nhận việc; kết nối vào CSDL thiếu `vector` vẫn mở được để báo đúng lỗi (§2.6, §3.2). Quản lý kho tri thức: phần `meta` nhận cả dạng tệp JSON như trình duyệt gửi, trả tệp gốc bằng `FileResponse`, tham số lặp (§2.3); ghép `ORDER BY` bằng `psycopg.sql`, bộ lọc mảng, tìm không dấu bằng `unaccent`, khoá dòng tài liệu (§3.1). 30/10/2026 — Truy xuất có lọc quyền: câu SQL lọc rồi xếp hạng bằng `<=>`, quét lặp HNSW, tìm kết hợp từ khoá + RRF (§3.2); niêm phong `AuthorizedChunk` bằng import-linter (§7.3). Hỏi đáp: mô hình trả lời Gemini `generate_content` (§6.1), bản chụp nguồn `Jsonb`, `clock_timestamp()` (§3.1), trần ngày đếm trên Redis (§4.4). Bốn hàm tra cứu đơn: gọi hàm của Gemini — khai báo, chế độ tự chọn / không gọi, gửi lại chữ ký suy nghĩ (§6.1). 02/11/2026 — Khoá riêng, mức dùng, tài liệu liên quan, điểm cuối nội bộ: mã hoá khoá mô hình riêng, so mã nội bộ thời gian hằng (§4.3); đệm khoá riêng, mức dùng, véc-tơ câu tìm, dấu nhật ký khoá hỏng trên Redis (§4.4); dựng bộ mô hình Gemini theo từng khoá, giữ tối đa 32 bộ (§6.1). Đánh giá và thực nghiệm: sentence-transformers chạy bge-m3 trên máy, ghim `huggingface-hub<2` (§6.2); bộ đánh giá bằng pytest (§7.4).
+**Lịch sử phiên bản:** v1.0 — 28/10/2026 — Bản nháp đầu: danh mục các công nghệ đã chọn cho `rag-service` viết bằng Python; khung `sflow-rag/`: chín công nghệ chuyển sang đang dùng, ghi phiên bản và cách dùng thật, thêm môi trường dev Docker Compose (§3.3). Nền dùng chung: psycopg-pool, httpx, PyJWT, redis-py, testcontainers chuyển sang đang dùng; chốt giữ `httpx`. Bể kết nối kiểm kết nối khi lấy ra (`check`), kết nối đứt giữa chừng báo 503. Dữ liệu kiểm thử của trợ lý: thêm reportlab, Pillow, phông Noto Sans (§7.5); pypdf, python-docx, openpyxl đang dùng ở dữ liệu kiểm thử (§5.1). Bóc tách và chia đoạn: pypdf, python-docx, openpyxl, charset-normalizer chuyển lên phụ thuộc chạy và sang đang dùng — kiểm tệp theo chữ ký nội dung, bốn bộ đọc, chia đoạn theo cấu trúc, gắn cờ câu ra lệnh (§5.1). Tải tài liệu lên và hàng đợi: thêm python-multipart (§2.5), luồng nền bằng thư viện chuẩn (§2.6), cách tải tệp của FastAPI (§2.3), `class_row` / `scalar_row` và hàng đợi `FOR UPDATE SKIP LOCKED` của psycopg (§3.1). Đánh chỉ mục: google-genai (nhúng) và pgvector (ghi véc-tơ) chuyển sang đang dùng, bộ đếm Redis (`increment`, bộ giới hạn tốc độ), luồng nền gắn bộ xử lý năm giai đoạn (§2.6, §3.2, §4.4, §6.1). Sửa lỗi hàng đợi: lần chạy bị cắt ngang tính một lần thử, đóng dòng lịch sử, làm mới mốc nhận việc; kết nối vào CSDL thiếu `vector` vẫn mở được để báo đúng lỗi (§2.6, §3.2). Quản lý kho tri thức: phần `meta` nhận cả dạng tệp JSON như trình duyệt gửi, trả tệp gốc bằng `FileResponse`, tham số lặp (§2.3); ghép `ORDER BY` bằng `psycopg.sql`, bộ lọc mảng, tìm không dấu bằng `unaccent`, khoá dòng tài liệu (§3.1). 30/10/2026 — Truy xuất có lọc quyền: câu SQL lọc rồi xếp hạng bằng `<=>`, quét lặp HNSW, tìm kết hợp từ khoá + RRF (§3.2); niêm phong `AuthorizedChunk` bằng import-linter (§7.3). Hỏi đáp: mô hình trả lời Gemini `generate_content` (§6.1), bản chụp nguồn `Jsonb`, `clock_timestamp()` (§3.1), trần ngày đếm trên Redis (§4.4). Bốn hàm tra cứu đơn: gọi hàm của Gemini — khai báo, chế độ tự chọn / không gọi, gửi lại chữ ký suy nghĩ (§6.1). 02/11/2026 — Khoá riêng, mức dùng, tài liệu liên quan, điểm cuối nội bộ: mã hoá khoá mô hình riêng, so mã nội bộ thời gian hằng (§4.3); đệm khoá riêng, mức dùng, véc-tơ câu tìm, dấu nhật ký khoá hỏng trên Redis (§4.4); dựng bộ mô hình Gemini theo từng khoá, giữ tối đa 32 bộ (§6.1). Đánh giá và thực nghiệm: sentence-transformers chạy bge-m3 trên máy, ghim `huggingface-hub<2` (§6.2); bộ đánh giá bằng pytest (§7.4). 03/11/2026 — Đóng gói: nhóm mới §8 — `Dockerfile` hai tầng có uv, ảnh chạy một tiến trình không phải root (§8.1); manifest K3s nháp, Kustomize, kubeconform, thử trên K3s dùng một lần (§8.2); hai nhóm cuối đổi số thành §9, §10.
 
 *Hết tài liệu TEC-MTA-02 v1.0.*

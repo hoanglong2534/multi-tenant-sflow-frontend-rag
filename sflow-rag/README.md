@@ -182,6 +182,34 @@ EVAL_GEMINI_API_KEY=... uv run --group eval pytest eval --embedder gemini   # kh
 
 Kết quả ghi vào `eval/results/<bộ nhúng>.json` và `.md`; chương thực nghiệm ở `docs/rag-evaluation.md`. Ca nào trượt mục tiêu thì lệnh trả mã khác 0 — số đo vẫn được ghi.
 
+## Đóng gói ảnh Docker và chạy trong cụm
+
+```bash
+docker build -t sflow/rag-service:0.1.0 .             # ảnh chạy thật: không có công cụ dev, chạy bằng uid 10001
+```
+
+Ảnh mặc định `APP_ENV=prod` nên **phải có `GEMINI_API_KEY`** — thiếu thì dừng ngay lúc khởi động. Chạy thử ảnh trên máy với CSDL dev, Redis dev và một BE giả lập riêng báo địa chỉ CSDL theo tên trong mạng Docker:
+
+```bash
+# cửa sổ 1 — BE giả lập cho container: CSDL là "postgres:5432" trong mạng của docker-compose.dev.yml
+DEV_PG_HOST=postgres DEV_PG_PORT=5432 uv run uvicorn --factory dev.be_stub.app:create_stub_app --port 9001
+
+# cửa sổ 2 — chạy ảnh trên cùng mạng với CSDL, Redis dev (APP_ENV=dev để dùng bộ mô hình giả khi chưa có khoá)
+docker run --rm --name rag-image-test --network sflow-rag-dev_default -p 18086:8086 \
+  --read-only --tmpfs /tmp:size=512m -v rag-image-uploads:/data/uploads \
+  -e APP_ENV=dev -e SFLOW_BE_BASE_URL=http://host.docker.internal:9001 -e REDIS_URL=redis://redis:6379/0 \
+  -e SFLOW_JWT_SECRET_BASE64=... -e SFLOW_APP_AES_KEY_BASE64=... -e SFLOW_INTERNAL_TOKEN=... \
+  sflow/rag-service:0.1.0                              # ba giá trị bí mật chép từ .env.example
+```
+
+Swagger của ảnh ở http://localhost:18086/docs. Thử nhanh cả hành trình qua HTTP — kiểm tra sức khoẻ, Swagger, chặn khi thiếu mã thông báo và khi gói tắt trợ lý, tải tài liệu, chờ đánh chỉ mục, doanh nghiệp khác không thấy, hỏi có trích dẫn, rồi dọn dữ liệu thử:
+
+```bash
+uv run python -m dev.smoke_image --rag-url http://localhost:18086
+```
+
+Cùng lệnh dùng được với pod trong cụm (`--tenant`, `--admin-user`, `--asker-user` theo dữ liệu thật). Manifest K3s nháp, cách tạo Secret, số đo RAM và lý do chạy một bản sao ở [`deploy/k8s/README.md`](deploy/k8s/README.md).
+
 ## Biến môi trường — dev và cụm
 
 | Biến | Máy dev | Trong cụm K3s |
@@ -258,10 +286,13 @@ sflow-rag/
 │   ├── db-init/           cài vector, unaccent vào template1 khi cụm dev khởi tạo
 │   ├── reset_db.py        dựng CSDL mỗi doanh nghiệp + kiểm cô lập
 │   ├── mint_token.py      ký mã thông báo thử
-│   └── show_chunks.py     in các đoạn chia ra từ một tệp
+│   ├── show_chunks.py     in các đoạn chia ra từ một tệp
+│   └── smoke_image.py     thử nhanh một rag-service đang chạy (ảnh, pod) qua HTTP
+├── deploy/k8s/            manifest K3s nháp: Deployment, Service, ConfigMap, ổ tệp tri thức
 ├── eval/                  bộ đánh giá chất lượng + thực nghiệm (pytest riêng), kết quả ở eval/results/
 ├── tests/                 unit/ · contract/ · integration/ · isolation/
 │   └── fixtures/rag/      tài liệu hư cấu, câu hỏi vàng, tài liệu độc, tệp sai
+├── Dockerfile             ảnh chạy thật, hai tầng: uv cài theo uv.lock → Python 3.13 bản gọn
 └── docker-compose.dev.yml PostgreSQL 18 + pgvector, Redis
 ```
 

@@ -6,7 +6,7 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Kiến trúc và Đặc tả Triển khai Hạ tầng — INF-MTA-01 |
 | **Phiên bản** | v2.1 |
-| **Ngày cập nhật** | 28/10/2026 |
+| **Ngày cập nhật** | 03/11/2026 |
 | **Trạng thái** | Draft — Phase 1 (Hạ tầng) đã chạy và xác minh trên cụm K3s |
 
 > **Nguồn số liệu.** Namespace, tên service và số liệu RAM lấy trực tiếp từ `kubectl top` và `kubectl get` trên máy thực (13/10/2026).
@@ -147,7 +147,7 @@ flannel-iface: "sflow"
 | `sflow-shared-infra` | redpanda | ~129 MiB | 600 MiB | Kafka API message broker |
 | **TỔNG CỘNG** | **Toàn bộ cụm K3s** | **~432 MiB** | — | **Chỉ 2.7% RAM máy 16GB!** |
 
-> **Kế hoạch tài nguyên cho Phase 2:** Mỗi microservice Spring Boot được giới hạn `limits: memory: 250Mi`. 7 service Java đồng thời ≈ 1,75 GB, cộng `rag-service` (Python — giới hạn chốt theo số đo khi đóng gói, dự trù 250–400 MiB) và `sflow-web` ~50 MiB. Tổng cụm sau Phase 2 ≈ 2,5 GB RAM — an toàn trên máy 16 GB.
+> **Kế hoạch tài nguyên cho Phase 2:** Mỗi microservice Spring Boot được giới hạn `limits: memory: 250Mi`. 7 service Java đồng thời ≈ 1,75 GB, cộng `rag-service` (Python — yêu cầu 256 MiB, giới hạn 512 MiB theo số đo khi đóng gói: rảnh ~98 MiB, đỉnh ~382 MiB khi 6 tệp 19 MB tải lên cùng lúc; manifest nháp ở `sflow-rag/deploy/k8s/`) và `sflow-web` ~50 MiB. Tổng cụm sau Phase 2 ≈ 2,5 GB RAM — an toàn trên máy 16 GB.
 
 ---
 
@@ -438,6 +438,7 @@ multi-tenant-sflow-backend-infra/
 │   │   ├── service-redpanda.yaml
 │   │   └── build-redpanda.sh
 │   ├── app/                       # Phase 2: namespace sflow-app, Deployment 8 service + sflow-web, ingressroute.yaml
+│   │                              #   rag-service chép từ sflow-rag/deploy/k8s/ của repo tài liệu (một bản sao, ổ local-path)
 │   └── test/                      # Manifests kiểm thử nginx (sẽ xóa sau Phase 2)
 │       ├── deployment.yaml
 │       ├── service.yaml
@@ -506,6 +507,6 @@ gantt
 
 ---
 
-**Lịch sử phiên bản:** v2.0 — 13/10/2026 — Cập nhật theo trạng thái thực tế cụm K3s. · v2.1 — 15/10/2026 — Đồng bộ với bộ tài liệu: mỗi tenant một cơ sở dữ liệu, định tuyến theo `07` §1.14, thêm `platform-service`, `notification-service`, `sflow-web`; 21/10/2026 — phần mở rộng `vector`, `unaccent` phải cài vào `template1` của cụm; 28/10/2026 — `rag-service` viết bằng Python ở repo tài liệu: §2.3, §3, §4, §6.3, §7.1, §7.2, §7.4, §8.
+**Lịch sử phiên bản:** v2.0 — 13/10/2026 — Cập nhật theo trạng thái thực tế cụm K3s. · v2.1 — 15/10/2026 — Đồng bộ với bộ tài liệu: mỗi tenant một cơ sở dữ liệu, định tuyến theo `07` §1.14, thêm `platform-service`, `notification-service`, `sflow-web`; 21/10/2026 — phần mở rộng `vector`, `unaccent` phải cài vào `template1` của cụm; 28/10/2026 — `rag-service` viết bằng Python ở repo tài liệu: §2.3, §3, §4, §6.3, §7.1, §7.2, §7.4, §8. 03/11/2026 — §4 giới hạn RAM `rag-service` theo số đo khi đóng gói (256 / 512 MiB); §8 manifest nháp `sflow-rag/deploy/k8s/`.
 
 *Hết tài liệu INF-MTA-01 v2.1.*
