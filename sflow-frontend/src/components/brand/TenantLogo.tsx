@@ -8,6 +8,9 @@ import type { Branding } from '@/lib/theme/tenantTheme';
 
 import { BrandMark } from './BrandMark';
 
+/** Số dòng tối đa của tên doanh nghiệp khi xếp ngang cạnh logo. */
+const INLINE_NAME_ROWS = 3;
+
 /** Tham số của logo doanh nghiệp. */
 interface TenantLogoProps {
   /** Nhận diện của doanh nghiệp (logo, tên); `null` khi chưa tải được — hiện chữ SFLOW. */
@@ -29,16 +32,19 @@ export function TenantLogo({ branding, tenantCode, layout = 'inline' }: TenantLo
   );
 
   if (!branding?.displayName) return logo;
+  // Thanh bên hẹp (cạnh logo chỉ còn ~110 px): tên dài xuống tối đa ba dòng, quá nữa mới cắt "…" kèm chú giải — một dòng
+  // thì tên công ty thường bị cắt mất phần cuối
+  const nameEllipsis = layout === 'inline' ? { rows: INLINE_NAME_ROWS, tooltip: branding.displayName } : false;
   return (
     <Flex vertical={layout === 'stacked'} align="center" gap={layout === 'stacked' ? token.marginXS : token.marginSM} style={{ minWidth: 0 }}>
       {logo}
-      <Typography.Text
+      <Typography.Paragraph
         strong
-        ellipsis={layout === 'inline' ? { tooltip: branding.displayName } : false}
-        style={{ fontSize: layout === 'stacked' ? token.fontSizeLG : token.fontSize, textAlign: 'center' }}
+        ellipsis={nameEllipsis}
+        style={{ fontSize: layout === 'stacked' ? token.fontSizeLG : token.fontSize, textAlign: layout === 'stacked' ? 'center' : 'start', marginBottom: 0, minWidth: 0 }}
       >
         {branding.displayName}
-      </Typography.Text>
+      </Typography.Paragraph>
       {tenantCode ? <Typography.Text type="secondary">{tenantCode}</Typography.Text> : null}
     </Flex>
   );

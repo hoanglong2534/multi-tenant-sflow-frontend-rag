@@ -86,6 +86,7 @@ export function Sidebar({ tree, entries, tenantCode, selected, onNavigate }: Sid
   return (
     <Menu
       mode="inline"
+      className="sflow-sidebar-menu"
       items={items}
       selectedKeys={selected ? [selected] : []}
       defaultOpenKeys={openGroup ? [`group:${openGroup}`] : []}
