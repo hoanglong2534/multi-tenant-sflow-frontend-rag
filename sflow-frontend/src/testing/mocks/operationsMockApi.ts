@@ -18,7 +18,7 @@ import type { EndpointCode } from '@/lib/api/envelope';
 import viPlatform from '@/locales/vi/a_platform.json';
 
 import { recordPlatformAudit } from './audit';
-import { toCsvFile } from './csv';
+import { toXlsxFile } from './xlsx';
 import { getDb, saveDb } from './db';
 import { currentMonth, delay, fail } from './mockServer';
 import type { MasterDb, MockBackup, MockSchemaUpgrade, MockTenant } from './model';
@@ -187,7 +187,7 @@ export const operationsMockApi: OperationsApi = {
       ...MOCK_QUOTA_KEYS.map((key) => usageCell(row, key)),
       row.updatedAt,
     ]);
-    return toCsvFile(header, cells, `muc-su-dung-${filter.month}.csv`);
+    return toXlsxFile([{ name: `Mức dùng ${filter.month}`, header, rows: cells }], `muc-su-dung-${filter.month}.xlsx`);
   },
 
   async getSchemaVersions() {

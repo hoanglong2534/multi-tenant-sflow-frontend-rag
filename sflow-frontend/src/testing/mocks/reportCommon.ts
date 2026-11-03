@@ -5,7 +5,7 @@
 import type { DownloadedFile } from '@/lib/api/download';
 import type { EndpointCode } from '@/lib/api/envelope';
 
-import { toCsvFile } from './csv';
+import { toXlsxFile } from './xlsx';
 import { fail, vietnamDateOf } from './mockServer';
 
 const DAY_MS = 86_400_000;
@@ -93,9 +93,9 @@ export function percentOf(part: number, whole: number): number | null {
   return Math.round((part / whole) * 1000) / 10;
 }
 
-/** Một khối của tệp CSV nhiều khối — ứng với một trang tính của tệp xlsx thật. */
-interface CsvSection {
-  /** Tên khối, in thành một dòng riêng ở đầu khối. */
+/** Một khối của tệp báo cáo — một trang tính, như tệp xlsx của máy chủ thật. */
+interface ReportSection {
+  /** Tên khối — thành tên trang tính. */
   title: string;
   /** Dòng tiêu đề cột. */
   header: string[];
@@ -103,13 +103,10 @@ interface CsvSection {
   rows: (string | number | null)[][];
 }
 
-/** Ghép nhiều khối thành một tệp CSV: mỗi khối mở đầu bằng dòng tên khối, các khối cách nhau một dòng trống. */
-export function toSectionedCsvFile(sections: CsvSection[], filename: string): DownloadedFile {
-  const lines: (string | number | null)[][] = [];
-  sections.forEach((section, index) => {
-    if (index > 0) lines.push([]);
-    lines.push([`[${section.title}]`], section.header, ...section.rows);
-  });
-  const [first = [], ...rest] = lines;
-  return toCsvFile(first.map((cell) => String(cell ?? '')), rest, filename);
+/** Ghép các khối thành một tệp .xlsx, mỗi khối một trang tính. */
+export function toSectionedXlsxFile(sections: ReportSection[], filename: string): Promise<DownloadedFile> {
+  return toXlsxFile(
+    sections.map((section) => ({ name: section.title, header: section.header, rows: section.rows })),
+    filename,
+  );
 }

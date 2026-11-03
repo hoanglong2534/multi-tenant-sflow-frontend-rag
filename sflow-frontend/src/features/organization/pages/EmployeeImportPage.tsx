@@ -20,7 +20,7 @@ import { FileDropInput } from '@/components/upload/FileDropInput';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { saveFile } from '@/lib/api/download';
-import { toCsvFile } from '@/lib/export/csv';
+import { toXlsxFile } from '@/lib/export/xlsx';
 
 import { useConfirmImport, useDownloadImportTemplate, usePreviewImport } from '../api/userQueries';
 import type { ImportPreview, ImportRow } from '../types/user';
@@ -40,10 +40,10 @@ function exceedsQuota(preview: ImportPreview): boolean {
   return preview.quota.remaining !== null && preview.validCount > preview.quota.remaining;
 }
 
-/** Tệp CSV các dòng lỗi, dựng ở trình duyệt để người dùng sửa ngoài rồi tải lên lại. */
+/** Tệp Excel các dòng lỗi, dựng ở trình duyệt để người dùng sửa ngoài rồi tải lên lại. */
 function errorRowsFile(rows: ImportRow[], header: string[]) {
   const cells = rows.map((row) => [row.row, row.username, row.fullName, row.errors.map((error) => error.message).join(' ')]);
-  return toCsvFile(header, cells, 'dong-loi-nhap-nhan-vien.csv');
+  return toXlsxFile([{ name: 'Dòng lỗi', header, rows: cells }], 'dong-loi-nhap-nhan-vien.xlsx');
 }
 
 /** Các cột của bảng xem trước. */
@@ -100,7 +100,7 @@ function PreviewResult({ preview }: { preview: ImportPreview }) {
               <Button size="small" onClick={() => setOnlyErrors((value) => !value)}>
                 {onlyErrors ? t('userImport.showAll') : t('userImport.onlyErrors')}
               </Button>
-              <Button size="small" icon={<DownloadOutlined />} onClick={() => saveFile(errorRowsFile(preview.rows.filter((row) => !row.valid), errorHeader))}>
+              <Button size="small" icon={<DownloadOutlined />} onClick={() => void errorRowsFile(preview.rows.filter((row) => !row.valid), errorHeader).then(saveFile)}>
                 {t('userImport.downloadErrors')}
               </Button>
             </Space>

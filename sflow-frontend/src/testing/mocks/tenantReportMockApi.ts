@@ -32,7 +32,7 @@ import { currentMonth, delay, fail } from './mockServer';
 import type { MockTenant, MockTicket, MockUser, TenantDb } from './model';
 import { usageMetricsOf, usageOf } from './platformContext';
 import { isListed, isTenantAdmin, permissionsOf } from './rbac';
-import { monthOfIso, requireDayRange, toSectionedCsvFile } from './reportCommon';
+import { monthOfIso, requireDayRange, toSectionedXlsxFile } from './reportCommon';
 import { packageOf, tenantModules, tenantSession } from './tenantContext';
 import { formOf, STATUS_LABELS } from './ticketView';
 
@@ -317,7 +317,7 @@ export const tenantReportMockApi: TenantReportApi = {
     const { tickets, scope } = ticketReportTickets('EP-10-08', db, user, query);
     const report = buildTicketReport(db, tickets, scope);
     const statusHeader = Object.keys(report.byStatus).map((status) => STATUS_LABELS[status as keyof typeof STATUS_LABELS]);
-    return toSectionedCsvFile(
+    return toSectionedXlsxFile(
       [
         { title: 'Tổng hợp', header: ['Từ ngày', 'Tới ngày', 'Tổng số đơn', ...statusHeader], rows: [[query.from, query.to, report.total, ...Object.values(report.byStatus)]] },
         { title: 'Theo đơn vị', header: ['Đơn vị', 'Số đơn'], rows: report.byDepartment.map((row) => [row.name, row.count]) },
@@ -328,7 +328,7 @@ export const tenantReportMockApi: TenantReportApi = {
           rows: report.byForm.map((row) => [row.formCode, row.formName, row.categoryName, row.total, row.approved, row.running, row.rejected, row.rejectRate, hoursCell(row.avgHours)]),
         },
       ],
-      `bao-cao-don-${query.from}-${query.to}.csv`,
+      `bao-cao-don-${query.from}-${query.to}.xlsx`,
     );
   },
 
@@ -344,7 +344,7 @@ export const tenantReportMockApi: TenantReportApi = {
     const { db, user } = reportSession('EP-10-10', query.from, query.to, 'REPORT_EXPORT');
     const report = buildProcessingReport(db, processingTickets('EP-10-10', db, user, query), query.from, query.to);
     const { summary } = report;
-    return toSectionedCsvFile(
+    return toSectionedXlsxFile(
       [
         {
           title: 'Tổng hợp',
@@ -358,7 +358,7 @@ export const tenantReportMockApi: TenantReportApi = {
         },
         { title: 'Phân bố', header: ['Khoảng thời gian', 'Số đơn'], rows: report.distribution.map((row) => [BUCKET_LABELS[row.bucket], row.count]) },
       ],
-      `thoi-gian-xu-ly-${query.from}-${query.to}.csv`,
+      `thoi-gian-xu-ly-${query.from}-${query.to}.xlsx`,
     );
   },
 };

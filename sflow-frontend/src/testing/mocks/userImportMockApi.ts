@@ -3,7 +3,7 @@
  * dòng nào · tối đa 500 dòng, 2 MB · kiểm từng dòng (thiếu ô, trùng tên đăng nhập trong doanh nghiệp hoặc trong tệp, thư sai
  * hoặc trùng, đơn vị, chức danh, vai trò không tồn tại) · xem trước không ghi gì · xác nhận đọc lại tệp, kiểm hạn mức cho cả
  * lô trước khi tạo bất kỳ ai.
- * Máy chủ thật đọc bảng tính; mock chỉ đọc được tệp CSV — tệp `.xlsx` được trả một bộ dòng mẫu cố định để xem thử luồng.
+ * Đọc được cả tệp Excel `.xlsx` (trang tính đầu tiên) lẫn CSV; dòng trống và dòng ghi chú bắt đầu bằng `#` được bỏ qua.
  */
 import type { UserImportApi } from '@/features/organization/api/userImportApi';
 import type { ImportPreview, ImportRow, ImportRowError, UserInput } from '@/features/organization/types/user';
@@ -11,7 +11,7 @@ import type { EndpointCode } from '@/lib/api/envelope';
 import { isLanguage, type Language } from '@/types/enums';
 
 import { recordAudit } from './audit';
-import { toCsvFile } from './csv';
+import { toXlsxFile } from './xlsx';
 import { saveDb } from './db';
 import { requirePermission } from './guard';
 import type { MockTenant, TenantDb } from './model';
@@ -108,24 +108,27 @@ function toRawRow(header: string[], cells: string[]): RawRow {
   return row;
 }
 
-/** Bộ dòng mẫu cố định trả về khi tải tệp bảng tính — mock không đọc được nội dung `.xlsx`. */
-function sampleRowsForSpreadsheet(): RawRow[] {
-  const base = { phone: '', departmentCode: 'KD', positionCode: 'NV', roleCodes: '', language: 'vi' };
-  return [
-    { ...base, username: 'mau.bangtinh01', fullName: 'Nhân viên mẫu một', email: 'mau.bangtinh01@vidu.vn' },
-    { ...base, username: 'mau.bangtinh02', fullName: 'Nhân viên mẫu hai', email: 'mau.bangtinh02@vidu.vn' },
-    { ...base, username: 'admin', fullName: 'Dòng mẫu trùng tên đăng nhập', email: 'mau.bangtinh03@vidu.vn' },
-  ];
+/** Chữ của một ô bảng tính: ngày đổi thành `yyyy-MM-dd`, số và đúng/sai thành chữ, ô trống thành chuỗi rỗng. */
+function spreadsheetCellText(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  if (value instanceof Date) return value.toISOString().slice(0, 10);
+  return String(value).trim();
+}
+
+/** Các dòng có nội dung của trang tính đầu tiên kèm số dòng trong Excel; bỏ dòng trống, dòng ghi chú. */
+async function readSpreadsheetLines(file: File): Promise<{ lineNo: number; cells: string[] }[]> {
+  const { readSheet } = await import('read-excel-file/browser');
+  const rows = await readSheet(file);
+  return rows
+    .map((row, index) => ({ lineNo: index + 1, cells: row.map(spreadsheetCellText) }))
+    .filter(({ cells }) => cells.some((cell) => cell !== '') && !(cells[0] ?? '').startsWith(COMMENT_PREFIX));
 }
 
 /** Đọc tệp thành các dòng dữ liệu kèm số dòng gốc; kiểm dung lượng, cấu trúc cột, số dòng. */
 async function readRows(endpoint: EndpointCode, file: File): Promise<{ lineNo: number; raw: RawRow }[]> {
   if (file.size > MAX_FILE_BYTES) fail(endpoint, 400, 'MSG-111');
-  if (file.name.toLowerCase().endsWith('.xlsx')) {
-    // Dòng tiêu đề là dòng 1 nên dòng dữ liệu đầu tiên là dòng 2
-    return sampleRowsForSpreadsheet().map((raw, index) => ({ lineNo: index + 2, raw }));
-  }
-  const lines = readCsvLines(await file.text());
+  const isSpreadsheet = file.name.toLowerCase().endsWith('.xlsx');
+  const lines = isSpreadsheet ? await readSpreadsheetLines(file) : readCsvLines(await file.text());
   const [headerLine, ...dataLines] = lines;
   if (!headerLine) fail(endpoint, 400, 'MSG-110', { params: { danhSachThieu: COLUMNS.map((c) => c.label).join(', '), danhSachThua: 'không có' } });
   assertHeader(endpoint, headerLine.cells);
@@ -238,7 +241,7 @@ export const userImportMockApi: UserImportApi = {
     const firstPosition = db.positions[db.positions.length - 1];
     const example = ['nguyenvana', 'Nguyễn Văn A', 'nguyenvana@vidu.vn', '0901234567', firstDepartment?.code ?? '', firstPosition?.code ?? '', '', 'vi'];
     const header = COLUMNS.map((column) => column.label);
-    return toCsvFile(header, [example, ...templateNotes(db)], 'mau-nhap-nhan-vien.csv');
+    return toXlsxFile([{ name: 'Nhân viên', header, rows: [example, ...templateNotes(db)] }], 'mau-nhap-nhan-vien.xlsx');
   },
 
   async previewImport(file) {

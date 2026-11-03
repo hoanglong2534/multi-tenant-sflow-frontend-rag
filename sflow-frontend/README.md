@@ -116,7 +116,7 @@ Doanh nghiệp nạp tài liệu nội bộ (quy chế, sổ tay…). Nhân viê
 - **Chưa nối backend thật.** Mọi dữ liệu là dữ liệu mẫu, lưu trong trình duyệt. Mã gọi API thật đã viết sẵn, chỉ cần bật chế độ `http` khi backend chạy (mục [12](#12-lệnh-và-biến-môi-trường)).
 - **Trợ lý ảo ở chế độ mock không gọi mô hình AI thật.** Câu trả lời do một bộ giả lập trong trình duyệt soạn ra: tìm từ khoá trong tài liệu mẫu và tra đơn mẫu. Nó đủ để thử giao diện, không phản ánh chất lượng trả lời thật.
 - **Thanh toán** dùng cổng giả lập `/dev/mock-gateway`, không phải VNPay.
-- **Tệp Excel ở mock** được thay bằng CSV; máy chủ thật sẽ trả `.xlsx`.
+- **Tệp Excel ở mock** là tệp `.xlsx` thật dựng ngay trên trình duyệt (tiêu đề in đậm, cố định khi cuộn, cột rộng theo nội dung); máy chủ thật dựng `.xlsx` phía máy chủ.
 
 ---
 

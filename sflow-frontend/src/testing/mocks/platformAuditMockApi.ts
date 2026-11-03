@@ -9,7 +9,7 @@ import type { EndpointCode } from '@/lib/api/envelope';
 import viPlatform from '@/locales/vi/a_platform.json';
 import type { PlatformAuditAction } from '@/types/enums';
 
-import { toCsvFile } from './csv';
+import { toXlsxFile } from './xlsx';
 import { getDb } from './db';
 import { delay, fail } from './mockServer';
 import type { MasterDb, MockPlatformAuditLog } from './model';
@@ -91,6 +91,6 @@ export const platformAuditMockApi: PlatformAuditApi = {
     const rows = filterRows('EP-03-43', master, filter);
     if (rows.length > MAX_EXPORT_ROWS) fail('EP-03-43', 400, 'MSG-58', { params: { n: 1 } });
     const cells = rows.map((row) => csvCells(toRow(master, row)));
-    return toCsvFile(CSV_HEADER, cells, `nhat-ky-nen-tang-${filter.from}-${filter.to}.csv`);
+    return toXlsxFile([{ name: 'Nhật ký nền tảng', header: CSV_HEADER, rows: cells }], `nhat-ky-nen-tang-${filter.from}-${filter.to}.xlsx`);
   },
 };

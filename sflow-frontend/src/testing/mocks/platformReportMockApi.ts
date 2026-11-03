@@ -35,7 +35,7 @@ import {
   percentOf,
   requireDayRange,
   requireMonthRange,
-  toSectionedCsvFile,
+  toSectionedXlsxFile,
 } from './reportCommon';
 import { LATEST_SCHEMA_VERSION } from './seed/master';
 
@@ -309,7 +309,7 @@ export const platformReportMockApi: PlatformReportApi = {
     const master = getDb().master;
     const report = buildRevenue(master, query);
     const { summary } = report;
-    return toSectionedCsvFile(
+    return toSectionedXlsxFile(
       [
         {
           title: 'Tổng hợp',
@@ -323,7 +323,7 @@ export const platformReportMockApi: PlatformReportApi = {
           rows: report.unpaidInvoices.map((row) => [row.invoiceNo, row.tenantName, row.amount, row.dueDate, row.overdueDays]),
         },
       ],
-      `doanh-thu-${query.from}-${query.to}.csv`,
+      `doanh-thu-${query.from}-${query.to}.xlsx`,
     );
   },
 
@@ -340,7 +340,7 @@ export const platformReportMockApi: PlatformReportApi = {
     requireMonthRange('EP-10-05', query.from, query.to, MAX_REPORT_MONTHS);
     const report = buildGrowth(getDb().master, query);
     const { summary } = report;
-    return toSectionedCsvFile(
+    return toSectionedXlsxFile(
       [
         {
           title: 'Tổng hợp',
@@ -353,7 +353,7 @@ export const platformReportMockApi: PlatformReportApi = {
           rows: report.byMonth.map((row) => [row.month, row.newCount, row.expiredCount, row.terminatedCount, row.renewedCount, row.activeAtEnd]),
         },
       ],
-      `tang-truong-${query.from}-${query.to}.csv`,
+      `tang-truong-${query.from}-${query.to}.xlsx`,
     );
   },
 };

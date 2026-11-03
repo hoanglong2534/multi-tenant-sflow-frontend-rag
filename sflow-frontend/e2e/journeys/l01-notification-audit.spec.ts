@@ -4,9 +4,8 @@
  * (đơn của mình đã được duyệt, mở được) và một uỷ quyền trỏ màn mà Nhân viên không có quyền mở (→ "không còn truy cập được"); `admin` của bcphong có 8 chưa đọc
  * trên tổng 23; `admin` của hoanglong có hơn 99 chưa đọc.
  */
-import { readFileSync } from 'node:fs';
-
 import { expect, test, type Page } from '@playwright/test';
+import { readSheet } from 'read-excel-file/node';
 
 import { MOCK_PASSWORD, PLATFORM_ADMIN, TENANTS, USERS } from '../fixtures/accounts';
 import { login, tenantLogin, waitForMotionSettled } from '../fixtures/session';
@@ -130,11 +129,11 @@ test('Nhật ký hoạt động: dòng LOGIN vừa ghi ở đầu, lọc theo lo
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Xuất tệp' }).click();
   const download = await downloading;
-  expect(download.suggestedFilename()).toMatch(/^nhat-ky-tenant-\d{4}-\d{2}-\d{2}-\d{4}-\d{2}-\d{2}\.csv$/);
+  expect(download.suggestedFilename()).toMatch(/^nhat-ky-tenant-\d{4}-\d{2}-\d{2}-\d{4}-\d{2}-\d{2}\.xlsx$/);
   // Chờ tải xong rồi mới đóng trang (Edge đóng cả trình duyệt nếu ngữ cảnh đóng khi tệp còn đang tải) — và tệp đúng bộ lọc
-  const lines = readFileSync(await download.path(), 'utf8').trim().split(/\r?\n/).slice(1);
+  const [, ...lines] = await readSheet(await download.path());
   expect(lines.length).toBeGreaterThan(0);
-  expect(lines.every((line) => line.includes('Tạo tài khoản'))).toBe(true);
+  expect(lines.every((line) => line.some((cell) => String(cell ?? '').includes('Tạo tài khoản')))).toBe(true);
 });
 
 test('Nhật ký hoạt động: lọc theo người thực hiện bằng ô tìm người có gợi ý, chip hiện tên người', async ({ page }) => {

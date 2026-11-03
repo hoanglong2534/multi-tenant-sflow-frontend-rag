@@ -5,7 +5,10 @@
  * trưởng đơn vị gốc, `quanly` trưởng Phòng Kinh doanh · `bi.khoa` đang bị khoá · `nv04` đang khoá tạm.
  * Mỗi ca chạy trong ngữ cảnh trình duyệt mới nên dữ liệu luôn bắt đầu từ bản seed.
  */
+import { readFileSync } from 'node:fs';
+
 import { expect, test, type Page } from '@playwright/test';
+import { readSheet } from 'read-excel-file/node';
 
 import { USERS } from '../fixtures/accounts';
 import { login, tenantLogin } from '../fixtures/session';
@@ -61,6 +64,9 @@ async function rowAction(page: Page, fullName: string, item: string) {
     await page.getByRole('menuitem', { name: item }).click({ timeout: 2_000 });
   }).toPass();
 }
+
+/** Kiểu nội dung của tệp Excel .xlsx. */
+const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
 /** Tệp CSV từ các dòng, dòng đầu là tiêu đề. */
 function csvFile(name: string, lines: string[]) {
@@ -332,7 +338,7 @@ test('Xoá trưởng đơn vị bị chặn; xoá người thường biến kh�
   await dialog.getByRole('button', { name: 'Xuất tệp' }).click();
   const download = await downloadPromise;
   await download.path();
-  expect(download.suggestedFilename()).toBe('du-lieu-ca-nhan-nv03.csv');
+  expect(download.suggestedFilename()).toBe('du-lieu-ca-nhan-nv03.xlsx');
   await expect(dialog).toBeHidden();
 
   await page.getByRole('button', { name: 'Thao tác khác' }).click();
@@ -356,10 +362,16 @@ test('Nhập hàng loạt: sai cấu trúc cột bị báo; có dòng lỗi thì
   const downloadPromise = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Tải tệp mẫu' }).click();
   const download = await downloadPromise;
-  await download.path();
-  expect(download.suggestedFilename()).toBe('mau-nhap-nhan-vien.csv');
+  const templatePath = await download.path();
+  expect(download.suggestedFilename()).toBe('mau-nhap-nhan-vien.xlsx');
 
+  // Tệp mẫu tải lên lại nguyên trạng: đọc được dòng ví dụ, bỏ qua các dòng ghi chú. Tệp tải về được lưu dưới tên tạm
+  // không có đuôi, nên gửi lại kèm đúng tên tệp
   const fileInput = page.locator('input[type="file"]');
+  await fileInput.setInputFiles({ name: download.suggestedFilename(), mimeType: XLSX_MIME, buffer: readFileSync(templatePath) });
+  await expect(tableRows(page)).toHaveCount(1);
+  await expect(tableRows(page)).toContainText('nguyenvana');
+
   await fileInput.setInputFiles(csvFile('sai-cot.csv', ['Tên đăng nhập,Họ và tên,Cột lạ', 'a,b,c']));
   await expect(msg(page, 'MSG-110')).toContainText('Cột lạ');
 
@@ -374,6 +386,13 @@ test('Nhập hàng loạt: sai cấu trúc cột bị báo; có dòng lỗi thì
   await page.getByRole('button', { name: 'Chỉ xem dòng lỗi' }).click();
   await expect(tableRows(page)).toHaveCount(1);
   await expect(tableRows(page)).toContainText('Tên đăng nhập đã tồn tại.');
+  const errorDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Tải về danh sách dòng lỗi' }).click();
+  const errorFile = await errorDownload;
+  expect(errorFile.suggestedFilename()).toBe('dong-loi-nhap-nhan-vien.xlsx');
+  const [, errorRow] = await readSheet(await errorFile.path());
+  expect(errorRow).toContain('nhanvien');
+  expect(errorRow?.some((cell) => String(cell).includes('Tên đăng nhập đã tồn tại.'))).toBe(true);
   await page.getByRole('button', { name: 'Xác nhận nhập 2 dòng' }).click();
   await expect(page).toHaveURL(/\/users\?sort=createdAt,desc$/);
   await expect(tableRows(page).first()).toContainText('Người nhập');

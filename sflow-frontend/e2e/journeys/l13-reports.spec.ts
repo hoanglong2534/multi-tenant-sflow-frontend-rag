@@ -83,7 +83,7 @@ test.describe('Bảng điều khiển và báo cáo nền tảng', () => {
     const downloadEvent = page.waitForEvent('download');
     await page.getByRole('button', { name: /Xuất tệp$/ }).click();
     const download = await downloadEvent;
-    expect(download.suggestedFilename()).toMatch(/^doanh-thu-2026-08-01-2026-09-30\.csv$/);
+    expect(download.suggestedFilename()).toMatch(/^doanh-thu-2026-08-01-2026-09-30\.xlsx$/);
     // Chờ tệp tải xong — Edge đóng cả trình duyệt nếu ngữ cảnh đóng khi tệp còn đang tải
     expect(await download.path()).toBeTruthy();
 

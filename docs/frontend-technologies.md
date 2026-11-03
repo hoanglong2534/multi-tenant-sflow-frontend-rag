@@ -112,6 +112,8 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã cài, ch
 | 70 | Phân trang gọn của antd (`Pagination simple`) | Thư viện React | Trên điện thoại thanh phân trang thu còn "‹ 2 / 9 ›" để vừa một hàng với nút 44 px | Đang dùng — `ServerTable`, thông báo SCR-07, đề nghị SCR-56, hàng đợi SCR-58 |
 | 71 | Bảng cuộn trong khung (`scroll.x: 'max-content'` của `Table`) | Thư viện React | Hẹp hơn 1280 px, bảng nhiều cột tự cuộn ngang trong khung thay vì kéo cả trang cuộn ngang | Đang dùng — `components/data-table/ServerTable.tsx` |
 | 72 | Nạp bản dịch theo ngôn ngữ (`import.meta.glob` + `addResourceBundle` của i18next) | Cấu hình công cụ dựng + thư viện | Bản dịch tiếng Anh tách thành khối riêng, chỉ tải khi có người chọn tiếng Anh — gói tải đầu nhẹ đi | Đang dùng — `lib/i18n/i18n.ts`, `lib/i18n/languageSync.ts` |
+| 76 | write-excel-file, read-excel-file | Thư viện JavaScript | Dựng tệp `.xlsx` thật ở trình duyệt (tiêu đề đậm, cố định, cột rộng theo nội dung); mock đọc `.xlsx` tải lên | Đang dùng — `lib/export/xlsx.ts`, mock xuất tệp, nhập nhân viên (§5.26) |
+| 77 | Menu antd nhiều dòng (CSS ghi đè) | CSS | Mục menu thanh bên tên dài xuống dòng thay vì bị cắt "…" | Đang dùng — `lib/theme/layout.css`, `Sidebar.tsx` (§5.27) |
 | 73 | Docker hai tầng (`node:22-alpine` → `nginx:stable-alpine`) | Công cụ | Ảnh chạy thật của giao diện cho cụm K3s | Đang dùng — `Dockerfile`, `.dockerignore` (§9.1) |
 | 74 | nginx `try_files` cho ứng dụng một trang | Cấu hình máy chủ web | Địa chỉ sâu vẫn ra ứng dụng; đệm tệp tĩnh 7 ngày, `index.html` không đệm | Đang dùng — `nginx.conf` (§9.2) |
 | 75 | Chế độ chạy của Vite (`vite --mode http`) | Cấu hình công cụ dựng | Máy chủ dev gọi máy chủ thật qua proxy | Đang dùng — `npm run dev:http`, `vite.config.ts` (§9.3) |
@@ -422,7 +424,7 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 | **Loại** | API của trình duyệt, không cần cài |
 | **Công dụng** | Giữ nội dung tệp nhận về trong bộ nhớ và cho trình duyệt lưu nó thành tệp, không mở tab mới |
 | **Cách dùng trong dự án** | `lib/api/http.ts` → `http.download()` gọi điểm cuối tệp với `responseType: 'blob'`, lấy tên tệp từ `Content-Disposition` (ưu tiên `filename*` UTF-8 — `07` §1.10). `lib/api/download.ts` → `saveFile()` tạo liên kết tạm, bấm, rồi thu hồi địa chỉ sau 1 giây. Lỗi của điểm cuối tệp là envelope JSON nằm trong Blob — `lib/api/responseInterceptor.ts` đọc ra để vẫn có `MSG-*` đúng. Nút dùng chung: `components/data-table/ExportButton.tsx` |
-| **Lưu ý** | Mock xuất CSV (UTF-8 có BOM để Excel đọc đúng dấu tiếng Việt); máy chủ thật trả xlsx (`07` EP-02-02). Kiểm thử phải chờ tệp tải xong rồi mới đóng trang — Edge đóng cả trình duyệt nếu ngữ cảnh đóng khi tệp còn đang tải |
+| **Lưu ý** | Mock xuất tệp `.xlsx` dựng ở trình duyệt (§5.26); máy chủ thật trả xlsx (`07` EP-02-02). Kiểm thử phải chờ tệp tải xong rồi mới đóng trang — Edge đóng cả trình duyệt nếu ngữ cảnh đóng khi tệp còn đang tải |
 | **Tài liệu** | https://developer.mozilla.org/docs/Web/API/URL/createObjectURL_static |
 
 ## 5.6. CSS `color-mix()`
@@ -626,6 +628,26 @@ Nhóm này ra đời ở lô L01 — thông báo (SCR-07, chuông SCR-08) và nh
 | **Kết quả đo** | `vite build` 02/11/2026: các tệp tải lúc mở trang (khối chính + khối dùng chung + CSS) **462 → 418 kB gzip** (−45 kB, ~10 %) |
 | **Lưu ý** | Đổi thẳng qua i18next khi bản dịch chưa nạp thì màn hiện khoá dịch hoặc rơi về tiếng Việt và **không tự vẽ lại** khi bản dịch về sau (react-i18next mặc định không theo dõi sự kiện thêm bản dịch) — vì vậy mọi lần đổi phải qua `applyLanguage`. Không dùng `Suspense` theo không gian tên: lợi thêm ít mà mọi trang phải có ranh giới chờ |
 | **Tài liệu** | https://vite.dev/guide/features#glob-import · https://www.i18next.com/overview/api#addresourcebundle |
+
+## 5.26. write-excel-file, read-excel-file — tệp Excel ở trình duyệt
+
+| | |
+|---|---|
+| **Loại** | Hai thư viện JavaScript cùng tác giả, MIT: `write-excel-file` 4.1.1 (ghi, kèm `fflate` nén zip), `read-excel-file` 9.3.12 (đọc). Ghim đúng phiên bản trong `package.json` |
+| **Công dụng** | Dựng tệp `.xlsx` thật ngay trên trình duyệt thay cho CSV — Excel ở máy vùng Việt Nam tách cột bằng dấu `;` nên CSV dồn mọi thứ vào cột A, số điện thoại mất số 0 đầu. Đọc tệp `.xlsx` người dùng tải lên ở mock |
+| **Cách dùng trong dự án** | `lib/export/xlsx.ts` → `toXlsxFile(sheets, filename)`: mỗi bảng một trang tính (tên tiếng Việt, bỏ ký tự Excel cấm, cắt 31 ký tự); dòng tiêu đề in đậm, nền xám nhạt, cố định khi cuộn (`stickyRowsCount: 1`); cột rộng theo chữ dài nhất (8–60 ký tự); số giữ kiểu `Number`, chữ giữ kiểu `String`; chữ dài quá 60 ký tự hoặc có xuống dòng thì cho xuống dòng trong ô. Thư viện nạp lười (`import('write-excel-file/browser')`) nên không vào gói tải đầu. Dùng ở tệp dòng lỗi khi nhập nhân viên (chạy cả với máy chủ thật) và 9 điểm cuối xuất ở mock qua `testing/mocks/xlsx.ts`; báo cáo nhiều khối thành nhiều trang tính (`toSectionedXlsxFile` ở `testing/mocks/reportCommon.ts`) — như tệp của máy chủ. `testing/mocks/userImportMockApi.ts` đọc trang tính đầu bằng `readSheet` của `read-excel-file/browser`, bỏ dòng trống và dòng ghi chú `#` như với CSV. e2e đọc tệp tải về bằng `read-excel-file/node` |
+| **Lưu ý** | `toXlsxFile` trả `Promise` (thư viện dựng tệp bất đồng bộ). Excel tự tính chiều cao dòng có ô xuống dòng khi mở tệp. Ngày đang xuất dạng chữ đã định dạng, không phải kiểu ngày của Excel |
+| **Tài liệu** | https://gitlab.com/catamphetamine/write-excel-file · https://gitlab.com/catamphetamine/read-excel-file |
+
+## 5.27. Menu antd nhiều dòng — luật CSS ghi đè
+
+| | |
+|---|---|
+| **Loại** | CSS ghi đè thành phần antd |
+| **Công dụng** | Mục menu thanh bên có tên dài xuống dòng thay vì bị cắt "…" (antd giữ mỗi mục một dòng, cao cố định 40 px) |
+| **Cách dùng trong dự án** | `lib/theme/layout.css` (nạp ở `main.tsx`), lớp `sflow-sidebar-menu` gắn ở `components/layout/Sidebar.tsx`: mục và tiêu đề nhóm cao theo chữ, tối thiểu 40 px, `white-space: normal`. Tên doanh nghiệp ở đầu thanh bên (`components/brand/TenantLogo.tsx`) dùng `Typography.Paragraph` `ellipsis={{ rows: 3, tooltip }}` — tối đa ba dòng, quá nữa mới cắt kèm chú giải |
+| **Lưu ý** | Luật antd bọc lớp băm trong `:where()` nên không cộng độ ưu tiên — bộ chọn hai lớp của mình đủ thắng, không cần `!important`. Đo bằng bộ quét mọi màn: 341 chỗ chữ bị cắt trước khi sửa → 0 |
+| **Tài liệu** | https://ant.design/components/menu · https://ant.design/components/typography#ellipsis |
 
 ---
 

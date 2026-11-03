@@ -10,7 +10,7 @@ import type { PersonalData, UserInput, UserProfile, UserRow } from '@/features/o
 import type { EndpointCode } from '@/lib/api/envelope';
 
 import { recordAudit } from './audit';
-import { toCsvFile } from './csv';
+import { toXlsxFile } from './xlsx';
 import { getDb, saveDb } from './db';
 import { ticketStatsOf } from './engine/ticketCounts';
 import { requirePermission } from './guard';
@@ -295,7 +295,7 @@ export const userMockApi: UserApi = {
       row.status,
       row.lastLoginAt,
     ]);
-    return toCsvFile(header, cells, 'nhan-vien.csv');
+    return toXlsxFile([{ name: 'Nhân viên', header, rows: cells }], 'nhan-vien.xlsx');
   },
 
   async getUser(id) {
@@ -492,7 +492,7 @@ export const userMockApi: UserApi = {
       ['Đơn đã gửi', 'Số đơn', data.tickets.length],
       ['Bước đã xử lý', 'Số bước', data.processedStepCount],
     ];
-    return toCsvFile(['Nhóm', 'Trường', 'Giá trị'], cells, `du-lieu-ca-nhan-${target.username}.csv`);
+    return toXlsxFile([{ name: 'Dữ liệu cá nhân', header: ['Nhóm', 'Trường', 'Giá trị'], rows: cells }], `du-lieu-ca-nhan-${target.username}.xlsx`);
   },
 
   async getPersonalData(id) {

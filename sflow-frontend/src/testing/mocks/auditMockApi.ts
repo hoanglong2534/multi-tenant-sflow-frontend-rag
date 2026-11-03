@@ -11,7 +11,7 @@ import type { EndpointCode } from '@/lib/api/envelope';
 import viCommon from '@/locales/vi/common.json';
 import type { AuditAction } from '@/types/enums';
 
-import { toCsvFile } from './csv';
+import { toXlsxFile } from './xlsx';
 import { requirePermission } from './guard';
 import { delay, fail } from './mockServer';
 import type { MockAuditLog, TenantDb } from './model';
@@ -92,6 +92,6 @@ export const auditMockApi: AuditApi = {
       fail('EP-02-02', 400, 'MSG-58', { params: { n: 1 } });
     }
     const cells = rows.map((row) => csvCells(toRow(db, row)));
-    return toCsvFile(CSV_HEADER, cells, `nhat-ky-tenant-${filter.from}-${filter.to}.csv`);
+    return toXlsxFile([{ name: 'Nhật ký hoạt động', header: CSV_HEADER, rows: cells }], `nhat-ky-tenant-${filter.from}-${filter.to}.xlsx`);
   },
 };

@@ -24,7 +24,7 @@ import { checkFieldValue, extensionOf } from '@/lib/forms/fieldRules';
 import { FORM_CATEGORY_ICONS, PRIORITIES, type FieldType } from '@/types/enums';
 import type { FormFieldDefinition } from '@/types/form';
 
-import { toCsvFile } from './csv';
+import { toXlsxFile } from './xlsx';
 import { saveDb } from './db';
 import { toFieldDefinition } from './engine/conditionFields';
 import { fieldsOf } from './engine/formVersions';
@@ -444,7 +444,7 @@ export const ticketMockApi: TicketApi = {
       row.assignee?.fullName ?? '',
       row.dueDate ?? '',
     ]);
-    return toCsvFile(header, lines, `don-tu-${today()}.csv`);
+    return toXlsxFile([{ name: 'Đơn từ', header, rows: lines }], `don-tu-${today()}.xlsx`);
   },
 
   async getTicket(id) {

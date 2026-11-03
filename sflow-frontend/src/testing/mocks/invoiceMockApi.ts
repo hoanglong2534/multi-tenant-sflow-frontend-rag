@@ -21,7 +21,7 @@ import {
   toInvoiceBrief,
   transactionsOf,
 } from './billing';
-import { toCsvFile } from './csv';
+import { toXlsxFile } from './xlsx';
 import { getDb, saveDb } from './db';
 import { delay, fail, today } from './mockServer';
 import type { MasterDb, MockInvoice, MockSystemAdmin } from './model';
@@ -204,7 +204,7 @@ export const invoiceMockApi: InvoiceApi = {
         item.paidAt,
       ];
     });
-    return toCsvFile(CSV_HEADER, rows, `hoa-don-${today()}.csv`);
+    return toXlsxFile([{ name: 'Hoá đơn', header: CSV_HEADER, rows }], `hoa-don-${today()}.xlsx`);
   },
 
   async getInvoice(id) {
