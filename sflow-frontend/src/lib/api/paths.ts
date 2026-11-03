@@ -6,12 +6,16 @@
 export const apiPaths = {
   /** Phạm vi nền tảng — Master DB */
   admin: (path: string) => `/api/admin${path}`,
+  /** Báo cáo nền tảng — API legacy được mount trực tiếp dưới `/api/reports/admin`. */
+  platformReports: (path: string) => `/api/reports/admin${path}`,
   /** Phạm vi doanh nghiệp — máy chủ lấy mã doanh nghiệp từ mã đăng nhập, KHÔNG từ đường dẫn. */
   tenant: (path: string) => `/api/t${path}`,
   /** Trước đăng nhập — ngoại lệ duy nhất có mã doanh nghiệp trên đường dẫn. */
   tenantAuth: (tenantCode: string, path: string) => `/api/t/${encodeURIComponent(tenantCode)}/auth${path}`,
   /** Thanh toán công khai — chỉ tin chữ ký */
   payment: (path: string) => `/api/payment${path}`,
+  /** Kiểm chứng cô lập tenant — tài nguyên tenant đặc biệt theo đặc tả */
+  tenancy: (path: string) => `/api/tenancy${path}`,
 } as const;
 
 const PRE_LOGIN_TENANT = /^\/api\/t\/[a-z0-9][a-z0-9-]*\/auth\//;

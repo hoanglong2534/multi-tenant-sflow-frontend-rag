@@ -78,8 +78,10 @@ function blockOpenInEditor(): Plugin {
 
 export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), ['VITE_']);
-  // Mặc định: dev chạy mock vì backend chưa có; bản dựng chạy http.
-  const apiMode: ApiMode = (env.VITE_API_MODE as ApiMode) || (command === 'serve' ? 'mock' : 'http');
+  // Mặc định: dev chạy mock; lệnh `dev:http` chọn mode `http`; bản dựng chạy HTTP.
+  const apiMode: ApiMode =
+    (env.VITE_API_MODE as ApiMode) ||
+    (mode === 'http' ? 'http' : command === 'serve' ? 'mock' : 'http');
   if (apiMode !== 'mock' && apiMode !== 'http') {
     throw new Error(`VITE_API_MODE chỉ nhận "mock" hoặc "http", đang là "${apiMode}".`);
   }

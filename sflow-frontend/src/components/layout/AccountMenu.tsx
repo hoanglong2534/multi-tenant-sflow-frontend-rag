@@ -36,7 +36,7 @@ export function AccountMenu({ tree }: { tree: 'admin' | 'tenant' }) {
     { key: 'logout', icon: <LogoutOutlined />, danger: true, label: t('layout.logout'), onClick: () => void logout() },
   ];
 
-  const initial = user?.fullName.trim().split(/\s+/).pop()?.charAt(0).toUpperCase() ?? '';
+  const initial = user?.fullName?.trim().split(/\s+/).pop()?.charAt(0).toUpperCase() ?? '';
   const showName = !isPhone && Boolean(user?.fullName);
   // Tên đọc lấy từ chữ trên nút (họ tên) cộng phần chữ ẩn "— Tài khoản", không đặt aria-label: aria-label không chứa đúng chữ
   // đang hiện (kể cả chữ cái trong ảnh đại diện) thì người dùng điều khiển bằng giọng nói gọi tên nút không trúng

@@ -3,7 +3,13 @@ import { http } from '@/lib/api/http';
 import { toFilterParams } from '@/lib/api/pagination';
 import { apiPaths } from '@/lib/api/paths';
 
-import type { GrowthQuery, GrowthReport, PlatformDashboard, RevenueQuery, RevenueReport } from '../types/platformReport';
+import type {
+  GrowthQuery,
+  GrowthReport,
+  PlatformDashboard,
+  RevenueQuery,
+  RevenueReport,
+} from '../types/platformReport';
 
 import type { PlatformReportApi } from './platformReportApi';
 
@@ -20,11 +26,29 @@ function growthParams({ from, to, packageId }: GrowthQuery) {
 /** Bộ điều hợp HTTP của cổng báo cáo nền tảng — gọi máy chủ thật. */
 export const platformReportHttpApi: PlatformReportApi = {
   getDashboard: ({ from, to }) =>
-    http.get<PlatformDashboard>('EP-10-01', apiPaths.admin('/dashboard'), { params: toFilterParams({ period: 'MONTH', from, to }) }),
-  getRevenue: (query) => http.get<RevenueReport>('EP-10-02', apiPaths.admin('/reports/revenue'), { params: revenueParams(query) }),
+    http.get<PlatformDashboard>('EP-10-01', apiPaths.platformReports('/dashboard'), {
+      params: toFilterParams({ period: 'MONTH', from, to }),
+    }),
+  getRevenue: (query) =>
+    http.get<RevenueReport>('EP-10-02', apiPaths.platformReports('/revenue'), {
+      params: revenueParams(query),
+    }),
   exportRevenue: (query) =>
-    http.download('EP-10-03', apiPaths.admin('/reports/revenue/export'), `doanh-thu-${query.from}-${query.to}.xlsx`, { params: revenueParams(query) }),
-  getGrowth: (query) => http.get<GrowthReport>('EP-10-04', apiPaths.admin('/reports/growth'), { params: growthParams(query) }),
+    http.download(
+      'EP-10-03',
+      apiPaths.platformReports('/revenue/export'),
+      `doanh-thu-${query.from}-${query.to}.xlsx`,
+      { params: revenueParams(query) },
+    ),
+  getGrowth: (query) =>
+    http.get<GrowthReport>('EP-10-04', apiPaths.platformReports('/growth'), {
+      params: growthParams(query),
+    }),
   exportGrowth: (query) =>
-    http.download('EP-10-05', apiPaths.admin('/reports/growth/export'), `tang-truong-${query.from}-${query.to}.xlsx`, { params: growthParams(query) }),
+    http.download(
+      'EP-10-05',
+      apiPaths.platformReports('/growth/export'),
+      `tang-truong-${query.from}-${query.to}.xlsx`,
+      { params: growthParams(query) },
+    ),
 };
