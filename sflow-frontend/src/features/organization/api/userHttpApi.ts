@@ -23,8 +23,8 @@ function userParams(query: UserQuery): URLSearchParams {
 export const userHttpApi: UserApi = {
   listUsers: async (query) => {
     const page = await http.getPage<UserRow>('EP-05-22', apiPaths.tenant('/users'), { params: userParams(query) });
-    const meta = page.meta as PageMeta & { quota: UserQuota };
-    return { ...page, quota: meta.quota };
+    const meta = page.meta as PageMeta & { quota?: UserQuota | null };
+    return { ...page, quota: meta.quota ?? undefined };
   },
   exportUsers: (query) => http.download('EP-05-23', apiPaths.tenant('/users/export'), 'nhan-vien.xlsx', { params: userParams(query) }),
   getUser: (id) => http.get<UserProfile>('EP-05-24', apiPaths.tenant(`/users/${id}`)),

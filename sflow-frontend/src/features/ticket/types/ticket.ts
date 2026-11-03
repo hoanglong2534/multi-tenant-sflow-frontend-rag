@@ -95,8 +95,8 @@ export interface TicketQuota {
 export interface FormCatalog {
   /** Các nhóm lĩnh vực có ít nhất một mẫu đơn. */
   groups: CatalogGroup[];
-  /** Hạn mức số đơn tháng. */
-  quota: TicketQuota;
+  /** Hạn mức số đơn tháng. Không có khi máy chủ chưa trả khối này. */
+  quota?: TicketQuota;
 }
 
 /** Bộ lọc danh mục mẫu đơn. */
@@ -560,8 +560,8 @@ export interface QueueFilters {
  * hiện bộ phận mình thuộc nhóm và phân biệt "hàng đợi trống" với "không thuộc nhóm nào" (EP-08-28).
  */
 export interface QueuePage extends Page<QueueRow> {
-  /** Lựa chọn bộ lọc và cờ thuộc nhóm. */
-  filters: QueueFilters;
+  /** Lựa chọn bộ lọc và cờ thuộc nhóm. Không có khi máy chủ chưa trả khối này. */
+  filters?: QueueFilters;
 }
 
 /** Dữ liệu gửi lại sau hiệu chỉnh. */

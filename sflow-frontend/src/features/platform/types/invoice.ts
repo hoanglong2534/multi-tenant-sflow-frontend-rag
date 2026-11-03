@@ -80,8 +80,8 @@ export interface InvoiceListQuery extends PageQuery {
 
 /** Một trang hoá đơn kèm số tổng hợp cho 4 thẻ — máy chủ trả `summary` trong `meta`; tài liệu API chưa có, giao diện tự thêm, chờ duyệt (EP-03-24). */
 export interface InvoicePage extends Page<InvoiceListItem> {
-  /** Số tổng hợp theo bộ lọc. */
-  summary: InvoiceSummary;
+  /** Số tổng hợp theo bộ lọc. Không có khi máy chủ chưa trả khối này. */
+  summary?: InvoiceSummary;
 }
 
 /** Một lần thử thanh toán của hoá đơn. */

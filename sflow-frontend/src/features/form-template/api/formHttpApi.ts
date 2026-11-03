@@ -30,8 +30,8 @@ export const formHttpApi: FormApi = {
       workflowId: workflowId === undefined ? undefined : String(workflowId),
     });
     const result = await http.getPage<FormRow>('EP-06-06', apiPaths.tenant('/forms'), { params });
-    const meta = result.meta as PageMeta & { quota: FormQuota };
-    return { ...result, quota: meta.quota };
+    const meta = result.meta as PageMeta & { quota?: FormQuota | null };
+    return { ...result, quota: meta.quota ?? undefined };
   },
   getForm: (id) => http.get<FormDetail>('EP-06-07', formPath(id)),
   createForm: (input) => http.post<FormSaveResult>('EP-06-08', apiPaths.tenant('/forms'), input),

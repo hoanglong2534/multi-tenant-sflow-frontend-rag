@@ -65,8 +65,8 @@ export const ticketHttpApi: TicketApi = {
     const params = { q: q?.trim() || undefined, categoryId };
     const result = await http.getPage<CatalogGroup>('EP-08-01', apiPaths.tenant('/tickets/form-catalog'), { params });
     // Hạn mức số đơn tháng đi trong `meta` — tài liệu API chưa có, giao diện tự thêm, đang chờ duyệt (EP-08-01)
-    const meta = result.meta as PageMeta & { quota: TicketQuota };
-    return { groups: result.items, quota: meta.quota };
+    const meta = result.meta as PageMeta & { quota?: TicketQuota | null };
+    return { groups: result.items, quota: meta.quota ?? undefined };
   },
   getComposeForm: (formId) => http.get<ComposeForm>('EP-08-02', apiPaths.tenant(`/tickets/form-catalog/${formId}`)),
   createDraft: (input) => http.post<TicketDetail>('EP-08-03', apiPaths.tenant('/tickets'), input),
@@ -114,8 +114,8 @@ export const ticketHttpApi: TicketApi = {
     });
     const result = await http.getPage<QueueRow>('EP-08-28', apiPaths.tenant('/tickets/queue'), { params });
     // Lựa chọn bộ lọc và cờ thuộc nhóm đi trong `meta` — tài liệu API chưa có, giao diện tự thêm, đang chờ duyệt (EP-08-28)
-    const meta = result.meta as PageMeta & { filters: QueueFilters };
-    return { ...result, filters: meta.filters };
+    const meta = result.meta as PageMeta & { filters?: QueueFilters | null };
+    return { ...result, filters: meta.filters ?? undefined };
   },
   claimStep: (id, version) => http.post<TicketDetail>('EP-08-29', ticketPath(id, '/claim'), { version }),
   releaseStep: (id, version) => http.post<TicketDetail>('EP-08-30', ticketPath(id, '/release'), { version }),

@@ -64,8 +64,8 @@ export interface UserQuota {
  * có trường này, giao diện tự thêm, đang chờ duyệt (EP-05-22).
  */
 export interface UserPage extends Page<UserRow> {
-  /** Hạn mức số người dùng. */
-  quota: UserQuota;
+  /** Hạn mức số người dùng. Không có khi máy chủ chưa trả khối này. */
+  quota?: UserQuota;
 }
 
 /** Tham số bảng nhân viên. Bộ lọc nhiều giá trị gửi lặp tham số. */

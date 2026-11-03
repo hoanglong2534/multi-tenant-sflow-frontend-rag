@@ -12,6 +12,32 @@ import type { Page } from './pagination';
 /** Tuỳ chọn thêm cho một lời gọi (tham số truy vấn, header…) — đường dẫn, phương thức, thân do từng hàm tự đặt. */
 type Config = Omit<AxiosRequestConfig, 'url' | 'method' | 'data' | 'sflowEndpoint'>;
 
+/** Trang mà máy chủ bọc thêm một lớp: `data` là `{ data: [...], meta }` thay vì mảng. */
+interface NestedPage<T> {
+  data: T[] | null;
+  meta: PageMeta | null;
+}
+
+/** Nhận ra trang bị bọc hai lớp. */
+function isNestedPage<T>(data: T[] | NestedPage<T> | null): data is NestedPage<T> {
+  return data !== null && !Array.isArray(data) && typeof data === 'object' && 'data' in data;
+}
+
+/**
+ * Đưa phần `data` + `meta` của một danh sách về dạng trang chuẩn. Chịu được ba cách máy chủ trả khác tài liệu API:
+ * trang bọc hai lớp, `data` rỗng (`null`) khi không có dòng nào, và thiếu `meta` (EP-03-08).
+ */
+function normalizePage<T>(data: T[] | NestedPage<T> | null, meta: PageMeta | null): Page<T> {
+  const inner = isNestedPage(data) ? data : { data, meta };
+  const items = Array.isArray(inner.data) ? inner.data : [];
+  const pageMeta = inner.meta ?? meta;
+  if (pageMeta) {
+    return { items, meta: pageMeta };
+  }
+  const fallbackMeta: PageMeta = { page: 0, size: items.length, totalElements: items.length, totalPages: 1, sort: null };
+  return { items, meta: fallbackMeta };
+}
+
 /** Gửi yêu cầu và trả nguyên envelope; gắn mã điểm cuối để lỗi biết từ đâu ra. */
 async function request<T>(endpoint: EndpointCode, config: AxiosRequestConfig): Promise<ApiResponse<T>> {
   const response = await apiClient.request<ApiResponse<T>>({ ...config, sflowEndpoint: endpoint });
@@ -28,8 +54,8 @@ export const http = {
 
   /** GET danh sách phân trang, trả cả dòng lẫn `meta` (trang, cỡ trang, tổng số). */
   async getPage<T>(endpoint: EndpointCode, url: string, config?: Config): Promise<Page<T>> {
-    const envelope = await request<T[]>(endpoint, { ...config, url, method: 'GET' });
-    return { items: envelope.data, meta: envelope.meta as PageMeta };
+    const envelope = await request<T[] | NestedPage<T> | null>(endpoint, { ...config, url, method: 'GET' });
+    return normalizePage(envelope.data, envelope.meta);
   },
 
   /** POST kèm thân, trả phần `data`. */

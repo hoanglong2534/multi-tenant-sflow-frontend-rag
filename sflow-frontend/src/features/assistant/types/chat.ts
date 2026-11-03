@@ -103,8 +103,8 @@ export interface ChatQuota {
 
 /** Một trang danh sách phiên kèm hạn mức lượt hỏi. */
 export interface ChatSessionPage extends Page<ChatSessionRow> {
-  /** Hạn mức lượt hỏi và tình trạng kho. */
-  quota: ChatQuota;
+  /** Hạn mức lượt hỏi và tình trạng kho. Không có khi máy chủ chưa trả khối này. */
+  quota?: ChatQuota;
 }
 
 /** Tham số danh sách phiên. */

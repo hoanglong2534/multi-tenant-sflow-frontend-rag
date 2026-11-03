@@ -35,8 +35,8 @@ export const knowledgeHttpApi: KnowledgeApi = {
     const params = toPageParams(page, { status, stage, scopeType, fileType, flaggedOnly: flaggedOnly ? 'true' : undefined });
     const result = await http.getPage<KnowledgeRow>('EP-11-01', apiPaths.tenant('/knowledge/documents'), { params });
     // Số liệu đầu trang đi trong `meta` — tài liệu API chưa có, giao diện tự thêm, đang chờ duyệt (EP-11-01)
-    const meta = result.meta as PageMeta & { summary: KnowledgeSummary };
-    return { ...result, summary: meta.summary };
+    const meta = result.meta as PageMeta & { summary?: KnowledgeSummary | null };
+    return { ...result, summary: meta.summary ?? undefined };
   },
   getDocument: (id) => http.get<KnowledgeDetail>('EP-11-03', documentPath(id)),
   uploadDocument: (file, meta, onProgress) => {

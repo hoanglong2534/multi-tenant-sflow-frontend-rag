@@ -18,8 +18,8 @@ export const chatHttpApi: ChatApi = {
   listSessions: async ({ from, to, ...page }) => {
     const result = await http.getPage<ChatSessionRow>('EP-11-14', apiPaths.tenant('/ai/sessions'), { params: toPageParams(page, { from, to }) });
     // Hạn mức lượt hỏi đi trong `meta` — tài liệu API chưa có, giao diện tự thêm, đang chờ duyệt (EP-11-14)
-    const meta = result.meta as PageMeta & { quota: ChatQuota };
-    return { ...result, quota: meta.quota };
+    const meta = result.meta as PageMeta & { quota?: ChatQuota | null };
+    return { ...result, quota: meta.quota ?? undefined };
   },
   createSession: () => http.post<ChatSessionRow>('EP-11-15', apiPaths.tenant('/ai/sessions')),
   // Đổi tên phiên chưa có điểm cuối trong tài liệu API — giao diện tự đặt mã tạm, đang chờ duyệt (EP-11-24)

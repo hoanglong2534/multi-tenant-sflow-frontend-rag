@@ -22,8 +22,8 @@ export const operationsHttpApi: OperationsApi = {
     const result = await http.getPage<UsageRow>('EP-03-32', apiPaths.admin('/usages'), {
       params: toPageParams({ page, size, sort }, usageParams(filter)),
     });
-    const meta = result.meta as PageMeta & { summary: UsageSummary };
-    return { ...result, summary: meta.summary };
+    const meta = result.meta as PageMeta & { summary?: UsageSummary | null };
+    return { ...result, summary: meta.summary ?? undefined };
   },
   exportUsages: (filter) =>
     http.download('EP-03-33', apiPaths.admin('/usages/export'), `muc-su-dung-${filter.month}.xlsx`, {

@@ -67,8 +67,8 @@ export interface UsageQuery extends UsageFilter, Pick<PageQuery, 'page' | 'size'
 
 /** Một trang bảng giám sát kèm số đếm chân bảng — máy chủ trả `summary` trong `meta`; tài liệu API chưa có, giao diện tự thêm, chờ duyệt (EP-03-32). */
 export interface UsagePage extends Page<UsageRow> {
-  /** Số đếm chân bảng. */
-  summary: UsageSummary;
+  /** Số đếm chân bảng. Không có khi máy chủ chưa trả khối này. */
+  summary?: UsageSummary;
 }
 
 // ─── Nâng cấp cấu trúc dữ liệu ─────────────────────────────────────────────────────────────────────

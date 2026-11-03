@@ -188,8 +188,8 @@ export interface KnowledgeSummary {
 
 /** Một trang bảng kho tri thức kèm số liệu đầu trang. */
 export interface KnowledgePage extends Page<KnowledgeRow> {
-  /** Số liệu đầu trang — không theo bộ lọc. */
-  summary: KnowledgeSummary;
+  /** Số liệu đầu trang — không theo bộ lọc. Không có khi máy chủ chưa trả khối này. */
+  summary?: KnowledgeSummary;
 }
 
 /** Tham số tra bảng kho tri thức. */

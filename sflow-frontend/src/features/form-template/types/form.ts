@@ -132,8 +132,8 @@ export interface FormQuota {
  * Tài liệu API chưa trả hạn mức ở danh sách — giao diện tự thêm `meta.quota` để hiện "N/M đã xuất bản" (EP-06-06).
  */
 export interface FormPage extends Page<FormRow> {
-  /** Số mẫu đơn đang dùng trên hạn mức. */
-  quota: FormQuota;
+  /** Số mẫu đơn đang dùng trên hạn mức. Không có khi máy chủ chưa trả khối này. */
+  quota?: FormQuota;
 }
 
 /** Quy trình đi kèm một phiên bản mẫu đơn, đủ cho câu tóm tắt và nút xem sơ đồ. */
