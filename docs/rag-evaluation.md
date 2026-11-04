@@ -94,7 +94,7 @@ Máy đo: máy xách tay của nhóm — Windows 11, CPU Intel thế hệ 11 (Fa
 
 # 3. Kết quả so với chỉ tiêu
 
-Cột **bge-m3** và **bộ giả** đo ngày 02/11/2026 trên mã commit `527b3bd` (tệp `sflow-rag/eval/results/bge-m3.md`, `fake.md`). Cột **Gemini** để trống tới khi có khoá. Ngưỡng có căn cứ của mỗi cột là mức chọn được ở §4.4.
+Cột **bge-m3** và **bộ giả** đo ngày 02/11/2026 trên mã commit `d37e1c0` (tệp `sflow-rag/eval/results/bge-m3.md`, `fake.md`). Cột **Gemini** để trống tới khi có khoá. Ngưỡng có căn cứ của mỗi cột là mức chọn được ở §4.4.
 
 | Chỉ tiêu | Mục tiêu | bge-m3 | Bộ giả | Gemini | Đánh giá |
 |---|---|---|---|---|---|

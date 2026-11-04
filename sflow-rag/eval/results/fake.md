@@ -2,7 +2,7 @@
 
 | embedder | ranAt | commit | machine | python | embeddingModel | dimensions | chatModel | topK | candidates |
 |---|---|---|---|---|---|---|---|---|---|
-| fake | 2026-11-02T12:49:42+00:00 | 527b3bd | Windows 11 · Intel64 Family 6 Model 141 Stepping 1, GenuineIntel | 3.13.7 | fake-embedding | 768 | fake-chat | 5 | 20 |
+| fake | 2026-11-02T12:49:42+00:00 | d37e1c0 | Windows 11 · Intel64 Family 6 Model 141 Stepping 1, GenuineIntel | 3.13.7 | fake-embedding | 768 | fake-chat | 5 | 20 |
 
 ## Truy xuất theo cấu hình
 
