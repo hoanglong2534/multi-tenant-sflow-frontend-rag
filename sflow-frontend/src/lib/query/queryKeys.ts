@@ -72,6 +72,15 @@ export const queryKeys = {
     all: ['platform-audit'] as const,
     list: (query: object) => ['platform-audit', 'list', query] as const,
   },
+  // Trang giới thiệu công khai và yêu cầu tư vấn của khách
+  publicSite: {
+    packages: ['public-site', 'packages'] as const,
+  },
+  contactRequests: {
+    all: ['contact-requests'] as const,
+    list: (query: object) => ['contact-requests', 'list', query] as const,
+    detail: (id: number) => ['contact-requests', 'detail', id] as const,
+  },
   // Tài khoản quản trị nền tảng
   systemAdmins: {
     all: ['system-admins'] as const,

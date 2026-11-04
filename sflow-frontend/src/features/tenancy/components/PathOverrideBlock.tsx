@@ -8,14 +8,13 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { MessageText } from '@/components/feedback/MessageText';
+import { TENANT_CODE_PATTERN } from '@/utils/text/tenantCode';
 
 import { useCallWithPathTenant } from '../api/isolationQueries';
 
 import { IsolationBlock } from './IsolationBlock';
 import { useTimedAction } from './useTimedAction';
 
-/** Định dạng mã doanh nghiệp: 3–30 ký tự, chữ thường, số, gạch nối, không bắt đầu bằng gạch nối. */
-const TENANT_CODE_PATTERN = /^[a-z0-9][a-z0-9-]{2,29}$/;
 /** Bề rộng ô nhập mã giả. */
 const CODE_INPUT_WIDTH = 240;
 

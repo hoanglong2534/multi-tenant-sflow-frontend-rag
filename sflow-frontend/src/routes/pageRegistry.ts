@@ -75,6 +75,8 @@ export const PAGES: Record<Exclude<ScreenCode, 'SCR-08'>, LazyPage> = {
   'SCR-67': lazyPage(() => import('@/features/assistant/pages/KnowledgeDocumentPage'), 'KnowledgeDocumentPage'),
   'SCR-68': lazyPage(() => import('@/features/assistant/pages/ChatHistoryPage'), 'ChatHistoryPage'),
   'SCR-69': lazyPage(() => import('@/features/assistant/pages/AssistantUsagePage'), 'AssistantUsagePage'),
+  'SCR-70': lazyPage(() => import('@/features/platform/pages/LandingPage'), 'LandingPage'),
+  'SCR-71': lazyPage(() => import('@/features/platform/pages/ContactRequestListPage'), 'ContactRequestListPage'),
 };
 
 /** Trang chặn thông báo xử lý dữ liệu cá nhân ở lần đăng nhập đầu — tài liệu đặc tả chưa cấp mã màn cho trang này. */

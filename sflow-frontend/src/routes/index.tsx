@@ -7,7 +7,7 @@ import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-route
 import { useShallow } from 'zustand/react/shallow';
 
 import { FullPageLoading } from '@/components/feedback/QueryStateView';
-import { homePathOf, pathOf, screenOfPathname } from '@/config/screens';
+import { homePathOf, screenOfPathname } from '@/config/screens';
 import { registerNavigator } from '@/lib/api/navigation';
 import { registerRoutePreloader } from '@/lib/motion';
 import { useSessionStore } from '@/lib/store/sessionStore';
@@ -16,7 +16,7 @@ import { adminRoutes } from './adminRoutes';
 import { devRoutes } from './devRoutes';
 import { PAGES } from './pageRegistry';
 import { publicRoutes } from './publicRoutes';
-import { NotFoundRedirect } from './screenRoutes';
+import { LazyScreen, NotFoundRedirect } from './screenRoutes';
 import { tenantRoutes } from './tenantRoutes';
 
 /** Cấp hàm điều hướng cho mã ngoài cây React (bộ xử lý lỗi, vòng đời phiên) */
@@ -35,14 +35,14 @@ registerRoutePreloader((pathname) => {
   return code && code !== 'SCR-08' ? PAGES[code].preload() : undefined;
 });
 
-/** `/` — có phiên thì về trang chủ của phiên; không thì về đăng nhập nền tảng (không biết tenant nào) */
+/** `/` — có phiên thì về trang chủ của phiên; không thì hiện trang giới thiệu (bảng giá, đăng nhập theo mã, đăng ký tư vấn) */
 function RootRedirect() {
   const { status, scope, tenantCode } = useSessionStore(
     useShallow((s) => ({ status: s.status, scope: s.scope, tenantCode: s.tenantCode })),
   );
   if (status === 'unknown') return <FullPageLoading />;
   if (status === 'authenticated' && scope) return <Navigate to={homePathOf(scope, tenantCode)} replace />;
-  return <Navigate to={pathOf('SCR-01')} replace />;
+  return <LazyScreen page={PAGES['SCR-70']} />;
 }
 
 /** Bộ định tuyến của cả ứng dụng. */

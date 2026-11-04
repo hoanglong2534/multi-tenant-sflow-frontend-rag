@@ -43,14 +43,15 @@ export function fail(endpoint: EndpointCode, status: number, code: string, optio
 }
 
 // ─── Giới hạn tần suất theo "địa chỉ IP" — ở trình duyệt là cả phiên trang ───
-/** Nhóm điểm cuối có giới hạn tần suất riêng: đăng nhập, quên mật khẩu, tạo yêu cầu thanh toán. */
-type RateGroup = 'login' | 'forgot' | 'payment';
+/** Nhóm điểm cuối có giới hạn tần suất riêng: đăng nhập, quên mật khẩu, tạo yêu cầu thanh toán, gửi yêu cầu tư vấn. */
+type RateGroup = 'login' | 'forgot' | 'payment' | 'contact';
 const RATE_RULES: Record<RateGroup, { limit: number; windowMs: number }> = {
   login: { limit: 10, windowMs: 60_000 },
   forgot: { limit: 5, windowMs: 15 * 60_000 },
   payment: { limit: 5, windowMs: 60_000 },
+  contact: { limit: 3, windowMs: 10 * 60_000 },
 };
-const hits: Record<RateGroup, number[]> = { login: [], forgot: [], payment: [] };
+const hits: Record<RateGroup, number[]> = { login: [], forgot: [], payment: [], contact: [] };
 
 /** Đếm một lượt gọi của nhóm; vượt giới hạn trong cửa sổ thời gian → 429 kèm số giây phải chờ. */
 export function enforceRateLimit(endpoint: EndpointCode, group: RateGroup): void {

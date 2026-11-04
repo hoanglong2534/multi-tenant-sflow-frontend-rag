@@ -316,6 +316,41 @@ export interface MasterSequences {
   schemaUpgrade: number;
   /** Khoá bản sao lưu cấp gần nhất. */
   backup: number;
+  /** Khoá yêu cầu tư vấn cấp gần nhất. */
+  contactRequest: number;
+}
+
+/**
+ * Bảng `contact_requests` — khách để lại thông tin trên trang giới thiệu, quản trị nền tảng liên hệ lại rồi tạo doanh
+ * nghiệp. Tài liệu CSDL chưa có bảng này — giao diện làm thêm, chờ duyệt.
+ */
+export interface MockContactRequest {
+  /** Khoá yêu cầu. */
+  id: number;
+  /** Tên công ty. */
+  companyName: string;
+  /** Họ tên người liên hệ. */
+  contactName: string;
+  /** Thư điện tử, chữ thường. */
+  email: string;
+  /** Số điện thoại như khách nhập. */
+  phone: string;
+  /** Gói quan tâm; `null` = chưa chọn. */
+  packageId: number | null;
+  /** Số người dùng dự kiến; `null` khi bỏ trống. */
+  expectedUsers: number | null;
+  /** Lời nhắn; `null` khi bỏ trống. */
+  message: string | null;
+  /** Mới gửi · đã liên hệ · đã tạo doanh nghiệp · không tiếp tục. */
+  status: 'NEW' | 'CONTACTED' | 'CONVERTED' | 'REJECTED';
+  /** Ghi chú nội bộ của quản trị nền tảng. */
+  note: string | null;
+  /** Doanh nghiệp đã tạo từ yêu cầu; `null` khi chưa tạo. */
+  tenantId: number | null;
+  /** Thời điểm gửi, chuỗi ISO 8601. */
+  createdAt: string;
+  /** Lần đổi gần nhất, chuỗi ISO 8601. */
+  updatedAt: string;
 }
 
 /** Bảng `invoices` — hoá đơn của một kỳ hợp đồng. */
@@ -495,6 +530,8 @@ export interface MasterDb {
   backups: MockBackup[];
   /** Tệp bản sao đang giữ tạm chờ phục hồi — không phải bảng thật. */
   restoreUploads: MockRestoreUpload[];
+  /** Yêu cầu tư vấn gửi từ trang giới thiệu. */
+  contactRequests: MockContactRequest[];
   /** Bộ đếm khoá chính. */
   seq: MasterSequences;
 }

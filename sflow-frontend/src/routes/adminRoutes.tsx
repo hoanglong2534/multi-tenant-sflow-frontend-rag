@@ -35,6 +35,7 @@ const ADMIN_SCREENS = [
   'SCR-25',
   'SCR-26',
   'SCR-27',
+  'SCR-71',
   ...SHARED_SCREENS,
 ] as const;
 

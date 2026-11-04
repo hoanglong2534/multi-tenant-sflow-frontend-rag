@@ -4,7 +4,7 @@
  * chấm dứt chưa đủ / đã đủ 90 ngày).
  * Ba tài khoản System Admin. Mức sử dụng seed riêng ở `seedUsages` vì cần vùng dữ liệu tenant đã dựng.
  */
-import { MOCK_PASSWORD, type MasterDb, type MockAccountState, type MockSubscription, type MockTenant, type MockUsage, type TenantDb } from '../model';
+import { MOCK_PASSWORD, type MasterDb, type MockAccountState, type MockContactRequest, type MockSubscription, type MockTenant, type MockUsage, type TenantDb } from '../model';
 import { indexedChunkTotal } from '../engine/knowledgeCounts';
 import { vietnamDateOf } from '../mockServer';
 
@@ -188,6 +188,7 @@ export function seedMaster(now = Date.now()): MasterDb {
     schemaUpgrades: [],
     backups: [],
     restoreUploads: [],
+    contactRequests: seedContactRequests(now),
     seq: {
       package: packages.length,
       tenant: tenants.length,
@@ -198,8 +199,82 @@ export function seedMaster(now = Date.now()): MasterDb {
       systemAdmin: systemAdmins.length,
       schemaUpgrade: 0,
       backup: 0,
+      contactRequest: CONTACT_REQUEST_SEED_COUNT,
     },
   };
+}
+
+/** Số yêu cầu tư vấn mẫu — khoá 1 → 4. */
+const CONTACT_REQUEST_SEED_COUNT = 4;
+
+/**
+ * Yêu cầu tư vấn mẫu, đủ bốn trạng thái: một yêu cầu mới (Nâng cao), một đã liên hệ, một đã tạo thành doanh nghiệp
+ * Công Phong, một không tiếp tục. Tên công ty, người liên hệ đều hư cấu.
+ */
+function seedContactRequests(now: number): MockContactRequest[] {
+  const at = (daysAgo: number) => new Date(now - daysAgo * 24 * 60 * 60 * 1000).toISOString();
+  return [
+    {
+      id: 1,
+      companyName: 'Công ty TNHH Sao Mai Logistics',
+      contactName: 'Nguyễn Thanh Tùng',
+      email: 'tung.nguyen@saomai.vn',
+      phone: '0903 456 789',
+      packageId: 2,
+      expectedUsers: 60,
+      message: 'Muốn số hoá đơn nghỉ phép, tạm ứng cho 3 kho. Cần trợ lý tra quy chế.',
+      status: 'NEW',
+      note: null,
+      tenantId: null,
+      createdAt: at(1),
+      updatedAt: at(1),
+    },
+    {
+      id: 2,
+      companyName: 'Công ty Cổ phần Thực phẩm Hoa Sen',
+      contactName: 'Trần Mỹ Duyên',
+      email: 'duyen.tran@hoasenfood.vn',
+      phone: '0287 300 1122',
+      packageId: 1,
+      expectedUsers: 15,
+      message: null,
+      status: 'CONTACTED',
+      note: 'Đã gọi 28/10, hẹn demo tuần sau.',
+      tenantId: null,
+      createdAt: at(9),
+      updatedAt: at(7),
+    },
+    {
+      id: 3,
+      companyName: 'Tập đoàn Công Phong',
+      contactName: 'Trịnh Hoàng Nam',
+      email: 'quantri@congphong.vn',
+      phone: '0236 382 1234',
+      packageId: 3,
+      expectedUsers: 300,
+      message: 'Cần gói đủ mô-đun cho tập đoàn.',
+      status: 'CONVERTED',
+      note: 'Ký hợp đồng 12 tháng.',
+      tenantId: 3,
+      createdAt: at(200),
+      updatedAt: at(190),
+    },
+    {
+      id: 4,
+      companyName: 'Hộ kinh doanh Minh Châu',
+      contactName: 'Lê Minh Châu',
+      email: 'minhchau.hkd@gmail.com',
+      phone: '0978 112 233',
+      packageId: null,
+      expectedUsers: 3,
+      message: 'Có bản miễn phí không?',
+      status: 'REJECTED',
+      note: 'Quy mô quá nhỏ, không có gói phù hợp.',
+      tenantId: null,
+      createdAt: at(30),
+      updatedAt: at(29),
+    },
+  ];
 }
 
 /** Số mẫu cho các mức không đếm được từ vùng dữ liệu: [MB lưu trữ, mẫu đơn, đơn/tháng, lượt trợ lý]. */

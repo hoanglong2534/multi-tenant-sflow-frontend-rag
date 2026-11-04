@@ -192,6 +192,7 @@ BC Phong có thêm người ở các phòng để quy trình mẫu có người 
 4. **Cấu hình quy trình:** `admin` ở `bcphong` → _Quy trình_ → mở một quy trình, xem các bước và sơ đồ.
 5. **Trợ lý ảo:** đăng nhập `nhanvien` ở `hoanglong` → _Tri thức và trợ lý ảo_ → hỏi về quy chế nghỉ phép, bấm số `[1]` để xem nguồn.
 6. **Quản trị nền tảng:** `sysadmin` ở `/login` → _Doanh nghiệp_, _Tài chính_, _Vận hành_.
+7. **Khách mới:** chưa đăng nhập mở `/` → trang giới thiệu: bảng giá, ô nhập mã doanh nghiệp, form _Đăng ký tư vấn_. Gửi một yêu cầu, rồi `sysadmin` → _Doanh nghiệp › Yêu cầu tư vấn_ → _Xem_ → _Tạo doanh nghiệp từ yêu cầu này_ (thông tin điền sẵn).
 
 ### Thử các tình huống lỗi
 

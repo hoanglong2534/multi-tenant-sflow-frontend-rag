@@ -9,6 +9,7 @@ import { Alert, Button, Checkbox, Col, DatePicker, Flex, Form, Input, Result, Ro
 import dayjs, { type Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 
 import { MessageText } from '@/components/feedback/MessageText';
 import { QueryStateView } from '@/components/feedback/QueryStateView';
@@ -24,15 +25,17 @@ import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { isAppError } from '@/lib/api/envelope';
 import type { Language } from '@/types/enums';
 import { formatDate } from '@/utils/format/dateTime';
+import { TENANT_CODE_PATTERN } from '@/utils/text/tenantCode';
 
+import { useContactRequest, useLinkContactRequestTenant } from '../api/contactRequestQueries';
 import { useActivePackages, useCreateTenant, useEnsureTenantCodeAvailability, useProvisioning, useTenantCodeAvailability } from '../api/platformQueries';
 import { PackageCardPicker } from '../components/PackageCardPicker';
 import { splitProvisionError } from '../components/provisionError';
 import { ProvisionRetryModal } from '../components/ProvisionRetryModal';
 import { ProvisionSteps } from '../components/ProvisionSteps';
+import type { ContactRequestRow } from '../types/contactRequest';
 import type { TenantCreateInput } from '../types/tenant';
 
-const TENANT_CODE_PATTERN = /^[a-z0-9][a-z0-9-]{2,29}$/;
 const TAX_CODE_PATTERN = /^[0-9]{10}(-[0-9]{3})?$/;
 const PHONE_PATTERN = /^[0-9+().\s-]{9,20}$/;
 const USERNAME_PATTERN = /^[a-zA-Z0-9._-]{3,50}$/;
@@ -106,6 +109,29 @@ function toCreateInput(values: ProvisionFormValues): TenantCreateInput {
   };
 }
 
+/**
+ * Giá trị ban đầu của biểu mẫu; mở từ yêu cầu tư vấn thì điền sẵn tên công ty, thư, điện thoại, người liên hệ (làm quản trị
+ * đầu tiên) và gói quan tâm nếu gói đó còn bán.
+ */
+function prefillFromRequest(request: ContactRequestRow | undefined, packagesOnSale: { id: number }[]): Partial<ProvisionFormValues> {
+  if (!request) return INITIAL_VALUES;
+  const packageOnSale = packagesOnSale.some((item) => item.id === request.package?.id);
+  return {
+    ...INITIAL_VALUES,
+    tenantName: request.companyName,
+    adminEmail: request.email,
+    phone: request.phone,
+    adminFullName: request.contactName,
+    packageId: packageOnSale ? request.package?.id : undefined,
+  };
+}
+
+/** Đọc khoá yêu cầu tư vấn trên địa chỉ trang (`?contactRequestId=`); không có hoặc sai dạng → `null`. */
+function readContactRequestId(params: URLSearchParams): number | null {
+  const id = Number.parseInt(params.get('contactRequestId') ?? '', 10);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}
+
 /** Trang khởi tạo một doanh nghiệp mới qua ba bước. */
 export function TenantProvisionPage() {
   const { t } = useTranslation('a_platform');
@@ -123,6 +149,11 @@ export function TenantProvisionPage() {
   const ensureCodeAvailability = useEnsureTenantCodeAvailability();
   const [goingNext, setGoingNext] = useState(false);
   const progress = useProvisioning(tenantId);
+  // Mở từ màn Yêu cầu tư vấn: điền sẵn thông tin khách để lại, tạo xong thì gắn doanh nghiệp vào yêu cầu
+  const [searchParams] = useSearchParams();
+  const contactRequestId = readContactRequestId(searchParams);
+  const contactRequest = useContactRequest(contactRequestId);
+  const linkContactRequest = useLinkContactRequestTenant();
 
   const packageId = Form.useWatch('packageId', form);
   const effectiveDate = Form.useWatch('effectiveDate', form);
@@ -130,6 +161,11 @@ export function TenantProvisionPage() {
   const activePackages = packages.data?.items ?? [];
   const selectedPackage = activePackages.find((item) => item.id === packageId);
   const expireDate = computeExpireDate(effectiveDate, selectedPackage?.durationMonths);
+
+  // Điền sẵn bằng giá trị ban đầu của biểu mẫu: trang chờ tải xong yêu cầu rồi mới dựng biểu mẫu (không gọi
+  // setFieldsValue trong useEffect — antd báo nhầm vòng tham chiếu)
+  const request = contactRequest.data;
+  const initialValues = prefillFromRequest(request, activePackages);
 
   const codeTaken = availability.data?.available === false && availability.data.code === checkedCode;
   const codeFree = availability.data?.available === true && availability.data.code === checkedCode;
@@ -161,6 +197,9 @@ export function TenantProvisionPage() {
       onSuccess: (result) => {
         setTenantId(result.id);
         setStep(2);
+        if (request && request.status !== 'CONVERTED') {
+          linkContactRequest.mutate({ id: request.id, tenantId: result.id, note: request.note });
+        }
       },
       onError: (error) => {
         // Mã vừa bị người khác dùng mất → quay về bước 1 cho sửa mã
@@ -185,7 +224,7 @@ export function TenantProvisionPage() {
   return (
     <PageContainer>
       <PageHeader title={t('screens.SCR-14')} description={t('provision.description')} breadcrumb={[{ title: t('screens.SCR-13') }, { title: t('screens.SCR-14') }]} />
-      <QueryStateView isLoading={packages.isLoading} error={packages.error} onRetry={() => void packages.refetch()}>
+      <QueryStateView isLoading={packages.isLoading || contactRequest.isLoading} error={packages.error} onRetry={() => void packages.refetch()}>
         {activePackages.length === 0 ? (
           <Result
             status="warning"
@@ -198,11 +237,14 @@ export function TenantProvisionPage() {
           />
         ) : (
           <Flex vertical gap={token.marginLG}>
+            {request && step === 0 ? (
+              <Alert type="info" showIcon data-testid="provision-from-request" message={t('provision.fromContactRequest', { company: request.companyName })} />
+            ) : null}
             <Steps
               current={step}
               items={[{ title: t('provision.stepInfo') }, { title: t('provision.stepPackage') }, { title: t('provision.stepRun') }]}
             />
-            <Form<ProvisionFormValues> form={form} layout="vertical" initialValues={INITIAL_VALUES} requiredMark>
+            <Form<ProvisionFormValues> form={form} layout="vertical" initialValues={initialValues} requiredMark>
               {step === 0 ? (
                 <SectionCard title={t('provision.stepInfo')}>
                   <Row gutter={token.marginLG}>

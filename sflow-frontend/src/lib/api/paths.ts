@@ -19,6 +19,11 @@ export const apiPaths = {
   /** Thanh toán công khai — chỉ tin chữ ký */
   payment: (path: string) => `/api/payment${path}`,
   /**
+   * Trang giới thiệu công khai: bảng giá, form đăng ký tư vấn. Không mã đăng nhập. Tài liệu API chưa có nhóm này — giao
+   * diện làm thêm (EP-03-57).
+   */
+  publicSite: (path: string) => `/api/public${path}`,
+  /**
    * Phạm vi doanh nghiệp mà máy chủ mở thẳng dưới `/api`, không qua `/api/t`: cấu trúc tổ chức (`/orgs`), nhật ký,
    * gói và hoá đơn, báo cáo. Mã doanh nghiệp vẫn lấy từ mã đăng nhập — làm khác tài liệu API (EP-05-38).
    */
@@ -35,5 +40,5 @@ const PUBLIC_ADMIN_AUTH = /^\/api\/admin\/auth\/(login|forgot-password|reset-pas
  * người đang đăng nhập doanh nghiệp A mở trang đăng nhập doanh nghiệp B thì không gửi mã của A sang B.
  */
 export function isPublicEndpoint(url: string): boolean {
-  return PRE_LOGIN_TENANT.test(url) || PUBLIC_ADMIN_AUTH.test(url) || url.startsWith('/api/payment/');
+  return PRE_LOGIN_TENANT.test(url) || PUBLIC_ADMIN_AUTH.test(url) || url.startsWith('/api/payment/') || url.startsWith('/api/public/');
 }

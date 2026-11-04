@@ -1,5 +1,6 @@
 /**
- * Danh mục 68 màn hình — một nguồn cho tuyến, menu, trang giữ chỗ và mọi liên kết chéo. Khoá là mã màn `SCR-xx`;
+ * Danh mục 70 màn hình (68 màn của tài liệu đặc tả, thêm trang giới thiệu và màn yêu cầu tư vấn) — một nguồn cho tuyến,
+ * menu, trang giữ chỗ và mọi liên kết chéo. Khoá là mã màn `SCR-xx`;
  * tên màn hai ngôn ngữ ở khoá dịch `screens.SCR-xx`. Không viết chuỗi đường dẫn rải rác trong feature: dựng bằng `pathOf()`.
  *
  * - `routes`: một màn có thể có nhiều tuyến (tạo mới / sửa; biến thể nền tảng / doanh nghiệp của quên, đặt lại mật khẩu).
@@ -321,6 +322,12 @@ export const SCREENS = {
     access: { anyOf: ['KNOWLEDGE_MANAGE'], module: 'ai' },
     menu: { tenant: { group: 'assistant', order: 5 } },
   },
+
+  // ─── Làm thêm so với tài liệu đặc tả: cửa vào cho doanh nghiệp chưa dùng dịch vụ ───
+  // Trang giới thiệu ở `/` khi chưa đăng nhập: bảng giá, ô nhập mã doanh nghiệp, form đăng ký tư vấn (SCR-70)
+  'SCR-70': { ns: 'a_platform', routes: [pub('/')], mobile: true },
+  // Quản trị nền tảng xem khách để lại thông tin, tạo doanh nghiệp từ đó (SCR-71)
+  'SCR-71': { ns: 'a_platform', routes: [adm('contact-requests')], menu: { admin: { group: 'tenants', order: 2 } } },
 } as const satisfies Record<string, Omit<ScreenDef, 'code'>>;
 
 /** Một mã màn hình. */
