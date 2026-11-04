@@ -132,7 +132,7 @@ export function toRow(db: TenantDb, tenantCode: string, ticket: MockTicket, now:
     updatedAt: ticket.updatedAt,
     completedAt: ticket.completedAt,
     status: ticket.status,
-    currentStep: current ? { stepNo: current.stepNo, stepCount: steps.length, stepName: current.stepName } : null,
+    currentStep: current ? { stepNo: current.stepNo, stepCount: steps.length, stepName: current.stepName, assignedByRule: current.assignedByRule } : null,
     assignee: current ? personOf(db, tenantCode, current.assigneeUserId) : null,
     dueDate: ticket.dueDate,
     overdue: overdueOf(db, ticket, now),

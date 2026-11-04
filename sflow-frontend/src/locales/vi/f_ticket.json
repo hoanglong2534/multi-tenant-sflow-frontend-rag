@@ -167,7 +167,19 @@
     "sortNewest": "Gửi mới nhất trước",
     "sortOldest": "Gửi cũ nhất trước",
     "sortPriority": "Ưu tiên cao trước",
-    "sortDue": "Hạn gần nhất trước"
+    "sortDue": "Hạn gần nhất trước",
+    "waitingQueue": "chờ người nhận trong hàng đợi chung",
+    "waitingManual": "chờ trưởng đơn vị giao việc",
+    "quickApproveUnavailableTitle": "Không duyệt nhanh được đơn này",
+    "quickApproveUnavailable": "Đơn này không còn chờ bạn duyệt nhanh — có thể người khác vừa xử lý, hoặc bước cần thao tác khác. Mở đơn để xem đơn đang ở đâu và bạn làm được gì.",
+    "openTicket": "Mở đơn",
+    "awaitingChip": "Đơn chờ tôi giao việc",
+    "reminder": {
+      "queue": "Có {{n}} việc trong hàng đợi chung bạn có thể nhận.",
+      "openQueue": "Mở hàng đợi",
+      "awaiting": "Có {{n}} đơn đang chờ bạn giao việc cho người xử lý.",
+      "showAwaiting": "Xem các đơn"
+    }
   },
   "detail": {
     "formVersion": "{{name}} v{{version}}",
@@ -322,7 +334,9 @@
     "keptTitle": "Các bước đã xử lý giữ nguyên kết quả",
     "keptStep": "Bước {{k}} {{name}} — {{status}}",
     "cancelTicket": "Huỷ đơn",
-    "resubmit": "Gửi lại"
+    "resubmit": "Gửi lại",
+    "exit": "Thoát",
+    "returnsTo": "Bấm Gửi lại thì đơn quay về bước {{step}} để {{name}} xem lại; các bước đã xử lý trước đó giữ nguyên kết quả."
   },
   "requests": {
     "tabPending": "Chờ quyết định",

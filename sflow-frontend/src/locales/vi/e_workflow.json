@@ -32,12 +32,6 @@
     "QUEUE": "Hàng đợi chung",
     "MANUAL": "Giao tay — trưởng đơn vị phân công"
   },
-  "ruleHint": {
-    "ROUND_ROBIN": "Chia đều: xoay vòng lần lượt từng người trong nhóm ứng viên.",
-    "LOAD_BALANCING": "Cân tải: giao cho người đang giữ ít việc chưa xong nhất; bằng nhau thì người lâu chưa được giao nhất.",
-    "QUEUE": "Hàng đợi chung: không giao cho ai; mọi người trong nhóm đều thấy việc và tự nhận.",
-    "MANUAL": "Giao tay: hệ thống chỉ liệt kê nhóm ứng viên, trưởng đơn vị chọn người xử lý."
-  },
   "operator": {
     "EQ": "bằng",
     "NE": "khác",
@@ -111,7 +105,10 @@
     "archiveBody": "Sau khi lưu trữ, các mẫu đơn đang gán vẫn giữ quy trình này nhưng không xuất bản lại được cho tới khi gán quy trình khác.",
     "archiveForms": "{{n}} mẫu đơn bị ảnh hưởng:",
     "archiveNoForms": "Không mẫu đơn nào đang dùng quy trình này.",
-    "archiveOk": "Lưu trữ"
+    "archiveOk": "Lưu trữ",
+    "deleteBlockedReason": "Không xoá được: quy trình đang được {{n}} mẫu đơn gán. Gán mẫu đơn sang quy trình khác trước.",
+    "hiddenArchived": "Có {{n}} quy trình đã lưu trữ đang được ẩn.",
+    "showArchived": "Hiện cả quy trình đã lưu trữ"
   },
   "suggestions": {
     "done": "Đã tạo {{n}} quy trình nháp từ gợi ý",
@@ -184,14 +181,14 @@
     "editName": "Sửa tên quy trình",
     "editDescription": "Sửa mô tả",
     "noDescription": "Chưa có mô tả.",
-    "inUse": "Quy trình này đang được {{forms}} mẫu đơn dùng và có {{tickets}} đơn đang chạy. <b>Thay đổi ở đây không ảnh hưởng đơn đang chạy</b> — mỗi đơn chạy trên bản sao bước của riêng nó.",
+    "inUse": "Quy trình này đang được {{forms}} mẫu đơn dùng và có {{tickets}} đơn đang chạy. <b>Đơn đang chạy không đổi</b> — mỗi đơn chạy trên bản sao bước của riêng nó; <b>đơn gửi từ giờ dùng ngay cấu hình mới</b>.",
     "archived": "Quy trình đã lưu trữ — mẫu đơn không xuất bản lại được với quy trình này cho tới khi gán quy trình khác.",
     "missingTitle": "Chưa đủ điều kiện xuất bản",
     "stepsTitle": "Các bước — nối tiếp nhau theo thứ tự",
     "stepCounter": "{{n}}/{{max}} bước",
     "addStep": "Thêm bước",
     "emptySteps": "Quy trình chưa có bước nào. Mỗi bước là một người hoặc một nhóm người mà đơn phải đi qua. Các bước chạy nối tiếp nhau theo thứ tự.",
-    "branchNote": "Rẽ nhánh được thể hiện bằng điều kiện bỏ qua bước, không bằng nhánh song song: bước có điều kiện chỉ chạy khi dữ liệu đơn thoả điều kiện, không thì bị bỏ qua.",
+    "branchNote": "Các bước chạy nối tiếp nhau. Muốn một bước chỉ chạy trong vài trường hợp thì gắn điều kiện cho bước đó, ví dụ bước \"Giám đốc duyệt\" chỉ chạy khi số tiền trên 10 triệu — đơn không thoả thì bỏ qua bước ấy.",
     "handler": "Người xử lý: {{summary}}",
     "condition": "Điều kiện: {{summary}}",
     "dragStep": "Kéo để đổi thứ tự bước {{name}}",
@@ -237,7 +234,8 @@
     "otherChecksLater": "Các mục kiểm còn lại sẽ chạy khi quy trình đã có ít nhất một bước.",
     "addFirstStep": "Thêm bước đầu tiên",
     "fixStep": "Sửa bước {{n}}",
-    "publish": "Xuất bản"
+    "publish": "Xuất bản",
+    "nextHint": "Sau khi xuất bản: tạo mẫu đơn dùng quy trình này (để ở dạng nháp), rồi quay lại thêm điều kiện cho bước nếu cần."
   },
   "step": {
     "createTitle": "Thêm bước",
@@ -262,7 +260,7 @@
     "approverSection": "Ai xử lý bước này?",
     "approverQuestion": "Cách xác định nhóm ứng viên",
     "rankLevel": "Bậc chức danh tối đa",
-    "rankHint": "Lấy người có chức danh bậc nhỏ hơn hoặc bằng số này — số càng nhỏ càng cao.",
+    "rankHint": "Bậc 1 là chức danh cao nhất. Nhập 3 nghĩa là lấy mọi người có chức danh bậc 1, 2 hoặc 3.",
     "rankRequired": "Nhập bậc từ 1 tới 99.",
     "noPositions": "Chưa khai chức danh. Khai trước tại",
     "positionsLink": "Danh mục chức danh",
@@ -280,9 +278,9 @@
     "previewManagerHint": "Luôn ra đúng một người: trưởng đơn vị của người gửi — đơn vị chưa có trưởng thì đi ngược lên đơn vị cấp trên. Chọn một người gửi để xem thử.",
     "previewIncomplete": "Điền đủ ô bên trái để xem nhóm ứng viên.",
     "previewCount": "Hiện có {{n}} người thoả:",
-    "previewOne": "Giải ra đúng 1 người: {{name}}. Luật chọn sẽ không được gọi.",
-    "previewOneButMany": "Hôm nay chỉ có 1 người ({{name}}), nhưng cách xác định này có thể ra nhiều người khi nhân sự thay đổi — vẫn phải chọn luật chọn.",
-    "previewMany": "Giải ra NHIỀU hơn 1 người — cần chọn luật chọn.",
+    "previewOne": "Tìm được đúng 1 người: {{name}}. Không cần chọn cách chọn người.",
+    "previewOneButMany": "Hôm nay chỉ có 1 người ({{name}}), nhưng cách tìm người này có thể ra nhiều người khi nhân sự thay đổi — vẫn phải chọn cách chọn người.",
+    "previewMany": "Tìm được NHIỀU hơn 1 người — chọn cách chọn người ở khối bên dưới.",
     "previewEmpty": "Cấu hình hiện tại không giải ra ứng viên nào. Đơn sẽ chuyển cho người dự phòng.",
     "previewEmptyHint": {
       "DEPARTMENT_MANAGER": "Đơn vị của người gửi và các đơn vị cấp trên chưa gán trưởng?",
@@ -291,10 +289,10 @@
       "SPECIFIC_ROLE": "Chưa ai đang hoạt động giữ vai trò này?",
       "DEPARTMENT_POOL": "Bộ phận chưa có nhân viên đang hoạt động?"
     },
-    "ruleSection": "Luật phân công khi có nhiều ứng viên",
-    "ruleQuestion": "Chọn ai trong nhóm ứng viên",
-    "ruleRequiredNote": "Bắt buộc chọn — hệ thống không áp luật mặc định.",
-    "ruleOptionalNote": "Không bắt buộc — cách xác định này luôn ra đúng một người nên luật chọn không được gọi.",
+    "ruleSection": "Khi có nhiều người phù hợp, ai nhận việc?",
+    "ruleQuestion": "Cách chọn một người trong nhóm",
+    "ruleRequiredNote": "Bắt buộc chọn — hệ thống không tự chọn cách nào thay bạn.",
+    "ruleOptionalNote": "Không cần chọn — cách tìm người ở trên luôn ra đúng một người.",
     "ruleReadOnly": "Bạn không có quyền đổi luật chọn.",
     "fallbackSection": "Dự phòng và thời hạn",
     "fallback": "Người nhận dự phòng",
@@ -306,14 +304,13 @@
     "slaRange": "Nhập từ 1 tới 8760 giờ.",
     "conditions": "Cấu hình điều kiện áp dụng",
     "back": "Quay lại",
-    "save": "Lưu bước"
+    "save": "Lưu bước",
+    "conditionsAfterSave": "Lưu bước trước rồi mới thêm điều kiện áp dụng được."
   },
   "conditions": {
     "title": "Điều kiện áp dụng — {{name}}",
     "intro": "Bước <b>{{name}}</b> chỉ được thực hiện khi:",
     "empty": "Bước này hiện <b>luôn được thực hiện</b>. Thêm điều kiện nếu bước chỉ cần chạy trong một số trường hợp, ví dụ chỉ khi nghỉ trên 3 ngày.",
-    "noForms": "Chưa mẫu đơn nào dùng quy trình này, nên chưa biết lấy danh sách trường từ đâu. Hãy gán quy trình cho một mẫu đơn trước.",
-    "noFormsLink": "Mở trang thông tin mẫu đơn",
     "fieldPlaceholder": "Chọn trường",
     "operatorPlaceholder": "Toán tử",
     "valuePlaceholder": "Giá trị",
@@ -347,7 +344,9 @@
     "save": "Lưu điều kiện",
     "clearAll": "Xoá toàn bộ điều kiện",
     "clearTitle": "Xoá toàn bộ điều kiện của bước này?",
-    "clearBody": "Bước sẽ trở về luôn được thực hiện với mọi đơn."
+    "clearBody": "Bước sẽ trở về luôn được thực hiện với mọi đơn.",
+    "needForm": "Chưa có mẫu đơn nào dùng quy trình này nên chưa có trường để chọn — làm theo hướng dẫn phía trên.",
+    "orderNote": "Các điều kiện được xét lần lượt từ trên xuống: kết quả của các dòng phía trên nối với dòng kế bằng VÀ / HOẶC của dòng đó. Ví dụ A VÀ B HOẶC C nghĩa là (A và B) hoặc C."
   },
   "diagram": {
     "title": "Sơ đồ — {{name}}",
@@ -377,5 +376,22 @@
     "noFallback": "Quản trị doanh nghiệp (mặc định)",
     "conditions": "Điều kiện áp dụng",
     "editStep": "Sửa bước"
+  },
+  "guide": {
+    "title": "Điều kiện của bước dựa vào các trường của mẫu đơn, nên cần làm theo thứ tự 4 bước:",
+    "step1": "Xuất bản quy trình (chưa cần điều kiện)",
+    "step2": "Tạo mẫu đơn ở dạng nháp, gán quy trình này và dựng các trường",
+    "step3": "Quay lại đây thêm điều kiện cho bước",
+    "step4": "Xuất bản mẫu đơn — từ lúc này nhân viên mới gửi được đơn",
+    "openSteps": "Mở trang các bước để xuất bản",
+    "newForm": "Tạo mẫu đơn dùng quy trình này",
+    "existingForm": "Hoặc gán vào mẫu đơn có sẵn",
+    "safeNote": "Mẫu đơn còn ở dạng nháp thì chưa ai gửi đơn được, nên quy trình tạm thiếu điều kiện cũng chưa ảnh hưởng tới ai."
+  },
+  "ruleDescription": {
+    "ROUND_ROBIN": "Lần lượt từng người trong nhóm nhận việc, xoay vòng.",
+    "LOAD_BALANCING": "Giao cho người đang có ít việc chưa xong nhất.",
+    "QUEUE": "Không giao cho ai — mọi người trong nhóm đều thấy việc và tự bấm Nhận việc.",
+    "MANUAL": "Trưởng bộ phận phụ trách bước (bước không gắn bộ phận thì trưởng đơn vị của người gửi) chọn người xử lý trong nhóm."
   }
 }

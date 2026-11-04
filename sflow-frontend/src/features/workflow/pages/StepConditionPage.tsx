@@ -15,7 +15,6 @@ import { MessageText } from '@/components/feedback/MessageText';
 import { FormActions } from '@/components/form/FormActions';
 import { FormErrorAlert } from '@/components/form/FormErrorAlert';
 import { UnsavedChangesDialog } from '@/components/modal/UnsavedChangesDialog';
-import { TransitionLink } from '@/components/motion/TransitionLink';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
 import { SectionCard } from '@/components/page/SectionCard';
@@ -25,6 +24,7 @@ import { isAppError } from '@/lib/api/envelope';
 import { LOGIC_OPERATORS, type ConditionOperator, type LogicOperator } from '@/types/enums';
 
 import { useAssignedForms, useConditionFields, useSaveConditions, useWorkflow } from '../api/workflowQueries';
+import { ConditionSetupGuide } from '../components/ConditionSetupGuide';
 import { ConditionTester } from '../components/ConditionTester';
 import { ConditionValueInput } from '../components/ConditionValueInput';
 import { MAX_CONDITIONS, type ConditionField, type StepCondition, type WorkflowDetail, type WorkflowStep } from '../types/workflow';
@@ -162,17 +162,17 @@ function ConditionEditor({ workflow, step, fields }: { workflow: WorkflowDetail;
       {t('conditions.add')}
     </Button>
   );
+  // Nút khoá luôn kèm lý do: chưa có mẫu đơn để lấy trường, hoặc đã đủ số điều kiện tối đa
+  let addControl = addButton;
+  if (!hasForms) addControl = <DisabledReason reason={t('conditions.needForm')}>{addButton}</DisabledReason>;
+  else if (isFull) addControl = <DisabledReason reason={t('conditions.limitReached', { max: MAX_CONDITIONS })}>{addButton}</DisabledReason>;
 
   return (
     <Flex vertical gap={token.marginLG}>
       {hasForms ? null : (
-        <Alert
-          type="warning"
-          showIcon
-          data-testid="conditions-no-forms"
-          message={t('conditions.noForms')}
-          description={<TransitionLink to={screenPath('SCR-41')}>{t('conditions.noFormsLink')}</TransitionLink>}
-        />
+        <div data-testid="conditions-no-forms">
+          <ConditionSetupGuide workflow={workflow} />
+        </div>
       )}
       <SectionCard>
         <Flex vertical gap={token.margin}>
@@ -260,8 +260,9 @@ function ConditionEditor({ workflow, step, fields }: { workflow: WorkflowDetail;
               </Flex>
             );
           })}
+          {rows.length >= 2 ? <Typography.Text type="secondary">{t('conditions.orderNote')}</Typography.Text> : null}
           <Flex gap={token.marginSM} align="center" wrap>
-            {isFull ? <DisabledReason reason={t('conditions.limitReached', { max: MAX_CONDITIONS })}>{addButton}</DisabledReason> : addButton}
+            {addControl}
             {rows.length > 0 && step.conditions.length > 0 ? (
               <Button danger onClick={clearAll}>
                 {t('conditions.clearAll')}

@@ -121,11 +121,11 @@ test('Lĩnh vực: mã trùng bị báo; thêm lĩnh vực mới thì có trong 
   await expect(msg(page, 'MSG-85')).toContainText('còn 1 mẫu đơn');
 });
 
-test('Danh sách mẫu đơn: mặc định ẩn mẫu đơn đã thu hồi, đang dùng xếp trước, đầu trang ghi 5/10 đã xuất bản; mở từ quy trình thì lọc sẵn theo quy trình', async ({ page }) => {
+test('Danh sách mẫu đơn: mặc định ẩn mẫu đơn đã thu hồi, đang dùng xếp trước, đầu trang ghi 5/10 mẫu đơn đang dùng; mở từ quy trình thì lọc sẵn theo quy trình', async ({ page }) => {
   await loginTenantAdmin(page, 'bcphong');
   await page.goto('/t/bcphong/forms');
   await expect(tableRows(page)).toHaveCount(6);
-  await expect(page.getByTestId('form-quota')).toHaveText('5/10 đã xuất bản');
+  await expect(page.getByTestId('form-quota')).toHaveText('5/10 mẫu đơn đang dùng');
   await expect(tableRows(page).first()).toContainText('Đang dùng');
   await expect(tableRows(page).last()).toContainText('DANGKY_LAMTHEM');
   await expect(tableRows(page).last()).toContainText('Chưa gán quy trình');
@@ -212,7 +212,7 @@ test('Trình dựng: thêm đủ 7 kiểu trường bằng bấm và kéo thả,
   expect(labels).toEqual(['Ngày', 'Văn bản ngắn', 'Văn bản dài', 'Số', 'Danh sách chọn', 'Hộp kiểm', 'Tệp đính kèm']);
 });
 
-test('Thuộc tính trường: câu lỗi tuỳ biến hiện ngay ở khối thử; mã trùng bị báo; danh sách chọn một lựa chọn bị báo; hộp kiểm không lựa chọn là một ô', async ({ page }) => {
+test('Thuộc tính trường: câu lỗi tuỳ biến hiện ngay ở khối thử; mã trùng bị báo và chặn chuyển sang trường khác tới khi sửa hoặc bỏ thay đổi; danh sách chọn một lựa chọn bị báo; hộp kiểm không lựa chọn là một ô', async ({ page }) => {
   await loginTenantAdmin(page, 'bcphong');
   await openBuilder(page, 5);
   await fieldCards(page).filter({ hasText: 'Số lượng' }).click();
@@ -226,12 +226,19 @@ test('Thuộc tính trường: câu lỗi tuỳ biến hiện ngay ở khối th
   await page.getByLabel('Mã trường').fill('so_luong');
   await page.getByRole('button', { name: 'Áp dụng' }).click();
   await expect(page.getByText('Mã trường so_luong đã tồn tại trong mẫu đơn này')).toBeVisible();
+  // Thay đổi còn lỗi thì không mất im lặng: thêm trường khác bị chặn, cột thuộc tính báo phải sửa hoặc bỏ thay đổi
+  await page.getByRole('button', { name: 'Thêm trường Danh sách chọn' }).click();
+  await expect(page.getByTestId('field-pending-invalid')).toBeVisible();
+  await expect(page.getByLabel('Mã trường')).toHaveValue('so_luong');
+  await page.getByRole('button', { name: 'Bỏ thay đổi' }).click();
+  await expect(page.getByLabel('Mã trường')).not.toHaveValue('so_luong');
 
   await page.getByRole('button', { name: 'Thêm trường Danh sách chọn' }).click();
   await page.getByLabel('Lựa chọn thứ 1').fill('Một');
   await page.getByRole('button', { name: 'Xoá lựa chọn 2' }).click();
   await page.getByRole('button', { name: 'Áp dụng' }).click();
   await expect(page.getByText('Ô này bắt buộc.')).toBeVisible();
+  await page.getByRole('button', { name: 'Bỏ thay đổi' }).click();
 
   await page.getByRole('button', { name: 'Thêm trường Hộp kiểm' }).click();
   await expect(page.getByTestId('field-try-it').getByRole('checkbox')).toHaveCount(1);
@@ -269,12 +276,12 @@ test('Trường đang bị điều kiện quy trình tham chiếu: khoá mã kè
 test('Xuất bản mẫu đơn chưa có trường, chưa gán quy trình: hộp liệt kê từng điều kiện thiếu kèm lối sửa; sửa đủ thì xuất bản được và nhật ký ghi lại', async ({ page }) => {
   await loginTenantAdmin(page, 'bcphong');
   await page.goto('/t/bcphong/forms');
-  await rowAction(page, 'Đăng ký làm thêm giờ', 'Xuất bản');
+  await rowOf(page, 'Đăng ký làm thêm giờ').getByTestId('row-publish').click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByTestId('publish-check-failed')).toHaveCount(2);
   await expect(dialog).toContainText('Mẫu đơn chưa có trường nào');
   await expect(dialog).toContainText('Chưa gán quy trình');
-  await expect(dialog.getByRole('link', { name: 'Dựng bố cục' })).toBeVisible();
+  await expect(dialog.getByRole('link', { name: 'Mở Bố cục trường' })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Xuất bản' })).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Đã hiểu' }).click();
 
@@ -297,7 +304,7 @@ test('Xuất bản mẫu đơn chưa có trường, chưa gán quy trình: hộp
   await expect(rowOf(page, 'Đăng ký làm thêm giờ').first()).toContainText('Xuất bản mẫu đơn');
 });
 
-test('Hạn mức: số mẫu đơn đang dùng chạm hạn mức gói thì có dải báo và mục Xuất bản bị khoá kèm câu hạn mức', async ({ page }) => {
+test('Hạn mức: số mẫu đơn đang dùng chạm hạn mức gói thì có dải báo và nút Xuất bản trên dòng bản nháp bị khoá kèm câu hạn mức', async ({ page }) => {
   await loginTenantAdmin(page, 'bcphong');
   await page.goto('/t/bcphong/forms');
   await expect(tableRows(page)).toHaveCount(6);
@@ -307,10 +314,9 @@ test('Hạn mức: số mẫu đơn đang dùng chạm hạn mức gói thì có
      master.packages.find((p) => p.id === company.packageId).maxFormTemplates = 5;`,
   );
   await page.reload();
-  await expect(page.getByTestId('form-quota')).toHaveText('5/5 đã xuất bản');
+  await expect(page.getByTestId('form-quota')).toHaveText('5/5 mẫu đơn đang dùng');
   await expect(msg(page, 'MSG-43').first()).toContainText('cho phép 5 mẫu đơn đã xuất bản, hiện có 5');
-  await page.getByRole('button', { name: 'Thao tác khác với Đăng ký làm thêm giờ' }).click();
-  await expect(page.getByRole('menuitem', { name: 'Xuất bản' })).toHaveAttribute('aria-disabled', 'true');
+  await expect(rowOf(page, 'Đăng ký làm thêm giờ').getByRole('button', { name: 'Xuất bản' })).toBeDisabled();
 });
 
 test('Sửa mẫu đơn đang dùng: có dải báo phiên bản mới; lưu thì chuyển sang bản nháp v2, danh sách ghi "Bản nháp v2"; xuất bản thì v1 thành lưu trữ', async ({ page }) => {
@@ -322,12 +328,13 @@ test('Sửa mẫu đơn đang dùng: có dải báo phiên bản mới; lưu th�
   await expect(msg(page, 'MSG-01')).toBeVisible();
   await expect(page).toHaveURL(/\/forms\/10$/);
   await expect(page.getByTestId('draft-banner')).toContainText('Đây là bản nháp v2. Nhân viên vẫn dùng v1');
+  await expect(msg(page, 'MSG-01')).toContainText('Đã lưu thành bản nháp v2');
 
   await page.goto('/t/bcphong/forms');
   const row = rowOf(page, 'HOTROKT');
   await expect(row).toContainText('Bản nháp v2');
   await expect(row).toContainText('Đang dùng');
-  await rowAction(page, 'Yêu cầu hỗ trợ CNTT', 'Xuất bản');
+  await row.getByTestId('row-publish').click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByTestId('publish-form-valid')).toContainText('Phiên bản v1 đang dùng sẽ chuyển sang lưu trữ');
   await dialog.getByRole('button', { name: 'Xuất bản' }).click();
@@ -374,7 +381,7 @@ test('Thu hồi có lý do thì mẫu đơn rời danh sách mặc định; nhâ
   await archive.getByRole('button', { name: 'Thu hồi' }).click();
   await expect(msg(page, 'MSG-01')).toBeVisible();
   await expect(rowOf(page, 'CAPTHIETBI')).toHaveCount(0);
-  await expect(page.getByTestId('form-quota')).toHaveText('4/10 đã xuất bản');
+  await expect(page.getByTestId('form-quota')).toHaveText('4/10 mẫu đơn đang dùng');
 
   await rowAction(page, 'Đề nghị tạm ứng', 'Nhân bản');
   const duplicate = page.getByRole('dialog');

@@ -4,7 +4,7 @@
  */
 import type { FormArchiveReason, FormStatus } from '@/types/enums';
 
-import type { FormQuota, FormRow } from '../types/form';
+import type { FormDetail, FormQuota, FormRow } from '../types/form';
 
 /** Phần trăm hạn mức bắt đầu cảnh báo "sắp chạm". */
 const QUOTA_WARNING_PERCENT = 90;
@@ -38,4 +38,9 @@ export function isQuotaFull(quota: FormQuota): boolean {
 export function isQuotaNear(quota: FormQuota): boolean {
   if (quota.limit === null || quota.limit === 0 || isQuotaFull(quota)) return false;
   return (quota.published / quota.limit) * 100 >= QUOTA_WARNING_PERCENT;
+}
+
+/** `true` khi phiên bản là bản cũ — đã có phiên bản mới hơn cùng mã, nên chỉ xem được. */
+export function isOldVersion(form: Pick<FormDetail, 'id' | 'latestVersionId'>): boolean {
+  return form.id !== form.latestVersionId;
 }

@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 
 import { ColumnToggle } from '@/components/data-table/ColumnToggle';
+import { DisabledReason } from '@/components/feedback/DisabledReason';
 import { QueryStateView } from '@/components/feedback/QueryStateView';
 import { TransitionLink } from '@/components/motion/TransitionLink';
 import { PageContainer } from '@/components/page/PageContainer';
@@ -62,7 +63,8 @@ export function FormVersionHistoryPage() {
   const rows = versions.data ?? [];
   // Mặc định so hai phiên bản mới nhất
   const comparePair: ComparePair | null = pair ?? (rows.length >= 2 && rows[0] && rows[1] ? { olderId: rows[1].id, newerId: rows[0].id } : null);
-  const hasDraft = rows.some((row) => row.status === 'DRAFT');
+  // Mỗi mã chỉ có một bản nháp — đang có thì phải xuất bản hoặc xoá nó trước khi khôi phục bản khác
+  const draftRow = rows.find((row) => row.status === 'DRAFT');
 
   const confirmRestore = (row: FormVersion) =>
     modal.confirm({
@@ -118,10 +120,17 @@ export function FormVersionHistoryPage() {
             {t('versions.compareWith', { version: row.version - 1 })}
           </Button>
         ) : null}
-        {canEdit && row.status === 'ARCHIVED' && !hasDraft ? (
+        {canEdit && row.status === 'ARCHIVED' && !draftRow ? (
           <Button size="small" loading={restore.isPending} onClick={() => confirmRestore(row)}>
             {t('versions.restore')}
           </Button>
+        ) : null}
+        {canEdit && row.status === 'ARCHIVED' && draftRow ? (
+          <DisabledReason reason={t('versions.restoreBlocked', { version: draftRow.version })}>
+            <Button size="small" disabled data-testid="restore-blocked">
+              {t('versions.restore')}
+            </Button>
+          </DisabledReason>
         ) : null}
       </Space>
     ),

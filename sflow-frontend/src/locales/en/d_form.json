@@ -153,7 +153,7 @@
     "useSuggestions": "Use 3 suggested forms",
     "emptyIntro": "No forms yet. A form defines the information employees must provide for a request type. Start with the most common one, e.g. Leave request.",
     "empty": "No forms yet.",
-    "quotaCount": "{{published}}/{{limit}} published",
+    "quotaCount": "{{published}}/{{limit}} forms in use",
     "quotaUnlimited": "unlimited",
     "quotaNear": "Published forms are close to the limit of the {{packageName}} plan.",
     "searchPlaceholder": "Form code or name",
@@ -167,7 +167,7 @@
     "uncategorized": "Uncategorized",
     "workflow": "Workflow",
     "editLabel": "Edit details of form {{name}}",
-    "builderLabel": "Build the layout of form {{name}}",
+    "builderLabel": "Field layout of form {{name}}",
     "noWorkflow": "No workflow assigned",
     "version": "Version",
     "draftOf": "Draft v{{version}}",
@@ -177,7 +177,7 @@
     "actions": "Actions",
     "fieldCount": "{{n}} fields",
     "ticketCount": "{{n}} requests",
-    "builder": "Build layout",
+    "builder": "Field layout",
     "duplicate": "Duplicate",
     "publish": "Publish",
     "republish": "Republish",
@@ -187,7 +187,9 @@
     "deleteTitle": "Delete draft {{name}} v{{version}}?",
     "deleteBody": "The form has never been used, so it can be deleted permanently. This cannot be undone.",
     "deleteDraftBody": "Only the draft is deleted — the version v{{version}} in use stays unchanged.",
-    "deletedName": "draft {{name}}"
+    "deletedName": "draft {{name}}",
+    "hiddenWithdrawn": "{{n}} withdrawn forms are hidden.",
+    "showWithdrawn": "Show withdrawn forms"
   },
   "publish": {
     "title": "Publish form {{name}}",
@@ -197,8 +199,8 @@
     "replaceNote": "Version v{{old}} will be archived; requests already sent with v{{old}} keep their structure. New requests use v{{next}}.",
     "invalid": "Cannot publish yet: {{n}} conditions are not met.",
     "publish": "Publish",
-    "fixLayout": "Build layout",
-    "fixWorkflow": "Choose workflow",
+    "fixLayout": "Open field layout",
+    "fixWorkflow": "Choose a workflow in the Details step",
     "missingCondition": "Step {{step}} {{stepName}} has the condition {{condition}} but the form has no field {{field}}.",
     "check1": {
       "passed": "The form has at least one field",
@@ -219,7 +221,9 @@
     "check5": {
       "passed": "Within the plan's published-form limit",
       "failed": "The plan's published-form limit is reached"
-    }
+    },
+    "alreadyPublished": "Version v{{version}} is already in use, so there is nothing new to publish. To change the form, edit its details or layout and click Save — the system creates draft v{{next}}; employees keep using v{{version}} until you publish that draft.",
+    "oldVersion": "This is an old version (v{{version}}) and cannot be republished. Open the latest version to publish it, or go to Version history and click Restore to reuse this version's layout."
   },
   "archive": {
     "title": "Withdraw form {{name}}",
@@ -250,7 +254,8 @@
     "openLatest": "Open the latest version",
     "openVersions": "View versions",
     "publishedBanner": "This form is in use. Saving changes creates draft v{{next}}; employees keep using v{{version}} until you republish. {{n}} requests created with v{{version}} keep their structure.",
-    "draftBanner": "This is draft v{{version}}. Employees keep using v{{published}} until you publish this draft."
+    "draftBanner": "This is draft v{{version}}. Employees keep using v{{published}} until you publish this draft.",
+    "draftCreated": "Saved as draft v{{version}}. Employees keep using v{{published}} until you publish this draft."
   },
   "general": {
     "createTitle": "New form",
@@ -274,7 +279,7 @@
     "workflow": "Workflow",
     "workflowPlaceholder": "Choose a published workflow",
     "workflowOption": "{{name}} ({{n}} steps)",
-    "workflowInactive": "{{name}} (no longer in use)",
+    "workflowInactive": "{{name}} (archived)",
     "noWorkflows": "No published workflows yet. Create one before publishing the form.",
     "openWorkflows": "Open workflows",
     "viewDiagram": "View diagram",
@@ -283,7 +288,9 @@
     "checkOk": "Every workflow condition refers to an existing field of this form.",
     "checkBlocksPublish": "You can still save, but publishing is blocked until this is fixed.",
     "missingCondition": "Step {{step}} {{stepName}} has the condition {{condition}} but the form has no field {{field}}.",
-    "toBuilder": "Go to layout"
+    "toBuilder": "Go to field layout",
+    "nothingToSave": "There are no changes to save.",
+    "openWorkflowConditions": "Add conditions to the steps of workflow {{name}} →"
   },
   "builder": {
     "paletteTitle": "Field types",
@@ -311,7 +318,8 @@
     "preview": "Preview",
     "publish": "Publish",
     "brokenTitle": "{{n}} workflow conditions can no longer be resolved",
-    "brokenItem": "{{workflow}} · Step {{step}} {{stepName}} · {{condition}}"
+    "brokenItem": "{{workflow}} · Step {{step}} {{stepName}} · {{condition}}",
+    "nothingToSave": "There are no changes to save."
   },
   "field": {
     "modalTitle": "Field properties: {{name}}",
@@ -377,7 +385,9 @@
       "range": "The maximum must be greater than or equal to the minimum.",
       "notAllowed": "Not allowed for this field type.",
       "duplicate": "Options must not repeat."
-    }
+    },
+    "pendingInvalid": "This field still has invalid settings, so the change can't be applied. Fix the fields marked in red, or click Discard changes to go back.",
+    "discard": "Discard changes"
   },
   "references": {
     "title": "This field is used by workflow conditions",
@@ -450,6 +460,7 @@
       "allowedExtensions": "extensions",
       "maxSizeMb": "max size (MB)",
       "errorMessage": "error message"
-    }
+    },
+    "restoreBlocked": "This form already has draft v{{version}}. A form can have only one draft — publish or delete that draft before restoring another version."
   }
 }

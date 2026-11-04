@@ -167,7 +167,19 @@
     "sortNewest": "Newest first",
     "sortOldest": "Oldest first",
     "sortPriority": "Highest priority first",
-    "sortDue": "Nearest deadline first"
+    "sortDue": "Nearest deadline first",
+    "waitingQueue": "waiting to be claimed from the shared queue",
+    "waitingManual": "waiting for the unit head to assign it",
+    "quickApproveUnavailableTitle": "This request can't be quick-approved",
+    "quickApproveUnavailable": "This request is no longer waiting for your quick approval — someone may have just handled it, or the step needs a different action. Open the request to see where it is and what you can do.",
+    "openTicket": "Open request",
+    "awaitingChip": "Requests waiting for me to assign",
+    "reminder": {
+      "queue": "There are {{n}} tasks in the shared queue you can claim.",
+      "openQueue": "Open the queue",
+      "awaiting": "There are {{n}} requests waiting for you to assign a handler.",
+      "showAwaiting": "View requests"
+    }
   },
   "detail": {
     "formVersion": "{{name}} v{{version}}",
@@ -322,7 +334,9 @@
     "keptTitle": "Steps already handled keep their results",
     "keptStep": "Step {{k}} {{name}} — {{status}}",
     "cancelTicket": "Cancel request",
-    "resubmit": "Resubmit"
+    "resubmit": "Resubmit",
+    "exit": "Exit",
+    "returnsTo": "When you resubmit, the request goes back to step {{step}} for {{name}} to review; steps already handled keep their results."
   },
   "requests": {
     "tabPending": "Awaiting decision",

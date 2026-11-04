@@ -216,11 +216,12 @@ export function useCandidates(kind: CandidateKind, ticketId: number, mode: Forwa
   });
 }
 
-/** Một trang hàng đợi việc chung kèm lựa chọn bộ lọc. */
-export function useQueue(query: QueueQuery) {
+/** Một trang hàng đợi việc chung kèm lựa chọn bộ lọc; `enabled` = false thì không nạp. */
+export function useQueue(query: QueueQuery, enabled = true) {
   return useQuery({
     queryKey: queryKeys.tickets.queue(query),
     queryFn: () => ticketApi.getQueue(query),
+    enabled,
     ...REFRESH_ON_RETURN,
     placeholderData: keepPreviousData,
     meta: { errorMode: 'inline' },

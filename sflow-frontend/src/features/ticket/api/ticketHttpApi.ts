@@ -39,7 +39,7 @@ const LIST_ENDPOINTS: Record<TicketScope, { endpoint: EndpointCode; path: string
 
 /** Dựng tham số truy vấn của danh sách đơn; bộ lọc nhiều giá trị viết lặp. */
 function listParams(query: TicketListQuery) {
-  const { status, categoryId, formId, submittedFrom, submittedTo, departmentId, overdueOnly, delegationId, handledBy, ...rest } = query;
+  const { status, categoryId, formId, submittedFrom, submittedTo, departmentId, overdueOnly, delegationId, handledBy, awaitingMyAssignment, ...rest } = query;
   const { handledFrom, handledTo, completedFrom, completedTo, duration, ...page } = rest;
   return toPageParams(page, {
     status,
@@ -50,6 +50,7 @@ function listParams(query: TicketListQuery) {
     departmentId: departmentId?.map(String),
     overdueOnly: overdueOnly ? 'true' : undefined,
     delegationId: delegationId === undefined ? undefined : String(delegationId),
+    awaitingMyAssignment: awaitingMyAssignment ? 'true' : undefined,
     handledBy: handledBy === undefined ? undefined : String(handledBy),
     handledFrom,
     handledTo,

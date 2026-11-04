@@ -189,7 +189,6 @@ function RowActions({ row, quota, onOpen }: { row: FormRow; quota: FormQuota | u
 
   const items: MenuProps['items'] = [];
   if (canCreate) items.push({ key: 'duplicate', label: t('list.duplicate'), onClick: () => onOpen({ duplicate: row }) });
-  if (canPublish && row.status === 'DRAFT') items.push(publishItem('publish', t('list.publish')));
   if (canPublish && isWithdrawnLatest) items.push(publishItem('republish', t('list.republish')));
   if (canArchive && row.publishedId !== null) {
     items.push({ key: 'archive', label: t('list.archive'), onClick: () => onOpen({ archive: row }) });
@@ -208,6 +207,18 @@ function RowActions({ row, quota, onOpen }: { row: FormRow; quota: FormQuota | u
             <Button size="small" icon={<LayoutOutlined />} aria-label={t('list.builderLabel', { name: row.formName })} onClick={() => navigate(screenPath('SCR-42', { formId: row.id }))} />
           </Tooltip>
         </>
+      ) : null}
+      {canPublish && row.status === 'DRAFT' && blockedByQuota ? (
+        <DisabledReason reason={quotaReason}>
+          <Button size="small" disabled>
+            {t('list.publish')}
+          </Button>
+        </DisabledReason>
+      ) : null}
+      {canPublish && row.status === 'DRAFT' && !blockedByQuota ? (
+        <Button size="small" data-testid="row-publish" onClick={() => onOpen({ publishId: row.id })}>
+          {t('list.publish')}
+        </Button>
       ) : null}
       {items.length > 0 ? (
         <Dropdown menu={{ items }} trigger={['click']}>
@@ -345,6 +356,12 @@ export function FormListPage() {
   const openDialog = (patch: Partial<OpenDialogs>) => setDialogs((current) => ({ ...current, ...patch }));
   const columns = useColumns(visibleOptional, quota, openDialog);
   const hasNoForms = !params.isFiltered && forms.data?.meta.totalElements === 0;
+  const hidesWithdrawn = !statuses.includes('ARCHIVED');
+  const withdrawn = useFormList(
+    { page: 0, size: 1, q: params.filters.q, status: ['ARCHIVED'], categoryId: toIds(params.filters.categoryId), formType },
+    hidesWithdrawn,
+  );
+  const hiddenWithdrawnCount = hidesWithdrawn ? (withdrawn.data?.meta.totalElements ?? 0) : 0;
 
   const categoryOptions = [
     ...(categories.data ?? []).map((category) => ({ value: String(category.id), label: category.categoryName })),
@@ -450,6 +467,14 @@ export function FormListPage() {
               onClearFilters={params.clearFilters}
               scroll={{ x: 'max-content' }}
             />
+            {hiddenWithdrawnCount > 0 ? (
+              <Typography.Text type="secondary" data-testid="hidden-withdrawn">
+                {t('list.hiddenWithdrawn', { n: hiddenWithdrawnCount })}{' '}
+                <Button type="link" size="small" style={{ padding: 0 }} onClick={() => params.setFilters({ status: [...statuses, 'ARCHIVED'] })}>
+                  {t('list.showWithdrawn')}
+                </Button>
+              </Typography.Text>
+            ) : null}
           </>
         )}
       </SectionCard>

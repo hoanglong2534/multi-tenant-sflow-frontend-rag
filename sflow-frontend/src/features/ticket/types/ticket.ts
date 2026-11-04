@@ -215,6 +215,11 @@ export interface TicketCurrentStep {
   stepCount: number;
   /** Tên bước. */
   stepName: string;
+  /**
+   * Cách chọn người của bước — để dòng đơn chưa có người giữ nói rõ đang chờ hàng đợi chung hay chờ trưởng đơn vị giao việc;
+   * `null` khi bước không qua cách chọn người. Tài liệu API chưa trả trường này — giao diện tự thêm (EP-08-08).
+   */
+  assignedByRule?: AssignmentRuleType | null;
 }
 
 /** Một dòng của danh sách đơn. */
@@ -287,6 +292,11 @@ export interface TicketListQuery extends PageQuery {
   duration?: ProcessingDurationBucket;
   /** Chỉ bước về tay mình do một uỷ quyền — đích của "số bước đã chuyển" ở trang Uỷ quyền; chỉ ở mục chờ tôi xử lý. */
   delegationId?: number;
+  /**
+   * Chỉ đơn có bước giao tay đang chờ chính người gọi giao việc (thay cho việc đang giữ); chỉ ở mục chờ tôi xử lý.
+   * Tài liệu API chưa có tham số này — giao diện tự thêm, đang chờ duyệt (EP-08-10).
+   */
+  awaitingMyAssignment?: boolean;
 }
 
 /** Thông tin người gửi trên chi tiết đơn. */

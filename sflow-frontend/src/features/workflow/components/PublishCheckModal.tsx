@@ -131,6 +131,12 @@ export function PublishCheckModal({ workflowId, workflowName, onClose }: Publish
             })}
           />
         ) : null}
+        {/* Chưa mẫu đơn nào dùng: nhắc việc kế tiếp, vì điều kiện của bước chỉ thêm được sau khi có mẫu đơn gán quy trình */}
+        {isValid && workflow.data?.formCount === 0 ? (
+          <Typography.Text type="secondary" data-testid="publish-next-hint">
+            {t('publish.nextHint')}
+          </Typography.Text>
+        ) : null}
         {failed.length > 0 ? (
           <>
             <Alert type="error" showIcon message={t('publish.invalid', { n: failed.length })} />

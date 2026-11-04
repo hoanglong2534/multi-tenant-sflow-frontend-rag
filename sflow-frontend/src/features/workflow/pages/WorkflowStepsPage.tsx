@@ -79,7 +79,7 @@ function WorkflowSummaryCard({ workflow, canEdit, actions }: { workflow: Workflo
           <Typography.Title
             level={4}
             style={{ margin: 0 }}
-            editable={canEdit ? { onChange: saveName, maxLength: NAME_MAX, tooltip: t('editor.editName'), text: workflow.workflowName } : false}
+            editable={canEdit ? { onChange: saveName, maxLength: NAME_MAX, tooltip: t('editor.editName'), text: workflow.workflowName, triggerType: ['icon', 'text'] } : false}
           >
             {workflow.workflowName}
           </Typography.Title>
@@ -92,7 +92,7 @@ function WorkflowSummaryCard({ workflow, canEdit, actions }: { workflow: Workflo
         <Typography.Paragraph
           type={workflow.description ? undefined : 'secondary'}
           style={{ marginBottom: 0 }}
-          editable={canEdit ? { onChange: saveDescription, maxLength: DESCRIPTION_MAX, tooltip: t('editor.editDescription'), text: workflow.description ?? '' } : false}
+          editable={canEdit ? { onChange: saveDescription, maxLength: DESCRIPTION_MAX, tooltip: t('editor.editDescription'), text: workflow.description ?? '', triggerType: ['icon', 'text'] } : false}
         >
           {workflow.description ?? t('editor.noDescription')}
         </Typography.Paragraph>
@@ -174,9 +174,13 @@ function WorkflowEditor({ workflow }: { workflow: WorkflowDetail }) {
 
   const headerActions = (
     <Space>
-      <Button disabled={steps.length === 0} onClick={() => navigate(screenPath('SCR-49', { workflowId: workflow.id }))}>
-        {t('editor.diagram')}
-      </Button>
+      {steps.length === 0 ? (
+        <DisabledReason reason={t('list.diagramDisabled')}>
+          <Button disabled>{t('editor.diagram')}</Button>
+        </DisabledReason>
+      ) : (
+        <Button onClick={() => navigate(screenPath('SCR-49', { workflowId: workflow.id }))}>{t('editor.diagram')}</Button>
+      )}
       {canPublish && workflow.status === 'DRAFT' ? (
         <Button type="primary" onClick={() => setPublishOpen(true)}>
           {t('editor.publish')}

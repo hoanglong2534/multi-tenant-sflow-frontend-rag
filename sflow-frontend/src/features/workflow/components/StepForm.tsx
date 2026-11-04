@@ -8,6 +8,7 @@ import type { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { DisabledReason } from '@/components/feedback/DisabledReason';
 import { FormActions } from '@/components/form/FormActions';
 import { FormErrorAlert } from '@/components/form/FormErrorAlert';
 import { UserPicker } from '@/components/form/UserPicker';
@@ -267,7 +268,6 @@ export function StepForm({ workflowId, step, nextOrder, canEditStep, canEditRule
     approverRoleId: Form.useWatch('approverRoleId', form) ?? null,
     handlingDepartmentId: Form.useWatch('handlingDepartmentId', form) ?? null,
   };
-  const chosenRule = Form.useWatch('assignmentRuleType', form) ?? null;
   const stepName = Form.useWatch('stepName', form) ?? initialValues.stepName;
   const stepType = Form.useWatch('stepType', form) ?? initialValues.stepType;
   const ruleRequired = mayResolveMany(approverType);
@@ -403,13 +403,23 @@ export function StepForm({ workflowId, step, nextOrder, canEditStep, canEditRule
             name="assignmentRuleType"
             label={t('step.ruleQuestion')}
             rules={ruleRules}
-            extra={chosenRule ? t(`ruleHint.${chosenRule}`) : undefined}
           >
-            <Radio.Group
-              disabled={!canEditRule}
-              optionType="button"
-              options={ASSIGNMENT_RULE_TYPES.map((rule) => ({ value: rule, label: t(`rule.${rule}`) }))}
-            />
+            {/* Mô tả luôn hiện dưới từng cách — người dùng so được bốn cách trước khi chọn, không phải bấm thử từng cái.
+                Cách tìm người luôn ra đúng một người thì không cần chọn nên khoá cả nhóm, câu bên dưới nói vì sao */}
+            <Radio.Group disabled={!canEditRule || !ruleRequired}>
+              <Flex vertical gap={token.marginXS}>
+                {ASSIGNMENT_RULE_TYPES.map((rule) => (
+                  <Radio key={rule} value={rule}>
+                    <Flex vertical>
+                      <span>{t(`rule.${rule}`)}</span>
+                      <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
+                        {t(`ruleDescription.${rule}`)}
+                      </Typography.Text>
+                    </Flex>
+                  </Radio>
+                ))}
+              </Flex>
+            </Radio.Group>
           </Form.Item>
           <Typography.Text type="secondary" data-testid="rule-note">
             {ruleRequired ? t('step.ruleRequiredNote') : t('step.ruleOptionalNote')}
@@ -444,6 +454,11 @@ export function StepForm({ workflowId, step, nextOrder, canEditStep, canEditRule
         <FormErrorAlert error={saveError} />
         <FormActions>
           {isEditing && onOpenConditions && canEditStep ? <Button onClick={onOpenConditions}>{t('step.conditions')}</Button> : null}
+          {!isEditing && canEditStep ? (
+            <DisabledReason reason={t('step.conditionsAfterSave')}>
+              <Button disabled>{t('step.conditions')}</Button>
+            </DisabledReason>
+          ) : null}
           <Button onClick={cancel}>{readOnly && !canEditRule ? t('step.back') : t('common:action.cancel')}</Button>
           {canEditStep || (canEditRule && isEditing) ? (
             <Button type="primary" htmlType="submit" loading={saving}>

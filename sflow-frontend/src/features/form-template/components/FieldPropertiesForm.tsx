@@ -2,13 +2,14 @@
  * Thuộc tính và ràng buộc của một trường mẫu đơn — dùng ở cột phải của trình dựng và trong hộp sửa trường. Hai phần: Hiển
  * thị (nhãn, mã, gợi ý, chú thích, điền sẵn, danh sách lựa chọn) và Ràng buộc (chỉ hiện ô có nghĩa với kiểu trường). Khối
  * "Thử nhập" dựng đúng ô nhập của trường để quản trị gõ thử và thấy ngay câu lỗi của mình. Bấm Áp dụng mới đổi trường trên
- * bố cục; lưu xuống máy chủ là nút Lưu của trình dựng.
+ * bố cục; lưu xuống máy chủ là nút Lưu của trình dựng. Ở cột phải, trình dựng còn tự áp dụng thay đổi đang dở khi người dùng
+ * chọn trường khác, lưu hay rời trang — để thay đổi không mất im lặng.
  */
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, LockOutlined, PlusOutlined } from '@ant-design/icons';
 import { Alert, Button, Checkbox, DatePicker, Divider, Flex, Form, Input, InputNumber, Select, Tag, theme, Tooltip, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
 import type { TFunction } from 'i18next';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState, type MutableRefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { boundToDay, FieldControl } from '@/components/form-renderer/FieldControl';
@@ -85,6 +86,9 @@ interface PropertyValues {
   errorMessage: string;
 }
 
+/** Kết quả áp dụng thay đổi đang dở: `updated` là trường sau khi áp dụng (`null` khi không có gì đổi); `ok: false` khi còn lỗi. */
+export type PendingCommit = { ok: true; updated: DraftField | null } | { ok: false };
+
 /** Props của `FieldPropertiesForm`. */
 interface FieldPropertiesFormProps {
   /** Trường đang sửa. */
@@ -101,6 +105,10 @@ interface FieldPropertiesFormProps {
   onCancel?: () => void;
   /** Khoá mọi ô — người chỉ được xem. */
   readOnly?: boolean;
+  /** Chỗ trình dựng gọi để áp dụng thay đổi đang dở trước khi chọn trường khác, lưu hay rời trang. */
+  commitRef?: MutableRefObject<(() => Promise<PendingCommit>) | null>;
+  /** Báo có thay đổi chưa áp dụng hay không — để trình dựng tính là "có thay đổi chưa lưu". */
+  onPendingChange?: (pending: boolean) => void;
 }
 
 /** Tên ô trên biểu mẫu ứng với một ô cấu hình — mốc ngày dùng ô chọn ngày riêng. */
@@ -263,7 +271,8 @@ function PatternTester({ pattern }: { pattern: string }) {
 }
 
 /** Khối sửa thuộc tính và ràng buộc của một trường. */
-export function FieldPropertiesForm({ field, otherKeys, references, serverErrors, onApply, onCancel, readOnly = false }: FieldPropertiesFormProps) {
+export function FieldPropertiesForm(props: FieldPropertiesFormProps) {
+  const { field, otherKeys, references, serverErrors, onApply, onCancel, readOnly = false, commitRef, onPendingChange } = props;
   const { t } = useTranslation(['d_form', 'common']);
   const { token } = theme.useToken();
   const [form] = Form.useForm<PropertyValues>();
@@ -273,6 +282,16 @@ export function FieldPropertiesForm({ field, otherKeys, references, serverErrors
   const draft = buildField(field, watched ?? toValues(field));
   const type = field.fieldType;
   const keyLocked = references.length > 0;
+  // So bản dựng từ các ô với bản dựng từ trường gốc (cùng một cách chuẩn hoá) để biết có thay đổi chưa áp dụng
+  const appliedSignature = useMemo(() => JSON.stringify(buildField(field, toValues(field))), [field]);
+  const pending = JSON.stringify(draft) !== appliedSignature;
+  const [commitFailed, setCommitFailed] = useState(false);
+
+  useEffect(() => {
+    onPendingChange?.(pending);
+  }, [pending, onPendingChange]);
+  // Khối bị tháo (chọn trường khác, xoá trường) thì không còn gì dở
+  useEffect(() => () => onPendingChange?.(false), [onPendingChange]);
 
   // Lỗi máy chủ trả về cho trường này — tô đỏ ô tương ứng ngay khi mở. So bằng chuỗi để lần vẽ lại của trang (mảng mới cùng
   // nội dung) không tô lại ô người dùng vừa sửa
@@ -284,9 +303,10 @@ export function FieldPropertiesForm({ field, otherKeys, references, serverErrors
     form.setFields(properties.map((property) => ({ name: formItemOf(property, type), errors: [serverErrorText] })));
   }, [form, errorSignature, type, serverErrorText]);
 
-  const apply = async () => {
+  /** Kiểm các ô rồi dựng trường mới; còn lỗi thì tô lỗi lên ô và trả `null`. */
+  const validateAndBuild = async (): Promise<DraftField | null> => {
     const values = await form.validateFields().catch(() => null);
-    if (!values) return;
+    if (!values) return null;
     const built = buildField(field, values);
     const problems = checkFieldDefinition(built);
     // Danh sách lựa chọn là một nhóm ô, không có ô riêng để gắn lỗi — hiện câu lỗi dưới cả nhóm
@@ -294,9 +314,36 @@ export function FieldPropertiesForm({ field, otherKeys, references, serverErrors
     setOptionsError(optionProblem ? t(`field.problem.${optionProblem.kind}`) : null);
     const otherProblems = problems.filter((problem) => problem.property !== 'options');
     form.setFields(otherProblems.map((problem) => ({ name: formItemOf(problem.property, type), errors: [t(`field.problem.${problem.kind}`)] })));
-    if (problems.length > 0) return;
-    onApply(built);
+    if (problems.length > 0) return null;
+    return built;
   };
+
+  const apply = async () => {
+    const built = await validateAndBuild();
+    if (built) onApply(built);
+  };
+
+  /** Bỏ thay đổi chưa áp dụng, đưa các ô về như trường đang có trên bố cục. */
+  const discard = () => {
+    form.resetFields();
+    form.setFieldsValue(toValues(field));
+    setOptionsError(null);
+    setCommitFailed(false);
+  };
+
+  // Trao cho trình dựng hàm áp dụng thay đổi đang dở — gán lại mỗi lần vẽ để hàm luôn đọc đúng giá trị mới nhất
+  useEffect(() => {
+    if (!commitRef) return undefined;
+    commitRef.current = async () => {
+      if (!pending) return { ok: true, updated: null };
+      const built = await validateAndBuild();
+      setCommitFailed(built === null);
+      return built ? { ok: true, updated: built } : { ok: false };
+    };
+    return () => {
+      commitRef.current = null;
+    };
+  });
 
   const onLabelChange = (label: string) => {
     if (!keyTouched && !keyLocked) form.setFieldValue('fieldKey', suggestFieldKey(label));
@@ -310,6 +357,20 @@ export function FieldPropertiesForm({ field, otherKeys, references, serverErrors
       initialValues={toValues(field)}
       disabled={readOnly}
     >
+      {commitFailed ? (
+        <Alert
+          type="error"
+          showIcon
+          data-testid="field-pending-invalid"
+          style={{ marginBottom: token.marginSM }}
+          message={t('field.pendingInvalid')}
+          action={
+            <Button size="small" onClick={discard}>
+              {t('field.discard')}
+            </Button>
+          }
+        />
+      ) : null}
       <Flex align="center" gap={token.marginXS} style={{ marginBottom: token.marginSM }}>
         <Typography.Text type="secondary">{t('field.type')}</Typography.Text>
         <Tag>{t(`fieldType.${type}`)}</Tag>
@@ -440,6 +501,7 @@ export function FieldPropertiesForm({ field, otherKeys, references, serverErrors
           {serverErrors.length > 0 ? <Alert type="error" showIcon style={{ marginTop: token.marginSM }} message={t('field.serverErrors')} /> : null}
           <Flex justify="flex-end" gap={token.marginXS} style={{ marginTop: token.margin }}>
             {onCancel ? <Button onClick={onCancel}>{t('common:action.cancel')}</Button> : null}
+            {!onCancel && pending && !commitFailed ? <Button onClick={discard}>{t('field.discard')}</Button> : null}
             <Button type="primary" onClick={() => void apply()}>
               {t('field.apply')}
             </Button>

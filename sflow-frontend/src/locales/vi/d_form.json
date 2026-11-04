@@ -153,7 +153,7 @@
     "useSuggestions": "Dùng 3 mẫu đơn gợi ý",
     "emptyIntro": "Chưa có mẫu đơn nào. Mẫu đơn là khuôn định nghĩa các thông tin nhân viên phải khai khi gửi một loại đơn. Bắt đầu từ loại đơn dùng nhiều nhất, ví dụ Xin nghỉ phép.",
     "empty": "Chưa có mẫu đơn nào.",
-    "quotaCount": "{{published}}/{{limit}} đã xuất bản",
+    "quotaCount": "{{published}}/{{limit}} mẫu đơn đang dùng",
     "quotaUnlimited": "không giới hạn",
     "quotaNear": "Số mẫu đơn đang dùng sắp chạm hạn mức của gói {{packageName}}.",
     "searchPlaceholder": "Mã hoặc tên mẫu đơn",
@@ -167,7 +167,7 @@
     "uncategorized": "Chưa phân loại",
     "workflow": "Quy trình áp dụng",
     "editLabel": "Sửa thông tin mẫu đơn {{name}}",
-    "builderLabel": "Dựng bố cục mẫu đơn {{name}}",
+    "builderLabel": "Bố cục trường của mẫu đơn {{name}}",
     "noWorkflow": "Chưa gán quy trình",
     "version": "Phiên bản",
     "draftOf": "Bản nháp v{{version}}",
@@ -177,7 +177,7 @@
     "actions": "Thao tác",
     "fieldCount": "{{n}} trường",
     "ticketCount": "{{n}} đơn đã tạo",
-    "builder": "Dựng bố cục",
+    "builder": "Bố cục trường",
     "duplicate": "Nhân bản",
     "publish": "Xuất bản",
     "republish": "Xuất bản lại",
@@ -187,7 +187,9 @@
     "deleteTitle": "Xoá bản nháp {{name}} v{{version}}?",
     "deleteBody": "Mẫu đơn chưa từng được dùng nên xoá hẳn được. Thao tác không hoàn tác được.",
     "deleteDraftBody": "Chỉ xoá bản nháp — phiên bản v{{version}} đang dùng giữ nguyên.",
-    "deletedName": "bản nháp {{name}}"
+    "deletedName": "bản nháp {{name}}",
+    "hiddenWithdrawn": "Có {{n}} mẫu đơn đã thu hồi đang được ẩn.",
+    "showWithdrawn": "Hiện cả mẫu đơn đã thu hồi"
   },
   "publish": {
     "title": "Xuất bản mẫu đơn {{name}}",
@@ -197,8 +199,8 @@
     "replaceNote": "Phiên bản v{{old}} đang dùng sẽ chuyển sang lưu trữ; đơn đã gửi theo v{{old}} vẫn giữ cấu trúc cũ. Đơn mới dùng v{{next}}.",
     "invalid": "Chưa xuất bản được: còn {{n}} điều kiện chưa đạt.",
     "publish": "Xuất bản",
-    "fixLayout": "Dựng bố cục",
-    "fixWorkflow": "Chọn quy trình",
+    "fixLayout": "Mở Bố cục trường",
+    "fixWorkflow": "Chọn quy trình ở bước Thông tin",
     "missingCondition": "Bước {{step}} {{stepName}} có điều kiện {{condition}} nhưng mẫu đơn không có trường {{field}}.",
     "check1": {
       "passed": "Mẫu đơn có ít nhất một trường",
@@ -219,7 +221,9 @@
     "check5": {
       "passed": "Chưa vượt hạn mức số mẫu đơn xuất bản của gói",
       "failed": "Đã chạm hạn mức số mẫu đơn xuất bản của gói"
-    }
+    },
+    "alreadyPublished": "Phiên bản v{{version}} đang được dùng nên không có gì mới để xuất bản. Muốn thay đổi mẫu đơn: sửa thông tin chung hoặc bố cục rồi bấm Lưu — hệ thống tạo bản nháp v{{next}}, nhân viên vẫn dùng v{{version}} tới khi bạn xuất bản bản nháp đó.",
+    "oldVersion": "Đây là phiên bản cũ v{{version}} nên không xuất bản lại được. Mở phiên bản mới nhất để xuất bản, hoặc vào Lịch sử phiên bản và bấm Khôi phục nếu muốn dùng lại bố cục của bản này."
   },
   "archive": {
     "title": "Thu hồi mẫu đơn {{name}}",
@@ -250,7 +254,8 @@
     "openLatest": "Mở phiên bản mới nhất",
     "openVersions": "Xem các phiên bản",
     "publishedBanner": "Mẫu đơn này đang được dùng. Lưu thay đổi sẽ tạo bản nháp v{{next}}; nhân viên vẫn dùng v{{version}} tới khi bạn xuất bản lại. {{n}} đơn đã tạo theo phiên bản v{{version}} vẫn giữ nguyên cấu trúc cũ.",
-    "draftBanner": "Đây là bản nháp v{{version}}. Nhân viên vẫn dùng v{{published}} tới khi bạn xuất bản bản nháp này."
+    "draftBanner": "Đây là bản nháp v{{version}}. Nhân viên vẫn dùng v{{published}} tới khi bạn xuất bản bản nháp này.",
+    "draftCreated": "Đã lưu thành bản nháp v{{version}}. Nhân viên vẫn dùng v{{published}} tới khi bạn xuất bản bản nháp này."
   },
   "general": {
     "createTitle": "Mẫu đơn mới",
@@ -274,7 +279,7 @@
     "workflow": "Quy trình",
     "workflowPlaceholder": "Chọn quy trình đang dùng",
     "workflowOption": "{{name}} ({{n}} bước)",
-    "workflowInactive": "{{name}} (đã ngừng dùng)",
+    "workflowInactive": "{{name}} (đã lưu trữ)",
     "noWorkflows": "Chưa có quy trình nào đã xuất bản. Tạo quy trình trước khi xuất bản mẫu đơn.",
     "openWorkflows": "Mở danh sách quy trình",
     "viewDiagram": "Xem sơ đồ",
@@ -283,7 +288,9 @@
     "checkOk": "Mọi điều kiện của quy trình tham chiếu được trường có thật trong mẫu đơn này.",
     "checkBlocksPublish": "Vẫn lưu được, nhưng chưa xuất bản được tới khi sửa xong.",
     "missingCondition": "Bước {{step}} {{stepName}} có điều kiện {{condition}} nhưng mẫu đơn không có trường {{field}}.",
-    "toBuilder": "Sang bước dựng bố cục"
+    "toBuilder": "Sang bước Bố cục trường",
+    "nothingToSave": "Chưa có thay đổi nào để lưu.",
+    "openWorkflowConditions": "Thêm điều kiện cho các bước của quy trình {{name}} →"
   },
   "builder": {
     "paletteTitle": "Kiểu trường",
@@ -311,7 +318,8 @@
     "preview": "Xem trước",
     "publish": "Xuất bản",
     "brokenTitle": "{{n}} điều kiện quy trình sẽ không giải được",
-    "brokenItem": "{{workflow}} · Bước {{step}} {{stepName}} · {{condition}}"
+    "brokenItem": "{{workflow}} · Bước {{step}} {{stepName}} · {{condition}}",
+    "nothingToSave": "Chưa có thay đổi nào để lưu."
   },
   "field": {
     "modalTitle": "Thuộc tính trường {{name}}",
@@ -377,7 +385,9 @@
       "range": "Giá trị lớn nhất phải lớn hơn hoặc bằng giá trị nhỏ nhất.",
       "notAllowed": "Không dùng được với kiểu trường này.",
       "duplicate": "Các lựa chọn không được trùng nhau."
-    }
+    },
+    "pendingInvalid": "Trường này còn ô chưa hợp lệ nên chưa áp dụng được. Sửa các ô tô đỏ, hoặc bấm Bỏ thay đổi để quay về như cũ.",
+    "discard": "Bỏ thay đổi"
   },
   "references": {
     "title": "Trường đang bị điều kiện quy trình tham chiếu",
@@ -450,6 +460,7 @@
       "allowedExtensions": "đuôi tệp",
       "maxSizeMb": "dung lượng tối đa (MB)",
       "errorMessage": "thông báo lỗi"
-    }
+    },
+    "restoreBlocked": "Mẫu đơn đang có bản nháp v{{version}}. Mỗi mẫu đơn chỉ có một bản nháp — hãy xuất bản hoặc xoá bản nháp đó trước khi khôi phục bản khác."
   }
 }

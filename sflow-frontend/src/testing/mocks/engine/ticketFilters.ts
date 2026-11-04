@@ -14,6 +14,7 @@ import type { MockTicket, MockUser, TenantDb } from '../model';
 import { matchesQuery } from '../query';
 
 import { currentStepOf } from './ticketFlow';
+import { isAwaitingManualAssign, manualAssignerOf } from './ticketPeople';
 import { creatorDepartmentOf, departmentWithChildren, involvedUserIds, isHolder, managedDepartmentTree, overdueOf } from './ticketScope';
 
 const HOUR_MS = 3_600_000;
@@ -72,6 +73,13 @@ function matchesDelegation(db: TenantDb, user: MockUser, ticket: MockTicket, del
   return current.delegatedFromUserId === delegation.fromUserId && delegation.fromDate <= day && day <= delegation.toDate;
 }
 
+/** `true` khi bước hiện tại của đơn là bước giao tay đang chờ chính người này giao việc. */
+function awaitsAssignmentBy(db: TenantDb, user: MockUser, ticket: MockTicket): boolean {
+  const current = currentStepOf(db, ticket);
+  if (ticket.status !== 'PENDING' || !current || !isAwaitingManualAssign(current)) return false;
+  return manualAssignerOf(db, ticket, current)?.id === user.id;
+}
+
 /** Đơn đã gửi của các đơn vị người này làm trưởng (cả đơn vị con). */
 export function managedTickets(db: TenantDb, userId: number): MockTicket[] {
   const managed = managedDepartmentTree(db, userId);
@@ -93,6 +101,8 @@ export function ticketsInScope(endpoint: EndpointCode, db: TenantDb, user: MockU
       requirePermission(endpoint, db, user, 'TICKET_VIEW_OWN');
       return db.tickets.filter((ticket) => ticket.creatorUserId === user.id);
     case 'assigned':
+      // Lọc "chờ tôi giao việc" thay hẳn tập việc đang giữ bằng tập đơn có bước giao tay đang chờ chính người gọi giao
+      if (query.awaitingMyAssignment) return submitted.filter((ticket) => awaitsAssignmentBy(db, user, ticket));
       return submitted.filter((ticket) => isHolder(db, user, ticket) && matchesDelegation(db, user, ticket, query.delegationId));
     case 'related':
       return submitted.filter((ticket) => ticket.creatorUserId === user.id || involvedUserIds(db, ticket.id).has(user.id));

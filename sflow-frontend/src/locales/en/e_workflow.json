@@ -32,12 +32,6 @@
     "QUEUE": "Shared queue",
     "MANUAL": "Manual — the unit head assigns"
   },
-  "ruleHint": {
-    "ROUND_ROBIN": "Round robin: rotate through the candidates one by one.",
-    "LOAD_BALANCING": "Load balancing: give it to whoever has the fewest unfinished tasks; on a tie, whoever waited longest.",
-    "QUEUE": "Shared queue: nobody is assigned; everyone in the group sees the task and picks it up.",
-    "MANUAL": "Manual: the system only lists the candidates; the unit head picks the handler."
-  },
   "operator": {
     "EQ": "equals",
     "NE": "does not equal",
@@ -111,7 +105,10 @@
     "archiveBody": "After archiving, forms that use it keep the reference but cannot be published again until they are given another workflow.",
     "archiveForms": "{{n}} forms affected:",
     "archiveNoForms": "No form uses this workflow.",
-    "archiveOk": "Archive"
+    "archiveOk": "Archive",
+    "deleteBlockedReason": "Cannot delete: {{n}} forms are assigned to this workflow. Assign them to another workflow first.",
+    "hiddenArchived": "{{n}} archived workflows are hidden.",
+    "showArchived": "Show archived workflows"
   },
   "suggestions": {
     "done": "Created {{n}} draft workflows from suggestions",
@@ -184,14 +181,14 @@
     "editName": "Edit workflow name",
     "editDescription": "Edit description",
     "noDescription": "No description.",
-    "inUse": "This workflow is used by {{forms}} forms and has {{tickets}} running requests. <b>Changes here do not affect running requests</b> — each request runs on its own copy of the steps.",
+    "inUse": "This workflow is used by {{forms}} forms and has {{tickets}} running requests. <b>Running requests do not change</b> — each runs on its own copy of the steps; <b>requests submitted from now on use the new setup immediately</b>.",
     "archived": "This workflow is archived — forms cannot be published with it until they are given another workflow.",
     "missingTitle": "Not ready to publish",
     "stepsTitle": "Steps — run one after another in order",
     "stepCounter": "{{n}}/{{max}} steps",
     "addStep": "Add step",
     "emptySteps": "The workflow has no steps yet. Each step is a person or a group of people the request must go through. Steps run one after another in order.",
-    "branchNote": "Branching is expressed by conditions that skip a step, not by parallel branches: a step with conditions only runs when the request data meets them; otherwise it is skipped.",
+    "branchNote": "Steps run one after another. To run a step only in some cases, give it a condition — for example \"Director approval\" only runs when the amount is over 10 million; requests that don't match skip that step.",
     "handler": "Handler: {{summary}}",
     "condition": "Condition: {{summary}}",
     "dragStep": "Drag to reorder step {{name}}",
@@ -237,7 +234,8 @@
     "otherChecksLater": "The remaining checks run once the workflow has at least one step.",
     "addFirstStep": "Add the first step",
     "fixStep": "Fix step {{n}}",
-    "publish": "Publish"
+    "publish": "Publish",
+    "nextHint": "After publishing: create a form that uses this workflow (keep it as a draft), then come back to add step conditions if needed."
   },
   "step": {
     "createTitle": "Add step",
@@ -262,7 +260,7 @@
     "approverSection": "Who handles this step?",
     "approverQuestion": "How to determine the candidates",
     "rankLevel": "Highest rank number",
-    "rankHint": "Takes people whose job title rank is at most this number — the smaller, the more senior.",
+    "rankHint": "Rank 1 is the highest position. Entering 3 takes everyone whose position is rank 1, 2 or 3.",
     "rankRequired": "Enter a rank from 1 to 99.",
     "noPositions": "No job titles yet. Set them up first in",
     "positionsLink": "Job titles",
@@ -280,9 +278,9 @@
     "previewManagerHint": "Always exactly one person: the head of the submitter's unit — if the unit has no head, it moves up to the parent unit. Pick a submitter to try it.",
     "previewIncomplete": "Fill in the fields on the left to see the candidates.",
     "previewCount": "{{n}} people match:",
-    "previewOne": "Resolves to exactly 1 person: {{name}}. The assignment rule will not be used.",
-    "previewOneButMany": "Only 1 person today ({{name}}), but this option can resolve to several people as staff changes — an assignment rule is still required.",
-    "previewMany": "Resolves to MORE than 1 person — choose an assignment rule.",
+    "previewOne": "Found exactly 1 person: {{name}}. No need to choose how to pick a person.",
+    "previewOneButMany": "Today there is only 1 person ({{name}}), but this method may find several people as staff change — you still have to choose how to pick a person.",
+    "previewMany": "Found MORE than 1 person — choose how to pick a person in the section below.",
     "previewEmpty": "The current setting resolves to no candidate. Requests will go to the fallback person.",
     "previewEmptyHint": {
       "DEPARTMENT_MANAGER": "Do the submitter's unit and its parent units have no head?",
@@ -291,10 +289,10 @@
       "SPECIFIC_ROLE": "Does no active person hold this role?",
       "DEPARTMENT_POOL": "Does the department have no active staff?"
     },
-    "ruleSection": "Assignment rule when there are several candidates",
-    "ruleQuestion": "Who to pick among the candidates",
-    "ruleRequiredNote": "Required — the system applies no default rule.",
-    "ruleOptionalNote": "Optional — this option always resolves to exactly one person, so the rule is never used.",
+    "ruleSection": "When several people qualify, who gets the task?",
+    "ruleQuestion": "How to pick one person from the group",
+    "ruleRequiredNote": "Required — the system never picks a method for you.",
+    "ruleOptionalNote": "Not needed — the method above always finds exactly one person.",
     "ruleReadOnly": "You are not allowed to change the assignment rule.",
     "fallbackSection": "Fallback and deadline",
     "fallback": "Fallback person",
@@ -306,14 +304,13 @@
     "slaRange": "Enter 1 to 8760 hours.",
     "conditions": "Configure conditions",
     "back": "Back",
-    "save": "Save step"
+    "save": "Save step",
+    "conditionsAfterSave": "Save the step first, then you can add conditions."
   },
   "conditions": {
     "title": "Conditions — {{name}}",
     "intro": "Step <b>{{name}}</b> only runs when:",
     "empty": "This step currently <b>always runs</b>. Add conditions if it should only run in some cases, for example only for leave longer than 3 days.",
-    "noForms": "No form uses this workflow yet, so there is no list of fields to choose from. Assign the workflow to a form first.",
-    "noFormsLink": "Open the form details page",
     "fieldPlaceholder": "Select a field",
     "operatorPlaceholder": "Operator",
     "valuePlaceholder": "Value",
@@ -347,7 +344,9 @@
     "save": "Save conditions",
     "clearAll": "Remove all conditions",
     "clearTitle": "Remove all conditions of this step?",
-    "clearBody": "The step will run for every request again."
+    "clearBody": "The step will run for every request again.",
+    "needForm": "No form uses this workflow yet, so there are no fields to choose from — follow the guide above.",
+    "orderNote": "Conditions are evaluated from top to bottom: the result of the rows above is joined to the next row with that row's AND / OR. For example, A AND B OR C means (A and B) or C."
   },
   "diagram": {
     "title": "Diagram — {{name}}",
@@ -377,5 +376,22 @@
     "noFallback": "Company administrator (default)",
     "conditions": "Conditions",
     "editStep": "Edit step"
+  },
+  "guide": {
+    "title": "Step conditions use the fields of a form, so follow these 4 steps in order:",
+    "step1": "Publish the workflow (no conditions needed yet)",
+    "step2": "Create a draft form, assign this workflow and add its fields",
+    "step3": "Come back here to add the step conditions",
+    "step4": "Publish the form — only then can employees submit requests",
+    "openSteps": "Open the steps page to publish",
+    "newForm": "Create a form that uses this workflow",
+    "existingForm": "Or assign it to an existing form",
+    "safeNote": "While the form is still a draft nobody can submit requests, so a workflow that is temporarily missing conditions affects no one."
+  },
+  "ruleDescription": {
+    "ROUND_ROBIN": "Each person in the group takes a turn, in rotation.",
+    "LOAD_BALANCING": "Assigned to the person with the fewest unfinished tasks.",
+    "QUEUE": "Not assigned to anyone — everyone in the group sees the task and claims it themselves.",
+    "MANUAL": "The head of the step's handling department (or of the requester's unit when the step has none) picks the handler from the group."
   }
 }

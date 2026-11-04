@@ -8,15 +8,15 @@ import { InfoCircleOutlined } from '@ant-design/icons';
 import { Alert, Button, Col, Flex, Form, Input, List, Radio, Row, Select, Space, theme, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 
+import { DisabledReason } from '@/components/feedback/DisabledReason';
 import { MessageText } from '@/components/feedback/MessageText';
 import { QueryStateView } from '@/components/feedback/QueryStateView';
 import { FormActions } from '@/components/form/FormActions';
 import { FormErrorAlert } from '@/components/form/FormErrorAlert';
 import { useServerFieldErrors } from '@/components/form/useServerFieldErrors';
 import { UnsavedChangesDialog } from '@/components/modal/UnsavedChangesDialog';
-import { TransitionLink } from '@/components/motion/TransitionLink';
 import { PageContainer } from '@/components/page/PageContainer';
 import { SectionCard } from '@/components/page/SectionCard';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
@@ -30,6 +30,8 @@ import { FormEditorHeader, type FormEditorStep } from '../components/FormEditorH
 import { PublishFormModal } from '../components/PublishFormModal';
 import type { FormDetail, FormGeneralInput, MissingCondition } from '../types/form';
 import { conditionText } from '../utils/conditionText';
+import { announceDraftCreated } from '../utils/draftNotice';
+import { isOldVersion } from '../utils/formStatus';
 
 const CODE_PATTERN = /^[A-Z0-9_-]+$/;
 const CODE_MIN = 2;
@@ -127,6 +129,7 @@ function GeneralForm({ form: detail }: { form: FormDetail | undefined }) {
   const navigate = useAppNavigate();
   const screenPath = useTenantScreenPath();
   const [form] = Form.useForm<GeneralValues>();
+  const [searchParams] = useSearchParams();
   const applyFieldErrors = useServerFieldErrors(form);
   const save = useSaveFormGeneral();
   const categories = useFormCategories();
@@ -138,7 +141,11 @@ function GeneralForm({ form: detail }: { form: FormDetail | undefined }) {
   const canEditWorkflows = usePermission('WORKFLOW_EDIT');
   const canViewWorkflows = usePermission('WORKFLOW_VIEW');
   const isCreate = detail === undefined;
-  const canSave = isCreate ? canCreate : canEdit;
+  // Mở từ trang điều kiện của một quy trình ("Tạo mẫu đơn dùng quy trình này") thì chọn sẵn quy trình đó
+  const presetWorkflowId = isCreate ? parseId(searchParams.get('workflowId') ?? undefined) : null;
+  // Bản cũ chỉ xem: sửa và lưu ở đây sẽ ghi đè bản nháp bằng cấu trúc cũ mà không qua bước Khôi phục có hỏi xác nhận
+  const isReadOnlyVersion = detail !== undefined && isOldVersion(detail);
+  const canSave = (isCreate ? canCreate : canEdit) && !isReadOnlyVersion;
   const [dirty, setDirty] = useState(false);
   const [leaveTarget, setLeaveTarget] = useState<string | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
@@ -168,6 +175,7 @@ function GeneralForm({ form: detail }: { form: FormDetail | undefined }) {
     try {
       const saved = await save.mutateAsync({ id: detail?.id ?? null, input });
       setDirty(false);
+      announceDraftCreated(saved, t);
       return saved.id;
     } catch (error) {
       applyFieldErrors(error);
@@ -214,7 +222,7 @@ function GeneralForm({ form: detail }: { form: FormDetail | undefined }) {
         <Form<GeneralValues>
           form={form}
           layout="vertical"
-          initialValues={toValues(detail)}
+          initialValues={presetWorkflowId === null ? toValues(detail) : { ...toValues(detail), workflowId: presetWorkflowId }}
           disabled={!canSave}
           onValuesChange={() => setDirty(true)}
           onFinish={(values) => void submit(values)}
@@ -259,7 +267,11 @@ function GeneralForm({ form: detail }: { form: FormDetail | undefined }) {
                   categoryEmpty ? (
                     <Space size={4}>
                       {t('general.noCategories')}
-                      {canEditCategories ? <TransitionLink to={screenPath('SCR-39')}>{t('general.openCategories')}</TransitionLink> : null}
+                      {canEditCategories ? (
+                        <Button type="link" size="small" disabled={false} style={{ padding: 0 }} onClick={() => leaveTo(screenPath('SCR-39'))}>
+                          {t('general.openCategories')}
+                        </Button>
+                      ) : null}
                     </Space>
                   ) : undefined
                 }
@@ -298,7 +310,11 @@ function GeneralForm({ form: detail }: { form: FormDetail | undefined }) {
                 workflowEmpty ? (
                   <Space size={4}>
                     {t('general.noWorkflows')}
-                    {canViewWorkflows ? <TransitionLink to={screenPath('SCR-45')}>{t('general.openWorkflows')}</TransitionLink> : null}
+                    {canViewWorkflows ? (
+                      <Button type="link" size="small" disabled={false} style={{ padding: 0 }} onClick={() => leaveTo(screenPath('SCR-45'))}>
+                        {t('general.openWorkflows')}
+                      </Button>
+                    ) : null}
                   </Space>
                 ) : undefined
               }
@@ -319,6 +335,17 @@ function GeneralForm({ form: detail }: { form: FormDetail | undefined }) {
             </Space>
           </Flex>
           <WorkflowCheckResult formId={detail?.id ?? null} workflowId={workflowId} workflowName={selectedWorkflowName} />
+          {detail?.workflow && detail.workflow.id === workflowId && canEditWorkflows && !isReadOnlyVersion ? (
+            <Button
+              type="link"
+              disabled={false}
+              data-testid="open-workflow-conditions"
+              style={{ padding: 0, marginTop: token.marginXS }}
+              onClick={() => leaveTo(screenPath('SCR-46', { workflowId: detail.workflow?.id ?? 0 }))}
+            >
+              {t('general.openWorkflowConditions', { name: detail.workflow.workflowName })}
+            </Button>
+          ) : null}
           <FormActions>
             <Button disabled={false} onClick={() => leaveTo(screenPath('SCR-40'))}>
               {t('common:action.cancel')}
@@ -328,10 +355,17 @@ function GeneralForm({ form: detail }: { form: FormDetail | undefined }) {
                 {t('general.toBuilder')}
               </Button>
             ) : null}
-            {canSave ? (
+            {canSave && (isCreate || dirty) ? (
               <Button type="primary" htmlType="submit" loading={save.isPending}>
                 {t('common:action.save')}
               </Button>
+            ) : null}
+            {canSave && !isCreate && !dirty ? (
+              <DisabledReason reason={t('general.nothingToSave')}>
+                <Button type="primary" disabled>
+                  {t('common:action.save')}
+                </Button>
+              </DisabledReason>
             ) : null}
           </FormActions>
         </Form>

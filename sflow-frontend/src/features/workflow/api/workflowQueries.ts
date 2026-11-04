@@ -24,11 +24,12 @@ import { workflowApi } from './workflowApi';
 /** Mọi thay đổi làm mới cả nhóm: số bước, số mẫu đơn, kết quả kiểm hợp lệ liên quan nhau. */
 const WORKFLOW_KEYS = [queryKeys.workflows.all];
 
-/** Một trang bảng quy trình. */
-export function useWorkflowList(query: WorkflowQuery) {
+/** Một trang bảng quy trình; `enabled` = false thì không nạp. */
+export function useWorkflowList(query: WorkflowQuery, enabled = true) {
   return useQuery({
     queryKey: queryKeys.workflows.list(query),
     queryFn: () => workflowApi.listWorkflows(query),
+    enabled,
     placeholderData: keepPreviousData,
     meta: { errorMode: 'inline' },
   });

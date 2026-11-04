@@ -58,11 +58,12 @@ export function useDeleteCategory() {
   });
 }
 
-/** Một trang bảng mẫu đơn kèm hạn mức. */
-export function useFormList(query: FormQuery) {
+/** Một trang bảng mẫu đơn kèm hạn mức; `enabled` = false thì không nạp. */
+export function useFormList(query: FormQuery, enabled = true) {
   return useQuery({
     queryKey: queryKeys.forms.list(query),
     queryFn: () => formApi.listForms(query),
+    enabled,
     placeholderData: keepPreviousData,
     meta: { errorMode: 'inline' },
   });

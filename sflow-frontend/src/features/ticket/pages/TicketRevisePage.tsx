@@ -73,6 +73,10 @@ function RevisionBanner({ ticket, request }: { ticket: TicketDetail; request: Ti
               <Typography.Text strong data-testid="revision-comment">
                 “{request.comment}”
               </Typography.Text>
+              {/* Nói trước bấm Gửi lại thì đơn về đâu — người gửi hay lo đơn phải đi lại từ đầu */}
+              <Typography.Text data-testid="revision-returns-to">
+                {t('revise.returnsTo', { step: request.stepName ?? '', name: request.actor?.fullName ?? '' })}
+              </Typography.Text>
             </Flex>
           ) : null
         }
@@ -334,8 +338,9 @@ function ReviseEditor({ ticket, request, onLeaving }: ReviseEditorProps) {
         {isPhone ? cancelButton : null}
         <FormActions stickyOnPhone>
           {isPhone ? null : cancelButton}
+          {/* "Thoát" thay "Huỷ" — nằm cạnh nút Huỷ đơn nên dễ hiểu nhầm là huỷ cả đơn */}
           <Button disabled={busy} onClick={() => leaveTo(detailPath)}>
-            {t('common:action.cancel')}
+            {t('revise.exit')}
           </Button>
           <Button disabled={busy} loading={busy && saveDraft.isPending} onClick={() => void onSaveDraft()}>
             {t('compose.saveDraft')}

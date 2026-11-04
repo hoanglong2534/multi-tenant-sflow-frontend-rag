@@ -1,7 +1,8 @@
 /**
  * Hộp "Xuất bản mẫu đơn": chạy năm điều kiện ở máy chủ (có trường · đã gán quy trình · quy trình đang dùng · điều kiện của
  * quy trình tìm được trường · còn hạn mức gói) rồi hiện kết quả. Đạt hết thì hỏi xác nhận kèm tóm tắt; thiếu thì liệt kê
- * từng điều kiện còn thiếu kèm liên kết sửa, chỉ có nút "Đã hiểu". Máy chủ vẫn kiểm lại khi bấm Xuất bản.
+ * từng điều kiện còn thiếu kèm liên kết sửa, chỉ có nút "Đã hiểu". Máy chủ vẫn kiểm lại khi bấm Xuất bản. Phiên bản không
+ * còn xuất bản được (đang dùng sẵn, hoặc là bản cũ) thì hộp không chạy kiểm mà nói vì sao và phải làm gì.
  */
 import { CheckCircleFilled, CloseCircleFilled } from '@ant-design/icons';
 import { Alert, Button, Flex, List, Modal, Spin, theme, Typography } from 'antd';
@@ -60,6 +61,47 @@ function FailedCheckDetail({ check, form }: { check: PublishCheck; form: FormDet
   return detail;
 }
 
+/** Vì sao một phiên bản không xuất bản được nữa. */
+type PublishBlock = 'oldVersion' | 'alreadyPublished';
+
+/**
+ * Phiên bản này còn xuất bản được không: bản nháp và bản đã thu hồi mà vẫn là bản mới nhất thì được.
+ * @returns lý do không xuất bản được, `null` khi được.
+ */
+function publishBlockOf(form: FormDetail): PublishBlock | null {
+  if (form.id !== form.latestVersionId) return 'oldVersion';
+  if (form.status === 'PUBLISHED') return 'alreadyPublished';
+  return null;
+}
+
+/** Câu giải thích khi phiên bản không xuất bản được nữa, kèm lối đi tiếp. */
+function PublishBlockedNotice({ block, form, onNavigate }: { block: PublishBlock; form: FormDetail; onNavigate: () => void }) {
+  const { t } = useTranslation('d_form');
+  const { token } = theme.useToken();
+  const screenPath = useTenantScreenPath();
+  if (block === 'alreadyPublished') {
+    return <Alert type="info" showIcon data-testid="publish-blocked" message={t('publish.alreadyPublished', { version: form.version, next: form.version + 1 })} />;
+  }
+  return (
+    <Alert
+      type="info"
+      showIcon
+      data-testid="publish-blocked"
+      message={t('publish.oldVersion', { version: form.version })}
+      description={
+        <Flex gap={token.margin} wrap>
+          <TransitionLink to={screenPath('SCR-41', { formId: form.latestVersionId })} onClick={onNavigate}>
+            {t('editor.openLatest')}
+          </TransitionLink>
+          <TransitionLink to={screenPath('SCR-44', { formId: form.id })} onClick={onNavigate}>
+            {t('editor.openVersions')}
+          </TransitionLink>
+        </Flex>
+      }
+    />
+  );
+}
+
 /** Tên điều kiện xuất bản theo ngôn ngữ giao diện; điều kiện 3 kèm tên quy trình. */
 function checkLabel(check: PublishCheck, form: FormDetail, passed: boolean, t: TFunction): string {
   const state = passed ? 'passed' : 'failed';
@@ -71,8 +113,10 @@ export function PublishFormModal({ formId, onClose, onPublished }: PublishFormMo
   const { t } = useTranslation(['d_form', 'common']);
   const { token } = theme.useToken();
   const open = formId !== null;
-  const checks = usePublishCheck(formId);
   const form = useFormTemplate(formId);
+  const block = form.data ? publishBlockOf(form.data) : null;
+  // Chỉ chạy kiểm khi đã biết phiên bản còn xuất bản được — không thì danh sách "đạt hết" làm người dùng tưởng bấm được
+  const checks = usePublishCheck(form.data && block === null ? formId : null);
   const publish = usePublishForm();
   // Lỗi máy chủ trả khi bấm Xuất bản — điều kiện đổi sau lần kiểm
   const [rejection, setRejection] = useState<unknown>(null);
@@ -111,6 +155,8 @@ export function PublishFormModal({ formId, onClose, onPublished }: PublishFormMo
     );
   } else if (checks.error || form.error || !detail) {
     body = <Alert type="error" showIcon message={<MessageText code="MSG-50" />} />;
+  } else if (block !== null) {
+    body = <PublishBlockedNotice block={block} form={detail} onNavigate={close} />;
   } else {
     const rejectionCode = isAppError(rejection) && isMsgCode(rejection.code) ? rejection.code : null;
     const willReplace = detail.publishedVersion !== null && detail.publishedVersion !== detail.version;

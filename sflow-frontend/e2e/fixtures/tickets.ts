@@ -40,10 +40,18 @@ export async function loginBcPhong(page: Page, username: string) {
 }
 
 /**
+ * Chờ đầu dò gỡ lỗi của mock gắn xong lên trang. Đầu dò nạp lười sau khi trang mở, nên đọc ngay sau `goto` có thể chưa có.
+ */
+async function waitForDebugProbe(page: Page) {
+  await page.waitForFunction(() => '__sflowDebug' in window);
+}
+
+/**
  * Sửa thẳng dữ liệu mock của trình duyệt (như một người khác vừa thao tác ở nơi khác) rồi ghi xuống bộ nhớ trình duyệt để
  * lần đọc sau thấy ngay. `script` nhận `tenant` (vùng dữ liệu BC Phong) và `master` (dữ liệu nền tảng).
  */
 export async function mutateMockDb(page: Page, script: string) {
+  await waitForDebugProbe(page);
   await page.evaluate((body) => {
     const probe = (window as unknown as { __sflowDebug: { db(): { master: unknown; tenantDbs: Record<string, unknown> } } }).__sflowDebug;
     const db = probe.db();
@@ -54,6 +62,7 @@ export async function mutateMockDb(page: Page, script: string) {
 
 /** Đọc mã một đơn mẫu từ dữ liệu mock. */
 export async function ticketCodeOf(page: Page, ticketId: number): Promise<string> {
+  await waitForDebugProbe(page);
   return page.evaluate((id) => {
     const probe = (window as unknown as { __sflowDebug: { db(): { tenantDbs: Record<string, { tickets: { id: number; ticketCode: string }[] }> } } }).__sflowDebug;
     return probe.db().tenantDbs.bcphong?.tickets.find((ticket) => ticket.id === id)?.ticketCode ?? '';

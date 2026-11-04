@@ -117,8 +117,17 @@ function RowActions({ row, onOpen }: { row: WorkflowRow; onOpen: (patch: Partial
   if (canEdit && row.status === 'PUBLISHED') {
     items.push({ key: 'archive', label: t('list.archive'), onClick: () => onOpen({ archive: { id: row.id, workflowName: row.workflowName } }) });
   }
-  if (canEdit && row.status === 'DRAFT' && row.formCount === 0) {
-    items.push({ key: 'delete', label: t('common:action.delete'), danger: true, onClick: confirmDelete });
+  // Bản nháp đã có mẫu đơn gán thì không xoá được — vẫn hiện mục, khoá kèm lý do thay vì để mục biến mất không lời giải thích
+  if (canEdit && row.status === 'DRAFT') {
+    const deleteBlocked = row.formCount > 0;
+    const deleteLabel = t('common:action.delete');
+    items.push({
+      key: 'delete',
+      label: deleteBlocked ? <DisabledReason reason={t('list.deleteBlockedReason', { n: row.formCount })}>{deleteLabel}</DisabledReason> : deleteLabel,
+      danger: !deleteBlocked,
+      disabled: deleteBlocked,
+      onClick: confirmDelete,
+    });
   }
 
   const diagramButton = (
@@ -255,6 +264,10 @@ export function WorkflowListPage() {
   const [dialogs, setDialogs] = useState<OpenDialogs>({ publish: null, archive: null });
   const statuses = toStatuses(params.filters.status);
   const workflows = useWorkflowList({ page: params.page, size: params.size, q: params.filters.q, status: statuses, sort: sort ? [sort] : undefined });
+  // Bộ lọc mặc định ẩn quy trình đã lưu trữ — đếm riêng để nhắc người dùng chúng vẫn còn
+  const hidesArchived = !statuses.includes('ARCHIVED');
+  const archived = useWorkflowList({ page: 0, size: 1, q: params.filters.q, status: ['ARCHIVED'] }, hidesArchived);
+  const hiddenArchivedCount = hidesArchived ? (archived.data?.meta.totalElements ?? 0) : 0;
   const openDialog = (patch: Partial<OpenDialogs>) => setDialogs((current) => ({ ...current, ...patch }));
   const columns = useColumns(visibleOptional, openDialog);
   const hasNoWorkflows = !params.isFiltered && workflows.data?.meta.totalElements === 0;
@@ -327,6 +340,14 @@ export function WorkflowListPage() {
               isFiltered={params.isFiltered}
               onClearFilters={params.clearFilters}
             />
+            {hiddenArchivedCount > 0 ? (
+              <Typography.Text type="secondary" data-testid="hidden-archived">
+                {t('list.hiddenArchived', { n: hiddenArchivedCount })}{' '}
+                <Button type="link" size="small" style={{ padding: 0 }} onClick={() => params.setFilters({ status: [...statuses, 'ARCHIVED'] })}>
+                  {t('list.showArchived')}
+                </Button>
+              </Typography.Text>
+            ) : null}
           </>
         )}
       </SectionCard>

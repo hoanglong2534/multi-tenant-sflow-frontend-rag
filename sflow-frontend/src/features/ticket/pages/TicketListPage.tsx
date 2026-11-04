@@ -9,7 +9,8 @@
  * hook ở ticketQueries.ts.
  */
 import { CheckCircleFilled, ClockCircleOutlined, ExclamationCircleFilled } from '@ant-design/icons';
-import { Button, Checkbox, DatePicker, Flex, Select, Space, Tabs, TreeSelect, Typography, theme } from 'antd';
+import { Button, Checkbox, DatePicker, Flex, Modal, Select, Space, Tabs, TreeSelect, Typography, theme } from 'antd';
+import type { TFunction } from 'i18next';
 import type { ColumnsType } from 'antd/es/table';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -37,6 +38,7 @@ import { formatDate, formatRelativeTime, toApiDate } from '@/utils/format/dateTi
 
 import { ticketApi } from '../api/ticketApi';
 import { useFormCatalog, useTicket, useTicketCount, useTicketList } from '../api/ticketQueries';
+import { AssignedReminder } from '../components/AssignedReminder';
 import { ApproveStepModal } from '../components/StepDecisionModals';
 import { DeadlineTag, PriorityTag, TicketStatusTag } from '../components/TicketTags';
 import type { TicketListQuery, TicketRow, TicketScope } from '../types/ticket';
@@ -53,6 +55,7 @@ const FILTERS = {
   departmentId: 'list',
   overdue: 'text',
   delegationId: 'text',
+  awaiting: 'text',
   handledBy: 'text',
   handledName: 'text',
   handledFrom: 'text',
@@ -74,6 +77,8 @@ const REPORT_FILTERS_CLEARED = {
 };
 /** Giá trị bộ lọc "chỉ quá hạn" trên địa chỉ. */
 const OVERDUE_ON = '1';
+/** Giá trị tham số `awaiting` trên địa chỉ khi đang xem các đơn chờ chính mình giao việc. */
+const AWAITING_ON = '1';
 const FILTER_WIDTH = 200;
 const API_DATE = 'YYYY-MM-DD';
 /** Số ngày của hai nút nhanh "7 ngày", "30 ngày". */
@@ -105,6 +110,14 @@ function toStatuses(values: string[]): TicketStatus[] {
   return values.filter((value): value is TicketStatus => (TICKET_STATUSES as readonly string[]).includes(value));
 }
 
+/** Ai đang giữ bước hiện tại; chưa ai giữ thì nói đơn đang chờ gì để người xem biết vì sao. */
+function holderTextOf(row: TicketRow, t: TFunction): string {
+  if (row.assignee) return row.assignee.fullName;
+  if (row.currentStep?.assignedByRule === 'QUEUE') return t('list.waitingQueue');
+  if (row.currentStep?.assignedByRule === 'MANUAL') return t('list.waitingManual');
+  return t('list.noHolder');
+}
+
 /**
  * Ô đơn ba tầng: mã đơn kèm chỉ báo hạn · loại đơn, người gửi, thời điểm · bước đang xử lý và người giữ.
  * @param tags nhãn đặt cạnh mã đơn ở tầng đầu — thẻ đơn trên điện thoại đưa trạng thái lên đây.
@@ -120,7 +133,7 @@ function TicketCell({ row, tags }: { row: TicketRow; tags?: ReactNode }) {
   let signal = null;
   if (row.overdue === 'OVERDUE') signal = <ExclamationCircleFilled aria-label={t('list.overdueIcon')} style={{ color: token.colorError }} />;
   else if (row.overdue === 'NEAR') signal = <ClockCircleOutlined aria-label={t('list.nearIcon')} style={{ color: token.colorWarning }} />;
-  const holder = row.assignee?.fullName ?? t('list.noHolder');
+  const holder = holderTextOf(row, t);
   return (
     <Flex vertical gap={2} data-testid="ticket-row">
       <Space size={token.marginXS} wrap>
@@ -180,14 +193,42 @@ function RowAction({ row, onQuickApprove }: { row: TicketRow; onQuickApprove: ((
 }
 
 /**
- * Popup duyệt nhanh một đơn từ danh sách: tải chi tiết đơn rồi mở popup duyệt; đơn không còn duyệt được (đã có người quyết,
- * bước là bước thực hiện mà thiếu quyền) thì không mở.
+ * Popup duyệt nhanh một đơn từ danh sách: tải chi tiết đơn rồi mở popup duyệt. Đơn không duyệt nhanh được (người khác vừa
+ * xử lý, hoặc bước cần thao tác khác ở trang chi tiết) thì báo lý do và cho mở đơn — không im lặng như chưa bấm.
  */
 function QuickApprove({ ticketId, onClose }: { ticketId: number; onClose: () => void }) {
+  const { t } = useTranslation(['f_ticket', 'common']);
+  const navigate = useAppNavigate();
+  const screenPath = useTenantScreenPath();
   const ticketQuery = useTicket(ticketId);
   const ticket = ticketQuery.data;
-  if (!ticket || !ticket.allowedActions.includes('APPROVE')) return null;
-  return <ApproveStepModal ticket={ticket} open onClose={onClose} />;
+  // Chốt hộp nào ở lần nạp đầu: duyệt xong thì đơn nạp lại hết quyền duyệt — đổi hộp lúc đó sẽ tháo hộp duyệt trước khi nó
+  // kịp tự đóng, và hộp "không duyệt được" hiện nhầm
+  const [canApproveAtOpen, setCanApproveAtOpen] = useState<boolean | null>(null);
+  if (ticket && canApproveAtOpen === null) setCanApproveAtOpen(ticket.allowedActions.includes('APPROVE'));
+  if (!ticket || canApproveAtOpen === null) return null;
+  if (canApproveAtOpen) return <ApproveStepModal ticket={ticket} open onClose={onClose} />;
+  const openTicket = () => {
+    onClose();
+    navigate(screenPath('SCR-54', { ticketId }));
+  };
+  return (
+    <Modal
+      open
+      title={t('list.quickApproveUnavailableTitle')}
+      onCancel={onClose}
+      footer={[
+        <Button key="close" onClick={onClose}>
+          {t('common:action.close')}
+        </Button>,
+        <Button key="open" type="primary" onClick={openTicket}>
+          {t('list.openTicket')}
+        </Button>,
+      ]}
+    >
+      <Typography.Paragraph data-testid="quick-approve-unavailable">{t('list.quickApproveUnavailable')}</Typography.Paragraph>
+    </Modal>
+  );
 }
 
 /** Nhãn trạng thái và độ ưu tiên của đơn. */
@@ -276,6 +317,8 @@ export function TicketListPage() {
   const isWideTab = scope === 'department' || scope === 'all';
   const departmentIds = isWideTab ? toIds(params.filters.departmentId) : [];
   const delegationId = scope === 'assigned' ? toId(params.filters.delegationId) : undefined;
+  // Bấm "Xem các đơn" ở dải nhắc: mục chờ tôi xử lý chuyển sang các đơn đang chờ chính mình giao việc
+  const awaitingMyAssignment = scope === 'assigned' && params.filters.awaiting === AWAITING_ON;
   const handledBy = toId(params.filters.handledBy);
   const duration = toDurationBucket(params.filters.duration);
 
@@ -291,6 +334,7 @@ export function TicketListPage() {
     departmentId: departmentIds.length > 0 ? departmentIds : undefined,
     overdueOnly: params.filters.overdue === OVERDUE_ON,
     delegationId,
+    awaitingMyAssignment: awaitingMyAssignment || undefined,
     handledBy,
     handledFrom: handledBy === undefined ? undefined : params.filters.handledFrom,
     handledTo: handledBy === undefined ? undefined : params.filters.handledTo,
@@ -329,6 +373,7 @@ export function TicketListPage() {
       departmentId: [],
       overdue: undefined,
       delegationId: undefined,
+      awaiting: undefined,
       ...REPORT_FILTERS_CLEARED,
     });
   const isFiltered =
@@ -339,6 +384,7 @@ export function TicketListPage() {
     Boolean(params.filters.from) ||
     departmentIds.length > 0 ||
     delegationId !== undefined ||
+    awaitingMyAssignment ||
     handledBy !== undefined ||
     Boolean(params.filters.completedFrom || params.filters.completedTo) ||
     duration !== undefined ||
@@ -364,6 +410,7 @@ export function TicketListPage() {
   }
   if (params.filters.overdue === OVERDUE_ON) chips.push({ key: 'overdue', label: t('list.overdueOnly'), onRemove: () => params.setFilters({ overdue: undefined }) });
   if (delegationId) chips.push({ key: 'delegation', label: t('list.delegationChip'), onRemove: () => params.setFilters({ delegationId: undefined }) });
+  if (awaitingMyAssignment) chips.push({ key: 'awaiting', label: t('list.awaitingChip'), onRemove: () => params.setFilters({ awaiting: undefined }) });
   if (handledBy !== undefined) {
     const name = params.filters.handledName ?? `#${handledBy}`;
     chips.push({
@@ -417,8 +464,11 @@ export function TicketListPage() {
         <Tabs
           activeKey={scope ?? undefined}
           items={tabItems}
-          onChange={(key) => params.setFilters({ tab: key, departmentId: [], delegationId: undefined, sort: undefined })}
+          onChange={(key) => params.setFilters({ tab: key, departmentId: [], delegationId: undefined, awaiting: undefined, sort: undefined })}
         />
+        {scope === 'assigned' ? (
+          <AssignedReminder showingAwaiting={awaitingMyAssignment} onShowAwaiting={() => params.setFilters({ awaiting: AWAITING_ON, delegationId: undefined })} />
+        ) : null}
         <FilterBar
           chips={chips}
           onClearAll={clearFilters}

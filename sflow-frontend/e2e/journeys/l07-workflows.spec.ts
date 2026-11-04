@@ -123,12 +123,12 @@ test('Thêm bước theo cấp bậc: xem trước ra nhiều người, lưu khi
   await expect(page.getByTestId('candidate-list')).toContainText('Phạm Quốc Hùng');
   await expect(page.getByTestId('candidate-list')).toContainText('Lê Minh Châu');
   await expect(page.getByTestId('candidate-conclusion')).toContainText('NHIỀU hơn 1 người');
-  await expect(page.getByTestId('rule-note')).toHaveText('Bắt buộc chọn — hệ thống không áp luật mặc định.');
+  await expect(page.getByTestId('rule-note')).toHaveText('Bắt buộc chọn — hệ thống không tự chọn cách nào thay bạn.');
 
   await page.getByRole('button', { name: 'Lưu bước' }).click();
   await expect(page.getByText('có thể giải ra nhiều người xử lý nhưng chưa chọn luật chọn')).toBeVisible();
   await page.getByText('Chia đều', { exact: true }).click();
-  await expect(page.getByText('Chia đều: xoay vòng lần lượt')).toBeVisible();
+  await expect(page.getByText('Lần lượt từng người trong nhóm nhận việc, xoay vòng.')).toBeVisible();
   await page.getByRole('button', { name: 'Lưu bước' }).click();
   await expect(msg(page, 'MSG-01')).toBeVisible();
   await expect(page).toHaveURL(/\/workflows\/\d+$/);
@@ -137,7 +137,7 @@ test('Thêm bước theo cấp bậc: xem trước ra nhiều người, lưu khi
   await page.getByRole('button', { name: 'Thêm bước' }).click();
   await page.getByLabel('Tên bước').fill('Thủ quỹ chi tiền');
   await page.getByLabel('Một người cụ thể').check();
-  await expect(page.getByTestId('rule-note')).toContainText('Không bắt buộc');
+  await expect(page.getByTestId('rule-note')).toContainText('Không cần chọn');
   await page.getByRole('button', { name: 'Lưu bước' }).click();
   await expect(page.getByText('nên phải chọn người')).toBeVisible();
 });
@@ -149,12 +149,12 @@ test('Xem trước trưởng đơn vị: người gửi ở Phòng Kinh doanh ra
   await openWorkflow(page, 'Đề xuất mua sắm');
   await page.getByRole('button', { name: 'Thêm bước' }).click();
   await expect(page.getByText('Luôn ra đúng một người: trưởng đơn vị của người gửi')).toBeVisible();
-  await expect(page.getByTestId('rule-note')).toContainText('Không bắt buộc');
+  await expect(page.getByTestId('rule-note')).toContainText('Không cần chọn');
 
   const sample = page.locator('.ant-select').filter({ has: page.locator('#sampleRequester') });
   await pickInOpenDropdown(page, sample, 'nhanvien', 'Nguyễn Văn An (nhanvien)');
   await expect(page.getByTestId('candidate-list')).toContainText('Trần Thị Bình');
-  await expect(page.getByTestId('candidate-conclusion')).toContainText('Giải ra đúng 1 người: Trần Thị Bình');
+  await expect(page.getByTestId('candidate-conclusion')).toContainText('Tìm được đúng 1 người: Trần Thị Bình');
 
   await pickInOpenDropdown(page, sample, 'admin', 'Nguyễn Thị Hương (admin)');
   await expect(page.getByTestId('candidate-empty')).toContainText('Đơn sẽ chuyển cho người dự phòng');
@@ -269,12 +269,14 @@ test('Điều kiện áp dụng: chỉ chọn được trường chung của hai
   await expect(stepCards(page).nth(1).getByTestId('step-condition')).toHaveText('Điều kiện: so_ngay > 3 HOẶC ly_do có chứa gấp');
 });
 
-test('Quy trình chưa mẫu đơn nào dùng: trang điều kiện chặn, ô chọn trường bị khoá, có lối sang trang mẫu đơn', async ({ page }) => {
+test('Quy trình nháp chưa mẫu đơn nào dùng: trang điều kiện chặn, ô chọn trường bị khoá, hướng dẫn 4 bước chỉ việc phải làm trước là xuất bản quy trình', async ({ page }) => {
   await loginTenantAdmin(page, 'bcphong');
   await openWorkflow(page, 'Đề xuất mua sắm');
   await page.getByRole('button', { name: 'Điều kiện áp dụng của bước Kế toán kiểm tra báo giá' }).click();
-  await expect(page.getByTestId('conditions-no-forms')).toContainText('Chưa mẫu đơn nào dùng quy trình này');
-  await expect(page.getByRole('link', { name: 'Mở trang thông tin mẫu đơn' })).toHaveAttribute('href', /\/t\/bcphong\/forms\/new$/);
+  // Quy trình còn nháp: hướng dẫn 4 bước đang ở bước 1, chỉ đường sang trang các bước để xuất bản trước
+  await expect(page.getByTestId('conditions-no-forms')).toContainText('cần làm theo thứ tự 4 bước');
+  await expect(page.getByRole('link', { name: 'Mở trang các bước để xuất bản' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Tạo mẫu đơn dùng quy trình này' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Thêm điều kiện' })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Lưu điều kiện' })).toBeDisabled();
 });

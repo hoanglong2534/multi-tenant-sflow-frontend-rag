@@ -273,6 +273,8 @@ test('Đơn nháp của mẫu đơn đã ngừng sử dụng: có dải cảnh b
 });
 
 test('Phạm vi xem và ô tìm mã đơn: nhân viên mở đơn phòng khác bị báo không tìm thấy; gõ đúng mã thì mở chi tiết, mã lạ thì báo không tìm thấy; trưởng phòng có tab đơn của đơn vị, quản trị có tab toàn bộ đơn lọc được theo mẫu đơn', async ({ page }) => {
+  // Ba lần đăng nhập nối nhau — chạy song song nhiều luồng thì ca sát giới hạn 30 giây mặc định
+  test.slow();
   await loginBcPhong(page, USERS.staff);
   await page.goto('/t/bcphong/tickets/19');
   await expect(page).toHaveURL(/\/t\/bcphong\/status\/not-found$/);

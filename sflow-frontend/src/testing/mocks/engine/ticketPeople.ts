@@ -113,7 +113,7 @@ export function stepCandidates(db: TenantDb, ticket: MockTicket, step: MockTicke
 }
 
 /** Người giao tay bước chờ phân công: trưởng đơn vị của bộ phận phụ trách bước; bước không gắn bộ phận thì trưởng đơn vị của người gửi. */
-function manualAssignerOf(db: TenantDb, ticket: MockTicket, step: MockTicketStep): MockUser | undefined {
+export function manualAssignerOf(db: TenantDb, ticket: MockTicket, step: MockTicketStep): MockUser | undefined {
   const departmentId = definitionOf(db, step)?.handlingDepartmentId ?? null;
   if (departmentId !== null) return nearestManagerFrom(db, departmentId);
   const creator = db.users.find((user) => user.id === ticket.creatorUserId);

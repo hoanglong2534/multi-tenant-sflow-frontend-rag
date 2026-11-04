@@ -82,6 +82,7 @@ function VersionBanner({ form }: { form: FormDetail }) {
 export function FormEditorHeader({ form, current, onStepClick, canPublish, showVersionBanner = true }: FormEditorHeaderProps) {
   const { t } = useTranslation('d_form');
   const { token } = theme.useToken();
+  const screenPath = useTenantScreenPath();
   const steps = canPublish ? STEPS : STEPS.filter((step) => step !== 'publish');
   const statusKey = form ? statusKeyOf(form.status, form.archiveReason) : 'DRAFT';
   const canNavigate = form !== undefined && onStepClick !== undefined;
@@ -96,6 +97,7 @@ export function FormEditorHeader({ form, current, onStepClick, canPublish, showV
           </Typography.Title>
           <StatusTag tone={FORM_STATUS_TONE[baseStatusOf(statusKey)]}>{t(`status.${statusKey}`)}</StatusTag>
           {form ? <Typography.Text type="secondary">{t('editor.versionOf', { version: form.version, code: form.formCode })}</Typography.Text> : null}
+          {form && form.versionCount > 1 ? <TransitionLink to={screenPath('SCR-44', { formId: form.id })}>{t('list.versions')}</TransitionLink> : null}
         </Flex>
       </TitleRise>
       <Steps

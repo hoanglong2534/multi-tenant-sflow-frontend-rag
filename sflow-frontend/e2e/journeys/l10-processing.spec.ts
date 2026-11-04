@@ -208,6 +208,8 @@ test('Đề nghị chuyển việc: trưởng phòng thấy đề nghị ở tra
 });
 
 test('Xin chuyển việc rồi bị từ chối: người giữ bước gửi đề nghị, quản trị từ chối kèm lý do, việc vẫn thuộc người cũ', async ({ page }) => {
+  // Ba lần đăng nhập nối nhau — chạy song song nhiều luồng thì ca sát giới hạn 30 giây mặc định
+  test.slow();
   await loginBcPhong(page, 'nhansu01');
   await openTicket(page, 8);
   await pickMoreAction(page, 'Xin chuyển việc');
