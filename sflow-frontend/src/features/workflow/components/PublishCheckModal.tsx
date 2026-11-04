@@ -2,6 +2,7 @@
  * Hộp "Kiểm tra trước khi xuất bản" của quy trình: chạy bảy mục kiểm ở máy chủ rồi hiện kết quả. Đạt hết thì hiện tóm tắt số
  * bước một đơn sẽ sinh và nút Xuất bản; có mục chưa đạt thì liệt kê từng mục kèm liên kết tới đúng bước cần sửa, không có nút
  * Xuất bản. Máy chủ vẫn kiểm lại khi xuất bản — quy trình bị sửa sau lần kiểm thì hộp quay về danh sách mục chưa đạt.
+ * Quy trình chưa có bước nào thì không liệt kê các mục "đã đạt" (đạt chỉ vì chưa có gì để sai) mà gợi ý thêm bước.
  */
 import { CheckCircleFilled, CloseCircleFilled, DownOutlined, UpOutlined } from '@ant-design/icons';
 import { Alert, Button, Flex, List, Modal, Spin, theme, Typography } from 'antd';
@@ -11,6 +12,8 @@ import { useTranslation } from 'react-i18next';
 import { MessageText } from '@/components/feedback/MessageText';
 import { TransitionLink } from '@/components/motion/TransitionLink';
 import { isMsgCode } from '@/config/messages';
+import { useAppNavigate } from '@/hooks/useAppNavigate';
+import { usePermission } from '@/hooks/usePermission';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { isAppError } from '@/lib/api/envelope';
 
@@ -50,10 +53,16 @@ function FailedCheckItem({ check, steps, workflowId }: { check: ValidationCheck;
   );
 }
 
+/** Số của mục kiểm "quy trình có ít nhất một bước". */
+const HAS_STEPS_CHECK_NO = 1;
+
 /** Hộp kiểm hợp lệ và xuất bản một quy trình. */
 export function PublishCheckModal({ workflowId, workflowName, onClose }: PublishCheckModalProps) {
   const { t } = useTranslation(['e_workflow', 'common']);
   const { token } = theme.useToken();
+  const navigate = useAppNavigate();
+  const screenPath = useTenantScreenPath();
+  const canEdit = usePermission('WORKFLOW_EDIT');
   const open = workflowId !== null;
   const validation = useWorkflowValidation(workflowId, open);
   const workflow = useWorkflow(workflowId);
@@ -67,11 +76,19 @@ export function PublishCheckModal({ workflowId, workflowName, onClose }: Publish
   const result = validation.data;
   const failed = result ? failedChecks(result.checks) : [];
   const passed = result ? result.checks.filter((check) => check.passed) : [];
+  // Chưa có bước nào: các mục khác "đạt" chỉ vì chưa có gì để kiểm — không liệt kê để người đọc khỏi hiểu nhầm
+  const hasNoSteps = failed.some((check) => check.no === HAS_STEPS_CHECK_NO);
   const isValid = result?.valid === true && rejection === null;
 
   const close = () => {
     setRejection(null);
     onClose();
+  };
+
+  const addFirstStep = () => {
+    if (workflowId === null) return;
+    close();
+    navigate(screenPath('SCR-47', { workflowId, stepId: 'new' }));
   };
 
   const submit = async () => {
@@ -125,7 +142,17 @@ export function PublishCheckModal({ workflowId, workflowName, onClose }: Publish
             />
           </>
         ) : null}
-        {passed.length > 0 ? (
+        {hasNoSteps ? (
+          <Flex vertical gap={token.marginXS} align="flex-start" data-testid="publish-check-no-steps">
+            <Typography.Text type="secondary">{t('publish.otherChecksLater')}</Typography.Text>
+            {canEdit ? (
+              <Button type="link" style={{ padding: 0 }} onClick={addFirstStep}>
+                {t('publish.addFirstStep')}
+              </Button>
+            ) : null}
+          </Flex>
+        ) : null}
+        {passed.length > 0 && !hasNoSteps ? (
           <Flex vertical gap={token.marginXXS} align="flex-start">
             <Button type="link" size="small" style={{ padding: 0 }} aria-expanded={showPassed} onClick={() => setShowPassed((shown) => !shown)}>
               {showPassed ? <UpOutlined /> : <DownOutlined />} {t('publish.passedGroup', { n: passed.length })}

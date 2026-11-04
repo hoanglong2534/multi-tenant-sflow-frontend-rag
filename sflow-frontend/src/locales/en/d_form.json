@@ -248,6 +248,7 @@
     "versionOf": "v{{version}} · {{code}}",
     "oldVersion": "You are viewing old version v{{version}} — read only.",
     "openLatest": "Open the latest version",
+    "openVersions": "View versions",
     "publishedBanner": "This form is in use. Saving changes creates draft v{{next}}; employees keep using v{{version}} until you republish. {{n}} requests created with v{{version}} keep their structure.",
     "draftBanner": "This is draft v{{version}}. Employees keep using v{{published}} until you publish this draft."
   },

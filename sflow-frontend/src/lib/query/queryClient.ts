@@ -46,6 +46,13 @@ export function registerGlobalErrorHandler(handler: GlobalErrorHandler): void {
   globalErrorHandler = handler;
 }
 
+/**
+ * Tuỳ chọn cho dữ liệu người khác hay đổi trong lúc mình đang mở trang — đơn, việc chờ xử lý, đề nghị, danh mục mẫu đơn:
+ * quay lại thẻ hoặc cửa sổ này là tải lại ngay, không chờ hết thời gian giữ bộ đệm. Mặc định toàn ứng dụng vẫn không tải lại
+ * khi quay lại, để các màn cấu hình không tải lại thừa.
+ */
+export const REFRESH_ON_RETURN = { refetchOnWindowFocus: 'always' } as const;
+
 /** QueryClient dùng chung toàn ứng dụng; lỗi của mọi truy vấn và thao tác ghi chuyển về bộ xử lý chung. */
 export const queryClient = new QueryClient({
   queryCache: new QueryCache({

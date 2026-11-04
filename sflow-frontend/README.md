@@ -220,7 +220,7 @@ Tình huống khác:
 - **Đặt lại về ban đầu:** mở bảng điều khiển của trình duyệt (`F12` → _Console_), gõ `__sflowDebug.resetDb()` rồi tải lại trang.
 - Các lệnh gỡ lỗi khác trong `__sflowDebug`: `session()` xem phiên, `db()` xem toàn bộ dữ liệu mock, `queryKeys()` và `cachedData()` xem bộ đệm, `aiFault('DOWN' | 'SLOW' | 'DAILY_CAP' | null)` giả lập trợ lý lỗi, chậm, hết lượt.
 
-> Mỗi trình duyệt chỉ giữ **một** phiên đăng nhập. Muốn mở hai tài khoản cùng lúc thì dùng thêm một cửa sổ ẩn danh.
+> **Thử nhiều tài khoản cùng lúc (chỉ chế độ mock):** mở nhiều **thẻ trong cùng một cửa sổ**, mỗi thẻ đăng nhập một người (ví dụ `admin`, `quanly`, `nhanvien`). Thẻ mới mở ra đang ở tài khoản vừa đăng nhập gần nhất — đăng xuất ở thẻ đó rồi đăng nhập người khác, thẻ cũ không bị ảnh hưởng. Các thẻ dùng chung dữ liệu giả; một thẻ duyệt đơn thì quay sang thẻ kia là thấy trạng thái mới (danh sách đơn, chi tiết đơn, việc chờ, danh mục mẫu đơn tự tải lại; màn khác mở lại là thấy). **Đừng dùng cửa sổ ẩn danh hay hồ sơ trình duyệt khác** — ở đó dữ liệu giả là một bộ riêng, không thấy thay đổi của cửa sổ thường. Với máy chủ thật, mỗi trình duyệt vẫn chỉ một phiên.
 
 ---
 
@@ -387,12 +387,12 @@ ticketApi.ts                  cổng: khai báo các hàm (listTickets, submitTi
 
 ### Phiên
 
-- Mã đăng nhập (JWT, hạn 8 giờ) lưu ở `localStorage`, khoá `sflow.token`. **Chỉ** `lib/store/token.ts` được đọc, ghi.
+- Mã đăng nhập (JWT, hạn 8 giờ) lưu ở `localStorage`, khoá `sflow.token`. **Chỉ** `lib/store/token.ts` được đọc, ghi. Chế độ mock giữ thêm một bản ở `sessionStorage` của từng thẻ để mỗi thẻ đăng nhập một tài khoản.
 - Mã đăng nhập **không chứa quyền**. Quyền, mô-đun của gói, thương hiệu và ngôn ngữ nạp từ API `me` sau khi đăng nhập và mỗi lần tải lại trang, nên gỡ quyền có hiệu lực gần như ngay.
 - Không có mã làm mới: hết 8 giờ phải đăng nhập lại.
 - `lib/store/sessionActions.ts` là chỗ **duy nhất** bắt đầu và kết thúc phiên. Đăng nhập thì dọn sạch bộ đệm (đổi sang doanh nghiệp B không còn sót dữ liệu của A); đăng xuất hay hết phiên thì tải lại trang cứng.
 - Lần đăng nhập đầu: đổi mật khẩu bắt buộc → đồng ý xử lý dữ liệu cá nhân → vào ứng dụng.
-- Tab khác đổi tài khoản thì tab hiện tại tự tải lại.
+- Tab khác đổi tài khoản thì tab hiện tại tự tải lại (chế độ mock thì không — mỗi tab một phiên).
 
 ### Lỗi: một chỗ chuẩn hoá, một chỗ quyết định, một chỗ hiển thị
 
@@ -612,7 +612,8 @@ Strict-Transport-Security: max-age=31536000
 | `Port 5173 is in use`                                                         | Một máy chủ dev khác đang chạy. Tắt nó đi; cổng cố định để khớp Playwright                |
 | Đăng nhập xong chỉ thấy trang giữ chỗ                                         | Đúng hiện trạng: trang chủ chưa làm. Dùng menu bên trái                                   |
 | Không thấy menu _Tri thức và trợ lý ảo_                                       | Doanh nghiệp `bcphong` dùng gói Cơ bản không có trợ lý. Dùng `hoanglong` hoặc `congphong` |
-| Đăng nhập tài khoản thứ hai thì tab kia bị đăng xuất                          | Đúng thiết kế: một trình duyệt một phiên. Dùng cửa sổ ẩn danh                             |
+| Đăng nhập tài khoản thứ hai thì tab kia bị đăng xuất                          | Đúng thiết kế với máy chủ thật: một trình duyệt một phiên. Chế độ mock: mỗi tab một phiên |
+| Cửa sổ ẩn danh không thấy mẫu đơn, đơn vừa tạo ở cửa sổ thường                | Chế độ mock lưu dữ liệu giả trong trình duyệt; ẩn danh là bộ riêng. Dùng tab cùng cửa sổ  |
 | Dữ liệu mock lạ, hoặc muốn làm lại từ đầu                                     | `F12` → _Console_ → `__sflowDebug.resetDb()`, rồi tải lại trang                           |
 | Playwright báo thiếu `ffmpeg`                                                 | Máy phát triển đã tắt quay video; nếu bật thì chạy `npx playwright install ffmpeg`        |
 | Playwright không mở được trình duyệt                                          | Cần Microsoft Edge cài sẵn, hoặc `npx playwright install chromium` rồi đổi `channel`      |

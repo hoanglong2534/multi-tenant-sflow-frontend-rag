@@ -80,7 +80,7 @@ test('Danh sách quy trình: mặc định ẩn bản lưu trữ và xếp quy t
   await expect(rowOf(page, 'QT_CONGTAC_CU')).toContainText('Lưu trữ');
 });
 
-test('Tạo quy trình: mã trùng bị báo dưới ô; tạo xong mở trang các bước trống có hướng dẫn', async ({ page }) => {
+test('Tạo quy trình: mã trùng bị báo dưới ô; tạo xong mở trang các bước trống có hướng dẫn; kiểm xuất bản khi chưa có bước chỉ báo thiếu bước, không liệt kê mục đã đạt, có lối thêm bước đầu tiên', async ({ page }) => {
   await loginTenantAdmin(page, 'bcphong');
   await page.goto('/t/bcphong/workflows');
   await page.getByRole('button', { name: 'Tạo quy trình' }).click();
@@ -97,6 +97,16 @@ test('Tạo quy trình: mã trùng bị báo dưới ô; tạo xong mở trang c
   await expect(page.getByText('Quy trình chưa có bước nào. Mỗi bước là một người')).toBeVisible();
   await expect(page.getByTestId('step-counter')).toHaveText('0/7 bước');
   await expect(page.getByRole('heading', { name: 'Duyệt công tác', level: 4 })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Xuất bản' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByTestId('publish-check-failed')).toHaveCount(1);
+  await expect(dialog).toContainText('Quy trình chưa có bước nào');
+  await expect(dialog.getByTestId('publish-check-no-steps')).toContainText('Các mục kiểm còn lại sẽ chạy khi quy trình đã có ít nhất một bước');
+  await expect(dialog.getByText(/mục đã đạt/)).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Thêm bước đầu tiên' }).click();
+  await expect(page).toHaveURL(/\/steps\/new$/);
+  await expect(dialog).toBeHidden();
 });
 
 test('Thêm bước theo cấp bậc: xem trước ra nhiều người, lưu khi chưa chọn luật bị báo phải chọn; chọn Chia đều thì lưu được; theo người cụ thể mà chưa chọn người bị báo', async ({

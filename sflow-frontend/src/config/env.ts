@@ -11,7 +11,7 @@ function toPositiveInt(raw: string | undefined, fallback: number): number {
 
 /** Cấu hình đọc từ biến môi trường. */
 export const env = {
-  /** Chạy mock hay API thật — đã chốt lúc dựng ở vite.config.ts; chỉ lib/api/selectAdapter.ts dùng giá trị này */
+  /** Chạy mock hay API thật — đã chốt lúc dựng ở vite.config.ts. Dùng ở chỗ chọn bộ điều hợp, chỗ nạp công cụ gỡ lỗi của mock và chỗ lưu mã đăng nhập (mock: mỗi thẻ một phiên) */
   apiMode: __SFLOW_API_MODE__ as ApiMode,
   /** `true` khi chạy `npm run dev`. */
   isDev: import.meta.env.DEV,

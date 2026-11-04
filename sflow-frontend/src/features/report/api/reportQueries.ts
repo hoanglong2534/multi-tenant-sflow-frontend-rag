@@ -4,6 +4,7 @@
  */
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
+import { REFRESH_ON_RETURN } from '@/lib/query/queryClient';
 import { queryKeys } from '@/lib/query/queryKeys';
 
 import type { GrowthQuery, PlatformDashboardQuery, RevenueQuery } from '../types/platformReport';
@@ -61,6 +62,7 @@ export function useTenantDashboard(departmentId: number | null) {
   return useQuery({
     queryKey: queryKeys.reports.tenantDashboard(departmentId),
     queryFn: () => tenantReportApi.getDashboard(departmentId),
+    ...REFRESH_ON_RETURN,
     placeholderData: keepPreviousData,
     staleTime: ALWAYS_STALE,
     meta: { errorMode: 'inline' },

@@ -34,10 +34,14 @@ interface FormEditorHeaderProps {
   showVersionBanner?: boolean;
 }
 
-/** Dải báo phiên bản: đang xem bản cũ, đang sửa mẫu đơn đang dùng, hoặc đang soạn bản nháp của mẫu đơn đang dùng. */
+/**
+ * Dải báo phiên bản: đang xem bản cũ, đang sửa mẫu đơn đang dùng, hoặc đang soạn bản nháp của mẫu đơn đang dùng. Hai dải
+ * sau có liên kết sang trang lịch sử phiên bản để xem lại bản cũ (bản đang dùng khi đang soạn nháp).
+ */
 function VersionBanner({ form }: { form: FormDetail }) {
   const { t } = useTranslation('d_form');
   const screenPath = useTenantScreenPath();
+  const versionsLink = <TransitionLink to={screenPath('SCR-44', { formId: form.id })}>{t('editor.openVersions')}</TransitionLink>;
   if (form.id !== form.latestVersionId) {
     return (
       <Alert
@@ -56,11 +60,20 @@ function VersionBanner({ form }: { form: FormDetail }) {
         showIcon
         data-testid="published-banner"
         message={t('editor.publishedBanner', { next: form.version + 1, n: form.ticketCount, version: form.version })}
+        action={form.versionCount > 1 ? versionsLink : undefined}
       />
     );
   }
   if (form.status === 'DRAFT' && form.publishedVersion !== null) {
-    return <Alert type="info" showIcon data-testid="draft-banner" message={t('editor.draftBanner', { version: form.version, published: form.publishedVersion })} />;
+    return (
+      <Alert
+        type="info"
+        showIcon
+        data-testid="draft-banner"
+        message={t('editor.draftBanner', { version: form.version, published: form.publishedVersion })}
+        action={versionsLink}
+      />
+    );
   }
   return null;
 }

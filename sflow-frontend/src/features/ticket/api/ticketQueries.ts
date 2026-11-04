@@ -6,6 +6,7 @@
  */
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
+import { REFRESH_ON_RETURN } from '@/lib/query/queryClient';
 import { queryKeys } from '@/lib/query/queryKeys';
 import { useAppMutation } from '@/lib/query/useAppMutation';
 import type { Priority } from '@/types/enums';
@@ -38,6 +39,7 @@ export function useFormCatalog(query: CatalogQuery) {
   return useQuery({
     queryKey: queryKeys.tickets.catalog(query),
     queryFn: () => ticketApi.getCatalog(query),
+    ...REFRESH_ON_RETURN,
     placeholderData: keepPreviousData,
     meta: { errorMode: 'inline' },
   });
@@ -70,6 +72,7 @@ export function useTicketList(scope: TicketScope, query: TicketListQuery, enable
   return useQuery({
     queryKey: queryKeys.tickets.list(scope, query),
     queryFn: () => ticketApi.listTickets(scope, query),
+    ...REFRESH_ON_RETURN,
     enabled,
     placeholderData: keepPreviousData,
     meta: { errorMode: 'inline' },
@@ -82,6 +85,7 @@ export function useTicketCount(scope: TicketScope, query: TicketListQuery, enabl
   return useQuery({
     queryKey: queryKeys.tickets.list(scope, { ...countQuery, count: true }),
     queryFn: () => ticketApi.listTickets(scope, countQuery),
+    ...REFRESH_ON_RETURN,
     enabled,
     select: (page) => page.meta.totalElements,
     meta: { errorMode: 'silent' },
@@ -96,6 +100,7 @@ export function useTicket(id: number | null) {
   return useQuery({
     queryKey: queryKeys.tickets.detail(id ?? 0),
     queryFn: () => ticketApi.getTicket(id ?? 0),
+    ...REFRESH_ON_RETURN,
     enabled: id !== null,
     meta: { errorMode: 'global' },
   });
@@ -106,6 +111,7 @@ export function useTicketTimeline(id: number | null, round: number | null) {
   return useQuery({
     queryKey: queryKeys.tickets.timeline(id ?? 0, round),
     queryFn: () => ticketApi.getTimeline(id ?? 0, round ?? undefined),
+    ...REFRESH_ON_RETURN,
     enabled: id !== null,
     placeholderData: keepPreviousData,
     meta: { errorMode: 'inline' },
@@ -215,6 +221,7 @@ export function useQueue(query: QueueQuery) {
   return useQuery({
     queryKey: queryKeys.tickets.queue(query),
     queryFn: () => ticketApi.getQueue(query),
+    ...REFRESH_ON_RETURN,
     placeholderData: keepPreviousData,
     meta: { errorMode: 'inline' },
   });

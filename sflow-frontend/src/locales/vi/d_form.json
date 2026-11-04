@@ -248,6 +248,7 @@
     "versionOf": "v{{version}} · {{code}}",
     "oldVersion": "Bạn đang xem phiên bản cũ v{{version}} — chỉ xem, không sửa được.",
     "openLatest": "Mở phiên bản mới nhất",
+    "openVersions": "Xem các phiên bản",
     "publishedBanner": "Mẫu đơn này đang được dùng. Lưu thay đổi sẽ tạo bản nháp v{{next}}; nhân viên vẫn dùng v{{version}} tới khi bạn xuất bản lại. {{n}} đơn đã tạo theo phiên bản v{{version}} vẫn giữ nguyên cấu trúc cũ.",
     "draftBanner": "Đây là bản nháp v{{version}}. Nhân viên vẫn dùng v{{published}} tới khi bạn xuất bản bản nháp này."
   },

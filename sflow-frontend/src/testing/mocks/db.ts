@@ -54,18 +54,24 @@ function seed(): MockDb {
   return { version: DB_VERSION, master, tenantDbs };
 }
 
+/** Tên sự kiện phát trên `window` khi tab khác vừa ghi dữ liệu mock — công cụ gỡ lỗi nghe để đánh dấu dữ liệu đã cũ. */
+export const MOCK_DB_CHANGED_EVENT = 'sflow:mock-db-changed';
+
 let cache: MockDb | null = null;
 let listeningToOtherTabs = false;
 
 /**
  * Tab khác cùng trình duyệt ghi dữ liệu mock thì bỏ bộ nhớ đệm của tab này, để lượt đọc kế tiếp lấy bản mới — như hai
- * tab cùng gọi một máy chủ. Thiếu bước này, tab lưu sau sẽ ghi đè thay đổi của tab trước.
+ * tab cùng gọi một máy chủ. Thiếu bước này, tab lưu sau sẽ ghi đè thay đổi của tab trước. Đồng thời báo cho màn hình biết
+ * dữ liệu đang giữ đã cũ (mỗi tab có thể đăng nhập một tài khoản khác).
  */
 function listenToOtherTabs(): void {
   if (listeningToOtherTabs || typeof window === 'undefined') return;
   listeningToOtherTabs = true;
   window.addEventListener('storage', (event) => {
-    if (event.key === STORAGE_KEY) cache = null;
+    if (event.key !== STORAGE_KEY) return;
+    cache = null;
+    window.dispatchEvent(new Event(MOCK_DB_CHANGED_EVENT));
   });
 }
 

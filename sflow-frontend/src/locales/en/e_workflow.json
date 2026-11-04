@@ -234,6 +234,8 @@
     "summary": "{{steps}} steps · {{conditional}} with conditions · a request will produce {{min}} to {{max}} steps depending on what the user fills in",
     "invalid": "{{n}} items not met. Fix them, then publish again.",
     "passedGroup": "{{n}} items met",
+    "otherChecksLater": "The remaining checks run once the workflow has at least one step.",
+    "addFirstStep": "Add the first step",
     "fixStep": "Fix step {{n}}",
     "publish": "Publish"
   },

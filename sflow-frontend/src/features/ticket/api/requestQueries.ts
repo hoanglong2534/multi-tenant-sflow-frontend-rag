@@ -4,6 +4,7 @@
  */
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
+import { REFRESH_ON_RETURN } from '@/lib/query/queryClient';
 import { queryKeys } from '@/lib/query/queryKeys';
 import { useAppMutation } from '@/lib/query/useAppMutation';
 
@@ -19,6 +20,7 @@ export function useTransferRequests(query: RequestListQuery, enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.tickets.requests('transfer', query),
     queryFn: () => requestApi.listTransferRequests(query),
+    ...REFRESH_ON_RETURN,
     enabled,
     placeholderData: keepPreviousData,
     meta: { errorMode: 'inline' },
@@ -30,6 +32,7 @@ export function useCancelRequests(query: RequestListQuery, enabled: boolean) {
   return useQuery({
     queryKey: queryKeys.tickets.requests('cancel', query),
     queryFn: () => requestApi.listCancelRequests(query),
+    ...REFRESH_ON_RETURN,
     enabled,
     placeholderData: keepPreviousData,
     meta: { errorMode: 'inline' },

@@ -234,6 +234,8 @@
     "summary": "{{steps}} bước · {{conditional}} bước có điều kiện · đơn sẽ sinh từ {{min}} tới {{max}} bước tuỳ dữ liệu người dùng điền",
     "invalid": "Còn {{n}} mục chưa đạt. Sửa xong rồi xuất bản lại.",
     "passedGroup": "{{n}} mục đã đạt",
+    "otherChecksLater": "Các mục kiểm còn lại sẽ chạy khi quy trình đã có ít nhất một bước.",
+    "addFirstStep": "Thêm bước đầu tiên",
     "fixStep": "Sửa bước {{n}}",
     "publish": "Xuất bản"
   },
