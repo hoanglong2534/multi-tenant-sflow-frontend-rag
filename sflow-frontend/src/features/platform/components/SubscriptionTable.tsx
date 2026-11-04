@@ -43,7 +43,7 @@ export function SubscriptionTable({ tenantId, subscriptions, loading }: Subscrip
 
   const columns: ColumnsType<Subscription> = [
     { key: 'no', title: t('subscriptions.column.no'), dataIndex: 'no', width: NO_COLUMN_WIDTH },
-    { key: 'package', title: t('subscriptions.column.package'), render: (_value, row) => row.package.packageName },
+    { key: 'package', title: t('subscriptions.column.package'), render: (_value, row) => row.package?.packageName ?? '—' },
     { key: 'start', title: t('subscriptions.column.start'), render: (_value, row) => formatDate(row.startDate) },
     { key: 'end', title: t('subscriptions.column.end'), render: (_value, row) => formatDate(row.endDate) },
     {

@@ -25,6 +25,7 @@ import { layoutSize } from '@/lib/theme/tokens';
 import type { KnowledgeSource } from '@/lib/knowledge/sourceTypes';
 import { formatDateTime } from '@/utils/format/dateTime';
 import { formatNumber } from '@/utils/format/number';
+import { parseId } from '@/utils/route/parseId';
 
 import { refreshChat, useAskQuestion, useChatMessages, useChatSessions, useCreateSession, useDeleteSession, useRateMessage } from '../api/chatQueries';
 import { ChatThread, type PendingQuestion } from '../components/chat/ChatThread';
@@ -65,11 +66,6 @@ interface PendingSend {
   afterMessageId: number;
 }
 
-/** Đọc khoá phiên trên địa chỉ; sai dạng → `null`. */
-function parseId(raw: string | null): number | null {
-  const id = Number.parseInt(raw ?? '', 10);
-  return Number.isInteger(id) && id > 0 ? id : null;
-}
 
 /** `true` khi doanh nghiệp đã dùng hết lượt hỏi tháng (chỉ tính khi dùng khoá nền tảng). */
 function isMonthlyLimitReached(quota: ChatQuota): boolean {
@@ -106,7 +102,7 @@ function ComposerBanners({ quota, blockedError }: { quota: ChatQuota | undefined
       {quota.dailyLimitReached ? (
         <Alert type="warning" showIcon data-testid="chat-daily-limit" message={<MessageText code="MSG-122" params={{ gioDatLai: formatDateTime(quota.dailyResetAt ?? '') }} />} />
       ) : null}
-      {showBlocked && blockedError?.code ? <Alert type="error" showIcon message={<MessageText code={blockedError.code} params={blockedError.params} />} /> : null}
+      {showBlocked && blockedError?.code ? <Alert type="error" showIcon message={<MessageText code={blockedError.code} params={blockedError.params} serverMessage={blockedError.serverMessage} reference={blockedError.reference} />} /> : null}
       {quota.usableDocuments === 0 ? <Alert type="info" showIcon message={t('chat.emptyKnowledge')} data-testid="chat-empty-knowledge" /> : null}
       {quota.processingDocuments > 0 ? (
         <Alert type="warning" showIcon banner data-testid="chat-processing" message={<MessageText code="MSG-125" params={{ n: quota.processingDocuments }} />} />
@@ -319,7 +315,7 @@ export function AssistantChatPage() {
             />
           </QueryStateView>
         </div>
-        {sendError?.code ? <Alert type="error" showIcon closable onClose={() => setSendError(null)} message={<MessageText code={sendError.code} params={sendError.params} />} /> : null}
+        {sendError?.code ? <Alert type="error" showIcon closable onClose={() => setSendError(null)} message={<MessageText code={sendError.code} params={sendError.params} serverMessage={sendError.serverMessage} reference={sendError.reference} />} /> : null}
         <ComposerBanners quota={quota} blockedError={blockedError} />
         {/* Trên điện thoại không tự đặt con trỏ: bàn phím ảo bật lên ngay sẽ che nửa màn khi người dùng chỉ muốn đọc phiên cũ */}
         <QuestionComposer disabled={sendLocked} onSend={(question) => void send(question)} autoFocus={!isPhone} />

@@ -31,6 +31,7 @@ import { isAppError } from '@/lib/api/envelope';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import type { FieldValue } from '@/types/form';
 import { formatDateTime } from '@/utils/format/dateTime';
+import { parseId } from '@/utils/route/parseId';
 
 import { useCancelOwnTicket, useDeleteAttachment, usePathPreview, useResubmitTicket, useSaveDraft, useTicket, useTicketTimeline } from '../api/ticketQueries';
 import { ErrorSummary } from '../components/ErrorSummary';
@@ -46,11 +47,6 @@ const MAX_REVISIONS = 3;
 /** Chờ bấy nhiêu mili giây sau lần sửa cuối mới tính lại đường đi. */
 const PREVIEW_DEBOUNCE_MS = 400;
 
-/** Đọc khoá đơn trên địa chỉ; sai dạng → `null`. */
-function parseId(raw: string | undefined): number | null {
-  const id = Number.parseInt(raw ?? '', 10);
-  return Number.isInteger(id) && id > 0 ? id : null;
-}
 
 /** Dải yêu cầu hiệu chỉnh gần nhất: lần N/3, người yêu cầu, bước, lúc, nội dung đầy đủ; lần thứ ba thì thêm cảnh báo. */
 function RevisionBanner({ ticket, request }: { ticket: TicketDetail; request: TimelineEntry | undefined }) {

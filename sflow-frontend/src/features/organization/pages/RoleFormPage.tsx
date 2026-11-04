@@ -22,6 +22,7 @@ import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { usePermission } from '@/hooks/usePermission';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { suggestCode } from '@/utils/text/suggest';
+import { parseId } from '@/utils/route/parseId';
 
 import { useCreateRole, usePermissionCatalog, useRole, useUpdateRole } from '../api/roleQueries';
 import type { RoleDetail, RoleInput } from '../types/rbac';
@@ -44,11 +45,6 @@ const NAME_MAX = 100;
 const DESCRIPTION_MAX = 500;
 const SEARCH_MAX = 100;
 
-/** Đọc số nguyên dương từ chuỗi; `null` khi không có hoặc sai. */
-function parseId(value: string | null | undefined): number | null {
-  const parsed = Number.parseInt(value ?? '', 10);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
-}
 
 /** Giá trị ban đầu của biểu mẫu: rỗng khi tạo mới, chép từ vai trò nguồn khi nhân bản, như cũ khi sửa. */
 function initialValuesOf(role: RoleDetail | undefined, isCopy: boolean, copySuffix: string): RoleFormValues {

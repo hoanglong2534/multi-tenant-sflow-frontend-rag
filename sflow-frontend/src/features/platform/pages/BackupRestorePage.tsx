@@ -229,7 +229,7 @@ function RestoreSection() {
           </Flex>
           {rejected ? <Alert type="error" showIcon message={<MessageText code="MSG-54" />} /> : null}
           {inspectError?.code && isMsgCode(inspectError.code) ? (
-            <Alert type="error" showIcon message={<MessageText code={inspectError.code} params={inspectError.params} />} />
+            <Alert type="error" showIcon message={<MessageText code={inspectError.code} params={inspectError.params} serverMessage={inspectError.serverMessage} reference={inspectError.reference} />} />
           ) : null}
           {inspect.isPending ? <Spin size="small" /> : null}
           {inspection ? (

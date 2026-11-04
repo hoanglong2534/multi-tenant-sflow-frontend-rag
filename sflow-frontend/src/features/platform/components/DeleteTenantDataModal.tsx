@@ -19,8 +19,11 @@ import type { TenantStatusTarget } from './TenantStatusModal';
 interface DeleteTenantDataModalProps {
   /** Tenant cần xoá dữ liệu; `null` = đóng popup. */
   tenant: TenantStatusTarget | null;
-  /** Số liệu những gì sẽ mất. */
-  summary: TenantDataSummary;
+  /**
+   * Số liệu những gì sẽ mất. Nội dung popup được tính cả khi popup đang đóng, nên máy chủ thiếu khối này thì hiện "—"
+   * thay vì làm sập trang chi tiết.
+   */
+  summary: TenantDataSummary | undefined;
   /** Đóng popup. */
   onClose: () => void;
 }
@@ -46,7 +49,7 @@ export function DeleteTenantDataModal({ tenant, summary, onClose }: DeleteTenant
         <Flex vertical>
           <Trans ns="a_platform" i18nKey="deleteData.body" values={{ ten: tenant?.tenantName ?? '' }} components={{ b: <strong /> }} />
           <Typography.Text strong>
-            {t('deleteData.loss', { users: summary.userCount, tickets: summary.ticketCount, documents: summary.documentCount })}
+            {t('deleteData.loss', { users: summary?.userCount ?? '—', tickets: summary?.ticketCount ?? '—', documents: summary?.documentCount ?? '—' })}
           </Typography.Text>
         </Flex>
       }

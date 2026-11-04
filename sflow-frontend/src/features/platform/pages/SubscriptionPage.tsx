@@ -21,6 +21,7 @@ import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { isAppError } from '@/lib/api/envelope';
 import type { TenantStatus } from '@/types/enums';
 import { formatDate } from '@/utils/format/dateTime';
+import { parseId } from '@/utils/route/parseId';
 
 import { useActivePackages, useCreateSubscription, usePackage, usePackageFit, useSubscriptions, useTenant } from '../api/platformQueries';
 import { PackageOverLimitModal } from '../components/PackageOverLimitModal';
@@ -75,13 +76,15 @@ export function SubscriptionPage() {
   const { t } = useTranslation('a_platform');
   const { token } = theme.useToken();
   const navigate = useAppNavigate();
-  const tenantId = Number(useParams<{ tenantId: string }>().tenantId);
+  const parsedId = parseId(useParams<{ tenantId: string }>().tenantId);
+  // Biểu mẫu chỉ dựng khi đã tải được doanh nghiệp, lúc đó khoá chắc chắn hợp lệ
+  const tenantId = parsedId ?? 0;
   const [searchParams] = useSearchParams();
   const initialValues = initialValuesOf(searchParams.get('packageId'));
-  const tenant = useTenant(tenantId);
-  const subscriptions = useSubscriptions(tenantId);
+  const tenant = useTenant(parsedId);
+  const subscriptions = useSubscriptions(parsedId ?? undefined);
   const activePackages = useActivePackages();
-  const currentPackage = usePackage(tenant.data?.info.package.id);
+  const currentPackage = usePackage(tenant.data?.info.package?.id);
   const createSubscription = useCreateSubscription(tenantId);
 
   const [form] = Form.useForm<SubscriptionFormValues>();
@@ -154,7 +157,12 @@ export function SubscriptionPage() {
         breadcrumb={[{ title: t('screens.SCR-13') }, { title: info?.tenantName ?? '' }, { title: t('screens.SCR-16') }]}
         extra={<Button onClick={() => navigate(pathOf('SCR-15', { tenantId }))}>{t('subscriptions.backToTenant')}</Button>}
       />
-      <QueryStateView isLoading={tenant.isLoading || subscriptions.isLoading} error={tenant.error ?? subscriptions.error} onRetry={() => void tenant.refetch()}>
+      <QueryStateView
+        isLoading={tenant.isLoading || subscriptions.isLoading}
+        error={tenant.error ?? subscriptions.error}
+        notFound={parsedId === null}
+        onRetry={() => void tenant.refetch()}
+      >
         <Flex vertical gap={token.marginLG}>
           <SectionCard title={t('subscriptions.history')}>
             <SubscriptionTable tenantId={tenantId} subscriptions={subscriptions.data ?? []} loading={subscriptions.isFetching} />
@@ -242,7 +250,7 @@ export function SubscriptionPage() {
                 </Row>
 
                 {saveError?.code && isMsgCode(saveError.code) ? (
-                  <Alert type="error" showIcon message={<MessageText code={saveError.code} params={saveError.params} />} style={{ marginBottom: token.margin }} />
+                  <Alert type="error" showIcon message={<MessageText code={saveError.code} params={saveError.params} serverMessage={saveError.serverMessage} reference={saveError.reference} />} style={{ marginBottom: token.margin }} />
                 ) : null}
                 <FormActions>
                   <Button onClick={resetBlock}>{t('common:action.cancel')}</Button>

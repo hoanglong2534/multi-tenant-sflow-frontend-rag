@@ -22,6 +22,7 @@ import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { useViewport } from '@/hooks/useViewport';
 import { goToStatusPage } from '@/lib/api/errorHandler';
 import { formatDateTime } from '@/utils/format/dateTime';
+import { parseId } from '@/utils/route/parseId';
 
 import { useTicket, useTicketTimeline } from '../api/ticketQueries';
 import { ForwardStepModal, ReassignStepModal, TransferRequestModal } from '../components/StepAssignModals';
@@ -33,11 +34,6 @@ import { PriorityTag, TicketStatusTag } from '../components/TicketTags';
 import { TicketTimeline } from '../components/TicketTimeline';
 import type { TicketDetail } from '../types/ticket';
 
-/** Đọc khoá đơn trên địa chỉ; sai dạng → `null`. */
-function parseId(raw: string | undefined): number | null {
-  const id = Number.parseInt(raw ?? '', 10);
-  return Number.isInteger(id) && id > 0 ? id : null;
-}
 
 /** Dòng phụ đầu trang: mẫu đơn đúng phiên bản, người gửi, đơn vị, lúc gửi, vòng nộp, số lần hiệu chỉnh. */
 function TicketSubtitle({ ticket }: { ticket: TicketDetail }) {

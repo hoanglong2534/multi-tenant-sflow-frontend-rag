@@ -1,6 +1,7 @@
 /**
  * Phần đầu thẻ của các màn trước đăng nhập: khu nền tảng → chữ SFLOW + "Quản trị nền tảng";
- * khu doanh nghiệp → logo, tên doanh nghiệp, mã doanh nghiệp.
+ * khu doanh nghiệp → logo, tên doanh nghiệp, mã doanh nghiệp; không tải được nhận diện thì chữ SFLOW + mã doanh nghiệp
+ * (không ghi "Quản trị nền tảng" — người dùng đang ở cửa doanh nghiệp).
  */
 import { Skeleton, Typography } from 'antd';
 import { useTranslation } from 'react-i18next';
@@ -33,9 +34,15 @@ export function AuthHeader({ tenantCode, branding, loading = false, title }: Aut
       ) : (
         <>
           <BrandMark size="lg" />
-          <Typography.Text strong type="secondary">
-            {t('login.platformTitle')}
-          </Typography.Text>
+          {tenantCode ? (
+            <Typography.Text strong type="secondary" code>
+              {tenantCode}
+            </Typography.Text>
+          ) : (
+            <Typography.Text strong type="secondary">
+              {t('login.platformTitle')}
+            </Typography.Text>
+          )}
         </>
       )}
       {title ? (

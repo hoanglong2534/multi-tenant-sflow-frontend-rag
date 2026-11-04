@@ -95,7 +95,7 @@ export function TenantInfoTab({ info }: { info: TenantInfo }) {
           onFinish={(values) => update.mutate(values, { onError: applyFieldErrors })}
         >
           {generalError?.code && isMsgCode(generalError.code) ? (
-            <Alert type="error" showIcon message={<MessageText code={generalError.code} params={generalError.params} />} style={{ marginBottom: token.margin }} />
+            <Alert type="error" showIcon message={<MessageText code={generalError.code} params={generalError.params} serverMessage={generalError.serverMessage} reference={generalError.reference} />} style={{ marginBottom: token.margin }} />
           ) : null}
           <Form.Item name="tenantName" label={t('provision.name')} rules={[{ required: true, whitespace: true, min: 3, max: 200, message: t('provision.nameRule') }]}>
             <Input maxLength={200} />

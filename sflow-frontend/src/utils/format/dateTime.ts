@@ -10,6 +10,13 @@ const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
 /** Từ mốc này trở đi không hiện "x ngày trước" nữa mà hiện ngày giờ cụ thể. */
 const RELATIVE_LIMIT_DAYS = 7;
+/** Chữ hiện thay cho ngày giờ khi máy chủ không trả hoặc trả giá trị không đọc được. */
+export const MISSING_DATE_TEXT = '—';
+
+/** Có phải một thời điểm đọc được không — máy chủ trả thiếu hoặc sai dạng thì các hàm định dạng hiện "—" thay vì báo lỗi. */
+function isReadableDate(value: string | null | undefined): value is string {
+  return typeof value === 'string' && value.length > 0 && !Number.isNaN(new Date(value).getTime());
+}
 
 /** Tách một thời điểm thành ngày, tháng, năm, giờ, phút, giây theo giờ Việt Nam. */
 function toVietnamParts(iso: string, withTime: boolean, withSeconds: boolean): Record<string, string> {
@@ -36,15 +43,17 @@ function toVietnamParts(iso: string, withTime: boolean, withSeconds: boolean): R
  * Hiện một thời điểm thành `14/10/2026 09:15` theo giờ Việt Nam.
  * @param options.seconds hiện thêm giây — các trang nhật ký cần hiển thị tới giây.
  */
-export function formatDateTime(iso: string, options: { seconds?: boolean } = {}): string {
+export function formatDateTime(iso: string | null | undefined, options: { seconds?: boolean } = {}): string {
+  if (!isReadableDate(iso)) return MISSING_DATE_TEXT;
   const withSeconds = options.seconds ?? false;
   const p = toVietnamParts(iso, true, withSeconds);
   const time = withSeconds ? `${p.hour}:${p.minute}:${p.second}` : `${p.hour}:${p.minute}`;
   return `${p.day}/${p.month}/${p.year} ${time}`;
 }
 
-/** Hiện một ngày thành `14/10/2026`. Nhận cả chuỗi `yyyy-MM-dd` lẫn thời điểm ISO đầy đủ. */
-export function formatDate(value: string): string {
+/** Hiện một ngày thành `14/10/2026`. Nhận cả chuỗi `yyyy-MM-dd` lẫn thời điểm ISO đầy đủ; thiếu hoặc sai dạng thì "—". */
+export function formatDate(value: string | null | undefined): string {
+  if (!isReadableDate(value)) return MISSING_DATE_TEXT;
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     const [year, month, day] = value.split('-');
     return `${day}/${month}/${year}`;
@@ -63,7 +72,8 @@ export function formatMonth(month: string): string {
  * Hiện thời điểm dạng tương đối khi còn dưới 7 ngày ("5 phút trước", "hôm qua"); cũ hơn thì hiện ngày giờ cụ thể.
  * @param now mốc "bây giờ" tính bằng mili giây — truyền vào khi cần kết quả cố định để kiểm thử.
  */
-export function formatRelativeTime(iso: string, language: Language, now = Date.now()): string {
+export function formatRelativeTime(iso: string | null | undefined, language: Language, now = Date.now()): string {
+  if (!isReadableDate(iso)) return MISSING_DATE_TEXT;
   const diffMs = new Date(iso).getTime() - now;
   const isTooOld = -diffMs >= RELATIVE_LIMIT_DAYS * DAY_MS;
   // Thời điểm ở tương lai quá một phút (đồng hồ máy lệch) cũng hiện ngày giờ cụ thể cho khỏi khó hiểu

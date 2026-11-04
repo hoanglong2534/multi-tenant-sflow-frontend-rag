@@ -22,6 +22,7 @@ import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { isAppError } from '@/lib/api/envelope';
 import { LOGIC_OPERATORS, type ConditionOperator, type LogicOperator } from '@/types/enums';
+import { parseId } from '@/utils/route/parseId';
 
 import { useAssignedForms, useConditionFields, useSaveConditions, useWorkflow } from '../api/workflowQueries';
 import { ConditionSetupGuide } from '../components/ConditionSetupGuide';
@@ -46,11 +47,6 @@ interface ConditionRow {
   logicOperator: LogicOperator;
 }
 
-/** Đọc số nguyên dương từ chuỗi; `null` khi không có hoặc sai. */
-function parseId(value: string | undefined): number | null {
-  const parsed = Number.parseInt(value ?? '', 10);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
-}
 
 /** `true` khi dòng đã đủ ba ô. */
 function isComplete(row: ConditionRow): boolean {

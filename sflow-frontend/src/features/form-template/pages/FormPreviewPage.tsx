@@ -17,6 +17,7 @@ import { PageContainer } from '@/components/page/PageContainer';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { usePermission } from '@/hooks/usePermission';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
+import { parseId } from '@/utils/route/parseId';
 
 import { useFormTemplate, useFormVersions } from '../api/formQueries';
 import { FormEditorHeader, type FormEditorStep } from '../components/FormEditorHeader';
@@ -32,11 +33,6 @@ const PHONE_WIDTH = 360;
 /** Khung hiển thị đang chọn. */
 type Viewport = 'desktop' | 'phone';
 
-/** Đọc khoá mẫu đơn trên địa chỉ trang; `null` khi khoá sai. */
-function parseId(raw: string | undefined): number | null {
-  const id = Number.parseInt(raw ?? '', 10);
-  return Number.isInteger(id) ? id : null;
-}
 
 /** Nội dung xem trước của một phiên bản. */
 function Preview({ detail }: { detail: FormDetail }) {

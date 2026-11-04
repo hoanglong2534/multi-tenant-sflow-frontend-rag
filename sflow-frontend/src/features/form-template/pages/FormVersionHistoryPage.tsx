@@ -22,6 +22,7 @@ import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { usePermission } from '@/hooks/usePermission';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { formatDateTime } from '@/utils/format/dateTime';
+import { parseId } from '@/utils/route/parseId';
 
 import { useFormTemplate, useFormVersions, useRestoreVersion } from '../api/formQueries';
 import { VersionCompare } from '../components/VersionCompare';
@@ -30,11 +31,6 @@ import { baseStatusOf, statusKeyOf } from '../utils/formStatus';
 
 const WORKFLOW_COLUMN = 'workflow';
 
-/** Đọc khoá mẫu đơn trên địa chỉ trang; `null` khi khoá sai. */
-function parseId(raw: string | undefined): number | null {
-  const id = Number.parseInt(raw ?? '', 10);
-  return Number.isInteger(id) ? id : null;
-}
 
 /** Cặp phiên bản đang so: cũ và mới. */
 interface ComparePair {

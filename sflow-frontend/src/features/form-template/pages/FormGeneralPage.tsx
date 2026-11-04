@@ -24,6 +24,7 @@ import { usePermission } from '@/hooks/usePermission';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { usePublishedWorkflows } from '@/lib/directory/workflowDirectoryQueries';
 import { FORM_TYPES, type FormType } from '@/types/enums';
+import { parseId } from '@/utils/route/parseId';
 
 import { useFormCategories, useFormTemplate, useSaveFormGeneral, useWorkflowCheck } from '../api/formQueries';
 import { FormEditorHeader, type FormEditorStep } from '../components/FormEditorHeader';
@@ -58,11 +59,6 @@ interface GeneralValues {
   workflowId: number | null;
 }
 
-/** Đọc khoá mẫu đơn trên địa chỉ trang; `null` khi đang tạo mới hoặc khoá sai. */
-function parseId(raw: string | undefined): number | null {
-  const id = Number.parseInt(raw ?? '', 10);
-  return Number.isInteger(id) ? id : null;
-}
 
 /** Tháng hiện tại dạng `yyyyMM` — dùng trong câu xem trước mã đơn. */
 function currentPeriod(): string {

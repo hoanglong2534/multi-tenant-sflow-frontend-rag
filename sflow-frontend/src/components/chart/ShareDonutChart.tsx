@@ -47,11 +47,29 @@ function foldSlices(slices: ShareSlice[], otherLabel: string): ShareSlice[] {
   return [...kept, { key: '__other', label: otherLabel, value: otherValue }];
 }
 
+/**
+ * Đổi các giá trị thành phần trăm nguyên cộng lại đúng 100 (làm tròn theo phần dư lớn nhất): làm tròn từng phần riêng lẻ
+ * có thể ra 101% hoặc 99%.
+ * @returns phần trăm của từng giá trị, cùng thứ tự; tổng bằng 0 thì toàn 0.
+ */
+function toWholePercents(values: number[]): number[] {
+  const total = values.reduce((sum, value) => sum + value, 0);
+  if (total === 0) return values.map(() => 0);
+  const exact = values.map((value) => (value / total) * 100);
+  const result = exact.map(Math.floor);
+  const missing = 100 - result.reduce((sum, value) => sum + value, 0);
+  const byRemainder = exact.map((value, index) => ({ index, remainder: value - Math.floor(value) })).sort((a, b) => b.remainder - a.remainder);
+  byRemainder.slice(0, missing).forEach(({ index }) => {
+    result[index] += 1;
+  });
+  return result;
+}
+
 /** Biểu đồ tròn kèm bảng số. */
 export function ShareDonutChart({ slices, otherLabel, summary, formatValue, testId }: ShareDonutChartProps) {
   const { token } = theme.useToken();
   const shown = foldSlices(slices, otherLabel);
-  const total = shown.reduce((sum, slice) => sum + slice.value, 0);
+  const percents = toWholePercents(shown.map((slice) => slice.value));
   const colorOf = (slice: ShareSlice, index: number) => (slice.key === '__other' ? CHART_OTHER_COLOR : seriesColor(index));
 
   return (
@@ -75,7 +93,7 @@ export function ShareDonutChart({ slices, otherLabel, summary, formatValue, test
       <table data-testid={testId} style={{ borderCollapse: 'collapse', flex: 1, minWidth: 200 }}>
         <tbody>
           {shown.map((slice, index) => {
-            const percent = total === 0 ? 0 : Math.round((slice.value / total) * 100);
+            const percent = percents[index];
             return (
               <tr key={slice.key}>
                 <td style={{ padding: `${token.paddingXXS}px ${token.paddingXS}px ${token.paddingXXS}px 0`, width: SWATCH_SIZE }}>

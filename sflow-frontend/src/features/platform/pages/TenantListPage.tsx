@@ -24,7 +24,7 @@ import { pathOf } from '@/config/screens';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { layoutSize } from '@/lib/theme/tokens';
 import { TENANT_STATUSES, type TenantStatus } from '@/types/enums';
-import { daysUntil, formatDate, formatMonth, toApiDate } from '@/utils/format/dateTime';
+import { daysUntil, formatDate, formatMonth, MISSING_DATE_TEXT, toApiDate } from '@/utils/format/dateTime';
 
 import { useActivePackages, usePackages, useTenants } from '../api/platformQueries';
 import { ProvisionRetryModal } from '../components/ProvisionRetryModal';
@@ -135,6 +135,8 @@ export function TenantListPage() {
   const renderExpire = (row: TenantListItem) => {
     // Tenant đã chấm dứt thì hạn hợp đồng không còn ý nghĩa — chỉ hiện ngày, không đếm ngày còn lại
     if (row.status === 'TERMINATED') return formatDate(row.expireDate);
+    // Chưa có kỳ hợp đồng (doanh nghiệp vừa khởi tạo, hoặc máy chủ không trả ngày) — không đếm ngày còn lại
+    if (!row.expireDate) return <Typography.Text type="secondary">{MISSING_DATE_TEXT}</Typography.Text>;
     const days = daysUntil(row.expireDate);
     let hint = t('tenants.daysLeft', { n: days });
     let type: 'danger' | 'warning' | 'secondary' = 'secondary';
@@ -205,7 +207,7 @@ export function TenantListPage() {
         </Button>
       ),
     },
-    { key: 'package', title: t('tenants.column.package'), render: (_value, row) => row.package.packageName },
+    { key: 'package', title: t('tenants.column.package'), render: (_value, row) => row.package?.packageName ?? '—' },
     { key: 'users', title: t('tenants.column.users'), render: (_value, row) => renderUsers(row) },
     { key: 'expire', title: t('tenants.column.expire'), render: (_value, row) => renderExpire(row) },
     { key: 'status', title: t('tenants.column.status'), render: (_value, row) => renderStatus(row) },

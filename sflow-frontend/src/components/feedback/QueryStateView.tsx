@@ -1,6 +1,7 @@
 /**
- * Ba trạng thái dùng chung của mọi màn có dữ liệu: đang tải (khung xương) · lỗi "Không tải được dữ liệu" kèm nút
- * Thử lại và mã tham chiếu · rỗng. Màn hình không tự vẽ lại ba trạng thái này.
+ * Các trạng thái dùng chung của mọi màn có dữ liệu: đang tải (khung xương) · không tìm thấy (máy chủ trả 404, hoặc địa chỉ
+ * trang mang mã đối tượng sai dạng) · lỗi "Không tải được dữ liệu" kèm nút Thử lại và mã tham chiếu · rỗng.
+ * Màn hình không tự vẽ lại các trạng thái này.
  */
 import { Button, Flex, Result, Skeleton } from 'antd';
 import type { ReactNode } from 'react';
@@ -11,12 +12,16 @@ import { isAppError } from '@/lib/api/envelope';
 import { EmptyState } from './EmptyState';
 import { MessageText } from './MessageText';
 
+const HTTP_NOT_FOUND = 404;
+
 /** Tham số của khối hiện trạng thái tải dữ liệu. */
 interface QueryStateViewProps {
   /** Đang tải lần đầu — hiện khung xương. */
   isLoading: boolean;
-  /** Lỗi của lần tải; có thì hiện câu lỗi kèm nút thử lại. */
+  /** Lỗi của lần tải; có thì hiện câu lỗi kèm nút thử lại (lỗi 404 thì hiện "không tìm thấy", không có nút thử lại). */
   error?: unknown;
+  /** Biết trước đối tượng không tồn tại (mã trên địa chỉ trang sai dạng) — hiện "không tìm thấy", không gọi máy chủ. */
+  notFound?: boolean;
   /** Tải xong nhưng không có dữ liệu — hiện trạng thái rỗng. */
   isEmpty?: boolean;
   /** Gọi khi bấm *Thử lại*; không truyền thì không có nút. */
@@ -28,8 +33,11 @@ interface QueryStateViewProps {
 }
 
 /** Vẽ trạng thái đang tải, lỗi hoặc rỗng; dữ liệu có rồi thì vẽ `children`. */
-export function QueryStateView({ isLoading, error, isEmpty, onRetry, emptyText, children }: QueryStateViewProps) {
+export function QueryStateView({ isLoading, error, notFound, isEmpty, onRetry, emptyText, children }: QueryStateViewProps) {
   const { t } = useTranslation('common');
+  if (notFound || (isAppError(error) && error.status === HTTP_NOT_FOUND)) {
+    return <Result status="warning" title={<MessageText code="MSG-32" />} />;
+  }
   if (isLoading) return <Skeleton active paragraph={{ rows: 3 }} />;
   if (error) {
     return (

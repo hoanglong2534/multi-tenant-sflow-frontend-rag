@@ -13,16 +13,12 @@ import { PageHeader } from '@/components/page/PageHeader';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { usePermission } from '@/hooks/usePermission';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
+import { parseId } from '@/utils/route/parseId';
 
 import { useWorkflow } from '../api/workflowQueries';
 import { StepForm } from '../components/StepForm';
 import { MAX_STEPS } from '../types/workflow';
 
-/** Đọc số nguyên dương từ chuỗi; `null` khi không có hoặc sai (ví dụ `new`). */
-function parseId(value: string | undefined): number | null {
-  const parsed = Number.parseInt(value ?? '', 10);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
-}
 
 /** Trang cấu hình một bước của quy trình. */
 export function StepDetailPage() {

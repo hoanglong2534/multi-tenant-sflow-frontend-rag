@@ -27,6 +27,7 @@ import { useViewport } from '@/hooks/useViewport';
 import { PRIORITIES, type Priority } from '@/types/enums';
 import type { FieldValue, FormFieldDefinition } from '@/types/form';
 import { formatDate } from '@/utils/format/dateTime';
+import { parseId } from '@/utils/route/parseId';
 
 import { ticketApi } from '../api/ticketApi';
 import { useComposeForm, useDeleteDraft, useDeleteAttachment, useSaveDraft, useSubmitTicket, useTicket } from '../api/ticketQueries';
@@ -57,11 +58,6 @@ interface ComposeSource {
   ticket: TicketDetail | null;
 }
 
-/** Đọc khoá trên địa chỉ; sai dạng → `null`. */
-function parseId(raw: string | undefined): number | null {
-  const id = Number.parseInt(raw ?? '', 10);
-  return Number.isInteger(id) && id > 0 ? id : null;
-}
 
 /** Khối người gửi tự điền: họ tên · chức danh · đơn vị, ngày tạo. */
 function SenderBlock({ requester, createdAt }: { requester: TicketCreator; createdAt: string }) {

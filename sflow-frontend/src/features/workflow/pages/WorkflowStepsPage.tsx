@@ -23,6 +23,7 @@ import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { usePermission } from '@/hooks/usePermission';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { isAppError } from '@/lib/api/envelope';
+import { parseId } from '@/utils/route/parseId';
 
 import { useDeleteStep, useReorderSteps, useUpdateWorkflow, useWorkflow, useWorkflowValidation } from '../api/workflowQueries';
 import { PublishCheckModal } from '../components/PublishCheckModal';
@@ -37,11 +38,6 @@ const DESCRIPTION_MAX = 500;
 /** Rich text của câu "đang được dùng". */
 const RICH = { b: <strong /> };
 
-/** Đọc số nguyên dương từ chuỗi; `null` khi không có hoặc sai. */
-function parseId(value: string | null | undefined): number | null {
-  const parsed = Number.parseInt(value ?? '', 10);
-  return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
-}
 
 /** Sắp các bước theo thứ tự tạm khi đang lưu thứ tự mới; không có thứ tự tạm thì giữ nguyên. */
 function orderSteps(steps: WorkflowStep[], pendingOrder: number[] | null): WorkflowStep[] {

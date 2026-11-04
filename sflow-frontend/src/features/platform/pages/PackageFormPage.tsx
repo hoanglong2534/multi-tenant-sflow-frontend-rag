@@ -11,7 +11,7 @@ import { MessageText } from '@/components/feedback/MessageText';
 import { QueryStateView } from '@/components/feedback/QueryStateView';
 import { FormActions } from '@/components/form/FormActions';
 import { MoneyInput } from '@/components/form/MoneyInput';
-import { useServerFieldErrors } from '@/components/form/useServerFieldErrors';
+import { isMappedToField, useServerFieldErrors, type CodeFieldMap } from '@/components/form/useServerFieldErrors';
 import { UnsavedChangesDialog } from '@/components/modal/UnsavedChangesDialog';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
@@ -30,6 +30,8 @@ import { StopSellingPackageModal } from '../components/StopSellingPackageModal';
 import { QUOTA_KEYS, type LimitImpactRow, type PackageInput, type ServicePackage } from '../types/package';
 
 const CODE_PATTERN = /^[A-Z0-9_]{2,30}$/;
+/** Lỗi "mã gói đã tồn tại" máy chủ chỉ trả mã thông báo, không kèm ô — gắn vào ô Mã gói. */
+const CODE_FIELDS: CodeFieldMap = { 'MSG-61': 'packageCode' };
 const DURATION_RANGE = { min: 1, max: 60 };
 const CPU_RANGE = { min: 1, max: 64 };
 const RAM_RANGE = { min: 256, max: 262_144 };
@@ -79,7 +81,7 @@ export function PackageFormPage() {
   const isEdit = packageId !== undefined;
 
   const [form] = Form.useForm<PackageFormValues>();
-  const applyFieldErrors = useServerFieldErrors(form);
+  const applyFieldErrors = useServerFieldErrors(form, CODE_FIELDS);
   const existing = usePackage(packageId);
   const createPackage = useCreatePackage();
   const updatePackage = useUpdatePackage(packageId ?? 0);
@@ -99,7 +101,8 @@ export function PackageFormPage() {
 
   const saving = createPackage.isPending || updatePackage.isPending || previewImpact.isPending;
   const saveError = createPackage.error ?? updatePackage.error;
-  const generalError = isAppError(saveError) && saveError.fields.length === 0 && isMsgCode(saveError.code) ? saveError : null;
+  const isFormLevelError = isAppError(saveError) && saveError.fields.length === 0 && !isMappedToField(saveError, CODE_FIELDS);
+  const generalError = isFormLevelError && isMsgCode(saveError.code) ? saveError : null;
   const backToList = () => navigate(pathOf('SCR-11'));
 
   // Lưu xong luôn về danh sách gói — nên nút "Lưu và rời đi" của hộp hỏi thay đổi chưa lưu chỉ cần gửi biểu mẫu
@@ -190,7 +193,7 @@ export function PackageFormPage() {
         <Form<PackageFormValues> form={form} layout="vertical" initialValues={CREATE_DEFAULTS} onFinish={(values) => void submit(values)} disabled={saving}>
           <Flex vertical gap={token.marginLG}>
             {generalError?.code && isMsgCode(generalError.code) ? (
-              <Alert type="error" showIcon message={<MessageText code={generalError.code} params={generalError.params} />} />
+              <Alert type="error" showIcon message={<MessageText code={generalError.code} params={generalError.params} serverMessage={generalError.serverMessage} reference={generalError.reference} />} />
             ) : null}
 
             <SectionCard title={t('packageForm.section.general')}>

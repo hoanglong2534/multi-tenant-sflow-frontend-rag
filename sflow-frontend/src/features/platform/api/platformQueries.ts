@@ -145,11 +145,12 @@ export function useCreateTenant() {
   });
 }
 
-/** Tải chi tiết tenant (năm tab). */
-export function useTenant(id: number) {
+/** Tải chi tiết tenant (năm tab); `id` là `null` (khoá trên địa chỉ trang sai dạng) thì không gọi máy chủ. */
+export function useTenant(id: number | null) {
   return useQuery({
-    queryKey: queryKeys.tenants.detail(id),
-    queryFn: () => tenantApi.getTenant(id),
+    queryKey: queryKeys.tenants.detail(id ?? 0),
+    queryFn: () => tenantApi.getTenant(id ?? 0),
+    enabled: id !== null,
     meta: { errorMode: 'inline' },
   });
 }

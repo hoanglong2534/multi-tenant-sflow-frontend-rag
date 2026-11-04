@@ -6,7 +6,7 @@ import type { AxiosRequestConfig } from 'axios';
 
 import { apiClient } from './client';
 import { filenameFromDisposition, type DownloadedFile } from './download';
-import type { ApiResponse, EndpointCode, PageMeta } from './envelope';
+import { AppError, INVALID_RESPONSE_STATUS, type ApiResponse, type EndpointCode, type PageMeta } from './envelope';
 import type { Page } from './pagination';
 
 /** Tuỳ chọn thêm cho một lời gọi (tham số truy vấn, header…) — đường dẫn, phương thức, thân do từng hàm tự đặt. */
@@ -102,3 +102,18 @@ export const http = {
     return { blob: response.data, filename };
   },
 };
+
+/** Kiểm một giá trị có phải đối tượng (không phải `null`, không phải mảng) — dùng khi kiểm khuôn phản hồi. */
+export function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Kiểm phản hồi có đủ phần giao diện bắt buộc không; thiếu thì ném lỗi tải thay vì để trang đọc `undefined` rồi sập.
+ * Chỉ kiểm phần khung (đối tượng lồng, mảng) — trường lẻ thiếu thì trang tự hiện "—".
+ * @param isValid hàm trả `true` khi phản hồi dùng được.
+ */
+export function requireShape<T>(endpoint: EndpointCode, data: T, isValid: (value: unknown) => boolean): T {
+  if (isValid(data)) return data;
+  throw new AppError({ status: INVALID_RESPONSE_STATUS, code: 'MSG-50', endpoint });
+}

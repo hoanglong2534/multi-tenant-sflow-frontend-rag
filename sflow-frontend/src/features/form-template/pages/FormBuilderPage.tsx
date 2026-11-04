@@ -25,6 +25,7 @@ import { isAppError } from '@/lib/api/envelope';
 import { checkFieldDefinition, duplicateFieldKeys } from '@/lib/forms/fieldRules';
 import type { FieldType } from '@/types/enums';
 import { matchesQuery } from '@/utils/text/search';
+import { parseId } from '@/utils/route/parseId';
 
 import { useFieldReferences, useFormTemplate, useSaveFields } from '../api/formQueries';
 import { CANVAS_DROP_ID, FieldCanvas } from '../components/FieldCanvas';
@@ -61,11 +62,6 @@ const PUBLISH_PARAM = 'publish';
 /** Tham số địa chỉ: chọn sẵn trường có mã này (quay lại từ trang xem trước). */
 const FIELD_PARAM = 'field';
 
-/** Đọc khoá mẫu đơn trên địa chỉ trang; `null` khi khoá sai. */
-function parseId(raw: string | undefined): number | null {
-  const id = Number.parseInt(raw ?? '', 10);
-  return Number.isInteger(id) ? id : null;
-}
 
 /** Kiểm cả bố cục trên trình duyệt trước khi gửi: lỗi từng trường và mã trùng. */
 function validateLocally(fields: DraftField[]): FieldErrorMap {

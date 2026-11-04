@@ -62,6 +62,11 @@ const LOGIN_ENDPOINTS: readonly EndpointCode[] = ['EP-04-01', 'EP-04-09'];
 
 /** Mã HTTP 0 = không có phản hồi (mất mạng, máy chủ không chạy) */
 export const NETWORK_ERROR_STATUS = 0;
+/**
+ * Mã HTTP gán cho phản hồi "thành công" nhưng thiếu phần giao diện bắt buộc phải có (máy chủ trả khác kiểu đã thống nhất).
+ * Dùng 502 như một cổng nhận về phản hồi hỏng: bộ xử lý chung coi là lỗi máy chủ, báo "Không tải được dữ liệu".
+ */
+export const INVALID_RESPONSE_STATUS = 502;
 
 /** Dữ liệu dựng một lỗi đã chuẩn hoá. */
 interface AppErrorInit {

@@ -109,7 +109,7 @@ function InvoiceForm({ eligible, defaultPeriod, onClose }: InvoiceFormProps) {
 
   /** Nhãn một kỳ trong danh sách chọn: "Kỳ 2 · Nâng cao · 01/09/2026 – 31/08/2027". */
   const periodLabel = (row: Subscription) =>
-    t('createInvoice.periodOption', { n: row.no, goi: row.package.packageName, tuNgay: formatDate(row.startDate), denNgay: formatDate(row.endDate) });
+    t('createInvoice.periodOption', { n: row.no, goi: row.package?.packageName ?? '—', tuNgay: formatDate(row.startDate), denNgay: formatDate(row.endDate) });
 
   const error = isAppError(createInvoice.error) && createInvoice.error.fields.length === 0 ? createInvoice.error : null;
   const existingNo = error?.code === 'MSG-67' ? String(error.params?.soHoaDon ?? '') : '';
@@ -156,7 +156,7 @@ function InvoiceForm({ eligible, defaultPeriod, onClose }: InvoiceFormProps) {
           type="error"
           showIcon
           style={{ marginBottom: token.margin }}
-          message={<MessageText code={error.code} params={error.params} />}
+          message={<MessageText code={error.code} params={error.params} serverMessage={error.serverMessage} reference={error.reference} />}
           description={
             existingNo ? (
               <TransitionLink to={`${pathOf('SCR-17')}?q=${encodeURIComponent(existingNo)}`} onClick={onClose}>

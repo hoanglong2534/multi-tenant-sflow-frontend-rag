@@ -6,6 +6,8 @@ import { Button, Result } from 'antd';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { isChunkLoadError } from '@/utils/route/chunkLoadError';
+
 import { MessageText } from './MessageText';
 
 /** Màn báo lỗi hiện thay vùng bị hỏng, có nút thử lại. */
@@ -21,11 +23,11 @@ function Fallback({ onRetry }: { onRetry: () => void }) {
 }
 
 /** Bắt lỗi kết xuất của các thành phần con và hiện câu báo chung thay vì trang trắng. */
-export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  state = { failed: false };
+export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean; chunkError: boolean }> {
+  state = { failed: false, chunkError: false };
 
-  static getDerivedStateFromError() {
-    return { failed: true };
+  static getDerivedStateFromError(error: unknown) {
+    return { failed: true, chunkError: isChunkLoadError(error) };
   }
 
   componentDidCatch(_error: Error, _info: ErrorInfo) {
@@ -33,7 +35,9 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
   }
 
   render() {
-    if (this.state.failed) return <Fallback onRetry={() => this.setState({ failed: false })} />;
+    // Lỗi tải mã của trang: React giữ mãi lỗi đó nên vẽ lại không ăn thua — Thử lại thì tải lại cả trang
+    const retry = this.state.chunkError ? () => window.location.reload() : () => this.setState({ failed: false, chunkError: false });
+    if (this.state.failed) return <Fallback onRetry={retry} />;
     return this.props.children;
   }
 }

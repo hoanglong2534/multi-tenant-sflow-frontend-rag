@@ -101,7 +101,7 @@ function PaymentForm({ invoice, exp, sig }: { invoice: PublicInvoice; exp: numbe
 
       <RateLimitCountdown remaining={countdown.remaining} />
       {error && error.code !== 'MSG-17' && isMsgCode(error.code) ? (
-        <Alert type="error" showIcon message={<MessageText code={error.code} params={error.params} />} />
+        <Alert type="error" showIcon message={<MessageText code={error.code} params={error.params} serverMessage={error.serverMessage} reference={error.reference} />} />
       ) : null}
       {!invoice.payable ? <Alert type="info" showIcon message={t('payment.processingHint')} /> : null}
 

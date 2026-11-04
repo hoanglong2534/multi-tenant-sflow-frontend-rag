@@ -28,11 +28,12 @@ export function useInvoices(query: InvoiceListQuery) {
   });
 }
 
-/** Tải chi tiết hoá đơn kèm các lần thử thanh toán. */
-export function useInvoice(id: number) {
+/** Tải chi tiết hoá đơn kèm các lần thử thanh toán; `id` là `null` (khoá trên địa chỉ trang sai dạng) thì không gọi máy chủ. */
+export function useInvoice(id: number | null) {
   return useQuery({
-    queryKey: queryKeys.invoices.detail(id),
-    queryFn: () => invoiceApi.getInvoice(id),
+    queryKey: queryKeys.invoices.detail(id ?? 0),
+    queryFn: () => invoiceApi.getInvoice(id ?? 0),
+    enabled: id !== null,
     meta: { errorMode: 'inline' },
   });
 }

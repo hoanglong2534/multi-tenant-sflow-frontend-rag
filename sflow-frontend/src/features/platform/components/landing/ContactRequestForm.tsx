@@ -130,7 +130,7 @@ export function ContactRequestForm({ form }: ContactRequestFormProps) {
           type="error"
           showIcon
           style={{ marginBottom: token.margin }}
-          message={<MessageText code={generalError.code} params={generalError.params} reference={generalError.reference} />}
+          message={<MessageText code={generalError.code} params={generalError.params} serverMessage={generalError.serverMessage} reference={generalError.reference} />}
         />
       ) : null}
       <Row gutter={token.margin}>

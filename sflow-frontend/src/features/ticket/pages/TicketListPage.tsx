@@ -144,7 +144,8 @@ function TicketCell({ row, tags }: { row: TicketRow; tags?: ReactNode }) {
         {tags}
       </Space>
       <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-        {row.form.formName} · {row.creator.fullName} · {sentText}
+        {/* Máy chủ có lúc trả dòng thiếu mẫu đơn, người gửi — hiện "—" để cả danh sách không sập (EP-08-08) */}
+        {row.form?.formName ?? '—'} · {row.creator?.fullName ?? '—'} · {sentText}
       </Typography.Text>
       {row.currentStep && row.status === 'PENDING' ? (
         <Typography.Text style={{ fontSize: token.fontSizeSM }}>
@@ -186,7 +187,7 @@ function RowAction({ row, onQuickApprove }: { row: TicketRow; onQuickApprove: ((
       </Button>
     );
   }
-  if (row.creator.id !== userId) return null;
+  if (row.creator?.id !== userId) return null;
   if (row.status === 'DRAFT') return <TransitionLink to={screenPath('SCR-52', { ticketId: row.id })}>{t('list.continueDraft')}</TransitionLink>;
   if (row.status === 'REVISION_REQUESTED') return <TransitionLink to={screenPath('SCR-55', { ticketId: row.id })}>{t('list.resubmit')}</TransitionLink>;
   return null;

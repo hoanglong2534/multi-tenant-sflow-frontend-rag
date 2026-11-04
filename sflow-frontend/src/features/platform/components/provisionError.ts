@@ -8,8 +8,12 @@ interface ProvisionFailure {
   reason: string;
 }
 
-/** Tách `provisionError` thành tên bước và lý do. */
+/**
+ * Tách `provisionError` thành tên bước và lý do. Bỏ dấu chấm cuối của lý do — câu báo đã có dấu chấm sau chỗ điền, giữ lại
+ * thì thành "…đầu tiên..".
+ */
 export function splitProvisionError(error: string | null): ProvisionFailure {
   const [step = '', ...rest] = (error ?? '').split(':');
-  return { step: step.trim(), reason: rest.join(':').trim() };
+  const reason = rest.join(':').trim().replace(/[.。]+$/, '');
+  return { step: step.trim(), reason };
 }

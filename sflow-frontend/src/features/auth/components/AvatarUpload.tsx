@@ -91,7 +91,7 @@ export function AvatarUpload({ fullName, avatarUrl }: AvatarUploadProps) {
         ) : null}
       </Space>
       {rejected ? <Alert type="error" showIcon message={<MessageText code="MSG-84" params={invalidFileParams(rejected)} />} /> : null}
-      {serverError?.code && isMsgCode(serverError.code) ? <Alert type="error" showIcon message={<MessageText code={serverError.code} params={serverError.params} />} /> : null}
+      {serverError?.code && isMsgCode(serverError.code) ? <Alert type="error" showIcon message={<MessageText code={serverError.code} params={serverError.params} serverMessage={serverError.serverMessage} reference={serverError.reference} />} /> : null}
     </Flex>
   );
 }

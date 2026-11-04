@@ -105,6 +105,8 @@ async function restoreSession(): Promise<void> {
     clearToken();
     useSessionStore.getState().markAnonymous();
     await applyLanguage(readBrowserLanguage() ?? DEFAULT_LANGUAGE);
+    // Có mã cũ đã hết hạn (mở lại thẻ hôm sau) thì nói rõ vì sao phải đăng nhập lại; chưa từng đăng nhập thì không báo gì
+    if (claims) notifier.show({ code: 'MSG-16' });
     return;
   }
   try {
@@ -114,7 +116,16 @@ async function restoreSession(): Promise<void> {
   } catch (error) {
     // Mã bị máy chủ từ chối, tài khoản hay doanh nghiệp đã bị khoá: bắt đầu lại từ trang đăng nhập
     endSession();
-    if (isAppError(error) && (error.status === 401 || error.status === 403)) return;
+    // Mã bị từ chối: báo "phiên đã hết hạn"; bị khoá: báo đúng lý do máy chủ trả — không để người dùng về trang đăng nhập
+    // mà không biết vì sao
+    if (isAppError(error) && error.status === 401) {
+      notifier.show({ code: 'MSG-16' });
+      return;
+    }
+    if (isAppError(error) && error.status === 403) {
+      notifier.showError(error, 'read');
+      return;
+    }
     // Máy chủ không trả lời hoặc lỗi máy chủ: vẫn về trang đăng nhập, nhưng báo "Không tải được dữ liệu"
     // để người dùng biết vì sao phải đăng nhập lại
     if (isAppError(error)) notifier.showError(error, 'read');

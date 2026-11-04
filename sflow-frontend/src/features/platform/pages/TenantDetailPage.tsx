@@ -19,6 +19,7 @@ import { TENANT_STATUS_TONE } from '@/components/status/statusTones';
 import { pathOf } from '@/config/screens';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { daysUntil, formatDate } from '@/utils/format/dateTime';
+import { parseId } from '@/utils/route/parseId';
 
 import { useTenant } from '../api/platformQueries';
 import { DeleteTenantDataModal } from '../components/DeleteTenantDataModal';
@@ -100,8 +101,10 @@ export function TenantDetailPage() {
   const { token } = theme.useToken();
   const navigate = useAppNavigate();
   const params = useParams<{ tenantId: string }>();
-  const tenantId = Number(params.tenantId);
-  const tenant = useTenant(tenantId);
+  const parsedId = parseId(params.tenantId);
+  const tenant = useTenant(parsedId);
+  // Các tab chỉ dựng khi đã tải được doanh nghiệp, lúc đó khoá chắc chắn hợp lệ
+  const tenantId = parsedId ?? 0;
   // Tab đang mở đọc từ `?tab=` — trang giám sát mở thẳng tab Mức sử dụng, trang nâng cấp mở tab Kết nối dữ liệu
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab') ?? '';
@@ -120,8 +123,9 @@ export function TenantDetailPage() {
   const subtitle = info ? (
     <Space size="small" wrap>
       <Typography.Text code>{info.tenantCode}</Typography.Text>
-      <span>· {t('detail.packageLabel', { ten: info.package.packageName })}</span>
-      <span>· {t('detail.expireLabel', { ngay: formatDate(info.expireDate), n: daysUntil(info.expireDate) })}</span>
+      <span>· {t('detail.packageLabel', { ten: info.package?.packageName ?? '—' })}</span>
+      {/* Chưa có kỳ hợp đồng thì không có ngày hết hạn để đếm */}
+      {info.expireDate ? <span>· {t('detail.expireLabel', { ngay: formatDate(info.expireDate), n: daysUntil(info.expireDate) })}</span> : null}
     </Space>
   ) : null;
 
@@ -192,7 +196,7 @@ export function TenantDetailPage() {
           ) : null
         }
       />
-      <QueryStateView isLoading={tenant.isLoading} error={tenant.error} onRetry={() => void tenant.refetch()}>
+      <QueryStateView isLoading={tenant.isLoading} error={tenant.error} notFound={parsedId === null} onRetry={() => void tenant.refetch()}>
         <Flex vertical gap={token.marginLG}>
           {isFailed ? (
             <Alert

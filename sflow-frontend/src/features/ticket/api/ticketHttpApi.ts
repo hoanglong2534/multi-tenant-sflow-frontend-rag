@@ -1,6 +1,6 @@
 /** Bộ điều hợp HTTP của đơn từ — gọi máy chủ thật theo đúng đường dẫn tài liệu API. */
 import type { EndpointCode, PageMeta } from '@/lib/api/envelope';
-import { http } from '@/lib/api/http';
+import { http, isObject, requireShape } from '@/lib/api/http';
 import { toPageParams } from '@/lib/api/pagination';
 import { apiPaths } from '@/lib/api/paths';
 
@@ -60,6 +60,21 @@ function listParams(query: TicketListQuery) {
   });
 }
 
+/**
+ * Chi tiết đơn dùng được khi có mẫu đơn, người gửi và các danh sách trường, bước, thao tác. Máy chủ hiện trả hàng dữ liệu
+ * phẳng thiếu các khối lồng này (EP-08-14) — chặn ở đây để trang báo "Không tải được dữ liệu" thay vì sập.
+ */
+function isTicketDetail(value: unknown): boolean {
+  return (
+    isObject(value) &&
+    isObject(value.form) &&
+    isObject(value.creator) &&
+    Array.isArray(value.fields) &&
+    Array.isArray(value.steps) &&
+    Array.isArray(value.allowedActions)
+  );
+}
+
 /** Bộ điều hợp HTTP của cổng đơn từ. */
 export const ticketHttpApi: TicketApi = {
   getCatalog: async ({ q, categoryId }) => {
@@ -84,7 +99,10 @@ export const ticketHttpApi: TicketApi = {
     params.set('scope', scope);
     return http.download('EP-08-13', apiPaths.tenant('/tickets/export'), 'don-tu.xlsx', { params });
   },
-  getTicket: (id) => http.get<TicketDetail>('EP-08-14', ticketPath(id)),
+  getTicket: async (id) => {
+    const ticket = await http.get<TicketDetail>('EP-08-14', ticketPath(id));
+    return requireShape('EP-08-14', ticket, isTicketDetail);
+  },
   getTimeline: (id, round) => http.get<TimelineEntry[]>('EP-08-15', ticketPath(id, '/timeline'), { params: { round } }),
   recallTicket: (id, input) => http.post<TicketDetail>('EP-08-23', ticketPath(id, '/recall'), input),
   requestCancel: (id, reason) => http.post<void>('EP-08-24', ticketPath(id, '/cancel-requests'), { reason }),

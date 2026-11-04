@@ -127,7 +127,7 @@ export function ReasonModal(props: ReasonModalProps) {
       <Flex vertical gap={token.margin}>
         <Alert type={danger ? 'error' : 'warning'} showIcon message={description} />
         {generalError?.code && isMsgCode(generalError.code) ? (
-          <Alert type="error" showIcon message={<MessageText code={generalError.code} params={generalError.params} />} />
+          <Alert type="error" showIcon message={<MessageText code={generalError.code} params={generalError.params} serverMessage={generalError.serverMessage} reference={generalError.reference} />} />
         ) : null}
         {props.extra}
         {step === 2 ? (

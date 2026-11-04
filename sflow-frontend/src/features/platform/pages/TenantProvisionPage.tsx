@@ -43,6 +43,11 @@ const USERNAME_PATTERN = /^[a-zA-Z0-9._-]{3,50}$/;
 const MAX_EFFECTIVE_DAYS_AHEAD = 90;
 /** Các ô của bước 1 — kiểm trước khi sang bước 2. */
 const INFO_FIELDS = ['tenantCode', 'tenantName', 'taxCode', 'adminEmail', 'phone', 'address'] as const;
+/**
+ * Mã thông báo của lỗi "mã doanh nghiệp đã tồn tại" khi bấm khởi tạo. Máy chủ trả câu chung "giá trị đã tồn tại" thay vì câu
+ * riêng cho mã doanh nghiệp — nhận cả hai (EP-03-10).
+ */
+const CODE_TAKEN_CODES = ['MSG-63', 'MSG-61'];
 /** Các ô của bước 2. */
 const PACKAGE_FIELDS = ['packageId', 'effectiveDate', 'defaultLanguage', 'adminUsername', 'adminFullName', 'termsAccepted'] as const;
 
@@ -202,8 +207,16 @@ export function TenantProvisionPage() {
         }
       },
       onError: (error) => {
-        // Mã vừa bị người khác dùng mất → quay về bước 1 cho sửa mã
-        if (isAppError(error) && error.code === 'MSG-63') setStep(0);
+        if (isAppError(error) && CODE_TAKEN_CODES.includes(error.rawCode)) {
+          // Mã vừa bị dùng mất → quay về bước 1 và kiểm lại mã để ô Mã hiện câu "đã tồn tại"
+          const code = values.tenantCode.trim();
+          // Xoá lỗi cũ để quay lại bước 2 không còn hộp báo đỏ của lần trước
+          createTenant.reset();
+          setStep(0);
+          setCheckedCode(code);
+          void ensureCodeAvailability(code).catch(() => undefined);
+          return;
+        }
         applyFieldErrors(error);
       },
     });
@@ -382,7 +395,7 @@ export function TenantProvisionPage() {
                     </Form.Item>
                   </SectionCard>
                   {createError?.code && isMsgCode(createError.code) ? (
-                    <Alert type="error" showIcon message={<MessageText code={createError.code} params={createError.params} />} />
+                    <Alert type="error" showIcon message={<MessageText code={createError.code} params={createError.params} serverMessage={createError.serverMessage} reference={createError.reference} />} />
                   ) : null}
                   <FormActions>
                     <Button onClick={() => setStep(0)} disabled={createTenant.isPending}>

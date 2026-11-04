@@ -68,7 +68,7 @@ function QueueCard({ row, now, claiming, onClaim }: QueueCardProps) {
           </Space>
         </Flex>
         <Typography.Text type="secondary">
-          {row.formName} · {row.creator.fullName} · {t('queue.entered', { time: formatDateTime(row.enteredAt) })}
+          {row.formName} · {row.creator?.fullName ?? '—'} · {t('queue.entered', { time: formatDateTime(row.enteredAt) })}
         </Typography.Text>
         <Typography.Text>{t('queue.step', { name: row.stepName })}</Typography.Text>
         {row.summary ? (

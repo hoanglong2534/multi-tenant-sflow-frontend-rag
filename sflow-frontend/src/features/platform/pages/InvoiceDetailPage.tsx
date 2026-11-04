@@ -23,6 +23,7 @@ import { currentLanguage } from '@/lib/i18n/i18n';
 import type { InvoiceStatus } from '@/types/enums';
 import { formatDate, formatDateTime } from '@/utils/format/dateTime';
 import { formatNumber } from '@/utils/format/number';
+import { parseId } from '@/utils/route/parseId';
 
 import { useCopyPaymentLink, useInvoice, useResendInvoiceMail } from '../api/billingQueries';
 import { InvoiceActionModal, type InvoiceAction } from '../components/InvoiceActionModal';
@@ -90,7 +91,7 @@ function InvoiceActions({ invoice, onAction }: { invoice: InvoiceDetail; onActio
 export function InvoiceDetailPage() {
   const { t } = useTranslation('a_platform');
   const { token } = theme.useToken();
-  const invoiceId = Number(useParams<{ invoiceId: string }>().invoiceId);
+  const invoiceId = parseId(useParams<{ invoiceId: string }>().invoiceId);
   const invoice = useInvoice(invoiceId);
   const [action, setAction] = useState<InvoiceAction | null>(null);
   const data = invoice.data;
@@ -126,7 +127,7 @@ export function InvoiceDetailPage() {
         breadcrumb={[{ title: t('screens.SCR-17') }, { title: data?.invoiceNo ?? '' }]}
         extra={data ? <InvoiceActions invoice={data} onAction={setAction} /> : null}
       />
-      <QueryStateView isLoading={invoice.isLoading} error={invoice.error} onRetry={() => void invoice.refetch()}>
+      <QueryStateView isLoading={invoice.isLoading} error={invoice.error} notFound={invoiceId === null} onRetry={() => void invoice.refetch()}>
         {data ? (
           <Flex vertical gap={token.marginLG}>
             {suspicious.length > 0 ? (
