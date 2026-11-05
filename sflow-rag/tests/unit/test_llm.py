@@ -169,11 +169,24 @@ def test_gioi_han_toc_do_cho_sang_phut_ke_khi_het_luot() -> None:
     assert clock.slept == [15.0]
 
 
+def test_gioi_han_toc_do_dem_theo_so_doan_cua_lo() -> None:
+    """100 đoạn mỗi phút, lô 20 đoạn: 5 lô đi ngay, lô thứ 6 chờ sang phút kế; lô lớn hơn cả hạn mức vẫn đi được."""
+    clock = _Clock(start=600.0 + 40)
+    limiter = MinuteRateLimiter(MemoryCache(), "embed", 100, clock=clock.time, sleep=clock.sleep)
+    for _ in range(5):
+        limiter.acquire(20)
+    assert clock.slept == []
+    limiter.acquire(20)
+    assert clock.slept == [20.0]
+    limiter.acquire(500)
+    assert clock.slept == [20.0, 60.0]
+
+
 def test_bo_dem_khong_dung_duoc_thi_cho_qua() -> None:
     """Redis không dùng được (bộ đếm trả `None`) → không chặn, lỗi quá tốc độ của dịch vụ sẽ được xử lý sau."""
 
     class _BrokenCache(MemoryCache):
-        def increment(self, key: str, ttl_seconds: int) -> int | None:
+        def increment(self, key: str, ttl_seconds: int, amount: int = 1) -> int | None:
             return None
 
     clock = _Clock(start=0.0)

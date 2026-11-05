@@ -20,7 +20,7 @@ data:
   CHAT_MODEL: "gemini-flash-lite-latest"
   AI_DAILY_CALL_CAP: "800"
   EMBEDDING_BATCH_SIZE: "20"
-  EMBEDDING_REQUESTS_PER_MINUTE: "60"
+  EMBEDDING_REQUESTS_PER_MINUTE: "90"   # số đoạn mỗi phút — gói miễn phí 100
 
   RETRIEVAL_TOP_K: "5"
   RETRIEVAL_CANDIDATES: "20"

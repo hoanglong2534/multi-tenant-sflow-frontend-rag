@@ -36,11 +36,12 @@ class LlmProvider(StrEnum):
 
 
 DEFAULT_MIN_SIMILARITY: dict[LlmProvider, float] = {
-    LlmProvider.GEMINI: 0.5,
+    LlmProvider.GEMINI: 0.70,
     LlmProvider.FAKE: 0.05,
 }
-"""Ngưỡng có căn cứ mặc định theo bộ mô hình khi chưa khai `RETRIEVAL_MIN_SIMILARITY`. Số của Gemini là giá trị tạm,
-hiệu chỉnh lại bằng bộ câu hỏi vàng khi có khoá; số của bộ giả nghĩa là "câu hỏi và đoạn có chung ít nhất một từ"."""
+"""Ngưỡng có căn cứ mặc định theo bộ mô hình khi chưa khai `RETRIEVAL_MIN_SIMILARITY`. Số của Gemini chọn bằng bộ câu
+hỏi vàng (`gemini-embedding-2` @768: ở 0,70 vẫn trả lời được 92 % câu có đáp án và từ chối đúng 94 % câu không căn cứ);
+đổi mô hình nhúng thì phải quét lại. Số của bộ giả nghĩa là "câu hỏi và đoạn có chung ít nhất một từ"."""
 
 
 class AppEnv(StrEnum):
@@ -92,7 +93,12 @@ class Settings(BaseSettings):
     )
     embedding_batch_size: int = Field(default=20, ge=1, le=100, description="Số đoạn nhúng trong một lần gọi")
     embedding_requests_per_minute: int = Field(
-        default=60, ge=1, description="Số lần gọi nhúng tối đa mỗi phút bằng khoá nền tảng, tính chung mọi bản sao"
+        default=90,
+        ge=1,
+        description=(
+            "Số đoạn nhúng tối đa mỗi phút bằng khoá nền tảng, tính chung mọi bản sao — Gemini tính mỗi đoạn trong lô "
+            "một lượt, gói miễn phí 100 lượt/phút"
+        ),
     )
 
     retrieval_top_k: int = Field(default=5, ge=1, le=20, description="Số đoạn đưa cho mô hình mỗi câu hỏi")

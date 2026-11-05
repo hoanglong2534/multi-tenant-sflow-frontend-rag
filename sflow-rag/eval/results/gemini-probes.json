@@ -1,0 +1,104 @@
+{
+  "run": {
+    "embedder": "gemini-probes",
+    "ranAt": "2026-11-05T07:50:34+00:00",
+    "commit": "bf3bf23",
+    "machine": "Windows 11 · Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+    "python": "3.13.7",
+    "embeddingModel": "gemini-embedding-2",
+    "chatModel": "gemini-flash-lite-latest"
+  },
+  "sections": {
+    "Mô hình": [
+      {
+        "mô hình cấu hình": "gemini-embedding-2",
+        "tên hiển thị": "Gemini Embedding 2",
+        "phiên bản": "2",
+        "token vào tối đa": 8192,
+        "token ra tối đa": 1,
+        "có suy nghĩ": null
+      },
+      {
+        "mô hình cấu hình": "gemini-flash-lite-latest",
+        "tên hiển thị": "Gemini Flash-Lite Latest",
+        "phiên bản": "Gemini Flash-Lite Latest",
+        "token vào tối đa": 1048576,
+        "token ra tối đa": 65536,
+        "có suy nghĩ": true
+      }
+    ],
+    "Token báo về": [
+      {
+        "lượt": "mặc định (không đặt mức suy nghĩ)",
+        "token vào": 24,
+        "token ra": 57,
+        "token suy nghĩ": null,
+        "tổng": 81,
+        "giây": 1.1,
+        "trả lời": "Theo Bộ luật Lao động 2019, nhân viên ch",
+        "lỗi": null
+      },
+      {
+        "lượt": "thinking_budget = 0",
+        "token vào": null,
+        "token ra": null,
+        "token suy nghĩ": null,
+        "tổng": null,
+        "giây": null,
+        "trả lời": null,
+        "lỗi": "400 Request contains an invalid argument."
+      },
+      {
+        "lượt": "thinking_level = MINIMAL",
+        "token vào": 24,
+        "token ra": 41,
+        "token suy nghĩ": null,
+        "tổng": 65,
+        "giây": 1.22,
+        "trả lời": "Theo quy định của Bộ luật Lao động, nhân",
+        "lỗi": null
+      },
+      {
+        "lượt": "thinking_level = LOW",
+        "token vào": null,
+        "token ra": null,
+        "token suy nghĩ": null,
+        "tổng": null,
+        "giây": null,
+        "trả lời": null,
+        "lỗi": "503 This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."
+      },
+      {
+        "lượt": "nhúng một câu",
+        "token vào": null,
+        "token ra": null,
+        "token suy nghĩ": null,
+        "tổng": null,
+        "giây": null,
+        "trả lời": "không báo token — ước theo ký tự",
+        "lỗi": null
+      }
+    ],
+    "Hạn mức phút của mô hình trả lời": [
+      {
+        "phép đo": "hỏi liên tục gemini-flash-lite-latest",
+        "lượt thành công trước khi bị chặn": 14,
+        "giây": 29.9,
+        "bị chặn": true,
+        "lỗi 503 gặp": 0,
+        "hạn mức Gemini nêu": "[{\"quotaId\": \"GenerateRequestsPerMinutePerProjectPerModel-FreeTier\", \"quotaValue\": \"15\", \"quotaMetric\": \"generativelanguage.googleapis.com/generate_content_free_tier_requests\"}, {\"retryDelay\": \"18s\"}]"
+      }
+    ],
+    "Nhúng theo lô tính lượt thế nào": [
+      {
+        "phép đo": "nhúng lô 20 đoạn gemini-embedding-2",
+        "lượt thành công trước khi bị chặn": 8,
+        "giây": 11.9,
+        "bị chặn": true,
+        "lỗi 503 gặp": 0,
+        "hạn mức Gemini nêu": "[{\"quotaId\": \"EmbedContentRequestsPerMinutePerUserPerProjectPerModel-FreeTier\", \"quotaValue\": \"100\", \"quotaMetric\": \"generativelanguage.googleapis.com/embed_content_free_tier_requests\"}, {\"retryDelay\": \"50s\"}]",
+        "đoạn đã nhúng": 160
+      }
+    ]
+  }
+}

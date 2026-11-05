@@ -5,8 +5,8 @@ Bộ nhúng: véc-tơ tất định sinh từ các từ của chữ; chữ có n
 nói không tìm thấy (không trích dẫn); được khai báo hàm tra cứu đơn thì đoán ý câu hỏi để yêu cầu gọi hàm rồi tóm tắt
 kết quả. Kiểm thử cài trước lỗi (`fail_next`), câu trả lời (`reply_next`) hoặc yêu cầu gọi hàm (`call_next`).
 
-Khoá riêng của doanh nghiệp ở máy phát triển: bộ giả coi khoá bắt đầu bằng `AIza` (như khoá Google) là hợp lệ; khoá
-khác bị "dịch vụ" từ chối như khoá sai.
+Khoá riêng của doanh nghiệp ở máy phát triển: bộ giả coi khoá bắt đầu bằng `AIza` hoặc `AQ.` (hai dạng khoá Google AI
+Studio cấp) là hợp lệ; khoá khác bị "dịch vụ" từ chối như khoá sai.
 """
 
 import hashlib
@@ -41,16 +41,17 @@ SENTENCE_END = re.compile(r"(?<=[.!?;:])\s+|\n+")
 NOT_FOUND_TEXT = "Tôi không tìm thấy thông tin này trong tài liệu được cung cấp."
 """Câu bộ giả trả khi không có đoạn tài liệu nào — không trích dẫn nên máy chủ thay bằng lời từ chối."""
 
-ACCEPTED_KEY_PREFIX = "AIza"
-"""Khoá riêng bắt đầu bằng tiền tố này thì bộ giả coi là hợp lệ."""
+ACCEPTED_KEY_PREFIXES = ("AIza", "AQ.")
+"""Khoá riêng bắt đầu bằng một trong các tiền tố này thì bộ giả coi là hợp lệ — `AIza…` là dạng cũ, `AQ.…` là dạng
+Google AI Studio cấp từ cuối 2026."""
 
-REJECTED_KEY_DETAIL = "dịch vụ giả từ chối khoá (khoá không bắt đầu bằng AIza)"
+REJECTED_KEY_DETAIL = "dịch vụ giả từ chối khoá (khoá không bắt đầu bằng AIza hay AQ.)"
 """Chi tiết lỗi khi bộ giả từ chối khoá."""
 
 
 def fake_key_accepted(api_key: str) -> bool:
     """Bộ giả có nhận khoá này không — giả lập dịch vụ thật từ chối khoá sai."""
-    return api_key.startswith(ACCEPTED_KEY_PREFIX)
+    return api_key.startswith(ACCEPTED_KEY_PREFIXES)
 
 
 class FakeEmbeddingProvider:

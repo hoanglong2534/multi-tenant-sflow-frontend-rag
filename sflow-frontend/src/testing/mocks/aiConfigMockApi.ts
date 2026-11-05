@@ -1,7 +1,7 @@
 /**
  * Bộ điều hợp MOCK của khoá dịch vụ mô hình ngôn ngữ và trang Mức dùng trợ lý. Khoá riêng lưu trong vùng dữ liệu của chính
  * doanh nghiệp, chỉ trả bản che (4 ký tự đầu, 4 ký tự cuối); lưu, gỡ khoá ghi nhật ký hoạt động không kèm giá trị khoá.
- * Kiểm thử khoá: mock coi khoá đúng dạng khoá Google (bắt đầu `AIza`, 39 ký tự) là hợp lệ. Số token và lượt hỏi theo ngày
+ * Kiểm thử khoá: mock coi khoá đúng dạng khoá Google (`AIza` + 35 ký tự, hoặc dạng mới `AQ.` + 40–80 ký tự) là hợp lệ. Số token và lượt hỏi theo ngày
  * sinh tất định từ tổng lượt hỏi của tháng.
  */
 import type { AiConfigApi } from '@/features/assistant/api/aiConfigApi';
@@ -25,8 +25,8 @@ const KEY_MAX = 500;
 /** Số ký tự đầu và cuối của khoá được hiện trong bản che. */
 const MASK_VISIBLE = 4;
 const MASK_DOTS = '••••••••••••';
-/** Dạng khoá Google mà mock coi là hợp lệ khi kiểm thử. */
-const VALID_KEY_PATTERN = /^AIza[0-9A-Za-z_-]{35}$/;
+/** Dạng khoá Google mà mock coi là hợp lệ khi kiểm thử: dạng cũ `AIza…` hoặc dạng `AQ.…` AI Studio cấp hiện nay. */
+const VALID_KEY_PATTERN = /^(AIza[0-9A-Za-z_-]{35}|AQ\.[0-9A-Za-z_-]{40,80})$/;
 /** Thời gian phản hồi giả của dịch vụ khi kiểm thử khoá, mili giây. */
 const TEST_LATENCY_MIN_MS = 400;
 const TEST_LATENCY_SPREAD_MS = 500;

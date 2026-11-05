@@ -92,7 +92,7 @@ def test_redis_loi_thi_bo_dem_tra_khong_co() -> None:
         def pipeline(self) -> "_BrokenPipelineRedis":
             return self
 
-        def incr(self, key: str) -> None:
+        def incrby(self, key: str, amount: int) -> None:
             return None
 
         def expire(self, key: str, seconds: int, nx: bool) -> None:

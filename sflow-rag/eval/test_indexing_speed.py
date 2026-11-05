@@ -20,6 +20,10 @@ from tests.fixtures.rag.build_fixtures import FONT_BOLD, FONT_BOLD_PATH, FONT_RE
 from tests.support import bearer
 
 PAGE_COUNTS = (10, 25, 50, 100, 300)
+
+GEMINI_MAX_PAGES = 50
+"""Với Gemini chỉ đo tới 50 trang: mỗi đoạn nhúng tính một lượt của hạn mức ngày gói miễn phí, tệp 100 và 300 trang
+tốn thêm ~1.200 lượt — đủ chặn cả phần còn lại của lần chạy."""
 """Số trang của các tệp đo."""
 
 SECONDS_PER_PAGE_TARGET = 5.0
@@ -73,6 +77,8 @@ def indexing_times(eval_env: EvalEnv, report: Report, tmp_path_factory: pytest.T
     times: dict[int, float] = {}
     rows: list[dict[str, object]] = []
     for pages in PAGE_COUNTS:
+        if eval_env.embedder_name == "gemini" and pages > GEMINI_MAX_PAGES:
+            continue
         path = folder / f"Thu tuc noi bo {pages} trang.pdf"
         _write_pdf(path, pages)
         meta = {"docName": f"Thủ tục nội bộ {pages} trang", "scopeType": "ALL"}
@@ -109,6 +115,8 @@ def indexing_times(eval_env: EvalEnv, report: Report, tmp_path_factory: pytest.T
 @pytest.mark.parametrize("pages", PAGE_COUNTS)
 def test_moi_trang_toi_da_5_giay(indexing_times: dict[int, float], pages: int) -> None:
     """Thời gian đánh chỉ mục chia số trang không quá 5 giây."""
+    if pages not in indexing_times:
+        pytest.skip(f"Không đo tệp {pages} trang với bộ nhúng này (giữ hạn mức ngày)")
     assert indexing_times[pages] / pages <= SECONDS_PER_PAGE_TARGET
 
 

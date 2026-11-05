@@ -201,7 +201,7 @@ class IndexingPipeline:
         """Một lần gọi dịch vụ nhúng kèm một dòng nhật ký mức dùng, dù thành công hay lỗi. Bộ giới hạn tốc độ chỉ áp
         cho khoá nền tảng — khoá riêng có hạn mức của riêng doanh nghiệp."""
         if self._limiter is not None and choice.key_source is KeySource.PLATFORM_KEY:
-            self._limiter.acquire()
+            self._limiter.acquire(len(texts))
         started = time.monotonic()
         try:
             result = choice.embedder.embed_documents(texts)

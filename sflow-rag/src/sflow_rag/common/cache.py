@@ -32,8 +32,8 @@ class Cache(Protocol):
         """Xoá khoá; không có cũng không lỗi."""
         ...
 
-    def increment(self, key: str, ttl_seconds: int) -> int | None:
-        """Tăng bộ đếm lên 1 và trả giá trị mới; lần đầu đặt thời hạn. `None` khi bộ đệm không dùng được."""
+    def increment(self, key: str, ttl_seconds: int, amount: int = 1) -> int | None:
+        """Tăng bộ đếm thêm `amount` và trả giá trị mới; lần đầu đặt thời hạn. `None` khi bộ đệm không dùng được."""
         ...
 
 
@@ -87,13 +87,13 @@ class RedisCache:
         except redis.RedisError as error:
             self._pause("xoá", key, error)
 
-    def increment(self, key: str, ttl_seconds: int) -> int | None:
+    def increment(self, key: str, ttl_seconds: int, amount: int = 1) -> int | None:
         """Tăng nguyên tử trên Redis — mọi bản sao đếm chung; Redis lỗi hoặc đang tạm bỏ qua thì `None`."""
         if self._is_paused():
             return None
         try:
             pipeline = self._client.pipeline()
-            pipeline.incr(KEY_PREFIX + key)
+            pipeline.incrby(KEY_PREFIX + key, amount)
             pipeline.expire(KEY_PREFIX + key, ttl_seconds, nx=True)
             count, _ = pipeline.execute()
         except redis.RedisError as error:
@@ -142,13 +142,13 @@ class MemoryCache:
         with self._lock:
             self._items.pop(key, None)
 
-    def increment(self, key: str, ttl_seconds: int) -> int | None:
-        """Tăng bộ đếm trong bộ nhớ; khoá hết hạn thì đếm lại từ 1."""
+    def increment(self, key: str, ttl_seconds: int, amount: int = 1) -> int | None:
+        """Tăng bộ đếm trong bộ nhớ; khoá hết hạn thì đếm lại từ `amount`."""
         with self._lock:
             item = self._items.get(key)
             if item is None or time.monotonic() >= item[1]:
-                self._items[key] = ("1", time.monotonic() + ttl_seconds)
-                return 1
-            count = int(item[0]) + 1
+                self._items[key] = (str(amount), time.monotonic() + ttl_seconds)
+                return amount
+            count = int(item[0]) + amount
             self._items[key] = (str(count), item[1])
             return count

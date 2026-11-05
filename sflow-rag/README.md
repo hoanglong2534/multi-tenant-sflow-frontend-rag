@@ -105,7 +105,7 @@ Cùng mã thông báo quản trị (`minhlong 1`):
 | `minhlong 1` (quản trị) | Thấy mọi tài liệu |
 | đổi phạm vi bằng `PUT …/documents/{id}/scope` | Câu hỏi kế tiếp đã theo phạm vi mới |
 
-Câu không liên quan tới tài liệu nào → `grounded: false`, `chunks` rỗng (trợ lý sẽ từ chối). Cấu hình ở `.env`: `RETRIEVAL_TOP_K` (5), `RETRIEVAL_CANDIDATES` (20), `RETRIEVAL_MIN_SIMILARITY` (để trống = Gemini 0,5 tạm thời, bộ nhúng giả 0,05), `RETRIEVAL_HYBRID` (tìm kết hợp từ khoá, mặc định tắt).
+Câu không liên quan tới tài liệu nào → `grounded: false`, `chunks` rỗng (trợ lý sẽ từ chối). Cấu hình ở `.env`: `RETRIEVAL_TOP_K` (5), `RETRIEVAL_CANDIDATES` (20), `RETRIEVAL_MIN_SIMILARITY` (để trống = Gemini 0,70 — chọn bằng bộ câu hỏi vàng, bộ nhúng giả 0,05), `RETRIEVAL_HYBRID` (tìm kết hợp từ khoá, mặc định tắt).
 
 Gọi thử BE giả lập (mã xác thực nội bộ lấy ở `.env`):
 
@@ -159,13 +159,13 @@ Trang khoá và trang mức dùng cần quyền quản lý kho tri thức — d�
 |---|---|---|
 | `GET /api/t/ai/config` | `minhlong 1` · `daiviet 1` | Minh Long `PLATFORM_KEY`; Đại Việt `TENANT_KEY`, khoá chỉ hiện `AIza••••••••••••-000` |
 | `PUT /api/t/ai/config` | `{"apiKey": "AIzaKhoaRiengCuaMinhLong0000000000000"}` | Bản che; câu hỏi kế tiếp của Minh Long không trừ lượt, `llm_usage_logs.key_source = TENANT_KEY`; BE giả lập nhận một dòng nhật ký "Đặt khoá riêng…" (không chứa khoá) |
-| `PUT /api/t/ai/config` | khoá không bắt đầu bằng `AIza`, ví dụ `sk-khoa-khong-hop-le-0000000000` | Lưu được; hỏi trợ lý → 503 MSG-57, không trừ lượt, không lùi về khoá nền tảng; nhật ký "khoá bị từ chối" (tối đa một dòng mỗi 10 phút) |
+| `PUT /api/t/ai/config` | khoá không bắt đầu bằng `AIza` hay `AQ.`, ví dụ `sk-khoa-khong-hop-le-0000000000` | Lưu được; hỏi trợ lý → 503 MSG-57, không trừ lượt, không lùi về khoá nền tảng; nhật ký "khoá bị từ chối" (tối đa một dòng mỗi 10 phút) |
 | `POST /api/t/ai/config/test` | `{"apiKey": "…"}` hoặc `{}` (thử khoá đang lưu) | `{"valid": true, "latencyMs": …}` hoặc `{"valid": false, "latencyMs": null}` |
 | `DELETE /api/t/ai/config` | — | Về `PLATFORM_KEY` |
 | `GET /api/t/ai/usage` | `month=2026-10` (bỏ trống = tháng này) | Lượt hỏi / hạn mức, số đoạn, tài liệu theo trạng thái, token, lượt hỏi từng ngày |
 | `GET /api/t/ai/related-documents` | `minhlong 10`, `formId=11` (đơn xin nghỉ phép) hoặc `ticketId=1` | Tối đa 3 đoạn, mỗi tài liệu một đoạn, chỉ tài liệu người đó được đọc; không tính lượt |
 
-Bộ giả (máy chưa có khoá Gemini) coi khoá bắt đầu bằng `AIza` là hợp lệ, khoá khác bị từ chối. Khoá lưu ở BE giả lập chỉ nằm trong bộ nhớ — khởi động lại BE giả lập là về dữ liệu mẫu.
+Bộ giả (máy chưa có khoá Gemini) coi khoá bắt đầu bằng `AIza` hoặc `AQ.` (dạng khoá AI Studio cấp hiện nay) là hợp lệ, khoá khác bị từ chối. Khoá lưu ở BE giả lập chỉ nằm trong bộ nhớ — khởi động lại BE giả lập là về dữ liệu mẫu.
 
 Ba điểm cuối nội bộ (`/internal/personal-data/{userId}`, `…/anonymize`, `/internal/storage/knowledge-files`) dành cho service Java: gửi mã thông báo của người thao tác **và** tiêu đề `X-Internal-Token` (giá trị `SFLOW_INTERNAL_TOKEN` trong `.env`) — Swagger không tự gửi tiêu đề này, thử bằng `curl`.
 

@@ -16,6 +16,7 @@ import pytest
 from dev.be_stub.seed import load_seed
 from eval.environment import EvalEnv
 from eval.metrics import percentile
+from eval.pacing import total_wait_seconds
 from eval.report import Report
 from eval.retrieval_run import REFUSE_KINDS, RetrievalRun
 from sflow_rag.ingestion.text_tools import normalize_spaces
@@ -82,10 +83,12 @@ def _new_session(env: EvalEnv, question: GoldenQuestion) -> int:
 def _ask(env: EvalEnv, question: GoldenQuestion, session_id: int) -> AnswerResult:
     headers = {**bearer(question.tenant, question.asker_user_id), "Accept-Language": question.language}
     started = time.perf_counter()
+    waited_before = total_wait_seconds()
     response = env.client.post(
         f"{SESSIONS}/{session_id}/messages", headers=headers, json={"question": question.question}
     )
-    seconds = time.perf_counter() - started
+    # Bỏ phần chờ giữ nhịp hạn mức Gemini của bộ đánh giá — số đo là thời gian của hệ thống
+    seconds = time.perf_counter() - started - (total_wait_seconds() - waited_before)
     body = response.json()
     answer = body["data"]["answer"] if response.status_code == 200 else body["error"]
     return AnswerResult(question, response.status_code, answer, seconds)

@@ -6,7 +6,7 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Quyết định kiến trúc RAG (RAG Architecture Decisions) — RAD-MTA-01 |
 | **Phiên bản** | v1.1 |
-| **Ngày** | 28/10/2026 |
+| **Ngày** | 05/11/2026 |
 | **Trạng thái** | Draft |
 
 > **Phạm vi.** Mười bốn quyết định kiến trúc cho phần truy xuất tăng cường sinh (RAG) của phân hệ I — trợ lý ảo, MOD-11, chạy ở `rag-service`. Tài liệu chốt *chọn gì, vì sao, phải gánh hệ quả gì*. Cột, điểm cuối, màn hình cụ thể thuộc `06`, `07`, `02`; tài liệu này ghi lý do và nơi mỗi quyết định đã được tiếp nhận (§10).
@@ -695,16 +695,16 @@ Cô lập không yếu đi: `rag-service` vẫn kết nối đúng Tenant DB the
 
 Một phép thăm dò ngắn ở đầu Giai đoạn 3 (RAD-01), trước khi viết tính năng:
 
-| # | Việc | Kết quả quyết định gì |
-|---|---|---|
-| 1 | **Gói miễn phí có đủ không.** Đủ khi Flash-Lite đạt mục tiêu RAD-12 và hạn mức ngày không chặn buổi demo 2 tenant | Không đủ → người dùng quyết chuyển sang khoá trả phí (RAD-05); khi đó sửa `RB-03`, `GĐ-05` |
-| 2 | Đọc hạn mức thật của từng project trong AI Studio | Đặt trần ngày toàn nền tảng (RAD-11) |
-| 3 | Nhúng theo lô tính 1 lượt hay N lượt | Tốc độ đánh chỉ mục; trần số đoạn |
-| 4 | Tìm kiếm toàn văn `simple` + `unaccent` với văn bản tiếng Việt *(có dấu và không dấu)* | Tìm kiếm lai ở mức Should hay Won't (RAD-09) |
-| 5 | Phân bố điểm cô-sin trên bộ câu hỏi kiểm thử | Ngưỡng có căn cứ (RAD-09) |
-| 6 | Thời gian dựng chỉ mục HNSW và RAM của cụm khi 2 tenant × 20.000 đoạn | `03` RR-04; tham số `m`, `ef_construction` |
-| 7 | SDK báo số token, kể cả token suy nghĩ | Cột của `llm_usage_logs` — EDURAG từng nhận toàn số 0 |
-| 8 | Thời gian truy xuất ở 5.000 và 20.000 đoạn, có bộ lọc phạm vi hẹp, có và không có quét lặp | Chốt trần số đoạn 0 / 5.000 / 20.000 (RAD-11); `NFR-55` |
+| # | Việc | Kết quả quyết định gì | Kết quả đo 05/11/2026 *(chi tiết ở `rag-evaluation.md` §3, §3.2, §4)* |
+|---|---|---|---|
+| 1 | **Gói miễn phí có đủ không.** Đủ khi Flash-Lite đạt mục tiêu RAD-12 và hạn mức ngày không chặn buổi demo 2 tenant | Không đủ → người dùng quyết chuyển sang khoá trả phí (RAD-05); khi đó sửa `RB-03`, `GĐ-05` | **Đủ về chất lượng:** đạt mọi chỉ tiêu đo được — Hit@5 0,980, từ chối đúng 17/17, đoạn được trích chứa đáp án 100 %, p95 6,19 giây, 1.586 token / câu. Hạn mức ngày còn chờ việc 2 |
+| 2 | Đọc hạn mức thật của từng project trong AI Studio | Đặt trần ngày toàn nền tảng (RAD-11) | **Hạn mức phút** lấy từ lỗi 429: Flash-Lite **15** lượt, nhúng **100** lượt. **Hạn mức ngày chưa đọc** — trần ngày `AI_DAILY_CALL_CAP` vẫn là số tạm 800 |
+| 3 | Nhúng theo lô tính 1 lượt hay N lượt | Tốc độ đánh chỉ mục; trần số đoạn | **N lượt** — mỗi đoạn trong lô tính một lượt. Đánh chỉ mục bị chặn ở ~100 đoạn / phút (PDF 50 trang mất 120 giây). Bộ giới hạn tốc độ của `rag-service` sửa để đếm theo đoạn |
+| 4 | Tìm kiếm toàn văn `simple` + `unaccent` với văn bản tiếng Việt *(có dấu và không dấu)* | Tìm kiếm lai ở mức Should hay Won't (RAD-09) | Tìm toàn văn khớp đúng câu không dấu (cứu được ba câu bge-m3 trượt), nhưng với `gemini-embedding-2` tìm kết hợp **không thêm gì** (cùng Hit@5 0,980). → **Won't** cho cấu hình mặc định; mã vẫn giữ, bật bằng `RETRIEVAL_HYBRID` khi đổi mô hình nhúng |
+| 5 | Phân bố điểm cô-sin trên bộ câu hỏi kiểm thử | Ngưỡng có căn cứ (RAD-09) | Có đáp án: trung vị 0,761, thấp nhất 0,675 · không căn cứ: cao nhất 0,701 · ngoài phạm vi: cao nhất 0,643. → **Ngưỡng 0,70** (mặc định mới của `rag-service`) |
+| 6 | Thời gian dựng chỉ mục HNSW và RAM của cụm khi 2 tenant × 20.000 đoạn | `03` RR-04; tham số `m`, `ef_construction` | Nạp 20.000 đoạn véc-tơ tổng hợp mất 57 giây (một tenant); giữ tham số mặc định của pgvector. RAM pod `rag-service` đo ở lô đóng gói: rảnh ~98 MiB, cao nhất ~382 MiB |
+| 7 | SDK báo số token, kể cả token suy nghĩ | Cột của `llm_usage_logs` — EDURAG từng nhận toàn số 0 | Mô hình trả lời **có báo** token vào / ra; token suy nghĩ = 0 ở mặc định (`thinking_budget = 0` bị từ chối, mức `MINIMAL` nhận). Mô hình nhúng **không báo** — ước theo ký tự |
+| 8 | Thời gian truy xuất ở 5.000 và 20.000 đoạn, có bộ lọc phạm vi hẹp, có và không có quét lặp | Chốt trần số đoạn 0 / 5.000 / 20.000 (RAD-11); `NFR-55` | 20.000 đoạn: p95 **58,3 ms** (đọc mọi tài liệu), 39,7 ms (bộ lọc hẹp); quét lặp không làm mất đoạn nào. Thời gian truy xuất không giới hạn trần số đoạn — giới hạn thật là **thời gian nhúng** theo hạn mức (việc 3) |
 
 ---
 
@@ -765,6 +765,6 @@ Một phép thăm dò ngắn ở đầu Giai đoạn 3 (RAD-01), trước khi vi
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu. · v1.1 — 21/10/2026 — Theo hạ tầng `12`: kho véc-tơ pgvector trong Tenant DB, chạy ở `rag-service`; pipeline kích hoạt trong một giao dịch; trần ngày đếm trên Redis; sao lưu bằng `pg_dump`; ghi nơi các quyết định đã được tiếp nhận; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: RAD-02 viết lại, sửa RAD-03, RAD-06 → RAD-08, RAD-11, RAD-13, RAD-14, thêm C15, dòng hợp đồng ở §5, hai câu hỏi bảo vệ ở §7, hai giới hạn ở §8, bốn nguồn ở §11.
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu. · v1.1 — 21/10/2026 — Theo hạ tầng `12`: kho véc-tơ pgvector trong Tenant DB, chạy ở `rag-service`; pipeline kích hoạt trong một giao dịch; trần ngày đếm trên Redis; sao lưu bằng `pg_dump`; ghi nơi các quyết định đã được tiếp nhận; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: RAD-02 viết lại, sửa RAD-03, RAD-06 → RAD-08, RAD-11, RAD-13, RAD-14, thêm C15, dòng hợp đồng ở §5, hai câu hỏi bảo vệ ở §7, hai giới hạn ở §8, bốn nguồn ở §11. 05/11/2026 — §9 thêm cột kết quả đo bằng khoá Gemini thật: hạn mức phút, nhúng tính theo đoạn, ngưỡng 0,70, tìm kết hợp ở mức Won't cho cấu hình mặc định.
 
 *Hết tài liệu RAD-MTA-01 v1.1.*

@@ -168,8 +168,8 @@ def build_chat_model(settings: Settings) -> ChatProvider:
 
 def build_keyed_models(settings: Settings, platform_models: ModelPair) -> Callable[[str], ModelPair]:
     """Cách dựng bộ mô hình từ một khoá riêng. Gemini: bộ nhúng và mô hình trả lời mới dùng khoá đó. Bộ giả (máy phát
-    triển chưa có khoá): khoá bắt đầu bằng `AIza` dùng chung bộ giả của nền tảng — không gọi mạng nên khoá nào cũng
-    như nhau; khoá khác thành bộ giả luôn bị từ chối."""
+    triển chưa có khoá): khoá bắt đầu bằng `AIza` hoặc `AQ.` dùng chung bộ giả của nền tảng — không gọi mạng nên khoá
+    nào cũng như nhau; khoá khác thành bộ giả luôn bị từ chối."""
     if settings.resolved_llm_provider() is LlmProvider.FAKE or settings.gemini_api_key is None:
 
         def fake_for_key(api_key: str) -> ModelPair:

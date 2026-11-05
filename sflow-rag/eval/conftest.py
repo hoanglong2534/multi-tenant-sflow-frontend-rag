@@ -19,6 +19,7 @@ from psycopg import sql
 from dev.be_stub.app import create_stub_app
 from eval.bge_m3 import BgeM3EmbeddingProvider
 from eval.environment import EvalEnv
+from eval.pacing import PacedChat, PacedEmbedder
 from eval.report import Report
 from eval.retrieval_run import retrieval_run
 from sflow_rag.clients.http import CallContext, ServiceClient
@@ -74,8 +75,10 @@ def models(embedder_name: str) -> ModelPair:
         key = os.environ.get("EVAL_GEMINI_API_KEY", "").strip()
         if not key:
             pytest.skip("Chưa có khoá Gemini — đặt EVAL_GEMINI_API_KEY rồi chạy lại")
+        # Giữ nhịp theo hạn mức gói miễn phí, gọi lại khi 429 / 503 — thời gian chờ được trừ khỏi số đo giây / câu
         return ModelPair(
-            GeminiEmbeddingProvider(key, GEMINI_EMBEDDING_MODEL), GeminiChatProvider(key, GEMINI_CHAT_MODEL)
+            PacedEmbedder(GeminiEmbeddingProvider(key, GEMINI_EMBEDDING_MODEL)),
+            PacedChat(GeminiChatProvider(key, GEMINI_CHAT_MODEL)),
         )
     return ModelPair(FakeEmbeddingProvider(), FakeChatProvider())
 
