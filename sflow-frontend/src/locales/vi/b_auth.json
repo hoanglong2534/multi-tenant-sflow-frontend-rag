@@ -1,7 +1,8 @@
 {
   "shell": {
     "tagline": "Tối ưu hoá quy trình làm việc",
-    "subtitle": "Giải pháp quản lý và vận hành thông minh dành cho doanh nghiệp số."
+    "subtitle": "Giải pháp quản lý và vận hành thông minh dành cho doanh nghiệp số.",
+    "backToHome": "Về trang giới thiệu"
   },
   "login": {
     "platformTitle": "Quản trị nền tảng",

@@ -50,7 +50,7 @@ export function PrivacyNoticePage() {
   const error = mutation.error && isAppError(mutation.error) ? mutation.error : null;
 
   return (
-    <AuthShell wide header={<TenantLogo branding={session.branding} layout="stacked" />}>
+    <AuthShell wide showHomeLink={false} header={<TenantLogo branding={session.branding} layout="stacked" />}>
       <Flex vertical gap={token.margin}>
         <Flex justify="space-between" align="center" wrap gap={token.marginXS}>
           <Typography.Title level={4} style={{ margin: 0 }}>

@@ -26,6 +26,7 @@ const EXPECTED_USERS_MAX = 100_000;
 function toPublicPackage(item: MockPackage): PublicPackage {
   return {
     id: item.id,
+    packageCode: item.packageCode,
     packageName: item.packageName,
     description: item.description,
     features: item.features,

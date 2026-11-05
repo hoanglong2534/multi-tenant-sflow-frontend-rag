@@ -113,6 +113,7 @@ export function ChangePasswordPage() {
     return (
       <AuthShell
         wide={false}
+        showHomeLink={false}
         header={
           <>
             <TenantLogo branding={session.branding} layout="stacked" />

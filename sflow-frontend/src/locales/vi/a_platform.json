@@ -734,11 +734,11 @@
     "navFeatures": "Tính năng",
     "navPricing": "Bảng giá",
     "navContact": "Liên hệ",
-    "heroTitle": "Số hoá đơn từ và quy trình duyệt nội bộ cho doanh nghiệp",
-    "heroSubtitle": "Tự dựng mẫu đơn, quy trình duyệt nhiều bước, phân công tự động, trợ lý ảo trả lời theo tài liệu nội bộ. Mỗi doanh nghiệp một vùng dữ liệu riêng.",
+    "heroTitle": "Duyệt đơn nhanh hơn, không còn giấy tờ thất lạc",
+    "heroSubtitle": "SFLOW đưa đơn xin nghỉ, đề nghị thanh toán, mua sắm… về một nơi: nhân viên gửi đơn trực tuyến, người duyệt nhận việc ngay, ai cũng thấy đơn đang ở bước nào.",
     "heroContact": "Đăng ký tư vấn",
     "heroPricing": "Xem bảng giá",
-    "loginTitle": "Đã có tài khoản doanh nghiệp?",
+    "loginTitle": "Đăng nhập doanh nghiệp",
     "loginHint": "Nhập mã doanh nghiệp do nhà cung cấp gửi trong thư mở tài khoản.",
     "tenantCode": "Mã doanh nghiệp",
     "tenantCodePlaceholder": "ví dụ hoanglong",
@@ -755,12 +755,12 @@
       "assistantTitle": "Trợ lý ảo theo tài liệu nội bộ",
       "assistantBody": "Nhân viên hỏi bằng lời thường, trợ lý trả lời kèm trích dẫn tới đúng đoạn tài liệu và tra được đơn của chính họ.",
       "isolationTitle": "Dữ liệu tách riêng từng doanh nghiệp",
-      "isolationBody": "Mỗi doanh nghiệp một cơ sở dữ liệu riêng, nhận diện thương hiệu riêng, phân quyền theo vai trò do chính doanh nghiệp đặt."
+      "isolationBody": "Mỗi doanh nghiệp một cơ sở dữ liệu riêng, nhận diện thương hiệu riêng, phân quyền theo vai trò do chính doanh nghiệp đặt.",
+      "isolationLink": "Xem về bảo mật dữ liệu"
     },
     "pricingTitle": "Bảng giá",
     "pricingNote": "Giá chưa bao gồm thuế GTGT.",
     "pricingError": "Chưa tải được bảng giá. Bạn vẫn có thể gửi yêu cầu tư vấn bên dưới.",
-    "perCycle": "{{price}} / {{months}} tháng",
     "choosePackage": "Chọn gói này",
     "contactTitle": "Đăng ký tư vấn",
     "contactSubtitle": "Để lại thông tin, nhà cung cấp sẽ liên hệ trong một ngày làm việc để tư vấn và mở tài khoản cho doanh nghiệp.",
@@ -777,12 +777,339 @@
     "requiredField": "Nhập {{field}}.",
     "lengthField": "{{field}} dài {{min}}–{{max}} ký tự.",
     "emailInvalid": "Thư điện tử chưa đúng định dạng.",
-    "phoneInvalid": "Số điện thoại gồm 9–15 chữ số, có thể có dấu cách, +, ., -, ngoặc.",
+    "phoneInvalid": "Số điện thoại Việt Nam chưa đúng — ví dụ 0912 345 678, +84 912 345 678 hoặc số bàn 024 3826 1234.",
     "submit": "Gửi yêu cầu",
     "sentTitle": "Đã nhận yêu cầu của {{company}}",
     "sentBody": "Nhà cung cấp sẽ liên hệ qua {{email}} hoặc số điện thoại bạn để lại trong một ngày làm việc.",
     "sendAnother": "Gửi yêu cầu khác",
-    "footer": "© {{year}} SFLOW — Nền tảng số hoá quy trình nghiệp vụ doanh nghiệp."
+    "footer": "© {{year}} SFLOW — Nền tảng số hoá quy trình nghiệp vụ doanh nghiệp.",
+    "navLabel": "Các phần của trang giới thiệu",
+    "navDemo": "Demo",
+    "navFaq": "Hỏi đáp",
+    "login": "Đăng nhập",
+    "openMenu": "Mở menu",
+    "loginOr": "hoặc",
+    "seeDemo": "Xem demo",
+    "cta": {
+      "contact": "Đăng ký tư vấn"
+    },
+    "hero": {
+      "eyebrow": "Nền tảng số hoá đơn từ nội bộ",
+      "watchDemo": "Xem demo",
+      "highlight": {
+        "noInstall": "Dùng trên trình duyệt, không cần cài đặt",
+        "steps": "Quy trình tới 7 bước, có điều kiện",
+        "isolation": "Dữ liệu riêng cho từng doanh nghiệp"
+      },
+      "haveAccount": "Đã có tài khoản doanh nghiệp?",
+      "mockupLabel": "Minh hoạ: đơn xin nghỉ phép lần lượt được Trưởng phòng, Giám đốc và phòng Nhân sự duyệt"
+    },
+    "beforeAfter": {
+      "title": "Trước và sau khi dùng SFLOW",
+      "subtitle": "Từ giấy tờ, thư điện tử rời rạc sang một quy trình ai cũng nhìn thấy.",
+      "before": "Giấy tờ và thư điện tử",
+      "after": "Với SFLOW",
+      "beforePoint": {
+        "p1": "Đơn chuyển tay hoặc qua thư, dễ thất lạc, dễ quên.",
+        "p2": "Không biết đơn đang nằm ở bàn ai, phải hỏi từng người.",
+        "p3": "Người duyệt đi vắng là đơn đứng yên.",
+        "p4": "Cuối tháng tổng hợp số liệu bằng tay."
+      },
+      "afterPoint": {
+        "p1": "Mọi đơn nằm ở một nơi, có mã đơn, không thất lạc.",
+        "p2": "Thấy ngay đơn đang ở bước nào, có thông báo khi đơn được duyệt hay bị trả lại.",
+        "p3": "Uỷ quyền khi đi vắng — đơn tự chuyển cho người làm thay.",
+        "p4": "Báo cáo số đơn, thời gian xử lý có sẵn, xuất được ra Excel."
+      }
+    },
+    "how": {
+      "title": "Bắt đầu trong 3 bước",
+      "subtitle": "Doanh nghiệp tự cấu hình trên giao diện, không cần đội lập trình.",
+      "buildTitle": "Tạo mẫu đơn",
+      "buildBody": "Kéo thả các trường cần thiết — chữ, số, ngày, lựa chọn, tệp đính kèm — rồi đặt trường bắt buộc và ràng buộc.",
+      "flowTitle": "Thiết lập quy trình duyệt",
+      "flowBody": "Chọn người duyệt từng bước theo cây tổ chức, cấp bậc, vai trò hay bộ phận; thêm điều kiện cho bước khi cần.",
+      "runTitle": "Nhân viên gửi và theo dõi",
+      "runBody": "Nhân viên gửi đơn, nhận thông báo và xem đơn đang ở bước nào; người duyệt xử lý ngay trên máy tính hay điện thoại."
+    },
+    "useCases": {
+      "title": "Ứng dụng theo phòng ban",
+      "subtitle": "Một vài loại đơn doanh nghiệp thường tự dựng trên SFLOW — ví dụ minh hoạ.",
+      "hr": {
+        "name": "Nhân sự",
+        "e1Title": "Đơn xin nghỉ phép",
+        "e1Body": "Nghỉ quá 3 ngày thì thêm bước Giám đốc duyệt.",
+        "e2Title": "Đăng ký làm thêm giờ",
+        "e2Body": "Trưởng phòng duyệt trước, phòng Nhân sự ghi nhận."
+      },
+      "accounting": {
+        "name": "Kế toán",
+        "e1Title": "Đề nghị thanh toán",
+        "e1Body": "Số tiền lớn thì chuyển thêm Kế toán trưởng duyệt.",
+        "e2Title": "Đề nghị tạm ứng",
+        "e2Body": "Đính kèm dự trù chi phí, duyệt theo cấp bậc."
+      },
+      "admin": {
+        "name": "Hành chính",
+        "e1Title": "Đề nghị mua sắm",
+        "e1Body": "Vào hàng đợi chung, nhân viên mua hàng rảnh tay nhận việc.",
+        "e2Title": "Cấp phát thiết bị",
+        "e2Body": "Đơn tự chia đều cho nhân viên hành chính."
+      },
+      "it": {
+        "name": "Công nghệ thông tin",
+        "e1Title": "Cấp quyền truy cập",
+        "e1Body": "Trưởng phòng của người xin xác nhận, bộ phận IT thực hiện.",
+        "e2Title": "Yêu cầu hỗ trợ kỹ thuật",
+        "e2Body": "Giao cho kỹ thuật viên đang giữ ít việc nhất."
+      }
+    },
+    "pricing": {
+      "subtitle": "Chọn gói theo quy mô doanh nghiệp, nâng gói khi cần thêm người dùng hay tính năng.",
+      "popular": "Phổ biến nhất",
+      "months": "{{count}} tháng",
+      "perMonth": "≈ {{price}} / tháng",
+      "included": "có",
+      "notIncluded": "không có"
+    },
+    "faq": {
+      "title": "Câu hỏi thường gặp",
+      "subtitle": "Chưa thấy câu bạn cần? Gửi lời nhắn trong form đăng ký tư vấn.",
+      "securityQ": "Dữ liệu của doanh nghiệp tôi có an toàn không?",
+      "securityA": "Mỗi doanh nghiệp có một cơ sở dữ liệu riêng với tài khoản truy cập riêng — dữ liệu không nằm chung với doanh nghiệp khác. Bên trong doanh nghiệp, quyền xem và thao tác chia theo vai trò do chính doanh nghiệp đặt, các thao tác quan trọng đều được ghi nhật ký.",
+      "setupQ": "Triển khai mất bao lâu?",
+      "setupA": "Sau khi hai bên thống nhất gói, nhà cung cấp khởi tạo tài khoản và gửi thư mở tài khoản cho quản trị viên của doanh nghiệp. Từ đó doanh nghiệp tự dựng sơ đồ tổ chức, mẫu đơn và quy trình trên giao diện, không cần lập trình. Thời gian cụ thể tuỳ số mẫu đơn, quy trình — nhà cung cấp sẽ ước lượng khi tư vấn.",
+      "trialQ": "Có được dùng thử không?",
+      "trialA": "Hiện chưa có hình thức tự đăng ký dùng thử. Bạn đăng ký tư vấn, nhà cung cấp sẽ trình diễn sản phẩm với chính quy trình của công ty bạn và trao đổi phương án dùng thử nếu cần.",
+      "upgradeQ": "Có đổi sang gói cao hơn được không?",
+      "upgradeA": "Được. Doanh nghiệp có thể nâng gói khi cần thêm người dùng, đơn mỗi tháng hay trợ lý ảo; hạn mức mới áp dụng theo hợp đồng mới, dữ liệu đang có giữ nguyên.",
+      "supportQ": "Gặp sự cố thì được hỗ trợ thế nào?",
+      "supportA": "Liên hệ nhà cung cấp qua thư điện tử ở cuối trang. Kênh hỗ trợ và thời gian phản hồi của từng gói được ghi trong hợp đồng.",
+      "exportQ": "Có xuất dữ liệu ra ngoài được không?",
+      "exportA": "Báo cáo, danh sách nhân viên và nhật ký hoạt động xuất được ra tệp Excel. Nhà cung cấp sao lưu dữ liệu của từng doanh nghiệp và có thể phục hồi khi cần."
+    },
+    "contact": {
+      "infoTitle": "Thông tin liên hệ",
+      "promiseTitle": "Phản hồi trong 1 ngày làm việc",
+      "promiseBody": "Nhà cung cấp gọi lại hoặc gửi thư trong vòng một ngày làm việc kể từ khi nhận yêu cầu.",
+      "nextTitle": "Sau khi bạn gửi",
+      "next": {
+        "s1": "Nhà cung cấp liên hệ để tìm hiểu quy trình và số người dùng của công ty bạn.",
+        "s2": "Trình diễn SFLOW với một quy trình thật của công ty, tư vấn gói phù hợp.",
+        "s3": "Ký hợp đồng, nhà cung cấp khởi tạo tài khoản và gửi thư mở tài khoản cho quản trị viên."
+      }
+    },
+    "contactInfo": {
+      "email": "lienhe@sflow.io.vn",
+      "phone": "Số điện thoại: đang cập nhật"
+    },
+    "phonePlaceholder": "Ví dụ 0912 345 678",
+    "footerTagline": "Nền tảng SaaS số hoá đơn từ và quy trình duyệt nội bộ cho doanh nghiệp.",
+    "footerLinks": "Liên kết nhanh",
+    "footerAccount": "Tài khoản",
+    "footerTenantLogin": "Đăng nhập doanh nghiệp",
+    "privacy": {
+      "title": "Chính sách bảo mật",
+      "draftNote": "Bản nháp — nội dung chính thức sẽ được nhà cung cấp cập nhật.",
+      "collectTitle": "Thông tin được thu",
+      "collectBody": "Form đăng ký tư vấn thu tên công ty, người liên hệ, thư điện tử, số điện thoại, gói quan tâm, số người dùng dự kiến và lời nhắn của bạn.",
+      "useTitle": "Dùng để làm gì",
+      "useBody": "Thông tin chỉ dùng để liên hệ tư vấn, báo giá và mở tài khoản cho doanh nghiệp; không bán hay chia sẻ cho bên thứ ba.",
+      "keepTitle": "Lưu bao lâu",
+      "keepBody": "Thông tin được lưu trên hệ thống của nhà cung cấp trong thời gian cần cho việc tư vấn và thực hiện hợp đồng.",
+      "rightsTitle": "Quyền của bạn",
+      "rightsBody": "Muốn xem, sửa hoặc xoá thông tin đã gửi, hãy viết thư tới {{email}}.",
+      "close": "Đã hiểu"
+    },
+    "demo": {
+      "title": "Xem SFLOW hoạt động như thế nào",
+      "subtitle": "Bản mô phỏng chạy ngay trên trang, không cần đăng nhập. Bấm vào bất kỳ đâu trong cửa sổ để tự thao tác.",
+      "simulated": "Bản mô phỏng — dữ liệu minh hoạ",
+      "stepBack": "Bước trước",
+      "stepForward": "Bước tiếp",
+      "stepOf": "Bước {{step}}/{{total}}",
+      "days": "{{count}} ngày",
+      "replay": "Chạy lại demo",
+      "statusAuto": "Đang tự chạy",
+      "statusPaused": "Đã dừng tự chạy",
+      "statusReduced": "Không tự chạy vì thiết bị bật giảm chuyển động",
+      "prev": "Phần trước",
+      "next": "Phần tiếp",
+      "counter": "{{index}}/{{total}}",
+      "ctaText": "Muốn dùng thử với quy trình của công ty bạn?",
+      "tab": {
+        "form": "Tạo mẫu đơn",
+        "workflow": "Thiết lập quy trình",
+        "approval": "Gửi và duyệt đơn",
+        "assign": "Phân công tự động",
+        "assistant": "Trợ lý ảo",
+        "report": "Báo cáo"
+      },
+      "desc": {
+        "form": "Kéo thả trường để dựng mẫu đơn — không cần lập trình.",
+        "workflow": "Đặt các bước duyệt; bước nào cũng gắn được điều kiện theo dữ liệu trong đơn.",
+        "approval": "Đơn chạy qua từng bước, ai cũng thấy đơn đang ở đâu. Thử bấm Duyệt hoặc Từ chối.",
+        "assign": "Đơn mới tự giao cho đúng người theo cây tổ chức và luật chọn bạn đặt.",
+        "assistant": "Nhân viên hỏi bằng lời thường, trợ lý trả lời theo tài liệu nội bộ và chỉ rõ nguồn.",
+        "report": "Theo dõi số đơn, thời gian duyệt và tỉ lệ duyệt theo thời gian."
+      },
+      "form": {
+        "palette": "Kiểu trường",
+        "hint": "Bấm một kiểu trường để thêm vào mẫu đơn.",
+        "formName": "Đơn xin nghỉ phép",
+        "fieldCount": "{{count}} trường",
+        "dropHere": "Kéo trường vào đây",
+        "dropFile": "Kéo tệp vào đây",
+        "full": "Mẫu đơn minh hoạ đã đủ trường",
+        "addField": "Thêm trường {{type}}",
+        "field": {
+          "fullName": "Họ tên",
+          "leaveDates": "Ngày nghỉ",
+          "reason": "Lý do",
+          "attachment": "Tệp đính kèm"
+        },
+        "type": {
+          "text": "Chữ",
+          "date": "Ngày",
+          "textarea": "Đoạn văn",
+          "file": "Tệp",
+          "number": "Số",
+          "select": "Lựa chọn",
+          "checkbox": "Hộp kiểm"
+        }
+      },
+      "workflow": {
+        "title": "Quy trình: Đơn xin nghỉ phép",
+        "submit": "Nhân viên gửi đơn",
+        "submitBy": "Người gửi đơn",
+        "byTree": "Trưởng đơn vị của người gửi",
+        "condition": "Nghỉ quá {{days}} ngày?",
+        "condYes": "Có — đơn đi qua bước Giám đốc",
+        "condNo": "Không — bỏ qua bước Giám đốc",
+        "byRank": "Theo cấp bậc",
+        "skipped": "Bỏ qua với đơn này",
+        "byDepartment": "Theo bộ phận",
+        "tryTitle": "Thử với một đơn",
+        "leaveDays": "Số ngày nghỉ",
+        "resultLong": "Đơn nghỉ {{days}} ngày cần {{count}} bước duyệt, có Giám đốc.",
+        "resultShort": "Đơn nghỉ {{days}} ngày cần {{count}} bước duyệt, bỏ qua Giám đốc.",
+        "point1": "Tối đa 7 bước mỗi quy trình",
+        "point2": "Điều kiện theo dữ liệu trong đơn: số, ngày, lựa chọn…",
+        "point3": "Sửa quy trình không ảnh hưởng đơn đang chạy"
+      },
+      "step": {
+        "manager": "Trưởng phòng",
+        "director": "Giám đốc",
+        "hr": "Phòng Nhân sự"
+      },
+      "person": {
+        "manager": "Trần Minh Quân",
+        "director": "Lê Hoàng Nam",
+        "hr": "Phạm Ngọc Ánh"
+      },
+      "status": {
+        "submitted": "Đã gửi",
+        "pending": "Chờ duyệt",
+        "approved": "Đã duyệt",
+        "rejected": "Từ chối",
+        "waiting": "Chưa tới",
+        "skipped": "Bỏ qua"
+      },
+      "approval": {
+        "requester": "Người gửi: Nguyễn Thu Hà",
+        "requesterName": "Nguyễn Thu Hà",
+        "historySubmitted": "Nguyễn Thu Hà gửi đơn",
+        "historyApproved": "{{name}} ({{step}}) đã duyệt",
+        "historyRejected": "{{name}} ({{step}}) đã từ chối",
+        "notifySubmitted": "Đơn đã gửi — chờ {{name}} duyệt",
+        "notifyDone": "Đơn đã duyệt xong — Nguyễn Thu Hà nhận thông báo",
+        "notifyRejected": "{{name}} đã từ chối — người gửi nhận thông báo kèm lý do",
+        "notifyNext": "Đã chuyển tới {{name}} — chờ duyệt",
+        "actingAs": "Bạn đang thao tác thay {{name}}:",
+        "approve": "Duyệt",
+        "reject": "Từ chối",
+        "resubmit": "Gửi lại một đơn mới",
+        "history": "Lịch sử xử lý"
+      },
+      "assign": {
+        "inbox": "Đơn mới đổ về",
+        "unassigned": "Chờ phân công",
+        "addTicket": "Thêm đơn mới",
+        "reset": "Làm lại",
+        "department": "Phòng Nhân sự",
+        "rule": "Luật chọn người",
+        "ruleBalance": "Cân tải",
+        "ruleRoundRobin": "Chia đều",
+        "manager": "Trưởng phòng: Phạm Ngọc Ánh",
+        "load": "{{count}} việc",
+        "reasonBalance": "{{code}} → {{name}}: đang giữ ít việc nhất ({{count}} việc).",
+        "reasonRoundRobin": "{{code}} → {{name}}: tới lượt theo vòng (đang giữ {{count}} việc).",
+        "waiting": "Đơn mới sẽ tự được giao cho một người trong phòng.",
+        "kind": {
+          "leave": "Nghỉ phép",
+          "overtime": "Làm thêm giờ",
+          "equipment": "Cấp phát thiết bị"
+        },
+        "person": {
+          "lan": "Vũ Thị Lan",
+          "minh": "Đặng Văn Minh",
+          "hoa": "Bùi Thanh Hoa"
+        }
+      },
+      "assistant": {
+        "sampleQuestions": "Câu hỏi mẫu",
+        "thinking": "Trợ lý đang tìm trong tài liệu",
+        "openSource": "Mở nguồn trích dẫn: {{file}}",
+        "empty": "Chọn một câu hỏi mẫu ở trên.",
+        "hint": "Trợ lý chỉ trả lời theo tài liệu doanh nghiệp đã nạp; mỗi câu trả lời kèm nguồn. Bấm số [1] để xem đoạn được trích.",
+        "docEmpty": "Đoạn tài liệu được trích sẽ hiện ở đây.",
+        "q": {
+          "annualLeave": {
+            "question": "Nghỉ phép năm được mấy ngày?",
+            "answer": "Nhân viên làm đủ 12 tháng được nghỉ 12 ngày phép năm hưởng nguyên lương; cứ đủ 5 năm làm việc thì được cộng thêm 1 ngày [1]. Bạn gửi đơn xin nghỉ phép trên SFLOW ít nhất 3 ngày làm việc trước ngày nghỉ.",
+            "file": "Quy-che-nghi-phep.pdf",
+            "section": "Chương 2 › Điều 5. Nghỉ phép năm",
+            "p1": "Điều 4. Quy chế này áp dụng cho mọi nhân viên ký hợp đồng lao động với công ty.",
+            "p2": "Điều 5. Nhân viên làm đủ 12 tháng được nghỉ 12 ngày phép năm hưởng nguyên lương. Cứ đủ 5 năm làm việc, số ngày phép năm được cộng thêm 1 ngày.",
+            "p3": "Điều 6. Đơn xin nghỉ phép gửi qua hệ thống ít nhất 3 ngày làm việc trước ngày nghỉ, trừ trường hợp khẩn cấp."
+          },
+          "overtime": {
+            "question": "Làm thêm giờ được tính lương thế nào?",
+            "answer": "Làm thêm vào ngày thường được trả ít nhất 150% tiền lương giờ, ngày nghỉ hằng tuần ít nhất 200%, ngày lễ ít nhất 300% [1]. Đơn đăng ký làm thêm cần trưởng phòng duyệt trước khi làm.",
+            "file": "So-tay-nhan-vien.pdf",
+            "section": "Phần 3 › Mục 3.2. Làm thêm giờ",
+            "p1": "3.2. Làm thêm giờ vào ngày thường được trả ít nhất 150%, vào ngày nghỉ hằng tuần ít nhất 200%, vào ngày lễ ít nhất 300% tiền lương giờ.",
+            "p2": "3.3. Mỗi lần làm thêm phải có đơn đăng ký được trưởng phòng duyệt trước.",
+            "p3": "3.4. Tổng số giờ làm thêm không quá 40 giờ mỗi tháng."
+          },
+          "sickLeave": {
+            "question": "Nghỉ ốm cần giấy tờ gì?",
+            "answer": "Bạn báo trưởng phòng trong ngày nghỉ đầu tiên và gửi đơn nghỉ ốm trên SFLOW, đính kèm giấy chứng nhận nghỉ việc hưởng bảo hiểm xã hội do cơ sở khám chữa bệnh cấp [1].",
+            "file": "Quy-che-nghi-phep.pdf",
+            "section": "Chương 3 › Điều 9. Nghỉ ốm",
+            "p1": "Điều 7. Nhân viên được nghỉ việc riêng có lương khi kết hôn (3 ngày) hoặc con kết hôn (1 ngày).",
+            "p2": "Điều 8. Nghỉ việc riêng không lương phải được trưởng phòng và phòng Nhân sự đồng ý.",
+            "p3": "Điều 9. Khi nghỉ ốm, nhân viên báo trưởng phòng trong ngày đầu tiên và nộp giấy chứng nhận nghỉ việc hưởng bảo hiểm xã hội qua đơn nghỉ ốm trên hệ thống."
+          }
+        }
+      },
+      "report": {
+        "sample": "Số liệu minh hoạ",
+        "thisMonth": "Đơn tháng này",
+        "avgTime": "Thời gian duyệt trung bình",
+        "approvalRate": "Tỉ lệ duyệt",
+        "hours": "{{value}} giờ",
+        "monthly": "Số đơn theo tháng",
+        "barLabel": "Tháng {{month}}: {{count}} đơn",
+        "outcomes": "Kết quả xử lý",
+        "ringLabel": "{{percent}}% đơn được duyệt",
+        "outcome": {
+          "approved": "Đã duyệt",
+          "rejected": "Từ chối",
+          "cancelled": "Đã huỷ"
+        }
+      }
+    }
   },
   "contactRequests": {
     "description": "Khách để lại thông tin ở trang giới thiệu. Liên hệ lại, rồi tạo doanh nghiệp ngay từ yêu cầu — thông tin được điền sẵn.",

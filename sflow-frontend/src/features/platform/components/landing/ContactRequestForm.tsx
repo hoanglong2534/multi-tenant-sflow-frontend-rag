@@ -1,6 +1,7 @@
 /**
  * Form "Đăng ký tư vấn" trên trang giới thiệu: khách để lại tên công ty, người liên hệ, thư, điện thoại, gói quan tâm, lời
- * nhắn. Gửi xong thay form bằng lời cảm ơn. Có một ô bẫy ẩn — người thật không thấy, máy gửi tự động thường điền vào.
+ * nhắn. Gửi xong thay form bằng lời cảm ơn kèm các bước tiếp theo. Có một ô bẫy ẩn — người thật không thấy, máy gửi tự
+ * động thường điền vào.
  */
 import { Alert, Button, Col, Form, Input, InputNumber, Result, Row, Select, theme } from 'antd';
 import type { FormInstance } from 'antd';
@@ -8,6 +9,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { MessageText } from '@/components/feedback/MessageText';
+import { DrawnCheck, RESULT_ICON_SIZE } from '@/components/motion/DrawnCheck';
 import { useServerFieldErrors } from '@/components/form/useServerFieldErrors';
 import { isMsgCode } from '@/config/messages';
 import { isAppError } from '@/lib/api/envelope';
@@ -15,7 +17,16 @@ import { isAppError } from '@/lib/api/envelope';
 import { usePublicPackages, useSubmitContactRequest } from '../../api/contactRequestQueries';
 import type { ContactRequestInput } from '../../types/contactRequest';
 
-const PHONE_PATTERN = /^[0-9+().\s-]{9,20}$/;
+/** Ký tự trình bày được phép gõ trong số điện thoại — bỏ đi trước khi kiểm. */
+const PHONE_SEPARATORS = /[\s.()-]/g;
+/** Số di động Việt Nam: 0 hoặc +84 / 84, rồi đầu số 3, 5, 7, 8, 9 và 8 chữ số. */
+const VN_MOBILE_PATTERN = /^(?:\+?84|0)[35789]\d{8}$/;
+/** Số cố định Việt Nam: 0 hoặc +84 / 84, rồi mã vùng bắt đầu bằng 2, tổng 10 chữ số sau đó. */
+const VN_LANDLINE_PATTERN = /^(?:\+?84|0)2\d{9}$/;
+/** Thư điện tử có phần tên, @, tên miền và đuôi ít nhất hai chữ cái. */
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/;
+/** Khoá dịch ba bước tiếp theo hiện trong lời cảm ơn. */
+const NEXT_STEPS = ['s1', 's2', 's3'] as const;
 const COMPANY_MIN = 2;
 const COMPANY_MAX = 255;
 const NAME_MIN = 2;
@@ -52,6 +63,15 @@ interface SentInfo {
   email: string;
 }
 
+/**
+ * Số điện thoại có phải số Việt Nam hợp lệ không (di động hoặc cố định). Máy chủ nhận dạng rộng hơn — giao diện kiểm chặt hơn
+ * để khách sửa số gõ nhầm ngay tại chỗ (SCR-70).
+ */
+export function isVietnamPhone(value: string): boolean {
+  const digits = value.replace(PHONE_SEPARATORS, '');
+  return VN_MOBILE_PATTERN.test(digits) || VN_LANDLINE_PATTERN.test(digits);
+}
+
 /** Đổi giá trị form thành thân yêu cầu gửi máy chủ. */
 function toInput(values: ContactFormValues): ContactRequestInput {
   return {
@@ -84,6 +104,12 @@ export function ContactRequestForm({ form }: ContactRequestFormProps) {
   const required = (field: string) => ({ required: true, whitespace: true, message: t('landing.requiredField', { field: field.toLowerCase() }) });
   const length = (field: string, min: number, max: number) => ({ min, max, message: t('landing.lengthField', { field, min, max }) });
 
+  /** Kiểm ô điện thoại: ô trống để luật "bắt buộc" báo, có chữ thì phải là số Việt Nam. */
+  const checkPhone = (_rule: unknown, value?: string) => {
+    if (!value?.trim() || isVietnamPhone(value)) return Promise.resolve();
+    return Promise.reject(new Error(t('landing.phoneInvalid')));
+  };
+
   const onFinish = (values: ContactFormValues) => {
     const input = toInput(values);
     submit.mutate(input, {
@@ -101,10 +127,18 @@ export function ContactRequestForm({ form }: ContactRequestFormProps) {
       <div data-testid="contact-sent">
         <Result
           status="success"
+          icon={<DrawnCheck size={RESULT_ICON_SIZE} />}
           title={t('landing.sentTitle', { company: sent.company })}
           subTitle={t('landing.sentBody', { email: sent.email })}
-          extra={
-            <Button
+        >
+          <ol className="sl-next-steps">
+            {NEXT_STEPS.map((key) => (
+              <li key={key}>{t(`landing.contact.next.${key}`)}</li>
+            ))}
+          </ol>
+        </Result>
+        <div className="sl-center">
+          <Button
               onClick={() => {
                 submit.reset();
                 setSent(null);
@@ -112,8 +146,7 @@ export function ContactRequestForm({ form }: ContactRequestFormProps) {
             >
               {t('landing.sendAnother')}
             </Button>
-          }
-        />
+        </div>
       </div>
     );
   }
@@ -148,14 +181,18 @@ export function ContactRequestForm({ form }: ContactRequestFormProps) {
           <Form.Item
             name="email"
             label={t('landing.email')}
-            rules={[required(t('landing.email')), { type: 'email', message: t('landing.emailInvalid') }, { max: EMAIL_MAX, message: t('landing.emailInvalid') }]}
+            rules={[
+              required(t('landing.email')),
+              { pattern: EMAIL_PATTERN, message: t('landing.emailInvalid') },
+              { max: EMAIL_MAX, message: t('landing.emailInvalid') },
+            ]}
           >
             <Input type="email" autoComplete="email" />
           </Form.Item>
         </Col>
         <Col xs={24} md={12}>
-          <Form.Item name="phone" label={t('landing.phone')} rules={[required(t('landing.phone')), { pattern: PHONE_PATTERN, message: t('landing.phoneInvalid') }]}>
-            <Input type="tel" autoComplete="tel" />
+          <Form.Item name="phone" label={t('landing.phone')} rules={[required(t('landing.phone')), { validator: checkPhone }]}>
+            <Input type="tel" autoComplete="tel" placeholder={t('landing.phonePlaceholder')} />
           </Form.Item>
         </Col>
         <Col xs={24} md={12}>

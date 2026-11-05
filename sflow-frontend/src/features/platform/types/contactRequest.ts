@@ -17,6 +17,11 @@ export type ContactRequestStatus = (typeof CONTACT_REQUEST_STATUSES)[number];
 export interface PublicPackage extends PackageQuotas {
   /** Khoá gói — gửi kèm khi khách chọn gói quan tâm. */
   id: number;
+  /**
+   * Mã gói, chữ hoa — trang giới thiệu dùng để đánh dấu gói "Phổ biến nhất". Tuỳ chọn: thiếu thì không gói nào được đánh dấu.
+   * Giao diện tự thêm vào điểm cuối bảng giá công khai, chờ duyệt (EP-03-57).
+   */
+  packageCode?: string;
   /** Tên gói. */
   packageName: string;
   /** Mô tả ngắn; `null` khi bỏ trống. */

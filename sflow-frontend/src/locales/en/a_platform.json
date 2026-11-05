@@ -734,11 +734,11 @@
     "navFeatures": "Features",
     "navPricing": "Pricing",
     "navContact": "Contact",
-    "heroTitle": "Digitise internal requests and approval workflows for your business",
-    "heroSubtitle": "Build your own forms and multi-step approval workflows, assign work automatically, and let an assistant answer from your internal documents. Every business gets its own separate data.",
+    "heroTitle": "Approve requests faster, never lose paperwork again",
+    "heroSubtitle": "SFLOW brings leave requests, payment requests, purchases… into one place: staff submit online, approvers get notified at once, and everyone sees which step a request is at.",
     "heroContact": "Request a consultation",
     "heroPricing": "See pricing",
-    "loginTitle": "Already have a business account?",
+    "loginTitle": "Company sign-in",
     "loginHint": "Enter the business code sent in your account opening email.",
     "tenantCode": "Business code",
     "tenantCodePlaceholder": "e.g. hoanglong",
@@ -755,12 +755,12 @@
       "assistantTitle": "Assistant grounded in your documents",
       "assistantBody": "Staff ask in plain words; the assistant answers with citations to the exact passage and can look up their own requests.",
       "isolationTitle": "Separate data for every business",
-      "isolationBody": "Each business has its own database, its own branding and role-based permissions it defines itself."
+      "isolationBody": "Each business has its own database, its own branding and role-based permissions it defines itself.",
+      "isolationLink": "About data security"
     },
     "pricingTitle": "Pricing",
     "pricingNote": "Prices exclude VAT.",
     "pricingError": "Could not load pricing. You can still send a consultation request below.",
-    "perCycle": "{{price}} / {{months}} months",
     "choosePackage": "Choose this plan",
     "contactTitle": "Request a consultation",
     "contactSubtitle": "Leave your details and the provider will contact you within one business day to advise and open an account for your business.",
@@ -777,12 +777,339 @@
     "requiredField": "Enter {{field}}.",
     "lengthField": "{{field}} must be {{min}}–{{max}} characters.",
     "emailInvalid": "The email address is not valid.",
-    "phoneInvalid": "The phone number has 9–15 digits and may contain spaces, +, ., -, brackets.",
+    "phoneInvalid": "Not a valid Vietnamese phone number — e.g. 0912 345 678, +84 912 345 678 or landline 024 3826 1234.",
     "submit": "Send request",
     "sentTitle": "We have received the request from {{company}}",
     "sentBody": "The provider will contact you at {{email}} or the phone number you left within one business day.",
     "sendAnother": "Send another request",
-    "footer": "© {{year}} SFLOW — Business process digitisation platform."
+    "footer": "© {{year}} SFLOW — Business process digitisation platform.",
+    "navLabel": "Landing page sections",
+    "navDemo": "Demo",
+    "navFaq": "FAQ",
+    "login": "Sign in",
+    "openMenu": "Open menu",
+    "loginOr": "or",
+    "seeDemo": "See demo",
+    "cta": {
+      "contact": "Request a consultation"
+    },
+    "hero": {
+      "eyebrow": "Internal request digitisation platform",
+      "watchDemo": "Watch the demo",
+      "highlight": {
+        "noInstall": "Runs in the browser, nothing to install",
+        "steps": "Workflows up to 7 steps, with conditions",
+        "isolation": "Separate data for every company"
+      },
+      "haveAccount": "Already have a company account?",
+      "mockupLabel": "Illustration: a leave request approved in turn by the Manager, the Director and HR"
+    },
+    "beforeAfter": {
+      "title": "Before and after SFLOW",
+      "subtitle": "From scattered paper and e-mail to a process everyone can see.",
+      "before": "Paper and e-mail",
+      "after": "With SFLOW",
+      "beforePoint": {
+        "p1": "Requests passed by hand or e-mail get lost or forgotten.",
+        "p2": "Nobody knows whose desk a request is on — you have to ask around.",
+        "p3": "When the approver is away, the request just sits there.",
+        "p4": "Month-end figures are compiled by hand."
+      },
+      "afterPoint": {
+        "p1": "Every request lives in one place with its own code — nothing gets lost.",
+        "p2": "See the current step instantly, get notified when a request is approved or returned.",
+        "p3": "Delegate while away — requests go to your stand-in automatically.",
+        "p4": "Ready-made reports on volume and processing time, exportable to Excel."
+      }
+    },
+    "how": {
+      "title": "Get started in 3 steps",
+      "subtitle": "Companies configure everything in the interface — no developers needed.",
+      "buildTitle": "Build a form",
+      "buildBody": "Drag in the fields you need — text, number, date, choice, attachment — and set required fields and rules.",
+      "flowTitle": "Set up the approval workflow",
+      "flowBody": "Pick approvers for each step by org chart, rank, role or department; add conditions to a step when needed.",
+      "runTitle": "Staff submit and track",
+      "runBody": "Staff submit requests, get notifications and see which step they are at; approvers act right away on desktop or phone."
+    },
+    "useCases": {
+      "title": "Use cases by department",
+      "subtitle": "A few kinds of requests companies typically build on SFLOW — illustrative examples.",
+      "hr": {
+        "name": "Human resources",
+        "e1Title": "Leave request",
+        "e1Body": "More than 3 days adds a Director approval step.",
+        "e2Title": "Overtime registration",
+        "e2Body": "Approved by the manager first, then recorded by HR."
+      },
+      "accounting": {
+        "name": "Accounting",
+        "e1Title": "Payment request",
+        "e1Body": "Large amounts also go to the Chief Accountant.",
+        "e2Title": "Cash advance",
+        "e2Body": "Attach a cost estimate, approved by rank."
+      },
+      "admin": {
+        "name": "Administration",
+        "e1Title": "Purchase request",
+        "e1Body": "Goes into a shared queue; a free buyer picks it up.",
+        "e2Title": "Equipment issue",
+        "e2Body": "Requests are shared evenly among admin staff."
+      },
+      "it": {
+        "name": "IT",
+        "e1Title": "Access request",
+        "e1Body": "Confirmed by the requester's manager, carried out by IT.",
+        "e2Title": "Technical support",
+        "e2Body": "Assigned to the technician with the fewest open tasks."
+      }
+    },
+    "pricing": {
+      "subtitle": "Choose a plan for your company size and upgrade when you need more users or features.",
+      "popular": "Most popular",
+      "months": "{{count}} months",
+      "perMonth": "≈ {{price}} / month",
+      "included": "included",
+      "notIncluded": "not included"
+    },
+    "faq": {
+      "title": "Frequently asked questions",
+      "subtitle": "Can't find your question? Leave a message in the consultation form.",
+      "securityQ": "Is my company's data safe?",
+      "securityA": "Each company has its own database with its own access account — your data is never stored together with another company's. Inside the company, viewing and actions are split by roles your company defines, and important actions are logged.",
+      "setupQ": "How long does it take to get started?",
+      "setupA": "Once the plan is agreed, the provider creates your account and e-mails your administrator. From there your company builds its org chart, forms and workflows in the interface, without coding. The exact time depends on how many forms and workflows you have — the provider will estimate it during the consultation.",
+      "trialQ": "Is there a free trial?",
+      "trialA": "There is no self-service trial yet. Request a consultation and the provider will demo the product with one of your own processes and discuss a trial if needed.",
+      "upgradeQ": "Can we move to a higher plan?",
+      "upgradeA": "Yes. You can upgrade when you need more users, more requests per month or the virtual assistant; the new limits apply under the new contract and your existing data stays as is.",
+      "supportQ": "How do we get help when something goes wrong?",
+      "supportA": "Contact the provider by e-mail at the bottom of this page. Support channels and response times for each plan are set out in the contract.",
+      "exportQ": "Can we export our data?",
+      "exportA": "Reports, staff lists and the activity log can be exported to Excel. The provider backs up each company's data and can restore it when needed."
+    },
+    "contact": {
+      "infoTitle": "Contact",
+      "promiseTitle": "Reply within 1 business day",
+      "promiseBody": "The provider will call or e-mail you within one business day of receiving your request.",
+      "nextTitle": "After you submit",
+      "next": {
+        "s1": "The provider gets in touch to learn about your processes and number of users.",
+        "s2": "A demo of SFLOW with one of your real processes and advice on the right plan.",
+        "s3": "Once the contract is signed, the provider creates your account and e-mails your administrator."
+      }
+    },
+    "contactInfo": {
+      "email": "lienhe@sflow.io.vn",
+      "phone": "Phone: coming soon"
+    },
+    "phonePlaceholder": "e.g. 0912 345 678",
+    "footerTagline": "A SaaS platform for digitising internal requests and approval workflows.",
+    "footerLinks": "Quick links",
+    "footerAccount": "Account",
+    "footerTenantLogin": "Company sign-in",
+    "privacy": {
+      "title": "Privacy policy",
+      "draftNote": "Draft — the official text will be published by the provider.",
+      "collectTitle": "What we collect",
+      "collectBody": "The consultation form collects your company name, contact person, e-mail, phone number, plan of interest, expected number of users and your message.",
+      "useTitle": "How we use it",
+      "useBody": "The information is used only to contact you, send a quote and open your company account; it is never sold or shared with third parties.",
+      "keepTitle": "How long we keep it",
+      "keepBody": "It is stored on the provider's system for as long as needed for the consultation and the contract.",
+      "rightsTitle": "Your rights",
+      "rightsBody": "To view, correct or delete the information you sent, e-mail {{email}}.",
+      "close": "Got it"
+    },
+    "demo": {
+      "title": "See how SFLOW works",
+      "subtitle": "A simulation that runs right on this page, no sign-in needed. Click anywhere inside the window to try it yourself.",
+      "simulated": "Simulation — sample data",
+      "stepBack": "Previous step",
+      "stepForward": "Next step",
+      "stepOf": "Step {{step}}/{{total}}",
+      "days": "{{count}} day(s)",
+      "replay": "Replay demo",
+      "statusAuto": "Playing automatically",
+      "statusPaused": "Autoplay paused",
+      "statusReduced": "Autoplay off because your device prefers reduced motion",
+      "prev": "Previous part",
+      "next": "Next part",
+      "counter": "{{index}}/{{total}}",
+      "ctaText": "Want to try it with your company's own process?",
+      "tab": {
+        "form": "Build a form",
+        "workflow": "Set up a workflow",
+        "approval": "Submit and approve",
+        "assign": "Auto assignment",
+        "assistant": "Virtual assistant",
+        "report": "Reports"
+      },
+      "desc": {
+        "form": "Drag fields in to build a form — no coding.",
+        "workflow": "Define approval steps; any step can have a condition based on the request data.",
+        "approval": "The request moves step by step and everyone sees where it is. Try Approve or Reject.",
+        "assign": "New requests go to the right person by org chart and the selection rule you set.",
+        "assistant": "Staff ask in plain words; the assistant answers from internal documents and cites the source.",
+        "report": "Track request volume, approval time and approval rate over time."
+      },
+      "form": {
+        "palette": "Field types",
+        "hint": "Click a field type to add it to the form.",
+        "formName": "Leave request",
+        "fieldCount": "{{count}} field(s)",
+        "dropHere": "Drop fields here",
+        "dropFile": "Drop a file here",
+        "full": "The sample form is full",
+        "addField": "Add a {{type}} field",
+        "field": {
+          "fullName": "Full name",
+          "leaveDates": "Leave dates",
+          "reason": "Reason",
+          "attachment": "Attachment"
+        },
+        "type": {
+          "text": "Text",
+          "date": "Date",
+          "textarea": "Paragraph",
+          "file": "File",
+          "number": "Number",
+          "select": "Choice",
+          "checkbox": "Checkbox"
+        }
+      },
+      "workflow": {
+        "title": "Workflow: Leave request",
+        "submit": "Employee submits",
+        "submitBy": "Requester",
+        "byTree": "Requester's unit head",
+        "condition": "More than {{days}} days?",
+        "condYes": "Yes — the request goes through the Director",
+        "condNo": "No — the Director step is skipped",
+        "byRank": "By rank",
+        "skipped": "Skipped for this request",
+        "byDepartment": "By department",
+        "tryTitle": "Try it with a request",
+        "leaveDays": "Days of leave",
+        "resultLong": "A {{days}}-day leave needs {{count}} approval steps, including the Director.",
+        "resultShort": "A {{days}}-day leave needs {{count}} approval steps, skipping the Director.",
+        "point1": "Up to 7 steps per workflow",
+        "point2": "Conditions on request data: numbers, dates, choices…",
+        "point3": "Editing a workflow never affects requests already running"
+      },
+      "step": {
+        "manager": "Manager",
+        "director": "Director",
+        "hr": "HR department"
+      },
+      "person": {
+        "manager": "Tran Minh Quan",
+        "director": "Le Hoang Nam",
+        "hr": "Pham Ngoc Anh"
+      },
+      "status": {
+        "submitted": "Submitted",
+        "pending": "Pending",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "waiting": "Not yet",
+        "skipped": "Skipped"
+      },
+      "approval": {
+        "requester": "Requester: Nguyen Thu Ha",
+        "requesterName": "Nguyen Thu Ha",
+        "historySubmitted": "Nguyen Thu Ha submitted the request",
+        "historyApproved": "{{name}} ({{step}}) approved",
+        "historyRejected": "{{name}} ({{step}}) rejected",
+        "notifySubmitted": "Request submitted — waiting for {{name}}",
+        "notifyDone": "Fully approved — Nguyen Thu Ha has been notified",
+        "notifyRejected": "{{name}} rejected it — the requester is notified with the reason",
+        "notifyNext": "Forwarded to {{name}} — awaiting approval",
+        "actingAs": "You are acting for {{name}}:",
+        "approve": "Approve",
+        "reject": "Reject",
+        "resubmit": "Submit a new request",
+        "history": "Processing history"
+      },
+      "assign": {
+        "inbox": "Incoming requests",
+        "unassigned": "Unassigned",
+        "addTicket": "Add a new request",
+        "reset": "Reset",
+        "department": "HR department",
+        "rule": "Selection rule",
+        "ruleBalance": "Load balancing",
+        "ruleRoundRobin": "Round robin",
+        "manager": "Manager: Pham Ngoc Anh",
+        "load": "{{count}} task(s)",
+        "reasonBalance": "{{code}} → {{name}}: has the fewest open tasks ({{count}}).",
+        "reasonRoundRobin": "{{code}} → {{name}}: next in turn (holding {{count}} tasks).",
+        "waiting": "New requests will be assigned to someone in the department automatically.",
+        "kind": {
+          "leave": "Leave",
+          "overtime": "Overtime",
+          "equipment": "Equipment issue"
+        },
+        "person": {
+          "lan": "Vu Thi Lan",
+          "minh": "Dang Van Minh",
+          "hoa": "Bui Thanh Hoa"
+        }
+      },
+      "assistant": {
+        "sampleQuestions": "Sample questions",
+        "thinking": "The assistant is searching the documents",
+        "openSource": "Open the cited source: {{file}}",
+        "empty": "Pick a sample question above.",
+        "hint": "The assistant only answers from documents your company has loaded, and every answer cites its source. Click [1] to see the quoted passage.",
+        "docEmpty": "The quoted passage will appear here.",
+        "q": {
+          "annualLeave": {
+            "question": "How many days of annual leave do I get?",
+            "answer": "Staff with 12 full months of service get 12 days of paid annual leave, plus 1 extra day for every 5 years of service [1]. Submit your leave request on SFLOW at least 3 working days in advance.",
+            "file": "Quy-che-nghi-phep.pdf",
+            "section": "Chapter 2 › Article 5. Annual leave",
+            "p1": "Article 4. These rules apply to all staff with a labour contract with the company.",
+            "p2": "Article 5. Staff with 12 full months of service are entitled to 12 days of paid annual leave. Every 5 years of service adds 1 day of annual leave.",
+            "p3": "Article 6. Leave requests are submitted through the system at least 3 working days in advance, except in emergencies."
+          },
+          "overtime": {
+            "question": "How is overtime paid?",
+            "answer": "Overtime on a normal working day is paid at least 150% of the hourly wage, on the weekly day off at least 200%, and on public holidays at least 300% [1]. An overtime request must be approved by your manager beforehand.",
+            "file": "So-tay-nhan-vien.pdf",
+            "section": "Part 3 › Section 3.2. Overtime",
+            "p1": "3.2. Overtime on normal working days is paid at least 150%, on the weekly day off at least 200%, and on public holidays at least 300% of the hourly wage.",
+            "p2": "3.3. Every overtime session requires a request approved by the manager beforehand.",
+            "p3": "3.4. Total overtime may not exceed 40 hours per month."
+          },
+          "sickLeave": {
+            "question": "What paperwork do I need for sick leave?",
+            "answer": "Tell your manager on your first day off and submit a sick-leave request on SFLOW with the social-insurance sick-leave certificate issued by your clinic or hospital attached [1].",
+            "file": "Quy-che-nghi-phep.pdf",
+            "section": "Chapter 3 › Article 9. Sick leave",
+            "p1": "Article 7. Staff are entitled to paid personal leave when getting married (3 days) or when a child gets married (1 day).",
+            "p2": "Article 8. Unpaid personal leave must be agreed by the manager and the HR department.",
+            "p3": "Article 9. When on sick leave, staff notify their manager on the first day and submit the social-insurance sick-leave certificate with a sick-leave request in the system."
+          }
+        }
+      },
+      "report": {
+        "sample": "Sample figures",
+        "thisMonth": "Requests this month",
+        "avgTime": "Average approval time",
+        "approvalRate": "Approval rate",
+        "hours": "{{value}} hours",
+        "monthly": "Requests per month",
+        "barLabel": "{{month}}: {{count}} requests",
+        "outcomes": "Outcomes",
+        "ringLabel": "{{percent}}% of requests approved",
+        "outcome": {
+          "approved": "Approved",
+          "rejected": "Rejected",
+          "cancelled": "Cancelled"
+        }
+      }
+    }
   },
   "contactRequests": {
     "description": "Visitors leave their details on the home page. Contact them, then create the business straight from the enquiry — details are pre-filled.",

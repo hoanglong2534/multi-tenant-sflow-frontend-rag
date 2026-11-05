@@ -1,7 +1,8 @@
 {
   "shell": {
     "tagline": "Streamline the way your team works",
-    "subtitle": "Smart request and workflow management for digital businesses."
+    "subtitle": "Smart request and workflow management for digital businesses.",
+    "backToHome": "Back to home page"
   },
   "login": {
     "platformTitle": "Platform administration",

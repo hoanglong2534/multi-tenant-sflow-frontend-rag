@@ -19,9 +19,11 @@ async function fillContact(page: Page, company: string) {
   await page.getByLabel('Số điện thoại').fill('0912 000 111');
 }
 
-test('Khách mở trang gốc chưa đăng nhập: thấy trang giới thiệu với bảng giá ba gói đang bán (không có gói đã ngừng bán); nhập mã doanh nghiệp sai dạng bị báo, đúng mã thì sang trang đăng nhập của doanh nghiệp đó', async ({
+test('Khách mở trang gốc chưa đăng nhập: thấy trang giới thiệu với bảng giá ba gói đang bán (không có gói đã ngừng bán), gói Nâng cao gắn nhãn "Phổ biến nhất"; bấm "Đăng nhập" trên đầu trang mở hộp nhập mã doanh nghiệp, mã sai dạng bị báo, đúng mã thì sang trang đăng nhập của doanh nghiệp đó', async ({
   page,
 }) => {
+  // Ca dài (bảng giá, hộp đăng nhập, chuyển sang trang đăng nhập) — cho thêm thời gian khi máy bận
+  test.slow();
   await page.goto('/');
   await expect(page.getByTestId('landing-page')).toBeVisible();
   const cards = page.getByTestId('pricing-card');
@@ -29,13 +31,19 @@ test('Khách mở trang gốc chưa đăng nhập: thấy trang giới thiệu v
   await expect(cards.first()).toContainText('Cơ bản');
   await expect(page.getByText('Dùng thử 1 tháng')).toHaveCount(0);
   await expect(page.getByText('Giá chưa bao gồm thuế GTGT.')).toBeVisible();
+  await expect(cards.filter({ hasText: 'Nâng cao' })).toContainText('Phổ biến nhất');
+  await expect(cards.filter({ hasText: 'Nâng cao' })).toContainText('≈ 500.000');
 
+  await page.getByTestId('landing-open-login').click();
   const login = page.getByTestId('landing-login');
+  await expect(login).toBeVisible();
+  await expect(login.getByRole('button', { name: 'Tiếp tục đăng nhập' })).toBeVisible();
+  // Gửi bằng Enter trong ô nhập: hộp vừa mở còn đang phóng to, câu báo lỗi hiện ra đẩy nút xuống — bấm chuột dễ trượt
   await login.getByLabel('Mã doanh nghiệp').fill('a!');
-  await login.getByRole('button', { name: 'Tiếp tục đăng nhập' }).click();
+  await login.getByLabel('Mã doanh nghiệp').press('Enter');
   await expect(login.getByText('Mã gồm 3–30 ký tự: chữ thường, số, gạch nối.')).toBeVisible();
   await login.getByLabel('Mã doanh nghiệp').fill('HoangLong');
-  await login.getByRole('button', { name: 'Tiếp tục đăng nhập' }).click();
+  await login.getByLabel('Mã doanh nghiệp').press('Enter');
   await expect(page).toHaveURL(/\/t\/hoanglong\/login$/);
 });
 
@@ -50,16 +58,23 @@ test('Gửi yêu cầu tư vấn: bỏ trống bị báo dưới ô; bấm "Ch�
   await page.getByTestId('pricing-card').filter({ hasText: 'Nâng cao' }).getByRole('button', { name: 'Chọn gói này' }).click();
   await expect(contactForm(page).locator('.ant-select-selection-item')).toHaveText('Nâng cao');
   await fillContact(page, 'Công ty TNHH Thử Nghiệm');
-  await page.getByLabel('Số điện thoại').fill('12');
+  // Số không phải số Việt Nam (đầu số 1 không tồn tại) bị báo ngay dưới ô
+  await page.getByLabel('Số điện thoại').fill('0112 000 111');
   await contactForm(page).getByRole('button', { name: 'Gửi yêu cầu' }).click();
-  await expect(page.getByText('Số điện thoại gồm 9–15 chữ số, có thể có dấu cách, +, ., -, ngoặc.')).toBeVisible();
-  await page.getByLabel('Số điện thoại').fill('0912 000 111');
+  await expect(page.getByText(/Số điện thoại Việt Nam chưa đúng/)).toBeVisible();
+  await page.getByLabel('Thư điện tử').fill('thu@thunghiem');
+  await expect(page.getByText('Thư điện tử chưa đúng định dạng.')).toBeVisible();
+  await page.getByLabel('Thư điện tử').fill('thu@thunghiem.vn');
+  await page.getByLabel('Số điện thoại').fill('+84 912 000 111');
   await contactForm(page).getByRole('button', { name: 'Gửi yêu cầu' }).click();
   await expect(page.getByTestId('contact-sent')).toContainText('Đã nhận yêu cầu của Công ty TNHH Thử Nghiệm');
   await expect(page.getByTestId('contact-sent')).toContainText('thu@thunghiem.vn');
 
   await loginPlatform(page);
-  await page.goto('/admin/contact-requests');
+  // Đi qua menu thay vì gõ địa chỉ: Firefox huỷ lệnh mở trang mới khi trang chủ quản trị vừa đăng nhập còn đang chuyển màn
+  await page.getByRole('menuitem', { name: 'Doanh nghiệp' }).click();
+  await page.getByRole('menuitem', { name: 'Yêu cầu tư vấn' }).click();
+  await expect(page).toHaveURL(/\/admin\/contact-requests$/);
   const first = page.locator('tbody tr').first();
   await expect(first).toContainText('Công ty TNHH Thử Nghiệm');
   await expect(first).toContainText('Nâng cao');
@@ -106,6 +121,8 @@ test('Quản trị nền tảng xử lý yêu cầu: lọc theo trạng thái; g
 
   await page.getByLabel('Mã doanh nghiệp').fill('saomai');
   await page.getByLabel('Tên doanh nghiệp').click();
+  // Chờ kiểm mã xong rồi mới bấm: lúc đang kiểm, nút "Tiếp tục" ở trạng thái chờ và Firefox nuốt cú bấm
+  await expect(page.getByText('Mã hợp lệ và chưa dùng', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
   await expect(page.getByRole('radio', { name: /Nâng cao/ })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByLabel('Họ tên quản trị đầu tiên')).toHaveValue('Nguyễn Thanh Tùng');
@@ -117,4 +134,23 @@ test('Quản trị nền tảng xử lý yêu cầu: lọc theo trạng thái; g
   await expect(rowOf(page, 'Sao Mai Logistics')).toContainText('Đã tạo doanh nghiệp');
   await expect(rowOf(page, 'Sao Mai Logistics')).toContainText('saomai');
   await logout(page);
+});
+
+test('Quản trị nền tảng đăng xuất thì về trang đăng nhập; bấm "Về trang giới thiệu" (hoặc logo) quay lại trang giới thiệu mà không phải sửa địa chỉ', async ({ page }) => {
+  test.slow();
+  await loginPlatform(page);
+  await logout(page);
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByTestId('auth-back-home').click();
+  await expect(page).toHaveURL(/\/$/);
+  // Lần đầu mở trang giới thiệu trong ca này phải tải khối mã của trang — máy chủ dev trên Firefox có lúc quá 7 giây
+  await expect(page.getByTestId('landing-page')).toBeVisible({ timeout: 20_000 });
+
+  // Trang đăng nhập doanh nghiệp cũng có lối về — đi bằng giao diện (Firefox huỷ lệnh mở trang ngay sau khi vừa chuyển màn)
+  await page.getByTestId('landing-open-login').click();
+  await page.getByTestId('landing-login').getByLabel('Mã doanh nghiệp').fill('hoanglong');
+  await page.getByTestId('landing-login').getByLabel('Mã doanh nghiệp').press('Enter');
+  await expect(page).toHaveURL(/\/t\/hoanglong\/login$/);
+  await page.getByTestId('auth-back-home').click();
+  await expect(page.getByTestId('landing-page')).toBeVisible();
 });
