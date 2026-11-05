@@ -46,10 +46,14 @@ export function attachResponseInterceptor(client: AxiosInstance): void {
     async (error: unknown) => {
       if (!isAxiosError(error)) return Promise.reject(error);
       const endpoint = error.config?.sflowEndpoint ?? null;
+      // Lệnh GET là đọc ("Không tải được dữ liệu"), lệnh khác là ghi ("Đã xảy ra lỗi hệ thống") — hộp lỗi tại chỗ của biểu
+      // mẫu hiện thẳng mã này, nên gửi biểu mẫu lỗi không được báo nhầm là "không tải được dữ liệu"
+      const isRead = (error.config?.method ?? 'get').toLowerCase() === 'get';
+      const fallbackCode = isRead ? 'MSG-50' : 'MSG-59';
 
       // Không có phản hồi: mất mạng, máy chủ không chạy, hết thời gian chờ — câu chung tuỳ thao tác đọc hay ghi
       if (!error.response) {
-        return Promise.reject(new AppError({ status: NETWORK_ERROR_STATUS, code: 'MSG-50', endpoint }));
+        return Promise.reject(new AppError({ status: NETWORK_ERROR_STATUS, code: fallbackCode, endpoint }));
       }
 
       const { status, headers } = error.response;
@@ -59,7 +63,7 @@ export function attachResponseInterceptor(client: AxiosInstance): void {
         new AppError({
           status,
           // Máy chủ không trả khung phản hồi (lỗi của proxy, trang lỗi HTML) → mã chung, không lộ nội dung thô
-          code: body?.code ?? (status >= 500 ? 'MSG-59' : 'MSG-50'),
+          code: body?.code ?? (status >= 500 ? 'MSG-59' : fallbackCode),
           endpoint,
           serverMessage: body?.message ?? null,
           serverAction: body?.action ?? null,

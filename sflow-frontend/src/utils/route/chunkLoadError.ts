@@ -8,6 +8,20 @@ const RELOAD_FLAG_KEY = 'sflow.chunk-reload';
 
 /** Câu lỗi của Chrome/Edge, Firefox, Safari khi không tải được một mô-đun nhập động. */
 const CHUNK_ERROR_PATTERN = /dynamically imported module|Importing a module script failed|Loading chunk|error loading dynamically/i;
+/** Quá bấy nhiêu mili giây mà trang vẫn còn (người dùng huỷ việc rời trang) thì thôi coi là đang rời trang. */
+const LEAVING_RESET_MS = 5000;
+
+/**
+ * Trang đang được rời đi (gõ địa chỉ khác, bấm liên kết ngoài, tải lại). Lúc đó Firefox huỷ các tệp mã đang tải dở và báo
+ * lỗi tải mô-đun — không phải tệp hỏng; tự tải lại lúc này sẽ chặn mất trang người dùng đang muốn mở.
+ */
+let isLeavingPage = false;
+window.addEventListener('beforeunload', () => {
+  isLeavingPage = true;
+  window.setTimeout(() => {
+    isLeavingPage = false;
+  }, LEAVING_RESET_MS);
+});
 
 /** Lỗi có phải do không tải được tệp mã của trang không. */
 export function isChunkLoadError(error: unknown): boolean {
@@ -15,12 +29,13 @@ export function isChunkLoadError(error: unknown): boolean {
 }
 
 /**
- * Tải lại trang một lần sau lỗi tải mã. Không tải lại khi đang mất mạng (tải lại chỉ ra trang lỗi của trình duyệt) hoặc đã tải
- * lại một lần mà vẫn lỗi (tệp hỏng thật — để trang báo lỗi, không lặp vô hạn).
+ * Tải lại trang một lần sau lỗi tải mã. Không tải lại khi đang mất mạng (tải lại chỉ ra trang lỗi của trình duyệt), khi trang
+ * đang được rời đi (lỗi do trình duyệt huỷ tải), hoặc đã tải lại một lần mà vẫn lỗi (tệp hỏng thật — để trang báo lỗi, không
+ * lặp vô hạn).
  * @returns `true` khi đã bắt đầu tải lại.
  */
 export function reloadOnceForNewVersion(): boolean {
-  if (!navigator.onLine) return false;
+  if (!navigator.onLine || isLeavingPage) return false;
   try {
     if (sessionStorage.getItem(RELOAD_FLAG_KEY)) return false;
     sessionStorage.setItem(RELOAD_FLAG_KEY, '1');

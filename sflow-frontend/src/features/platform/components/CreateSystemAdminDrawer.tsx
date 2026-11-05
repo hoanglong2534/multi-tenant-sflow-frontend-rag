@@ -7,7 +7,8 @@ import { Button, Drawer, Flex, Form, Input, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
 
 import { FormActions } from '@/components/form/FormActions';
-import { useServerFieldErrors } from '@/components/form/useServerFieldErrors';
+import { FormErrorAlert } from '@/components/form/FormErrorAlert';
+import { isMappedToField, useServerFieldErrors, type CodeFieldMap } from '@/components/form/useServerFieldErrors';
 import { useNotify } from '@/components/feedback/useNotify';
 
 import { useCreateSystemAdmin } from '../api/operationsQueries';
@@ -21,6 +22,8 @@ const NAME_MAX = 100;
 const EMAIL_MIN = 6;
 const EMAIL_MAX = 100;
 const PASSWORD_MIN = 8;
+/** Lỗi máy chủ không kèm danh sách ô nhưng biết ô nào: mật khẩu chưa đủ mạnh → ô mật khẩu ban đầu. */
+const CODE_FIELDS: CodeFieldMap = { 'MSG-25': 'initialPassword' };
 /** Độ dài mật khẩu sinh ngẫu nhiên. */
 const GENERATED_PASSWORD_LENGTH = 12;
 /** Bộ ký tự sinh mật khẩu — bỏ các ký tự dễ nhầm như `l`, `1`, `O`, `0`. */
@@ -55,8 +58,10 @@ export function CreateSystemAdminDrawer({ open, onClose }: CreateSystemAdminDraw
   const { token } = theme.useToken();
   const notify = useNotify();
   const [form] = Form.useForm<SystemAdminCreateInput>();
-  const applyFieldErrors = useServerFieldErrors(form);
+  const applyFieldErrors = useServerFieldErrors(form, CODE_FIELDS);
   const createAdmin = useCreateSystemAdmin();
+  // Lỗi không gắn được vào ô nào (trùng tên, lỗi hệ thống…) hiện ở hộp báo đầu biểu mẫu
+  const formLevelError = isMappedToField(createAdmin.error, CODE_FIELDS) ? null : createAdmin.error;
 
   const close = () => {
     form.resetFields();
@@ -84,6 +89,7 @@ export function CreateSystemAdminDrawer({ open, onClose }: CreateSystemAdminDraw
         disabled={createAdmin.isPending}
         initialValues={{ initialPassword: generatePassword() }}
       >
+        <FormErrorAlert error={formLevelError} />
         <Form.Item
           name="username"
           label={t('accounts.username')}

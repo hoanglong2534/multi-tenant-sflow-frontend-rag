@@ -6,9 +6,10 @@
  * Mỗi ca chạy trong ngữ cảnh trình duyệt mới nên dữ liệu mock luôn bắt đầu từ bản seed.
  */
 import { expect, test, type Page } from '@playwright/test';
+import { readSheet } from 'read-excel-file/node';
 
 import { MOCK_PASSWORD, PLATFORM_ADMIN, TENANTS, USERS } from '../fixtures/accounts';
-import { login, tenantLogin } from '../fixtures/session';
+import { login, tenantLogin, waitForMotionSettled } from '../fixtures/session';
 import { logout } from '../fixtures/ui';
 
 /** Mục trong danh sách thả xuống của antd Select — bản a11y của antd chỉ dựng vài `role=option` đầu, nên chọn theo `title` */
@@ -219,18 +220,79 @@ test('Hợp đồng: gia hạn 2 chu kỳ thêm một kỳ, kỳ cũ giữ nguy�
   await expect(page.getByText('Đã xác nhận đổi sang gói có hạn mức thấp hơn mức đang dùng.')).toBeVisible();
 });
 
-test('Danh sách doanh nghiệp: thứ tự mặc định đưa doanh nghiệp khởi tạo lỗi lên đầu; lọc theo trạng thái Khởi tạo lỗi', async ({ page }) => {
+test('Danh sách doanh nghiệp: thứ tự mặc định đưa doanh nghiệp khởi tạo lỗi lên đầu; các tab theo nhóm trạng thái có số đếm, đổi tab giữ ô tìm; địa chỉ cũ lọc "Khởi tạo lỗi" mở tab Cần xử lý', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/admin/tenants');
   await expect(tableRows(page).first()).toContainText('minhkhang');
+  await expect(page.getByRole('tab', { name: 'Tất cả (10)' })).toBeVisible();
 
-  // Bấm vào khung bao của Select (div mang aria-label) — Firefox không mở danh sách khi bấm cưỡng bức vào ô nhập ẩn bên trong
-  await page.locator('.ant-select[aria-label="Trạng thái"]').click();
-  await selectOption(page, 'Khởi tạo lỗi').click();
-  await page.keyboard.press('Escape');
-  await expect(page).toHaveURL(/status=PROVISION_FAILED/);
+  await page.getByRole('tab', { name: 'Cần xử lý (1)' }).click();
+  await expect(page).toHaveURL(/tab=attention/);
   await expect(tableRows(page)).toHaveCount(1);
   await expect(tableRows(page).first()).toContainText('Khởi tạo lỗi');
+
+  await page.getByRole('tab', { name: 'Đang hoạt động (6)' }).click();
+  await page.getByLabel('Mã hoặc tên doanh nghiệp').fill('phong');
+  await expect(tableRows(page)).toHaveCount(2);
+  await page.getByRole('tab', { name: 'Đã chấm dứt (2)' }).click();
+  await expect(page).toHaveURL(/tab=terminated/);
+  await expect(page).toHaveURL(/q=phong/);
+  await expect(page.getByText('Không có bản ghi nào khớp bộ lọc hiện tại.')).toBeVisible();
+
+  // Liên kết từ bảng điều khiển vẫn dùng ?status= — mở đúng tab, kèm thẻ lọc trạng thái
+  await page.goto('/admin/tenants?status=PROVISION_FAILED');
+  await expect(page.getByRole('tab', { name: 'Cần xử lý (1)' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByText('Trạng thái: Khởi tạo lỗi')).toBeVisible();
+  await expect(tableRows(page)).toHaveCount(1);
+});
+
+test('Danh sách doanh nghiệp: chấm dứt từ menu của dòng; xoá dữ liệu doanh nghiệp chấm dứt chưa đủ 90 ngày thì báo ngày được xoá, đủ 90 ngày thì xoá qua hai bước', async ({ page }) => {
+  await loginPlatform(page);
+  await page.goto('/admin/tenants');
+
+  await page.getByRole('button', { name: `Thao tác khác với ${TENANTS.hoanglong.code}` }).click();
+  await page.getByRole('menuitem', { name: 'Chấm dứt' }).click();
+  const terminate = page.getByRole('dialog', { name: 'Chấm dứt doanh nghiệp' });
+  await terminate.getByLabel('Lý do').fill('Doanh nghiệp không gia hạn hợp đồng');
+  await terminate.getByLabel(/Gõ lại mã/).fill(TENANTS.hoanglong.code);
+  await terminate.getByRole('button', { name: 'Chấm dứt' }).click();
+  await expect(terminate).toBeHidden();
+  await expect(rowOf(page, TENANTS.hoanglong.code)).toContainText('Đã chấm dứt');
+  await expect(page.getByRole('tab', { name: 'Đã chấm dứt (3)' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Thao tác khác với chamdut' }).click();
+  await page.getByRole('menuitem', { name: 'Xoá dữ liệu' }).click();
+  const notYet = page.getByRole('dialog', { name: 'Xoá dữ liệu', exact: true });
+  await expect(notYet.locator('[data-msg-code="MSG-65"]')).toBeVisible();
+  await notYet.getByRole('button', { name: 'Đóng' }).click();
+  await expect(notYet).toBeHidden();
+
+  await page.getByRole('button', { name: 'Thao tác khác với dachamdut' }).click();
+  await page.getByRole('menuitem', { name: 'Xoá dữ liệu' }).click();
+  const deletion = page.getByRole('dialog', { name: 'Xoá dữ liệu doanh nghiệp' });
+  await expect(deletion).toContainText('Sẽ mất:');
+  // Hộp chờ tải vừa đóng, popup xoá đang phóng to — Firefox bấm lúc đó dễ trúng lớp nền làm đóng popup
+  await waitForMotionSettled(page);
+  await deletion.getByRole('button', { name: 'Tiếp tục' }).click();
+  await deletion.getByLabel('Lý do').fill('Hết thời hạn lưu giữ 90 ngày');
+  await deletion.getByLabel(/Gõ lại mã/).fill('dachamdut');
+  await deletion.getByRole('button', { name: 'Xoá vĩnh viễn' }).click();
+  await expect(msg(page, 'MSG-03')).toBeVisible();
+});
+
+test('Danh sách doanh nghiệp: Xuất Excel lấy đúng các doanh nghiệp của tab đang mở, tên tệp theo ngày', async ({ page }) => {
+  await loginPlatform(page);
+  await page.goto('/admin/tenants?tab=terminated');
+  await expect(tableRows(page)).toHaveCount(2);
+
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Xuất Excel' }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toMatch(/^doanh-nghiep-\d{4}-\d{2}-\d{2}\.xlsx$/);
+  const [header, ...lines] = await readSheet(await download.path());
+  expect(header).toEqual(['Mã', 'Tên doanh nghiệp', 'Gói', 'Người dùng', 'Ngày hiệu lực', 'Hết hạn', 'Trạng thái', 'Phiên bản cấu trúc', 'Lý do khởi tạo lỗi']);
+  expect(lines.map((line) => line[0]).sort()).toEqual(['chamdut', 'dachamdut']);
+  expect(lines.every((line) => line[6] === 'Đã chấm dứt')).toBe(true);
 });
 
 test('tab Kết nối dữ liệu: mật khẩu luôn che; kiểm tra doanh nghiệp mất kết nối → báo "không kết nối được", không lộ lỗi thô', async ({ page }) => {

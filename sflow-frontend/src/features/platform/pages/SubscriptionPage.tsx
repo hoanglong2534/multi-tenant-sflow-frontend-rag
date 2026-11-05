@@ -152,9 +152,9 @@ export function SubscriptionPage() {
   return (
     <PageContainer>
       <PageHeader
-        title={t('subscriptions.title', { ten: info?.tenantName ?? '' })}
+        title={info ? t('subscriptions.title', { ten: info.tenantName }) : t('screens.SCR-16')}
         description={t('subscriptions.description')}
-        breadcrumb={[{ title: t('screens.SCR-13') }, { title: info?.tenantName ?? '' }, { title: t('screens.SCR-16') }]}
+        breadcrumb={[{ title: t('screens.SCR-13') }, { title: info?.tenantName ?? t('screens.SCR-15') }, { title: t('screens.SCR-16') }]}
         extra={<Button onClick={() => navigate(pathOf('SCR-15', { tenantId }))}>{t('subscriptions.backToTenant')}</Button>}
       />
       <QueryStateView

@@ -145,6 +145,17 @@ export function useCreateTenant() {
   });
 }
 
+/** Số doanh nghiệp khớp bộ lọc — số trên tab của trang danh sách; lỗi thì không hiện số. */
+export function useTenantCount(query: TenantListQuery) {
+  const countQuery: TenantListQuery = { ...query, page: 0, size: 1, sort: undefined };
+  return useQuery({
+    queryKey: queryKeys.tenants.list({ ...countQuery, count: true }),
+    queryFn: () => tenantApi.listTenants(countQuery),
+    select: (page) => page.meta.totalElements,
+    meta: { errorMode: 'silent' },
+  });
+}
+
 /** Tải chi tiết tenant (năm tab); `id` là `null` (khoá trên địa chỉ trang sai dạng) thì không gọi máy chủ. */
 export function useTenant(id: number | null) {
   return useQuery({

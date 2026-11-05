@@ -166,13 +166,27 @@
       "expire": "Expires",
       "status": "Status",
       "schema": "Schema version",
-      "actions": "Actions"
+      "actions": "Actions",
+      "effective": "Effective date",
+      "provisionError": "Provisioning error"
     },
     "daysLeft": "{{n}} days left",
     "expired": "Expired",
     "showSchema": "Show schema version",
     "empty": "No tenants on the platform yet. Provision the first tenant to get started.",
-    "createdChip": "Created: {{range}}"
+    "createdChip": "Created: {{range}}",
+    "tabs": {
+      "all": "All",
+      "attention": "Needs attention",
+      "active": "Active",
+      "suspended": "Suspended",
+      "provisioning": "Provisioning",
+      "terminated": "Terminated"
+    },
+    "exportExcel": "Export to Excel",
+    "moreActions": "More actions for {{code}}",
+    "emptyTab": "No tenants in this group.",
+    "deleteNotTerminated": "Tenant {{code}} has not been terminated, so its data cannot be deleted yet."
   },
   "tenantActions": {
     "suspend": "Suspend",

@@ -74,17 +74,18 @@ function BackupSection({ initialTenantId }: { initialTenantId: number | undefine
 
   const columns: ColumnsType<BackupRow> = [
     { key: 'time', title: t('backups.column.time'), render: (_value, row) => formatDateTime(row.startedAt) },
-    { key: 'type', title: t('backups.column.type'), render: (_value, row) => t(`backups.type.${row.backupType}`) },
+    { key: 'type', title: t('backups.column.type'), render: (_value, row) => (row.backupType ? t(`backups.type.${row.backupType}`, { defaultValue: '—' }) : '—') },
     {
       key: 'status',
       title: t('backups.column.status'),
-      render: (_value, row) => <StatusTag tone={BACKUP_STATUS_TONE[row.status]}>{t(`backups.status.${row.status}`)}</StatusTag>,
+      render: (_value, row) => <StatusTag tone={BACKUP_STATUS_TONE[row.status]}>{t(`backups.status.${row.status}`, { defaultValue: '—' })}</StatusTag>,
     },
     { key: 'actor', title: t('backups.column.actor'), render: (_value, row) => row.createdBy?.fullName ?? t('backups.scheduler') },
     {
       key: 'size',
       title: t('backups.column.size'),
-      render: (_value, row) => (row.fileSizeBytes === null ? '—' : formatBytes(row.fileSizeBytes, currentLanguage())),
+      // Máy chủ có thể trả thiếu kích thước — không phải số thì hiện "—" thay vì "NaN B"
+      render: (_value, row) => (typeof row.fileSizeBytes === 'number' ? formatBytes(row.fileSizeBytes, currentLanguage()) : '—'),
     },
     { key: 'schema', title: t('backups.column.schema'), render: (_value, row) => (row.schemaVersion ? `V${row.schemaVersion}` : '—') },
     {

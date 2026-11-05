@@ -69,7 +69,10 @@ export const queryClient = new QueryClient({
         failureCount < 1 && isAppError(error) && (error.status === 0 || error.status >= 500),
       refetchOnWindowFocus: false,
       staleTime: 30_000,
+      // Mặc định thư viện tạm dừng lời gọi khi trình duyệt báo mất mạng — trang quay mãi, không báo gì. Luôn gửi để lỗi mất
+      // mạng đi qua bộ xử lý chung và hiện câu báo
+      networkMode: 'always',
     },
-    mutations: { retry: 0 },
+    mutations: { retry: 0, networkMode: 'always' },
   },
 });

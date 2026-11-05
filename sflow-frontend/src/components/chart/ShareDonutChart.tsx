@@ -41,9 +41,13 @@ const SWATCH_SIZE = 10;
 
 /** Giữ bốn phần lớn nhất, gom phần còn lại thành "Khác". */
 function foldSlices(slices: ShareSlice[], otherLabel: string): ShareSlice[] {
-  if (slices.length <= CHART_MAX_SERIES) return slices;
-  const kept = slices.slice(0, CHART_MAX_SERIES - 1);
-  const otherValue = slices.slice(CHART_MAX_SERIES - 1).reduce((sum, slice) => sum + slice.value, 0);
+  // Máy chủ không bảo đảm thứ tự — sắp lớn trước rồi mới gom, không thì phần 0 được giữ còn phần lớn rơi vào "Khác"
+  const sorted = [...slices].sort((a, b) => b.value - a.value);
+  if (sorted.length <= CHART_MAX_SERIES) return sorted;
+  const kept = sorted.slice(0, CHART_MAX_SERIES - 1);
+  const otherValue = sorted.slice(CHART_MAX_SERIES - 1).reduce((sum, slice) => sum + slice.value, 0);
+  // Phần bị gom toàn số 0 (gói chưa ai dùng) thì không cần dòng "Khác 0 · 0%"
+  if (otherValue === 0) return kept;
   return [...kept, { key: '__other', label: otherLabel, value: otherValue }];
 }
 

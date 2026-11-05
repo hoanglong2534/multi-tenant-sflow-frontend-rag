@@ -166,13 +166,27 @@
       "expire": "Hết hạn",
       "status": "Trạng thái",
       "schema": "Phiên bản cấu trúc",
-      "actions": "Thao tác"
+      "actions": "Thao tác",
+      "effective": "Ngày hiệu lực",
+      "provisionError": "Lý do khởi tạo lỗi"
     },
     "daysLeft": "còn {{n}} ngày",
     "expired": "Đã hết hạn",
     "showSchema": "Hiện phiên bản cấu trúc",
     "empty": "Chưa có doanh nghiệp nào trên nền tảng. Khởi tạo doanh nghiệp đầu tiên để bắt đầu.",
-    "createdChip": "Tạo trong: {{range}}"
+    "createdChip": "Tạo trong: {{range}}",
+    "tabs": {
+      "all": "Tất cả",
+      "attention": "Cần xử lý",
+      "active": "Đang hoạt động",
+      "suspended": "Tạm khoá",
+      "provisioning": "Đang khởi tạo",
+      "terminated": "Đã chấm dứt"
+    },
+    "exportExcel": "Xuất Excel",
+    "moreActions": "Thao tác khác với {{code}}",
+    "emptyTab": "Không có doanh nghiệp nào trong nhóm này.",
+    "deleteNotTerminated": "Doanh nghiệp {{code}} chưa chấm dứt nên chưa xoá dữ liệu được."
   },
   "tenantActions": {
     "suspend": "Tạm khoá",

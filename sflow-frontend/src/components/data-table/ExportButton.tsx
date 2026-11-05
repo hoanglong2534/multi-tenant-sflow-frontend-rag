@@ -15,10 +15,12 @@ interface ExportButtonProps {
   onExport: () => Promise<DownloadedFile>;
   /** Khoá nút, ví dụ khi bộ lọc đang sai. */
   disabled?: boolean;
+  /** Chữ trên nút; không truyền thì "Xuất tệp". */
+  label?: string;
 }
 
 /** Nút xuất tệp: bấm thì tải tệp đúng bộ lọc rồi lưu xuống máy; đang tải thì hiện vòng quay. */
-export function ExportButton({ onExport, disabled }: ExportButtonProps) {
+export function ExportButton({ onExport, disabled, label }: ExportButtonProps) {
   const { t } = useTranslation('common');
   const exportFile = useAppMutation({
     mutationFn: onExport,
@@ -26,7 +28,7 @@ export function ExportButton({ onExport, disabled }: ExportButtonProps) {
   });
   return (
     <Button icon={<DownloadOutlined />} loading={exportFile.isPending} disabled={disabled} onClick={() => exportFile.mutate()}>
-      {t('action.export')}
+      {label ?? t('action.export')}
     </Button>
   );
 }

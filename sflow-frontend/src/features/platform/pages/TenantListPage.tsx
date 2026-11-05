@@ -1,14 +1,17 @@
 /**
- * Trang Danh sách doanh nghiệp — điểm vào của quản trị doanh nghiệp: bảng doanh nghiệp (gói, số người dùng / hạn mức, ngày
- * hết hạn, trạng thái), lọc và tìm kiếm, nút thao tác theo trạng thái, nút khởi tạo doanh nghiệp mới.
- * Mặc định doanh nghiệp cần can thiệp lên trước (máy chủ tự sắp khi không truyền `sort`).
+ * Trang Danh sách doanh nghiệp — điểm vào của quản trị doanh nghiệp: các tab theo nhóm trạng thái (cần xử lý, đang hoạt
+ * động, tạm khoá…) kèm số đếm, bảng doanh nghiệp (gói, số người dùng / hạn mức, ngày hết hạn, trạng thái), lọc và tìm kiếm,
+ * nút thao tác theo trạng thái (kể cả chấm dứt, xoá dữ liệu), xuất Excel, nút khởi tạo doanh nghiệp mới.
+ * Mặc định doanh nghiệp cần can thiệp lên trước (máy chủ tự sắp khi không truyền `sort`). Tab, bộ lọc, trang nằm trên địa chỉ.
  */
-import { PlusOutlined } from '@ant-design/icons';
-import { App, Button, Flex, Select, Space, Switch, theme, Tooltip, Typography } from 'antd';
+import { MoreOutlined, PlusOutlined } from '@ant-design/icons';
+import { App, Button, Dropdown, Flex, Select, Space, Switch, Tabs, theme, Tooltip, Typography } from 'antd';
+import type { MenuProps } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ExportButton } from '@/components/data-table/ExportButton';
 import { FilterBar, type FilterChip } from '@/components/data-table/FilterBar';
 import { SearchInput } from '@/components/data-table/SearchInput';
 import { ServerTable } from '@/components/data-table/ServerTable';
@@ -26,10 +29,20 @@ import { layoutSize } from '@/lib/theme/tokens';
 import { TENANT_STATUSES, type TenantStatus } from '@/types/enums';
 import { daysUntil, formatDate, formatMonth, MISSING_DATE_TEXT, toApiDate } from '@/utils/format/dateTime';
 
-import { useActivePackages, usePackages, useTenants } from '../api/platformQueries';
+import { useActivePackages, usePackages, useTenantCount, useTenants } from '../api/platformQueries';
 import { ProvisionRetryModal } from '../components/ProvisionRetryModal';
+import { TenantDataDeletionFromList } from '../components/TenantDataDeletionFromList';
+import { exportTenantList } from '../components/tenantListExport';
+import {
+  narrowedStatuses,
+  resolveTenantTab,
+  statusQueryOf,
+  TENANT_TAB_STATUSES,
+  TENANT_TABS,
+  type TenantTab,
+} from '../components/tenantListTabs';
 import { TenantStatusModal, type TenantStatusAction, type TenantStatusTarget } from '../components/TenantStatusModal';
-import type { ExpireFilter, TenantListItem } from '../types/tenant';
+import type { ExpireFilter, TenantListItem, TenantListQuery } from '../types/tenant';
 
 const DAY_MS = 86_400_000;
 /** Còn bấy nhiêu ngày thì cảnh báo sắp hết hạn. */
@@ -39,7 +52,9 @@ const EXPIRE_WINDOWS: Record<Exclude<ExpireFilter, 'expired'>, number> = { withi
 /** Cỡ trang đủ lấy hết gói cho bộ lọc theo gói (gồm cả gói ngừng bán). */
 const ALL_PACKAGES_SIZE = 100;
 /** Khai báo bộ lọc của màn — tên trên địa chỉ trang. */
-const FILTERS = { q: 'text', status: 'list', pkg: 'list', expire: 'text', createdFrom: 'text', createdTo: 'text' } as const;
+const FILTERS = { tab: 'text', q: 'text', status: 'list', pkg: 'list', expire: 'text', createdFrom: 'text', createdTo: 'text' } as const;
+/** Trạng thái còn thao tác "Chấm dứt" được. */
+const TERMINABLE: readonly TenantStatus[] = ['ACTIVE', 'SUSPENDED', 'EXPIRED'];
 
 function isTenantStatus(value: string): value is TenantStatus {
   return (TENANT_STATUSES as readonly string[]).includes(value);
@@ -68,6 +83,21 @@ function latestSchemaOf(rows: TenantListItem[]): string {
   return latest;
 }
 
+/**
+ * Số doanh nghiệp của từng tab, không tính bộ lọc phụ (như số trên tab của danh sách đơn) — để số trên tab không đổi theo
+ * từng phím gõ ở ô tìm. Gọi đủ sáu hook theo thứ tự cố định.
+ */
+function useTabCounts(): Record<TenantTab, number | undefined> {
+  return {
+    all: useTenantCount({ status: TENANT_TAB_STATUSES.all }).data,
+    attention: useTenantCount({ status: TENANT_TAB_STATUSES.attention }).data,
+    active: useTenantCount({ status: TENANT_TAB_STATUSES.active }).data,
+    suspended: useTenantCount({ status: TENANT_TAB_STATUSES.suspended }).data,
+    provisioning: useTenantCount({ status: TENANT_TAB_STATUSES.provisioning }).data,
+    terminated: useTenantCount({ status: TENANT_TAB_STATUSES.terminated }).data,
+  };
+}
+
 /** Trang danh sách doanh nghiệp trên nền tảng. */
 export function TenantListPage() {
   const { t } = useTranslation('a_platform');
@@ -75,25 +105,34 @@ export function TenantListPage() {
   const { modal } = App.useApp();
   const navigate = useAppNavigate();
   const params = useTableParams(FILTERS);
-  const statuses = params.filters.status.filter(isTenantStatus);
+  const statusesOnUrl = params.filters.status.filter(isTenantStatus);
+  const tab = resolveTenantTab(params.filters.tab, statusesOnUrl);
+  const narrowed = narrowedStatuses(tab, statusesOnUrl);
   const packageIds = params.filters.pkg.map(Number).filter(Number.isInteger);
   const expire = isExpireFilter(params.filters.expire) ? params.filters.expire : undefined;
 
-  const tenants = useTenants({
-    page: params.page,
-    size: params.size,
+  // Bộ lọc của bảng, dùng chung cho nút xuất Excel (bỏ phân trang)
+  const listQuery: TenantListQuery = {
     q: params.filters.q,
-    status: statuses,
+    status: statusQueryOf(tab, statusesOnUrl),
     packageId: packageIds,
     expireBefore: toExpireBefore(expire),
     createdFrom: params.filters.createdFrom,
     createdTo: params.filters.createdTo,
-  });
+  };
+  const tenants = useTenants({ ...listQuery, page: params.page, size: params.size });
+  const tabCounts = useTabCounts();
   const allPackages = usePackages({ page: 0, size: ALL_PACKAGES_SIZE });
   const activePackages = useActivePackages();
   const [showSchema, setShowSchema] = useState(false);
   const [statusTarget, setStatusTarget] = useState<{ tenant: TenantStatusTarget; action: TenantStatusAction } | null>(null);
   const [retryTarget, setRetryTarget] = useState<TenantStatusTarget | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<TenantStatusTarget | null>(null);
+
+  // Bộ lọc phụ — tab không tính là bộ lọc: "Xoá bộ lọc" giữ nguyên tab đang mở
+  const isFiltered = narrowed.length > 0 || packageIds.length > 0 || expire !== undefined || Boolean(params.filters.q) || Boolean(params.filters.createdFrom || params.filters.createdTo);
+  const clearFilters = () =>
+    params.setFilters({ tab, q: undefined, status: [], pkg: [], expire: undefined, createdFrom: undefined, createdTo: undefined });
 
   const packageOptions = (allPackages.data?.items ?? []).map((item) => ({ value: item.id, label: item.packageName }));
   const latestSchema = latestSchemaOf(tenants.data?.items ?? []);
@@ -166,6 +205,28 @@ export function TenantListPage() {
     );
   };
 
+  /** Menu ⋯ của dòng: chấm dứt (còn hoạt động / tạm khoá / hết hạn), xoá dữ liệu (đã chấm dứt). */
+  const moreMenuOf = (row: TenantListItem): MenuProps['items'] => {
+    const items: MenuProps['items'] = [];
+    if (TERMINABLE.includes(row.status)) {
+      items.push({ key: 'terminate', danger: true, label: t('tenantActions.terminate'), onClick: () => setStatusTarget({ tenant: toTarget(row), action: 'TERMINATED' }) });
+    }
+    if (row.status === 'TERMINATED') {
+      items.push({ key: 'deleteData', danger: true, label: t('tenantActions.deleteData'), onClick: () => setDeleteTarget(toTarget(row)) });
+    }
+    return items;
+  };
+
+  const renderMoreMenu = (row: TenantListItem) => {
+    const items = moreMenuOf(row);
+    if (!items || items.length === 0) return null;
+    return (
+      <Dropdown trigger={['click']} menu={{ items }}>
+        <Button size="small" icon={<MoreOutlined />} aria-label={t('tenants.moreActions', { code: row.tenantCode })} />
+      </Dropdown>
+    );
+  };
+
   const renderActions = (row: TenantListItem) => (
     <Space size="small" wrap>
       {row.status === 'ACTIVE' ? (
@@ -188,6 +249,7 @@ export function TenantListPage() {
           {t('tenantActions.renew')}
         </Button>
       ) : null}
+      {renderMoreMenu(row)}
     </Space>
   );
 
@@ -227,10 +289,10 @@ export function TenantListPage() {
   }
 
   const chips: FilterChip[] = [
-    ...statuses.map((status) => ({
+    ...narrowed.map((status) => ({
       key: `status-${status}`,
       label: `${t('tenants.filter.status')}: ${t(`tenantStatus.${status}`)}`,
-      onRemove: () => params.setFilters({ status: statuses.filter((value) => value !== status) }),
+      onRemove: () => params.setFilters({ tab, status: narrowed.filter((value) => value !== status) }),
     })),
     ...packageIds.map((id) => ({
       key: `pkg-${id}`,
@@ -244,6 +306,12 @@ export function TenantListPage() {
   if (params.filters.q) {
     chips.push({ key: 'q', label: `"${params.filters.q}"`, onRemove: () => params.setFilters({ q: undefined }) });
   }
+  const tabItems = TENANT_TABS.map((key) => {
+    const count = tabCounts[key];
+    const label = t(`tenants.tabs.${key}`);
+    return { key, label: count === undefined ? label : `${label} (${count})` };
+  });
+
   if (params.filters.createdFrom || params.filters.createdTo) {
     const range = [params.filters.createdFrom, params.filters.createdTo].map((month) => (month ? formatMonth(month) : '…')).join(' – ');
     chips.push({ key: 'created', label: t('tenants.createdChip', { range }), onRemove: () => params.setFilters({ createdFrom: undefined, createdTo: undefined }) });
@@ -255,15 +323,23 @@ export function TenantListPage() {
         title={t('screens.SCR-13')}
         description={t('tenants.description')}
         extra={
-          <Button type="primary" icon={<PlusOutlined />} onClick={startProvision}>
-            {t('tenants.create')}
-          </Button>
+          <Space wrap>
+            <ExportButton label={t('tenants.exportExcel')} onExport={() => exportTenantList(listQuery, t)} />
+            <Button type="primary" icon={<PlusOutlined />} onClick={startProvision}>
+              {t('tenants.create')}
+            </Button>
+          </Space>
         }
       />
       <SectionCard>
+        <Tabs
+          activeKey={tab}
+          items={tabItems}
+          onChange={(key) => params.setFilters({ tab: key, status: [] })}
+        />
         <FilterBar
           chips={chips}
-          onClearAll={params.clearFilters}
+          onClearAll={clearFilters}
           extra={
             <Flex align="center" gap={token.marginXS}>
               <Switch size="small" checked={showSchema} onChange={setShowSchema} aria-label={t('tenants.showSchema')} />
@@ -276,17 +352,6 @@ export function TenantListPage() {
             onSearch={(q) => params.setFilters({ q: q || undefined })}
             placeholder={t('tenants.searchPlaceholder')}
             ariaLabel={t('tenants.searchPlaceholder')}
-          />
-          <Select<TenantStatus[]>
-            mode="multiple"
-            allowClear
-            maxTagCount="responsive"
-            aria-label={t('tenants.filter.status')}
-            placeholder={t('tenants.filter.status')}
-            value={statuses}
-            onChange={(value) => params.setFilters({ status: value })}
-            options={TENANT_STATUSES.map((status) => ({ value: status, label: t(`tenantStatus.${status}`) }))}
-            style={{ minWidth: layoutSize.filterSelectWidth }}
           />
           <Select<number[]>
             mode="multiple"
@@ -318,14 +383,15 @@ export function TenantListPage() {
           error={tenants.error}
           onRetry={() => void tenants.refetch()}
           onPageChange={params.setPage}
-          emptyText={t('tenants.empty')}
-          isFiltered={params.isFiltered}
-          onClearFilters={params.clearFilters}
+          emptyText={tab === 'all' ? t('tenants.empty') : t('tenants.emptyTab')}
+          isFiltered={isFiltered}
+          onClearFilters={clearFilters}
           scroll={{ x: 'max-content' }}
         />
       </SectionCard>
       <TenantStatusModal tenant={statusTarget?.tenant ?? null} action={statusTarget?.action ?? 'SUSPENDED'} onClose={() => setStatusTarget(null)} />
       <ProvisionRetryModal tenant={retryTarget} onClose={() => setRetryTarget(null)} />
+      <TenantDataDeletionFromList tenant={deleteTarget} onClose={() => setDeleteTarget(null)} />
     </PageContainer>
   );
 }
