@@ -67,3 +67,16 @@ def test_mat_ket_noi_giua_luc_dang_lam_thi_bao_csdl_khong_san_sang(context: AppC
     with pytest.raises(AppError) as raised:
         query_after_cut()
     assert (raised.value.status_code, raised.value.code) == (503, "MSG-51")
+
+
+def test_csdl_co_bang_tri_thuc_cua_service_khac_thi_bao_csdl_khong_san_sang(
+    context: AppContext, db_server: DbServer
+) -> None:
+    """Service khác đã tạo trước `knowledge_documents` theo cấu trúc riêng: lần chạm đầu báo 503 "không kết nối được tới
+    dữ liệu doanh nghiệp" (lý do cụ thể ghi ở nhật ký kỹ thuật), không phải lỗi 500 khó hiểu giữa chừng."""
+    with psycopg.connect(db_server.tenant_conninfo(TENANT, f"tenant_{TENANT}")) as tenant:
+        tenant.execute("CREATE TABLE knowledge_documents (id BIGSERIAL PRIMARY KEY, title TEXT)")
+    runtime = _runtime(context)
+    with pytest.raises(AppError) as raised, context.pools.connection(runtime):
+        pass
+    assert (raised.value.status_code, raised.value.code) == (503, "MSG-51")

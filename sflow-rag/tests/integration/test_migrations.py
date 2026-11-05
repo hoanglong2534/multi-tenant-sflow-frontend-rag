@@ -115,6 +115,19 @@ def test_ket_noi_cua_be_vao_csdl_thieu_vector_van_mo_duoc_de_bao_dung_loi(db_ser
             ensure_schema(connection)
 
 
+def test_bang_tri_thuc_do_service_khac_tao_thi_bao_ro_ten_bang(db_server: DbServer) -> None:
+    """Service khác đã tạo `knowledge_documents`, `chat_sessions` theo cấu trúc riêng → báo đúng tên hai bảng đó, không
+    áp dở dang (bảng phiên bản cũng không còn)."""
+    db_server.create_tenant("migtrung")
+    with _connect(db_server, "migtrung") as connection:
+        connection.execute("CREATE TABLE knowledge_documents (id BIGSERIAL PRIMARY KEY, title TEXT, file BYTEA)")
+        connection.execute("CREATE TABLE chat_sessions (id BIGSERIAL PRIMARY KEY, user_id BIGINT)")
+        connection.commit()
+        with pytest.raises(MigrationError, match=r"knowledge_documents.*chat_sessions"):
+            ensure_schema(connection)
+        assert current_version(connection) is None
+
+
 def test_bang_dung_duoc_ve_tinh_va_tim_toan_van_bo_dau(db_server: DbServer) -> None:
     """Ghi được một đoạn kèm véc-tơ 768 chiều; cột tìm toàn văn tự sinh và bỏ dấu: "nghi phep" khớp "Nghỉ phép"."""
     db_server.create_tenant("migghi")

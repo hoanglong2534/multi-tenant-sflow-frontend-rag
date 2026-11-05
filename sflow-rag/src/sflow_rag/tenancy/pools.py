@@ -20,7 +20,7 @@ from psycopg_pool import ConnectionPool, PoolTimeout
 
 from sflow_rag.clients.schemas import TenantRuntime
 from sflow_rag.common.errors import AppError
-from sflow_rag.migrations.runner import ensure_schema
+from sflow_rag.migrations.runner import MigrationError, ensure_schema
 from sflow_rag.security.crypto import decrypt_text
 
 logger = logging.getLogger(__name__)
@@ -175,7 +175,13 @@ class TenantPools:
     def _ensure_schema_once(entry: _TenantPool, connection: TenantConnection, tenant_code: str) -> None:
         if entry.schema_ready:
             return
-        applied = ensure_schema(connection)
+        try:
+            applied = ensure_schema(connection)
+        except MigrationError as error:
+            # CSDL chưa sẵn sàng cho trợ lý (thiếu phần mở rộng, bảng trùng tên…) — người dùng chỉ thấy câu chung,
+            # lý do cụ thể nằm ở nhật ký kỹ thuật cho người vận hành
+            logger.error("Không áp được cấu trúc tri thức cho doanh nghiệp %s: %s", tenant_code, error)
+            raise database_unavailable() from error
         if applied:
             logger.info("Đã áp cấu trúc %s cho doanh nghiệp %s", applied, tenant_code)
         entry.schema_ready = True

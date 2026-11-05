@@ -101,19 +101,19 @@ def test_ghi_nhat_ky_loai_thao_tac_khac_bi_tu_choi(org_target: ContractTarget) -
 def test_cau_truc_mau_don_doc_duoc_bang_mo_hinh(ticket_target: ContractTarget) -> None:
     """Mẫu đơn có lĩnh vực và mẫu đơn chưa phân loại đều đọc được; lĩnh vực `null` khi chưa phân loại."""
     headers = {"Authorization": f"Bearer {sign_token({'sub': '10', 'tenant': 'minhlong'})}"}
-    leave = ticket_target.client.get(f"/api/t/tickets/form-catalog/{LEAVE_FORM_ID}", headers=headers)
+    leave = ticket_target.client.get(f"/api/tickets/form-catalog/{LEAVE_FORM_ID}", headers=headers)
     assert leave.status_code == 200, leave.text
     form = FormStructure.model_validate(leave.json()["data"])
     assert form.form_code == "NGHI_PHEP"
     assert form.category is not None
-    trip = ticket_target.client.get(f"/api/t/tickets/form-catalog/{TRIP_FORM_ID}", headers=headers)
+    trip = ticket_target.client.get(f"/api/tickets/form-catalog/{TRIP_FORM_ID}", headers=headers)
     assert FormStructure.model_validate(trip.json()["data"]).category is None
 
 
 def test_cau_truc_mau_don_khong_co_la_khong_tim_thay(ticket_target: ContractTarget) -> None:
     """Khoá mẫu đơn không có → 404; thiếu mã thông báo → 401."""
     headers = {"Authorization": f"Bearer {sign_token({'sub': '10', 'tenant': 'minhlong'})}"}
-    missing = ticket_target.client.get("/api/t/tickets/form-catalog/9999", headers=headers)
+    missing = ticket_target.client.get("/api/tickets/form-catalog/9999", headers=headers)
     assert_envelope_error(missing, 404, "MSG-32")
-    anonymous = ticket_target.client.get(f"/api/t/tickets/form-catalog/{LEAVE_FORM_ID}")
+    anonymous = ticket_target.client.get(f"/api/tickets/form-catalog/{LEAVE_FORM_ID}")
     assert_envelope_error(anonymous, 401, "MSG-16")

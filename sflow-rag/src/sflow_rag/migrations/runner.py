@@ -18,6 +18,17 @@ MIGRATION_LOCK_KEY = 0x53464C4F57524147
 REQUIRED_EXTENSIONS = ("vector", "unaccent")
 """Phần mở rộng phải có sẵn trong CSDL tenant (cài ở template1 của cụm) — tài khoản tenant không tự cài được."""
 
+OWNED_TABLES = (
+    "knowledge_documents",
+    "knowledge_files",
+    "knowledge_chunks",
+    "knowledge_index_runs",
+    "chat_sessions",
+    "chat_messages",
+    "llm_usage_logs",
+)
+"""Bảy bảng tri thức do rag-service tạo — service khác không được tạo trước bằng cấu trúc riêng của họ."""
+
 SCRIPT_NAME = re.compile(r"^V(\d+)__[a-z0-9_]+\.sql$")
 """Tên tệp kịch bản cấu trúc: `V<số phiên bản>__<mô tả>.sql`."""
 
@@ -33,7 +44,8 @@ CREATE TABLE IF NOT EXISTS rag_schema_version (
 
 
 class MigrationError(RuntimeError):
-    """CSDL tenant không áp được cấu trúc — thiếu phần mở rộng, hoặc kịch bản đã áp bị sửa."""
+    """CSDL tenant không áp được cấu trúc — thiếu phần mở rộng, bảng tri thức đã do service khác tạo, hoặc kịch bản
+    đã áp bị sửa."""
 
 
 @dataclass(frozen=True)
@@ -76,6 +88,16 @@ def missing_extensions(connection: psycopg.Connection[tuple[object, ...]]) -> li
     return [name for name in REQUIRED_EXTENSIONS if name not in installed]
 
 
+def foreign_tables(connection: psycopg.Connection[tuple[object, ...]]) -> list[str]:
+    """Bảng tri thức đã có trong CSDL dù rag-service chưa áp phiên bản nào — tức do service khác tạo."""
+    found: list[str] = []
+    for table in OWNED_TABLES:
+        row = connection.execute("SELECT to_regclass(%s) IS NOT NULL", (table,)).fetchone()
+        if row is not None and row[0] is True:
+            found.append(table)
+    return found
+
+
 def ensure_schema(connection: psycopg.Connection[tuple[object, ...]]) -> list[int]:
     """Áp các kịch bản còn thiếu; trả số phiên bản vừa áp (rỗng khi đã đủ). Xác nhận giao dịch khi xong."""
     missing = missing_extensions(connection)
@@ -88,6 +110,13 @@ def ensure_schema(connection: psycopg.Connection[tuple[object, ...]]) -> list[in
         connection.execute(VERSION_TABLE_SQL)
         rows = connection.execute("SELECT version, checksum FROM rag_schema_version").fetchall()
         applied = {int(str(row[0])): str(row[1]) for row in rows}
+        if not applied:
+            # Kịch bản đầu dùng CREATE TABLE thuần — gặp bảng trùng tên sẽ vỡ giữa chừng, nên báo rõ trước
+            taken = foreign_tables(connection)
+            if taken:
+                raise MigrationError(
+                    f"CSDL đã có bảng {taken} do service khác tạo — bỏ chúng khỏi migration của service đó rồi xoá"
+                )
         for script in load_scripts():
             if script.version in applied:
                 if applied[script.version] != script.checksum:

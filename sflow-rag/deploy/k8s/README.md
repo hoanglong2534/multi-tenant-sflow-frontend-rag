@@ -12,8 +12,9 @@ Bản nháp để chạy `rag-service` (Python, mã ở `sflow-rag/`) trong cụ
 
 **Không có ở đây:**
 
-- **Secret** `rag-service-secrets` — tạo bằng lệnh ở bước 2, không bao giờ ghi vào Git.
-- **Luật Traefik** cho `/api/t/ai`, `/api/t/knowledge` — chép từ `07` §1.14 vào `ingressroute.yaml` chung của cụm cùng các service khác. Đường `/internal/**` không có luật nào.
+- **Secret** — tạo bằng lệnh ở bước 2, không bao giờ ghi vào Git. Ba bí mật dùng chung lấy từ Secret `sflow-backend-secrets` của các service Java; khoá Gemini ở Secret riêng `rag-service-secrets`.
+- **Luật Traefik** cho `/api/t/ai`, `/api/t/knowledge` — chép từ `07` §1.14 vào `ingressroute.yaml` chung của cụm cùng các service khác: chuyển **nguyên đường dẫn** tới `rag-service:8086`, không viết lại sang `/api/assistant`. Đường `/internal/**` không có luật nào.
+- **Địa chỉ điểm cuối nền tảng** — `SFLOW_URL_PLATFORM` trong `configmap.yaml` trỏ `platform-service:8087` theo tài liệu. Backend đặt các điểm cuối `/internal/tenants/…` ở service khác (ví dụ org-service) thì chỉ sửa dòng đó.
 - Thông số CSDL của từng doanh nghiệp — `rag-service` hỏi `platform-service` lúc chạy (`docs/rag-service-contract.md`).
 
 ## Triển khai
@@ -28,17 +29,21 @@ docker save sflow/rag-service:0.1.0 | sudo k3s ctr images import -
 
 Có kho ảnh rồi thì đổi dòng `image:` trong `deployment.yaml`.
 
-**2. Tạo Secret.** Ba giá trị đầu **phải trùng** giá trị các service Java đang dùng — cùng khoá ký mã thông báo, cùng khoá mã hoá AES, cùng mã gọi nội bộ (`docs/rag-service-contract.md` mục 2):
+**2. Tạo Secret.** Ba bí mật dùng chung đọc từ Secret `sflow-backend-secrets` mà các service Java đã dùng — cùng khoá ký mã thông báo, cùng khoá mã hoá AES, cùng mã gọi nội bộ (`docs/rag-service-contract.md` mục 2). Secret đó đã có `SFLOW_JWT_SECRET_BASE64`; thiếu hai khoá còn lại thì thêm vào (service Java cũng cần chúng):
+
+```bash
+AES_KEY=$(openssl rand -base64 32)
+INTERNAL_TOKEN=$(openssl rand -hex 32)
+kubectl -n sflow-app patch secret sflow-backend-secrets --type merge \
+  -p "{\"stringData\":{\"SFLOW_APP_AES_KEY_BASE64\":\"$AES_KEY\",\"SFLOW_INTERNAL_TOKEN\":\"$INTERNAL_TOKEN\"}}"
+```
+
+Khoá Gemini chỉ rag-service dùng, để ở Secret riêng:
 
 ```bash
 kubectl -n sflow-app create secret generic rag-service-secrets \
-  --from-literal=SFLOW_JWT_SECRET_BASE64='<khoá ký HS256, base64, ≥ 32 byte>' \
-  --from-literal=SFLOW_APP_AES_KEY_BASE64='<khoá AES-256, base64, đúng 32 byte>' \
-  --from-literal=SFLOW_INTERNAL_TOKEN='<mã gọi nội bộ>' \
   --from-literal=GEMINI_API_KEY='<khoá Gemini của nền tảng>'
 ```
-
-Nếu cụm đã có một Secret dùng chung cho các service Java thì đổi `secretKeyRef.name` của ba biến đầu trong `deployment.yaml` sang Secret đó.
 
 **3. Áp manifest:**
 

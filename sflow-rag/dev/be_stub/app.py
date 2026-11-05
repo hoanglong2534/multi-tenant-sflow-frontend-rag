@@ -42,6 +42,7 @@ from dev.be_stub.tickets import (
 )
 from dev.dev_config import get_dev_settings
 from sflow_rag.clients.schemas import AuditLogEntry, LlmKeyConfig
+from sflow_rag.clients.ticket_client import TICKET_API_PREFIX
 from sflow_rag.common.clock import now_utc, today_in_vietnam
 from sflow_rag.common.envelope import fail, ok
 from sflow_rag.config import get_settings
@@ -402,18 +403,18 @@ def create_stub_app() -> FastAPI:
         "/internal/storage/ticket-attachments", ticket_attachments, methods=["GET"], tags=["ticket-service"]
     )
     ticket_paths = {
-        TicketList.ALL: "/api/t/tickets",
-        TicketList.MINE: "/api/t/tickets/mine",
-        TicketList.ASSIGNED: "/api/t/tickets/assigned",
-        TicketList.RELATED: "/api/t/tickets/related",
-        TicketList.DEPARTMENT: "/api/t/tickets/department",
+        TicketList.ALL: TICKET_API_PREFIX,
+        TicketList.MINE: f"{TICKET_API_PREFIX}/mine",
+        TicketList.ASSIGNED: f"{TICKET_API_PREFIX}/assigned",
+        TicketList.RELATED: f"{TICKET_API_PREFIX}/related",
+        TicketList.DEPARTMENT: f"{TICKET_API_PREFIX}/department",
     }
     app.add_api_route(
-        "/api/t/tickets/form-catalog/{form_id}", form_catalog_entry, methods=["GET"], tags=["ticket-service"]
+        f"{TICKET_API_PREFIX}/form-catalog/{{form_id}}", form_catalog_entry, methods=["GET"], tags=["ticket-service"]
     )
     for which, path in ticket_paths.items():
         app.add_api_route(path, _ticket_list_route(which), methods=["GET"], tags=["ticket-service"])
-    app.add_api_route("/api/t/tickets/{ticket_id}", ticket_detail, methods=["GET"], tags=["ticket-service"])
+    app.add_api_route(f"{TICKET_API_PREFIX}/{{ticket_id}}", ticket_detail, methods=["GET"], tags=["ticket-service"])
     app.add_exception_handler(StubError, handle_stub_error)
     app.add_exception_handler(StarletteHTTPException, handle_not_found)
     return app

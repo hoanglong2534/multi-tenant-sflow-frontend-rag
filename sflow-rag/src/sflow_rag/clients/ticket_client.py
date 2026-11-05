@@ -19,19 +19,26 @@ NEWEST_FIRST = "submittedAt,desc"
 FORBIDDEN = 403
 """Mã HTTP khi người gọi không có quyền xem danh sách."""
 
-ALL_TICKETS_PATH = "/api/t/tickets"
+TICKET_API_PREFIX = "/api/tickets"
+"""Tiền tố đường API đơn khi gọi thẳng ticket-service trong cụm.
+
+Tài liệu API ghi `/api/t/tickets`, nhưng ticket-service đang chạy chỉ nhận `/api/tickets` (cổng vào bỏ đoạn `/t` trước
+khi chuyển tiếp) — rag gọi theo đường service thật; service đổi về đúng tài liệu thì chỉ sửa hằng này (EP-08-09).
+"""
+
+ALL_TICKETS_PATH = TICKET_API_PREFIX
 """Toàn bộ đơn của doanh nghiệp — chỉ người có quyền xem mọi đơn."""
 
-MINE_PATH = "/api/t/tickets/mine"
+MINE_PATH = f"{TICKET_API_PREFIX}/mine"
 """Đơn người gọi đã gửi."""
 
-ASSIGNED_PATH = "/api/t/tickets/assigned"
+ASSIGNED_PATH = f"{TICKET_API_PREFIX}/assigned"
 """Việc đang chờ người gọi xử lý."""
 
-RELATED_PATH = "/api/t/tickets/related"
+RELATED_PATH = f"{TICKET_API_PREFIX}/related"
 """Đơn người gọi gửi hoặc từng xử lý."""
 
-DEPARTMENT_PATH = "/api/t/tickets/department"
+DEPARTMENT_PATH = f"{TICKET_API_PREFIX}/department"
 """Đơn của các đơn vị người gọi đang làm trưởng."""
 
 
@@ -93,7 +100,7 @@ class TicketClient:
         Raises:
             UpstreamResponseError: 404 khi phiên bản không có hoặc không còn là bản đang dùng.
         """
-        return self._client.get_data(f"/api/t/tickets/form-catalog/{form_id}", FormStructure, context)
+        return self._client.get_data(f"{TICKET_API_PREFIX}/form-catalog/{form_id}", FormStructure, context)
 
     def get_detail(self, context: CallContext, ticket_id: int) -> TicketDetailView:
         """Chi tiết một đơn.
@@ -101,4 +108,4 @@ class TicketClient:
         Raises:
             UpstreamResponseError: 404 khi đơn không có hoặc nằm ngoài phạm vi xem của người gọi.
         """
-        return self._client.get_data(f"/api/t/tickets/{ticket_id}", TicketDetailView, context)
+        return self._client.get_data(f"{TICKET_API_PREFIX}/{ticket_id}", TicketDetailView, context)

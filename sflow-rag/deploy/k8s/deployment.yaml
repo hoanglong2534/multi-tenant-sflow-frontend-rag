@@ -39,21 +39,23 @@ spec:
           envFrom:
             - configMapRef:
                 name: rag-service-config
+          # Ba bí mật đầu dùng chung với các service Java, lấy từ Secret chung của cụm — cùng khoá ký mã thông báo,
+          # cùng khoá mã hoá, cùng mã gọi nội bộ. Khoá Gemini chỉ rag-service dùng nên ở Secret riêng.
           env:
             - name: SFLOW_JWT_SECRET_BASE64
               valueFrom:
                 secretKeyRef:
-                  name: rag-service-secrets
+                  name: sflow-backend-secrets
                   key: SFLOW_JWT_SECRET_BASE64
             - name: SFLOW_APP_AES_KEY_BASE64
               valueFrom:
                 secretKeyRef:
-                  name: rag-service-secrets
+                  name: sflow-backend-secrets
                   key: SFLOW_APP_AES_KEY_BASE64
             - name: SFLOW_INTERNAL_TOKEN
               valueFrom:
                 secretKeyRef:
-                  name: rag-service-secrets
+                  name: sflow-backend-secrets
                   key: SFLOW_INTERNAL_TOKEN
             - name: GEMINI_API_KEY
               valueFrom:

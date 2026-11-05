@@ -19,7 +19,7 @@ SHIFT_LEAD = {"sub": "9", "tenant": "minhlong"}
 ADMIN = {"sub": "1", "tenant": "minhlong"}
 """Quản trị doanh nghiệp."""
 
-LIST_PATHS = ("/api/t/tickets/mine", "/api/t/tickets/assigned", "/api/t/tickets/related")
+LIST_PATHS = ("/api/tickets/mine", "/api/tickets/assigned", "/api/tickets/related")
 """Ba danh sách ai đăng nhập cũng gọi được."""
 
 
@@ -43,7 +43,7 @@ def test_danh_sach_cua_toi_loc_trang_thai_lap(ticket_target: ContractTarget) -> 
     """Tham số trạng thái lặp: chỉ trả đơn ở các trạng thái đã chọn."""
     wanted = ["APPROVED", "REJECTED"]
     params: dict[str, str | int | list[str]] = {"status": wanted, "size": 10, "sort": "submittedAt,desc"}
-    response = ticket_target.client.get("/api/t/tickets/mine", params=params, headers=_headers(EMPLOYEE))
+    response = ticket_target.client.get("/api/tickets/mine", params=params, headers=_headers(EMPLOYEE))
     assert response.status_code == 200, response.text
     statuses = {TicketListRow.model_validate(item).status for item in response.json()["data"]}
     assert statuses <= {"APPROVED", "REJECTED"}
@@ -52,39 +52,39 @@ def test_danh_sach_cua_toi_loc_trang_thai_lap(ticket_target: ContractTarget) -> 
 
 def test_don_cua_don_vi_cho_truong_nhom_va_tu_choi_nhan_vien(ticket_target: ContractTarget) -> None:
     """Trưởng nhóm đọc được đơn của đơn vị mình; nhân viên không có quyền xem đơn đơn vị → 403."""
-    lead = ticket_target.client.get("/api/t/tickets/department", headers=_headers(SHIFT_LEAD))
+    lead = ticket_target.client.get("/api/tickets/department", headers=_headers(SHIFT_LEAD))
     assert lead.status_code == 200, lead.text
     assert [TicketListRow.model_validate(item) for item in lead.json()["data"]]
-    employee = ticket_target.client.get("/api/t/tickets/department", headers=_headers(EMPLOYEE))
+    employee = ticket_target.client.get("/api/tickets/department", headers=_headers(EMPLOYEE))
     assert_envelope_error(employee, 403, "MSG-30")
 
 
 def test_toan_bo_don_chi_cho_nguoi_xem_moi_don_va_tim_theo_ma(ticket_target: ContractTarget) -> None:
     """Quản trị dò mã đơn bằng `q` trong danh sách toàn bộ đơn và thấy đúng dòng; nhân viên gọi danh sách này → 403."""
     params: dict[str, str | int] = {"q": "NGHI_PHEP-202609-0007", "size": 5}
-    admin = ticket_target.client.get("/api/t/tickets", params=params, headers=_headers(ADMIN))
+    admin = ticket_target.client.get("/api/tickets", params=params, headers=_headers(ADMIN))
     assert admin.status_code == 200, admin.text
     codes = [TicketListRow.model_validate(item).ticket_code for item in admin.json()["data"]]
     assert "NGHI_PHEP-202609-0007" in codes
-    employee = ticket_target.client.get("/api/t/tickets", params=params, headers=_headers(EMPLOYEE))
+    employee = ticket_target.client.get("/api/tickets", params=params, headers=_headers(EMPLOYEE))
     assert_envelope_error(employee, 403, "MSG-30")
 
 
 def test_chi_tiet_don_doc_duoc_va_ngoai_pham_vi_la_khong_tim_thay(ticket_target: ContractTarget) -> None:
     """Chi tiết đơn của chính mình đọc trọn bằng mô hình; đơn của giám đốc với nhân viên → 404 như đơn không tồn tại."""
-    own = ticket_target.client.get("/api/t/tickets/2", headers=_headers(EMPLOYEE))
+    own = ticket_target.client.get("/api/tickets/2", headers=_headers(EMPLOYEE))
     assert own.status_code == 200, own.text
     detail = TicketDetailView.model_validate(own.json()["data"])
     assert detail.ticket_code == "MUA_SAM-202610-0001"
     assert detail.form.category is not None
     assert detail.steps
-    hidden = ticket_target.client.get("/api/t/tickets/9", headers=_headers(EMPLOYEE))
+    hidden = ticket_target.client.get("/api/tickets/9", headers=_headers(EMPLOYEE))
     assert_envelope_error(hidden, 404, "MSG-32")
-    missing = ticket_target.client.get("/api/t/tickets/999999", headers=_headers(EMPLOYEE))
+    missing = ticket_target.client.get("/api/tickets/999999", headers=_headers(EMPLOYEE))
     assert_envelope_error(missing, 404, "MSG-32")
 
 
 def test_thieu_ma_thong_bao_thi_het_phien(ticket_target: ContractTarget) -> None:
     """Gọi danh sách đơn không kèm mã thông báo → 401."""
-    response = ticket_target.client.get("/api/t/tickets/mine", headers=_headers(None))
+    response = ticket_target.client.get("/api/tickets/mine", headers=_headers(None))
     assert_envelope_error(response, 401, "MSG-16")
