@@ -44,13 +44,13 @@ Tài liệu gom kết quả của hai đợt kiểm thử.
 | Mức độ | Quản trị nền tảng | Khu doanh nghiệp | Chung | Tổng |
 |---|---:|---:|---:|---:|
 | Critical | 1 | 1 | 0 | **2** |
-| High | 9 | 1 | 0 | **10** |
-| Medium | 9 | 0 | 0 | **9** |
-| Low | 5 | 0 | 1 | **6** |
+| High | 9 | 2 | 1 | **12** |
+| Medium | 9 | 0 | 2 | **11** |
+| Low | 6 | 0 | 3 | **9** |
 | Info | 0 | 0 | 2 | **2** |
-| **Tổng** | **24** | **2** | **3** | **29** |
+| **Tổng** | **25** | **3** | **8** | **36** |
 
-Đợt 2 thêm 13 lỗi (BE-17 → BE-29). Cả 16 lỗi của đợt 1 kiểm lại ngày 05/11/2026 đều **vẫn còn**.
+Đợt 2 thêm 13 lỗi (BE-17 → BE-29) và 7 việc tồn đọng giao backend từ trước, trước đây chưa ghi vào tài liệu (BE-30 → BE-36). Cả 16 lỗi của đợt 1 kiểm lại ngày 05/11/2026 đều **vẫn còn**. Việc riêng để nối trợ lý và kho tri thức ở `docs/rag-backend-issues.md` (RBE-01 → RBE-17), không lặp lại ở đây.
 
 ### 2.2. Danh sách lỗi
 
@@ -85,6 +85,13 @@ Tài liệu gom kết quả của hai đợt kiểm thử.
 | BE-27 | Medium | BE | Nền tảng | Chưa có điểm cuối trang giới thiệu và yêu cầu tư vấn | Mới |
 | BE-28 | Low | BE | Chung | Câu báo lỗi tiếng Anh, thiếu khuôn phản hồi, sai mã khi thiếu mã đăng nhập | Mới |
 | BE-29 | Low | BE | Nền tảng | Tệp xuất báo cáo dùng tên trường thô làm tiêu đề cột | Mới |
+| BE-30 | High | Bảo mật | Chung | Token Cloudflare Tunnel còn trong lịch sử Git — cần xác nhận đã thu hồi | Tồn đọng · Cần xác nhận |
+| BE-31 | High | Hợp đồng | Doanh nghiệp | Bảng của Tenant DB lệch tài liệu CSDL (tổ chức, vai trò, quy trình, mẫu đơn, đơn từ) | Tồn đọng |
+| BE-32 | Medium | Triển khai | Chung | Thiếu luật Traefik cho 11 nhóm đường của tài liệu API | Tồn đọng |
+| BE-33 | Medium | Hợp đồng | Chung | `libs/common` còn thiếu 4 điểm so với tài liệu API | Tồn đọng |
+| BE-34 | Low | BE | Chung | Tệp Excel backend xuất ra chưa định dạng cột, tiêu đề | Tồn đọng |
+| BE-35 | Low | Triển khai | Chung | Ảnh frontend dựng từ thẻ ảnh gốc trôi (`node:22-alpine`, `nginx:stable-alpine`) | Tồn đọng |
+| BE-36 | Low | BE | Nền tảng | Ba điểm nhỏ: lọc nhật ký khoảng ngược, nâng cấp cấu trúc `meta: null`, xuất mức sử dụng chậm | Mới |
 
 ## 3. Chi tiết từng lỗi
 
@@ -444,7 +451,14 @@ Tài liệu gom kết quả của hai đợt kiểm thử.
 - **Response thực tế:**
   - `/api/public/*`: 404 trang HTML của nginx (Traefik không có luật cho đường này).
   - `/api/admin/contact-requests`: `500 MSG-59`.
-- **Kỳ vọng:** theo thiết kế ở việc BE số 18: bảng `contact_requests`, nhóm `/api/public/**` không cần mã đăng nhập, giới hạn 3 yêu cầu / 10 phút / IP; EP-03-57 trả thêm `packageCode`.
+- **Kỳ vọng:** frontend đã dựng đủ màn theo thiết kế dưới đây (kiểu ở `sflow-frontend/src/features/platform/types/contactRequest.ts`). Tài liệu API chưa có năm điểm cuối này — cần bổ sung khi backend làm.
+  - **Bảng `contact_requests` ở Master DB:** `id` · `company_name` (2–255 ký tự) · `contact_name` (2–100) · `email` (≤ 100, lưu chữ thường) · `phone` (số Việt Nam, lưu chuỗi khách gõ) · `package_id` (gói đang bán, có thể `null`) · `expected_users` (1–100.000, có thể `null`) · `message` (≤ 1.000, có thể `null`) · `status` (`NEW` / `CONTACTED` / `CONVERTED` / `REJECTED`, mặc định `NEW`) · `note` (ghi chú của quản trị, ≤ 1.000) · `tenant_id` (doanh nghiệp tạo từ yêu cầu, chỉ có khi `CONVERTED`) · `created_at`, `updated_at`.
+  - **`GET /api/public/packages` (EP-03-57), không cần mã đăng nhập:** mảng gói đang bán, sắp theo giá tăng dần: `id`, `packageCode`, `packageName`, `description`, `features { tickets, report, ai }`, `price`, `durationMonths` và 7 hạn mức. Không trả số liệu nội bộ (số hợp đồng, số doanh nghiệp đang dùng).
+  - **`POST /api/public/contact-requests` (EP-03-58), không cần mã đăng nhập:** thân `{ companyName, contactName, email, phone, packageId, expectedUsers, message, website }`. `website` là ô bẫy, người thật để trống: có chữ thì trả thành công nhưng **không ghi**. Sai ô → `400 MSG-58` kèm `fields`. Giới hạn **3 lần / 10 phút / địa chỉ IP** → `429 MSG-17` kèm `Retry-After`. Thành công → `201`.
+  - **`GET /api/admin/contact-requests` (EP-03-59):** phân trang, `q` (tìm trên công ty, người liên hệ, thư, điện thoại), `status`; mới nhất trước. Mỗi dòng: `id`, `companyName`, `contactName`, `email`, `phone`, `package { id, name }` hoặc `null`, `expectedUsers`, `message`, `status`, `note`, `tenant { id, code, name }` hoặc `null`, `createdAt`, `updatedAt`.
+  - **`GET /api/admin/contact-requests/{id}` (EP-03-60):** một dòng như trên; không có → `404 MSG-32`.
+  - **`PUT /api/admin/contact-requests/{id}` (EP-03-61):** thân `{ status, note, tenantId? }`. `tenantId` phải là doanh nghiệp có thật, chỉ đi cùng `CONVERTED`; đổi sang trạng thái khác thì xoá `tenant_id`. Trả dòng sau khi sửa.
+  - **Định tuyến:** Traefik cho `/api/public/**` vào service chứa bảng trên, không qua bộ lọc mã đăng nhập.
 - **Các bước tái hiện:**
   1. Mở `/` khi chưa đăng nhập: khối bảng giá báo "Chưa tải được bảng giá".
   2. Gửi form tư vấn: báo lỗi hệ thống.
@@ -465,7 +479,7 @@ Tài liệu gom kết quả của hai đợt kiểm thử.
   - Mọi lỗi theo khuôn phản hồi chung.
 - **Các bước tái hiện:** gọi các lời gọi trên.
 - **Ảnh hưởng tới FE:** câu `"must not be blank"` hiện nguyên dưới ô nếu frontend không tự kiểm trước. Mã 403 làm frontend báo "không có quyền" thay vì đưa về trang đăng nhập.
-- **Ghi chú:** liên quan việc BE số 2 (`libs/common` thiếu 4 điểm so với tài liệu API).
+- **Ghi chú:** cùng gốc với BE-33 (`libs/common` thiếu 4 điểm so với tài liệu API).
 
 ### BE-29 — Tệp xuất báo cáo dùng tên trường thô làm tiêu đề · Low
 
@@ -481,7 +495,128 @@ Tài liệu gom kết quả của hai đợt kiểm thử.
   - Báo cáo doanh thu đủ các khối của màn (theo tháng, theo gói, hoá đơn chưa thu), mỗi khối một trang tính.
 - **Các bước tái hiện:** bấm *Xuất tệp* trên hai màn báo cáo.
 - **Ảnh hưởng tới FE:** người nhận tệp không đọc được tiêu đề cột.
-- **Ghi chú:** cùng nhóm việc BE số 16 (`XlsxWorkbookWriter` chưa định dạng cột). Ba tệp *hoá đơn*, *mức sử dụng*, *nhật ký* tải được, chưa soát nội dung.
+- **Ghi chú:** cùng nhóm với BE-34 (`XlsxWorkbookWriter` chưa định dạng cột). Ba tệp *hoá đơn*, *mức sử dụng*, *nhật ký* tải được, chưa soát nội dung.
+
+### BE-30 — Token Cloudflare Tunnel còn trong lịch sử Git · High · Cần xác nhận
+
+- **Phân hệ / Màn hình:** Chung — hạ tầng (`infra/cloudflare-tunnel.yaml` của repo backend).
+- **Mức độ:** High (bảo mật)
+- **Endpoint:** — (không phải điểm cuối)
+- **Request:** —
+- **Thực tế:** tệp hiện tại đã đọc token từ Secret (`secretKeyRef`, biến `TUNNEL_TOKEN`). Nhưng một commit cũ trong lịch sử Git của repo backend vẫn chứa **token thật dạng chuỗi**. Ai có quyền đọc repo cũng lấy được token đó và dựng đường hầm thay cho `sflow.io.vn`.
+- **Kỳ vọng:** token cũ đã bị thu hồi trên Cloudflare (Zero Trust → Networks → Tunnels → đường hầm của `sflow.io.vn` → tạo token mới), token mới chỉ nằm trong Secret tạo ngoài Git.
+- **Các bước tái hiện:** `git log -p --all -- infra/cloudflare-tunnel.yaml` trong repo backend, tìm chuỗi bắt đầu bằng `eyJ`.
+- **Ảnh hưởng tới FE:** không trực tiếp; ảnh hưởng toàn bộ hệ thống nếu token bị dùng.
+- **Ghi chú:** **Cần xác nhận** token cũ đã được thu hồi chưa. Đã thu hồi thì đóng mục này. Không cần xoá lịch sử Git nếu token đã vô hiệu. Tài liệu không chép token.
+
+### BE-31 — Bảng của Tenant DB lệch tài liệu CSDL · High · Hợp đồng
+
+- **Phân hệ / Màn hình:** Khu doanh nghiệp — tổ chức, vai trò, quy trình, mẫu đơn, đơn từ.
+- **Mức độ:** High
+- **Endpoint:** — (nằm ở `libs/common/src/main/resources/db/tenant/V1__tenant_schema.sql` → `V6__…`)
+- **Request:** —
+- **Thực tế, so với tài liệu CSDL (`docs/06-database-design.md` §3):**
+
+  | Bảng | Backend đang có | Tài liệu CSDL |
+  |---|---|---|
+  | `departments` | `name`, `code`, `manager_user_id`, `deputy_manager_user_id`, `level` (số) và `level_id` | `dept_code`, `dept_name`, `manager_id`, `deputy_manager_id`, `level_id` |
+  | `positions` | `name`, `rank_level`, không có mã, không gắn đơn vị | `position_code`, `position_name`, `rank_level`, `department_id` |
+  | `roles` | `name` | `role_code`, `role_name` |
+  | `permissions` | **không có bảng** | 38 quyền seed sẵn (`perm_code`, `perm_name`, `module`) |
+  | `role_permissions` | `permission_code` (chuỗi) | `permission_id` khoá ngoại tới `permissions` |
+  | `position_roles` | **không có bảng** | vai trò mặc định theo chức danh |
+  | `form_categories` | dạng cây (`name`, `parent_id`) | phẳng: `category_code`, `category_name`, `icon`, `order_index` |
+  | `form_templates` | một dòng mỗi mã + bảng `form_versions` riêng | mỗi phiên bản một dòng (`version`, `status`, `published_form_code`), không có `form_versions` |
+  | `workflows` | `name`, `form_id`, trạng thái `ACTIVE` / `INACTIVE` | `workflow_code`, `workflow_name`, trạng thái `DRAFT` / `PUBLISHED` / `ARCHIVED`; mẫu đơn trỏ tới quy trình chứ không ngược lại |
+  | `workflow_steps` | `assignment_type` 5 giá trị (`ROLE`, `USER`, `DEPARTMENT_HEAD`, `DIRECT_MANAGER`, `SUBMITTER_DEPT_HEAD`) + `assignment_value` JSONB | hai chiều tách riêng: `approver_type` (5 giá trị) + `assignment_rule_type` (`MANUAL`, `ROUND_ROBIN`, `LOAD_BALANCING`, `QUEUE`), `last_assigned_user_id`, `fallback_user_id`, `sla_hours` |
+  | `tickets` | `submitter_id`, `form_version_id`, giá trị trường trong cột `data` JSONB | `creator_user_id`, `form_id` (trỏ thẳng phiên bản), giá trị trường ở bảng `ticket_field_values` |
+  | `ticket_steps` | `status` mặc định `PENDING`, `step_order` | `status` 5 giá trị `WAITING`, `IN_PROGRESS`, `DONE`, `FORWARDED`, `SKIPPED`; `step_no`, `step_name`, `step_type`, `assigned_by_rule`, `created_from`, `due_date` |
+  | Bảng phụ của đơn | `delegations`, `transfer_requests`, `cancel_requests` | `approval_delegations`, `ticket_transfer_requests`, `ticket_cancel_requests`; thêm `ticket_approval_logs`, `code_sequences`, `validation_rules`, `workflow_step_conditions`, `tenant_settings` |
+
+- **Kỳ vọng:** cấu trúc theo tài liệu CSDL, hoặc ít nhất phản hồi API theo kiểu frontend (BE-08) dù bảng đặt tên khác.
+- **Các bước tái hiện:** so `V1__tenant_schema.sql` (và các tệp `ALTER TABLE` ở `V2`, `V3`) với tài liệu CSDL §3.
+- **Ảnh hưởng tới FE:** đây là gốc của BE-08 — phản hồi phần lớn khu doanh nghiệp lệch kiểu frontend. Bất biến thiết kế bị mất theo: phân công hai chiều, phiên bản mẫu đơn, trạng thái bước.
+- **Ghi chú:** phần bảng tri thức đã nêu ở `docs/rag-backend-issues.md` RBE-03, không lặp lại ở đây. Nhóm có thể chọn giữ tên cột hiện tại nếu phản hồi API vẫn đúng kiểu frontend — khi đó cần ghi quyết định vào tài liệu CSDL.
+
+### BE-32 — Thiếu luật Traefik cho 11 nhóm đường của tài liệu API · Medium
+
+- **Phân hệ / Màn hình:** Chung — định tuyến (`infra/apps/backend-ingress-route.yaml`).
+- **Mức độ:** Medium
+- **Endpoint:** 11 nhóm đường bên dưới.
+- **Request:** gọi đường theo tài liệu API, ví dụ `GET /api/t/audit-logs`.
+- **Thực tế:** Traefik không có luật cho các đường này nên chúng không tới được service nào. Từ 03/11/2026 frontend tạm gọi theo đường hiện có của backend:
+
+  | Nhóm | Tài liệu API | Frontend đang gọi tạm |
+  |---|---|---|
+  | Kiểm chứng cô lập | `/api/t/system/isolation-check`, `/probe`, `/api/t/{mã}/system/isolation-check` | `/api/tenancy/isolation-check`, `/probe`, `/api/tenancy/{mã}/isolation-check` |
+  | Nhật ký doanh nghiệp | `/api/t/audit-logs`, `/export` | `/api/audit-logs`, `/export` |
+  | Gói và hoá đơn phía doanh nghiệp | `/api/t/billing/…` | `/api/billing/subscriptions`, `/invoices`, `/invoices/{số}` |
+  | Cấp tổ chức | `/api/t/org-levels…` | `/api/orgs/levels…` |
+  | Cây đơn vị, chuyển đơn vị cha | `/api/t/departments/tree`, `/api/t/departments/{id}/parent` | `/api/orgs/departments/tree`, `/api/orgs/departments/{id}/parent` |
+  | Nhận diện thương hiệu | `/api/t/branding`, `/logo` | `/api/orgs/branding`, `/api/orgs/branding/logo` |
+  | Lĩnh vực mẫu đơn | `/api/t/form-categories…` | `/api/t/forms/categories…` |
+  | Đề nghị chuyển việc, huỷ | `/api/t/transfer-requests…`, `/api/t/cancel-requests…` | `/api/t/tickets/transfer-requests…`, `/api/t/tickets/cancel-requests…` |
+  | Uỷ quyền | `/api/t/delegations…` | `/api/t/tickets/delegations…` |
+  | Báo cáo nền tảng | `/api/admin/dashboard`, `/api/admin/reports/revenue`, `/growth` (+ `/export`) | `/api/reports/admin/dashboard`, `/revenue`, `/growth` (+ `/export`) |
+  | Báo cáo doanh nghiệp | `/api/t/dashboard`, `/api/t/reports/…` | `/api/reports/dashboard`, `/api/reports/tickets…`, `/api/reports/processing-time…` |
+
+- **Kỳ vọng:** Traefik nhận đường theo tài liệu API §1.14 và viết lại sang đường của service (hoặc service đổi đường cho khớp). Luật sinh tự động ở tài liệu API §1.14.
+- **Các bước tái hiện:** `curl -i https://sflow.io.vn/api/t/audit-logs` (kèm mã đăng nhập doanh nghiệp) — không tới service.
+- **Ảnh hưởng tới FE:** frontend chạy được nhờ gọi đường tạm, nhưng lệch tài liệu API. Đường tạm gom ở một chỗ (`sflow-frontend/src/lib/api/paths.ts`); thêm luật xong thì frontend đổi về đường tài liệu.
+- **Ghi chú:** báo nhóm frontend khi thêm luật để đổi cùng lúc.
+
+### BE-33 — `libs/common` còn thiếu 4 điểm so với tài liệu API · Medium
+
+- **Phân hệ / Màn hình:** Chung — khuôn phản hồi của cả bảy service Java.
+- **Mức độ:** Medium
+- **Endpoint:** mọi điểm cuối.
+- **Request:** —
+- **Thực tế và kỳ vọng** (chi tiết ở `docs/12-infra-architecture.md` §7.4):
+  1. Thiếu `error.action` (câu *việc cần làm*), bắt buộc ở lỗi 422 và 429. `BusinessException` cần nhận thêm tham số này.
+  2. `error.fields` phải luôn là mảng (rỗng khi không có lỗi trường). `@JsonInclude(NON_NULL)` của `ApiError` đang lược mất trường.
+  3. Lỗi 500: thao tác đọc trả `MSG-50`, thao tác ghi trả `MSG-59`. Hiện luôn `MSG-59`.
+  4. Bắt 401, 403, 404, 409 (khoá lạc quan), 429 (kèm tiêu đề `Retry-After`) thay vì rơi vào nhánh 500. Kèm theo đó: lỗi kiểm dữ liệu có câu tiếng Việt, thiếu mã đăng nhập trả `401 MSG-16` (BE-28).
+- **Các bước tái hiện:** xem BE-28.
+- **Ảnh hưởng tới FE:** frontend đã tự bù phần lớn (`fields` vắng coi như mảng rỗng, chọn câu theo đọc / ghi), nhưng không có `error.action` thì hộp lỗi thiếu hướng dẫn *làm gì tiếp*.
+- **Ghi chú:** sửa ở `libs/common` là cả bảy service cùng đúng.
+
+### BE-34 — Tệp Excel backend xuất ra chưa định dạng · Low
+
+- **Phân hệ / Màn hình:** Chung — mọi nút *Xuất tệp* (hoá đơn, mức sử dụng, nhật ký, báo cáo).
+- **Mức độ:** Low
+- **Endpoint:** các điểm cuối `…/export`; mã chung ở `libs/common/src/main/java/com/doan/sflow/export/XlsxWorkbookWriter.java`.
+- **Request:** bấm *Xuất tệp* trên một màn bất kỳ.
+- **Thực tế:** `XlsxWorkbookWriter` chỉ ghi chữ và số: không đặt độ rộng cột, không in đậm, không cố định dòng tiêu đề. Mở trong Excel thì cột hẹp, chữ dài bị che, số lớn thành `####`.
+- **Kỳ vọng:** cột rộng theo nội dung (kẹp trong khoảng hợp lý), dòng tiêu đề in đậm có nền, cố định khi cuộn; tiêu đề cột bằng tiếng Việt (BE-29).
+- **Các bước tái hiện:** mở tệp `hoa-don.xlsx` vừa tải.
+- **Ảnh hưởng tới FE:** không; ảnh hưởng người đọc tệp.
+- **Ghi chú:** frontend dựng tệp ở trình duyệt có đủ ba việc trên — `sflow-frontend/src/lib/export/xlsx.ts` dùng làm mẫu (thư viện `write-excel-file`; phía Java dùng `SXSSFWorkbook.setColumnWidth`, `CellStyle` có `Font` đậm, `Sheet.createFreezePane(0, 1)`).
+
+### BE-35 — Ảnh frontend dựng từ thẻ ảnh gốc trôi · Low
+
+- **Phân hệ / Màn hình:** Chung — triển khai (`sflow-frontend/Dockerfile`, do nhóm backend dựng và đẩy ảnh).
+- **Mức độ:** Low
+- **Endpoint:** —
+- **Request:** —
+- **Thực tế:** hai dòng `FROM node:22-alpine` và `FROM nginx:stable-alpine` dùng thẻ trôi — mỗi lần dựng có thể ra bản Node / nginx khác nhau.
+- **Kỳ vọng:** ghim đúng bản vá (ví dụ `node:22.x.y-alpine3.zz`, `nginx:1.x.y-alpine`), nâng bản có chủ đích.
+- **Các bước tái hiện:** —
+- **Ảnh hưởng tới FE:** bản dựng không lặp lại được; lỗi chỉ có ở một bản Node / nginx khó tìm.
+- **Ghi chú:** phần `nginx.conf` (hai tiêu đề `Cache-Control`, tệp `.map`) frontend đã tự sửa. Nhóm backend chọn bản cụ thể vì nhóm dựng và chạy ảnh.
+
+### BE-36 — Ba điểm nhỏ phía nền tảng · Low
+
+- **Phân hệ / Màn hình:** Quản trị nền tảng > Nhật ký nền tảng; Nâng cấp cấu trúc; Giám sát tài nguyên.
+- **Mức độ:** Low
+- **Endpoint và thực tế:**
+  1. `GET /api/admin/audit-logs?from=2026-11-05&to=2026-10-01` (từ ngày sau đến ngày) → 200 danh sách rỗng. Kỳ vọng: 400 `MSG-58` ô `from` / `to`. Giao diện tự chặn khoảng ngày ngược nên người dùng thường không gặp.
+  2. `GET /api/admin/schema/upgrades` (EP-03-36) → `meta: null`. Kỳ vọng: `meta` như mọi danh sách, hoặc tài liệu API ghi rõ điểm cuối này không phân trang.
+  3. `GET /api/admin/usages/export?month=2026-11` mất hơn 2 giây với 9 doanh nghiệp. Cần xác nhận khi số doanh nghiệp lớn hơn.
+- **Request:** như trên.
+- **Kỳ vọng:** như từng điểm.
+- **Các bước tái hiện:** gọi các lời gọi trên bằng mã đăng nhập quản trị nền tảng.
+- **Ảnh hưởng tới FE:** nhỏ.
+- **Ghi chú:** —
 
 ## 4. Phần frontend đã xử lý
 
@@ -539,8 +674,11 @@ Toàn bộ dữ liệu sinh ra khi kiểm thử đều mang tiền tố `QA_TEST
 5. **BE-19:** đổi mật khẩu với mật khẩu hiện tại sai phải ở lại trang và báo "Mật khẩu hiện tại không đúng".
 6. **BE-20:** gia hạn một doanh nghiệp từ trang Hợp đồng, rồi lập hoá đơn cho kỳ đó.
 7. **BE-23:** sao lưu một doanh nghiệp QA, tải tệp về rồi phục hồi chính tệp đó.
-8. Báo lại để phía frontend chạy lại bộ kiểm thử với backend thật cho cả khu doanh nghiệp.
+8. **BE-30:** báo lại token cũ đã thu hồi; đường hầm `sflow.io.vn` vẫn chạy bằng token mới trong Secret.
+9. **BE-31, BE-33:** sau khi sửa, phía frontend chạy lại phép so trường phản hồi thật với kiểu frontend cho khu doanh nghiệp.
+10. **BE-32:** báo phía frontend để đổi `sflow-frontend/src/lib/api/paths.ts` về đường tài liệu API cùng lúc.
+11. Báo lại để phía frontend chạy lại bộ kiểm thử với backend thật cho cả khu doanh nghiệp.
 
 ---
 
-**Lịch sử phiên bản:** v1.0 (04/11/2026) — 16 lỗi của đợt kiểm bản deploy · v1.1 (05/11/2026) — kiểm tích hợp frontend ở máy với backend thật: kiểm lại 16 lỗi cũ, thêm BE-17 → BE-29, bảng tổng hợp theo mức độ và phân hệ, phần frontend đã xử lý đợt 2, dữ liệu QA đợt 2.
+**Lịch sử phiên bản:** v1.0 (04/11/2026) — 16 lỗi của đợt kiểm bản deploy · v1.1 (05/11/2026) — kiểm tích hợp frontend ở máy với backend thật: kiểm lại 16 lỗi cũ, thêm BE-17 → BE-29, bảng tổng hợp theo mức độ và phân hệ, phần frontend đã xử lý đợt 2, dữ liệu QA đợt 2; bổ sung 7 việc tồn đọng BE-30 → BE-36 và thiết kế đầy đủ cho BE-27.

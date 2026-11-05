@@ -37,7 +37,7 @@ Khớp hợp đồng: **mã thông báo** (§2.1 — HS256, `sub` là chuỗi id
 | Mã | Mức độ | Loại | Nội dung | Hợp đồng |
 |---|---|---|---|---|
 | RBE-01 | Critical | Chặn | Traefik viết lại `/api/t/(ai\|knowledge)` sang `/api/assistant` và đưa tới rag-service Java | §8 |
-| RBE-02 | Critical | Chặn | Mỗi tenant một schema trong một CSDL `sflow`, không phải mỗi tenant một CSDL | §5.1.1, §7 |
+| RBE-02 | Critical | Chặn | Mỗi tenant một schema trong một CSDL `sflow`, không phải mỗi tenant một CSDL; bảng tenant trùng tên ở schema `public` có thể bị đọc nhầm | §5.1.1, §7 |
 | RBE-03 | Critical | Chặn | Migration của backend tạo trước các bảng tri thức trùng tên, khác cấu trúc | §1, §7 |
 | RBE-04 | Critical | Chặn | Chưa có `SFLOW_APP_AES_KEY_BASE64`, `SFLOW_INTERNAL_TOKEN`; chưa có lớp kiểm `X-Internal-Token` cho `/internal/**` | §2.2, §2.3, §3.1 |
 | RBE-05 | Critical | Chặn | Chưa có thông số chạy của tenant `GET /internal/tenants/{mã}/runtime` | §5.1.1 |
@@ -53,6 +53,7 @@ Khớp hợp đồng: **mã thông báo** (§2.1 — HS256, `sub` là chuỗi id
 | RBE-15 | Medium | Hợp đồng | Chưa có platform-service — cần chốt các điểm cuối nền tảng đặt ở service nào | §8, §9 |
 | RBE-16 | Medium | Hợp đồng | Service Java chưa gọi 3 điểm cuối nội bộ của `rag-service` (xuất, ẩn danh dữ liệu cá nhân, dung lượng tệp tri thức) | §6.2 |
 | RBE-17 | Low | Nhỏ | `error.fields` bị bỏ khi rỗng, hợp đồng cần luôn là mảng | §3.2 |
+| RBE-18 | Low | Nhỏ | Không sinh, không ghi `X-Request-Id` — không lần theo được một yêu cầu đi qua nhiều service | §3.3 |
 
 ## 3. Chi tiết từng việc
 
@@ -83,18 +84,21 @@ Khớp hợp đồng: **mã thông báo** (§2.1 — HS256, `sub` là chuỗi id
 - Master DB là schema `public` của chính CSDL đó.
 - Tài khoản CSDL theo service (`sflow_rag_app`, `sflow_ticket_app`…), không theo tenant (`infra/apps/backend-secrets.env.example`).
 
+**Rủi ro cô lập hiện tại:** Flyway của từng service chạy trên CSDL chung, schema mặc định `public`, và tạo **bảng của tenant** ở đó — `services/org-service/src/main/resources/db/migration/V1__init_org.sql` (`departments`, `positions`, `users`, `roles`, `role_permissions`, `user_roles`…), `services/ticket-service/.../V1__init_ticket.sql` (`tickets`, `ticket_steps`…), `services/rag-service/.../V1__init_rag.sql`. Mỗi kết nối lại đặt `search_path TO tenant_<mã>, public` (`TenantSchemaDataSource.java:43`). Schema của tenant thiếu bảng nào (khởi tạo dở, migration tenant chưa chạy tới) thì truy vấn **rơi xuống bảng chung ở `public`** mà không báo lỗi — dữ liệu ghi vào đó mọi tenant cùng thấy.
+
 **Vì sao chặn:** `rag-service` mở bể kết nối theo thông số CSDL của từng tenant và tạo bảng, chỉ mục HNSW, cấu hình tìm toàn văn `sflow_vi`, khoá tư vấn ở **mức CSDL**. Chạy chung một CSDL thì tenant thứ hai bỏ qua bước tạo `sflow_vi` (đã có ở schema của tenant đầu) rồi lỗi khi tìm, và ranh giới cô lập không còn là CSDL.
 
 **Cần làm** (việc (3) đã gửi trước đây, `12` §6.2):
-1. Khởi tạo tenant: `CREATE DATABASE tenant_<mã>` + `CREATE ROLE tenant_<mã>_app LOGIN PASSWORD …` + `REVOKE CONNECT ON DATABASE … FROM PUBLIC` + `GRANT CONNECT … TO tenant_<mã>_app`.
+1. Khởi tạo tenant: `CREATE ROLE tenant_<mã>_app LOGIN PASSWORD …` + `CREATE DATABASE tenant_<mã> OWNER tenant_<mã>_app` + `REVOKE CONNECT ON DATABASE … FROM PUBLIC` + `GRANT CONNECT … TO tenant_<mã>_app`. Tài khoản tenant phải **tạo được bảng, chỉ mục, cấu hình tìm kiếm toàn văn** trong schema `public` của CSDL mình — là chủ CSDL như trên, hoặc `GRANT CREATE ON SCHEMA public` (hợp đồng §7 dòng 3): `rag-service` tự tạo 7 bảng tri thức bằng chính tài khoản này.
 2. Lưu mật khẩu đã mã hoá AES-256-GCM (RBE-04) ở Master `tenants.db_password_encrypted`, cùng `db_host`, `db_port`, `db_name`, `db_user`.
 3. Bộ định tuyến nguồn dữ liệu của service Java chọn bể theo tenant thay vì đặt `search_path`.
+4. Bỏ DDL bảng tenant khỏi migration riêng của từng service (chỉ giữ bảng của Master DB ở platform-service) — bảng tenant chỉ tạo bằng nhánh migration tenant trong CSDL của tenant.
 
 **Kiểm:** `psql -U tenant_a_app -d tenant_b` bị từ chối; runtime của hai tenant trả hai `dbName` khác nhau.
 
 ### RBE-03 — Migration backend tạo trước các bảng tri thức · Critical · Chặn
 
-**Hợp đồng §1 điểm 2, §7 dòng 4:** service Java **không tạo, không sửa** 7 bảng `knowledge_documents`, `knowledge_files`, `knowledge_chunks`, `knowledge_index_runs`, `chat_sessions`, `chat_messages`, `llm_usage_logs` — `rag-service` tự tạo và nâng cấp.
+**Hợp đồng §1 điểm 2, §7 dòng 4:** service Java **không tạo, không sửa** 7 bảng `knowledge_documents`, `knowledge_files`, `knowledge_chunks`, `knowledge_index_runs`, `chat_sessions`, `chat_messages`, `llm_usage_logs`, bảng `rag_schema_version` và cấu hình tìm kiếm toàn văn `sflow_vi` — `rag-service` tự tạo và nâng cấp. Khi chép DDL tenant ở `06` §11.2 vào migration tenant, bỏ phần cấu hình `sflow_vi`, các bảng `knowledge_*`, `chat_*`, `llm_usage_logs` cùng chỉ mục và khoá ngoại của chúng (hợp đồng §7).
 
 **Đang làm:**
 - `libs/common/src/main/resources/db/tenant/V1__tenant_schema.sql:22-27`: tạo `knowledge_documents` (tệp lưu `file_content BYTEA`, `scope TEXT`, trạng thái `PENDING/INDEXED/FAILED`), `knowledge_chunks`, `assistant_configs`, `chat_sessions`, `chat_messages`.
@@ -131,6 +135,7 @@ Khớp hợp đồng: **mã thông báo** (§2.1 — HS256, `sub` là chuỗi id
 2. Ở `libs/common`: bộ lọc cho `/internal/**` so `X-Internal-Token` bằng phép so thời gian hằng (`MessageDigest.isEqual`), sai → `403 MSG-30`. Đường `/internal/**` không đòi mã thông báo ở chuỗi bảo mật, trừ các điểm cuối kiểu A (§3.1) nhận cả `Authorization`.
 3. Kiểu B: lấy `{tenantCode}` trên đường, kiểm `^[a-z0-9-]{3,30}$` và tồn tại (không → `404 MSG-32`), đặt `TenantContext`, xoá trong `finally`.
 4. Lớp mã hoá AES-256-GCM theo §2.2: `base64(nonce 12 ‖ bản mã ‖ thẻ 16)`, khoá lấy thẳng từ `SFLOW_APP_AES_KEY_BASE64`. Thử bằng bộ số kiểm ở §2.2.
+5. Giữ nguyên: Ingress **không** có luật nào khớp `/internal/` (hợp đồng §8) — hiện đúng, lưu ý khi thêm luật mới.
 
 **Kiểm:** bộ kiểm hợp đồng (§5 dưới) có ca *thiếu / sai mã nội bộ → 403* và ca *giải mã `dbPasswordEncrypted` bằng khoá chung*.
 
@@ -140,7 +145,14 @@ Khớp hợp đồng: **mã thông báo** (§2.1 — HS256, `sub` là chuỗi id
 
 **Đang làm:** chưa có. rag-service Java đọc thẳng bảng Master (`AssistantService.java:771-790`) — cách này trái nguyên tắc §1 và không dùng được cho service Python.
 
-**Cần làm:** làm điểm cuối theo đúng ví dụ JSON ở §5.1.1; xoá khoá Redis `rag:runtime:<mã>` khi đổi trạng thái hoặc gói của tenant. Phụ thuộc RBE-02 (thông số CSDL), RBE-04 (mã hoá mật khẩu), RBE-10 (cột gói), RBE-15 (đặt ở service nào).
+**Cần làm:**
+1. Làm điểm cuối theo đúng ví dụ JSON ở §5.1.1.
+2. `status` đã áp quy tắc tự hết hạn: quá `expireDate` mà còn `ACTIVE` thì trả `EXPIRED` (và tự ghi chuyển trạng thái). `effectiveDate`, `expireDate` lấy từ kỳ hợp đồng hiện hành (`tenant_subscriptions.start_date`, `end_date` ở backend hiện nay).
+3. `package.aiEnabled` đọc khoá `ai` của `features_json`; ba hạn mức đọc cột cùng tên, `null` = không giới hạn.
+4. Xoá khoá Redis `rag:runtime:<mã>` khi đổi trạng thái hoặc gói của tenant.
+5. Mục tiêu p95 dưới **200 ms** (hợp đồng §3.3) — gọi ở mọi yêu cầu tới trợ lý.
+
+Phụ thuộc RBE-02 (thông số CSDL), RBE-04 (mã hoá mật khẩu), RBE-10 (cột gói), RBE-15 (đặt ở service nào).
 
 ### RBE-06 — Hồ sơ quyền của người hỏi · Critical · Chặn
 
@@ -148,7 +160,7 @@ Khớp hợp đồng: **mã thông báo** (§2.1 — HS256, `sub` là chuỗi id
 
 **Đang làm:** chưa có. `/api/t/me` có một phần (`services/auth-service/.../auth/service/AuthService.java:196-218`) nhưng `managedDepartmentIds` gán cứng `List.of()` (dòng 214), không có `departmentChain`, `roleIds`, `status`.
 
-**Cần làm:** làm điểm cuối ở org-service: chuỗi đơn vị theo `departments.parent_id`; đơn vị phụ trách theo `departments.manager_user_id`; `roleIds` = vai trò gán trực tiếp ∪ vai trò mặc định của chức danh; người đã xoá hoặc ẩn danh → `status` không hoạt động. Sửa luôn `managedDepartmentIds` của `/api/t/me` (frontend dùng để hiện menu trưởng đơn vị).
+**Cần làm:** làm điểm cuối ở org-service: chuỗi đơn vị theo `departments.parent_id`; đơn vị phụ trách theo `departments.manager_user_id`; `roleIds` = vai trò gán trực tiếp ∪ vai trò mặc định của chức danh; người đã xoá hoặc ẩn danh → `status` không hoạt động. Sửa luôn `managedDepartmentIds` của `/api/t/me` (frontend dùng để hiện menu trưởng đơn vị). Mục tiêu p95 dưới **200 ms** (hợp đồng §3.3).
 
 ### RBE-07 — Bốn điểm cuối nền tảng còn lại · High · Hợp đồng
 
@@ -195,7 +207,7 @@ Các điểm cuối RBE-05 → RBE-08 cần:
 | Trạng thái tenant `EXPIRED`, `TERMINATED`… | `V1__init_auth.sql:8` chỉ `ACTIVE`, `SUSPENDED`, `DELETED` | `02` §4.1 |
 | `tenants.db_host`, `db_port`, `db_name`, `db_user`, `db_password_encrypted` | Không có | RBE-02 |
 
-Gói bật trợ lý hay không theo `06` là `service_packages.max_ai_calls_per_month > 0` — cột này backend đã có (`V3__service_packages_and_billing_core.sql:11`). Runtime trả cờ đó từ cột này, không dựa vào chuỗi `features_json`.
+Cờ bật trợ lý của gói là khoá `ai` trong `service_packages.features_json` (`06`: `{"ai":false,"report":true}`; hợp đồng §5.1.1) — backend đã có cột này (`V3__service_packages_and_billing_core.sql:12`, dạng `VARCHAR(1000)`, `06` ghi `JSONB`) và đang đọc ở `OrganizationService.java:2053`. Hạn mức lượt hỏi `max_ai_calls_per_month` cũng đã có (dòng 11).
 
 ### RBE-11 — API đơn thiếu trường bốn hàm tra cứu đọc · High · Hợp đồng
 
@@ -237,6 +249,8 @@ Trợ lý **không đọc** `values`, `attachments` của đơn.
 
 **Cần làm:** trả `formCode`, `formName`, `category { id, categoryName }` (việc (10) đã gửi).
 
+**Lưu ý khoá:** `{formId}` mà frontend và `rag-service` gửi là khoá **phiên bản** mẫu đơn (`06`: mỗi phiên bản một dòng `form_templates`, đơn trỏ thẳng phiên bản). Backend đang tra theo khoá mẫu cộng cột `current_version` — thống nhất cùng đợt sửa mô hình mẫu đơn của việc (17).
+
 ### RBE-14 — Danh mục quyền và vai trò mặc định của chức danh · Medium · Hợp đồng
 
 - Không có danh mục 38 quyền seed: danh sách quyền là `select distinct permission_code from role_permissions` (`services/org-service/.../OrganizationService.java:3162-3166`). Không tệp SQL nào có `KNOWLEDGE_MANAGE`, `KNOWLEDGE_QUERY` → vai trò *Quản trị doanh nghiệp* không có hai quyền này, không mở được kho tri thức và trợ lý. Seed đủ 38 quyền (`01` Phụ lục A) và gán đủ cho vai trò hệ thống.
@@ -260,6 +274,16 @@ Trợ lý **không đọc** `values`, `attachments` của đơn.
 ### RBE-17 — `error.fields` luôn là mảng · Low · Nhỏ
 
 **Hợp đồng §3.2, `07` §1.3:** `error.fields` luôn có, rỗng thì `[]`. **Đang làm:** `libs/common/src/main/java/com/doan/sflow/response/ApiError.java:14` `@JsonInclude(NON_NULL)` bỏ `fields`, `reference` khi `null` (việc (2) đã gửi). `rag-service` vẫn đọc được lỗi khi thiếu `fields`, nhưng bộ kiểm hợp đồng báo lệch.
+
+### RBE-18 — Mã tương quan `X-Request-Id` · Low · Nhỏ
+
+**Hợp đồng §3.3:** mỗi yêu cầu có `X-Request-Id`; `rag-service` chuyển tiếp nguyên văn khi gọi service Java, hai bên ghi vào nhật ký kỹ thuật để dò một yêu cầu xuyên service.
+
+**Đang làm:** không chỗ nào trong `infra/` hay `libs/common` sinh, đọc hay ghi tiêu đề này. Traefik **không tự sinh** `X-Request-Id`.
+
+**Cần làm:** bộ lọc ở `libs/common` — có `X-Request-Id` thì dùng, không có thì sinh mới; đặt vào MDC của nhật ký và trả lại trong phản hồi. Khi lỗi 500, `error.reference` nên ghi cùng dòng nhật ký với mã này.
+
+---
 
 ## 4. Phía rag-service đã chỉnh
 
@@ -300,4 +324,4 @@ curl -s -H "Authorization: Bearer $TOKEN" "https://sflow.io.vn/api/t/knowledge/d
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 05/11/2026 — Bản đầu: đối chiếu backend `c712d1d` với hợp đồng tích hợp `rag-service`, 17 việc RBE-01 → RBE-17, phần `rag-service` đã chỉnh, cách kiểm lại.
+**Lịch sử phiên bản:** v1.0 — 05/11/2026 — Bản đầu: đối chiếu backend `c712d1d` với hợp đồng tích hợp `rag-service`, 17 việc RBE-01 → RBE-17, phần `rag-service` đã chỉnh, cách kiểm lại. Cùng ngày, soát lại từng mục hợp đồng: thêm RBE-18 (mã tương quan); RBE-02 thêm rủi ro bảng tenant ở schema `public` và quyền tạo bảng của tài khoản tenant; RBE-03 thêm `rag_schema_version`, `sflow_vi`; RBE-05 thêm quy tắc trạng thái, nguồn cờ trợ lý, mục tiêu 200 ms; sửa RBE-10 (cờ trợ lý đọc `features_json.ai`); RBE-13 lưu ý khoá phiên bản mẫu đơn.
