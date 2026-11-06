@@ -58,7 +58,10 @@ class PageMeta(CamelModel):
     size: int = Field(description="Số dòng mỗi trang")
     total_elements: int = Field(description="Tổng số dòng khớp bộ lọc")
     total_pages: int = Field(description="Tổng số trang")
-    sort: list[str] = Field(description="Các cặp `trường,chiều` đang áp dụng")
+    sort: str = Field(
+        description="Cách sắp đang áp dụng, dạng `trường,chiều`; nhiều cặp nối bằng `;` — cùng kiểu chuỗi với "
+        "service Java và giao diện"
+    )
 
 
 def parse_page_request(
@@ -99,5 +102,5 @@ def page_meta(request: PageRequest, total_elements: int) -> PageMeta:
         size=request.size,
         total_elements=total_elements,
         total_pages=total_pages,
-        sort=[order.as_text() for order in request.sort],
+        sort=";".join(order.as_text() for order in request.sort),
     )

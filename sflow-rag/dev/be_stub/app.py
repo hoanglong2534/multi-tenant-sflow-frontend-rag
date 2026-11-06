@@ -19,6 +19,7 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from dev.be_stub import fe_gateway
 from dev.be_stub.builders import (
     ai_tenant_codes,
     build_access_profile,
@@ -415,6 +416,8 @@ def create_stub_app() -> FastAPI:
     for which, path in ticket_paths.items():
         app.add_api_route(path, _ticket_list_route(which), methods=["GET"], tags=["ticket-service"])
     app.add_api_route(f"{TICKET_API_PREFIX}/{{ticket_id}}", ticket_detail, methods=["GET"], tags=["ticket-service"])
+    app.include_router(fe_gateway.router)
+    app.add_exception_handler(fe_gateway.GatewayError, fe_gateway.handle_gateway_error)
     app.add_exception_handler(StubError, handle_stub_error)
     app.add_exception_handler(StarletteHTTPException, handle_not_found)
     return app

@@ -764,6 +764,7 @@ Một lỗi chạm nhiều nhóm màn thì đếm ở mỗi nhóm.
 - **Nguyên nhân (đọc mã `f9dee1e`):** `TicketApplicationService.related` dùng `select distinct t.id, … order by t.created_at desc` — PostgreSQL không cho `ORDER BY` cột không nằm trong danh sách `SELECT DISTINCT`.
 - **Đề xuất:** thêm `t.created_at` vào danh sách chọn, hoặc đổi `distinct` sang `exists` trong `where`.
 - **Ảnh hưởng tới FE:** số trên tab *Liên quan tới tôi* không có, tab báo "Không tải được dữ liệu".
+- **Ảnh hưởng thêm:** trợ lý (`rag-service`) dò điểm cuối này khi nhân viên hỏi chi tiết một mã đơn — xem RBE-19 ở `docs/rag-backend-issues.md`.
 - **Ghi chú:** —
 
 ### BE-45 — Danh sách khu doanh nghiệp bọc trong đối tượng thay vì mảng · Medium · Hợp đồng
@@ -811,6 +812,7 @@ Một lỗi chạm nhiều nhóm màn thì đếm ở mỗi nhóm.
 - **Kỳ vọng:** thêm `gender`, `dob`, `avatarUrl`, `departmentName`, `positionName`, `roleNames` theo kiểu `MyProfile`.
 - **Các bước tái hiện:** mở *Hồ sơ cá nhân*.
 - **Ảnh hưởng tới FE:** trước khi sửa phía frontend, trang **sập** vì thiếu `roleNames`. Nay đơn vị, chức danh, vai trò hiện "—"; giới tính, ngày sinh không có trong phản hồi nên hai ô luôn trống. Lưu số điện thoại (EP-04-17) chạy đúng — đã thử lưu rồi trả lại giá trị cũ.
+- **Cùng loại:** `GET /api/t/me` (EP-04-15) trả `"positionId": 0` khi người dùng chưa có chức danh — kỳ vọng `null` (kiểu `positionId: number | null` ở `sflow-frontend/src/types/session.ts`); `0` dễ bị hiểu nhầm là khoá của một chức danh có thật.
 - **Ghi chú:** đổi mật khẩu phía doanh nghiệp (EP-04-14) với mật khẩu hiện tại sai trả đúng `400 MSG-27` — lỗi BE-19 chỉ còn ở phía quản trị nền tảng.
 
 ### BE-48 — Kho tri thức, trợ lý trả 500 · Info

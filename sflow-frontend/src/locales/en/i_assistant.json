@@ -51,7 +51,8 @@
     "SCANNED": "Scanned image, no text extracted",
     "CHUNK_LIMIT": "Exceeds the plan's chunk limit",
     "RETRY_EXHAUSTED": "Failed after 3 attempts",
-    "TOO_LARGE": "Exceeds the page or row limit"
+    "TOO_LARGE": "Exceeds the page or row limit",
+    "UNREADABLE": "File content unreadable"
   },
   "action": {
     "edit": "Edit details, access",
@@ -324,5 +325,8 @@
     "allLoaded": "All {{n}} sessions shown",
     "ask": "Ask the assistant",
     "empty": "You have not asked the virtual assistant anything yet. It answers questions about internal rules with sources, and can look up your requests."
+  },
+  "failureFull": {
+    "UNREADABLE": "The content of {{tenTep}} could not be read — the file may be corrupted, password-protected or contain no text. Check the file and use Replace file, or Reprocess if the error was temporary."
   }
 }

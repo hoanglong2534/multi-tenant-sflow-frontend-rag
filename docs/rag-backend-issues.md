@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Việc backend cần làm để nối `rag-service` (trợ lý và kho tri thức) |
-| **Phiên bản** | v1.0 |
-| **Ngày** | 05/11/2026 |
+| **Phiên bản** | v1.1 |
+| **Ngày** | 06/11/2026 |
 | **Trạng thái** | Draft — gửi nhóm backend |
 
 ## Mục lục
@@ -24,6 +24,10 @@
 - **Cách soát:** đọc mã nguồn controller, service, migration và manifest hạ tầng. Riêng bản deploy `https://sflow.io.vn` chỉ gọi thử các đường công khai ngày 05/11/2026, vì chưa đăng nhập được doanh nghiệp nào (BE-01 ở `docs/qa-backend-issues.md`). Kết quả:
   - `GET /api/t/ai/sessions` → `403 {"code":"MSG-30","message":"Tenant context is missing or invalid"}`. Câu này do `libs/common` của Java trả, tức đường trợ lý đang tới **rag-service Java**, chưa tới `rag-service` Python.
   - `GET /api/t/anphat/auth/login-info` → `401 MSG-16` (BE-01 chưa sửa).
+- **Kiểm lại 06/11/2026** với backend nhánh `main` (đổi tên từ `master`), commit **`f9dee1e`**:
+  - Chạy lại bộ đối chiếu mọi lời gọi của `rag-service` với controller và luật Traefik của backend: 12 điểm cuối nội bộ vẫn chưa có (RBE-05 → RBE-09); 7 đường API đơn đã có; Traefik vẫn đưa `/api/t/(ai|knowledge)` sang rag-service Java (RBE-01).
+  - Bản deploy: đăng nhập doanh nghiệp đã được (BE-01 đã sửa). Các trang Kho tri thức, Trợ lý gọi `/api/t/ai/*`, `/api/t/knowledge/*` nhận `500 MSG-59` từ rag-service Java (BE-48 ở `docs/qa-backend-issues.md`).
+  - Cùng ngày, `rag-service` chạy ở máy với backend giả lập và Gemini thật, qua giao diện thật. Toàn bộ chức năng kho tri thức và trợ lý hoạt động đúng tài liệu. Phần `rag-service` đã chỉnh ở mục 4.
 - **Quy ước phân loại:**
   - **Chặn**: còn việc này thì trợ lý không chạy được ở bất kỳ màn nào.
   - **Hợp đồng**: thiếu điểm cuối, hoặc phản hồi khác hợp đồng; trợ lý báo *"Không tải được dữ liệu"* ở chức năng dùng tới.
@@ -54,6 +58,13 @@ Khớp hợp đồng: **mã thông báo** (§2.1 — HS256, `sub` là chuỗi id
 | RBE-16 | Medium | Hợp đồng | Service Java chưa gọi 3 điểm cuối nội bộ của `rag-service` (xuất, ẩn danh dữ liệu cá nhân, dung lượng tệp tri thức) | §6.2 |
 | RBE-17 | Low | Nhỏ | `error.fields` bị bỏ khi rỗng, hợp đồng cần luôn là mảng | §3.2 |
 | RBE-18 | Low | Nhỏ | Không sinh, không ghi `X-Request-Id` — không lần theo được một yêu cầu đi qua nhiều service | §3.3 |
+| RBE-19 | High | Hợp đồng | `GET /api/tickets/related` luôn trả 500 — trợ lý không tra được chi tiết đơn theo mã cho người không có quyền xem mọi đơn | §4 |
+
+**Kiểm lại 06/11/2026 (`f9dee1e`):**
+- **Vẫn còn:** RBE-01, RBE-02 (`TenantSchemaDataSource` vẫn đặt `search_path`), RBE-03 (`db/tenant/V1__tenant_schema.sql` vẫn tạo bảng tri thức), RBE-05 → RBE-09.
+- **Xong một phần:** RBE-04 — đã có `SFLOW_APP_AES_KEY_BASE64` ở `infra/apps/backend-deployments.yaml:55` và `backend-secrets.env.example`. Vẫn thiếu `SFLOW_INTERNAL_TOKEN` và lớp kiểm `X-Internal-Token` cho `/internal/**`.
+- **Chưa kiểm lại chi tiết:** RBE-10 → RBE-18. Bảy commit từ `c712d1d` chạm hợp đồng tổ chức, quy trình, mẫu đơn. Soát lại khi doanh nghiệp có dữ liệu (BE-37, BE-38 chặn việc tạo dữ liệu).
+- **Mới:** RBE-19.
 
 ## 3. Chi tiết từng việc
 
@@ -283,6 +294,16 @@ Trợ lý **không đọc** `values`, `attachments` của đơn.
 
 **Cần làm:** bộ lọc ở `libs/common` — có `X-Request-Id` thì dùng, không có thì sinh mới; đặt vào MDC của nhật ký và trả lại trong phản hồi. Khi lỗi 500, `error.reference` nên ghi cùng dòng nhật ký với mã này.
 
+### RBE-19 — `GET /api/tickets/related` luôn trả 500 · High · Hợp đồng
+
+**Hợp đồng §4:** hàm *xem chi tiết đơn theo mã* của trợ lý không có điểm cuối tra theo mã. Vì vậy nó dò lần lượt các danh sách người hỏi xem được: mọi đơn (nếu có quyền), rồi đơn liên quan tới tôi, đơn của đơn vị, việc được giao. Danh sách đầu tiên với người không có quyền xem mọi đơn là `/api/tickets/related` (`sflow-rag/src/sflow_rag/clients/ticket_client.py`, `find_ticket_id`).
+
+**Đang làm:** điểm cuối này trả `500 MSG-59` với mọi tham số, kể cả `?page=0&size=1` (mã tham chiếu `54acdbb7-a549-46de-a2c2-babdf65f3ca2`). Nguyên nhân: `TicketApplicationService.related` dùng `select distinct t.id, … order by t.created_at desc`. PostgreSQL không cho `ORDER BY` một cột không nằm trong danh sách `SELECT DISTINCT`. Ghi chi tiết ở BE-44 của `docs/qa-backend-issues.md`.
+
+**Ảnh hưởng tới trợ lý:** nhân viên thường hỏi *"Đơn NGHI_PHEP-202610-0001 đang ở bước nào?"* thì `rag-service` nhận 500 từ ticket-service. Trợ lý trả `500 MSG-59` kèm mã tham chiếu thay vì câu trả lời. Ba hàm còn lại không dùng điểm cuối này.
+
+**Cần làm:** thêm `t.created_at` vào danh sách chọn, hoặc thay `distinct` bằng điều kiện `exists`. Thêm kiểm thử Testcontainers PostgreSQL cho điểm cuối này.
+
 ---
 
 ## 4. Phía rag-service đã chỉnh
@@ -293,6 +314,8 @@ Trợ lý **không đọc** `values`, `attachments` của đơn.
 | Secret | Ba bí mật dùng chung đọc từ `sflow-backend-secrets`; khoá Gemini ở `rag-service-secrets` | Cùng giá trị với service Java mà không phải sao chép |
 | Bảng tri thức trùng tên | Lần chạm đầu gặp bảng do service khác tạo thì trả `503 MSG-51` và ghi rõ tên bảng ở nhật ký | Trước đó lỗi giữa chừng thành `500` khó dò |
 | Luật Traefik, địa chỉ nền tảng | Ghi rõ trong `sflow-rag/deploy/k8s/README.md` | RBE-01, RBE-15 |
+| `meta.sort` của danh sách *(06/11/2026)* | Trả chuỗi `trường,chiều` (nhiều cặp nối bằng `;`) thay vì mảng | Cùng kiểu `String` với `PageMeta` của `libs/common` và kiểu trang của frontend |
+| Cổng thử giao diện *(06/11/2026, chỉ lúc dev)* | Backend giả lập có thêm đăng nhập, `/me`, ô chọn phạm vi và chuyển tiếp `/api/t/(ai|knowledge)` sang `rag-service` | Để kiểm cả giao diện thật với `rag-service` khi chưa nối được backend thật. Không ảnh hưởng hợp đồng |
 
 Không đổi: kiểm mã thông báo (đã khớp), đọc lỗi (không đòi `fields`), mô hình **mỗi tenant một CSDL**.
 
@@ -324,4 +347,4 @@ curl -s -H "Authorization: Bearer $TOKEN" "https://sflow.io.vn/api/t/knowledge/d
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 05/11/2026 — Bản đầu: đối chiếu backend `c712d1d` với hợp đồng tích hợp `rag-service`, 17 việc RBE-01 → RBE-17, phần `rag-service` đã chỉnh, cách kiểm lại. Cùng ngày, soát lại từng mục hợp đồng: thêm RBE-18 (mã tương quan); RBE-02 thêm rủi ro bảng tenant ở schema `public` và quyền tạo bảng của tài khoản tenant; RBE-03 thêm `rag_schema_version`, `sflow_vi`; RBE-05 thêm quy tắc trạng thái, nguồn cờ trợ lý, mục tiêu 200 ms; sửa RBE-10 (cờ trợ lý đọc `features_json.ai`); RBE-13 lưu ý khoá phiên bản mẫu đơn.
+**Lịch sử phiên bản:** v1.0 — 05/11/2026 — Bản đầu: đối chiếu backend `c712d1d` với hợp đồng tích hợp `rag-service`, 17 việc RBE-01 → RBE-17, phần `rag-service` đã chỉnh, cách kiểm lại. Cùng ngày, soát lại từng mục hợp đồng: thêm RBE-18 (mã tương quan); RBE-02 thêm rủi ro bảng tenant ở schema `public` và quyền tạo bảng của tài khoản tenant; RBE-03 thêm `rag_schema_version`, `sflow_vi`; RBE-05 thêm quy tắc trạng thái, nguồn cờ trợ lý, mục tiêu 200 ms; sửa RBE-10 (cờ trợ lý đọc `features_json.ai`); RBE-13 lưu ý khoá phiên bản mẫu đơn. · v1.1 — 06/11/2026 — Kiểm lại với backend `main` `f9dee1e`: RBE-04 xong một phần, các việc chặn vẫn còn; thêm RBE-19 (đơn liên quan tới tôi trả 500); `rag-service` chỉnh `meta.sort` và thêm cổng thử giao diện ở backend giả lập.

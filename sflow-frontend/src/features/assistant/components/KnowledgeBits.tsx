@@ -75,7 +75,9 @@ export function DocumentStatus({ status, progress }: DocumentStatusProps) {
 export function FailureText({ failure }: { failure: KnowledgeFailure }) {
   const { t } = useTranslation('i_assistant');
   const params = failure.reason === 'RETRY_EXHAUSTED' ? { ...failure.params, lyDoBangNgonNguNghiepVu: t('runReason.SERVICE_BUSY') } : failure.params;
-  return <MessageText code={failureMessageCode(failure)} params={params} />;
+  const code = failureMessageCode(failure);
+  if (code === null) return <>{t('failureFull.UNREADABLE', { tenTep: failure.params.tenTep ?? '' })}</>;
+  return <MessageText code={code} params={params} />;
 }
 
 /** Props của `UsageWarningBanners`. */

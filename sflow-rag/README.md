@@ -169,6 +169,21 @@ Bộ giả (máy chưa có khoá Gemini) coi khoá bắt đầu bằng `AIza` ho
 
 Ba điểm cuối nội bộ (`/internal/personal-data/{userId}`, `…/anonymize`, `/internal/storage/knowledge-files`) dành cho service Java: gửi mã thông báo của người thao tác **và** tiêu đề `X-Internal-Token` (giá trị `SFLOW_INTERNAL_TOKEN` trong `.env`) — Swagger không tự gửi tiêu đề này, thử bằng `curl`.
 
+## Mở giao diện thật với rag-service ở máy
+
+BE giả lập có thêm một cổng cho giao diện `sflow-frontend` (`dev/be_stub/fe_gateway.py`): màn đăng nhập doanh nghiệp, đăng nhập, `/me`, thông báo (rỗng), bảng điều khiển (rỗng), cây đơn vị / vai trò / chức danh cho ô chọn phạm vi. Mọi yêu cầu `/api/t/ai/**`, `/api/t/knowledge/**` được chuyển nguyên sang rag-service. Nhờ vậy mở được 7 màn kho tri thức và trợ lý mà không cần service Java.
+
+```bash
+# trong sflow-rag/ — hai cửa sổ, nghe ở 127.0.0.1 (trên Windows, "localhost" thử IPv6 trước, mỗi kết nối mới chậm ~2 giây)
+uv run uvicorn --factory dev.be_stub.app:create_stub_app --host 127.0.0.1 --port 9000
+SFLOW_BE_BASE_URL=http://127.0.0.1:9000 uv run uvicorn --factory sflow_rag.main:create_app --host 127.0.0.1 --port 8086
+
+# trong sflow-frontend/ — cổng riêng, không đụng máy chủ dev đang chạy
+VITE_DEV_PROXY_TARGET=http://127.0.0.1:9000 npx vite --mode http --port 5174
+```
+
+Mở `http://localhost:5174/t/minhlong/login`. Đăng nhập bằng tên trong `--list` của `dev.mint_token` (ví dụ `admin`, `nv.ca1`, `nv.ns`). **BE giả lập không kiểm mật khẩu** — gõ gì cũng được. Cổng chỉ để thử giao diện; các màn ngoài tri thức và trợ lý (tổ chức, mẫu đơn, đơn…) báo lỗi vì BE giả lập không có.
+
 ## Đánh giá chất lượng và thực nghiệm
 
 Bộ đánh giá ở `eval/` chạy bộ câu hỏi vàng (`tests/fixtures/rag/golden-set.json`) trên PostgreSQL dùng một lần (cần Docker), nạp toàn bộ tài liệu hư cấu rồi đo: Hit@5, MRR, rò rỉ ngoài phạm vi / chéo doanh nghiệp, quét ngưỡng có căn cứ, bốn cấu hình tìm (theo nghĩa / kết hợp từ khoá × HNSW / quét tuần tự), luồng hỏi đáp đầy đủ, thời gian đánh chỉ mục PDF 10 → 300 trang.
@@ -282,7 +297,7 @@ sflow-rag/
 │   ├── tools/             bốn hàm tra cứu đơn chỉ đọc khai cho mô hình, chạy bằng API đơn với mã thông báo người hỏi
 │   └── devtools/          /dev/whoami, /dev/retrieve — chỉ ở môi trường dev
 ├── dev/
-│   ├── be_stub/           BE giả lập + dữ liệu mẫu JSON
+│   ├── be_stub/           BE giả lập + dữ liệu mẫu JSON + cổng cho giao diện (fe_gateway.py)
 │   ├── db-init/           cài vector, unaccent vào template1 khi cụm dev khởi tạo
 │   ├── reset_db.py        dựng CSDL mỗi doanh nghiệp + kiểm cô lập
 │   ├── mint_token.py      ký mã thông báo thử

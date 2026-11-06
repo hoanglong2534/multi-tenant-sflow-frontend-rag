@@ -48,5 +48,11 @@ def test_meta_tinh_tong_so_trang_lam_tron_len() -> None:
         "size": 20,
         "totalElements": 45,
         "totalPages": 3,
-        "sort": ["createdAt,desc"],
+        "sort": "createdAt,desc",
     }
+
+
+def test_meta_sort_la_chuoi_noi_cac_cap_bang_cham_phay() -> None:
+    """`meta.sort` là chuỗi như kiểu trang của giao diện; nhiều cặp nối bằng `;`."""
+    request = parse_page_request(0, 20, ["docName,asc", "createdAt,desc"], {"docName", "createdAt"}, DEFAULT_SORT)
+    assert page_meta(request, 0).sort == "docName,asc;createdAt,desc"

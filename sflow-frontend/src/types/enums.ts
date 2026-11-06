@@ -360,7 +360,7 @@ export type KnowledgeStage = (typeof KNOWLEDGE_STAGES)[number];
  * Lý do một tài liệu xử lý lỗi: bản quét ảnh không có chữ · vượt trần số đoạn của gói · hết số lần thử · vượt số trang hoặc
  * số dòng.
  */
-export const KNOWLEDGE_FAILURE_REASONS = ['SCANNED', 'CHUNK_LIMIT', 'RETRY_EXHAUSTED', 'TOO_LARGE'] as const;
+export const KNOWLEDGE_FAILURE_REASONS = ['SCANNED', 'CHUNK_LIMIT', 'RETRY_EXHAUSTED', 'TOO_LARGE', 'UNREADABLE'] as const;
 /** Một lý do lỗi tài liệu, lấy từ `KNOWLEDGE_FAILURE_REASONS`. */
 export type KnowledgeFailureReason = (typeof KNOWLEDGE_FAILURE_REASONS)[number];
 

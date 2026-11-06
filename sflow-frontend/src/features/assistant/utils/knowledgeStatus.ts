@@ -10,8 +10,11 @@ import type { KnowledgeFailure, KnowledgeRow } from '../types/knowledge';
 /** Hai trạng thái còn đang chạy: chờ xử lý và đang xử lý. */
 const BUSY_STATUSES: readonly DocStatus[] = ['UPLOADED', 'PROCESSING'];
 
-/** Câu báo ứng với từng lý do lỗi. */
-const FAILURE_MESSAGE: Record<KnowledgeFailureReason, MsgCode> = {
+/**
+ * Câu báo ứng với từng lý do lỗi. Tệp không đọc được (hỏng, có mật khẩu, không có chữ) chưa có mã câu báo riêng trong
+ * tài liệu nên không có ở đây — giao diện dùng câu riêng của trang (EP-11-03).
+ */
+const FAILURE_MESSAGE: Record<Exclude<KnowledgeFailureReason, 'UNREADABLE'>, MsgCode> = {
   SCANNED: 'MSG-127',
   CHUNK_LIMIT: 'MSG-121',
   RETRY_EXHAUSTED: 'MSG-128',
@@ -34,8 +37,9 @@ export function hasBusyDocument(rows: readonly KnowledgeRow[]): boolean {
   return rows.some(isBusy);
 }
 
-/** Mã câu báo của một lỗi tài liệu. */
-export function failureMessageCode(failure: KnowledgeFailure): MsgCode {
+/** Mã câu báo của một lỗi tài liệu; `null` khi lỗi chưa có mã câu báo riêng (tệp không đọc được). */
+export function failureMessageCode(failure: KnowledgeFailure): MsgCode | null {
+  if (failure.reason === 'UNREADABLE') return null;
   return FAILURE_MESSAGE[failure.reason];
 }
 

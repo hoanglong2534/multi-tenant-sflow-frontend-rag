@@ -51,7 +51,8 @@
     "SCANNED": "Bản quét ảnh, không trích được chữ",
     "CHUNK_LIMIT": "Vượt trần số đoạn của gói",
     "RETRY_EXHAUSTED": "Không thành công sau 3 lần thử",
-    "TOO_LARGE": "Vượt số trang hoặc số dòng cho phép"
+    "TOO_LARGE": "Vượt số trang hoặc số dòng cho phép",
+    "UNREADABLE": "Không đọc được nội dung tệp"
   },
   "action": {
     "edit": "Sửa thông tin, phạm vi",
@@ -324,5 +325,8 @@
     "allLoaded": "Đã hiện hết {{n}} phiên",
     "ask": "Hỏi trợ lý",
     "empty": "Bạn chưa đặt câu hỏi nào cho trợ lý ảo. Trợ lý trả lời câu hỏi về quy định nội bộ kèm nguồn, và tra cứu được đơn của bạn."
+  },
+  "failureFull": {
+    "UNREADABLE": "Không đọc được nội dung tệp {{tenTep}} — tệp có thể bị hỏng, có mật khẩu hoặc không chứa chữ. Hãy kiểm tra tệp rồi bấm Thay tệp, hoặc Xử lý lại nếu lỗi do tạm thời."
   }
 }
