@@ -10,7 +10,7 @@ const CATEGORIES_PATH = '/forms/categories';
 
 /** Bộ điều hợp HTTP của cổng lĩnh vực mẫu đơn — gọi máy chủ thật. */
 export const formCategoryHttpApi: FormCategoryApi = {
-  listCategories: () => http.get<FormCategory[]>('EP-06-01', apiPaths.tenant(CATEGORIES_PATH)),
+  listCategories: () => http.getList<FormCategory>('EP-06-01', apiPaths.tenant(CATEGORIES_PATH)),
   createCategory: (input) => http.post<FormCategory>('EP-06-02', apiPaths.tenant(CATEGORIES_PATH), input),
   updateCategory: (id, { categoryName, icon, description }) =>
     http.put<FormCategory>('EP-06-03', apiPaths.tenant(`${CATEGORIES_PATH}/${id}`), { categoryName, icon, description }),

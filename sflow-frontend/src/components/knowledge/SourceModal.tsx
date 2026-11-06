@@ -88,7 +88,7 @@ export function SourceModal({ source, snapshot, onClose }: SourceModalProps) {
       onCancel={close}
       title={source?.docName}
       width={640}
-      destroyOnClose
+      destroyOnHidden
       {...phoneModalProps}
       footer={
         <Flex justify="end" gap={token.marginXS}>

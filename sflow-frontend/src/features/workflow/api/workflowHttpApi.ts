@@ -29,7 +29,7 @@ export const workflowHttpApi: WorkflowApi = {
   deleteWorkflow: (id) => http.delete<void>('EP-07-05', workflowPath(id)),
   duplicateWorkflow: (id, input) => http.post<WorkflowDetail>('EP-07-06', workflowPath(id, '/duplicate'), input),
   archiveWorkflow: (id) => http.post<WorkflowDetail>('EP-07-07', workflowPath(id, '/archive')),
-  listAssignedForms: (id) => http.get<AssignedForm[]>('EP-07-08', workflowPath(id, '/forms')),
+  listAssignedForms: (id) => http.getList<AssignedForm>('EP-07-08', workflowPath(id, '/forms')),
   validateWorkflow: (id) => http.get<WorkflowValidation>('EP-07-09', workflowPath(id, '/validation')),
   publishWorkflow: (id) => http.post<WorkflowDetail>('EP-07-10', workflowPath(id, '/publish')),
   createStep: (workflowId, input) => http.post<WorkflowStep>('EP-07-12', workflowPath(workflowId, '/steps'), input),
@@ -41,7 +41,7 @@ export const workflowHttpApi: WorkflowApi = {
     http.put<WorkflowStep>('EP-07-16', workflowPath(workflowId, `/steps/${stepId}/assignment-rule`), { assignmentRuleType: rule }),
   previewCandidates: (workflowId, input) =>
     http.post<CandidatePreview>('EP-07-17', workflowPath(workflowId, '/steps/candidates-preview'), input),
-  listConditionFields: (workflowId) => http.get<ConditionField[]>('EP-07-18', workflowPath(workflowId, '/condition-fields')),
+  listConditionFields: (workflowId) => http.getList<ConditionField>('EP-07-18', workflowPath(workflowId, '/condition-fields')),
   saveConditions: (workflowId, stepId, conditions) =>
     http.put<WorkflowStep>('EP-07-19', workflowPath(workflowId, `/steps/${stepId}/conditions`), { conditions }),
   evaluateConditions: (workflowId, stepId, input) =>

@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router';
 
 import { MessageText } from '@/components/feedback/MessageText';
+import { QueryErrorView } from '@/components/feedback/QueryStateView';
 import { useNotify } from '@/components/feedback/useNotify';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
@@ -146,7 +147,7 @@ export function EmployeeProfilePage() {
   if (!isCreating && (userQuery.error || !profile)) {
     return (
       <PageContainer>
-        <Alert type="error" showIcon message={<MessageText code="MSG-50" />} />
+        <QueryErrorView error={userQuery.error} onRetry={() => void userQuery.refetch()} />
       </PageContainer>
     );
   }

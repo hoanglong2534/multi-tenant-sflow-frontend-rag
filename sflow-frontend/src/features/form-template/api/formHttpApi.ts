@@ -41,11 +41,11 @@ export const formHttpApi: FormApi = {
   checkWorkflow: (id, workflowId) => http.get<WorkflowCheck>('EP-06-11', formPath(id, '/workflow-check'), { params: { workflowId } }),
   saveFields: (id, fields) => http.put<FormSaveResult>('EP-06-12', formPath(id, '/fields'), { fields }),
   listFieldReferences: (id, fieldKey) =>
-    http.get<FieldReference[]>('EP-06-13', formPath(id, `/fields/${encodeURIComponent(fieldKey)}/references`)),
-  checkPublish: (id) => http.get<PublishCheck[]>('EP-06-14', formPath(id, '/publish-check')),
+    http.getList<FieldReference>('EP-06-13', formPath(id, `/fields/${encodeURIComponent(fieldKey)}/references`)),
+  checkPublish: (id) => http.getList<PublishCheck>('EP-06-14', formPath(id, '/publish-check')),
   publishForm: (id) => http.post<FormDetail>('EP-06-15', formPath(id, '/publish')),
   archiveForm: (id, reason) => http.post<FormDetail>('EP-06-16', formPath(id, '/archive'), { reason }),
   duplicateForm: (id, input) => http.post<FormDetail>('EP-06-17', formPath(id, '/duplicate'), input),
-  listVersions: (id) => http.get<FormVersion[]>('EP-06-18', formPath(id, '/versions')),
+  listVersions: (id) => http.getList<FormVersion>('EP-06-18', formPath(id, '/versions')),
   restoreVersion: (id, sourceVersionId) => http.post<FormDetail>('EP-06-19', formPath(id, '/restore-version'), { sourceVersionId }),
 };

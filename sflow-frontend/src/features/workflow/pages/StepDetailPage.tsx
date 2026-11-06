@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 
 import { MessageText } from '@/components/feedback/MessageText';
+import { QueryErrorView } from '@/components/feedback/QueryStateView';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
@@ -44,7 +45,7 @@ export function StepDetailPage() {
   if (workflowQuery.isLoading) {
     content = <Skeleton active paragraph={{ rows: 12 }} />;
   } else if (workflowQuery.error || !workflow || (!isCreating && !step)) {
-    content = <Alert type="error" showIcon message={<MessageText code="MSG-50" />} />;
+    content = <QueryErrorView error={workflowQuery.error} onRetry={() => void workflowQuery.refetch()} />;
   } else if (isCreating && workflow.steps.length >= MAX_STEPS) {
     content = <Alert type="warning" showIcon message={<MessageText code="MSG-90" />} />;
   } else {

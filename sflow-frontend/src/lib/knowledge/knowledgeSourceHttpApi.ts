@@ -11,5 +11,5 @@ export const knowledgeSourceHttpApi: KnowledgeSourceApi = {
   checkSource: (documentId, fileGeneration) =>
     http.get<SourceAvailability>('EP-11-23', apiPaths.tenant(`/ai/sources/${documentId}`), { params: { generation: fileGeneration } }),
   downloadOriginal: (documentId, fileName) => http.download('EP-11-08', apiPaths.tenant(`/knowledge/documents/${documentId}/file`), fileName),
-  relatedDocuments: (target) => http.get<KnowledgeExcerpt[]>('EP-11-20', apiPaths.tenant('/ai/related-documents'), { params: target }),
+  relatedDocuments: (target) => http.getList<KnowledgeExcerpt>('EP-11-20', apiPaths.tenant('/ai/related-documents'), { params: target }),
 };

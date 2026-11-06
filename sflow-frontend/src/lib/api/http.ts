@@ -23,13 +23,23 @@ function isNestedPage<T>(data: T[] | NestedPage<T> | null): data is NestedPage<T
   return data !== null && !Array.isArray(data) && typeof data === 'object' && 'data' in data;
 }
 
+/** Lỗi "phản hồi không đúng khuôn" — trang hiện câu "Không tải được dữ liệu" tại chỗ thay vì sập. */
+function invalidResponse(endpoint: EndpointCode): AppError {
+  return new AppError({ status: INVALID_RESPONSE_STATUS, code: 'MSG-50', endpoint });
+}
+
 /**
  * Đưa phần `data` + `meta` của một danh sách về dạng trang chuẩn. Chịu được ba cách máy chủ trả khác tài liệu API:
  * trang bọc hai lớp, `data` rỗng (`null`) khi không có dòng nào, và thiếu `meta` (EP-03-08).
+ * `data` là đối tượng khác (ví dụ `{ positions: [...] }`) thì báo lỗi tải — coi là danh sách rỗng sẽ làm trang
+ * hiện "chưa có dữ liệu" trong khi máy chủ có trả dòng.
  */
-function normalizePage<T>(data: T[] | NestedPage<T> | null, meta: PageMeta | null): Page<T> {
+function normalizePage<T>(endpoint: EndpointCode, data: T[] | NestedPage<T> | null, meta: PageMeta | null): Page<T> {
   const inner = isNestedPage(data) ? data : { data, meta };
-  const items = Array.isArray(inner.data) ? inner.data : [];
+  if (inner.data !== null && inner.data !== undefined && !Array.isArray(inner.data)) {
+    throw invalidResponse(endpoint);
+  }
+  const items = inner.data ?? [];
   const pageMeta = inner.meta ?? meta;
   if (pageMeta) {
     return { items, meta: pageMeta };
@@ -38,10 +48,19 @@ function normalizePage<T>(data: T[] | NestedPage<T> | null, meta: PageMeta | nul
   return { items, meta: fallbackMeta };
 }
 
-/** Gửi yêu cầu và trả nguyên envelope; gắn mã điểm cuối để lỗi biết từ đâu ra. */
+/**
+ * Gửi yêu cầu và trả nguyên envelope; gắn mã điểm cuối để lỗi biết từ đâu ra.
+ * Thân phản hồi không đọc được thành JSON (Axios khi đó trả nguyên chuỗi, không báo lỗi) thì báo lỗi tải —
+ * không thì `data` thành `undefined` và trang hiện "chưa có dữ liệu" sai sự thật. Thân rỗng (204) vẫn cho qua.
+ */
 async function request<T>(endpoint: EndpointCode, config: AxiosRequestConfig): Promise<ApiResponse<T>> {
-  const response = await apiClient.request<ApiResponse<T>>({ ...config, sflowEndpoint: endpoint });
-  return response.data;
+  const response = await apiClient.request<ApiResponse<T> | string>({ ...config, sflowEndpoint: endpoint });
+  const body = response.data;
+  if (typeof body === 'string') {
+    if (body.trim() !== '') throw invalidResponse(endpoint);
+    return { success: true, data: undefined as T, meta: null, error: null };
+  }
+  return body;
 }
 
 /** Bộ hàm gọi API có kiểu. `endpoint` là mã điểm cuối dạng `EP-xx-yy`, chỉ để gỡ lỗi và xử lý lỗi. */
@@ -55,7 +74,18 @@ export const http = {
   /** GET danh sách phân trang, trả cả dòng lẫn `meta` (trang, cỡ trang, tổng số). */
   async getPage<T>(endpoint: EndpointCode, url: string, config?: Config): Promise<Page<T>> {
     const envelope = await request<T[] | NestedPage<T> | null>(endpoint, { ...config, url, method: 'GET' });
-    return normalizePage(envelope.data, envelope.meta);
+    return normalizePage(endpoint, envelope.data, envelope.meta);
+  },
+
+  /**
+   * GET một danh sách không phân trang (mảng). Máy chủ trả khác mảng thì báo lỗi tải thay vì để trang gọi `.map` rồi sập;
+   * `data: null` coi là danh sách rỗng.
+   */
+  async getList<T>(endpoint: EndpointCode, url: string, config?: Config): Promise<T[]> {
+    const envelope = await request<T[] | null>(endpoint, { ...config, url, method: 'GET' });
+    if (envelope.data === null || envelope.data === undefined) return [];
+    if (!Array.isArray(envelope.data)) throw invalidResponse(endpoint);
+    return envelope.data;
   },
 
   /** POST kèm thân, trả phần `data`. */
@@ -115,5 +145,5 @@ export function isObject(value: unknown): value is Record<string, unknown> {
  */
 export function requireShape<T>(endpoint: EndpointCode, data: T, isValid: (value: unknown) => boolean): T {
   if (isValid(data)) return data;
-  throw new AppError({ status: INVALID_RESPONSE_STATUS, code: 'MSG-50', endpoint });
+  throw invalidResponse(endpoint);
 }

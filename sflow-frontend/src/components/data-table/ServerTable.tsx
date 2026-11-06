@@ -7,18 +7,17 @@
  * Trên điện thoại chân bảng bỏ ô chọn số dòng mỗi trang và dùng dạng phân trang gọn để vừa một hàng. Hẹp hơn khổ máy tính
  * thì bảng nhiều cột tự cuộn ngang trong khung, trang không cuộn ngang.
  */
-import { Button, Result, Skeleton, Table, type TableProps } from 'antd';
+import { Button, Skeleton, Table, type TableProps } from 'antd';
 import type { SorterResult } from 'antd/es/table/interface';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
 
 import { EmptyState } from '@/components/feedback/EmptyState';
-import { MessageText } from '@/components/feedback/MessageText';
+import { QueryErrorView } from '@/components/feedback/QueryStateView';
 import { useStaggerReveal } from '@/components/motion/useStaggerReveal';
 import { isMobileScreen, screenOfPathname } from '@/config/screens';
 import { useViewport } from '@/hooks/useViewport';
-import { isAppError } from '@/lib/api/envelope';
 import { PAGE_SIZES, type Page } from '@/lib/api/pagination';
 
 /** Props của `ServerTable`; nhận thêm mọi props của antd Table trừ phần dữ liệu và phân trang (bảng tự lo). */
@@ -76,13 +75,7 @@ export function ServerTable<T extends object>(props: ServerTableProps<T>) {
   const scrollInsideTable = isBelowDesktop && !isPhoneLayout && tableProps.scroll === undefined && tableProps.tableLayout !== 'fixed';
 
   if (error && !page) {
-    return (
-      <Result
-        status="warning"
-        title={<MessageText code="MSG-50" reference={isAppError(error) ? error.reference : null} />}
-        extra={<Button onClick={onRetry}>{t('action.retry')}</Button>}
-      />
-    );
+    return <QueryErrorView error={error} onRetry={onRetry} />;
   }
   if (loading && !page) {
     return <Skeleton active paragraph={{ rows: 6 }} />;

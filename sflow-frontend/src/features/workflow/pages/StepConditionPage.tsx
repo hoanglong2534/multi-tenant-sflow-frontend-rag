@@ -11,7 +11,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 
 import { DisabledReason } from '@/components/feedback/DisabledReason';
-import { MessageText } from '@/components/feedback/MessageText';
+import { QueryErrorView } from '@/components/feedback/QueryStateView';
 import { FormActions } from '@/components/form/FormActions';
 import { FormErrorAlert } from '@/components/form/FormErrorAlert';
 import { UnsavedChangesDialog } from '@/components/modal/UnsavedChangesDialog';
@@ -309,7 +309,15 @@ export function StepConditionPage() {
   if (workflowQuery.isLoading || fieldsQuery.isLoading) {
     content = <Skeleton active paragraph={{ rows: 8 }} />;
   } else if (workflowQuery.error || fieldsQuery.error || !workflow || !step) {
-    content = <Alert type="error" showIcon message={<MessageText code="MSG-50" />} />;
+    content = (
+      <QueryErrorView
+        error={workflowQuery.error ?? fieldsQuery.error}
+        onRetry={() => {
+          void workflowQuery.refetch();
+          void fieldsQuery.refetch();
+        }}
+      />
+    );
   } else {
     content = <ConditionEditor key={step.id} workflow={workflow} step={step} fields={fieldsQuery.data ?? []} />;
   }

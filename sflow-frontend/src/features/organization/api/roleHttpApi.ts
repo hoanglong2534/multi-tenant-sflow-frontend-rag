@@ -14,5 +14,5 @@ export const roleHttpApi: RoleApi = {
   createRole: (input) => http.post<RoleDetail>('EP-05-18', apiPaths.tenant('/roles'), input),
   updateRole: (id, input) => http.put<RoleDetail>('EP-05-19', apiPaths.tenant(`/roles/${id}`), input),
   deleteRole: (id) => http.delete<void>('EP-05-20', apiPaths.tenant(`/roles/${id}`)),
-  listPermissionGroups: () => http.get<PermissionGroupData[]>('EP-05-21', apiPaths.tenant('/permissions')),
+  listPermissionGroups: () => http.getList<PermissionGroupData>('EP-05-21', apiPaths.tenant('/permissions')),
 };

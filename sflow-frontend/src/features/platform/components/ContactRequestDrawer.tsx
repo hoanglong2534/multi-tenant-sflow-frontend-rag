@@ -75,7 +75,7 @@ export function ContactRequestDrawer({ request, onClose }: ContactRequestDrawerP
       onClose={close}
       width={DRAWER_WIDTH}
       title={request ? t('contactRequests.detailTitle', { company: request.companyName }) : null}
-      destroyOnClose
+      destroyOnHidden
     >
       {request ? (
         <Flex vertical gap={token.marginLG}>

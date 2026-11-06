@@ -33,7 +33,7 @@ export const isolationHttpApi: IsolationApi = {
       'EP-01-03',
       apiPaths.tenancy(`/${encodeURIComponent(fakeTenantCode)}/isolation-check`),
     ),
-  listTenantPools: () => http.get<TenantPool[]>('EP-01-04', apiPaths.admin('/isolation/pools')),
+  listTenantPools: () => http.getList<TenantPool>('EP-01-04', apiPaths.admin('/isolation/pools')),
   async checkNameCollision({ deptCode, username }) {
     // Axios bỏ qua tham số `undefined` — ô để trống thì không gửi
     const params = { deptCode: deptCode?.trim() || undefined, username: username?.trim() || undefined };

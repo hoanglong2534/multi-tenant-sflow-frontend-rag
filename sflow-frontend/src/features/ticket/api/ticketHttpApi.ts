@@ -103,7 +103,7 @@ export const ticketHttpApi: TicketApi = {
     const ticket = await http.get<TicketDetail>('EP-08-14', ticketPath(id));
     return requireShape('EP-08-14', ticket, isTicketDetail);
   },
-  getTimeline: (id, round) => http.get<TimelineEntry[]>('EP-08-15', ticketPath(id, '/timeline'), { params: { round } }),
+  getTimeline: (id, round) => http.getList<TimelineEntry>('EP-08-15', ticketPath(id, '/timeline'), { params: { round } }),
   recallTicket: (id, input) => http.post<TicketDetail>('EP-08-23', ticketPath(id, '/recall'), input),
   requestCancel: (id, reason) => http.post<void>('EP-08-24', ticketPath(id, '/cancel-requests'), { reason }),
   approveStep: (id, input) => http.post<TicketDetail>('EP-08-16', ticketPath(id, '/approve'), input),
@@ -121,7 +121,7 @@ export const ticketHttpApi: TicketApi = {
     return page.items;
   },
   reassignStep: (id, input) => http.post<TicketDetail>('EP-08-22', ticketPath(id, '/reassign'), input),
-  getTransferCandidates: (id, q) => http.get<CandidatePerson[]>('EP-08-25', ticketPath(id, '/transfer-candidates'), { params: { q: q.trim() || undefined } }),
+  getTransferCandidates: (id, q) => http.getList<CandidatePerson>('EP-08-25', ticketPath(id, '/transfer-candidates'), { params: { q: q.trim() || undefined } }),
   requestTransfer: (id, input) => http.post<void>('EP-08-26', ticketPath(id, '/transfer-requests'), input),
   resubmitTicket: (id, input) => http.post<TicketDetail>('EP-08-27', ticketPath(id, '/resubmit'), input),
   cancelOwnTicket: (id, version) => http.post<TicketDetail>('EP-08-46', ticketPath(id, '/cancel'), { version }),

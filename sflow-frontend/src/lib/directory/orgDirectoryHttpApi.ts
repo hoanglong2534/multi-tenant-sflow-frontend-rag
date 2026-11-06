@@ -12,7 +12,7 @@ const LIST_LIMIT = 100;
 /** Bộ điều hợp HTTP của danh mục tổ chức — gọi máy chủ thật. */
 export const orgDirectoryHttpApi: OrgDirectoryApi = {
   getDepartmentTree: () =>
-    http.get<DirectoryDepartment[]>('EP-05-07', apiPaths.tenantDirect('/orgs/departments/tree')),
+    http.getList<DirectoryDepartment>('EP-05-07', apiPaths.tenantDirect('/orgs/departments/tree')),
   listRoles: async () => {
     const page = await http.getPage<DirectoryRole>('EP-05-16', apiPaths.tenant('/roles'), {
       params: toPageParams({ page: 0, size: LIST_LIMIT, sort: ['roleName,asc'] }),

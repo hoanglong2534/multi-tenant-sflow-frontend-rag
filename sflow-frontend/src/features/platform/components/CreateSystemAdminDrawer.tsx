@@ -81,7 +81,7 @@ export function CreateSystemAdminDrawer({ open, onClose }: CreateSystemAdminDraw
   };
 
   return (
-    <Drawer open={open} onClose={close} width={DRAWER_WIDTH} title={t('accounts.createTitle')} destroyOnClose>
+    <Drawer open={open} onClose={close} width={DRAWER_WIDTH} title={t('accounts.createTitle')} destroyOnHidden>
       <Form<SystemAdminCreateInput>
         form={form}
         layout="vertical"

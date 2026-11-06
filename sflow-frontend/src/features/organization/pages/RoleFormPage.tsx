@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router';
 
 import { MessageText } from '@/components/feedback/MessageText';
+import { QueryErrorView } from '@/components/feedback/QueryStateView';
 import { FormActions } from '@/components/form/FormActions';
 import { FormErrorAlert } from '@/components/form/FormErrorAlert';
 import { useServerFieldErrors } from '@/components/form/useServerFieldErrors';
@@ -280,7 +281,15 @@ export function RoleFormPage() {
     content = <Skeleton active paragraph={{ rows: 10 }} />;
   } else if (catalog.error || roleQuery.error) {
     // Không nạp được danh mục quyền thì không cho lưu — tránh ghi đè tập quyền bằng danh sách rỗng
-    content = <Alert type="error" showIcon message={<MessageText code="MSG-50" />} />;
+    content = (
+      <QueryErrorView
+        error={catalog.error ?? roleQuery.error}
+        onRetry={() => {
+          void catalog.refetch();
+          void roleQuery.refetch();
+        }}
+      />
+    );
   } else {
     content = <RoleEditor key={`${sourceId ?? 'new'}`} role={role} isCopy={copyFromId !== null} groups={toGroupEntries(catalog.data)} />;
   }

@@ -23,5 +23,5 @@ export const notificationHttpApi: NotificationApi = {
   markRead: (id) => http.patch<NotificationItem>('EP-09-03', apiPaths.tenant(`/notifications/${id}/read`)),
   markAllRead: () => http.post<MarkAllReadResponse>('EP-09-04', apiPaths.tenant('/notifications/read-all')),
   listPlatformAlerts: (days) =>
-    http.get<PlatformAlert[]>('EP-03-49', apiPaths.admin('/notifications'), { params: { days } }),
+    http.getList<PlatformAlert>('EP-03-49', apiPaths.admin('/notifications'), { params: { days } }),
 };

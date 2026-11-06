@@ -1,5 +1,5 @@
 /** Bộ điều hợp HTTP của cổng hợp đồng và hoá đơn phía doanh nghiệp. */
-import { http } from '@/lib/api/http';
+import { http, isObject, requireShape } from '@/lib/api/http';
 import { toPageParams } from '@/lib/api/pagination';
 import { apiPaths } from '@/lib/api/paths';
 
@@ -15,7 +15,9 @@ export const tenantBillingHttpApi: TenantBillingApi = {
     const page = await http.getPage<TenantSubscription>('EP-03-50', apiPaths.tenantDirect('/billing/subscriptions'), {
       params: toPageParams({ page: 0, size: 1 }),
     });
-    return (page.meta as unknown as { overview: TenantBillingOverview }).overview;
+    const overview = (page.meta as unknown as { overview?: TenantBillingOverview }).overview;
+    // Máy chủ không trả khối này thì báo lỗi tải ở phần đầu trang — trả `undefined` làm truy vấn hỏng không rõ lý do
+    return requireShape('EP-03-50', overview as TenantBillingOverview, isObject);
   },
   async listSubscriptions() {
     const page = await http.getPage<TenantSubscription>('EP-03-50', apiPaths.tenantDirect('/billing/subscriptions'), {

@@ -12,6 +12,7 @@ import { useParams, useSearchParams } from 'react-router';
 import { DisabledReason } from '@/components/feedback/DisabledReason';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { MessageText } from '@/components/feedback/MessageText';
+import { QueryErrorView } from '@/components/feedback/QueryStateView';
 import { useNotify } from '@/components/feedback/useNotify';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
@@ -262,7 +263,7 @@ export function WorkflowStepsPage() {
   if (workflowQuery.isLoading) {
     content = <Skeleton active paragraph={{ rows: 8 }} />;
   } else if (workflowQuery.error) {
-    content = <Alert type="error" showIcon message={<MessageText code="MSG-50" />} />;
+    content = <QueryErrorView error={workflowQuery.error} onRetry={() => void workflowQuery.refetch()} />;
   } else if (editingId !== null && workflow) {
     content = <WorkflowEditor workflow={workflow} />;
   } else {

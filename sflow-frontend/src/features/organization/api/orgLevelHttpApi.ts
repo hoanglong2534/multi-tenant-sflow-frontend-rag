@@ -8,7 +8,7 @@ import type { OrgLevelApi } from './orgLevelApi';
 
 /** Bộ điều hợp HTTP của cổng cấp tổ chức — gọi máy chủ thật. */
 export const orgLevelHttpApi: OrgLevelApi = {
-  listOrgLevels: () => http.get<OrgLevel[]>('EP-05-01', apiPaths.tenantDirect('/orgs/levels')),
+  listOrgLevels: () => http.getList<OrgLevel>('EP-05-01', apiPaths.tenantDirect('/orgs/levels')),
   createOrgLevel: (input) => http.post<OrgLevel>('EP-05-02', apiPaths.tenantDirect('/orgs/levels'), input),
   updateOrgLevel: (id, input) => http.put<OrgLevel>('EP-05-03', apiPaths.tenantDirect(`/orgs/levels/${id}`), input),
   reorderOrgLevels: (orderedIds) => http.put<OrgLevel[]>('EP-05-04', apiPaths.tenantDirect('/orgs/levels/order'), { orderedIds }),

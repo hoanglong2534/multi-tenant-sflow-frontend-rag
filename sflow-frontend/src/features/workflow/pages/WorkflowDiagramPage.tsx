@@ -13,7 +13,7 @@ import { FlowDiagram, type FlowDiagramStep } from '@/components/diagram/FlowDiag
 import { layoutFlow } from '@/components/diagram/layoutFlow';
 import { ZoomPanViewport } from '@/components/diagram/ZoomPanViewport';
 import { EmptyState } from '@/components/feedback/EmptyState';
-import { MessageText } from '@/components/feedback/MessageText';
+import { QueryErrorView } from '@/components/feedback/QueryStateView';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
 import { SectionCard } from '@/components/page/SectionCard';
@@ -179,7 +179,7 @@ export function WorkflowDiagramPage() {
   if (workflowQuery.isLoading) {
     content = <Skeleton active paragraph={{ rows: 10 }} />;
   } else if (workflowQuery.error || !workflow) {
-    content = <Alert type="error" showIcon message={<MessageText code="MSG-50" />} />;
+    content = <QueryErrorView error={workflowQuery.error} onRetry={() => void workflowQuery.refetch()} />;
   } else {
     content = <DiagramView workflow={workflow} />;
   }

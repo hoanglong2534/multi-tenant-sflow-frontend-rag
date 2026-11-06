@@ -8,7 +8,7 @@ import type { PublicSiteApi } from './publicSiteApi';
 
 /** Bộ điều hợp HTTP của trang giới thiệu — gọi máy chủ thật. */
 export const publicSiteHttpApi: PublicSiteApi = {
-  listPublicPackages: () => http.get<PublicPackage[]>('EP-03-57', apiPaths.publicSite('/packages')),
+  listPublicPackages: () => http.getList<PublicPackage>('EP-03-57', apiPaths.publicSite('/packages')),
   async submitContactRequest(input) {
     await http.post<unknown>('EP-03-58', apiPaths.publicSite('/contact-requests'), input);
   },

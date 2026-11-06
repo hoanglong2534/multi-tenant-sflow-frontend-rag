@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { MessageText } from '@/components/feedback/MessageText';
+import { QueryErrorView } from '@/components/feedback/QueryStateView';
 import { FormActions } from '@/components/form/FormActions';
 import { FormErrorAlert } from '@/components/form/FormErrorAlert';
 import { useServerFieldErrors } from '@/components/form/useServerFieldErrors';
@@ -75,6 +76,8 @@ function ProfileEditor({ profile }: { profile: MyProfile }) {
   const watched = Form.useWatch([], form) as ProfileFormValues | undefined;
   const isDirty = watched !== undefined && snapshot(watched) !== snapshot(initialValues);
   const [languageError, setLanguageError] = useState(false);
+  // Máy chủ thiếu danh sách vai trò thì hiện "—" như các trường thiếu khác, không để trang sập
+  const roleNames = profile.roleNames ?? [];
   const empty = '—';
 
   const save = async (values: ProfileFormValues) => {
@@ -118,8 +121,8 @@ function ProfileEditor({ profile }: { profile: MyProfile }) {
               <Descriptions.Item label={t('c_org:users.position')}>{profile.positionName ?? empty}</Descriptions.Item>
               <Descriptions.Item label={t('c_org:users.roles')}>
                 <Flex wrap gap={token.marginXXS}>
-                  {profile.roleNames.length > 0
-                    ? profile.roleNames.map((name) => (
+                  {roleNames.length > 0
+                    ? roleNames.map((name) => (
                         <Tag key={name} style={{ marginInlineEnd: 0 }}>
                           {name}
                         </Tag>
@@ -189,7 +192,7 @@ export function ProfilePage() {
   const profile = useMyProfile();
   let content;
   if (profile.isLoading) content = <Skeleton active paragraph={{ rows: 10 }} />;
-  else if (profile.error || !profile.data) content = <Alert type="error" showIcon message={<MessageText code="MSG-50" />} />;
+  else if (profile.error || !profile.data) content = <QueryErrorView error={profile.error} onRetry={() => void profile.refetch()} />;
   else content = <ProfileEditor key={profile.data.username} profile={profile.data} />;
   return (
     <PageContainer>
