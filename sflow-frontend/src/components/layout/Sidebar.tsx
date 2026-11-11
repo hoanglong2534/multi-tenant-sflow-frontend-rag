@@ -15,6 +15,7 @@ import {
   RobotOutlined,
   SettingOutlined,
   ShopOutlined,
+  LineChartOutlined,
 } from '@ant-design/icons';
 import { Menu } from 'antd';
 import type { MenuProps } from 'antd';
@@ -70,6 +71,13 @@ export function Sidebar({ tree, entries, tenantCode, selected, onNavigate }: Sid
       .filter((entry) => entry.group === null)
       .map((entry) => ({ key: entry.code, icon: <DashboardOutlined />, label: label(entry) }));
     const groups = [...new Set(entries.flatMap((entry) => (entry.group ? [entry.group] : [])))];
+    const monitoringItem = tree === 'admin'
+      ? [{
+          key: 'external:grafana',
+          icon: <LineChartOutlined />,
+          label: t('common:menu.monitoringLogs'),
+        }]
+      : [];
     return [
       ...top,
       ...groups.map((group) => ({
@@ -78,8 +86,9 @@ export function Sidebar({ tree, entries, tenantCode, selected, onNavigate }: Sid
         label: t(`common:menu.group.${group}`),
         children: entries.filter((entry) => entry.group === group).map((entry) => ({ key: entry.code, label: label(entry) })),
       })),
+      ...monitoringItem,
     ];
-  }, [entries, t]);
+  }, [entries, t, tree]);
 
   const openGroup = entries.find((entry) => entry.code === selected)?.group;
 
@@ -92,6 +101,10 @@ export function Sidebar({ tree, entries, tenantCode, selected, onNavigate }: Sid
       defaultOpenKeys={openGroup ? [`group:${openGroup}`] : []}
       style={{ borderInlineEnd: 'none' }}
       onClick={({ key }) => {
+        if (key === 'external:grafana') {
+          window.open('/admin/grafana/', '_blank', 'noopener,noreferrer');
+          return;
+        }
         const code = key as MenuEntry['code'];
         navigate(pathOf(code, { tenantCode: tenantCode ?? '' }, tree));
         onNavigate?.();

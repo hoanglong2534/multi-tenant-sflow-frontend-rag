@@ -60,6 +60,7 @@
     "searchTicketTitle": "Find a request by code"
   },
   "menu": {
+    "monitoringLogs": "System log monitoring",
     "group": {
       "packages": "Service packages",
       "tenants": "Tenants",

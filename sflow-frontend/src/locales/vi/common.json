@@ -60,6 +60,7 @@
     "searchTicketTitle": "Tìm đơn theo mã"
   },
   "menu": {
+    "monitoringLogs": "Giám sát log hệ thống",
     "group": {
       "packages": "Gói dịch vụ",
       "tenants": "Doanh nghiệp",
