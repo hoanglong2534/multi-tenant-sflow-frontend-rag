@@ -151,7 +151,13 @@ class Settings(BaseSettings):
     def resolved_llm_provider(self) -> LlmProvider:
         """Nơi gọi mô hình sau khi xét khoá: khai rõ thì theo khai báo; để trống thì có khoá dùng Gemini, chưa có khoá
         thì dùng bộ giả — chỉ được ở dev, chạy thật thiếu khoá là dừng ngay lúc khởi động."""
-        has_key = self.gemini_api_key is not None and self.gemini_api_key.get_secret_value().strip() != ""
+        gemini_key = self.gemini_api_key.get_secret_value().strip() if self.gemini_api_key is not None else ""
+        has_key = bool(gemini_key)
+        if gemini_key in {
+            "YOUR_ACTUAL_GEMINI_KEY",
+            "REPLACE_WITH_GEMINI_API_KEY",
+        }:
+            has_key = False
         provider = self.llm_provider or (LlmProvider.GEMINI if has_key else LlmProvider.FAKE)
         if provider is LlmProvider.GEMINI and not has_key:
             raise ValueError("LLM_PROVIDER=gemini cần GEMINI_API_KEY")

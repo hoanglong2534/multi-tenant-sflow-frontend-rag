@@ -60,6 +60,19 @@ export function ProvisionSteps({ progress }: ProvisionStepsProps) {
                   {progress.error}
                 </Typography.Text>
               ) : null}
+              {step.name === 'ACTIVATE' && progress.credentialEmail ? (
+                <Typography.Text
+                  type={progress.credentialEmail.status === 'FAILED' ? 'danger' : 'secondary'}
+                  style={{ fontSize: token.fontSizeSM }}
+                >
+                  {t(`provision.email.${progress.credentialEmail.status}`, {
+                    attempts: progress.credentialEmail.attempts ?? 0,
+                  })}
+                  {progress.credentialEmail.status === 'FAILED' && progress.credentialEmail.lastError
+                    ? ` — ${progress.credentialEmail.lastError}`
+                    : null}
+                </Typography.Text>
+              ) : null}
             </Flex>
           </Flex>
         );

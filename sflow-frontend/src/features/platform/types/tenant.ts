@@ -130,6 +130,13 @@ export interface ProvisionProgress {
   status: TenantStatus;
   /** Sáu bước con. */
   steps: ProvisionStep[];
+  /** Trạng thái thư tài khoản quản trị đầu tiên. */
+  credentialEmail?: {
+    status: 'NOT_QUEUED' | 'PENDING' | 'SENDING' | 'SENT' | 'FAILED';
+    attempts?: number;
+    lastError?: string | null;
+    sentAt?: string | null;
+  };
   /** Lý do lỗi kèm tên bước; `null` khi không lỗi. */
   error: string | null;
 }

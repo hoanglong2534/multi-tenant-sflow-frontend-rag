@@ -5,8 +5,8 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Tài liệu Kiến trúc và Đặc tả Triển khai Hạ tầng — INF-MTA-01 |
-| **Phiên bản** | v2.1 |
-| **Ngày cập nhật** | 03/11/2026 |
+| **Phiên bản** | v3.0 |
+| **Ngày cập nhật** | 11/11/2026 |
 | **Trạng thái** | Draft — Phase 1 (Hạ tầng) đã chạy và xác minh trên cụm K3s |
 
 > **Nguồn số liệu.** Namespace, tên service và số liệu RAM lấy trực tiếp từ `kubectl top` và `kubectl get` trên máy thực (13/10/2026).
@@ -69,13 +69,25 @@ flannel-iface: "sflow"
 - Cung cấp SSL/TLS tự động và cho phép Webhook (VNPay IPN) gọi ngược về máy dev.
 - **Token của tunnel là bí mật** (`NFR-15`): để trong Secret tạo bằng `kubectl create secret`, không ghi vào manifest đưa lên Git. Token đã lộ thì thu hồi trên trang quản trị Cloudflare và cấp lại.
 
-### 2.3. Multi-tenancy: Shared Cluster — Database-per-Tenant
+### 2.3. Multi-tenancy: Cluster-per-Tenant
 
-- **Không tạo Pod riêng cho từng tenant** (tránh bùng nổ tài nguyên).
-- 1 cụm Backend chung (8 microservices), 1 cụm Database chung (CloudNativePG HA).
-- **Mỗi tenant một cơ sở dữ liệu riêng** `tenant_<mã>` trong cùng cụm PostgreSQL, cộng một **Master DB** cho nền tảng (`ADR-01`). Không bảng nào trong Tenant DB có cột `tenant_id` — ranh giới cô lập là chính cơ sở dữ liệu.
-- Mỗi yêu cầu: `TenantFilter` (thư viện `libs/common`, chạy trong bảy service Java) lấy `tenant` từ JWT claim, nạp vào `TenantContext`, bộ định tuyến nguồn dữ liệu chọn **bể kết nối của đúng tenant đó**; khối `finally` luôn xoá ngữ cảnh (`04` §4.6). `rag-service` viết bằng Python làm việc tương đương: đọc `tenant` từ JWT, cấp kết nối của đúng tenant cho từng yêu cầu, trả lại trong `finally` (`11` §4.8).
-- Mọi service phục vụ tenant cùng mở kết nối tới **cùng một Tenant DB** của tenant đang phục vụ — service không có cơ sở dữ liệu riêng. Ai được ghi bảng nào chốt ở `05` §9.2.
+- Database master `sflow` chạy trong cluster CNPG nền tảng tại namespace
+  `sflow-postgres-namespace`; database này chỉ giữ metadata, package, billing và
+  lifecycle tenant.
+- Mỗi tenant mới được cấp namespace `tenant-<tenant-code>` và một CNPG `Cluster`
+  tên `postgres`, gồm **2 instance** (primary + replica), 2 PVC, Secret
+  credentials và các Service `postgres-rw`, `postgres-ro`, `postgres-r`.
+- Database tenant là database `tenant` trong cluster riêng; role ứng dụng là
+  `tenant_<tenant-code>_app`. Tenant không dùng chung PostgreSQL pod, PVC, database
+  hoặc role với tenant khác.
+- `org-service` là service duy nhất được cấp RBAC tạo/xoá namespace, Secret và
+  CNPG Cluster. Các service nghiệp vụ chỉ route kết nối theo `TenantContext`; không
+  tự tạo cluster và không chạy tenant migration lúc startup.
+- Mỗi request lấy `tenant` từ JWT claim, nạp vào `TenantContext`, sau đó datasource
+  đọc endpoint và credential mã hoá từ Master DB để kết nối thẳng tới `postgres-rw`
+  của tenant. Context luôn được xoá trong `finally`.
+- Đây là cô lập compute/storage cấp Pod/PVC, phù hợp demo 3–4 tenant trên máy
+  8 CPU, 15 GiB RAM; không triển khai một PostgreSQL pod riêng cho từng service.
 
 ### 2.4. CloudNativePG — HA Database bằng Operator
 
@@ -269,27 +281,29 @@ Ba điều phải giữ khi viết manifest:
 | `cluster-postgres-ro` | `cluster-postgres-ro.sflow-postgres-namespace:5432` | Chỉ đọc (báo cáo nặng) |
 | `cluster-postgres-r` | `cluster-postgres-r.sflow-postgres-namespace:5432` | Round-robin bất kỳ replica |
 
-**Cơ chế Multi-tenant — mỗi tenant một cơ sở dữ liệu:**
+**Cơ chế Master DB và tenant cluster:**
 
-- **Khởi tạo tenant** (`FR-02`, do `platform-service` làm):
-  0. **Một lần khi dựng cụm:** cài `vector` và `unaccent` vào `template1` qua `bootstrap.initdb.postInitTemplateSQL` của manifest (`CREATE EXTENSION vector; CREATE EXTENSION unaccent;`). `vector` **không** thuộc loại *trusted* — tài khoản của tenant không phải siêu người dùng nên không tự cài được, migration nhánh tenant sẽ lỗi *permission denied*. Cài ở `template1` thì mọi cơ sở dữ liệu tạo sau đều có sẵn. Đã thử trên đúng ảnh của cụm (`06` §11.3).
-  1. Kết nối bằng một vai trò quản trị có quyền `CREATEDB` và `CREATEROLE` — vai trò ứng dụng mặc định CloudNativePG tạo ra **không có** hai quyền này.
-  2. `CREATE ROLE tenant_<mã>_app LOGIN PASSWORD '…'` — mỗi tenant một tài khoản, chỉ có quyền trên đúng cơ sở dữ liệu của mình.
-  3. `CREATE DATABASE tenant_<mã> OWNER tenant_<mã>_app`, rồi **`REVOKE CONNECT ON DATABASE tenant_<mã> FROM PUBLIC`** — PostgreSQL mặc định cho mọi vai trò kết nối vào mọi cơ sở dữ liệu; thiếu lệnh này thì tài khoản của tenant A mở được cơ sở dữ liệu của tenant B.
-  4. Chạy Flyway nhánh `db/migration/tenant/` lên cơ sở dữ liệu mới, ghi thông số kết nối (mật khẩu đã mã hoá) vào bảng `tenants` của Master DB.
-- **Nâng cấp cấu trúc** (`FR-08`): `platform-service` chạy Flyway nhánh tenant cho từng tenant đã chọn. **Service khác không chạy migration**, chỉ kiểm cấu trúc lúc khởi động (`05` §9.1).
-- **Mỗi yêu cầu:** service đọc thông số kết nối của tenant từ Master DB (đệm trên Redis), lấy bể kết nối của tenant đó — tạo lười ở lần đầu, đóng sau 30 phút nhàn rỗi.
-- **Sao lưu, phục hồi** (`FR-09`): `pg_dump` / `pg_restore` theo từng cơ sở dữ liệu tenant.
+- **Khởi tạo tenant** (`FR-02`, do `org-service` orchestrate):
+  1. Đọc CPU millicores, RAM và storage từ service package.
+  2. Tạo namespace, Secret credentials và CNPG `Cluster` với 2 instance.
+  3. Chờ `status.readyInstances=2`, sau đó ghi endpoint `postgres-rw` và
+     credential mã hoá vào `public.tenants` của Master DB.
+  4. Chạy Flyway tenant trên database `tenant`, seed catalog, tạo tenant admin,
+     rồi chuyển tenant sang `ACTIVE`.
+- **Nâng cấp cấu trúc** (`FR-08`): chỉ `org-service` chạy Flyway tenant cho
+  cluster được provision. Các service khác không migrate tenant khi startup.
+- **Xoá tenant:** sau khi tenant chuyển `TERMINATED`/`DELETED`, lifecycle cleanup
+  xoá CNPG Cluster và namespace (bao gồm Service, Secret, PVC theo chính sách
+  reclaim). Không kill PostgreSQL pod dùng chung vì tenant không dùng shared pod.
+- **Sao lưu, phục hồi** (`FR-09`): thao tác trên database `tenant` qua endpoint
+  `postgres-rw` của đúng namespace; không truy cập Master DB.
 
-**Bể kết nối — phải chốt trước khi chạy nhiều tenant.** Mỗi service giữ **một bể cho mỗi tenant**. Với 8 service, giới hạn cũ *"3 kết nối mỗi tenant"* (`NFR-05`, `RB-06`) thành tối đa 8 × 3 = 24 kết nối cho mỗi tenant, nên 5 tenant hoạt động cùng lúc đã chạm `max_connections` mặc định 100 của PostgreSQL. Đề xuất:
-
-| Cách | Làm gì |
-|---|---|
-| Giảm bể | Mỗi service tối đa **1–2 kết nối cho mỗi tenant**; service ít tải (`notification-service`, `form-service`) để 1 |
-| Nâng trần | Đặt `postgresql.parameters.max_connections` trong manifest CloudNativePG lên khoảng 300 — mỗi kết nối tốn vài MiB, nên phải cân với giới hạn 900 MiB của Pod |
-| Gom kết nối | Bật `Pooler` (PgBouncer) có sẵn của CloudNativePG, chế độ `transaction` — nhiều bể phía ứng dụng dùng chung ít kết nối thật |
-
-Con số chốt ghi lại vào `01` `NFR-05`, `RB-06`.
+**Kết nối và giới hạn tài nguyên:** bản demo hiện dùng datasource định tuyến theo
+tenant, với connection limit lấy từ package và resource limit của CNPG lấy từ
+`cpu_limit_millicores`, `ram_limit_mb`, `storage_limit_gb`. Không đặt một pool
+Hikari riêng cố định cho mọi tenant; khi mở rộng production cần bổ sung Hikari
+bounded pool hoặc PgBouncer trước khi tăng số tenant. Mục tiêu demo đã xác minh
+trên máy 8 CPU/15 GiB RAM là 3–4 tenant hoạt động, mỗi tenant 2 instance.
 
 ---
 

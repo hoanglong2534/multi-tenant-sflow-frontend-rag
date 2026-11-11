@@ -230,7 +230,7 @@ Cùng lệnh dùng được với pod trong cụm (`--tenant`, `--admin-user`, `
 | Biến | Máy dev | Trong cụm K3s |
 |---|---|---|
 | `SFLOW_BE_BASE_URL` | `http://localhost:9000` (BE giả lập) | để trống |
-| `SFLOW_URL_PLATFORM` | trống → dùng biến trên | `http://platform-service:8087` |
+| `SFLOW_URL_PLATFORM` | trống → dùng biến trên | `http://org-service:8082` trong cụm |
 | `SFLOW_URL_ORG` | trống | `http://org-service:8082` |
 | `SFLOW_URL_TICKET` | trống | `http://ticket-service:8085` |
 | `SFLOW_JWT_SECRET_BASE64`, `SFLOW_APP_AES_KEY_BASE64`, `SFLOW_INTERNAL_TOKEN` | giá trị dev trong `.env.example` | Secret dùng chung với service Java |

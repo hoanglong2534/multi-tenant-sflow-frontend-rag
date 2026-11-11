@@ -18,7 +18,7 @@ import { QUOTA_KEYS } from '../../types/package';
 /** Số thẻ khung xương hiện trong lúc tải. */
 const SKELETON_CARDS = 3;
 /** Mã gói được đánh dấu "Phổ biến nhất". */
-const POPULAR_PACKAGE_CODE = 'ADVANCED';
+const POPULAR_PACKAGE_CODE = 'PROFESSIONAL';
 
 /** Props của `PricingSection`. */
 interface PricingSectionProps {

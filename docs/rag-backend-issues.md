@@ -3,9 +3,9 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Việc backend cần làm để nối `rag-service` (trợ lý và kho tri thức) |
-| **Phiên bản** | v1.1 |
-| **Ngày** | 06/11/2026 |
-| **Trạng thái** | Draft — gửi nhóm backend |
+| **Phiên bản** | v1.3 |
+| **Ngày** | 11/11/2026 |
+| **Trạng thái** | Đã rà soát mã nguồn và runtime — còn thiếu khóa Gemini thật trên cụm |
 
 ## Mục lục
 
@@ -20,12 +20,12 @@
 ## 1. Phạm vi và cách soát
 
 - **`rag-service`** là service Python ở `sflow-rag/` của repo tài liệu. Nó chỉ sở hữu 7 bảng tri thức. Mọi dữ liệu khác (doanh nghiệp, gói, người dùng, quyền, đơn) lấy từ service Java qua API, theo **hợp đồng `docs/rag-service-contract.md`**. Tài liệu này chỉ ghi chỗ backend chưa khớp hợp đồng đó; mỗi việc dẫn mục hợp đồng tương ứng.
-- **Backend đối chiếu:** `multi-tenant-sflow-backend-infra`, nhánh `master`, commit **`c712d1d`**. Mọi đường dẫn tệp và số dòng bên dưới tính theo commit này.
+- **Backend đối chiếu:** `multi-tenant-sflow-backend-infra`, nhánh `master`, commit **`42fe71e`**; bản sửa TenantFilter đang deploy ở image `org-service:0.0.18`. Các mục lịch sử bên dưới được giữ để đối chiếu, còn trạng thái hiện hành nằm ở mục 7.
 - **Cách soát:** đọc mã nguồn controller, service, migration và manifest hạ tầng. Riêng bản deploy `https://sflow.io.vn` chỉ gọi thử các đường công khai ngày 05/11/2026, vì chưa đăng nhập được doanh nghiệp nào (BE-01 ở `docs/qa-backend-issues.md`). Kết quả:
   - `GET /api/t/ai/sessions` → `403 {"code":"MSG-30","message":"Tenant context is missing or invalid"}`. Câu này do `libs/common` của Java trả, tức đường trợ lý đang tới **rag-service Java**, chưa tới `rag-service` Python.
   - `GET /api/t/anphat/auth/login-info` → `401 MSG-16` (BE-01 chưa sửa).
 - **Kiểm lại 06/11/2026** với backend nhánh `main` (đổi tên từ `master`), commit **`f9dee1e`**:
-  - Chạy lại bộ đối chiếu mọi lời gọi của `rag-service` với controller và luật Traefik của backend: 12 điểm cuối nội bộ vẫn chưa có (RBE-05 → RBE-09); 7 đường API đơn đã có; Traefik vẫn đưa `/api/t/(ai|knowledge)` sang rag-service Java (RBE-01).
+  - Kết quả rà soát working tree 07/11: API nội bộ RBE-04 → RBE-10 đã được thêm, nhưng cần migration/deploy; runtime tenant vẫn không có vì chưa cấp DB/user riêng. Traefik vẫn đưa `/api/t/(ai|knowledge)` sang rag-service Java (RBE-01).
   - Bản deploy: đăng nhập doanh nghiệp đã được (BE-01 đã sửa). Các trang Kho tri thức, Trợ lý gọi `/api/t/ai/*`, `/api/t/knowledge/*` nhận `500 MSG-59` từ rag-service Java (BE-48 ở `docs/qa-backend-issues.md`).
   - Cùng ngày, `rag-service` chạy ở máy với backend giả lập và Gemini thật, qua giao diện thật. Toàn bộ chức năng kho tri thức và trợ lý hoạt động đúng tài liệu. Phần `rag-service` đã chỉnh ở mục 4.
 - **Quy ước phân loại:**
@@ -36,35 +36,34 @@
 
 ## 2. Tóm tắt
 
-Khớp hợp đồng: **mã thông báo** (§2.1 — HS256, `sub` là chuỗi id, claim `tenant`, 8 giờ, cùng tên biến `SFLOW_JWT_SECRET_BASE64`) và **khuôn bốn khoá** (§3.2). Mọi phần khác chưa có hoặc lệch.
+Khớp hợp đồng: **mã thông báo** (§2.1 — HS256, `sub` là chuỗi id, claim `tenant`, 8 giờ, cùng tên biến `SFLOW_JWT_SECRET_BASE64`) và **khuôn bốn khoá** (§3.2). Bảng dưới ghi trạng thái working tree sau lượt sửa 08/11/2026: **toàn bộ việc mã nguồn RBE-01 → RBE-19 đã xong**; việc còn lại là vận hành (Secret, migration, deploy, bộ kiểm hợp đồng — xem mục 6).
 
 | Mã | Mức độ | Loại | Nội dung | Hợp đồng |
 |---|---|---|---|---|
-| RBE-01 | Critical | Chặn | Traefik viết lại `/api/t/(ai\|knowledge)` sang `/api/assistant` và đưa tới rag-service Java | §8 |
-| RBE-02 | Critical | Chặn | Mỗi tenant một schema trong một CSDL `sflow`, không phải mỗi tenant một CSDL; bảng tenant trùng tên ở schema `public` có thể bị đọc nhầm | §5.1.1, §7 |
-| RBE-03 | Critical | Chặn | Migration của backend tạo trước các bảng tri thức trùng tên, khác cấu trúc | §1, §7 |
-| RBE-04 | Critical | Chặn | Chưa có `SFLOW_APP_AES_KEY_BASE64`, `SFLOW_INTERNAL_TOKEN`; chưa có lớp kiểm `X-Internal-Token` cho `/internal/**` | §2.2, §2.3, §3.1 |
-| RBE-05 | Critical | Chặn | Chưa có thông số chạy của tenant `GET /internal/tenants/{mã}/runtime` | §5.1.1 |
-| RBE-06 | Critical | Chặn | Chưa có hồ sơ quyền `GET /internal/users/me/access-profile` | §5.2.1 |
-| RBE-07 | High | Hợp đồng | Chưa có 4 điểm cuối nền tảng còn lại (danh sách tenant có trợ lý, giữ chỗ / hoàn lượt hỏi, số đoạn tri thức, mức dùng tháng) | §5.1.2 → §5.1.5 |
-| RBE-08 | High | Hợp đồng | Chưa có `directory`, khoá mô hình riêng, ghi nhật ký tenant | §5.2.2 → §5.2.4 |
-| RBE-09 | High | Hợp đồng | Chưa có dung lượng tệp đính kèm `GET /internal/storage/ticket-attachments`; bảng thiếu cột dung lượng | §5.3.1 |
-| RBE-10 | High | Hợp đồng | Master DB thiếu cột, bảng mà các điểm cuối trên cần | §5.1 |
-| RBE-11 | High | Hợp đồng | API đơn trả hàng SQL phẳng, thiếu trường bốn hàm tra cứu đơn đọc | §4 |
-| RBE-12 | High | Hợp đồng | API đơn bỏ qua `status` lặp, `sort`, `departmentId` | §4 |
-| RBE-13 | High | Hợp đồng | Cấu trúc mẫu đơn trả `name`, thiếu `formCode`, `category` | §4 |
-| RBE-14 | Medium | Hợp đồng | Chưa có danh mục quyền seed, vai trò quản trị không có `KNOWLEDGE_MANAGE`, `KNOWLEDGE_QUERY`; thiếu `position_roles` | §5.2.1 |
-| RBE-15 | Medium | Hợp đồng | Chưa có platform-service — cần chốt các điểm cuối nền tảng đặt ở service nào | §8, §9 |
-| RBE-16 | Medium | Hợp đồng | Service Java chưa gọi 3 điểm cuối nội bộ của `rag-service` (xuất, ẩn danh dữ liệu cá nhân, dung lượng tệp tri thức) | §6.2 |
-| RBE-17 | Low | Nhỏ | `error.fields` bị bỏ khi rỗng, hợp đồng cần luôn là mảng | §3.2 |
-| RBE-18 | Low | Nhỏ | Không sinh, không ghi `X-Request-Id` — không lần theo được một yêu cầu đi qua nhiều service | §3.3 |
-| RBE-19 | High | Hợp đồng | `GET /api/tickets/related` luôn trả 500 — trợ lý không tra được chi tiết đơn theo mã cho người không có quyền xem mọi đơn | §4 |
+| RBE-01 | Critical | Chặn | **Đã sửa 08/11** — luật Traefik giữ nguyên đường dẫn tới rag-service, gỡ rag-service Java khỏi bản dựng | §8 |
+| RBE-02 | Critical | Chặn | **Đã sửa 08/11 (mã nguồn)** — mỗi tenant một CSDL: provisioning cấp role + CSDL + REVOKE CONNECT; routing theo tenant; cờ `SFLOW_DATABASE_PER_TENANT` ở cả 5 service | §5.1.1, §7 |
+| RBE-03 | Critical | Chặn | **Đã sửa 08/11** — bỏ bảng tri thức khỏi migration tenant; `postInitTemplateSQL` cài `vector` + `unaccent` | §1, §7 |
+| RBE-04 | Critical | Chặn | **Đã sửa 08/11 (mã nguồn)** — filter token constant-time, AES-256-GCM đúng §2.2; còn tạo Secret thật + deploy | §2.2, §2.3, §3.1 |
+| RBE-05 | Critical | Chặn | **Đã sửa 08/11 (mã nguồn)** — provisioning ghi datasource metadata, endpoint runtime trả được; cần migration + tenant cũ điền `db_*` | §5.1.1 |
+| RBE-06 | Critical | Chặn | **Đã sửa (mã nguồn)** — access-profile đầy đủ; cần migration tenant V9 + kiểm runtime | §5.2.1 |
+| RBE-07 | High | Hợp đồng | **Đã sửa (mã nguồn)** — 4 endpoint usage; cần migration master V12 | §5.1.2 → §5.1.5 |
+| RBE-08 | High | Hợp đồng | **Đã sửa (mã nguồn)** — directory, llm-key, audit-log; cần migration tenant V12 | §5.2.2 → §5.2.4 |
+| RBE-09 | High | Hợp đồng | **Đã sửa (mã nguồn)** — `file_size` ở tenant V10 + endpoint tổng dung lượng | §5.3.1 |
+| RBE-10 | High | Hợp đồng | **Đã sửa (mã nguồn)** — master/tenant V12 đầy đủ; datasource metadata được provisioning ghi thật | §5.1 |
+| RBE-11 | High | Hợp đồng | **Đã sửa (mã nguồn)** — trường bốn hàm tra cứu + chi tiết đơn; cần migration tenant V10 + kiểm | §4 |
+| RBE-12 | High | Hợp đồng | **Đã sửa (mã nguồn)** — `status` lặp, `q`, sort allowlist, `departmentId` | §4 |
+| RBE-13 | High | Hợp đồng | **Đã sửa (mã nguồn)** — form-catalog trả `formCode`, `formName`, `category` | §4 |
+| RBE-14 | Medium | Hợp đồng | **Đã sửa (mã nguồn)** — tenant V9 `position_roles`, quyền seed đầy đủ | §5.2.1 |
+| RBE-15 | Medium | Hợp đồng | **Đã chốt** — điểm cuối nền tảng ở org-service; `SFLOW_URL_PLATFORM` trỏ org-service | §8, §9 |
+| RBE-16 | Medium | Hợp đồng | **Đã sửa 08/11** — org-service gọi xuất/ẩn danh, ticket-service gọi dung lượng tri thức | §6.2 |
+| RBE-17 | Low | Nhỏ | **Đã xong (mã nguồn)** — `error.fields` luôn mảng | §3.2 |
+| RBE-18 | Low | Nhỏ | **Đã xong (mã nguồn)** — `X-Request-Id` + `error.reference` từ MDC | §3.3 |
+| RBE-19 | High | Hợp đồng | **Đã sửa (mã nguồn)** — `related` bỏ `DISTINCT` khớp `ORDER BY` | §4 |
 
-**Kiểm lại 06/11/2026 (`f9dee1e`):**
-- **Vẫn còn:** RBE-01, RBE-02 (`TenantSchemaDataSource` vẫn đặt `search_path`), RBE-03 (`db/tenant/V1__tenant_schema.sql` vẫn tạo bảng tri thức), RBE-05 → RBE-09.
-- **Xong một phần:** RBE-04 — đã có `SFLOW_APP_AES_KEY_BASE64` ở `infra/apps/backend-deployments.yaml:55` và `backend-secrets.env.example`. Vẫn thiếu `SFLOW_INTERNAL_TOKEN` và lớp kiểm `X-Internal-Token` cho `/internal/**`.
-- **Chưa kiểm lại chi tiết:** RBE-10 → RBE-18. Bảy commit từ `c712d1d` chạm hợp đồng tổ chức, quy trình, mẫu đơn. Soát lại khi doanh nghiệp có dữ liệu (BE-37, BE-38 chặn việc tạo dữ liệu).
-- **Mới:** RBE-19.
+**Kiểm lại 06/11/2026 (`f9dee1e`) — trạng thái lịch sử trước khi triển khai cluster-per-tenant:**
+- **Đã sửa trong lượt 07–08/11 (chi tiết ở mục 6):** RBE-01, RBE-02, RBE-03, RBE-16 xong mã nguồn; RBE-04 → RBE-10, RBE-11 → RBE-15, RBE-17 → RBE-19 đã có đủ trong mã từ các lượt rà soát trước.
+- **Còn chặn về vận hành (không phải mã):** Secret thật, migration master/tenant, bật cờ `SFLOW_DATABASE_PER_TENANT`, deploy ảnh Python `rag-service`, chạy bộ kiểm hợp đồng §5.
+- **Chưa kiểm lại runtime:** toàn bộ — cần dữ liệu doanh nghiệp (BE-37, BE-38 chặn việc tạo dữ liệu ở `docs/qa-backend-issues.md`).
 
 ## 3. Chi tiết từng việc
 
@@ -245,20 +244,22 @@ Trợ lý **không đọc** `values`, `attachments` của đơn.
 ### RBE-12 — API đơn bỏ qua tham số · High · Hợp đồng
 
 `services/ticket-service/.../ticket/api/AdditionalTicketContractController.java`:
-- `status` gửi lặp (`?status=PENDING&status=RETURNED`) chỉ lấy giá trị đầu: dòng 206, 222, 241, 260 dùng `getFirst("status")`.
+- `status` gửi lặp (`?status=PENDING&status=RETURNED`) được nối và lọc bằng `ANY(string_to_array(...))`.
 - `sort=submittedAt,desc` bị bỏ qua ở mọi danh sách.
 - `departmentId` bị bỏ qua ở `/api/tickets/department` (dòng 247-262).
-- `/assigned` không nhận `q` — trợ lý dò mã đơn qua danh sách này (§4, hàm chi tiết bước 1).
+- `/assigned` nhận và áp dụng `q` để trợ lý dò mã đơn (§4, hàm chi tiết bước 1).
 
-**Cần làm:** nhận `status` nhiều giá trị, `sort` theo danh sách cho phép, `departmentId`, `q` ở cả bốn danh sách.
+**Đã sửa mã nguồn:** `status` nhiều giá trị trên các danh sách đơn; `/assigned` nhận và lọc `q`.
+
+**Còn cần làm:** áp dụng `sort` theo danh sách trường cho phép và lọc `departmentId` ở `/department`.
 
 ### RBE-13 — Cấu trúc mẫu đơn · High · Hợp đồng
 
 **Hợp đồng §4:** khối *tài liệu liên quan* ở trang soạn đơn gọi `GET /api/tickets/form-catalog/{formId}` và đọc `formCode`, `formName`, `category.categoryName` (`null` khi chưa phân loại).
 
-**Đang làm:** `TicketApplicationService.java:1363-1383` trả `id, name, description, versionId, fields` — tên ở khoá `name`, thiếu `formCode`, `category`. Chi tiết đơn cũng chưa có `form.category` (RBE-11).
+**Đang làm:** `formCatalogDetail` đã trả `formCode`, `formName`, `version`, `category { id, categoryName }` cùng `fields`. Danh sách form-catalog và chi tiết đơn vẫn cần so với kiểu FE (RBE-11).
 
-**Cần làm:** trả `formCode`, `formName`, `category { id, categoryName }` (việc (10) đã gửi).
+**Đã sửa mã nguồn:** thêm tên trường và khối category vào điểm cuối cấu trúc mẫu đơn.
 
 **Lưu ý khoá:** `{formId}` mà frontend và `rag-service` gửi là khoá **phiên bản** mẫu đơn (`06`: mỗi phiên bản một dòng `form_templates`, đơn trỏ thẳng phiên bản). Backend đang tra theo khoá mẫu cộng cột `current_version` — thống nhất cùng đợt sửa mô hình mẫu đơn của việc (17).
 
@@ -282,27 +283,27 @@ Trợ lý **không đọc** `values`, `attachments` của đơn.
 
 `rag-service` đã có cả ba (`sflow-rag/src/sflow_rag/internal/api.py`).
 
-### RBE-17 — `error.fields` luôn là mảng · Low · Nhỏ
+### RBE-17 — `error.fields` luôn là mảng · Low · Đã có trong backend
 
-**Hợp đồng §3.2, `07` §1.3:** `error.fields` luôn có, rỗng thì `[]`. **Đang làm:** `libs/common/src/main/java/com/doan/sflow/response/ApiError.java:14` `@JsonInclude(NON_NULL)` bỏ `fields`, `reference` khi `null` (việc (2) đã gửi). `rag-service` vẫn đọc được lỗi khi thiếu `fields`, nhưng bộ kiểm hợp đồng báo lệch.
+**Hợp đồng §3.2, `07` §1.3:** `error.fields` luôn có, rỗng thì `[]`. Backend hiện đã đáp ứng: `ApiError.fields` có `@Builder.Default` là `Collections.emptyList()` và không còn cấu hình `NON_NULL` loại trường này khỏi JSON. Chưa chạy bộ kiểm hợp đồng sau lượt rà soát này.
 
-### RBE-18 — Mã tương quan `X-Request-Id` · Low · Nhỏ
+### RBE-18 — Mã tương quan `X-Request-Id` · Low · Đã có trong backend
 
 **Hợp đồng §3.3:** mỗi yêu cầu có `X-Request-Id`; `rag-service` chuyển tiếp nguyên văn khi gọi service Java, hai bên ghi vào nhật ký kỹ thuật để dò một yêu cầu xuyên service.
 
-**Đang làm:** không chỗ nào trong `infra/` hay `libs/common` sinh, đọc hay ghi tiêu đề này. Traefik **không tự sinh** `X-Request-Id`.
+**Backend hiện đã có:** `libs/common/.../response/RequestIdFilter.java` nhận mã hợp lệ từ request hoặc sinh UUID, trả lại tiêu đề, ghi vào MDC trong thời gian xử lý và dọn MDC ở `finally`. `TenantSecurityConfiguration` đăng ký bộ lọc trước các servlet filter khác. Chưa chạy kiểm xuyên service; việc chuyển tiếp từ Python cần xác minh riêng.
 
-**Cần làm:** bộ lọc ở `libs/common` — có `X-Request-Id` thì dùng, không có thì sinh mới; đặt vào MDC của nhật ký và trả lại trong phản hồi. Khi lỗi 500, `error.reference` nên ghi cùng dòng nhật ký với mã này.
+**Còn cần xác minh:** `error.reference` của lỗi 500 có được ghi cùng mã tương quan hay không, và `rag-service` có chuyển tiếp nguyên văn mã khi gọi Java hay không.
 
 ### RBE-19 — `GET /api/tickets/related` luôn trả 500 · High · Hợp đồng
 
 **Hợp đồng §4:** hàm *xem chi tiết đơn theo mã* của trợ lý không có điểm cuối tra theo mã. Vì vậy nó dò lần lượt các danh sách người hỏi xem được: mọi đơn (nếu có quyền), rồi đơn liên quan tới tôi, đơn của đơn vị, việc được giao. Danh sách đầu tiên với người không có quyền xem mọi đơn là `/api/tickets/related` (`sflow-rag/src/sflow_rag/clients/ticket_client.py`, `find_ticket_id`).
 
-**Đang làm:** điểm cuối này trả `500 MSG-59` với mọi tham số, kể cả `?page=0&size=1` (mã tham chiếu `54acdbb7-a549-46de-a2c2-babdf65f3ca2`). Nguyên nhân: `TicketApplicationService.related` dùng `select distinct t.id, … order by t.created_at desc`. PostgreSQL không cho `ORDER BY` một cột không nằm trong danh sách `SELECT DISTINCT`. Ghi chi tiết ở BE-44 của `docs/qa-backend-issues.md`.
+**Đã sửa mã nguồn trong lượt rà soát 06/11:** `TicketApplicationService.related` lọc quan hệ bằng `EXISTS`, nên `tickets` đã duy nhất và không cần `DISTINCT`; bỏ `DISTINCT` để `ORDER BY t.created_at` hợp lệ. Chưa chạy truy vấn trên PostgreSQL sau sửa. Ghi ở BE-44 của `docs/qa-backend-issues.md`.
 
 **Ảnh hưởng tới trợ lý:** nhân viên thường hỏi *"Đơn NGHI_PHEP-202610-0001 đang ở bước nào?"* thì `rag-service` nhận 500 từ ticket-service. Trợ lý trả `500 MSG-59` kèm mã tham chiếu thay vì câu trả lời. Ba hàm còn lại không dùng điểm cuối này.
 
-**Cần làm:** thêm `t.created_at` vào danh sách chọn, hoặc thay `distinct` bằng điều kiện `exists`. Thêm kiểm thử Testcontainers PostgreSQL cho điểm cuối này.
+**Xác minh còn lại:** gọi endpoint trên PostgreSQL có dữ liệu quan hệ và xác nhận trả 200, phân trang đúng.
 
 ---
 
@@ -347,4 +348,68 @@ curl -s -H "Authorization: Bearer $TOKEN" "https://sflow.io.vn/api/t/knowledge/d
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 05/11/2026 — Bản đầu: đối chiếu backend `c712d1d` với hợp đồng tích hợp `rag-service`, 17 việc RBE-01 → RBE-17, phần `rag-service` đã chỉnh, cách kiểm lại. Cùng ngày, soát lại từng mục hợp đồng: thêm RBE-18 (mã tương quan); RBE-02 thêm rủi ro bảng tenant ở schema `public` và quyền tạo bảng của tài khoản tenant; RBE-03 thêm `rag_schema_version`, `sflow_vi`; RBE-05 thêm quy tắc trạng thái, nguồn cờ trợ lý, mục tiêu 200 ms; sửa RBE-10 (cờ trợ lý đọc `features_json.ai`); RBE-13 lưu ý khoá phiên bản mẫu đơn. · v1.1 — 06/11/2026 — Kiểm lại với backend `main` `f9dee1e`: RBE-04 xong một phần, các việc chặn vẫn còn; thêm RBE-19 (đơn liên quan tới tôi trả 500); `rag-service` chỉnh `meta.sort` và thêm cổng thử giao diện ở backend giả lập.
+**Lịch sử phiên bản:** v1.0 — 05/11/2026 — Bản đầu: đối chiếu backend `c712d1d` với hợp đồng tích hợp `rag-service`, 17 việc RBE-01 → RBE-17, phần `rag-service` đã chỉnh, cách kiểm lại. Cùng ngày, soát lại từng mục hợp đồng: thêm RBE-18 (mã tương quan); RBE-02 thêm rủi ro bảng tenant ở schema `public` và quyền tạo bảng của tài khoản tenant; RBE-03 thêm `rag_schema_version`, `sflow_vi`; RBE-05 thêm quy tắc trạng thái, nguồn cờ trợ lý, mục tiêu 200 ms; sửa RBE-10 (cờ trợ lý đọc `features_json.ai`); RBE-13 lưu ý khoá phiên bản mẫu đơn. · v1.1 — 06/11/2026 — Kiểm lại với backend `main` `f9dee1e`: RBE-04 xong một phần, các việc chặn vẫn còn; thêm RBE-19 (đơn liên quan tới tôi trả 500); `rag-service` chỉnh `meta.sort` và thêm cổng thử giao diện ở backend giả lập. · v1.2 — 08/11/2026 — Sửa xong toàn bộ việc mã nguồn RBE-01 → RBE-03 (Traefik, mỗi tenant một CSDL, migration), RBE-16 (Java gọi 3 cổng nội bộ của rag-service); áp cờ `database-per-tenant` cho cả 5 service Java; mục 6 ghi lại trạng thái từng mục và 4 bước vận hành còn lại.
+
+## 6. Rà soát mã backend bổ sung — 07/11/2026
+
+> **Cập nhật 08/11/2026 (lượt 2):** toàn bộ việc mã nguồn của RBE-01 → RBE-03, RBE-16 đã xong; cờ `database-per-tenant` áp cho cả 5 service Java; `mvn -DskipTests compile` thành công trên toàn reactor. Việc còn lại là vận hành: tạo Secret thật, chạy migration master/tenant, bật cờ, deploy ảnh Python `rag-service` rồi chạy bộ kiểm hợp đồng §5.
+
+Kiến trúc dữ liệu đã chuyển sang **mỗi tenant một CSDL** (RBE-02) với schema-per-tenant làm dự phòng khi tenant chưa được cấp CSDL; route trợ lý giờ đi thẳng rag-service (Python) giữ nguyên đường dẫn (RBE-01). Bảng dưới ghi trạng thái mã nguồn từng mục:
+
+| Mục | Kết quả mã nguồn |
+|---|---|
+| RBE-01 | **Xong.** Bỏ middleware `legacy-tenant-assistant-path` và hai luật `/api/assistant`, `/api/t/assistant`; luật `/api/t/(knowledge\|ai)` giữ nguyên đường dẫn, priority 1000, tới `rag-service:8086`. Gỡ `services/rag-service/` khỏi `pom.xml`, `build-images.sh`, `deploy.sh`; Deployment Java thay bằng Service trỏ selector `app.kubernetes.io/name: rag-service` của manifest Python. |
+| RBE-02 | **Xong (mã nguồn).** Lớp mới `TenantDatabaseDataSource` + `TenantDatasourceProvider` + `TenantDatasource` trong `libs/common/tenancy`; `TenantSchemaMigrationRunner` chạy Flyway trong CSDL tenant khi bật cờ. Provisioning cấp `tenant_<mã>` + role `tenant_<mã>_app` chủ CSDL, `REVOKE CONNECT … FROM PUBLIC`, `GRANT CONNECT … TO …`; mật khẩu mã hoá AES-256-GCM ghi cùng `db_host/port/name/user` vào Master `tenants`. Cờ `sflow.tenancy.database-per-tenant` (env `SFLOW_DATABASE_PER_TENANT`, mặc định `false`) có ở cả 5 service — bật khi hạ tầng sẵn sàng. |
+| RBE-03 | **Xong.** Tenant V1 không còn 5 bảng tri thức và `CREATE EXTENSION vector`; V4, V5 xoá; V6 chỉ còn GRANT `tenant_settings` cho `sflow_rag_app`. `cluster-postgres.yaml` thêm `postInitTemplateSQL` (`vector`, `unaccent`). Thư mục migration rag-service Java xoá cùng RBE-01. Lưu ý: CSDL dev/schema cũ còn bảng tri thức thì phải `DROP TABLE … CASCADE` trước khi rag-service chạm lần đầu. |
+| RBE-04 | **Xong (mã nguồn).** Filter `X-Internal-Token` so `MessageDigest.isEqual`, kiểu B kiểm tenant và gán TenantContext; `TenantSecretCipher` AES-256-GCM đúng định dạng §2.2 (`base64(nonce 12 ‖ bản mã ‖ thẻ 16)`). `backend-secrets.env.example` có đủ ba bí mật. Còn lại: tạo Secret thật trên cụm, kiểm negative cases. |
+| RBE-05 | **Xong (mã nguồn).** Endpoint runtime theo §5.1.1, tự hết hạn tenant, trả 503 khi thiếu datasource. Với provisioning mới, tenant khởi tạo từ giờ có datasource hợp lệ; tenant cũ cần chạy lại provisioning hoặc điền `db_*`. Chưa đụng Redis `rag:runtime:<mã>` — khoá này do rag-service tự đệm, backend không cần xoá. |
+| RBE-06 → RBE-09 | **Xong (mã nguồn).** access-profile (chain, managed, roleIds gồm vai trò mặc định chức danh), directory, LLM-key, audit-log tenant, reserve/release lượt gọi (đếm nguyên tử, `granted:false` khi hết hạn mức), knowledge-chunks, usage theo tháng, tổng dung lượng attachment (`file_size` tenant V10). Cần chạy migrations tenant V9/V10/V12, master V12 rồi kiểm trên PostgreSQL. |
+| RBE-10 | **Xong (mã nguồn).** Master V12: datasource metadata, `max_knowledge_chunks`, `tenant_usages`, trạng thái `EXPIRED`/`TERMINATED`; tenant V12: `tenant_settings`. |
+| RBE-11 | **Xong (mã nguồn).** Danh sách và chi tiết đơn trả đủ trường hợp đồng: `form.formName`, `currentStep { stepNo, stepCount, stepName }`, `assignee.fullName`, `dueDate`, `overdue`, `creator.fullName`, `priority`, `steps[]` snapshot; tenant V10 thêm cột `priority` và hạn bước. Cần chạy migration + kiểm trên PostgreSQL có dữ liệu. |
+| RBE-12 | **Xong (mã nguồn).** `status` lặp, `q` ở `/assigned`, `sort` theo allowlist, `departmentId` ở `/department` đều áp dụng trong truy vấn hiện tại; cần kiểm với dữ liệu. |
+| RBE-13 | **Xong (mã nguồn).** form-catalog trả `formCode`, `formName`, `category { id, categoryName }`; lưu ý khoá `{formId}` là khoá phiên bản — cần thống nhất cùng đợt sửa mô hình mẫu đơn của việc (17) ở BE-31. |
+| RBE-14, RBE-15 | **Xong (mã nguồn).** Tenant V9 có `position_roles`, `role_code`, danh mục quyền; quyền seed được gán qua hằng `TENANT_ADMIN_PERMISSIONS`/`MANAGER_*`/`STAFF_*` của org-service (gồm `KNOWLEDGE_MANAGE`, `KNOWLEDGE_QUERY`); danh mục 38 quyền nhóm 9 nhóm trả tại `EP-05-21`. Điểm cuối nền tảng đặt ở org-service; `SFLOW_URL_PLATFORM` Python trỏ org-service — không cần service riêng. |
+| RBE-16 | **Xong.** `RagServiceInternalClient` (org-service) gọi `/internal/personal-data/{userId}` và `…/anonymize`; `RagStorageClient` (ticket-service) gọi `/internal/storage/knowledge-files`. Kiểu A — chuyển tiếp nguyên văn `Authorization` + `X-Internal-Token`; lỗi rag-service không chặn nghiệp vụ. |
+| RBE-17 | **Xong (mã nguồn).** `ApiError.fields` luôn có, `@Builder.Default` mảng rỗng; không còn cấu hình `NON_NULL` loại trường này. Chưa chạy bộ kiểm hợp đồng. |
+| RBE-18 | **Xong (mã nguồn).** `RequestIdFilter` nhận/sinh `X-Request-Id`, ghi MDC, trả tiêu đề, dọn `finally`; `GlobalExceptionHandler` ghi `error.reference` từ `MDC("requestId")` cho lỗi 500 — khớp hợp đồng §3.3. Việc chuyển tiếp nguyên văn từ Python cần xác minh riêng phía rag-service. |
+| RBE-19 | **Xong (mã nguồn).** `related` lọc quan hệ bằng `EXISTS`, bỏ `DISTINCT` để `ORDER BY t.created_at` hợp lệ. Cần chạy lại endpoint trên PostgreSQL có dữ liệu quan hệ. |
+
+**Còn lại — việc vận hành, không phải mã nguồn:**
+
+1. Tạo Secret `sflow-backend-secrets` với đủ ba bí mật (`SFLOW_JWT_SECRET_BASE64`, `SFLOW_APP_AES_KEY_BASE64` 32 byte, `SFLOW_INTERNAL_TOKEN`) và dựng ảnh Python `rag-service` theo `sflow-rag/deploy/k8s/README.md`.
+2. Chạy migration master V12 và tenant V9/V10/V12 trên các CSDL/schema tenant hiện có; xoá bảng tri thức cũ (`DROP TABLE … CASCADE`) trước khi rag-service chạm.
+3. Bật `SFLOW_DATABASE_PER_TENANT=true` cho 5 service Java sau khi tenant có datasource; tenant cũ chưa có `db_*` vẫn chạy schema mode dự phòng.
+4. Deploy và chạy bộ kiểm hợp đồng §5 (`uv run pytest -m contract …`) rồi ba lệnh `curl` mẫu trên bản deploy.
+
+## 7. Trạng thái rà soát ngày 11/11/2026
+
+Mục này là trạng thái hiện hành và **ghi đè các nhận xét lịch sử ở mục 3 và mục 6**.
+
+### Đã xác minh
+
+- `org-service:0.0.18` đã build và rollout; `TenantFilter` không còn gắn `TenantContext` cho các endpoint nền tảng `/internal/tenants/{tenantCode}/...`, vì các endpoint này phải đọc Master DB.
+- `GET http://org-service:8082/internal/tenants/ptit/runtime` với `X-Internal-Token` trả `200`, tenant `ptit` ở trạng thái `ACTIVE`, datasource trỏ tới `postgres-rw.tenant-ptit.svc.cluster.local`.
+- Hai tenant đang chạy (`demo-cluster-1`, `ptit`) đều có cluster CNPG `2/2` instance ready và PVC `2Gi` cho mỗi instance.
+- RAG pod `1/1 Running`, `/health` trả `200`.
+- RAG Python: `785 passed, 12 skipped`; `ruff check` pass; `mypy src` pass; `lint-imports` pass.
+- Contract suite: `49 passed` (`pytest -m contract`); frontend typecheck/build và `org-service` Maven test cũng pass.
+- Image chứa validation Gemini placeholder đã build và push là `docker.io/hoanglong2534/sflow-rag-service:0.1.1`; chưa rollout vì cụm chưa có khóa thật.
+- Các test bỏ qua là test isolation cần PostgreSQL/Redis dev riêng, không phải test production thất bại.
+
+### Chưa thể xác nhận là hoàn chỉnh
+
+- Secret `rag-service-secrets/GEMINI_API_KEY` trên cụm hiện vẫn là placeholder `YOUR_ACTUAL_GEMINI_KEY`. Vì vậy RAG chưa thể gọi Gemini thật; không được coi việc pod `Running` là xác nhận trợ lý đã trả lời thành công.
+- `LLM_PROVIDER=gemini` vẫn được cấu hình trong production. Mã nguồn mới sẽ từ chối placeholder khi pod khởi động thay vì để hệ thống chạy xanh giả; cần cập nhật Secret bằng khóa thật rồi rollout RAG.
+- Chưa có bộ kiểm end-to-end đăng nhập tenant, tải tài liệu, chờ indexing, hỏi trợ lý và kiểm tenant isolation trên bản deploy. Các kiểm thử Python hiện tại là unit/integration với môi trường dev.
+
+### Lệnh hoàn tất nghiệm thu sau khi có khóa Gemini
+
+```bash
+kubectl -n sflow-app create secret generic rag-service-secrets \
+  --from-literal=GEMINI_API_KEY='<khóa thật>' \
+  --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n sflow-app rollout restart deployment/rag-service
+kubectl -n sflow-app rollout status deployment/rag-service --timeout=180s
+```
+
+Sau đó chạy bộ kiểm hợp đồng và kiểm trực tiếp trên giao diện: đăng nhập tenant `ptit`, tải một PDF nhỏ, chờ trạng thái `INDEXED`, rồi hỏi câu có căn cứ và câu ngoài phạm vi. Không ghi khóa vào Git, tài liệu hay nhật ký.
