@@ -1978,3 +1978,23 @@
     width: 100%;
   }
 }
+
+/* Màn chạm: liên kết chữ, nút nhỏ và ô chọn trường của demo cao đủ 44 px để chạm trúng (kiểm ở 360, 390, 768 px) */
+@media (pointer: coarse) {
+  .sl-footer a,
+  .sl-inline-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+
+  .sl-footer .sl-footer-button.ant-btn {
+    height: auto;
+    min-height: 44px;
+  }
+
+  .sl-palette-item,
+  .sl-demo-replay.ant-btn {
+    min-height: 44px;
+  }
+}

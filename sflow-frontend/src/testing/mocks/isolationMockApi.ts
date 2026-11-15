@@ -15,8 +15,8 @@ import type { MockTenant, TenantDb } from './model';
 import { requireSystemAdmin } from './platformContext';
 import { tenantDbOf, tenantSession } from './tenantContext';
 
-/** Trần kết nối mỗi doanh nghiệp. */
-const MAX_CONNECTIONS_PER_TENANT = 3;
+/** Trần kết nối của một service tới một doanh nghiệp (`01` NFR-05). */
+const MAX_CONNECTIONS_PER_TENANT = 2;
 /** Bể nhàn rỗi quá chừng này thì bị thu hồi: 30 phút. */
 const POOL_IDLE_EVICT_MS = 30 * 60_000;
 /** Dùng trong chừng này coi như kết nối còn đang bận. */

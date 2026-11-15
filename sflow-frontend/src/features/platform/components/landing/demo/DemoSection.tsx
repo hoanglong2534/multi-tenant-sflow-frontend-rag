@@ -89,7 +89,7 @@ export function DemoSection({ id, tab, onTabChange, onContact }: DemoSectionProp
         <div className="sl-demo-status">
           <span className={`sl-live-dot${player.autoAdvance && !player.reduced ? ' is-on' : ''}`} aria-hidden />
           <span className="sl-muted">{t(playerStatus(player))}</span>
-          <Button size="small" icon={<ReloadOutlined />} onClick={player.replay} data-testid="demo-replay">
+          <Button size="small" className="sl-demo-replay" icon={<ReloadOutlined />} onClick={player.replay} data-testid="demo-replay">
             {t('landing.demo.replay')}
           </Button>
         </div>
