@@ -91,6 +91,7 @@
       "general": "General",
       "quotas": "Enforced quotas",
       "contractOnly": "Contract-only figures",
+      "resources": "Infrastructure resources",
       "modules": "Enabled modules",
       "price": "Price and cycle"
     },
@@ -107,6 +108,8 @@
     "aiNeedsQuota": "With the assistant enabled, this quota must be greater than 0.",
     "aiOnHint": "With the assistant enabled, monthly calls and the knowledge chunk ceiling must be greater than 0.",
     "contractOnlyNote": "The two figures below are NOT enforced technically — they only appear on the contract.",
+    "resourceLimitNote": "Applied to each tenant PostgreSQL instance; CPU uses millicores (250m = 0.25 CPU).",
+    "cpuMillicores": "CPU (millicores)",
     "cpu": "CPU cores",
     "ram": "RAM",
     "price": "Price per cycle",
@@ -263,6 +266,13 @@
       "RUNNING": "running",
       "DONE": "done",
       "FAILED": "failed"
+    },
+    "email": {
+      "NOT_QUEUED": "Credential email has not been queued",
+      "PENDING": "Credential email is queued (attempt {{attempts}})",
+      "SENDING": "Sending credential email (attempt {{attempts}})",
+      "SENT": "Credential email sent",
+      "FAILED": "Credential email failed after {{attempts}} attempts"
     },
     "doneTitle": "The tenant is ready",
     "doneHint": "The dedicated data store, base data and first admin account were created; the activation email was sent.",

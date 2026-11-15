@@ -91,6 +91,8 @@
       "general": "Thông tin chung",
       "quotas": "Hạn mức được thực thi",
       "contractOnly": "Thông số chỉ ghi trên hợp đồng",
+      "resources": "Tài nguyên hạ tầng",
+      "resources": "Tài nguyên hạ tầng",
       "modules": "Mô-đun được bật",
       "price": "Giá và chu kỳ"
     },
@@ -107,6 +109,10 @@
     "aiNeedsQuota": "Gói bật trợ lý ảo thì hạn mức này phải lớn hơn 0.",
     "aiOnHint": "Trợ lý ảo bật thì số lượt gọi mỗi tháng và trần số đoạn tri thức phải lớn hơn 0.",
     "contractOnlyNote": "Hai thông số dưới đây KHÔNG được thực thi ở tầng kỹ thuật — chỉ ghi trên hợp đồng.",
+    "resourceLimitNote": "Áp dụng cho mỗi PostgreSQL instance của tenant; CPU dùng đơn vị millicore (250m = 0,25 CPU).",
+    "cpuMillicores": "CPU (millicore)",
+    "resourceLimitNote": "Áp dụng cho mỗi PostgreSQL instance của tenant; CPU dùng đơn vị millicore (250m = 0,25 CPU).",
+    "cpuMillicores": "CPU (millicore)",
     "cpu": "Số nhân CPU",
     "ram": "RAM",
     "price": "Giá một chu kỳ",
@@ -263,6 +269,13 @@
       "RUNNING": "đang chạy",
       "DONE": "đã xong",
       "FAILED": "lỗi"
+    },
+    "email": {
+      "NOT_QUEUED": "Chưa xếp thư tài khoản vào hàng đợi",
+      "PENDING": "Thư tài khoản đang chờ gửi (lần thử {{attempts}})",
+      "SENDING": "Đang gửi thư tài khoản (lần thử {{attempts}})",
+      "SENT": "Đã gửi thư tài khoản",
+      "FAILED": "Không gửi được thư sau {{attempts}} lần thử"
     },
     "doneTitle": "Doanh nghiệp đã sẵn sàng",
     "doneHint": "Vùng dữ liệu riêng, dữ liệu nền và tài khoản quản trị đầu tiên đã được tạo; thư kích hoạt đã gửi.",

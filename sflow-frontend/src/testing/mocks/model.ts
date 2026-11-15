@@ -92,6 +92,7 @@ export interface MockPackage extends MockPackageQuotas {
   features: ModuleFlags;
   /** Số nhân CPU — chỉ là thông số ghi trên hợp đồng, hệ thống không giới hạn thật. */
   cpuLimitCores: number | null;
+  cpuLimitMillicores: number | null;
   /** RAM, đơn vị MB — chỉ là thông số ghi trên hợp đồng. */
   ramLimitMb: number | null;
   /** Giá một chu kỳ, VND, số nguyên. */

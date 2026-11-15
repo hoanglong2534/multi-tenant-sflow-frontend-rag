@@ -60,6 +60,7 @@
     "searchTicketTitle": "Find a request by code"
   },
   "menu": {
+    "monitoringLogs": "System log monitoring",
     "group": {
       "packages": "Service packages",
       "tenants": "Tenants",
@@ -446,6 +447,9 @@
       "refresh": "Refresh",
       "empty": "No pools yet — no tenant has signed in during the last 30 minutes.",
       "tenant": "Tenant",
+      "status": "Status",
+      "database": "Database",
+      "size": "Size",
       "active": "Active",
       "idle": "Idle",
       "max": "Max",

@@ -1,6 +1,6 @@
-# Manifest K3s nháp của `rag-service`
+# Manifest Kubernetes đang dùng của `rag-service`
 
-Bản nháp để chạy `rag-service` (Python, mã ở `sflow-rag/`) trong cụm K3s của SFLOW. Chép thư mục này sang repo backend, vào chỗ `infra/app/` đặt Deployment của các service (`docs/12-infra-architecture.md` §8).
+Manifest để chạy `rag-service` (Python, mã ở `sflow-rag/`) trong cụm K3s của SFLOW. Áp dụng từ thư mục này bằng Kustomize (`kubectl apply -k deploy/k8s`).
 
 | Tệp | Nội dung |
 |---|---|
@@ -14,8 +14,8 @@ Bản nháp để chạy `rag-service` (Python, mã ở `sflow-rag/`) trong cụ
 
 - **Secret** — tạo bằng lệnh ở bước 2, không bao giờ ghi vào Git. Ba bí mật dùng chung lấy từ Secret `sflow-backend-secrets` của các service Java; khoá Gemini ở Secret riêng `rag-service-secrets`.
 - **Luật Traefik** cho `/api/t/ai`, `/api/t/knowledge` — chép từ `07` §1.14 vào `ingressroute.yaml` chung của cụm cùng các service khác: chuyển **nguyên đường dẫn** tới `rag-service:8086`, không viết lại sang `/api/assistant`. Đường `/internal/**` không có luật nào.
-- **Địa chỉ điểm cuối nền tảng** — `SFLOW_URL_PLATFORM` trong `configmap.yaml` trỏ `platform-service:8087` theo tài liệu. Backend đặt các điểm cuối `/internal/tenants/…` ở service khác (ví dụ org-service) thì chỉ sửa dòng đó.
-- Thông số CSDL của từng doanh nghiệp — `rag-service` hỏi `platform-service` lúc chạy (`docs/rag-service-contract.md`).
+- **Địa chỉ điểm cuối nền tảng** — hệ thống hiện đặt các điểm cuối `/internal/tenants/…` ở `org-service:8082`; `configmap.yaml` đã trỏ `SFLOW_URL_PLATFORM` tới địa chỉ này.
+- Thông số CSDL của từng doanh nghiệp — `rag-service` hỏi `org-service` lúc chạy (`docs/rag-service-contract.md`).
 
 ## Triển khai
 

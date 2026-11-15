@@ -30,8 +30,8 @@ spec:
           type: RuntimeDefault
       containers:
         - name: rag-service
-          # Ảnh dựng trên máy rồi nạp thẳng vào containerd của K3s (README) — không kéo từ kho ảnh nào
-          image: sflow/rag-service:0.1.0
+          # Ảnh đã được dựng và đẩy lên registry; đổi tag khi phát hành bản mới.
+          image: docker.io/hoanglong2534/sflow-rag-service:0.1.1
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

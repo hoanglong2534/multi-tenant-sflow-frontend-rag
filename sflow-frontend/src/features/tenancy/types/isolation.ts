@@ -59,6 +59,14 @@ export interface PathOverrideResult {
 export interface TenantPool {
   /** Mã tenant của bể. */
   tenantCode: string;
+  /** Trạng thái tenant hoặc ORPHAN nếu database không còn registry. */
+  status?: string;
+  /** Tên database PostgreSQL của tenant. */
+  database?: string;
+  /** Kích thước database theo byte. */
+  databaseSizeBytes?: number;
+  /** Kích thước database đã định dạng. */
+  databaseSize?: string;
   /** Số kết nối đang dùng. */
   activeConnections: number;
   /** Số kết nối nhàn rỗi. */

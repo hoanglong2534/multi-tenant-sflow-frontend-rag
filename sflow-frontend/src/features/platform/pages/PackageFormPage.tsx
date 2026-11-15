@@ -33,7 +33,7 @@ const CODE_PATTERN = /^[A-Z0-9_]{2,30}$/;
 /** Lỗi "mã gói đã tồn tại" máy chủ chỉ trả mã thông báo, không kèm ô — gắn vào ô Mã gói. */
 const CODE_FIELDS: CodeFieldMap = { 'MSG-61': 'packageCode' };
 const DURATION_RANGE = { min: 1, max: 60 };
-const CPU_RANGE = { min: 1, max: 64 };
+const CPU_RANGE = { min: 250, max: 64_000 };
 const RAM_RANGE = { min: 256, max: 262_144 };
 const DEFAULT_DURATION_MONTHS = 12;
 
@@ -48,6 +48,7 @@ const CREATE_DEFAULTS: PackageFormValues = {
   ...QUOTA_DEFAULTS,
   features: { tickets: true, report: true, ai: false },
   cpuLimitCores: null,
+  cpuLimitMillicores: null,
   ramLimitMb: null,
   price: 0,
   durationMonths: DEFAULT_DURATION_MONTHS,
@@ -233,12 +234,12 @@ export function PackageFormPage() {
               <Row gutter={token.marginLG}>{QUOTA_KEYS.map(quotaField)}</Row>
             </SectionCard>
 
-            <SectionCard title={t('packageForm.section.contractOnly')}>
-              <Alert type="info" showIcon message={t('packageForm.contractOnlyNote')} style={{ marginBottom: token.margin }} />
+            <SectionCard title={t('packageForm.section.resources')}>
+              <Alert type="info" showIcon message={t('packageForm.resourceLimitNote')} style={{ marginBottom: token.margin }} />
               <Row gutter={token.marginLG}>
                 <Col xs={24} md={12}>
-                  <Form.Item name="cpuLimitCores" label={t('packageForm.cpu')}>
-                    <InputNumber<number> min={CPU_RANGE.min} max={CPU_RANGE.max} precision={0} style={{ width: '100%' }} />
+                  <Form.Item name="cpuLimitMillicores" label={t('packageForm.cpuMillicores')}>
+                    <InputNumber<number> min={CPU_RANGE.min} max={CPU_RANGE.max} step={50} precision={0} suffix="m" style={{ width: '100%' }} />
                   </Form.Item>
                 </Col>
                 <Col xs={24} md={12}>

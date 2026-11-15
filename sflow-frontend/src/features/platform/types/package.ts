@@ -26,8 +26,10 @@ export interface ServicePackage extends PackageQuotas {
   description: string | null;
   /** Mô-đun được bật. */
   features: ModuleFlags;
-  /** Số nhân CPU — chỉ là thông số ghi trên hợp đồng, hệ thống không giới hạn thật. */
+  /** Số nhân CPU cũ, giữ tương thích API. */
   cpuLimitCores: number | null;
+  /** CPU Kubernetes theo millicore, ví dụ 250 = 250m. */
+  cpuLimitMillicores: number | null;
   /** RAM, đơn vị MB — chỉ là thông số ghi trên hợp đồng. */
   ramLimitMb: number | null;
   /** Giá một chu kỳ, VND. */
@@ -62,6 +64,8 @@ export interface PackageInput extends PackageQuotas {
   features: ModuleFlags;
   /** Số nhân CPU. */
   cpuLimitCores: number | null;
+  /** CPU Kubernetes theo millicore, ví dụ 250 = 250m. */
+  cpuLimitMillicores: number | null;
   /** RAM, MB. */
   ramLimitMb: number | null;
   /** Giá một chu kỳ, VND. */
