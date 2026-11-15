@@ -19,6 +19,9 @@ JWT_KEY_MIN_BYTES = 32
 AES_KEY_BYTES = 32
 """Khoá AES-256 dài đúng 32 byte."""
 
+GEMINI_KEY_PLACEHOLDERS = frozenset({"YOUR_ACTUAL_GEMINI_KEY", "REPLACE_WITH_GEMINI_API_KEY"})
+"""Chuỗi giữ chỗ trong tệp mẫu và Secret mẫu — coi như chưa có khoá, không gửi tới Gemini."""
+
 
 class BackendService(StrEnum):
     """Ba service Java mà rag-service gọi tới."""
@@ -152,12 +155,7 @@ class Settings(BaseSettings):
         """Nơi gọi mô hình sau khi xét khoá: khai rõ thì theo khai báo; để trống thì có khoá dùng Gemini, chưa có khoá
         thì dùng bộ giả — chỉ được ở dev, chạy thật thiếu khoá là dừng ngay lúc khởi động."""
         gemini_key = self.gemini_api_key.get_secret_value().strip() if self.gemini_api_key is not None else ""
-        has_key = bool(gemini_key)
-        if gemini_key in {
-            "YOUR_ACTUAL_GEMINI_KEY",
-            "REPLACE_WITH_GEMINI_API_KEY",
-        }:
-            has_key = False
+        has_key = gemini_key != "" and gemini_key not in GEMINI_KEY_PLACEHOLDERS
         provider = self.llm_provider or (LlmProvider.GEMINI if has_key else LlmProvider.FAKE)
         if provider is LlmProvider.GEMINI and not has_key:
             raise ValueError("LLM_PROVIDER=gemini cần GEMINI_API_KEY")
