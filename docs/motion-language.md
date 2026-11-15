@@ -7,7 +7,7 @@
 | **Tên tài liệu** | Tài liệu Ngôn ngữ chuyển động giao diện (Motion Language) — MOT-MTA-01 |
 | **Phiên bản** | v1.0 |
 | **Ngày** | 13/10/2026 |
-| **Trạng thái** | Draft |
+| **Trạng thái** | Approved |
 
 > **Phạm vi.** Hiệu ứng chuyển động của giao diện web `sflow-frontend/`, cho cả phạm vi nền tảng (System Admin) và phạm vi tenant. Tài liệu ghi: hiệu ứng nào được chọn và vì sao, mỗi hiệu ứng hoạt động thế nào, **muốn chỉnh thì sửa ở đâu**, quy tắc khi thêm hiệu ứng mới, và kết quả đo.
 >

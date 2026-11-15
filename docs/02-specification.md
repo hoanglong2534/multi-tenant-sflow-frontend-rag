@@ -6,8 +6,8 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Đặc tả thiết kế và Đặc tả màn hình (Software Design Specification + Screen Specification) — SPEC-MTA-01 |
 | **Phiên bản** | v1.1 |
-| **Ngày** | 21/10/2026 |
-| **Trạng thái** | Draft |
+| **Ngày** | 15/11/2026 |
+| **Trạng thái** | Approved |
 
 > **Tài liệu này gồm hai phần.**
 >
@@ -87,7 +87,7 @@ Kiểu kiến trúc, các tầng và các container đặc tả ở `04-architec
 | `JwtAuthFilter` | Giải mã mã thông báo, lấy danh tính (`sub`, `tenant`). **Tập quyền không nằm trong mã thông báo** — tra từ Tenant DB ở mỗi yêu cầu qua bộ đệm có xoá tường minh (CH-13, `ADR-19`) |
 | `TenantFilter` | Lấy mã tenant từ mã thông báo, nạp vào `TenantContext`, **luôn xoá ở khối `finally`** |
 | `TenantRoutingDataSource` | Kế thừa `AbstractRoutingDataSource`, phương thức chọn khoá trả về mã tenant hiện tại |
-| `TenantDataSourceRegistry` | Quản lý tập hợp các bể kết nối theo mã tenant |
+| `TenantDataSourceRegistry` | Quản lý tập hợp các bể kết nối theo mã tenant — mỗi bể trỏ tới cụm cơ sở dữ liệu riêng của một tenant |
 | `TenantResolver` | Xác định tenant theo thứ tự ưu tiên: mã thông báo → tên miền con → đường dẫn |
 
 ### 2.2.2. Mã giả — bộ lọc tenant
@@ -123,11 +123,12 @@ class TenantDataSourceRegistry:
         return pools.computeIfAbsent(tenantCode, code -> {
             tenant = masterTenantRepo.findByCode(code)
             config = new HikariConfig()
-            config.jdbcUrl  = "jdbc:mysql://" + tenant.dbHost + ":" + tenant.dbPort
+            # dbHost là địa chỉ ghi của cụm riêng: <mã>-rw.tenant-<mã>.svc.cluster.local
+            config.jdbcUrl  = "jdbc:postgresql://" + tenant.dbHost + ":" + tenant.dbPort
                               + "/" + tenant.dbName
             config.username = tenant.dbUser
             config.password = CryptoUtil.decrypt(tenant.dbPasswordEncrypted)
-            config.maximumPoolSize = 3          # RB-06
+            config.maximumPoolSize = 2          # NFR-05: mỗi tiến trình tối đa 2 kết nối tới một tenant
             config.minimumIdle     = 0
             config.idleTimeout     = 5 phút
             return new HikariDataSource(config)
@@ -192,9 +193,9 @@ Các use case dạng thêm – sửa – xoá – xem danh sách (UC-A01, UC-A10
 | 1 | Chọn "Tạo doanh nghiệp mới" | Hiển thị biểu mẫu |
 | 2 | Nhập tên doanh nghiệp, mã tenant, mã số thuế, thư điện tử quản trị, điện thoại, địa chỉ; chọn gói; chọn ngày hiệu lực | |
 | 3 | Gửi | Kiểm tra mã tenant chưa tồn tại và đúng định dạng (chữ thường, số, dấu gạch ngang, 3–30 ký tự) |
-| 4 | | Tạo bản ghi tenant, trạng thái **chờ khởi tạo**, sinh thông số kết nối: tên CSDL `tenant_<mã>`, sinh mật khẩu ngẫu nhiên, mã hoá rồi lưu |
-| 5 | | Chuyển trạng thái **đang khởi tạo**. Thực thi `CREATE DATABASE tenant_<mã>` |
-| 6 | | Tạo tài khoản CSDL riêng, cấp quyền **chỉ trên đúng cơ sở dữ liệu đó** |
+| 4 | | Tạo bản ghi tenant, trạng thái **chờ khởi tạo**, sinh thông số kết nối: vùng `tenant-<mã>`, tài khoản `tenant_<mã>_app`, sinh mật khẩu ngẫu nhiên, mã hoá rồi lưu |
+| 5 | | Chuyển trạng thái **đang khởi tạo**. Tạo **cụm cơ sở dữ liệu riêng** của tenant (một bản chính, một bản dự phòng) với trần CPU, RAM, dung lượng lấy từ gói; chờ cả hai bản sẵn sàng |
+| 6 | | Cơ sở dữ liệu `tenant` của cụm do đúng tài khoản `tenant_<mã>_app` làm chủ; tài khoản này không tồn tại ở cụm của tenant khác. Ghi địa chỉ cụm và mật khẩu đã mã hoá vào bản ghi tenant |
 | 7 | | Chạy toàn bộ migration nhánh tenant |
 | 8 | | Nạp 38 quyền hệ thống; tạo vai trò hệ thống "Quản trị doanh nghiệp" với toàn bộ quyền; tạo hai vai trò mẫu "Quản lý" và "Nhân viên" |
 | 9 | | Tạo cấp tổ chức mặc định và đơn vị gốc mang tên doanh nghiệp |
@@ -1429,7 +1430,7 @@ Quy ước chung, danh mục 249 điểm cuối, đặc tả chi tiết theo mod
 | NFR-15 Mã hoá khi lưu | `tenants.db_password_encrypted` *(Master)*, `tenant_settings.llm_api_key_encrypted` *(Tenant)* |
 | NFR-14 Kiểm tra quyền ở máy chủ | Chú thích kiểm tra quyền tại tầng điều khiển (`04` §4.1, `03` `ADR-19`) |
 | NFR-13 Kiểm chứng cô lập | Điểm cuối `/api/t/system/isolation-check` |
-| NFR-05 Giới hạn kết nối | Mục 2.2.3 — kích thước bể kết nối bằng 3 |
+| NFR-05 Trần tài nguyên dữ liệu | Mục 2.2.3 — kích thước bể kết nối bằng 2; bước 5 của khởi tạo tenant — cụm riêng mang trần CPU, RAM của gói |
 | NFR-06 Giải phóng kết nối | Mục 2.2.3 — tác vụ nền thu hồi bể nhàn rỗi |
 | NFR-34 Quản lý phiên bản cấu trúc | Mục 2.3 — hai nhánh migration |
 | NFR-24 Cô lập sự cố theo tenant | UC-A07 — nâng cấp từng tenant độc lập, lỗi không lan (BR-06) |
@@ -3104,9 +3105,9 @@ Dưới 768 px: menu bên thu thành nút ba gạch, mở ra dạng ngăn kéo p
 │ Số lượt gọi trợ lý/tháng *  [____]                               │
 │ Trần số đoạn tri thức *     [____]                               │
 │                                                                  │
-│ ── THÔNG SỐ CHỈ GHI TRÊN HỢP ĐỒNG ───────────────────────────    │
-│ ℹ Hai thông số dưới đây KHÔNG được thực thi ở tầng kỹ thuật      │
-│ Số nhân CPU   [____]      RAM (MB)   [______]                    │
+│ ── TÀI NGUYÊN HẠ TẦNG ───────────────────────────────────────    │
+│ ℹ Áp cho cụm CSDL riêng của mỗi doanh nghiệp dùng gói này        │
+│ CPU (millicore) [_____]   RAM (MB)   [______]                    │
 │                                                                  │
 │ ── MÔ-ĐUN ĐƯỢC BẬT ──────────────────────────────────────────    │
 │ ☑ Đơn từ và quy trình (bắt buộc)   ☑ Báo cáo   ☐ Trợ lý ảo      │
@@ -3118,7 +3119,7 @@ Dưới 768 px: menu bên thu thành nút ba gạch, mở ra dạng ngăn kéo p
 └──────────────────────────────────────────────────────────────────┘
 ```
 
-Ba thông số CPU, RAM và ghi chú kèm theo là **có chủ ý** — chúng trả lời trực tiếp câu hỏi chất vấn ở OS-08: gói có ghi CPU/RAM nhưng đó là cam kết thương mại, không phải giới hạn kỹ thuật.
+Hai thông số CPU, RAM là **trần tài nguyên thật** của cụm cơ sở dữ liệu riêng mà mỗi tenant dùng gói này được cấp (NFR-05, RB-06): sửa gói thì áp cho tenant khởi tạo hoặc đổi gói sau đó.
 
 **d. Bảng trường dữ liệu**
 
@@ -3134,8 +3135,8 @@ Ba thông số CPU, RAM và ghi chú kèm theo là **có chủ ý** — chúng t
 | Số đơn mỗi tháng | Ô nhập số, kèm hộp kiểm *Không giới hạn* | ⬜ | Số nguyên | 1 → 1.000.000; **để trống = không giới hạn** (BR-84) | 500 | `service_packages.max_tickets_per_month` |
 | Số lượt gọi trợ lý mỗi tháng | Ô nhập số, kèm hộp kiểm *Không giới hạn* | ⬜ | Số nguyên | 0 → 1.000.000. Giá trị **0** hợp lệ khi mô-đun trợ lý ảo tắt; **để trống = không giới hạn** (BR-84) | 0 | `service_packages.max_ai_calls_per_month` |
 | Trần số đoạn tri thức | Ô nhập số, kèm hộp kiểm *Không giới hạn* | ⬜ | Số nguyên | 0 → 1.000.000. Giá trị **0** hợp lệ khi mô-đun trợ lý ảo tắt; **để trống = không giới hạn**. Mẫu: 0 / 5.000 / 20.000 cho ba gói (BR-84, BR-90). Áp cả khi tenant dùng khoá riêng | 0 | `service_packages.max_knowledge_chunks` |
-| Số nhân CPU | Ô nhập số | ⬜ | Số nguyên | 1 → 64. Có chú thích *"chỉ ghi trên hợp đồng, không thực thi kỹ thuật"* (OS-08) | Rỗng | `service_packages.cpu_limit_cores` |
-| RAM | Ô nhập số kèm hậu tố *MB* | ⬜ | Số nguyên | 256 → 262.144. Cùng chú thích như trên | Rỗng | `service_packages.ram_limit_mb` |
+| CPU (millicore) | Ô nhập số kèm hậu tố *m*, bước 50 | ⬜ | Số nguyên | 250 → 64.000 (1.000 = một nhân). Chú thích: *áp cho cụm cơ sở dữ liệu riêng của mỗi doanh nghiệp dùng gói*. Rỗng = mức mặc định 250 | Rỗng | `service_packages.cpu_limit_millicores` |
+| RAM | Ô nhập số kèm hậu tố *MB* | ⬜ | Số nguyên | 256 → 262.144. Cùng chú thích như trên. Rỗng = mức mặc định 256 | Rỗng | `service_packages.ram_limit_mb` |
 | Mô-đun được bật | Nhóm hộp kiểm | ✅ | Danh sách | Mô-đun *Đơn từ và quy trình* luôn bật và không bỏ chọn được. Bật trợ lý ảo mà để *số lượt gọi* hoặc *trần số đoạn tri thức* bằng 0 → bị chặn | Đơn từ, Báo cáo | `service_packages.features_json` |
 | Giá một chu kỳ | Ô nhập số kèm hậu tố *VND* | ✅ | Số thập phân | ≥ 0; ≤ 999.999.999.999,99; làm tròn tới đồng (BR-83); giá 0 hợp lệ cho gói dùng thử | 0 | `service_packages.price` |
 | Chu kỳ thuê | Ô nhập số kèm hậu tố *tháng* | ✅ | Số nguyên | 1 → 60 | 12 | `service_packages.duration_months` |
@@ -3401,7 +3402,7 @@ Bước 3 hiển thị tiến trình theo từng bước con, cập nhật liên
 |---|---|:---:|---|---|---|---|
 | Máy chủ dữ liệu | Nhãn | 🔒 | Chuỗi | — | — | `tenants.db_host` |
 | Cổng | Nhãn | 🔒 | Số | — | — | `tenants.db_port` |
-| Tên vùng dữ liệu | Nhãn đơn cách | 🔒 | Chuỗi | — | — | `tenants.db_name` |
+| Tên vùng dữ liệu | Nhãn đơn cách | 🔒 | Chuỗi | Địa chỉ cụm cơ sở dữ liệu riêng của doanh nghiệp | — | `tenants.db_host` |
 | Tài khoản truy cập | Nhãn | 🔒 | Chuỗi | — | — | `tenants.db_user` |
 | Mật khẩu truy cập | Nhãn che hoàn toàn `••••••••` | 🔒 | Chuỗi | **Không bao giờ hiển thị giá trị thật, kể cả với System Admin** (NFR-15) | — | `tenants.db_password_encrypted` |
 | Phiên bản cấu trúc | Nhãn kèm chỉ báo | 🔒 | Chuỗi | Khác phiên bản mới nhất → đánh dấu và hiện nút dẫn sang SCR-22 | — | `tenants.schema_version` |
@@ -4390,9 +4391,9 @@ Bước 3 hiển thị tiến trình theo từng bước con, cập nhật liên
 | Tên hiển thị | Control | Bắt buộc | Kiểu | Validation | Mặc định | Nguồn dữ liệu |
 |---|---|:---:|---|---|---|---|
 | Mã doanh nghiệp trong mã thông báo | Nhãn | 🔒 | Chuỗi | — | — | Ngữ cảnh tenant của phiên hiện tại |
-| Vùng dữ liệu đang kết nối | Nhãn đơn cách | 🔒 | Chuỗi | Phải khớp với mã doanh nghiệp ở trên | — | `tenants.db_name` |
+| Vùng dữ liệu đang kết nối | Nhãn đơn cách | 🔒 | Chuỗi | Địa chỉ cụm mà kết nối thật đang trỏ tới — phải khớp cụm ghi ở Master cho mã doanh nghiệp ở trên | — | `tenants.db_host` |
 | Người dùng của phiên | Nhãn | 🔒 | Chuỗi | — | — | `users.username` |
-| Số kết nối đang mở | Nhãn dạng *hiện tại/tối đa* | 🔒 | Chuỗi | Tối đa **3 kết nối mỗi tenant** (mục 2.2.3) | — | *(dẫn xuất từ bể kết nối)* |
+| Số kết nối đang mở | Nhãn dạng *hiện tại/tối đa* | 🔒 | Chuỗi | Tối đa **2 kết nối mỗi tiến trình** tới một tenant (mục 2.2.3) | — | *(dẫn xuất từ bể kết nối)* |
 | Kết luận đối chiếu | Thẻ kết quả | 🔒 | Liệt kê | Khớp · **Không khớp** — trường hợp không khớp là sự cố nghiêm trọng, hiển thị nền đỏ và ghi nhật ký cảnh báo | — | *(dẫn xuất)* |
 | Loại đối tượng để thử | Danh sách chọn | ✅ | Liệt kê | Đơn từ · Người dùng · Đơn vị · Mẫu đơn · Tài liệu tri thức | Đơn từ | — |
 | Định danh để thử | Ô nhập số | ✅ | Số nguyên | 1 → 9.999.999.999 | Rỗng | — |
@@ -8888,6 +8889,6 @@ Bốn tình huống dưới đây **cần thông báo trong ứng dụng theo FR
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 13/10/2026 — Bổ sung đặc tả màn hình tri thức và RAG; 21/10/2026 — Phần I tri thức và RAG: luồng UC-I04, UC-I06, UC-I07, trạng thái xử lý tài liệu (§4.6), thuật toán truy xuất có lọc quyền, chia đoạn, đánh chỉ mục (§5.9 → §5.11), 45 thực thể, kiểu liệt kê; Phần II thay các trường chờ cơ sở dữ liệu bằng cột thật; 29/10/2026 — §9.1 `IndexRunResult` bỏ `CANCELLED`. 11/11/2026 — §5.8 đệm mã thông báo ghi đúng Redis.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 13/10/2026 — Bổ sung đặc tả màn hình tri thức và RAG; 21/10/2026 — Phần I tri thức và RAG: luồng UC-I04, UC-I06, UC-I07, trạng thái xử lý tài liệu (§4.6), thuật toán truy xuất có lọc quyền, chia đoạn, đánh chỉ mục (§5.9 → §5.11), 45 thực thể, kiểu liệt kê; Phần II thay các trường chờ cơ sở dữ liệu bằng cột thật; 29/10/2026 — §9.1 `IndexRunResult` bỏ `CANCELLED`. 11/11/2026 — §5.8 đệm mã thông báo ghi đúng Redis; 15/11/2026 — khớp hệ thống đang chạy: khởi tạo tenant dựng cụm cơ sở dữ liệu riêng (UC khởi tạo, bước 4 → 6), bể kết nối trỏ PostgreSQL và tối đa 2 kết nối mỗi tiến trình (§2.2.3), ô CPU millicore và RAM của gói là trần thật (SCR-12), số kết nối ở trang kiểm chứng cô lập.
 
 *Hết tài liệu SPEC-MTA-01 v1.1.*

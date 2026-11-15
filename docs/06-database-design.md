@@ -6,8 +6,8 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Thiết kế cơ sở dữ liệu (Database Design) — DBD-MTA-01 |
 | **Phiên bản** | v1.1 |
-| **Ngày** | 21/10/2026 |
-| **Trạng thái** | Draft |
+| **Ngày** | 15/11/2026 |
+| **Trạng thái** | Approved |
 
 > **Phạm vi.** Thiết kế logic và vật lý cho **45 bảng** — Master DB 10, Tenant DB 35 — trên **PostgreSQL 18** chạy bằng CloudNativePG, kèm phần mở rộng **`pgvector`** cho kho véc-tơ của trợ lý ảo (`03` §3.3, `ADR-09`, `ADR-13`): quyết định mô hình và chuẩn hoá, đặc tả từng cột, hành vi khoá ngoại, trạng thái, chỉ mục, sở hữu module, ma trận CRUD, dữ liệu seed, migration, sao lưu và DDL chạy được.
 
@@ -115,7 +115,7 @@ erDiagram
         bigint id PK
         bigint package_id FK
         varchar tenant_code UK
-        varchar db_name UK
+        varchar db_host UK
         varchar status
     }
     tenant_subscriptions {
@@ -533,8 +533,9 @@ Gói dịch vụ và 7 hạn mức có thực thi (FR-01, FR-74, BR-84). · **Mo
 | `max_ai_calls_per_month` | INTEGER |  | ✓ | — | CHECK NULL hoặc ≥ 0 | Số lượt gọi trợ lý mỗi tháng. `0` = không bật trợ lý |
 | `max_knowledge_chunks` | INTEGER |  | ✓ | — | CHECK NULL hoặc ≥ 0 | Trần số đoạn tri thức đã đánh chỉ mục (BR-90). NULL = không giới hạn; `0` khi gói không bật trợ lý |
 | `features_json` | JSONB |  | ✗ | — | — | Bật/tắt mô-đun, ví dụ `{"ai":false,"report":true}` (FR-75). Đọc trọn một lần, không lọc bên trong (§1.3) |
-| `cpu_limit_cores` | INTEGER |  | ✓ | — | — | **Chỉ hiển thị trên hợp đồng**, không thực thi kỹ thuật (OS) |
-| `ram_limit_mb` | INTEGER |  | ✓ | — | — | Chỉ hiển thị trên hợp đồng |
+| `cpu_limit_cores` | INTEGER |  | ✓ | — | — | Số nhân CPU theo cách ghi cũ, giữ cho tương thích; trần thật là cột dưới |
+| `cpu_limit_millicores` | INTEGER |  | ✓ | — | CHECK NULL hoặc 250–64000 | **Trần CPU của cụm cơ sở dữ liệu riêng** của mỗi tenant dùng gói, millicore (1000 = 1 nhân). NULL = mặc định 250 (NFR-05) |
+| `ram_limit_mb` | INTEGER |  | ✓ | — | — | **Trần RAM của cụm cơ sở dữ liệu riêng**, MB. NULL = mặc định 256 (NFR-05) |
 | `price` | NUMERIC(15,2) |  | ✗ | — | CHECK ≥ 0 | Giá một chu kỳ, VND. Không dùng FLOAT/DOUBLE |
 | `duration_months` | INTEGER |  | ✗ | — | CHECK > 0 | Độ dài một chu kỳ |
 | `is_active` | BOOLEAN |  | ✗ | TRUE | — | Ngừng bán gói cũ mà vẫn giữ hợp đồng đang chạy |
@@ -549,16 +550,16 @@ Doanh nghiệp thuê và thông số định tuyến tới CSDL riêng — **b�
 |---|---|---|:---:|---|---|---|
 | `id` | BIGINT | PK | ✗ | — | IDENTITY | Khoá chính, tự tăng |
 | `package_id` | BIGINT | FK → `service_packages` | ✗ | — | — | Gói đang dùng |
-| `tenant_code` | VARCHAR(30) |  | ✗ | — | UNIQUE, CHECK `^[a-z0-9-]{3,30}$` | Khoá định tuyến. **Không sửa sau khi kích hoạt** (BR-01). CHECK chặn chèn câu lệnh ở `CREATE DATABASE` (`04` §8.1) |
+| `tenant_code` | VARCHAR(30) |  | ✗ | — | UNIQUE, CHECK `^[a-z0-9-]{3,30}$` | Khoá định tuyến. **Không sửa sau khi kích hoạt** (BR-01). CHECK giữ mã an toàn khi ghép vào tên namespace `tenant-<mã>`, tên cụm và tên tài khoản (`04` §8.1) |
 | `tenant_name` | VARCHAR(200) |  | ✗ | — | — | Tên pháp lý |
 | `tax_code` | VARCHAR(20) |  | ✓ | — | — | Mã số thuế |
 | `admin_email` | VARCHAR(100) |  | ✗ | — | — | Nơi nhận MAIL-01, MAIL-08 |
 | `phone` | VARCHAR(20) |  | ✓ | — | — | Liên hệ hỗ trợ |
 | `address` | VARCHAR(500) |  | ✓ | — | — | Trụ sở |
-| `db_host` | VARCHAR(100) |  | ✗ | — | — | Máy chủ CSDL riêng |
+| `db_host` | VARCHAR(100) |  | ✗ | — | UNIQUE | Địa chỉ ghi của cụm riêng `<mã>-rw.tenant-<mã>.svc.cluster.local` |
 | `db_port` | INTEGER |  | ✗ | 5432 | CHECK 1–65535 | Cổng kết nối |
-| `db_name` | VARCHAR(63) |  | ✗ | — | UNIQUE | Tên CSDL riêng `tenant_<mã>`. 63 = độ dài tối đa của tên định danh PostgreSQL |
-| `db_user` | VARCHAR(63) |  | ✗ | — | — | Vai trò `tenant_<mã>_app`, chỉ kết nối được đúng CSDL đó (`REVOKE CONNECT … FROM PUBLIC` — `12` §6.2) |
+| `db_name` | VARCHAR(63) |  | ✗ | — | — | Tên cơ sở dữ liệu trong cụm riêng — `tenant`. 63 = độ dài tối đa của tên định danh PostgreSQL |
+| `db_user` | VARCHAR(63) |  | ✗ | — | — | Vai trò `tenant_<mã>_app` — chủ cơ sở dữ liệu `tenant` của cụm riêng, không tồn tại ở cụm của tenant khác (`12` §6.2) |
 | `db_password_encrypted` | VARCHAR(255) |  | ✗ | — | — | AES-256-GCM, khoá giải mã ở biến môi trường (NFR-15) |
 | `schema_version` | VARCHAR(20) |  | ✓ | — | — | Phiên bản cấu trúc hiện tại (FR-08, NFR-35). NULL = chưa khởi tạo xong |
 | `default_language` | VARCHAR(5) |  | ✗ | 'vi' | CHECK IN vi · en | Ngôn ngữ **thư nền tảng gửi doanh nghiệp** (MAIL-01, MAIL-08). Khác `tenant_settings.default_language` — xem §1 |
@@ -1514,7 +1515,7 @@ Cột *Bản số* đọc theo chiều **cha – con**: `1 – 0..n` = một cha
 |---|---|---|
 | PostgreSQL **không tự tạo chỉ mục** cho cột khoá ngoại (InnoDB thì có) | Đếm catalog | Bộ sinh tạo **53 chỉ mục khoá ngoại** cho mọi khoá ngoại chưa có chỉ mục nào đứng đầu bằng cột đó (§6.2) — thiếu chúng thì xoá dòng cha phải quét cả bảng con |
 | CHECK **được** tham chiếu cột có khoá ngoại `ON DELETE SET NULL` (MySQL lỗi 3823) | — | Vẫn **không** đặt CHECK *"phạm vi DEPARTMENT ⇔ có `scope_dept_id`"* ở `knowledge_documents`, nhưng lý do nay là ngữ nghĩa: khi đơn vị bị xoá, `SET NULL` sẽ vi phạm CHECK đó và **chặn luôn việc xoá đơn vị** |
-| Phần mở rộng `vector` **không** thuộc loại *trusted*: chủ CSDL không phải siêu người dùng không `CREATE EXTENSION vector` được (`unaccent` thì được) | Lỗi *"permission denied to create extension"* | Cụm cài `vector`, `unaccent` vào `template1` (`postInitTemplateSQL` của CloudNativePG); `CREATE DATABASE` nhận luôn. `V1` vẫn ghi `CREATE EXTENSION IF NOT EXISTS` để chạy được trên cơ sở dữ liệu đã có (§10.2) |
+| Phần mở rộng `vector` **không** thuộc loại *trusted*: chủ CSDL không phải siêu người dùng không `CREATE EXTENSION vector` được (`unaccent` thì được) | Lỗi *"permission denied to create extension"* | Cụm của mỗi tenant tạo `vector`, `unaccent` ngay sau khi khởi tạo bằng `postInitApplicationSQL` của CloudNativePG (chạy bằng siêu người dùng trong cơ sở dữ liệu `tenant`). `V1` vẫn ghi `CREATE EXTENSION IF NOT EXISTS` để chạy được trên cơ sở dữ liệu đã có (§10.2) |
 | DDL **nằm trong giao dịch** — Flyway bọc mỗi tệp migration một giao dịch | — | Một tệp migration lỗi giữa chừng thì cả tệp rollback, tenant giữ **đúng** phiên bản trước (BR-06) — không còn cần quy tắc *"mỗi tệp một câu DDL"* của bản MySQL (§10.3) |
 
 ---
@@ -2009,7 +2010,7 @@ Mỗi bảng thuộc đúng một module sở hữu; phân bổ 45 bảng cho c�
 | **Dữ liệu chạy lúc khởi tạo** | Mã Java — `ProvisioningService` | Mỗi lần tạo tenant (FR-02) | Đơn vị gốc mang tên doanh nghiệp · tài khoản quản trị đầu tiên *(mật khẩu ngẫu nhiên, băm BCrypt, gửi MAIL-01)* · gán vai trò `TENANT_ADMIN` |
 | **Dữ liệu demo** | `db/seed/dev/*.sql` — **không** nằm trong đường dẫn Flyway của production | **Chỉ hồ sơ `dev`** | 3 tenant của `01` Phụ lục F · 4 quy trình mẫu của Phụ lục E · người dùng demo · một đơn đã gửi (NFR-52) |
 
-**Tài khoản System Admin đầu tiên không nằm trong migration** — `platform-service` tạo lúc khởi động từ `SFLOW_ADMIN_USERNAME` / `SFLOW_ADMIN_PASSWORD` rồi băm BCrypt, **chỉ khi bảng `system_admins` đang rỗng**. Mật khẩu không bao giờ nằm trong kho mã (NFR-15). Seed demo đọc băm mật khẩu từ hai tham số phiên `sflow.admin_hash`, `sflow.demo_hash` do kịch bản nạp dev đặt lúc chạy (`SET sflow.demo_hash = '…'`); nếu thiếu, giá trị dự phòng là một chuỗi **không phải băm của mật khẩu nào** nên không đăng nhập được — an toàn theo mặc định.
+**Tài khoản System Admin đầu tiên không nằm trong migration** — `org-service` tạo lúc khởi động từ `SFLOW_ADMIN_USERNAME` / `SFLOW_ADMIN_PASSWORD` rồi băm BCrypt, **chỉ khi bảng `system_admins` đang rỗng**. Mật khẩu không bao giờ nằm trong kho mã (NFR-15). Seed demo đọc băm mật khẩu từ hai tham số phiên `sflow.admin_hash`, `sflow.demo_hash` do kịch bản nạp dev đặt lúc chạy (`SET sflow.demo_hash = '…'`); nếu thiếu, giá trị dự phòng là một chuỗi **không phải băm của mật khẩu nào** nên không đăng nhập được — an toàn theo mặc định.
 
 ## 9.2. Danh mục cố định của mỗi tenant — `V2__seed_catalog.sql`
 
@@ -2098,17 +2099,17 @@ Hạn mức ba gói lấy nguyên từ **BR-84**. **Giá là giá minh hoạ** �
 -- Giá là GIÁ MINH HOẠ: tài liệu nguồn không quy định giá; System Admin sửa ở SCR-12.
 INSERT INTO service_packages (package_code, package_name, description, max_users, max_departments, storage_limit_gb,
   max_form_templates, max_tickets_per_month, max_ai_calls_per_month, max_knowledge_chunks, features_json,
-  cpu_limit_cores, ram_limit_mb, price, duration_months) VALUES
-('BASIC', 'Cơ bản', 'Không bật trợ lý ảo', 20, 10, 1, 10, 200, 0, 0,
- '{"tickets":true,"ai":false,"report":true}', 1, 1024, 1500000.00, 12),
-('ADVANCED', 'Nâng cao', 'Đủ mô-đun, trợ lý 500 lượt/tháng', 100, 50, 5, 50, 2000, 500, 5000,
- '{"tickets":true,"ai":true,"report":true}', 2, 2048, 6000000.00, 12),
-('ENTERPRISE', 'Doanh nghiệp', 'Không giới hạn mẫu đơn', 500, 200, 20, NULL, 10000, 2000, 20000,
- '{"tickets":true,"ai":true,"report":true}', 4, 4096, 24000000.00, 12);
+  cpu_limit_millicores, ram_limit_mb, price, duration_months) VALUES
+('STANDARD', 'Gói Tiêu chuẩn', 'Không bật trợ lý ảo', 20, 10, 1, 10, 200, 0, 0,
+ '{"tickets":true,"ai":false,"report":true}', 250, 256, 1000000.00, 12),
+('PROFESSIONAL', 'Gói Chuyên nghiệp', 'Đủ mô-đun, trợ lý 500 lượt/tháng', 100, 50, 5, 50, 2000, 500, 5000,
+ '{"tickets":true,"ai":true,"report":true}', 500, 512, 3500000.00, 12),
+('ENTERPRISE', 'Gói Doanh nghiệp', 'Không giới hạn mẫu đơn', 500, 200, 20, NULL, 10000, 2000, 20000,
+ '{"tickets":true,"ai":true,"report":true}', 1000, 1024, 10000000.00, 12);
 
 -- ---------------------------------------------------------------------------------------------
 -- db/seed/dev/master_demo.sql  (CHỈ hồ sơ dev — NFR-52, 01 Phụ lục F)
--- Tài khoản System Admin đầu tiên ở production KHÔNG nằm trong migration: platform-service tạo lúc khởi động
+-- Tài khoản System Admin đầu tiên ở production KHÔNG nằm trong migration: org-service tạo lúc khởi động
 -- từ biến môi trường SFLOW_ADMIN_USERNAME / SFLOW_ADMIN_PASSWORD rồi băm BCrypt (NFR-15).
 -- Băm mật khẩu và mật khẩu kết nối đã mã hoá do kịch bản nạp dev đặt vào hai tham số phiên
 -- sflow.admin_hash, sflow.enc_pw (SET sflow.admin_hash = '…') — không ghi cứng vào kho mã.
@@ -2120,11 +2121,11 @@ VALUES ('sysadmin',
 
 INSERT INTO tenants (package_id, tenant_code, tenant_name, admin_email, db_host, db_port, db_name, db_user,
   db_password_encrypted, schema_version, status, effective_date, expire_date)
-SELECT p.id, v.code, v.name, v.email, 'cluster-postgres-rw', 5432, 'tenant_' || v.code, 'tenant_' || v.code || '_app',
+SELECT p.id, v.code, v.name, v.email, v.code || '-rw.tenant-' || v.code || '.svc.cluster.local', 5432, 'tenant', 'tenant_' || v.code || '_app',
        COALESCE(NULLIF(current_setting('sflow.enc_pw', true), ''), 'ENC(dev-only)'),
        '2', 'ACTIVE', DATE '2026-09-01', DATE '2027-08-31'
-FROM (VALUES ('anphat', 'Công ty TNHH An Phát', 'admin@anphat.local', 'BASIC'),
-             ('minhlong', 'Công ty Cổ phần Minh Long', 'admin@minhlong.local', 'ADVANCED'),
+FROM (VALUES ('anphat', 'Công ty TNHH An Phát', 'admin@anphat.local', 'STANDARD'),
+             ('minhlong', 'Công ty Cổ phần Minh Long', 'admin@minhlong.local', 'PROFESSIONAL'),
              ('daiviet', 'Tập đoàn Đại Việt', 'admin@daiviet.local', 'ENTERPRISE')) AS v (code, name, email, pkg)
 JOIN service_packages p ON p.package_code = v.pkg;
 
@@ -2334,11 +2335,11 @@ src/main/resources/db/
 
 | Nhánh | Khi nào | Cách chạy | Phiên bản lưu ở |
 |---|---|---|---|
-| **Master** | Mỗi lần `platform-service` khởi động — **service duy nhất chạy Flyway** (`05` §9.1) | Flyway tích hợp của Spring Boot, cấu hình trỏ `db/migration/master`, **chỉ** trên nguồn dữ liệu Master | `flyway_schema_history` trong Master DB |
-| **Tenant — khởi tạo** | `ProvisioningService` ở FR-02, theo đúng các bước `12` §6.2: `CREATE ROLE tenant_<mã>_app` → `CREATE DATABASE tenant_<mã> OWNER tenant_<mã>_app` → **`REVOKE CONNECT … FROM PUBLIC`**. Hai phần mở rộng `vector`, `unaccent` đã có sẵn nhờ cụm cài vào `template1` — vai trò của tenant không tự tạo được `vector` (§4.3) | `Flyway.configure().dataSource(<bể của tenant>).locations("classpath:db/migration/tenant").load().migrate()` | `flyway_schema_history` **trong từng Tenant DB** — nguồn chân lý; `tenants.schema_version` là bản sao để SCR-22 đọc không cần mở kết nối tới từng tenant |
+| **Master** | Mỗi lần `org-service` khởi động — **service duy nhất chạy Flyway** (`05` §9.1) | Flyway tích hợp của Spring Boot, cấu hình trỏ `db/migration/master`, **chỉ** trên nguồn dữ liệu Master | `flyway_schema_history` trong Master DB |
+| **Tenant — khởi tạo** | `ProvisioningService` ở FR-02, theo đúng các bước `12` §6.2: tạo namespace `tenant-<mã>` → Secret tài khoản `tenant_<mã>_app` → `Cluster` CloudNativePG hai bản, chủ cơ sở dữ liệu `tenant` là `tenant_<mã>_app`, trần CPU, RAM, dung lượng theo gói → chờ hai bản sẵn sàng. Hai phần mở rộng `vector`, `unaccent` do `postInitApplicationSQL` của cụm tạo — vai trò của tenant không tự tạo được `vector` (§4.3) | `Flyway.configure().dataSource(<bể của tenant>).locations("classpath:db/migration/tenant").load().migrate()` | `flyway_schema_history` **trong từng Tenant DB** — nguồn chân lý; `tenants.schema_version` là bản sao để SCR-22 đọc không cần mở kết nối tới từng tenant |
 | **Tenant — nâng cấp** | System Admin bấm ở SCR-22 (FR-08) | Lặp **tuần tự từng tenant**; mỗi tenant bọc `try/catch` riêng, ghi một dòng `tenant_schema_upgrades` — **một tenant lỗi không chặn tenant khác** (BR-06, NFR-24) | Như trên, cộng `tenant_schema_upgrades` |
 
-**Không service nào tự nâng cấp Tenant DB lúc khởi động** — service khác `platform-service` chỉ kiểm cấu trúc. Nâng cấp là thao tác có chủ đích của System Admin, có kết quả từng tenant; tự chạy lúc khởi động thì một tenant lỗi sẽ làm ứng dụng khởi động chậm hoặc hỏng.
+**Không service nào tự nâng cấp Tenant DB lúc khởi động** — service khác `org-service` chỉ kiểm cấu trúc. Nâng cấp là thao tác có chủ đích của System Admin, có kết quả từng tenant; tự chạy lúc khởi động thì một tenant lỗi sẽ làm ứng dụng khởi động chậm hoặc hỏng.
 
 ## 10.3. Năm quy tắc viết migration
 
@@ -2371,7 +2372,7 @@ Hai script dưới đây **sinh tự động từ cùng tệp đặc tả với 
 
 ```sql
 -- db/migration/master/V1__init.sql
--- Master DB — platform-service chạy MỘT LẦN lúc khởi động
+-- Master DB — org-service chạy MỘT LẦN lúc khởi động
 -- PostgreSQL 18 · mã hoá UTF8 · mọi mốc thời gian là TIMESTAMPTZ
 
 -- Ghi updated_at mỗi lần sửa dòng — PostgreSQL không có ON UPDATE CURRENT_TIMESTAMP
@@ -2421,6 +2422,7 @@ CREATE TABLE service_packages (
   max_knowledge_chunks INTEGER NULL,
   features_json JSONB NOT NULL,
   cpu_limit_cores INTEGER NULL,
+  cpu_limit_millicores INTEGER NULL,
   ram_limit_mb INTEGER NULL,
   price NUMERIC(15,2) NOT NULL,
   duration_months INTEGER NOT NULL,
@@ -2436,6 +2438,7 @@ CREATE TABLE service_packages (
   CONSTRAINT ck_service_packages_max_tickets CHECK (max_tickets_per_month IS NULL OR max_tickets_per_month >= 0),
   CONSTRAINT ck_service_packages_max_ai CHECK (max_ai_calls_per_month IS NULL OR max_ai_calls_per_month >= 0),
   CONSTRAINT ck_service_packages_max_chunks CHECK (max_knowledge_chunks IS NULL OR max_knowledge_chunks >= 0),
+  CONSTRAINT ck_service_packages_cpu CHECK (cpu_limit_millicores IS NULL OR cpu_limit_millicores BETWEEN 250 AND 64000),
   CONSTRAINT ck_service_packages_price CHECK (price >= 0),
   CONSTRAINT ck_service_packages_duration CHECK (duration_months > 0)
 );
@@ -2467,7 +2470,7 @@ CREATE TABLE tenants (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT pk_tenants PRIMARY KEY (id),
   CONSTRAINT uq_tenants_tenant_code UNIQUE (tenant_code),
-  CONSTRAINT uq_tenants_db_name UNIQUE (db_name),
+  CONSTRAINT uq_tenants_db_host UNIQUE (db_host),
   CONSTRAINT ck_tenants_code CHECK (tenant_code ~ '^[a-z0-9-]{3,30}$'),
   CONSTRAINT ck_tenants_port CHECK (db_port BETWEEN 1 AND 65535),
   CONSTRAINT ck_tenants_default_language CHECK (default_language IN ('vi', 'en')),
@@ -2663,11 +2666,11 @@ CREATE TRIGGER trg_tenant_backups_updated_at BEFORE UPDATE ON tenant_backups FOR
 
 ```sql
 -- db/migration/tenant/V1__init.sql
--- Tenant DB — platform-service chạy CHO TỪNG tenant khi khởi tạo (FR-02) hoặc nâng cấp (FR-08)
+-- Tenant DB — org-service chạy CHO TỪNG tenant khi khởi tạo (FR-02) hoặc nâng cấp (FR-08)
 -- PostgreSQL 18 · mã hoá UTF8 · mọi mốc thời gian là TIMESTAMPTZ
 
--- Phần mở rộng: kho véc-tơ (ADR-13) và bỏ dấu tiếng Việt khi tìm kiếm. Cụm cài sẵn hai phần mở rộng vào
--- template1 nên CREATE DATABASE nhận luôn; IF NOT EXISTS để chạy lại được trên cơ sở dữ liệu đã có.
+-- Phần mở rộng: kho véc-tơ (ADR-13) và bỏ dấu tiếng Việt khi tìm kiếm. Cụm của tenant tạo sẵn hai phần mở rộng
+-- bằng postInitApplicationSQL ngay khi khởi tạo; IF NOT EXISTS để chạy lại được trên cơ sở dữ liệu đã có.
 CREATE EXTENSION IF NOT EXISTS vector;
 CREATE EXTENSION IF NOT EXISTS unaccent;
 
@@ -3507,7 +3510,7 @@ ALTER TABLE knowledge_documents ADD CONSTRAINT fk_knowledge_documents_active_fil
 
 ## 11.3. Kết quả chạy thử trên PostgreSQL 18.6
 
-**Môi trường:** ảnh của cụm `ghcr.io/cloudnative-pg/postgresql:18.6-system-trixie` *(PostgreSQL 18.6, pgvector 0.8.7)*, `timezone=UTC`. Làm đúng các bước khởi tạo của `12` §6.2: cài `vector`, `unaccent` vào `template1` → tạo vai trò `tenant_anphat_app` **không phải siêu người dùng** → `CREATE DATABASE … OWNER` → `REVOKE CONNECT … FROM PUBLIC`. Chạy theo thứ tự: DDL Master → seed Master → **dưới vai trò của tenant**: DDL Tenant → `V2__seed_catalog` → seed demo An Phát. Dựng thêm tenant Minh Long cùng cách để thử cô lập. **Cả năm tệp chạy không một lỗi.**
+**Môi trường:** ảnh của cụm `ghcr.io/cloudnative-pg/postgresql:18.6-system-trixie` *(PostgreSQL 18.6, pgvector 0.8.7)*, `timezone=UTC`. Bộ kiểm dựng trên **một** cụm, mỗi tenant một cơ sở dữ liệu và một vai trò riêng — tái hiện ranh giới tài khoản của `ADR-01` với chi phí của một container; hệ thống chạy thật còn tách mỗi tenant ra một cụm riêng (`12` §6.2), nên ca 18 càng chắc chắn. Các bước: cài `vector`, `unaccent` vào `template1` → tạo vai trò `tenant_anphat_app` **không phải siêu người dùng** → `CREATE DATABASE … OWNER` → `REVOKE CONNECT … FROM PUBLIC`. Chạy theo thứ tự: DDL Master → seed Master → **dưới vai trò của tenant**: DDL Tenant → `V2__seed_catalog` → seed demo An Phát. Dựng thêm tenant Minh Long cùng cách để thử cô lập. **Cả năm tệp chạy không một lỗi.**
 
 | Chỉ số đếm từ catalog | Master | Tenant | Tổng | Khớp thiết kế |
 |---|---:|---:|---:|:---:|
@@ -3519,6 +3522,8 @@ ALTER TABLE knowledge_documents ADD CONSTRAINT fk_knowledge_documents_active_fil
 | Trigger `set_updated_at` | 9 | 25 | **34** | ✅ §3.1 |
 | Cột | 141 | 363 | **504** | ✅ |
 | Cột `tenant_id` | 6 | **0** | | ✅ `ADR-01` |
+
+*Số đếm theo lần chạy DDL ở trên. Sau lần chạy đó Master DB thêm cột `service_packages.cpu_limit_millicores` cùng một ràng buộc `CHECK` (còn 505 cột, 120 `CHECK`) — chưa chạy lại trên ảnh của cụm.*
 | Sau seed | 3 gói · 3 tenant · 1 hoá đơn · `features_json` đọc đủ ba khoá `ai`, `report`, `tickets` | 38 quyền · 38 quyền của `TENANT_ADMIN` · 16 / 7 quyền của *Quản lý* / *Nhân viên* · 16 người dùng · 11 bước quy trình · 1 đơn với 2 bước | | ✅ |
 
 **Phần mở rộng:** vai trò của tenant tự `CREATE EXTENSION unaccent` được, **`CREATE EXTENSION vector` thì không** *(cần siêu người dùng)* — lý do cụm phải cài sẵn vào `template1` (§4.3, §10.2).
@@ -3536,7 +3541,7 @@ ALTER TABLE knowledge_documents ADD CONSTRAINT fk_knowledge_documents_active_fil
 | 7 | `revision_count = 4` | `ck_tickets_revision` | RB-09 |
 | 8 | Hai đề nghị huỷ đang chờ cùng một đơn | `uq_ticket_cancel_requests_pending` | MSG-102 |
 | 9 | Tự uỷ quyền cho chính mình | `ck_approval_delegations_not_self` | FR-56 |
-| 10 | `tenant_code = 'abc; DROP'` | `ck_tenants_code` | BR-01, chống chèn lệnh ở `CREATE DATABASE` |
+| 10 | `tenant_code = 'abc; DROP'` | `ck_tenants_code` | BR-01, chống chèn lệnh khi ghép mã vào tên namespace, tên cụm, tên tài khoản |
 | 11 | `code_sequences.last_number = 10000` | `ck_code_sequences_last` | BR-49 — 4 chữ số |
 | 12 | Xoá vai trò đang được gán | `fk_user_roles_role_id` | BR-25 |
 | 13 | Xoá đơn vị còn đơn vị con | `fk_departments_parent_id` | BR-22 |
@@ -3560,6 +3565,6 @@ ALTER TABLE knowledge_documents ADD CONSTRAINT fk_knowledge_documents_active_fil
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 21/10/2026 — Chuyển sang PostgreSQL 18 theo hạ tầng `12`; thêm phần tri thức và RAG: 4 bảng `knowledge_files`, `knowledge_chunks`, `knowledge_index_runs`, `llm_usage_logs`, cột mới của `knowledge_documents`, `chat_messages`, `service_packages`, `tenant_usages`; đo lại chỉ mục và chạy lại DDL trên ảnh của cụm; 29/10/2026 — `knowledge_index_runs.result` bỏ `CANCELLED` (không thao tác nào sinh ra).
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 21/10/2026 — Chuyển sang PostgreSQL 18 theo hạ tầng `12`; thêm phần tri thức và RAG: 4 bảng `knowledge_files`, `knowledge_chunks`, `knowledge_index_runs`, `llm_usage_logs`, cột mới của `knowledge_documents`, `chat_messages`, `service_packages`, `tenant_usages`; đo lại chỉ mục và chạy lại DDL trên ảnh của cụm; 29/10/2026 — `knowledge_index_runs.result` bỏ `CANCELLED` (không thao tác nào sinh ra); 15/11/2026 — khớp hệ thống đang chạy: mỗi tenant một cụm riêng (`tenants.db_host` thay `db_name` làm khoá duy nhất, `db_name` luôn là `tenant`), `service_packages.cpu_limit_millicores` và trần RAM áp thật, phần mở rộng tạo bằng `postInitApplicationSQL` của cụm tenant, seed ba gói theo tên và giá đang bán.
 
 *Hết tài liệu DBD-MTA-01 v1.1.*

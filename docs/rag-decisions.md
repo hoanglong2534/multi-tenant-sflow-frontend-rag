@@ -6,8 +6,8 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Quyết định kiến trúc RAG (RAG Architecture Decisions) — RAD-MTA-01 |
 | **Phiên bản** | v1.1 |
-| **Ngày** | 05/11/2026 |
-| **Trạng thái** | Draft |
+| **Ngày** | 15/11/2026 |
+| **Trạng thái** | Approved |
 
 > **Phạm vi.** Mười bốn quyết định kiến trúc cho phần truy xuất tăng cường sinh (RAG) của phân hệ I — trợ lý ảo, MOD-11, chạy ở `rag-service`. Tài liệu chốt *chọn gì, vì sao, phải gánh hệ quả gì*. Cột, điểm cuối, màn hình cụ thể thuộc `06`, `07`, `02`; tài liệu này ghi lý do và nơi mỗi quyết định đã được tiếp nhận (§10).
 >
@@ -51,7 +51,7 @@
 
 **Hiệu lực.** Từ bản này, các quyết định đã được tiếp nhận vào `01` → `07`, `11` (§10). Ở mọi điểm về *cột, điểm cuối, màn hình, mã* thì **tài liệu chính là nguồn chân lý**; tài liệu này giữ **lý do** và các phương án đã loại, để trả lời câu hỏi *"vì sao"* khi bảo vệ.
 
-**Nền mà các quyết định dựa vào.** Hạ tầng chạy thật theo `12`: **tám service** trên cụm K3s, **PostgreSQL 18** (CloudNativePG, có sẵn `pgvector`), Redis, Redpanda. Hai điểm chi phối mọi quyết định bên dưới:
+**Nền mà các quyết định dựa vào.** Hạ tầng chạy thật theo `12`: **sáu service** trên cụm K3s, **PostgreSQL 18** (CloudNativePG, có sẵn `pgvector`; mỗi tenant một cụm riêng), Redis. Hai điểm chi phối mọi quyết định bên dưới:
 - **Kho véc-tơ là pgvector ngay trong Tenant DB** (RAD-04) — véc-tơ và dữ liệu quan hệ nằm chung một cơ sở dữ liệu, chung giao dịch, nên RAD-03, RAD-07, RAD-08, RAD-13 gọn hơn hẳn phương án kho véc-tơ riêng.
 - **MOD-11 chạy ở `rag-service`** cổng 8086, viết bằng **Python**, và lấy dữ liệu của module khác **qua API** thay vì đọc thẳng bảng (RAD-02, `05` §9.5).
 
@@ -147,7 +147,7 @@ Tra cứu ngày 13/10/2026; C5, C6, C12, C14 tra lại ngày 21/10/2026. Cột *
 
 **Bối cảnh.**
 - EDURAG, dự án RAG trước của nhóm, tách phần RAG thành một dịch vụ Python (FastAPI + LlamaIndex) đứng sau lõi Node.js.
-- SFLOW có tám service (`05` §9.1); MOD-11 chạy ở **`rag-service`**; bảy service còn lại viết bằng Java Spring Boot 4.1.
+- SFLOW có sáu service (`05` §9.1); MOD-11 chạy ở **`rag-service`**; năm service còn lại viết bằng Java Spring Boot 4.1.
 - Phương án đầu là viết bằng Java và cho `rag-service` **đọc thẳng** bảng của MOD-08, MOD-05 trên cùng Tenant DB.
 - Đối chiếu với mã backend đã dựng thì thấy bảng thật của các service Java **khác `06` ở nhiều cột** — tên cột trưởng đơn vị, cách lưu quyền của vai trò, thiếu bảng vai trò mặc định theo chức danh, tên cột người gửi đơn. Đọc thẳng bảng thì mỗi lần bên kia đổi lược đồ phải viết lại câu truy vấn. Hợp đồng chắc chắn được giữ là **API `07`**, vì giao diện cũng gọi chính nó.
 
@@ -654,11 +654,11 @@ EDURAG là dự án RAG trước của nhóm: trợ lý học tập, **một ng�
 
 **Vì sao dùng Flash-Lite?** Đó là mô hình duy nhất đủ hạn mức miễn phí cho buổi demo (C1), và đổi sang mô hình khác chỉ cần sửa cấu hình (RAD-05).
 
-**Làm sao chắc không rò chéo tenant?** Mã tenant chỉ đến từ JWT · cổng véc-tơ không nhận tham số tenant · véc-tơ nằm trong cơ sở dữ liệu riêng của tenant, tài khoản cơ sở dữ liệu của tenant này không kết nối được cơ sở dữ liệu của tenant khác (`REVOKE CONNECT`) · kiểm thử canary chạy song song cho kết quả 0 rò (RAD-03, RAD-12).
+**Làm sao chắc không rò chéo tenant?** Mã tenant chỉ đến từ JWT · cổng véc-tơ không nhận tham số tenant · véc-tơ nằm trong cơ sở dữ liệu của cụm riêng của tenant, tài khoản cơ sở dữ liệu của tenant này không tồn tại ở cụm của tenant khác · kiểm thử canary chạy song song cho kết quả 0 rò (RAD-03, RAD-12).
 
 **Vì sao không dùng LangChain, LlamaIndex hay Spring AI?** Kho véc-tơ dựng sẵn của chúng giả định một bảng chung có cột siêu dữ liệu và bộ lọc theo biểu thức của framework — không khớp lược đồ có phạm vi đọc nối từ bảng tài liệu; và chúng che phần ghép prompt, đúng phần đồ án phải trình bày (RAD-02).
 
-**Vì sao backend dùng hai ngôn ngữ?** Bảy service viết bằng Java, riêng `rag-service` viết bằng Python vì:
+**Vì sao backend dùng hai ngôn ngữ?** Năm service viết bằng Java, riêng `rag-service` viết bằng Python vì:
 - dùng lại thiết kế và bài học của dự án RAG trước (EDURAG, viết bằng Python);
 - thực nghiệm so sánh mô hình nhúng và chấm độ bám nguồn chạy cùng ngôn ngữ với service;
 - `rag-service` không cần chung mã với service Java — nó chỉ cần chung **hợp đồng**: khoá ký mã thông báo, khuôn phản hồi `07` §1.3, định dạng mã hoá, các điểm cuối nội bộ.
@@ -763,6 +763,6 @@ Tám việc thăm dò để chốt các con số của trợ lý bằng số đo
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu. · v1.1 — 21/10/2026 — Theo hạ tầng `12`: kho véc-tơ pgvector trong Tenant DB, chạy ở `rag-service`; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API (RAD-02); 05/11/2026 — §9 thêm kết quả đo bằng Gemini thật; 11/11/2026 — biên tập gọn: nêu thẳng quyết định hiện hành, bỏ lời kể theo ngày.
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu. · v1.1 — 21/10/2026 — Theo hạ tầng `12`: kho véc-tơ pgvector trong Tenant DB, chạy ở `rag-service`; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API (RAD-02); 05/11/2026 — §9 thêm kết quả đo bằng Gemini thật; 11/11/2026 — biên tập gọn: nêu thẳng quyết định hiện hành, bỏ lời kể theo ngày. 15/11/2026 — nền hạ tầng: sáu service, mỗi tenant một cụm cơ sở dữ liệu riêng.
 
 *Hết tài liệu RAD-MTA-01 v1.1.*

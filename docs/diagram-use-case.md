@@ -7,7 +7,7 @@
 | **Tên tài liệu** | Tài liệu Sơ đồ use case và Sơ đồ hoạt động (Use Case and Activity Diagrams) — UCD-MTA-01 |
 | **Phiên bản** | v1.1 |
 | **Ngày** | 21/10/2026 |
-| **Trạng thái** | Draft |
+| **Trạng thái** | Approved |
 
 > **Phạm vi.** Hình vẽ UML của **67 use case** trong 9 phân hệ A → I, actor và quan hệ giữa các use case, cùng ba sơ đồ hoạt động cho ba luồng phức tạp nhất. Mô tả use case — tiêu chí chấp nhận, quy tắc nghiệp vụ — ở `01-requirements.md` §5, §10; luồng chi tiết ở `02-specification.md` §3.
 >

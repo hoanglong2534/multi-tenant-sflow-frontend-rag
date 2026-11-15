@@ -6,8 +6,8 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Yêu cầu phần mềm (Software Requirements Specification) — REQ-MTA-01 |
 | **Phiên bản** | v1.1 |
-| **Ngày** | 21/10/2026 |
-| **Trạng thái** | Draft |
+| **Ngày** | 15/11/2026 |
+| **Trạng thái** | Approved |
 
 > **Về công nghệ.** Theo chuẩn IEEE 830, tài liệu này chỉ mô tả **hệ thống phải làm gì**, không nêu framework, cơ sở dữ liệu hay nhà cung cấp cụ thể. Toàn bộ lựa chọn công nghệ đã chốt nằm ở `docs/03-tech-stack.md`.
 
@@ -168,7 +168,7 @@ Hệ thống chia thành hai phạm vi hoạt động tách biệt:
 | OS-05 | **Chữ ký số** | Phải mua dịch vụ của nhà cung cấp chứng thư số; ngân sách hạ tầng bằng 0 | Nhật ký phê duyệt chỉ-ghi-thêm (BR-52) cho giá trị đối chứng nội bộ. Chữ ký số là lớp pháp lý bên ngoài, gắn vào được mà không phải sửa mô hình dữ liệu. |
 | OS-06 | **Người ngoài tổ chức tham gia quy trình mà không cần tài khoản** | Mâu thuẫn với nguyên tắc cô lập theo tenant: người đó thuộc vùng dữ liệu nào? | Mọi người tham gia quy trình đều phải là một bản ghi trong vùng dữ liệu của đúng doanh nghiệp đó. |
 | OS-07 | **Khách tự đăng ký dùng thử trên trang công khai** | Tenant do System Admin khởi tạo thủ công (FR-02) | Việc tự đăng ký chỉ là một lớp giao diện gọi lại đúng luồng khởi tạo tenant đã có. Không thêm giá trị học thuật. |
-| OS-08 | **Giới hạn CPU và RAM theo tenant ở mức kỹ thuật** | Hệ thống chạy trên một máy chủ ứng dụng dùng chung | Các thông số CPU/RAM trong gói dịch vụ là **cam kết thương mại trên hợp đồng**, không được thực thi ở tầng tiến trình. Cái được thực thi thật là hạn mức đếm được: số người dùng, dung lượng, số đơn, số lượt gọi (FR-74). |
+| OS-08 | **Tiến trình ứng dụng riêng cho từng tenant** | Mỗi tenant thêm sáu tiến trình ứng dụng thì máy chủ 16 GB chỉ chứa được một, hai tenant | Tenant được cô lập ở tầng dữ liệu: mỗi tenant một **cụm cơ sở dữ liệu riêng** có trần CPU, RAM, dung lượng lấy từ gói dịch vụ (BR-84), nên một tenant tải nặng không chiếm tài nguyên dữ liệu của tenant khác. Các tiến trình ứng dụng dùng chung, mỗi tiến trình có trần tài nguyên riêng. Hạn mức đếm được — số người dùng, dung lượng, số đơn, số lượt gọi — thực thi bằng mã (FR-74). |
 | OS-09 | **Dịch nội dung do tenant nhập** (tên phòng ban, tên mẫu đơn, nhãn trường) | Sẽ cần bảng dịch cho mọi dữ liệu người dùng nhập và giao diện nhập đa ngôn ngữ | Đa ngôn ngữ áp dụng cho giao diện, thông báo lỗi và thư điện tử (FR-78, NFR-25). Nội dung doanh nghiệp tự nhập giữ nguyên ngôn ngữ họ nhập. |
 | OS-10 | **Mô-đun lịch họp riêng** | Trùng lặp với tài liệu tri thức | Lịch họp và thông báo nội bộ được đăng dưới dạng tài liệu tri thức (FR-68), tra cứu được qua trợ lý ảo. |
 | OS-11 | **Ứng dụng di động gốc** | Nhóm 2 người, ngân sách 0đ | Hệ thống là ứng dụng web, mở bằng trình duyệt sẵn có trên điện thoại chứ không phải ứng dụng tải từ chợ ứng dụng. Bốn màn hình người lao động dùng nhiều nhất — xem danh sách, xem chi tiết, xử lý đơn và soạn đơn — được cam kết hoạt động đúng từ bề rộng 360 px (NFR-30). Các màn hình cấu hình chỉ yêu cầu dùng tốt trên máy tính (NFR-31). |
@@ -565,7 +565,7 @@ Phân công một bước **không phải một lựa chọn mà là hai**, th�
 | **BR-85** | Tenant hết hạn **tự chuyển sang trạng thái hết hạn khi có người thuộc tenant đó truy cập**, không phụ thuộc vào tác vụ nền — để trạng thái luôn đúng ngay cả khi bộ định thời không chạy | FR-03, FR-13 |
 | **BR-82** | **Tính tiền khi gia hạn và đổi gói — tách theo hướng** *(CH-06)*:<br>**a. Gia hạn cùng gói:** `Tiền phải trả = Giá gói × Số chu kỳ`.<br>**b. Nâng gói giữa kỳ — có hiệu lực ngay:** Hệ thống lập một hoá đơn chênh lệch; hạn mức mới có hiệu lực **ngay khi hoá đơn được thu**. Ngày hết hạn của tenant **không đổi**.<br>`Tiền phải trả thêm = (Giá gói mới − Giá gói cũ) × (Số ngày còn lại của kỳ ÷ Số ngày của kỳ)`<br>Kết quả luôn dương vì gói mới đắt hơn gói cũ.<br>**c. Hạ gói — có hiệu lực từ kỳ hợp đồng kế tiếp:** ghi nhận ngay nhưng chưa áp dụng; kỳ đang chạy giữ nguyên gói cũ tới hết hạn. **Không hoàn tiền, không sinh số dư có.**<br>Cách tách này cố ý **không tạo ra khái niệm số dư có**, nên không cần bảng hay cột nào để lưu tiền thừa của khách hàng | FR-04, FR-05 |
 | **BR-83** | Đơn vị tiền tệ là **VND**, làm tròn tới **đơn vị đồng**, không hiển thị phần thập phân. Hoá đơn **chưa bao gồm thuế GTGT** ở phiên bản này; câu *"Giá chưa bao gồm thuế GTGT"* phải hiển thị trên màn hình chi tiết hoá đơn, màn hình thanh toán và mẫu thư hoá đơn *(CH-08 — lý do ở §11.2)* | FR-05, FR-65 |
-| **BR-84** | Hạn mức mặc định của ba gói mẫu *(CH-07)*:<br>**Cơ bản** — 20 người · 10 đơn vị · 1 GB · 10 mẫu đơn · 200 đơn/tháng · 0 lượt trợ lý · 0 đoạn tri thức<br>**Nâng cao** — 100 người · 50 đơn vị · 5 GB · 50 mẫu đơn · 2.000 đơn/tháng · 500 lượt trợ lý · 5.000 đoạn tri thức<br>**Doanh nghiệp** — 500 người · 200 đơn vị · 20 GB · không giới hạn mẫu đơn · 10.000 đơn/tháng · 2.000 lượt trợ lý · 20.000 đoạn tri thức<br>Trần số đoạn tri thức chốt lại sau phép đo thời gian truy xuất ở NFR-55 (BR-90).<br>**Lưu ý khi bảo vệ:** đây là **cam kết thương mại trên hợp đồng**, cùng tính chất với thông số CPU/RAM ở OS-08. Hiệu năng được kiểm chứng thực tế tới quy mô của môi trường đo chuẩn ở §7.0 — 5 tenant, mỗi tenant 50 người dùng và 2.000 đơn — và tới 10 tenant theo NFR-08. Các mức cao hơn chưa được đo | FR-01, FR-74 |
+| **BR-84** | Hạn mức mặc định của ba gói mẫu *(CH-07)*:<br>**Tiêu chuẩn** — 20 người · 10 đơn vị · 1 GB · 10 mẫu đơn · 200 đơn/tháng · 0 lượt trợ lý · 0 đoạn tri thức · cụm dữ liệu 250 millicore CPU, 256 MB RAM<br>**Chuyên nghiệp** — 100 người · 50 đơn vị · 5 GB · 50 mẫu đơn · 2.000 đơn/tháng · 500 lượt trợ lý · 5.000 đoạn tri thức · 500 millicore, 512 MB<br>**Doanh nghiệp** — 500 người · 200 đơn vị · 20 GB · không giới hạn mẫu đơn · 10.000 đơn/tháng · 2.000 lượt trợ lý · 20.000 đoạn tri thức · 1.000 millicore, 1.024 MB<br>Trần số đoạn tri thức chốt lại sau phép đo thời gian truy xuất ở NFR-55 (BR-90). Trần CPU, RAM áp thật cho cụm cơ sở dữ liệu riêng của tenant (NFR-05).<br>**Lưu ý khi bảo vệ:** các hạn mức đếm được là **cam kết thương mại trên hợp đồng**. Hiệu năng được kiểm chứng thực tế tới quy mô của môi trường đo chuẩn ở §7.0 — 5 tenant, mỗi tenant 50 người dùng và 2.000 đơn — và tới 10 tenant theo NFR-08. Các mức cao hơn chưa được đo | FR-01, FR-74 |
 
 ---
 
@@ -744,7 +744,7 @@ Mỗi NFR bắt buộc có **chỉ tiêu định lượng hoặc điều kiện 
 | **NFR-02** | Thời gian **gửi một đơn** trọn vẹn, gồm kiểm tra ràng buộc, sinh mã đơn, sinh danh sách bước và phân công người xử lý | **< 3 giây** ở phân vị 95 | Đo từ lúc bấm gửi tới lúc đơn hiện trạng thái *chờ duyệt*, lặp 100 lần trên quy trình 3 bước của Phụ lục E |
 | **NFR-03** | Thời gian **khởi tạo một tenant mới** trọn vẹn, gồm cấp phát vùng dữ liệu, dựng cấu trúc, nạp dữ liệu nền, tạo tài khoản quản trị và gửi thư | **< 60 giây** | Bấm giờ từ lúc xác nhận tới lúc tài khoản Tenant Admin đăng nhập được; lặp 5 lần, lấy giá trị lớn nhất |
 | **NFR-04** | Thời gian tải danh sách đơn có phân trang trên tập **1.000 đơn** | **< 2 giây** cho mỗi trang | Nạp sẵn 1.000 đơn, đo thời gian tải trang 1, trang giữa và trang cuối |
-| **NFR-05** | Số kết nối dữ liệu đồng thời tối đa cho **mỗi tenant** | **3 kết nối** | Đọc số liệu bể kết nối khi chạy nạp tải 50 phiên của cùng một tenant |
+| **NFR-05** | Tài nguyên dữ liệu của **mỗi tenant** có trần riêng | Cụm cơ sở dữ liệu riêng của tenant chạy với **trần CPU, RAM, dung lượng của gói** (BR-84); mỗi tiến trình ứng dụng giữ **tối đa 2 kết nối** tới một tenant | Chạy nạp tải 50 phiên của một tenant, đọc mức dùng CPU, RAM của cụm dữ liệu từng tenant: chỉ cụm của tenant chịu tải tăng, không vượt trần của gói |
 | **NFR-06** | Kết nối của tenant không hoạt động phải được giải phóng | Sau **30 phút** nhàn rỗi | Để một tenant nhàn rỗi, theo dõi số kết nối mở về 0 trong vòng 30 phút ± 1 phút |
 | **NFR-07** | Thời gian phản hồi của thao tác **ghi** thông thường (lưu nháp, duyệt bước, sửa cấu hình) | **< 1 giây** ở phân vị 95 | Cùng kịch bản nạp tải với NFR-01, tách riêng nhóm thao tác ghi |
 | **NFR-08** | Số tenant hoạt động đồng thời mà Hệ thống phục vụ được trong phạm vi thử nghiệm | **≥ 10 tenant** mà không NFR nào ở §7.1 bị vi phạm | Khởi tạo 10 tenant, chạy nạp tải xen kẽ, kiểm lại NFR-01 → NFR-06 |
@@ -896,7 +896,7 @@ Ràng buộc là điều kiện **không thương lượng được**, giới h�
 | **RB-03** | **Ngân sách hạ tầng bằng 0.** Mọi thư viện và dịch vụ sử dụng phải miễn phí hoặc có gói miễn phí đủ dùng | Điều kiện của đồ án | Loại OS-05 (chữ ký số); chi phối mục 9; chi phối NFR-20 |
 | **RB-04** | Tệp tải lên lưu trên ổ đĩa của máy chủ ứng dụng, do đó môi trường triển khai **bắt buộc có ổ đĩa bền**, không dùng nền tảng có ổ đĩa tạm | Hệ quả của RB-03 | FR-57; NFR-40 |
 | **RB-05** | Dịch vụ thanh toán yêu cầu **địa chỉ công khai** để gọi ngược báo kết quả, do đó môi trường triển khai phải có địa chỉ công khai | Yêu cầu của dịch vụ thanh toán | FR-06; mục 9.1 |
-| **RB-06** | Mỗi tenant **tối đa 3 kết nối dữ liệu đồng thời**, nhằm kiểm soát bộ nhớ trên hạ tầng miễn phí | Hệ quả của RB-01 + RB-03 | NFR-05; NFR-06; NFR-08 |
+| **RB-06** | Mỗi tenant chạy trên **một cụm cơ sở dữ liệu riêng có trần CPU, RAM theo gói**, nhằm kiểm soát bộ nhớ trên hạ tầng miễn phí và để một tenant tải nặng không làm chậm tenant khác | Hệ quả của RB-01 + RB-03 | NFR-05; NFR-06; NFR-08 |
 | **RB-07** | Cây tổ chức **tối đa 5 cấp** | Giới hạn có chủ đích để kiểm soát độ phức tạp của thuật toán leo cây | BR-20; FR-19 |
 | **RB-08** | Mỗi đơn **tối đa 7 bước xử lý** | Giới hạn chống đùn đẩy vô hạn | BR-51; FR-45; FR-52 |
 | **RB-09** | Mỗi đơn **tối đa 3 lần yêu cầu hiệu chỉnh** | Giới hạn chống vòng lặp sửa–trả vô hạn | BR-62; FR-53 |
@@ -1197,7 +1197,7 @@ Giả định là điều kiện **được tin là đúng** nhưng chưa đư�
 
 ### Hạn mức gói cao hơn quy mô đã kiểm chứng *(BR-84, CH-07)*
 
-Gói *Doanh nghiệp* cam kết 500 người dùng, trong khi môi trường đo chuẩn ở §7.0 chỉ dựng 5 tenant × 50 người và NFR-08 chỉ cam kết 10 tenant đồng thời. Hai con số này độc lập nhau. Hạn mức trong gói dịch vụ là **cam kết thương mại trên hợp đồng**, cùng tính chất với thông số CPU/RAM ở OS-08. Thứ được **thực thi bằng mã** là bộ đếm và điểm chặn — FR-74 chặn đúng ở con số khai trong gói, bất kể con số đó là 20 hay 500. Thứ được **kiểm chứng bằng đo đạc** là hiệu năng ở quy mô môi trường thử nghiệm.
+Gói *Doanh nghiệp* cam kết 500 người dùng, trong khi môi trường đo chuẩn ở §7.0 chỉ dựng 5 tenant × 50 người và NFR-08 chỉ cam kết 10 tenant đồng thời. Hai con số này độc lập nhau. Hạn mức đếm được trong gói dịch vụ là **cam kết thương mại trên hợp đồng**. Thứ được **thực thi bằng mã** là bộ đếm và điểm chặn — FR-74 chặn đúng ở con số khai trong gói, bất kể con số đó là 20 hay 500. Thứ được **kiểm chứng bằng đo đạc** là hiệu năng ở quy mô môi trường thử nghiệm.
 
 ---
 
@@ -1525,6 +1525,6 @@ Dữ liệu mẫu phục vụ NFR-52: cài xong là chạy thử được ngay, 
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 13/10/2026 — Bổ sung phân hệ Tri thức và RAG; 21/10/2026 — kho tra cứu ngữ nghĩa nằm trong cơ sở dữ liệu của tenant.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 13/10/2026 — Bổ sung phân hệ Tri thức và RAG; 21/10/2026 — kho tra cứu ngữ nghĩa nằm trong cơ sở dữ liệu của tenant; 15/11/2026 — khớp hệ thống đang chạy: mỗi tenant một cụm cơ sở dữ liệu riêng có trần CPU, RAM theo gói (NFR-05, RB-06, OS-08, BR-84), tên ba gói mẫu.
 
 *Hết tài liệu REQ-MTA-01 v1.1.*

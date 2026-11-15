@@ -7,7 +7,7 @@
 | **Tên tài liệu** | Đánh giá chất lượng và thực nghiệm trợ lý RAG (RAG Evaluation) — EVL-MTA-01 |
 | **Phiên bản** | v1.0 |
 | **Ngày** | 05/11/2026 |
-| **Trạng thái** | Draft |
+| **Trạng thái** | Approved |
 
 > **Phạm vi.** Số đo thật của `rag-service` trên bộ câu hỏi kiểm thử: chất lượng truy xuất, trích dẫn, từ chối, cô lập, chống chỉ dẫn độc, thời gian và token; bốn thực nghiệm so sánh của `rag-decisions.md` RAD-12. Đây là nội dung cho chương thực nghiệm của báo cáo.
 >

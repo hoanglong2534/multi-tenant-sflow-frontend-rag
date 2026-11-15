@@ -6,8 +6,8 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Sơ đồ thực thể và Sơ đồ lớp (Entity–Relationship and Class Diagrams) — DIA-MTA-01 |
 | **Phiên bản** | v1.1 |
-| **Ngày** | 21/10/2026 |
-| **Trạng thái** | Draft |
+| **Ngày** | 15/11/2026 |
+| **Trạng thái** | Approved |
 
 > **Phạm vi.** Hình vẽ của mô hình dữ liệu **45 bảng** — Master DB 10, Tenant DB 35 — ở dạng sơ đồ thực thể (ERD) và sơ đồ lớp, cùng sơ đồ lớp của cơ chế đa người thuê. Đặc tả từng cột, kiểu, ràng buộc và hành vi khi xoá của **83 khoá ngoại** ở `06-database-design.md` §3, §4; tài liệu này không lặp lại.
 >
@@ -58,6 +58,7 @@ erDiagram
         integer max_knowledge_chunks
         jsonb features_json
         integer cpu_limit_cores
+        integer cpu_limit_millicores
         integer ram_limit_mb
         numeric price
         integer duration_months
@@ -74,9 +75,9 @@ erDiagram
         varchar admin_email
         varchar phone
         varchar address
-        varchar db_host
+        varchar db_host UK
         integer db_port
-        varchar db_name UK
+        varchar db_name
         varchar db_user
         varchar db_password_encrypted
         varchar schema_version
@@ -885,6 +886,7 @@ classDiagram
         +Integer maxKnowledgeChunks
         +String featuresJson
         +Integer cpuLimitCores
+        +Integer cpuLimitMillicores
         +Integer ramLimitMb
         +BigDecimal price
         +Integer durationMonths
@@ -1698,8 +1700,9 @@ Cỡ chữ khi in: đo bằng `docs/tools/mermaid/check_mermaid.py` — thu hìn
 | §3.10 | 1495 × 856 | 5.2pt | 7.8pt | cần khổ ngang |
 | §3.11 | 1138 × 414 | 6.8pt | 10.2pt | cần khổ ngang |
 
+
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 21/10/2026 — Kiểu PostgreSQL; nhóm Trợ lý ảo 7 bảng.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 21/10/2026 — Kiểu PostgreSQL; nhóm Trợ lý ảo 7 bảng; 15/11/2026 — `service_packages.cpu_limit_millicores`, `tenants.db_host` là khoá duy nhất vì mỗi tenant một cụm.
 
 *Hết tài liệu DIA-MTA-01 v1.1.*

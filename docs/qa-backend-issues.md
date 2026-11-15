@@ -30,7 +30,7 @@ Tài liệu gom kết quả của bốn đợt kiểm thử.
 
 - **Tài khoản kiểm:** `system_admin` (quản trị nền tảng) ở đợt 1, 2, 4; `admin` — quản trị doanh nghiệp `bcphong` (gói *Doanh nghiệp*, đủ 39 quyền) ở đợt 3. Đợt 4 dùng doanh nghiệp `ptit` (gói *Tiêu chuẩn*) với ba vai: `ptit_admin` (quản trị doanh nghiệp), `long` (trưởng phòng, vai trò `MANAGER`), `phong` (nhân viên, vai trò `STAFF` qua chức danh), cộng hai nhân viên QA tạo trong đợt. `bcphong` không còn sau lần dựng lại dữ liệu.
 - **Ghi nhận trong lúc kiểm:** lỗi console, request 4xx/5xx, request gửi trùng, request chậm hơn 2 giây.
-- **Đường dẫn tệp và số dòng của backend** ở BE-01 → BE-36 tính theo commit `c712d1d`; ở BE-37 → BE-48 tính theo commit `f9dee1e`; ở BE-49 → BE-58 và các dòng *Kiểm lại 15/11/2026* tính theo commit `d2936dc`.
+- **Đường dẫn tệp và số dòng của backend** ở BE-01 → BE-36 tính theo commit `c712d1d`; ở BE-37 → BE-48 tính theo commit `f9dee1e`; ở BE-49 → BE-59 và các dòng *Kiểm lại 15/11/2026* tính theo commit `d2936dc`.
 - **Khu doanh nghiệp (`/t/<mã>/…`)** chưa kiểm được ở đợt 1, 2 vì BE-01; đợt 3 kiểm được sau khi BE-01 đã sửa. Doanh nghiệp `bcphong` mới khởi tạo, chỉ có đơn vị gốc và tài khoản `admin`, chưa có mẫu đơn, quy trình, đơn nào — và mọi thao tác tạo mới đều hỏng (BE-37, BE-38) — nên các luồng đơn từ, xử lý đơn, báo cáo, tri thức chưa kiểm được với dữ liệu thật.
 - **Quy ước phân loại:**
   - **BE**: lỗi logic hoặc bảo mật ở backend.
@@ -60,8 +60,8 @@ Tài liệu gom kết quả của bốn đợt kiểm thử.
 | Vẫn còn | 2 | BE-23, BE-32 |
 | Cần xác nhận | 1 | BE-30 |
 | Chưa kiểm lại | 4 | BE-14, BE-16, BE-31, BE-35 |
-| Mới | 10 | BE-49 → BE-58 |
-| **Còn mở** | **29** | 12 + 2 + 1 + 4 + 10 |
+| Mới | 11 | BE-49 → BE-59 |
+| **Còn mở** | **30** | 12 + 2 + 1 + 4 + 11 |
 
 Đợt 2 thêm 13 lỗi (BE-17 → BE-29) và 7 việc tồn đọng giao backend từ trước, trước đây chưa ghi vào tài liệu (BE-30 → BE-36). Cả 16 lỗi của đợt 1 kiểm lại ngày 05/11/2026 đều **vẫn còn**. Đợt 3 (06/11/2026) kiểm khu doanh nghiệp: **BE-01 đã hết**; BE-08 (lệch kiểu chung chung) tách thành các lỗi cụ thể theo màn; thêm 12 lỗi BE-37 → BE-48. Việc riêng để nối trợ lý và kho tri thức ở `docs/rag-backend-issues.md` (RBE-01 → RBE-18), không lặp lại ở đây. Đợt 4 (15/11/2026) kiểm lại cả 48 lỗi với backend `d2936dc`: 28 lỗi đã hết, BE-48 chuyển hẳn sang tài liệu RBE, thêm 10 lỗi BE-49 → BE-58. Chặn lớn nhất còn lại: thêm bước vào quy trình luôn lỗi (BE-50) nên chưa tạo được mẫu đơn và đơn nào; kiểm quyền bỏ qua vai trò theo chức danh (BE-49); bốn điểm cuối khu doanh nghiệp trả 500 (BE-52).
 
@@ -147,6 +147,7 @@ Ngoài ra BE-08 (lệch kiểu chung) và BE-31 (bảng Tenant DB) chạm nhiề
 | BE-56 | Low | Hợp đồng | Nền tảng | Tạo tài khoản quản trị nền tảng trả phẳng, thiếu khối `admin` | Mới (15/11) |
 | BE-57 | Medium | Hợp đồng | Doanh nghiệp | Nhật ký doanh nghiệp trả `detail` dạng đối tượng JDBC, thiếu người làm và đối tượng | Mới (15/11) |
 | BE-58 | Low | BE | Doanh nghiệp | Ẩn danh nhân viên không kết thúc uỷ quyền, vẫn tính vào số người giữ chức danh | Mới (15/11) |
+| BE-59 | Medium | BE | Chung | Kết nối tới CSDL doanh nghiệp không có bể — mỗi truy vấn mở một kết nối mới | Mới (15/11) |
 
 ## 3. Chi tiết từng lỗi
 
@@ -1078,6 +1079,15 @@ Ngoài ra BE-08 (lệch kiểu chung) và BE-31 (bảng Tenant DB) chạm nhiề
 - **Kỳ vọng:** ẩn danh hoặc xoá mềm thì kết thúc các uỷ quyền người đó đã tạo; số người giữ chức danh chỉ đếm người đang hoạt động; quản trị doanh nghiệp (`DELEGATION_MANAGE`) huỷ được uỷ quyền của người khác.
 - **Ảnh hưởng tới FE:** người nhận thấy mình đang được uỷ quyền bởi một tài khoản đã xoá; bảng chức danh hiện số người sai.
 
+### BE-59 — Kết nối tới CSDL doanh nghiệp không có bể · Medium
+
+- **Phân hệ / Màn hình:** Chung — mọi điểm cuối khu doanh nghiệp của năm service Java.
+- **Mức độ:** Medium
+- **Nguyên nhân (đọc mã `d2936dc`):** `libs/common/.../tenancy/TenantDatabaseDataSource.java`, hàm `poolFor` trả `new DriverManagerDataSource(jdbcUrl, dbUser, dbPassword)` ở **mỗi lần** lấy kết nối — `DriverManagerDataSource` không giữ kết nối, nên mỗi truy vấn mở một kết nối TCP mới tới cụm của doanh nghiệp rồi đóng. Mỗi lần còn đọc lại thông số từ `provider.datasource(...)`.
+- **Hệ quả:** thêm độ trễ bắt tay cho mọi truy vấn; không có trần số kết nối mỗi service tới một doanh nghiệp, tải dồn thì chạm `max_connections` của cụm doanh nghiệp; trang *Kiểm chứng cô lập* không có bể nào để báo.
+- **Kỳ vọng:** mỗi service giữ **một bể HikariCP cho mỗi doanh nghiệp**, tối đa 2 kết nối, `minimumIdle=0`, đóng bể nhàn rỗi quá 30 phút (`01` NFR-05, NFR-06, `02` §2.2.3); đổi mật khẩu hay địa chỉ cụm thì bỏ bể cũ.
+- **Ảnh hưởng tới FE:** không lỗi chức năng; các trang nhiều lời gọi (bảng điều khiển, danh sách) chậm hơn cần thiết.
+
 ## 4. Phần frontend đã xử lý
 
 Các chỗ dưới đây đã sửa phía frontend, để một phản hồi lệch không làm sập cả trang. Backend vẫn cần sửa các lỗi ở mục 3.
@@ -1174,4 +1184,4 @@ Các lỗi đã hết không ghi lại ở đây. Mỗi bước dưới đây �
 
 ---
 
-**Lịch sử phiên bản:** v1.0 (04/11/2026) — 16 lỗi của đợt kiểm bản deploy · v1.1 (05/11/2026) — kiểm tích hợp frontend ở máy với backend thật: kiểm lại 16 lỗi cũ, thêm BE-17 → BE-29, bảng tổng hợp theo mức độ và phân hệ, phần frontend đã xử lý đợt 2, dữ liệu QA đợt 2; bổ sung 7 việc tồn đọng BE-30 → BE-36 và thiết kế đầy đủ cho BE-27. · v1.2 (06/11/2026) — kiểm khu doanh nghiệp `bcphong` với backend `f9dee1e`: BE-01 đã hết, BE-08 tách theo màn, thêm BE-37 → BE-48, bảng lỗi theo nhóm màn doanh nghiệp, phần frontend đã xử lý đợt 3. · v1.3 (15/11/2026) — kiểm lại cả 48 lỗi với backend `d2936dc` trên doanh nghiệp `ptit` và một doanh nghiệp QA: 28 lỗi đã hết, BE-48 chuyển sang RBE-20, thêm BE-49 → BE-58, bảng trạng thái sau kiểm lại, dữ liệu QA đợt 4, cách kiểm lại viết lại theo lỗi còn mở.
+**Lịch sử phiên bản:** v1.0 (04/11/2026) — 16 lỗi của đợt kiểm bản deploy · v1.1 (05/11/2026) — kiểm tích hợp frontend ở máy với backend thật: kiểm lại 16 lỗi cũ, thêm BE-17 → BE-29, bảng tổng hợp theo mức độ và phân hệ, phần frontend đã xử lý đợt 2, dữ liệu QA đợt 2; bổ sung 7 việc tồn đọng BE-30 → BE-36 và thiết kế đầy đủ cho BE-27. · v1.2 (06/11/2026) — kiểm khu doanh nghiệp `bcphong` với backend `f9dee1e`: BE-01 đã hết, BE-08 tách theo màn, thêm BE-37 → BE-48, bảng lỗi theo nhóm màn doanh nghiệp, phần frontend đã xử lý đợt 3. · v1.3 (15/11/2026) — kiểm lại cả 48 lỗi với backend `d2936dc` trên doanh nghiệp `ptit` và một doanh nghiệp QA: 28 lỗi đã hết, BE-48 chuyển sang RBE-20, thêm BE-49 → BE-58, bảng trạng thái sau kiểm lại, dữ liệu QA đợt 4, cách kiểm lại viết lại theo lỗi còn mở; cùng ngày — thêm BE-59 khi đối chiếu tài liệu với mã backend.

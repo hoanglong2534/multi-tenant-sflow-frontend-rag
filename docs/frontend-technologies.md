@@ -6,8 +6,8 @@
 |---|---|
 | **Tên tài liệu** | Danh mục công nghệ frontend (Frontend Technology Catalog) — TEC-MTA-01 |
 | **Phiên bản** | v1.0 |
-| **Ngày** | 13/10/2026 |
-| **Trạng thái** | Draft |
+| **Ngày** | 15/11/2026 |
+| **Trạng thái** | Approved |
 
 > **Phạm vi.** Mỗi công nghệ mà mã `sflow-frontend/` thật sự dùng — thư viện, API của trình duyệt, tính năng CSS, công cụ kiểm thử — được ghi một mục gồm: **tên · công dụng · cách dùng trong dự án** (tệp nào, gọi API nào, quy tắc gì). Lý do *chọn* công nghệ vẫn thuộc `03-tech-stack.md`; tài liệu này trả lời *đang dùng nó ở đâu và như thế nào*.
 >
@@ -120,6 +120,7 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã cài, ch
 | 82 | `IntersectionObserver` gọi trực tiếp + Page Visibility API (`document.visibilityState`) | API trình duyệt | Demo trên trang giới thiệu chỉ tự chạy khi đang trên màn và thẻ trình duyệt đang mở; thanh nút nổi trên điện thoại ẩn khi phần mở đầu hoặc form tư vấn đang hiện | Đang dùng — `landing/demo/useDemoPlayer.ts`, `landing/MobileCtaBar.tsx` (§5.32) |
 | 83 | Demo sản phẩm dựng bằng React + CSS (kịch bản theo nhịp, hình bay bằng `Element.animate`, biểu đồ HTML/SVG) | Kỹ thuật | Sáu cảnh mô phỏng sản phẩm tự chạy, bấm được, không gọi máy chủ, không nạp thêm thư viện | Đang dùng — `features/platform/components/landing/demo/` (§5.33) |
 | 84 | Luôn gửi lời gọi khi mất mạng (`networkMode: 'always'` của TanStack Query) | Cấu hình thư viện | Mất mạng thì báo lỗi ngay thay vì nút quay mãi rồi tự gửi khi có mạng lại | Đang dùng — `lib/query/queryClient.ts` (§5.34) |
+| 85 | Bộ định dạng tự viết của i18next (`services.formatter.add`) | Thư viện | Câu tiếng Việt có tên gói không thành *"Gói Gói Tiêu chuẩn"* khi tên gói đã có chữ *Gói* | Đang dùng — `utils/text/packageName.ts`, `lib/i18n/i18n.ts` (§5.35) |
 | 79 | Tải lại khi quay lại thẻ (`refetchOnWindowFocus: 'always'` của TanStack Query) | Cấu hình thư viện | Danh sách đơn, chi tiết đơn, việc chờ, đề nghị, danh mục mẫu đơn tải lại ngay khi người dùng quay lại thẻ hoặc cửa sổ | Đang dùng — `REFRESH_ON_RETURN` ở `lib/query/queryClient.ts` (§5.29) |
 | 73 | Docker hai tầng (ảnh Node dựng → ảnh nginx phục vụ) | Công cụ | Ảnh chạy thật của giao diện cho cụm K3s | Đang dùng — `Dockerfile`, `.dockerignore` (§9.1) |
 | 74 | nginx `try_files` cho ứng dụng một trang | Cấu hình máy chủ web | Địa chỉ sâu vẫn ra ứng dụng; đệm tệp tĩnh 7 ngày, `index.html` không đệm | Đang dùng — `nginx.conf` (§9.2) |
@@ -728,6 +729,16 @@ Nhóm này gom các thư viện và API trình duyệt lo việc lấy dữ li�
 | **Lưu ý** | Lỗi gặp khi kiểm với máy chủ thật trước khi đặt cấu hình này: tạo tài khoản lúc mất mạng thì nút quay mãi, rồi tài khoản vẫn được tạo khi có mạng lại. Truy vấn vẫn thử lại một lần khi mất mạng (cấu hình `retry` sẵn có). Chế độ mock không đi qua mạng nên không đổi |
 | **Tài liệu** | https://tanstack.com/query/v5/docs/framework/react/guides/network-mode |
 
+## 5.35. Bộ định dạng tự viết của i18next — tên gói trong câu tiếng Việt
+
+| | |
+|---|---|
+| **Loại** | Hàm của i18next (`i18next.services.formatter.add`) — không thêm gói |
+| **Công dụng** | Trong câu dịch, `{{tên, định_dạng}}` cho i18next chạy một hàm lên giá trị trước khi chèn. Dự án dùng để chèn tên gói dịch vụ: tên đã bắt đầu bằng chữ *Gói* thì giữ nguyên, chưa có thì thêm vào |
+| **Cách dùng trong dự án** | `utils/text/packageName.ts`: hằng `PACKAGE_NAME_FORMAT = 'goi'` và hàm `packageNameWithWord(tên)`. `lib/i18n/i18n.ts` đăng ký định dạng `goi` ngay sau `init` — chỉ áp ở tiếng Việt, tiếng Anh giữ nguyên tên. Câu tiếng Việt viết `<b>{{tenGoi, goi}}</b>` thay cho `Gói <b>{{tenGoi}}</b>` (MSG-40 → 45, 60, 121, 134; nhãn gói ở trang doanh nghiệp, hợp đồng, popup ngừng bán, cảnh báo hạn mức). Bộ mock dựng câu thông báo bằng `fillTemplate` riêng (`testing/mocks/notify.ts`) nên cũng nhận cú pháp này qua cùng hàm |
+| **Lưu ý** | Lý do: tên gói trên bản deploy là *Gói Tiêu chuẩn*, *Gói Chuyên nghiệp*, *Gói Doanh nghiệp*; câu cũ thêm chữ *Gói* cứng nên thành lặp. Công cụ soát khoá dịch so tham số theo **tên** (`{{tenGoi, goi}}` và `{{tenGoi}}` cùng là `tenGoi`), nên câu tiếng Anh không cần định dạng vẫn khớp |
+| **Tài liệu** | https://www.i18next.com/translation-function/formatting#adding-custom-format-function |
+
 # 6. Kéo thả và sơ đồ
 
 ## 6.1. dnd-kit
@@ -965,7 +976,7 @@ Nhóm này làm các màn dùng hằng ngày chạy được trên điện tho�
 
 | | |
 |---|---|
-| **Loại** | Ảnh Docker của giao diện (`sflow-web`) |
+| **Loại** | Ảnh Docker của giao diện (`sflow-frontend`) |
 | **Công dụng** | Dựng `dist/` một lần trong ảnh Node rồi chỉ chép tệp tĩnh sang ảnh nginx gọn (~99 MB) để chạy trong cụm K3s |
 | **Cách dùng trong dự án** | `sflow-frontend/Dockerfile`: tầng `build` chép `package*.json`, `npm ci` (lớp ảnh dùng lại khi chỉ sửa mã), chép mã, `npm run build`; tầng chạy chép `nginx.conf` vào `/etc/nginx/conf.d/default.conf` và `dist/` vào `/usr/share/nginx/html`, cổng 80. `npm run build` không truyền mode nên bản dựng gọi máy chủ thật. `sflow-frontend/.dockerignore` chặn `node_modules`, `dist`, báo cáo kiểm thử và mọi `.env*` |
 | **Lưu ý** | Hai dòng `FROM` ghim đúng bản vá (`node:22.23.4-alpine3.24`, `nginx:1.30.6-alpine3.24`) để lần dựng nào cũng ra cùng một ảnh — thẻ trôi như `node:22-alpine` mỗi lần dựng có thể ra bản khác; nâng bản thì sửa hai dòng đó có chủ đích. Mã mock không vào ảnh vì Vite chặn ở bản dựng |
@@ -1013,6 +1024,6 @@ Khi mã bắt đầu dùng một thư viện, API trình duyệt, tính năng CS
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu, lập cùng lúc dựng chuyển động nền; từ đó bổ sung dần theo từng nhóm màn hình: dữ liệu và tệp, kéo thả và sơ đồ, biểu đồ, giao diện đáp ứng, đóng gói và chạy với máy chủ thật. 11/11/2026 — biên tập gọn: bỏ dấu vết quá trình làm, cập nhật Vite 6.4.5 (§5.24) và cách nạp bản dịch theo nhóm chức năng (§5.25).
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu, lập cùng lúc dựng chuyển động nền; từ đó bổ sung dần theo từng nhóm màn hình: dữ liệu và tệp, kéo thả và sơ đồ, biểu đồ, giao diện đáp ứng, đóng gói và chạy với máy chủ thật. 11/11/2026 — biên tập gọn: bỏ dấu vết quá trình làm, cập nhật Vite 6.4.5 (§5.24) và cách nạp bản dịch theo nhóm chức năng (§5.25). 15/11/2026 — bộ định dạng tên gói của i18next (§5.35); ảnh giao diện đổi tên `sflow-frontend`.
 
 *Hết tài liệu TEC-MTA-01 v1.0.*
