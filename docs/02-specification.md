@@ -1109,7 +1109,7 @@ Kết quả đếm được ghi vào bảng số liệu sử dụng theo tháng 
 
 ```
 # Chạy một lần cho mỗi mã thông báo, ngay sau khi TenantFilter xác lập ngữ cảnh.
-# Máy chủ không giữ phiên: "một lần" = đệm Caffeine theo khoá (tenant, sub, iat);
+# Máy chủ không giữ phiên: "một lần" = đệm Redis theo khoá (tenant, sub, iat);
 # chạy lặp cũng vô hại vì có chống trùng (04 §4.3)
 function dongBoThongBaoNenTang(nguoiDung):
     if không phải quản trị doanh nghiệp(nguoiDung):
@@ -8888,6 +8888,6 @@ Bốn tình huống dưới đây **cần thông báo trong ứng dụng theo FR
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 13/10/2026 — Bổ sung đặc tả màn hình tri thức và RAG; 21/10/2026 — Phần I tri thức và RAG: luồng UC-I04, UC-I06, UC-I07, trạng thái xử lý tài liệu (§4.6), thuật toán truy xuất có lọc quyền, chia đoạn, đánh chỉ mục (§5.9 → §5.11), 45 thực thể, kiểu liệt kê; Phần II thay các trường chờ cơ sở dữ liệu bằng cột thật; 29/10/2026 — §9.1 `IndexRunResult` bỏ `CANCELLED`.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 13/10/2026 — Bổ sung đặc tả màn hình tri thức và RAG; 21/10/2026 — Phần I tri thức và RAG: luồng UC-I04, UC-I06, UC-I07, trạng thái xử lý tài liệu (§4.6), thuật toán truy xuất có lọc quyền, chia đoạn, đánh chỉ mục (§5.9 → §5.11), 45 thực thể, kiểu liệt kê; Phần II thay các trường chờ cơ sở dữ liệu bằng cột thật; 29/10/2026 — §9.1 `IndexRunResult` bỏ `CANCELLED`. 11/11/2026 — §5.8 đệm mã thông báo ghi đúng Redis.
 
 *Hết tài liệu SPEC-MTA-01 v1.1.*

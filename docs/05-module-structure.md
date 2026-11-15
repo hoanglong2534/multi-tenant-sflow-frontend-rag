@@ -839,8 +839,8 @@ Phần lớn kế thừa từ `06` §3.1, `02` §2.2.4 và `ADR-18` — **không
 | Thư mục feature | chữ thường gạch ngang | `features/form-template/` | `features/FormTemplate/` |
 | Tệp thành phần | viết hoa đầu từ, trùng tên thành phần | `TicketTimeline.tsx` | `ticket-timeline.tsx` |
 | Tệp trang | hậu tố `Page`, **một tệp một mã `SCR`** | `TicketComposePage.tsx` | `Page52.tsx` |
-| Hook | tiền tố `use` | `useTicketSubmit.ts` | `ticketSubmitHook.ts` |
-| Tệp không phải thành phần | viết thường đầu từ | `fieldTypeRegistry.ts` | `FieldTypeRegistry.ts` |
+| Hook | tiền tố `use` | `useTableParams.ts` | `tableParamsHook.ts` |
+| Tệp không phải thành phần | viết thường đầu từ | `fieldRules.ts` | `FieldRules.ts` |
 | Khoá i18n | `<khônggiantên>:<màn>.<thànhphần>` | `f_ticket:compose.submitButton` | `submitBtn` |
 | Không gian tên i18n | `common` + 9 phân hệ `A…I` | `locales/vi/e_workflow.json` | một tệp `vi.json` khổng lồ |
 
@@ -1056,6 +1056,6 @@ Một topic là đủ cho đợt đầu. Thêm topic mới thì ghi vào bảng 
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Thêm ánh xạ module → service và luật giao tiếp giữa service (§9); 21/10/2026 — MOD-11 viết lại theo tri thức và RAG: 12 FR, 7 màn, 7 bảng; đổi chỗ Giai đoạn 3 và 4; ma trận bao phủ 86 FR, 68 màn, 32 popup, 45 bảng, 67 UC; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: thêm §9.5, sửa MOD-11, §9.1 → §9.3; khoá mô hình và nhật ký ở §9.5 gọi theo mã tenant trên đường dẫn, khớp `rag-service-contract.md`.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Thêm ánh xạ module → service và luật giao tiếp giữa service (§9); 21/10/2026 — MOD-11 viết lại theo tri thức và RAG: 12 FR, 7 màn, 7 bảng; đổi chỗ Giai đoạn 3 và 4; ma trận bao phủ 86 FR, 68 màn, 32 popup, 45 bảng, 67 UC; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: thêm §9.5, sửa MOD-11, §9.1 → §9.3; khoá mô hình và nhật ký ở §9.5 gọi theo mã tenant trên đường dẫn, khớp `rag-service-contract.md`. 11/11/2026 — §6 ví dụ tên tệp frontend lấy từ tệp có thật.
 
 *Hết tài liệu MOD-MTA-01 v1.1.*

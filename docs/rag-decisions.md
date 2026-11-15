@@ -51,11 +51,9 @@
 
 **Hiệu lực.** Từ bản này, các quyết định đã được tiếp nhận vào `01` → `07`, `11` (§10). Ở mọi điểm về *cột, điểm cuối, màn hình, mã* thì **tài liệu chính là nguồn chân lý**; tài liệu này giữ **lý do** và các phương án đã loại, để trả lời câu hỏi *"vì sao"* khi bảo vệ.
 
-**Hai thay đổi lớn so với bản 13/10/2026.** Ngày 15/10/2026 nhóm chốt hạ tầng chạy thật theo `12`: **tám service** trên cụm K3s, **PostgreSQL 18** (CloudNativePG, có sẵn `pgvector`), Redis, Redpanda. Hai quyết định đổi theo:
-- **Kho véc-tơ** chuyển từ Qdrant sang **pgvector ngay trong Tenant DB** (RAD-04) — kéo theo RAD-03, RAD-07, RAD-08, RAD-13 gọn hơn, vì véc-tơ và dữ liệu quan hệ nay nằm chung một cơ sở dữ liệu, chung giao dịch.
-- **Nơi chạy** chuyển từ gói `module/i_assistant/` của một ứng dụng sang **`rag-service`** cổng 8086 (RAD-02, `05` §9.1).
-
-Ngày 28/10/2026, thêm một thay đổi: `rag-service` viết bằng **Python** và lấy dữ liệu của module khác **qua API** thay vì đọc thẳng bảng (RAD-02). RAD-03, RAD-06, RAD-07, RAD-08, RAD-11, RAD-13 sửa theo.
+**Nền mà các quyết định dựa vào.** Hạ tầng chạy thật theo `12`: **tám service** trên cụm K3s, **PostgreSQL 18** (CloudNativePG, có sẵn `pgvector`), Redis, Redpanda. Hai điểm chi phối mọi quyết định bên dưới:
+- **Kho véc-tơ là pgvector ngay trong Tenant DB** (RAD-04) — véc-tơ và dữ liệu quan hệ nằm chung một cơ sở dữ liệu, chung giao dịch, nên RAD-03, RAD-07, RAD-08, RAD-13 gọn hơn hẳn phương án kho véc-tơ riêng.
+- **MOD-11 chạy ở `rag-service`** cổng 8086, viết bằng **Python**, và lấy dữ liệu của module khác **qua API** thay vì đọc thẳng bảng (RAD-02, `05` §9.5).
 
 **Nguyên tắc không đổi.** Mọi quyết định dưới đây tôn trọng các bất biến đã chốt:
 - Mỗi tenant một cơ sở dữ liệu; không bảng Tenant DB nào có cột `tenant_id`.
@@ -150,8 +148,8 @@ Tra cứu ngày 13/10/2026; C5, C6, C12, C14 tra lại ngày 21/10/2026. Cột *
 **Bối cảnh.**
 - EDURAG, dự án RAG trước của nhóm, tách phần RAG thành một dịch vụ Python (FastAPI + LlamaIndex) đứng sau lõi Node.js.
 - SFLOW có tám service (`05` §9.1); MOD-11 chạy ở **`rag-service`**; bảy service còn lại viết bằng Java Spring Boot 4.1.
-- Bản 21/10/2026 chọn Java và cho `rag-service` **đọc thẳng** bảng của MOD-08, MOD-05 trên cùng Tenant DB (`05` §9.3).
-- Ngày 28/10/2026, đối chiếu với mã backend đã dựng: bảng thật của các service Java **khác `06` ở nhiều cột** — tên cột trưởng đơn vị, cách lưu quyền của vai trò, thiếu bảng vai trò mặc định theo chức danh, tên cột người gửi đơn. Đọc thẳng bảng thì mỗi lần bên kia đổi lược đồ phải viết lại câu truy vấn. Hợp đồng chắc chắn được giữ là **API `07`**, vì giao diện cũng gọi chính nó.
+- Phương án đầu là viết bằng Java và cho `rag-service` **đọc thẳng** bảng của MOD-08, MOD-05 trên cùng Tenant DB.
+- Đối chiếu với mã backend đã dựng thì thấy bảng thật của các service Java **khác `06` ở nhiều cột** — tên cột trưởng đơn vị, cách lưu quyền của vai trò, thiếu bảng vai trò mặc định theo chức danh, tên cột người gửi đơn. Đọc thẳng bảng thì mỗi lần bên kia đổi lược đồ phải viết lại câu truy vấn. Hợp đồng chắc chắn được giữ là **API `07`**, vì giao diện cũng gọi chính nó.
 
 **Phương án đã xét.**
 
@@ -223,7 +221,7 @@ Tra cứu ngày 13/10/2026; C5, C6, C12, C14 tra lại ngày 21/10/2026. Cột *
    - **Nạp đồng thời** A và B → mỗi đoạn nằm đúng Tenant DB.
    - Bộ kiểm thử cô lập của `rag-service` (`11` §6) và ca nhóm *tài liệu* ở màn kiểm chứng cô lập SCR-28.
 
-**Lý do.** Đồ án lấy cô lập dữ liệu làm trọng tâm học thuật (`01` §1.4). Đặt véc-tơ trong Tenant DB thì chứng minh cô lập **bằng đúng một cơ chế** cho mọi loại dữ liệu, thay vì hai cơ chế song song (cơ sở dữ liệu riêng + collection riêng) như bản 13/10.
+**Lý do.** Đồ án lấy cô lập dữ liệu làm trọng tâm học thuật (`01` §1.4). Đặt véc-tơ trong Tenant DB thì chứng minh cô lập **bằng đúng một cơ chế** cho mọi loại dữ liệu, thay vì hai cơ chế song song (cơ sở dữ liệu riêng + collection riêng) như phương án Qdrant.
 
 **Hệ quả phải gánh.**
 - Không dùng chung chỉ mục giữa các tenant — mỗi Tenant DB một chỉ mục HNSW riêng.
@@ -240,7 +238,7 @@ Tra cứu ngày 13/10/2026; C5, C6, C12, C14 tra lại ngày 21/10/2026. Cột *
 | Phương án | Kết luận |
 |---|---|
 | **pgvector trong Tenant DB** | **Chọn** |
-| Qdrant tự dựng, collection riêng mỗi tenant *(bản 13/10)* | Loại: thêm một container ăn RAM trên máy chạy cụm (`03` RR-04); hai kho không chung giao dịch → phải có giao thức bật đoạn và đối chiếu khi phục hồi; cô lập tầng véc-tơ thành cơ chế thứ hai phải chứng minh riêng |
+| Qdrant tự dựng, collection riêng mỗi tenant *(phương án ban đầu)* | Loại: thêm một container ăn RAM trên máy chạy cụm (`03` RR-04); hai kho không chung giao dịch → phải có giao thức bật đoạn và đối chiếu khi phục hồi; cô lập tầng véc-tơ thành cơ chế thứ hai phải chứng minh riêng |
 | Một bảng véc-tơ chung ở Master DB | Loại: đưa `tenant_id` trở lại, trái bất biến; ghi từ phạm vi tenant vào Master, phạm phép kiểm 6 của `07` |
 | Dịch vụ véc-tơ miễn phí bên ngoài | Loại: thêm một bên nhận dữ liệu doanh nghiệp; có thể bị tạm dừng khi nhàn rỗi |
 
@@ -251,7 +249,7 @@ Tra cứu ngày 13/10/2026; C5, C6, C12, C14 tra lại ngày 21/10/2026. Cột *
 - `VectorStorePort` giữ nguyên làm ranh giới; bộ điều hợp duy nhất là `PgVectorStore`.
 
 **Lý do.**
-- **Một kho, một giao dịch:** ghi đoạn, kích hoạt tài liệu, xoá tài liệu đều nằm trong một giao dịch PostgreSQL — bỏ hẳn bài toán nhất quán hai kho của bản 13/10.
+- **Một kho, một giao dịch:** ghi đoạn, kích hoạt tài liệu, xoá tài liệu đều nằm trong một giao dịch PostgreSQL — bỏ hẳn bài toán nhất quán hai kho của phương án Qdrant.
 - **Cô lập miễn phí:** véc-tơ đi theo Tenant DB, nên `ADR-01` bảo vệ luôn tầng tri thức (RAD-03).
 - **Không thêm container** trên một máy chạy cụm vốn đã chật RAM (`12` §4).
 - **Sao lưu bằng một lệnh** `pg_dump` (RAD-13).
@@ -367,7 +365,7 @@ Tra cứu ngày 13/10/2026; C5, C6, C12, C14 tra lại ngày 21/10/2026. Cột *
 
 **Lý do.**
 - Hàng đợi nằm trong Tenant DB thì giữ được bất biến *"không ghi từ phạm vi tenant vào Master"*, và việc của mỗi tenant mất cùng tenant khi `DROP DATABASE`.
-- Kích hoạt bằng một giao dịch thay cho giao thức bốn bước hai kho của bản 13/10 — ít mã hơn, không còn trạng thái lệch cần quét bù.
+- Kích hoạt bằng một giao dịch thay cho giao thức bốn bước hai kho của phương án Qdrant — ít mã hơn, không còn trạng thái lệch cần quét bù.
 - `FOR UPDATE SKIP LOCKED` là cách chuẩn của PostgreSQL để nhiều tiến trình nhận việc từ một bảng mà không chờ nhau.
 
 **Hệ quả phải gánh.**
@@ -409,7 +407,7 @@ Tra cứu ngày 13/10/2026; C5, C6, C12, C14 tra lại ngày 21/10/2026. Cột *
 | Mở tệp gốc từ một trích dẫn cũ | EP-11-08 và EP-11-23 kiểm lại phạm vi ở mỗi lần mở |
 | Hàm tra cứu đơn bị dắt mũi | Đã chặn bởi `BR-75`, `BR-76` |
 
-**Lý do.** Chỉ đoạn được phép mới vào tập xếp hạng → không hụt kết quả (`BR-92`). Lọc và xếp hạng trong cùng câu truy vấn trên cùng cơ sở dữ liệu → không còn lớp *"kiểm lại với CSDL"* phải viết riêng như bản 13/10. Ràng buộc bằng kiểu dữ liệu khiến không thể bỏ sót bước lọc.
+**Lý do.** Chỉ đoạn được phép mới vào tập xếp hạng → không hụt kết quả (`BR-92`). Lọc và xếp hạng trong cùng câu truy vấn trên cùng cơ sở dữ liệu → không còn lớp *"kiểm lại với CSDL"* phải viết riêng như phương án Qdrant. Ràng buộc bằng kiểu dữ liệu khiến không thể bỏ sót bước lọc.
 
 **Hệ quả phải gánh.** Bộ lọc hẹp làm HNSW phải quét lặp nhiều hơn (RAD-04) → đo ở §9. Mỗi câu hỏi thêm một lời gọi lấy hồ sơ quyền (đệm 30 giây) — gỡ vai trò có hiệu lực ở trợ lý chậm tối đa 30 giây.
 
@@ -605,7 +603,7 @@ Tra cứu ngày 13/10/2026; C5, C6, C12, C14 tra lại ngày 21/10/2026. Cột *
 | Phản hồi dần, OCR bằng LlamaParse, bộ đệm ngữ nghĩa, viết lại câu hỏi bằng mô hình, router riêng | **Won't** | — | Lý do ở RAD-06, RAD-08, RAD-09 |
 | Tinh chỉnh *(fine-tune)* mô hình | **Won't** | — | Lý do ở §7 |
 
-**Tổng Must ≈ 22–27 ngày-người**, khoảng 3 tuần cho 2 người — tính cả phần hợp đồng với service Java do chuyển sang Python. Should thêm khoảng 4–5. Chuyển sang pgvector bớt khoảng 1 ngày-người so với bản 13/10 — không còn giao thức nhất quán hai kho và bước đối chiếu khi phục hồi.
+**Tổng Must ≈ 22–27 ngày-người**, khoảng 3 tuần cho 2 người — tính cả phần hợp đồng với service Java do chuyển sang Python. Should thêm khoảng 4–5. Chuyển sang pgvector bớt khoảng 1 ngày-người so với phương án Qdrant — không còn giao thức nhất quán hai kho và bước đối chiếu khi phục hồi.
 
 ---
 
@@ -693,16 +691,16 @@ Cô lập không yếu đi: `rag-service` vẫn kết nối đúng Tenant DB the
 
 # 9. XÁC MINH Ở ĐẦU GIAI ĐOẠN TRỢ LÝ ẢO
 
-Một phép thăm dò ngắn ở đầu Giai đoạn 3 (RAD-01), trước khi viết tính năng:
+Tám việc thăm dò để chốt các con số của trợ lý bằng số đo thật thay vì ước lượng; cách đo và số liệu đầy đủ ở `rag-evaluation.md`:
 
 | # | Việc | Kết quả quyết định gì | Kết quả đo 05/11/2026 *(chi tiết ở `rag-evaluation.md` §3, §3.2, §4)* |
 |---|---|---|---|
 | 1 | **Gói miễn phí có đủ không.** Đủ khi Flash-Lite đạt mục tiêu RAD-12 và hạn mức ngày không chặn buổi demo 2 tenant | Không đủ → người dùng quyết chuyển sang khoá trả phí (RAD-05); khi đó sửa `RB-03`, `GĐ-05` | **Đủ về chất lượng:** đạt mọi chỉ tiêu đo được — Hit@5 0,980, từ chối đúng 17/17, đoạn được trích chứa đáp án 100 %, p95 6,19 giây, 1.586 token / câu. Hạn mức ngày còn chờ việc 2 |
 | 2 | Đọc hạn mức thật của từng project trong AI Studio | Đặt trần ngày toàn nền tảng (RAD-11) | **Hạn mức phút** lấy từ lỗi 429: Flash-Lite **15** lượt, nhúng **100** lượt. **Hạn mức ngày chưa đọc** — trần ngày `AI_DAILY_CALL_CAP` vẫn là số tạm 800 |
-| 3 | Nhúng theo lô tính 1 lượt hay N lượt | Tốc độ đánh chỉ mục; trần số đoạn | **N lượt** — mỗi đoạn trong lô tính một lượt. Đánh chỉ mục bị chặn ở ~100 đoạn / phút (PDF 50 trang mất 120 giây). Bộ giới hạn tốc độ của `rag-service` sửa để đếm theo đoạn |
+| 3 | Nhúng theo lô tính 1 lượt hay N lượt | Tốc độ đánh chỉ mục; trần số đoạn | **N lượt** — mỗi đoạn trong lô tính một lượt. Đánh chỉ mục bị chặn ở ~100 đoạn / phút (PDF 50 trang mất 120 giây). Bộ giới hạn tốc độ của `rag-service` vì vậy đếm theo **đoạn**, không theo lần gọi |
 | 4 | Tìm kiếm toàn văn `simple` + `unaccent` với văn bản tiếng Việt *(có dấu và không dấu)* | Tìm kiếm lai ở mức Should hay Won't (RAD-09) | Tìm toàn văn khớp đúng câu không dấu (cứu được ba câu bge-m3 trượt), nhưng với `gemini-embedding-2` tìm kết hợp **không thêm gì** (cùng Hit@5 0,980). → **Won't** cho cấu hình mặc định; mã vẫn giữ, bật bằng `RETRIEVAL_HYBRID` khi đổi mô hình nhúng |
 | 5 | Phân bố điểm cô-sin trên bộ câu hỏi kiểm thử | Ngưỡng có căn cứ (RAD-09) | Có đáp án: trung vị 0,761, thấp nhất 0,675 · không căn cứ: cao nhất 0,701 · ngoài phạm vi: cao nhất 0,643. → **Ngưỡng 0,70** (mặc định mới của `rag-service`) |
-| 6 | Thời gian dựng chỉ mục HNSW và RAM của cụm khi 2 tenant × 20.000 đoạn | `03` RR-04; tham số `m`, `ef_construction` | Nạp 20.000 đoạn véc-tơ tổng hợp mất 57 giây (một tenant); giữ tham số mặc định của pgvector. RAM pod `rag-service` đo ở lô đóng gói: rảnh ~98 MiB, cao nhất ~382 MiB |
+| 6 | Thời gian dựng chỉ mục HNSW và RAM của cụm khi 2 tenant × 20.000 đoạn | `03` RR-04; tham số `m`, `ef_construction` | Nạp 20.000 đoạn véc-tơ tổng hợp mất 57 giây (một tenant); giữ tham số mặc định của pgvector. RAM pod `rag-service` đo trên ảnh đóng gói: rảnh ~98 MiB, cao nhất ~382 MiB |
 | 7 | SDK báo số token, kể cả token suy nghĩ | Cột của `llm_usage_logs` — EDURAG từng nhận toàn số 0 | Mô hình trả lời **có báo** token vào / ra; token suy nghĩ = 0 ở mặc định (`thinking_budget = 0` bị từ chối, mức `MINIMAL` nhận). Mô hình nhúng **không báo** — ước theo ký tự |
 | 8 | Thời gian truy xuất ở 5.000 và 20.000 đoạn, có bộ lọc phạm vi hẹp, có và không có quét lặp | Chốt trần số đoạn 0 / 5.000 / 20.000 (RAD-11); `NFR-55` | 20.000 đoạn: p95 **58,3 ms** (đọc mọi tài liệu), 39,7 ms (bộ lọc hẹp); quét lặp không làm mất đoạn nào. Thời gian truy xuất không giới hạn trần số đoạn — giới hạn thật là **thời gian nhúng** theo hạn mức (việc 3) |
 
@@ -765,6 +763,6 @@ Một phép thăm dò ngắn ở đầu Giai đoạn 3 (RAD-01), trước khi vi
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu. · v1.1 — 21/10/2026 — Theo hạ tầng `12`: kho véc-tơ pgvector trong Tenant DB, chạy ở `rag-service`; pipeline kích hoạt trong một giao dịch; trần ngày đếm trên Redis; sao lưu bằng `pg_dump`; ghi nơi các quyết định đã được tiếp nhận; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: RAD-02 viết lại, sửa RAD-03, RAD-06 → RAD-08, RAD-11, RAD-13, RAD-14, thêm C15, dòng hợp đồng ở §5, hai câu hỏi bảo vệ ở §7, hai giới hạn ở §8, bốn nguồn ở §11. 05/11/2026 — §9 thêm cột kết quả đo bằng khoá Gemini thật: hạn mức phút, nhúng tính theo đoạn, ngưỡng 0,70, tìm kết hợp ở mức Won't cho cấu hình mặc định.
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu. · v1.1 — 21/10/2026 — Theo hạ tầng `12`: kho véc-tơ pgvector trong Tenant DB, chạy ở `rag-service`; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API (RAD-02); 05/11/2026 — §9 thêm kết quả đo bằng Gemini thật; 11/11/2026 — biên tập gọn: nêu thẳng quyết định hiện hành, bỏ lời kể theo ngày.
 
 *Hết tài liệu RAD-MTA-01 v1.1.*

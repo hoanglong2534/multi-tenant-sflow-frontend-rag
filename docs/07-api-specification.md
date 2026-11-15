@@ -69,12 +69,13 @@ Mọi quy ước ở đây áp cho **cả 249 điểm cuối**. Mục chi tiết
 
 ## 1.3. Khung phản hồi
 
-Mọi phản hồi JSON dùng đúng **envelope bốn khoá** đã chốt ở `04` §6.3 — `success`, `data`, `meta`, `error` luôn có mặt. Tài liệu này chốt thêm bốn điểm `04` chưa nói:
+Mọi phản hồi JSON dùng đúng **envelope bốn khoá** đã chốt ở `04` §6.3 — `success`, `data`, `meta`, `error` luôn có mặt. Tài liệu này chốt thêm năm điểm `04` chưa nói:
 
 1. **`error.fields[].key`** là tên trường của thân yêu cầu (camelCase) với biểu mẫu cấu trúc cố định, và là **`form_fields.field_key` do tenant đặt** với dữ liệu đơn — trình duyệt ánh xạ thẳng sang ô nhập (`04` §6.3.1).
 2. **`error.reference`** — mã tham chiếu 8 ký tự, **chỉ có ở lỗi 500**, trùng mã ghi trong nhật ký kỹ thuật kèm MDC tenant. `MSG-50` đã hứa hiện mã này để báo hỗ trợ.
 3. **Mã trạng thái thành công:** `200` cho đọc, sửa, thao tác; `201` cho tạo mới kèm `Location`; `202` cho việc chạy nền (khởi tạo tenant, nâng cấp cấu trúc, phục hồi) — `data` trả `id` và trạng thái để hỏi tiến trình. **Không dùng `204`**: xoá thành công trả `200` với `data: null`, để hình dạng phản hồi không có ngoại lệ.
 4. **Thao tác xong nhưng thư không gửi được** vẫn là thành công: `200`/`201`, và `data.mailSent = false` để trình duyệt hiện `MSG-52` kèm nút *Gửi lại* (`BR-70`). Không tráo thành lỗi, vì nghiệp vụ chính đã hoàn tất.
+5. **`error.message` đã điền sẵn tham số.** Máy chủ chọn câu theo tiêu đề `Accept-Language` và điền tham số của câu (tên, số liệu, mã tham chiếu) trước khi trả. Khuôn lỗi **không có** khoá `error.params`; trình duyệt hiện nguyên `error.message`, không tự ghép câu.
 
 **Một khuôn cho mọi service.** Envelope và bộ bắt lỗi tập trung nằm ở thư viện `libs/common` mà bảy service Java cùng dùng (`ApiResponse`, `ApiError`, `PageMeta`, `GlobalExceptionHandler` — `12` §7.4); `rag-service` viết bằng Python hiện thực cùng khuôn ở `sflow_rag/common/` (`11` §4.8). Hình dạng phản hồi không được lệch giữa các service. Lớp dùng chung của mỗi service phải bảo đảm:
 
@@ -1462,7 +1463,7 @@ Thêm từ `02` SCR-45: `workflowCode` 2–30 `^[A-Z0-9_-]+$`, không sửa sau 
 | **EP-07-06** | `{ "workflowCode": "…", "workflowName": "…" }` | `201` — bản sao `DRAFT` chép **toàn bộ** bước, điều kiện và luật chọn; `last_assigned_user_id` **không chép** — con trỏ xoay vòng bắt đầu lại | 400 `MSG-61` |
 | **EP-07-07** | — | `status = ARCHIVED`. Mẫu đơn đang gán **giữ tham chiếu** nhưng không xuất bản lại được cho tới khi gán quy trình khác (`02` SCR-45). Giao diện gọi `EP-07-08` trước để cảnh báo danh sách mẫu đơn bị ảnh hưởng (`FR-36` kịch bản 2) | Không ở `PUBLISHED` → 409 `MSG-34` |
 | **EP-07-08** | — | `[{ formId, formCode, formName, status, version }]` — mẫu đơn đang gán quy trình này | — |
-| **EP-07-11** | — | Mô hình hiển thị cho sơ đồ **tự sinh, chỉ xem** (`FR-41`, `OS-02`): `nodes[]` *(bước, loại, tóm tắt hai chiều phân công, tóm tắt điều kiện)*, `edges[]` *(nối tiếp theo `stepOrder`; bước có điều kiện vẽ thêm cạnh vòng qua)*. Bố cục do trình duyệt tính bằng dagre; xuất PNG, PDF ở trình duyệt (§1.10) | — |
+| **EP-07-11** | — | Mô hình hiển thị cho sơ đồ **tự sinh, chỉ xem** (`FR-41`, `OS-02`): `nodes[]` *(bước, loại, tóm tắt hai chiều phân công, tóm tắt điều kiện)*, `edges[]` *(nối tiếp theo `stepOrder`; bước có điều kiện vẽ thêm cạnh vòng qua)*. Bố cục do trình duyệt tự tính (sơ đồ là một cột nối tiếp); xuất PNG, PDF ở trình duyệt (§1.10) | — |
 
 ### EP-07-09 · `GET /api/t/workflows/{id}/validation` — bảy mục kiểm trước khi xuất bản
 
@@ -2243,6 +2244,6 @@ Những điểm dưới đây không có sẵn ở `01` → `06`; tài liệu n�
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Định tuyến tới tám service backend; giới hạn tần suất và bộ đệm quyền dùng Redis; sửa căn cứ đo `NFR-14` ở phép kiểm 2 (`02` §11.2); 21/10/2026 — tri thức và trợ lý ảo chạy ở `rag-service`: thêm `EP-11-20` → `EP-11-24`, viết lại §14 theo kho véc-tơ trong Tenant DB, 4 quyết định mới; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: §1.3, §1.10, mở đầu và ba chỗ của §14; `EP-08-02`, `EP-08-14` ghi rõ trường mẫu đơn kèm lĩnh vực theo `rag-service-contract.md` §4; 29/10/2026 — §14.1 theo `rag-service` đã dựng: sửa, đổi phạm vi, thay tệp, xử lý lại trả chi tiết tài liệu; xoá chặn khi đang xử lý; xử lý lại bản quét báo `MSG-127`; bảng tham số câu báo lỗi; kết quả `WAITING` của lịch sử; cách tìm và sắp.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Định tuyến tới tám service backend; giới hạn tần suất và bộ đệm quyền dùng Redis; sửa căn cứ đo `NFR-14` ở phép kiểm 2 (`02` §11.2); 21/10/2026 — tri thức và trợ lý ảo chạy ở `rag-service`: thêm `EP-11-20` → `EP-11-24`, viết lại §14 theo kho véc-tơ trong Tenant DB, 4 quyết định mới; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: §1.3, §1.10, mở đầu và ba chỗ của §14; `EP-08-02`, `EP-08-14` ghi rõ trường mẫu đơn kèm lĩnh vực theo `rag-service-contract.md` §4; 29/10/2026 — §14.1 theo `rag-service` đã dựng: sửa, đổi phạm vi, thay tệp, xử lý lại trả chi tiết tài liệu; xoá chặn khi đang xử lý; xử lý lại bản quét báo `MSG-127`; bảng tham số câu báo lỗi; kết quả `WAITING` của lịch sử; cách tìm và sắp. 11/11/2026 — §1.3 ghi rõ `error.message` đã điền sẵn tham số, khuôn lỗi không có `error.params`; `EP-07-11` không còn nêu tên thư viện vẽ sơ đồ.
 
 *Hết tài liệu API-MTA-01 v1.1.*

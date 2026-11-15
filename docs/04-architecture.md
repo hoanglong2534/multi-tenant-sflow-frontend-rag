@@ -56,7 +56,7 @@ flowchart TD
     subgraph CLIENT["TRÌNH DUYỆT — React 18 SPA"]
         direction LR
         UI["Màn hình<br/>68 SCR · 32 popup"]
-        RT["Định tuyến và chặn tuyến<br/>React Router 6"]
+        RT["Định tuyến và chặn tuyến<br/>React Router 7"]
         ST["Trạng thái<br/>TanStack Query · Zustand"]
         AX["Tầng gọi API<br/>Axios + bộ chặn"]
         UI --> RT --> ST --> AX
@@ -523,7 +523,7 @@ Hai thành phần này truy vết về `NT-01` → `NT-03` ở `01` Phụ lục 
 
 ```mermaid
 flowchart TB
-    ROOT["/ — React Router 6, chế độ khai báo"]
+    ROOT["/ — React Router 7, chế độ khai báo"]
 
     subgraph PUB["CÔNG KHAI — không cần mã thông báo"]
         P1["/login → SCR-01 Đăng nhập nền tảng"]
@@ -1698,6 +1698,6 @@ Một máy chạy cụm là **điểm hỏng duy nhất**, không có dự phòn
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Tám service trên cụm K3s theo `12`: kiểu kiến trúc, C4 mức 2, triển khai, PostgreSQL, Redis, Redpanda, pgvector; 21/10/2026 — trợ lý ảo: §6.2.9 vẽ lại theo lọc quyền trước khi xếp hạng và hậu kiểm trích dẫn, thêm §6.2.10 đánh chỉ mục chạy nền, viết lại §7.3, §7.4, cô lập tầng tri thức ở §4.7, tác vụ nền ở §8.1; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: §1.1, §3.1, §3.2, §4.2, §4.3, §4.6, sơ đồ và lời giải thích §6.2.9, §7.3, §8.1.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Tám service trên cụm K3s theo `12`: kiểu kiến trúc, C4 mức 2, triển khai, PostgreSQL, Redis, Redpanda, pgvector; 21/10/2026 — trợ lý ảo: §6.2.9 vẽ lại theo lọc quyền trước khi xếp hạng và hậu kiểm trích dẫn, thêm §6.2.10 đánh chỉ mục chạy nền, viết lại §7.3, §7.4, cô lập tầng tri thức ở §4.7, tác vụ nền ở §8.1; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: §1.1, §3.1, §3.2, §4.2, §4.3, §4.6, sơ đồ và lời giải thích §6.2.9, §7.3, §8.1. 11/11/2026 — hai sơ đồ frontend ghi đúng React Router 7.
 
 *Hết tài liệu ARC-MTA-01 v1.1.*

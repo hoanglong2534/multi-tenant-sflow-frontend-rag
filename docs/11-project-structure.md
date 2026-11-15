@@ -753,7 +753,7 @@ src/main/resources/
 │       ├── tenant_minhlong.sql          5 cấp · gói Nâng cao
 │       └── tenant_daiviet.sql           4 cấp · gói Doanh nghiệp
 ├── messages/
-│   ├── messages_vi.properties           101 MSG-* · 13 nhãn NOTI-* · tiêu đề 9 thư — tiếng Việt
+│   ├── messages_vi.properties           121 MSG-* · 13 nhãn NOTI-* · tiêu đề 9 thư — tiếng Việt
 │   └── messages_en.properties           đúng cùng tập khoá — NFR-25 kiểm bằng so hai tập khoá
 └── templates/mail/                      9 mẫu MAIL-* × 2 ngôn ngữ = 18 tệp (FR-60, BR-69)
     ├── vi/
@@ -885,7 +885,7 @@ Kiểm thử đầu–cuối Playwright nằm ở `sflow-frontend/e2e/` (§7); k
 
 # 7. CÂY THƯ MỤC FRONTEND
 
-**Quy tắc độ sâu.** Khai triển tới cấp tệp `features/ticket/` (§7.2). Cùng mức tệp, khai triển đủ những phần prompt bắt buộc: lớp gọi API và bộ chặn, hai cây định tuyến, kho trạng thái phiên, bảng tra kiểu trường, bộ chuyển đổi `validation_rules`, i18n, bố cục, thành phần dùng chung (§7.1). Mười feature còn lại chỉ ghi tới thư mục (§7.3).
+**Quy tắc độ sâu.** §7.1 khai triển tới tệp những phần dùng chung quyết định cách cả ứng dụng chạy: lớp gọi API và bộ chặn, định tuyến, kho trạng thái phiên, i18n, bố cục, biểu mẫu động. §7.2 khai triển tới tệp một feature tiêu biểu — `features/ticket/`. Mười feature còn lại chỉ ghi tới thư mục (§7.3).
 
 ## 7.1. Toàn cảnh
 
@@ -893,19 +893,17 @@ Kiểm thử đầu–cuối Playwright nằm ở `sflow-frontend/e2e/` (§7); k
 sflow-frontend/
 ├── package.json · package-lock.json     React 18.3.1 · Vite 6 · TypeScript 5 · antd 5 · TanStack Query 5 · Zustand 5 (03 §3.1)
 ├── index.html
-├── vite.config.ts                       bí danh @ → src/ · proxy /api → :8080 CHỈ khi dev (04 §9.1)
-├── tsconfig.json · tsconfig.app.json · tsconfig.node.json   strict theo từng bước (ADR-17) · paths @/* phải khớp vite.config.ts
-├── eslint.config.js                     import/no-restricted-paths: cấm feature ↔ feature, cấm dùng chung → feature (§1.3)
-├── .prettierrc
-├── playwright.config.ts                 Chrome · Edge · Firefox + khung 360 px (NFR-30, NFR-32)
-├── .env.example                         VITE_API_MODE · VITE_DEV_PROXY_TARGET (Traefik của cụm) — KHÔNG để bí mật trong VITE_* vì lộ ra trình duyệt
-├── Dockerfile                           ảnh sflow-web: Node 22 dựng → máy chủ web tĩnh chứa dist/ (03 §3.7)
-├── public/                              favicon, ảnh tĩnh phục vụ nguyên trạng ở /
+├── vite.config.ts                       bí danh @ → src/ · proxy /api CHỈ khi dev (04 §9.1) · loại mã giả lập khỏi bản dựng http
+├── tsconfig.json · tsconfig.app.json · tsconfig.node.json   strict (ADR-17) · paths @/* phải khớp vite.config.ts
+├── eslint.config.js                     cấm feature ↔ feature, cấm dùng chung → feature; chỉ lib/api/ được import axios (§1.3)
+├── playwright.config.ts                 Edge · Edge giảm chuyển động · Edge khung điện thoại; Firefox, Chrome bật bằng biến môi trường (NFR-30, NFR-32)
+├── .env.example                         VITE_API_MODE · VITE_DEV_PROXY_TARGET — KHÔNG để bí mật trong VITE_* vì lộ ra trình duyệt
+├── Dockerfile · nginx.conf              ảnh sflow-web: Node dựng → nginx phục vụ dist/, trả index.html cho mọi đường của ứng dụng (03 §3.7)
+├── public/                              favicon, phông chữ — phục vụ nguyên trạng ở /
 ├── e2e/
-│   ├── journeys/                        6–8 hành trình lõi: khởi tạo tenant · đăng nhập và cô lập · dựng mẫu đơn · khai quy trình
-│   │                                    · gửi đơn · duyệt và hiệu chỉnh · thanh toán · hỏi trợ lý
-│   ├── mobile/                          4 màn ở 360 px: danh sách SCR-53 · chi tiết SCR-54 · xử lý SCR-54-M* · soạn SCR-52 (NFR-30)
-│   └── fixtures/                        tài khoản demo theo db/seed/dev/
+│   ├── journeys/                        hành trình theo nhóm chức năng: xác thực và cô lập · từng phân hệ · nghiệm thu · chuyển động · trang giới thiệu
+│   ├── mobile/                          khổ 360 / 390 / 768 px: khung trang · nhóm đơn từ · bảng điều khiển và trợ lý · quét mọi màn (NFR-30)
+│   └── fixtures/                        tài khoản demo, thao tác dùng chung (đăng nhập, chờ hoạt cảnh, đo cuộn ngang)
 └── src/
     ├── main.tsx                         gắn React, khởi tạo i18n, QueryClientProvider
     ├── App.tsx                          ConfigProvider của antd: colorPrimary theo tenant + locale ghép (FR-27, NFR-25)
@@ -913,169 +911,178 @@ sflow-frontend/
     │
     ├── routes/                          ─── HAI CÂY ĐIỀU HƯỚNG KHÔNG NỐI NHAU (04 §5.1, OS-04)
     │   ├── index.tsx                    ghép nhóm công khai + hai cây; KHÔNG có tuyến nào dẫn từ admin sang tenant
-    │   ├── publicRoutes.tsx             /login SCR-01 · /t/:tenantCode/login SCR-02 · SCR-03, 04 · /pay/:invoiceNo SCR-19, 20
-    │   ├── adminRoutes.tsx              /admin/* — phạm vi nền tảng: SCR-10 → 27, SCR-28
-    │   ├── tenantRoutes.tsx             /t/:tenantCode/* — phạm vi tenant: SCR-28 → 49, 51 → 66
-    │   ├── sharedRoutes.tsx             SCR-05, 06, 07, 09 — một khai báo, CẢ HAI cây cùng gắn (05 §5)
+    │   ├── publicRoutes.tsx             trang giới thiệu · đăng nhập SCR-01, 02 · quên, đặt lại mật khẩu · thanh toán SCR-19, 20
+    │   ├── adminRoutes.tsx              /admin/* — phạm vi nền tảng
+    │   ├── tenantRoutes.tsx             /t/:tenantCode/* — phạm vi tenant
+    │   ├── sharedRoutes.tsx             SCR-05, 06, 07, 09, 28 — một khai báo, CẢ HAI cây cùng gắn (05 §5)
+    │   ├── screenRoutes.tsx             dựng tuyến từ danh mục màn: ranh giới lỗi → Suspense → guard → trang, MỘT chỗ cho mọi màn
+    │   ├── pageRegistry.ts              mã màn → trang tải lười, kèm tệp dịch nạp lười mà trang dùng
+    │   ├── lazyPage.ts                  tải mã trang + bản dịch cùng lúc; tệp mã cũ mất sau deploy thì tự tải lại trang
+    │   ├── devRoutes.tsx                trang demo chuyển động, cổng thanh toán giả — chỉ có khi chạy dev
     │   └── guards/
     │       ├── RequireAuth.tsx          có mã thông báo chưa, đúng phạm vi admin hay tenant chưa
     │       ├── RequireModule.tsx        gói dịch vụ có bật mô-đun không — FR-75
     │       └── RequirePermission.tsx    tập quyền có mã này không — FR-28; chỉ để trải nghiệm, thẩm quyền ở máy chủ (NFR-14)
     │
-    ├── features/                        ─── 11 THƯ MỤC = 11 MODULE BACKEND — §7.3, bảng §11.1
+    ├── features/                        ─── 11 THƯ MỤC = 11 MODULE BACKEND — §7.2, §7.3, bảng §11.1
     │
     ├── components/                      ─── DÙNG CHUNG THẬT SỰ — không import features/
-    │   ├── layout/                      bố cục theo PHẠM VI; menu theo TẬP QUYỀN, không theo tên vai trò (04 §5.2)
-    │   │   ├── AdminLayout.tsx          khung phạm vi nền tảng
-    │   │   ├── TenantLayout.tsx         SCR-08 khung tenant: chuông thông báo, đổi ngôn ngữ, logo + tên doanh nghiệp, đăng xuất
-    │   │   ├── Sidebar.tsx              vẽ cây menu đã lọc
-    │   │   ├── menu/
-    │   │   │   ├── adminMenu.ts         khai mục menu nền tảng
-    │   │   │   ├── tenantMenu.ts        khai mục menu tenant, mỗi mục gắn mã quyền + mã mô-đun
-    │   │   │   └── filterMenu.ts        lọc theo tập quyền ∩ mô-đun gói bật (FR-22, FR-75)
-    │   │   └── DesktopRecommendedNotice.tsx   màn cấu hình dưới 1280 px hiện khuyến nghị dùng máy tính (NFR-31)
+    │   ├── layout/                      khung trang SCR-08 theo PHẠM VI; menu theo TẬP QUYỀN, không theo tên vai trò (04 §5.2)
+    │   │   ├── ShellLayout.tsx          khung chung: thanh bên, thanh trên, vùng nội dung
+    │   │   ├── AdminLayout.tsx · TenantLayout.tsx   hai biến thể theo phạm vi
+    │   │   ├── Sidebar.tsx · TopBar.tsx · AccountMenu.tsx · LanguageSwitcher.tsx
+    │   │   ├── NotificationBell.tsx     chuông + số chưa đọc, hỏi vòng 60 giây (ADR-11)
+    │   │   ├── TicketCodeSearch.tsx     ô tìm mã đơn trên thanh trên
+    │   │   ├── ActingForBanner.tsx      dải "đang thay mặt …" khi nhận uỷ quyền
+    │   │   ├── DesktopOnlyNotice.tsx    màn cấu hình hẹp hơn 1280 px hiện dải khuyên dùng máy tính (NFR-31)
+    │   │   └── menu/                    adminMenu.ts · tenantMenu.ts · buildMenu.ts (sinh từ danh mục màn) · filterMenu.ts (quyền ∩ mô-đun)
+    │   ├── page/                        PageContainer · PageHeader · SectionCard · PhoneStickyBar (thanh nút neo đáy trên điện thoại)
+    │   ├── data-table/                  ServerTable (phân trang, sắp, lọc PHÍA MÁY CHỦ — FR-48) · useTableParams (đồng bộ địa chỉ trang)
+    │   │                                · FilterBar · SearchInput · ExportButton · StatCard · ColumnToggle
+    │   ├── form/                        FormActions · FormErrorAlert · useServerFieldErrors (lỗi từng ô từ máy chủ) · MoneyInput · PasswordInput · UserPicker
     │   ├── form-renderer/               ─── BIỂU MẪU ĐỘNG (04 §5.6)
-    │   │   ├── fieldTypeRegistry.ts     BẢNG TRA field_type → thành phần, 7 dòng — kiểu thứ 8 là thêm MỘT dòng (NFR-51, TD-36)
-    │   │   ├── buildRules.ts            validation_rules → mảng rules của antd, sinh LÚC CHẠY (ADR-08)
-    │   │   ├── DynamicForm.tsx          kết xuất biểu mẫu từ siêu dữ liệu — SCR-52, 55, xem trước SCR-43
-    │   │   ├── DynamicFieldView.tsx     hiển thị chỉ đọc giá trị đã gửi — SCR-54
-    │   │   └── fields/
-    │   │       ├── TextField.tsx        TEXT
-    │   │       ├── TextareaField.tsx    TEXTAREA
-    │   │       ├── NumberField.tsx      NUMBER
-    │   │       ├── DateField.tsx        DATE
-    │   │       ├── SelectField.tsx      SELECT
-    │   │       ├── CheckboxField.tsx    CHECKBOX
-    │   │       └── FileField.tsx        FILE — allowed_extensions, max_size_mb kiểm ngay ở trường tệp
-    │   ├── data-table/
-    │   │   ├── ServerTable.tsx          bảng phân trang, sắp xếp, lọc PHÍA MÁY CHỦ (FR-48)
-    │   │   └── useTableParams.ts        đồng bộ page/size/sort với địa chỉ trang
-    │   └── feedback/
-    │       ├── MessageText.tsx          mã MSG-* → chuỗi đã dịch, đủ nguyên nhân + việc cần làm (NFR-27)
-    │       ├── ConfirmDialog.tsx        hộp xác nhận thao tác không hoàn tác được (NFR-28)
-    │       ├── EmptyState.tsx           mẫu trạng thái rỗng (02 §15.10)
-    │       └── ErrorBoundary.tsx        lỗi kết xuất không làm trắng trang
+    │   │   ├── DynamicForm.tsx          kết xuất biểu mẫu từ cấu hình trường — soạn đơn, hiệu chỉnh, xem trước mẫu đơn
+    │   │   ├── FieldControl.tsx         BẢNG TRA kiểu trường → ô nhập; kiểu thứ 8 là thêm MỘT dòng (NFR-51, TD-36)
+    │   │   ├── FieldValueView.tsx       hiển thị chỉ đọc giá trị đã gửi — chi tiết đơn
+    │   │   └── fieldErrorText.ts        loại lỗi → câu báo theo ngôn ngữ
+    │   ├── feedback/                    MessageText (mã MSG-* → câu đã dịch, NFR-27) · notifier · QueryStateView · EmptyState
+    │   │                                · ErrorBoundary · DisabledReason · RateLimitCountdown
+    │   ├── modal/                       ReasonModal (popup lý do dùng chung) · UnsavedChangesDialog · usePhoneModalProps
+    │   ├── status/                      StatusTag · UsageBar · statusTones.ts
+    │   ├── upload/                      FileDropInput · MultiFileDropInput — kiểm đuôi, dung lượng ngay ở trình duyệt
+    │   ├── diagram/                     sơ đồ tự vẽ HTML + SVG: TreeDiagram (tổ chức) · FlowDiagram (quy trình) · ZoomPanViewport · xuất ảnh, PDF
+    │   ├── chart/                       biểu đồ bọc Recharts + thanh ngang dựng bằng HTML · chartPalette.ts
+    │   ├── motion/                      12 hiệu ứng: PageEnter · TransitionLink · SplitText · CountUp · AnimatedList · ClipReveal · StepSequence …
+    │   ├── knowledge/                   popup nguồn trích dẫn · khối tài liệu liên quan (dùng ở trợ lý và ở đơn từ)
+    │   ├── notification/                dòng thông báo dùng chung cho chuông và trung tâm thông báo
+    │   └── a11y/ · brand/ · org/ · rbac/ · report/ · user/ · form-category/   mảnh nhỏ dùng ở từ hai feature trở lên
     │
     ├── lib/
     │   ├── api/                         ─── LỚP GỌI API — MỘT thực thể Axios cho cả ứng dụng (04 §5.4)
     │   │   ├── client.ts                thực thể Axios dùng chung
     │   │   ├── requestInterceptor.ts    gắn Authorization: Bearer (khoá sflow.token) + Accept-Language mỗi yêu cầu
-    │   │   ├── responseInterceptor.ts   bóc envelope { success, data, meta, error } → màn hình chỉ nhận data
-    │   │   ├── errorMapping.ts          HTTP + error.code → MSG-* + hành vi: 401 về SCR-02 · 403/404 SCR-09 · 409 tải lại · 429 theo code
-    │   │   ├── envelope.ts              kiểu ApiResponse, PageMeta, ApiError khớp 07 §1.3
-    │   │   └── paths.ts                 bốn nhóm tiền tố: /api/admin · /api/t · /api/t/{code}/auth · /api/payment (07 §1.1)
-    │   ├── query/
-    │   │   ├── queryClient.ts           TanStack Query — làm mới sau ghi; refetchInterval 60 giây cho FR-59 khai ở feature
-    │   │   └── queryKeys.ts             quy ước khoá truy vấn theo module
+    │   │   ├── responseInterceptor.ts   bóc envelope { success, data, meta, error } → màn hình chỉ nhận data; chuẩn hoá lỗi
+    │   │   ├── errorMapping.ts          HTTP + error.code → hành vi: 401 về đăng nhập · 403/404 trang trạng thái · 409 tải lại · 429 theo code
+    │   │   ├── errorHandler.ts          thực hiện hành vi đã quyết; hiển thị qua components/feedback/notifier
+    │   │   ├── envelope.ts              kiểu ApiResponse, PageMeta, ApiError khớp 07 §1.3 · lớp AppError
+    │   │   ├── http.ts · pagination.ts · download.ts   hàm gọi GET/POST/… đã bóc envelope · tham số trang · tải tệp
+    │   │   ├── paths.ts                 các nhóm tiền tố đường dẫn (07 §1.1)
+    │   │   ├── selectAdapter.ts         MỘT chỗ chọn bộ điều hợp theo VITE_API_MODE: máy chủ thật hay dữ liệu giả lập
+    │   │   └── sessionApi.ts · sessionHttpApi.ts   đăng nhập, nạp phiên, đăng xuất
+    │   ├── query/                       queryClient.ts · queryKeys.ts · useAppMutation.ts (chặn gửi trùng, làm mới sau ghi)
     │   ├── i18n/
-    │   │   ├── i18n.ts                  react-i18next: 10 không gian tên, defaultNS = common, nạp gộp vào bản dựng
+    │   │   ├── i18n.ts                  react-i18next: 10 không gian tên; 3 tệp tiếng Việt gộp sẵn, còn lại tải cùng trang
     │   │   ├── languageSync.ts          đổi ngôn ngữ → lưu vào hồ sơ người dùng (BR-69) + đổi Accept-Language; không đăng nhập lại (NFR-26)
     │   │   └── antdLocale.ts            ghép locale vi_VN / en_US của antd
-    │   ├── theme/
-    │   │   └── tenantTheme.ts           màu chủ đạo, logo từ tenant_settings → token của antd (FR-27)
-    │   └── store/                       ─── KHO TRẠNG THÁI PHIÊN — Zustand, KHÔNG Redux (ADR-07)
-    │       ├── sessionStore.ts          người dùng · phạm vi · mã tenant · TẬP QUYỀN từ API · mô-đun bật · ngôn ngữ
-    │       ├── uiStore.ts               trạng thái giao diện tạm: tab, popup, bộ lọc chưa áp (04 §5.3)
-    │       └── token.ts                 đọc, ghi, xoá localStorage khoá sflow.token (ADR-15)
+    │   ├── theme/                       tokens.ts · tenantTheme.ts (màu chủ đạo, logo → token antd, FR-27) · cssVariables.ts · layout.css · responsive.css
+    │   ├── store/                       ─── KHO TRẠNG THÁI PHIÊN — Zustand, KHÔNG Redux (ADR-07)
+    │   │   ├── sessionStore.ts          người dùng · phạm vi · mã tenant · TẬP QUYỀN từ API · mô-đun bật · ngôn ngữ
+    │   │   ├── sessionActions.ts        chỗ DUY NHẤT bắt đầu, kết thúc phiên
+    │   │   ├── uiStore.ts               trạng thái giao diện tạm (04 §5.3)
+    │   │   └── token.ts                 đọc, ghi, xoá khoá sflow.token (ADR-15)
+    │   ├── motion/                      token chuyển động · motion.css · core/ (chuyển màn, ưu tiên giảm chuyển động, ô lỗi rung)
+    │   ├── export/                      pdf.ts (html2canvas + jsPDF, nạp lười) · xlsx.ts (dựng tệp Excel ở trình duyệt)
+    │   ├── forms/                       fieldRules.ts — luật kiểm một giá trị theo kiểu trường + ràng buộc, hàm thuần
+    │   ├── knowledge/                   điều kiện tệp tri thức · cổng, kiểu và định dạng nguồn trích dẫn
+    │   ├── directory/                   danh mục chỉ đọc cho ô chọn: đơn vị, vai trò, người dùng, quy trình, tra mã đơn
+    │   └── notification/                cổng, hook thông báo dùng chung cho chuông và trung tâm thông báo
     │
     ├── config/
     │   ├── env.ts                       đọc VITE_* đúng một chỗ
+    │   ├── screens.ts                   MỘT nguồn danh mục màn: mã màn → tuyến, quyền, mô-đun, menu, cờ điện thoại · pathOf()
     │   ├── permissions.ts               38 mã quyền — khớp 01 Phụ lục A và common/security/PermissionCode
-    │   └── modules.ts                   mã mô-đun gói dịch vụ (FR-75)
-    ├── hooks/                           usePermission.ts · useModuleEnabled.ts · useTenantCode.ts
-    ├── utils/                           định dạng ngày giờ (lưu UTC, hiển thị giờ Việt Nam) · tiền VND làm tròn đồng (BR-83)
+    │   ├── modules.ts                   mã mô-đun gói dịch vụ (FR-75)
+    │   └── messages.ts                  121 mã MSG-* kèm kiểu hiển thị của từng mã (dải báo, hộp thoại, dưới ô nhập)
+    ├── hooks/                           usePermission · useModuleEnabled · useTenantCode · useViewport · useAppNavigate · useDebouncedValue …
+    ├── utils/                           format/ (ngày giờ Việt Nam, số, tiền VND — BR-83, hạn mức) · color/ · file/ · route/ · text/
     ├── types/                           kiểu dùng chung: Page<T>, enum dùng ở nhiều feature (TicketStatus, FieldType)
-    └── locales/                         ─── 10 KHÔNG GIAN TÊN = common + 9 phân hệ A…I (TD-41)
-        ├── vi/
-        │   ├── common.json              nhãn dùng chung · 101 MSG-* · chuỗi của MOD-01 (SCR-28) và MOD-02
-        │   ├── a_platform.json          Phân hệ A
-        │   ├── b_auth.json              Phân hệ B
-        │   ├── c_org.json               Phân hệ C
-        │   ├── d_form.json              Phân hệ D
-        │   ├── e_workflow.json          Phân hệ E
-        │   ├── f_ticket.json            Phân hệ F
-        │   ├── g_notify.json            Phân hệ G · 13 NOTI-*, khoá là tên hằng NotificationType
-        │   ├── h_report.json            Phân hệ H
-        │   └── i_assistant.json         Phân hệ I (GĐ3)
-        └── en/                          10 tệp CÙNG TÊN, CÙNG TẬP KHOÁ với vi/ (NFR-25)
+    ├── locales/                         ─── 10 KHÔNG GIAN TÊN = common + 9 phân hệ A…I (TD-41)
+    │   ├── vi/
+    │   │   ├── common.json              nhãn dùng chung · 121 MSG-* · tên 70 màn · chuỗi của MOD-01 và MOD-02 — NẠP SẴN
+    │   │   ├── b_auth.json              Phân hệ B — NẠP SẴN (màn đăng nhập)
+    │   │   ├── g_notify.json            Phân hệ G · 13 NOTI-*, khoá là tên hằng NotificationType — NẠP SẴN (chuông trên khung trang)
+    │   │   └── a_platform · c_org · d_form · e_workflow · f_ticket · h_report · i_assistant .json   tải cùng trang của phân hệ
+    │   └── en/                          10 tệp CÙNG TÊN, CÙNG TẬP KHOÁ với vi/ (NFR-25) — tải khi người dùng chọn tiếng Anh
+    ├── testing/mocks/                   ─── DỮ LIỆU GIẢ LẬP — chỉ chạy khi VITE_API_MODE=mock, không vào bản dựng http
+    │   ├── *MockApi.ts                  mỗi cổng API một bộ giả lập cùng chữ ký với bộ HTTP
+    │   ├── engine/                      luật nghiệp vụ giả lập: phân công, điều kiện bước, luồng đơn, đánh chỉ mục, trả lời
+    │   ├── seed/                        dữ liệu mẫu ba doanh nghiệp
+    │   └── db.ts · mockServer.ts …      kho dữ liệu trong localStorage, độ trễ, kiểm quyền như máy chủ
+    └── dev/                             trang demo chuyển động · cổng thanh toán giả — chỉ có ở máy chủ dev
 ```
 
-**Vì sao `MSG-*` nằm trong `common.json`:** 101 mã gom theo 9 *nhóm thông báo* của `02` §15, không theo phân hệ. Mỗi mã dùng lại ở nhiều màn hình, và bộ chặn `errorMapping.ts` ánh xạ chúng ở **một chỗ**. Tệp `common` khoảng 101 mã cộng nhãn chung, dưới mức 300 mục mà tài liệu i18next khuyên tách (§15 nguồn 13).
+**Luồng một chiều của mọi feature:** trang → hook `xxxQueries.ts` → cổng `xxxApi.ts` → `xxxHttpApi.ts` (máy chủ thật) hoặc `testing/mocks/xxxMockApi.ts` (giả lập). Lỗi đi ngược lại qua đúng bốn chặng: chuẩn hoá ở `responseInterceptor` → quyết ở `errorMapping` → làm ở `errorHandler` → hiện ở `notifier`.
 
-**Vì sao tệp dịch nằm trong `src/` mà không ở `public/`:** mười không gian tên đều nhỏ. Gộp vào bản dựng thì đổi ngôn ngữ không phải chờ tải mạng — `NFR-26` đòi xong dưới 2 giây.
+**Vì sao `MSG-*` nằm trong `common.json`:** 121 mã gom theo 9 *nhóm thông báo* của `02` §15, không theo phân hệ. Mỗi mã dùng lại ở nhiều màn hình, và bộ chặn `errorMapping.ts` ánh xạ chúng ở **một chỗ**.
+
+**Vì sao tên màn cũng nằm trong `common.json`:** thanh bên và thanh trên cần tên của **mọi** màn ngay từ lúc khung trang hiện, trước khi tệp dịch của từng phân hệ được tải.
+
+**Vì sao tệp dịch nằm trong `src/` mà không ở `public/`:** để công cụ dựng tách mỗi tệp thành một khối có tên băm, tải cùng lúc với mã của trang dùng nó — đổi ngôn ngữ chỉ tải thêm tệp của các trang đã mở, xong dưới 2 giây (`NFR-26`).
 
 ## 7.2. Feature tiêu biểu — `features/ticket/` (MOD-08), khai triển tới tệp
 
 ```text
 features/ticket/                         MOD-08 · SCR-51 → 58 · 10 popup · không gian tên f_ticket
-├── api/
-│   ├── ticketApi.ts                     EP-08-* nhóm đơn: nháp, gửi, danh sách, chi tiết, thu hồi, hiệu chỉnh và gửi lại
-│   ├── stepApi.ts                       duyệt · từ chối · yêu cầu hiệu chỉnh · chuyển tiếp · ghi đè · nhận việc từ hàng đợi
-│   ├── requestApi.ts                    xin chuyển việc · đề nghị huỷ · quyết định đề nghị
-│   ├── delegationApi.ts                 uỷ quyền phê duyệt
-│   ├── attachmentApi.ts                 tải lên, tải xuống qua API có kiểm quyền (FR-57)
-│   └── ticketQueries.ts                 useQuery / useMutation và khoá truy vấn của feature
+├── api/                                 mỗi nhóm ba tệp: cổng · bộ HTTP · hook truy vấn
+│   ├── ticketApi.ts · ticketHttpApi.ts · ticketQueries.ts            đơn: nháp, gửi, danh sách, chi tiết, thu hồi, hiệu chỉnh;
+│   │                                                                 bước: duyệt, từ chối, chuyển tiếp, ghi đè, nhận việc; tệp đính kèm
+│   ├── requestApi.ts · requestHttpApi.ts · requestQueries.ts         xin chuyển việc · đề nghị huỷ · quyết định đề nghị
+│   └── delegationApi.ts · delegationHttpApi.ts · delegationQueries.ts   uỷ quyền phê duyệt
 ├── components/
-│   ├── TicketTimeline.tsx               dòng thời gian bằng Steps của antd (FR-49)
-│   ├── StepActionBar.tsx                nút hiện theo MÃ QUYỀN + trạng thái bước, không theo tên vai trò
-│   ├── TicketFilterBar.tsx              bộ lọc gửi lên máy chủ (FR-48)
-│   ├── AttachmentList.tsx
-│   ├── ConfigWarningBanner.tsx          cảnh báo đơn quá 7 bước hoặc rơi về dự phòng (BR-51, NOTI-12)
-│   └── popups/
-│       ├── ApproveStepModal.tsx         SCR-54-M1 duyệt hoặc hoàn tất bước
-│       ├── RejectTicketModal.tsx        SCR-54-M2 từ chối đơn
-│       ├── RequestRevisionModal.tsx     SCR-54-M3 yêu cầu hiệu chỉnh — trần 3 lần (RB-09)
-│       ├── ForwardStepModal.tsx         SCR-54-M4 chuyển tiếp hoặc trình cấp trên
-│       ├── ReassignModal.tsx            SCR-54-M5 ghi đè người xử lý
-│       ├── RecallTicketModal.tsx        SCR-54-M6 thu hồi đơn
-│       ├── CancelRequestModal.tsx       SCR-54-M7 đề nghị huỷ đơn
-│       ├── TransferRequestModal.tsx     SCR-54-M8 xin chuyển việc được giao
-│       ├── ApproveRequestModal.tsx      SCR-56-M1 chấp thuận đề nghị
-│       └── DeclineRequestModal.tsx      SCR-56-M2 từ chối đề nghị kèm lý do
-├── hooks/
-│   ├── useTicketSubmit.ts
-│   ├── useTicketFilters.ts
-│   └── useStepAction.ts
-├── pages/                               MỘT tệp cho MỘT màn hình, tên gắn mã SCR
+│   ├── TicketContent.tsx                nội dung đơn chỉ đọc
+│   ├── TicketTimeline.tsx               dòng thời gian các bước và nhật ký (FR-49)
+│   ├── TicketActionPanel.tsx            nút hiện theo MÃ QUYỀN + thao tác máy chủ cho phép, không theo tên vai trò
+│   ├── StepDecisionModals.tsx           SCR-54-M1 → M3: duyệt · từ chối · yêu cầu hiệu chỉnh (trần 3 lần, RB-09)
+│   ├── StepAssignModals.tsx             SCR-54-M4, M5: chuyển tiếp, trình cấp trên · ghi đè, giao việc
+│   ├── TicketRequestModals.tsx          SCR-54-M6 → M8: thu hồi · đề nghị huỷ · xin chuyển việc
+│   ├── RequestDecisionModals.tsx        SCR-56-M1, M2: chấp thuận · từ chối đề nghị
+│   ├── PathPreviewBox.tsx               xem trước đường đi của đơn trước khi gửi
+│   ├── TicketFileField.tsx              ô tệp đính kèm, tải lên qua API có kiểm quyền (FR-57)
+│   ├── TicketPrintButton.tsx            in đơn ra PDF
+│   └── AssignedReminder.tsx · ErrorSummary.tsx · PersonSelect.tsx · TicketTags.tsx
+├── pages/                               MỘT tệp cho MỘT màn hình
 │   ├── FormPickerPage.tsx               SCR-51 · 360 px
 │   ├── TicketComposePage.tsx            SCR-52 · 360 px — dùng components/form-renderer/DynamicForm
 │   ├── TicketListPage.tsx               SCR-53 · 360 px
-│   ├── TicketDetailPage.tsx             SCR-54 · 360 px + 8 popup SCR-54-M1 → M8
+│   ├── TicketDetailPage.tsx             SCR-54 · 360 px + 8 popup
 │   ├── TicketRevisePage.tsx             SCR-55 · 360 px
-│   ├── PendingRequestsPage.tsx          SCR-56 + SCR-56-M1, M2
+│   ├── PendingRequestsPage.tsx          SCR-56 + 2 popup
 │   ├── DelegationPage.tsx               SCR-57
 │   └── SharedQueuePage.tsx              SCR-58
-└── types/
-    ├── ticket.ts                        bám DTO của 07: TicketDetailResponse, TicketTimelineResponse …
-    ├── step.ts
-    └── request.ts
+├── types/
+│   ├── ticket.ts                        bám DTO của 07: chi tiết đơn, dòng danh sách, bước, nhật ký
+│   └── request.ts
+└── utils/
+    ├── ticketForm.ts                    giá trị biểu mẫu ↔ thân yêu cầu
+    ├── ticketTime.ts                    quá hạn, sắp hạn
+    └── conflict.ts                      xử lý khi dữ liệu đã đổi bởi người khác (409)
 ```
 
 ## 7.3. Mười feature còn lại — tới cấp thư mục
 
-Mỗi feature theo cùng khuôn `api/ · components/ · hooks/ · pages/ · types/` của `05` §5, và chỉ tạo thư mục nào thật sự cần (bulletproof-react).
+Mỗi feature theo cùng khuôn `api/ · components/ · pages/ · types/ · utils/` của `05` §5, và chỉ tạo thư mục nào thật sự cần (bulletproof-react).
 
 ```text
 features/
 ├── tenancy/          MOD-01 · SCR-28 kiểm chứng cô lập — gắn vào CẢ HAI cây tuyến
 ├── common/           MOD-02 · SCR-09 trạng thái hệ thống · SCR-38 nhật ký tenant — khung SCR-08 ở components/layout/
-├── platform/         MOD-03 · SCR-11 → 25 · SCR-66 (gắn ở tenantRoutes) · popup SCR-12-M1, 15-M1→M3, 16-M1, 17-M1, 23-M1
-│   └── pages/ · components/popups/ · api/ · types/
-├── auth/             MOD-04 · SCR-01 → 06
-├── organization/     MOD-05 · SCR-30 → 37, SCR-65 · popup SCR-31-M1, M2, 35-M1, 36-M1→M5
-│   └── components/   sơ đồ tổ chức + xuất ảnh/PDF bằng html2canvas + jsPDF (FR-26)
-├── form-template/    MOD-06 · SCR-39 → 44 · popup SCR-40-M1→M3, 42-M1, M2
+├── platform/         MOD-03 · SCR-11 → 25 · SCR-66 (gắn ở tenantRoutes) · trang giới thiệu và yêu cầu tư vấn
+│   └── components/   popup vòng đời tenant, hoá đơn, sao lưu · landing/ (trang giới thiệu, demo sản phẩm)
+├── auth/             MOD-04 · SCR-01 → 06 · hooks/ luồng đăng nhập, nhận diện doanh nghiệp ở màn đăng nhập
+├── organization/     MOD-05 · SCR-30 → 37, SCR-65
+│   └── components/   cây đơn vị kéo thả · xuất sơ đồ tổ chức (FR-26) · popup nhân viên, vai trò
+├── form-template/    MOD-06 · SCR-39 → 44
 │   └── components/   trình dựng bố cục kéo thả dnd-kit (FR-31) — xem trước dùng components/form-renderer/
-├── workflow/         MOD-07 · SCR-45 → 49 · popup SCR-46-M1
-│   └── components/   sắp thứ tự bước dnd-kit (FR-37) · sơ đồ @xyflow/react + dagre CHỈ XEM (FR-41)
+├── workflow/         MOD-07 · SCR-45 → 49
+│   └── components/   sắp thứ tự bước dnd-kit (FR-37) · sơ đồ CHỈ XEM dùng components/diagram/ (FR-41)
 ├── ticket/           MOD-08 · §7.2
 ├── notification/     MOD-09 · SCR-07 · đếm chưa đọc hỏi vòng 60 giây (ADR-11)
-├── report/           MOD-10 · SCR-10, 26, 27, 29, 59, 60
-│   └── components/   biểu đồ Recharts — 2 bảng điều khiển + 4 báo cáo (TD-11)
-└── assistant/        MOD-11 · SCR-61 → 64, 67 → 69 · GĐ3
+├── report/           MOD-10 · SCR-10, 26, 27, 29, 59, 60 — biểu đồ dùng components/chart/ (TD-11)
+└── assistant/        MOD-11 · SCR-61 → 64, 67 → 69
+    └── components/   chat/ (khung hội thoại, ô nhập, danh sách phiên) · ô chọn phạm vi tài liệu
 ```
 
-**Sáu thư viện đồ hoạ nằm ở đâu:** Recharts ở `report/components/`; `@xyflow/react` + `dagre` ở `workflow/components/`; `html2canvas` + `jsPDF` ở `organization/components/`; `dnd-kit` ở `form-template/components/` và `workflow/components/`. Không thư viện nào trong số này nằm ở `components/` dùng chung, vì mỗi cái chỉ phục vụ một feature.
+**Thư viện đồ hoạ nằm ở đâu:** Recharts chỉ được import trong `components/chart/`; `html2canvas` + `jsPDF` trong `lib/export/pdf.ts` và phần xuất sơ đồ của `components/diagram/`; `dnd-kit` trong `form-template/`, `workflow/components/` và `organization/components/`; Motion trong `components/motion/` và `lib/motion/`. Sơ đồ quy trình và sơ đồ tổ chức tự vẽ ở `components/diagram/`, không dùng thư viện sơ đồ (`03` §3.1).
 
 ---
 
@@ -1133,13 +1140,13 @@ CD đẩy ảnh lên GHCR với nhãn ở §10.12; Deployment trong `infra/app/`
 |---:|---|---|---|---|
 | 1 | Thêm một màn hình phạm vi tenant | `features/<module>/pages/<Tên>Page.tsx` · khai tuyến ở `routes/tenantRoutes.tsx` bọc `RequireModule`, `RequirePermission` · mục menu ở `components/layout/menu/tenantMenu.ts` · nhãn ở `locales/{vi,en}/<ns>.json` · cấp mã `SCR-67` ở `02` | `components/` · `routes/` *(chỉ khai tuyến, không chứa trang)* | `05` §5, `04` §5.1 |
 | 2 | Thêm một màn hình phạm vi nền tảng | Như dòng 1 nhưng `routes/adminRoutes.tsx`, `menu/adminMenu.ts` | Cây tenant | `04` §5.1, `OS-04` |
-| 3 | Thêm một popup có logic riêng | `features/<f>/components/popups/<Tên>Modal.tsx`, mã `SCR-xx-Mn` | Hộp xác nhận thuần — dùng `components/feedback/ConfirmDialog.tsx` + `MSG-*`, không cấp mã | `02` §13.3 |
+| 3 | Thêm một popup có logic riêng | `features/<f>/components/<Tên>Modal.tsx` (popup cùng nhóm gộp một tệp `…Modals.tsx`), mã `SCR-xx-Mn` | Hộp xác nhận thuần — dùng `modal.confirm` của antd + `MSG-*`, không cấp mã | `02` §13.3 |
 | 4 | Thêm một điểm cuối mới | `module/<x>/controller/` + `service/` + `dto/request`, `dto/response` · đặc tả trước ở `07` · yêu cầu Bruno ở `bruno/modNN-*/` · hàm gọi ở `features/<f>/api/` | `config/` · controller của module khác | `07` §1.13 |
 | 5 | Module khác cần gọi chức năng của module X | `module/X/api/<Tên>Service.java`, DTO ở `module/X/api/dto/` | `module/X/service/` gọi thẳng · trả thực thể | `04` §4.6 |
 | 6 | Thêm luật chọn người xử lý thứ 5 | `module/e_workflow/assignment/strategy/<Tên>Strategy.java` + 1 giá trị `AssignmentRuleType` + migration tenant nới `CHECK` + nhãn `e_workflow.json` | Sửa 4 tệp luật cũ · `candidate/` · `stage/` — **0 dòng** | `NFR-49`, `ADR-20`, §4.7 |
 | 7 | Thêm cách xác định nhóm ứng viên thứ 6 | `module/e_workflow/assignment/candidate/<Tên>Resolver.java` + 1 giá trị `ApproverType` | `strategy/` | `ADR-20` |
-| 8 | Thêm kiểu trường thứ 8 | `components/form-renderer/fields/<Tên>Field.tsx` + **1 dòng** `fieldTypeRegistry.ts` · giá trị `d_form/api/dto/FieldType` · nhánh ở `f_ticket/validation/FieldValueParser.java` · migration tenant nới `CHECK` | Chuỗi `if`/`switch` trong `DynamicForm.tsx` | `NFR-51`, `TD-36` |
-| 9 | Thêm một loại ràng buộc trường (cột mới ở `validation_rules`) | Migration tenant · `d_form/entity/ValidationRule.java` · lớp kiểm mới ở `f_ticket/validation/` · một nhánh ánh xạ ở `buildRules.ts` | Annotation Bean Validation | `TD-09`, `ADR-08` |
+| 8 | Thêm kiểu trường thứ 8 | **1 dòng** ở bảng tra kiểu trường của `components/form-renderer/FieldControl.tsx` + luật kiểm ở `lib/forms/fieldRules.ts` · giá trị `d_form/api/dto/FieldType` · nhánh ở `f_ticket/validation/FieldValueParser.java` · migration tenant nới `CHECK` | Chuỗi `if`/`switch` trong `DynamicForm.tsx` | `NFR-51`, `TD-36` |
+| 9 | Thêm một loại ràng buộc trường (cột mới ở `validation_rules`) | Migration tenant · `d_form/entity/ValidationRule.java` · lớp kiểm mới ở `f_ticket/validation/` · một nhánh ở `lib/forms/fieldRules.ts` | Annotation Bean Validation | `TD-09`, `ADR-08` |
 | 10 | Thêm một bảng vào Tenant DB | `platform-service`: `db/migration/tenant/V<n>__…sql` · thực thể + repository trong module chủ ở **service chủ** · cập nhật `06` | Service khác tự thêm migration · `db/migration/master/` | `ADR-01`, §4.11 |
 | 11 | Thêm một bảng vào Master DB | `platform-service`: `db/migration/master/V<n>__…sql` · `a_platform/<tenant\|billing\|ops>/entity/`, `repository/` | Bất kỳ service nào khác | `05` §2 MOD-03 |
 | 12 | Liên kết sang đối tượng ở vùng dữ liệu kia | Cột mã dạng chuỗi, ví dụ `ref_code` | `@ManyToOne` / khoá ngoại xuyên vùng | `03` §3.10.4, `BR-88` |
@@ -1231,8 +1238,8 @@ Kế thừa `05` §6, `06` §3.1, `ADR-18`; bảng dưới mở rộng cho nhữ
 | Tệp thành phần | PascalCase, trùng tên thành phần | `TicketTimeline.tsx` | `ticket-timeline.tsx` |
 | Tệp trang | hậu tố `Page`, một tệp một mã SCR | `TicketComposePage.tsx` | `Page52.tsx` |
 | Tệp popup | hậu tố `Modal`, ghi mã `SCR-xx-Mn` ở chú thích đầu tệp | `ForwardStepModal.tsx` | `Popup4.tsx` |
-| Tệp không phải thành phần | camelCase | `fieldTypeRegistry.ts` | `FieldTypeRegistry.ts` |
-| Tệp gọi API | `<danh từ>Api.ts` | `stepApi.ts` | `api2.ts` |
+| Tệp không phải thành phần | camelCase | `fieldRules.ts` | `FieldRules.ts` |
+| Tệp gọi API | `<danh từ>Api.ts` (cổng) · `<danh từ>HttpApi.ts` · `<danh từ>Queries.ts` | `ticketApi.ts` | `api2.ts` |
 | Tệp khai truy vấn | `<feature>Queries.ts` | `ticketQueries.ts` | `hooksQuery.ts` |
 | Tệp tuyến | `<phạm vi>Routes.tsx` | `tenantRoutes.tsx` | `routes2.tsx` |
 | Trường động | `<Kiểu>Field.tsx`, khớp giá trị `FieldType` | `CheckboxField.tsx` | `Cb.tsx` |
@@ -1241,14 +1248,14 @@ Kế thừa `05` §6, `06` §3.1, `ADR-18`; bảng dưới mở rộng cho nhữ
 
 | Quy ước | Ví dụ đúng | Ví dụ sai |
 |---|---|---|
-| Danh từ PascalCase, xuất có tên | `StepActionBar` | `stepActionBar`, xuất mặc định vô danh |
+| Danh từ PascalCase, xuất có tên | `TicketActionPanel` | `ticketActionPanel`, xuất mặc định vô danh |
 | Điều kiện hiển thị theo **mã quyền** | hiện khi tập quyền có `TICKET_APPROVE` | hiện khi tên vai trò là "Trưởng phòng" |
 
 ## 10.6. Hook
 
 | Quy ước | Ví dụ đúng | Ví dụ sai |
 |---|---|---|
-| Tiền tố `use`, camelCase, một hook một tệp | `useStepAction.ts` | `stepActionHook.ts` |
+| Tiền tố `use`, camelCase, một hook một tệp | `useTableParams.ts` | `tableParamsHook.ts` |
 
 ## 10.7. Kho trạng thái
 
@@ -1458,6 +1465,6 @@ Tra cứu ngày 07/10/2026. Cột *Cảnh báo* ghi rõ nguồn nào không kh�
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Bản nháp đầu. · v1.1 — 15/10/2026 — Hai repo, tám service, hạ tầng K3s theo `12`; 21/10/2026 — `rag-service` khai triển đầy đủ (pgvector trong Tenant DB, hàng đợi đánh chỉ mục, 7 bảng), tác vụ nền thứ chín, gói kiểm thử trợ lý, trợ lý lên Giai đoạn 3; 28/10/2026 — `rag-service` viết bằng Python ở `sflow-rag/` trong repo tài liệu, lấy dữ liệu module khác qua API: §2, §3, §4 (bảng đổi chỗ, §4.1), §4.8 vẽ lại, tác vụ nền 9 ở §4.10, kiểm thử của trợ lý ở §6, ảnh `rag-service` ở §8, dòng 21 → 24 và 43 ở §9, §11, §13, §14. Cây §4.8 khớp mã đã dựng: bóc tách là hàm thuần ở `ingestion/`, hàng đợi + bộ xử lý + bộ chạy nền ở `indexing/`, kho tệp ở `storage/`, `llm/embedding.py` thay `provider.py`; tác vụ nền 9 ở §4.10; dòng 22 ở §9. 29/10/2026 — §4.8: kho tri thức tách `browse.py`, `manage.py`, `views.py`; phạm vi đọc `reader_scope.py` chuyển từ `retrieval/` sang `security/` (tải tệp gốc và truy xuất dùng chung); migration thêm `V2__index_runs_no_cancelled.sql`. 30/10/2026 — §4.8: `vectorstore/` khớp mã (`seal.py`, `authorized.py`, `pg_vector_store.py`, bỏ `port.py`), `retrieval/retriever.py` thay `service.py`, điểm cuối dev xem truy xuất. 30/10/2026 — §4.8: `chat/` khớp mã (`ask.py`, `quota.py`, `snapshot.py`, `schemas.py` thêm), `llm/chat.py`. 30/10/2026 — §4.8: `tools/` khớp mã (`declarations.py`, `runner.py`, `labels.py` thay `registry.py`, `ticket_tools.py`), `chat/action_request.py`. 02/11/2026 — §4.8: khoá riêng và mức dùng nằm trong `knowledge/` (`ai_api.py`, `ai_key.py`, `ai_usage.py`, `ai_schemas.py`, `usage_logs.py`) thay `aikey/`, `usage/`; tài liệu liên quan là `chat/related.py` thay `related/`, đệm véc-tơ ngay trong đó (bỏ `retrieval/query_cache.py`); `llm/keys.py` thay `key_resolver.py`; thêm `security/audit.py`, `tenancy/usage.py`; `internal/` khai tới tệp. 02/11/2026 — §4.8: `eval/` khai tới tệp theo bộ đánh giá đã dựng. 03/11/2026 — §4.8: `Dockerfile` hai tầng, `.dockerignore`, `deploy/k8s/`, `dev/smoke_image.py`; §8 dòng ảnh `rag-service` theo số đo khi đóng gói.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Bản nháp đầu. · v1.1 — 15/10/2026 — Hai repo, tám service, hạ tầng K3s theo `12`; 21/10/2026 — `rag-service` khai triển đầy đủ, trợ lý lên Giai đoạn 3; 28/10/2026 — `rag-service` viết bằng Python ở `sflow-rag/`, lấy dữ liệu module khác qua API; từ đó tới 03/11/2026 cây §4.8 được cập nhật dần cho khớp mã đã dựng (bóc tách, hàng đợi, truy xuất, hỏi đáp, khoá riêng, bộ đánh giá, đóng gói). 11/11/2026 — §7.1 cây thư mục frontend khớp mã đang chạy; dòng lịch sử rút gọn.
 
 *Hết tài liệu PRS-MTA-01 v1.0.*

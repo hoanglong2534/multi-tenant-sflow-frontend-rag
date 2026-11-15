@@ -133,7 +133,7 @@ Hai phép đo dưới chạy trong bộ kiểm thử thường của `sflow-rag`
 |---|---|---|
 | Mô hình trả lời `gemini-flash-lite-latest`, lượt / phút | **15** (`GenerateRequestsPerMinutePerProjectPerModel-FreeTier`) | Một câu có gọi hàm tra cứu đơn tốn 2–3 lượt → tối đa ~5–7 câu hỏi / phút trên một khoá |
 | Mô hình nhúng `gemini-embedding-2`, lượt / phút | **100** (`EmbedContentRequestsPerMinutePerUserPerProjectPerModel-FreeTier`) | — |
-| Nhúng theo lô tính lượt thế nào | **Mỗi đoạn trong lô tính một lượt** — lô 20 đoạn bị chặn khi số đoạn vượt ~100 trong một phút | Gửi theo lô chỉ bớt số lần gọi mạng, không tiết kiệm hạn mức. Bộ giới hạn tốc độ của `rag-service` đã sửa để đếm theo **số đoạn** (mặc định 90 / phút) — bản trước đếm theo lần gọi nên sẽ bị chặn liên tục khi đánh chỉ mục tài liệu lớn |
+| Nhúng theo lô tính lượt thế nào | **Mỗi đoạn trong lô tính một lượt** — lô 20 đoạn bị chặn khi số đoạn vượt ~100 trong một phút | Gửi theo lô chỉ bớt số lần gọi mạng, không tiết kiệm hạn mức. Bộ giới hạn tốc độ của `rag-service` vì vậy đếm theo **số đoạn** (mặc định 90 / phút) — đếm theo lần gọi thì bị chặn liên tục khi đánh chỉ mục tài liệu lớn |
 | Token suy nghĩ của Flash-Lite | **0** ở mặc định và ở mức `MINIMAL`; `thinking_budget = 0` bị từ chối (400) | Giữ cấu hình mặc định, không đặt mức suy nghĩ |
 | Mô hình nhúng có báo token | **Không** | Cột token của lượt nhúng tiếp tục ước theo ký tự |
 | Dịch vụ quá tải | Gặp lỗi 503 *"high demand"* vài lần trong ngày đo | `rag-service` coi là lỗi tạm thời: đánh chỉ mục tự thử lại; câu hỏi báo "dịch vụ tạm không phục vụ được" |
@@ -206,7 +206,7 @@ Quét lặp của HNSW **không làm mất đoạn nào** so với quét tuần 
 | 0,75 | 0,686 | 1,000 | 0,843 |
 | 0,80 | 0,118 | 1,000 | 0,559 |
 
-**Ngưỡng chọn cho Gemini: 0,70** — đã đặt làm mặc định của `rag-service` (thay số tạm 0,5). Ở tầng truy xuất còn 1/17 câu phải từ chối vượt ngưỡng (đoạn gần nhất 0,701); trong luồng hỏi đáp đầy đủ mô hình trả lời nhận ra đoạn đó không trả lời câu hỏi và từ chối, nên từ chối đúng đạt 17/17 (§3).
+**Ngưỡng chọn cho Gemini: 0,70** — là mặc định của `rag-service`. Ở tầng truy xuất còn 1/17 câu phải từ chối vượt ngưỡng (đoạn gần nhất 0,701); trong luồng hỏi đáp đầy đủ mô hình trả lời nhận ra đoạn đó không trả lời câu hỏi và từ chối, nên từ chối đúng đạt 17/17 (§3).
 
 bge-m3, để so sánh:
 
@@ -276,6 +276,6 @@ Bộ giả trả câu của đoạn **chung nhiều từ nhất** với câu h�
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 02/11/2026 — Bản đầu: bộ đánh giá, số đo bge-m3 và bộ nhúng giả; cột Gemini chờ khoá. 05/11/2026 — số đo Gemini thật (`gemini-embedding-2` + `gemini-flash-lite-latest`): đạt mọi chỉ tiêu đo được; hạn mức gói miễn phí đo bằng khoá thật (§3.2); ngưỡng Gemini 0,70; giữ tắt tìm kết hợp.
+**Lịch sử phiên bản:** v1.0 — 02/11/2026 — Bản đầu: bộ đánh giá, số đo bge-m3 và bộ nhúng giả. 05/11/2026 — số đo Gemini thật (`gemini-embedding-2` + `gemini-flash-lite-latest`): đạt mọi chỉ tiêu đo được; hạn mức gói miễn phí (§3.2); ngưỡng 0,70; giữ tắt tìm kết hợp. 11/11/2026 — biên tập gọn.
 
 *Hết tài liệu EVL-MTA-01 v1.0.*
