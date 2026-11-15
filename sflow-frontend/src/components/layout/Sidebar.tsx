@@ -1,6 +1,7 @@
 /**
  * Thanh bên: vẽ cây menu ĐÃ LỌC theo quyền. Mục cấp một: bảng điều khiển; còn lại gom theo nhóm chức năng.
- * Nhãn lấy từ tên màn ở tệp dịch — không viết cứng.
+ * Nhãn lấy từ tên màn ở tệp dịch — không viết cứng. Khu quản trị nền tảng có thêm mục cuối mở Grafana (giám sát nhật ký
+ * của cụm) ở thẻ mới; mục này chỉ hiện khi chạy với máy chủ thật, vì dữ liệu giả không có Grafana.
  */
 import {
   AppstoreOutlined,
@@ -14,8 +15,8 @@ import {
   FormOutlined,
   RobotOutlined,
   SettingOutlined,
-  ShopOutlined,
   LineChartOutlined,
+  ShopOutlined,
 } from '@ant-design/icons';
 import { Menu } from 'antd';
 import type { MenuProps } from 'antd';
@@ -24,6 +25,7 @@ import { useTranslation } from 'react-i18next';
 
 import { pathOf, type MenuGroup } from '@/config/screens';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
+import { GRAFANA_URL } from '@/lib/monitoring/grafana';
 
 import type { MenuEntry } from './menu/menuTypes';
 
@@ -42,6 +44,9 @@ const GROUP_ICONS: Record<MenuGroup, ReactNode> = {
   assistant: <RobotOutlined />,
   system: <SettingOutlined />,
 };
+
+/** Khoá của mục mở Grafana — không phải mã màn nên không đi qua `pathOf`. */
+const GRAFANA_KEY = 'external:grafana';
 
 /** Tham số của thanh bên. */
 interface SidebarProps {
@@ -68,13 +73,8 @@ export function Sidebar({ tree, entries, tenantCode, selected, onNavigate }: Sid
       .filter((entry) => entry.group === null)
       .map((entry) => ({ key: entry.code, icon: <DashboardOutlined />, label: label(entry) }));
     const groups = [...new Set(entries.flatMap((entry) => (entry.group ? [entry.group] : [])))];
-    const monitoringItem = tree === 'admin'
-      ? [{
-          key: 'external:grafana',
-          icon: <LineChartOutlined />,
-          label: t('common:menu.monitoringLogs'),
-        }]
-      : [];
+    const monitoringItem =
+      tree === 'admin' && GRAFANA_URL !== null ? [{ key: GRAFANA_KEY, icon: <LineChartOutlined />, label: t('common:menu.monitoringLogs') }] : [];
     return [
       ...top,
       ...groups.map((group) => ({
@@ -98,8 +98,9 @@ export function Sidebar({ tree, entries, tenantCode, selected, onNavigate }: Sid
       defaultOpenKeys={openGroup ? [`group:${openGroup}`] : []}
       style={{ borderInlineEnd: 'none' }}
       onClick={({ key }) => {
-        if (key === 'external:grafana') {
-          window.open('/admin/grafana/', '_blank', 'noopener,noreferrer');
+        if (key === GRAFANA_KEY && GRAFANA_URL !== null) {
+          window.open(GRAFANA_URL, '_blank', 'noopener,noreferrer');
+          onNavigate?.();
           return;
         }
         const code = key as MenuEntry['code'];

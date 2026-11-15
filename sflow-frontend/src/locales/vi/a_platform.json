@@ -73,25 +73,23 @@
     "offSale": "Ngừng bán",
     "stopSelling": "Ngừng bán",
     "resume": "Bán lại",
-    "editAria": "Sửa gói {{ten}}",
-    "deleteAria": "Xoá gói {{ten}}",
+    "editAria": "Sửa {{ten, goi}}",
+    "deleteAria": "Xoá {{ten, goi}}",
     "deleteTitle": "Xoá gói dịch vụ?",
     "deleteBody": "Gói \"{{ten}}\" chưa có hợp đồng nào tham chiếu nên xoá được. Thao tác này không hoàn tác được.",
     "empty": "Chưa có gói dịch vụ nào. Tạo gói đầu tiên để bắt đầu khởi tạo doanh nghiệp."
   },
   "stopSelling": {
     "title": "Ngừng bán gói dịch vụ",
-    "body": "Ngừng bán gói <b>{{ten}}</b>? Gói sẽ không còn xuất hiện khi khởi tạo doanh nghiệp mới hoặc đổi gói. <b>{{n}} doanh nghiệp</b> đang dùng gói này vẫn hoạt động bình thường và không bị ảnh hưởng.",
+    "body": "Ngừng bán <b>{{ten, goi}}</b>? Gói sẽ không còn xuất hiện khi khởi tạo doanh nghiệp mới hoặc đổi gói. <b>{{n}} doanh nghiệp</b> đang dùng gói này vẫn hoạt động bình thường và không bị ảnh hưởng.",
     "confirm": "Ngừng bán"
   },
   "packageForm": {
     "createTitle": "Tạo gói mới",
-    "editTitle": "Sửa gói {{ten}}",
+    "editTitle": "Sửa {{ten, goi}}",
     "section": {
       "general": "Thông tin chung",
       "quotas": "Hạn mức được thực thi",
-      "contractOnly": "Thông số chỉ ghi trên hợp đồng",
-      "resources": "Tài nguyên hạ tầng",
       "resources": "Tài nguyên hạ tầng",
       "modules": "Mô-đun được bật",
       "price": "Giá và chu kỳ"
@@ -108,12 +106,8 @@
     "aiQuotaHint": "Để 0 khi gói không có trợ lý ảo.",
     "aiNeedsQuota": "Gói bật trợ lý ảo thì hạn mức này phải lớn hơn 0.",
     "aiOnHint": "Trợ lý ảo bật thì số lượt gọi mỗi tháng và trần số đoạn tri thức phải lớn hơn 0.",
-    "contractOnlyNote": "Hai thông số dưới đây KHÔNG được thực thi ở tầng kỹ thuật — chỉ ghi trên hợp đồng.",
-    "resourceLimitNote": "Áp dụng cho mỗi PostgreSQL instance của tenant; CPU dùng đơn vị millicore (250m = 0,25 CPU).",
+    "resourceLimitNote": "Áp cho cụm CSDL riêng của mỗi doanh nghiệp dùng gói này. CPU tính theo millicore: 1000m = 1 nhân, 250m = một phần tư nhân.",
     "cpuMillicores": "CPU (millicore)",
-    "resourceLimitNote": "Áp dụng cho mỗi PostgreSQL instance của tenant; CPU dùng đơn vị millicore (250m = 0,25 CPU).",
-    "cpuMillicores": "CPU (millicore)",
-    "cpu": "Số nhân CPU",
     "ram": "RAM",
     "price": "Giá một chu kỳ",
     "priceRequired": "Nhập giá (0 cho gói dùng thử).",
@@ -283,7 +277,7 @@
     "fromContactRequest": "Đang tạo doanh nghiệp từ yêu cầu tư vấn của {{company}} — thông tin đã điền sẵn, hãy kiểm lại. Khởi tạo xong, yêu cầu tự chuyển sang \"Đã tạo doanh nghiệp\"."
   },
   "detail": {
-    "packageLabel": "Gói {{ten}}",
+    "packageLabel": "{{ten, goi}}",
     "expireLabel": "Hết hạn {{ngay}} (còn {{n}} ngày)",
     "tab": {
       "info": "Thông tin",
@@ -345,7 +339,7 @@
     "cycles": "Số chu kỳ",
     "cycleOption": "{{n}} chu kỳ ({{months}} tháng)",
     "upgradeHint": "Nâng gói giữa kỳ: kỳ mới chạy từ hôm nay tới hết kỳ hiện tại, giá là phần chênh lệch theo số ngày còn lại.",
-    "fitOk": "Mức đang dùng của doanh nghiệp nằm trong hạn mức của gói {{ten}} — không vấn đề.",
+    "fitOk": "Mức đang dùng của doanh nghiệp nằm trong hạn mức của {{ten, goi}} — không vấn đề.",
     "fitAcknowledged": "Đã xác nhận đổi sang gói có hạn mức thấp hơn mức đang dùng.",
     "price": "Giá chốt",
     "priceHint": "Điền sẵn theo bảng giá, sửa được. Giá chốt không đổi khi bảng giá thay đổi.",
@@ -367,7 +361,7 @@
     }
   },
   "overLimit": {
-    "title": "Gói {{ten}} có hạn mức thấp hơn mức đang dùng",
+    "title": "{{ten, goi}} có hạn mức thấp hơn mức đang dùng",
     "column": {
       "quota": "Hạn mức",
       "used": "Đang dùng",
@@ -643,7 +637,7 @@
     },
     "showUpdatedAt": "Hiện cột cập nhật lần cuối",
     "summary": "🔴 Đã vượt: {{exceeded}} doanh nghiệp · 🟠 Sắp chạm (≥ 90%): {{near}}",
-    "packageLine": "Gói {{name}}"
+    "packageLine": "{{name, goi}}"
   },
   "upgrades": {
     "description": "Đưa cấu trúc dữ liệu của nhiều doanh nghiệp lên phiên bản mới. Một doanh nghiệp lỗi không làm hỏng các doanh nghiệp còn lại.",

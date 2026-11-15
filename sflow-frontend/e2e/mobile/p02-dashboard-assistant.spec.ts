@@ -189,7 +189,7 @@ test('Thanh toán hoá đơn trên điện thoại: trang thanh toán một cộ
 
   const payButton = page.getByRole('button', { name: 'Tiến hành thanh toán' });
   await atPhoneWidths(page, async () => {
-    await expect(page.getByText('1.500.000 VND')).toBeVisible();
+    await expect(page.getByText('1.000.000 VND')).toBeVisible();
     await expectNoHorizontalScroll(page);
   });
   await expectTouchTarget(payButton);

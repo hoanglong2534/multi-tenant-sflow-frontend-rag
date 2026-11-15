@@ -1,6 +1,6 @@
 /**
  * Kiểm thử Vai trò và quyền, Nhân viên (danh sách, hồ sơ, các popup), Nhập nhân viên hàng loạt và Hồ sơ cá nhân. Chạy trên
- * dữ liệu mock. Dữ liệu mẫu BC Phong (testing/mocks/seed/tenants.ts): gói Cơ bản tối đa 20 người, đang có 18 · bốn vai trò
+ * dữ liệu mock. Dữ liệu mẫu BC Phong (testing/mocks/seed/tenants.ts): Gói Tiêu chuẩn tối đa 20 người, đang có 18 · bốn vai trò
  * mẫu — Quản trị doanh nghiệp (hệ thống, 38 quyền), Quản lý (15 quyền, chỉ `quanly` giữ), Nhân viên (6 quyền), Nhân sự · `admin`
  * trưởng đơn vị gốc, `quanly` trưởng Phòng Kinh doanh · `bi.khoa` đang bị khoá · `nv04` đang khoá tạm.
  * Mỗi ca chạy trong ngữ cảnh trình duyệt mới nên dữ liệu luôn bắt đầu từ bản seed.

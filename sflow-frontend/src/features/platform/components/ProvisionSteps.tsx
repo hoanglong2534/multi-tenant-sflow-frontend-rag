@@ -1,6 +1,8 @@
 /**
  * Danh sách sáu bước con của lần khởi tạo doanh nghiệp (trang khởi tạo, popup chạy lại): mỗi bước một ký hiệu — đã xong
- * kèm thời gian · đang chạy · chưa tới · lỗi. Không chỉ hiện một vòng xoay chung. Bước lỗi hiện kèm lý do.
+ * kèm thời gian · đang chạy · chưa tới · lỗi. Không chỉ hiện một vòng xoay chung. Bước lỗi hiện kèm lý do. Bước kích hoạt
+ * hiện thêm tình trạng thư gửi tài khoản quản trị đầu tiên (chờ gửi, đang gửi, đã gửi, gửi lỗi sau N lần thử) — chỉ câu
+ * trạng thái, không hiện nguyên văn lỗi của máy chủ thư.
  */
 import { CheckCircleFilled, CloseCircleFilled, LoadingOutlined, MinusCircleOutlined } from '@ant-design/icons';
 import { Flex, theme, Typography } from 'antd';
@@ -65,12 +67,7 @@ export function ProvisionSteps({ progress }: ProvisionStepsProps) {
                   type={progress.credentialEmail.status === 'FAILED' ? 'danger' : 'secondary'}
                   style={{ fontSize: token.fontSizeSM }}
                 >
-                  {t(`provision.email.${progress.credentialEmail.status}`, {
-                    attempts: progress.credentialEmail.attempts ?? 0,
-                  })}
-                  {progress.credentialEmail.status === 'FAILED' && progress.credentialEmail.lastError
-                    ? ` — ${progress.credentialEmail.lastError}`
-                    : null}
+                  {t(`provision.email.${progress.credentialEmail.status}`, { attempts: progress.credentialEmail.attempts ?? 0 })}
                 </Typography.Text>
               ) : null}
             </Flex>

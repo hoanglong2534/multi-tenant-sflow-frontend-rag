@@ -4,8 +4,8 @@
  * (bấm tháng mở danh sách doanh nghiệp đã lọc, chưa đủ dữ liệu), bảng điều khiển doanh nghiệp cộng dồn theo quyền, báo cáo
  * đơn (tổng khớp danh sách đơn cùng khoảng, bấm thanh thêm bộ lọc, dòng mẫu đơn mở danh sách đã lọc, phạm vi của trưởng
  * đơn vị) và báo cáo thời gian xử lý (bấm người xử lý, khoảng thời gian mở danh sách đã lọc; khoảng không có đơn kết thúc).
- * Số liệu nền tảng dùng khoảng ngày cố định của hoá đơn mẫu: đã thu 6.000.000 ₫ ngày 30/08/2026; chưa thu lập trong tháng
- * 9/2026 gồm 24.000.000 ₫ (thất bại) và 1.500.000 ₫ (chờ thanh toán). Số liệu đơn so chéo với trang Danh sách đơn nên không
+ * Số liệu nền tảng dùng khoảng ngày cố định của hoá đơn mẫu: đã thu 3.500.000 ₫ ngày 30/08/2026; chưa thu lập trong tháng
+ * 9/2026 gồm 10.000.000 ₫ (thất bại) và 1.000.000 ₫ (chờ thanh toán). Số liệu đơn so chéo với trang Danh sách đơn nên không
  * phụ thuộc ngày chạy.
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
@@ -55,7 +55,7 @@ test.describe('Bảng điều khiển và báo cáo nền tảng', () => {
     await expect(page.getByTestId('alert-provision')).toContainText('Công ty TNHH Minh Khang');
 
     await page.goto('/admin?month=2026-08');
-    await expect(page.getByTestId('card-revenue')).toContainText('6.000.000');
+    await expect(page.getByTestId('card-revenue')).toContainText('3.500.000');
     await expect(page.getByTestId('alert-provision')).toContainText('Công ty TNHH Minh Khang');
     await expect(page.getByTestId('alert-schema')).toContainText('Công ty TNHH Sắp Mở');
 
@@ -72,9 +72,9 @@ test.describe('Bảng điều khiển và báo cáo nền tảng', () => {
   test('Báo cáo doanh thu: chỉ cộng hoá đơn đã thu; bảng chưa thu quá hạn lâu nhất trước, bấm dòng mở chi tiết hoá đơn; xuất tệp tải về', async ({ page }) => {
     await loginPlatform(page);
     await page.goto('/admin/reports/revenue?from=2026-08-01&to=2026-09-30');
-    await expect(page.getByTestId('card-collected')).toContainText('6.000.000');
+    await expect(page.getByTestId('card-collected')).toContainText('3.500.000');
     await expect(page.getByTestId('card-paid-count')).toContainText('1');
-    await expect(page.getByTestId('card-outstanding')).toContainText('25.500.000');
+    await expect(page.getByTestId('card-outstanding')).toContainText('11.000.000');
     await expect(page.getByTestId('card-overdue')).toContainText('2');
     const unpaid = page.getByTestId('unpaid-table');
     await expect(unpaid.locator('tr.ant-table-row')).toHaveCount(2);

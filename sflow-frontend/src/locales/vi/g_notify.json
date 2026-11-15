@@ -97,7 +97,7 @@
     "INVOICE_CREATED": {
       "code": "NOTI-08",
       "title": "Hoá đơn {{soHoaDon}} — hạn thanh toán {{ngay}}",
-      "content": "Gói {{tenGoi}} · {{soTien}} VND · kỳ {{tuNgay}} – {{denNgay}}"
+      "content": "{{tenGoi, goi}} · {{soTien}} VND · kỳ {{tuNgay}} – {{denNgay}}"
     },
     "TRANSFER_REQUESTED": {
       "code": "NOTI-09",

@@ -100,7 +100,7 @@ test('Hành trình xuyên module: khởi tạo doanh nghiệp mới → dựng c
   await page.getByLabel('Thư điện tử quản trị').fill(`admin@${tenantCode}.vn`);
   await expect(page.getByLabel('Mã hợp lệ và chưa dùng')).toBeVisible();
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
-  await page.getByRole('radio', { name: /Nâng cao/ }).click();
+  await page.getByRole('radio', { name: /Gói Chuyên nghiệp/ }).click();
   await page.getByLabel('Họ tên quản trị đầu tiên').fill('Đỗ Minh Quản');
   await page.getByText('Doanh nghiệp đã đồng ý điều khoản').click();
   await page.getByRole('button', { name: 'Xác nhận khởi tạo' }).click();

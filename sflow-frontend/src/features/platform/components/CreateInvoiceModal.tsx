@@ -107,7 +107,7 @@ function InvoiceForm({ eligible, defaultPeriod, onClose }: InvoiceFormProps) {
     if (period) form.setFieldsValue({ amount: period.price });
   };
 
-  /** Nhãn một kỳ trong danh sách chọn: "Kỳ 2 · Nâng cao · 01/09/2026 – 31/08/2027". */
+  /** Nhãn một kỳ trong danh sách chọn: "Kỳ 2 · Gói Chuyên nghiệp · 01/09/2026 – 31/08/2027". */
   const periodLabel = (row: Subscription) =>
     t('createInvoice.periodOption', { n: row.no, goi: row.package?.packageName ?? '—', tuNgay: formatDate(row.startDate), denNgay: formatDate(row.endDate) });
 

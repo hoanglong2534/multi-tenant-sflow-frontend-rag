@@ -32,6 +32,13 @@ function lastLoginAt(db: TenantDb): number | null {
   return logins.length > 0 ? Math.max(...logins) : null;
 }
 
+/** Dung lượng CSDL giả: phần khung cố định cộng phần tăng theo số đơn, người dùng và nhật ký — đủ để các doanh nghiệp khác nhau. */
+function databaseSizeOf(db: TenantDb): number {
+  const EMPTY_DATABASE_BYTES = 8 * 1024 * 1024;
+  const BYTES_PER_ROW = 4 * 1024;
+  return EMPTY_DATABASE_BYTES + (db.tickets.length + db.users.length + db.auditLogs.length) * BYTES_PER_ROW;
+}
+
 /** Bể kết nối của một tenant nếu còn sống (dựng lười khi có người đăng nhập, thu hồi sau 30 phút nhàn rỗi). */
 function poolOf(tenant: MockTenant, db: TenantDb, now: number): TenantPool | null {
   const lastUsed = lastLoginAt(db);
@@ -39,6 +46,9 @@ function poolOf(tenant: MockTenant, db: TenantDb, now: number): TenantPool | nul
   const isBusy = now - lastUsed <= POOL_ACTIVE_WINDOW_MS;
   return {
     tenantCode: tenant.code,
+    status: tenant.status,
+    database: tenant.dbName,
+    databaseSizeBytes: databaseSizeOf(db),
     activeConnections: isBusy ? 1 : 0,
     idleConnections: 1,
     maxConnections: MAX_CONNECTIONS_PER_TENANT,

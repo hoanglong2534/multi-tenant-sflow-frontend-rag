@@ -147,7 +147,7 @@
     "empty": "Chưa có mẫu đơn nào.",
     "quotaCount": "{{published}}/{{limit}} mẫu đơn đang dùng",
     "quotaUnlimited": "không giới hạn",
-    "quotaNear": "Số mẫu đơn đang dùng sắp chạm hạn mức của gói {{packageName}}.",
+    "quotaNear": "Số mẫu đơn đang dùng sắp chạm hạn mức của {{packageName, goi}}.",
     "searchPlaceholder": "Mã hoặc tên mẫu đơn",
     "categoryFilter": "Lĩnh vực",
     "statusFilter": "Trạng thái",

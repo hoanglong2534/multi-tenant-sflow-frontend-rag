@@ -27,7 +27,7 @@ export function account(overrides: Partial<MockAccountState> = {}): MockAccountS
 /** Thông số kết nối theo quy ước `tenant_<mã>` / `u_<mã>`. */
 export function connectionOf(code: string): Pick<MockTenant, 'dbHost' | 'dbPort' | 'dbName' | 'dbUser'> {
   const safeCode = code.replace(/-/g, '_');
-  return { dbHost: 'db.sflow.internal', dbPort: 3306, dbName: `tenant_${safeCode}`, dbUser: `u_${safeCode}`.slice(0, 32) };
+  return { dbHost: 'db.sflow.internal', dbPort: 5432, dbName: `tenant_${safeCode}`, dbUser: `u_${safeCode}`.slice(0, 32) };
 }
 
 /** Dòng Master của một tenant đang hoạt động, hợp đồng 01/09/2026 – 31/08/2027; `extra` ghi đè từng trường. */
@@ -60,7 +60,7 @@ function tenant(id: number, code: string, name: string, packageId: number, extra
 /** Danh sách tenant mẫu. Khoá cố định vì cảnh báo nền tảng và kiểm thử trỏ theo khoá. */
 function seedTenants(now: number): MockTenant[] {
   return [
-    // Gói Cơ bản không bật trợ lý ảo — để thử mô-đun ngoài gói
+    // Gói Tiêu chuẩn không bật trợ lý ảo — để thử mô-đun ngoài gói
     tenant(1, 'bcphong', 'Công ty TNHH BC Phong', 1, {
       taxCode: '0312345678',
       phone: '028 3812 3456',
@@ -208,7 +208,7 @@ export function seedMaster(now = Date.now()): MasterDb {
 const CONTACT_REQUEST_SEED_COUNT = 4;
 
 /**
- * Yêu cầu tư vấn mẫu, đủ bốn trạng thái: một yêu cầu mới (Nâng cao), một đã liên hệ, một đã tạo thành doanh nghiệp
+ * Yêu cầu tư vấn mẫu, đủ bốn trạng thái: một yêu cầu mới (Gói Chuyên nghiệp), một đã liên hệ, một đã tạo thành doanh nghiệp
  * Công Phong, một không tiếp tục. Tên công ty, người liên hệ đều hư cấu.
  */
 function seedContactRequests(now: number): MockContactRequest[] {
@@ -282,9 +282,9 @@ const SAMPLE_USAGE: Record<string, [number, number, number, number]> = {
   bcphong: [620, 5, 140, 0],
   // 460/500 lượt trợ lý = 92 % — để thử bộ lọc "Sắp chạm" của trang giám sát
   hoanglong: [2_350, 18, 820, 460],
-  // Đơn/tháng vượt hạn mức gói Cơ bản (200) — để thử popup cảnh báo khi hạ gói
+  // Đơn/tháng vượt hạn mức Gói Tiêu chuẩn (200) — để thử popup cảnh báo khi hạ gói
   congphong: [9_800, 42, 640, 900],
-  // 230/200 đơn trong tháng — để thử bộ lọc "Đã vượt" và đề xuất nâng gói Nâng cao
+  // 230/200 đơn trong tháng — để thử bộ lọc "Đã vượt" và đề xuất nâng lên Gói Chuyên nghiệp
   hethan: [40, 1, 230, 0],
 };
 

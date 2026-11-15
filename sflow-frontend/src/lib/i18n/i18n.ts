@@ -13,6 +13,7 @@ import viBAuth from '@/locales/vi/b_auth.json';
 import viCommon from '@/locales/vi/common.json';
 import viGNotify from '@/locales/vi/g_notify.json';
 import { isLanguage, type Language } from '@/types/enums';
+import { PACKAGE_NAME_FORMAT, packageNameWithWord } from '@/utils/text/packageName';
 
 /** Không gian tên nạp sẵn: chữ dùng chung, màn đăng nhập và chuông thông báo trên khung trang. */
 const EAGER_NAMESPACES = ['common', 'b_auth', 'g_notify'] as const;
@@ -109,6 +110,11 @@ void i18next.use(initReactI18next).init({
   returnNull: false,
   initImmediate: false,
 });
+
+// `{{tenGoi, goi}}` trong câu tiếng Việt: thêm chữ "Gói" khi tên gói chưa có. Tiếng Anh giữ nguyên tên.
+i18next.services.formatter?.add(PACKAGE_NAME_FORMAT, (value: unknown, lng: string | undefined) =>
+  lng === 'vi' && typeof value === 'string' ? packageNameWithWord(value) : String(value),
+);
 
 // Giao diện đổi ngôn ngữ xong (kể cả khi lùi về tiếng Việt vì tải hỏng) thì ngôn ngữ hướng tới theo đúng ngôn ngữ thật
 i18next.on('languageChanged', (language) => {

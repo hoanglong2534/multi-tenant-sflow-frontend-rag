@@ -130,11 +130,15 @@ export interface ProvisionProgress {
   status: TenantStatus;
   /** Sáu bước con. */
   steps: ProvisionStep[];
-  /** Trạng thái thư tài khoản quản trị đầu tiên. */
+  /** Thư gửi tài khoản quản trị đầu tiên; máy chủ cũ không trả khối này. */
   credentialEmail?: {
+    /** Chưa xếp hàng · chờ gửi · đang gửi · đã gửi · lỗi sau khi hết lượt thử. */
     status: 'NOT_QUEUED' | 'PENDING' | 'SENDING' | 'SENT' | 'FAILED';
+    /** Số lần đã thử gửi. */
     attempts?: number;
+    /** Lỗi kỹ thuật lần thử cuối — chỉ để dò lỗi, giao diện không hiện. */
     lastError?: string | null;
+    /** Lúc gửi xong, ISO 8601. */
     sentAt?: string | null;
   };
   /** Lý do lỗi kèm tên bước; `null` khi không lỗi. */

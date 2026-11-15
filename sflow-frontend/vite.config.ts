@@ -107,10 +107,12 @@ export default defineConfig(({ command, mode }) => {
       port: 5173,
       strictPort: true,
       // Chỉ dùng khi phát triển: cùng origin như Traefik ở cụm, nên KHÔNG cấu hình CORS.
-      // Mọi /api đi tới MỘT địa chỉ — Traefik của cụm tự chia tiếp cho 8 service theo tiền tố đường dẫn.
+      // Mọi /api đi tới MỘT địa chỉ — Traefik của cụm tự chia tiếp cho các service theo tiền tố đường dẫn.
+      // /admin/grafana là Grafana của cụm (mục "Giám sát log hệ thống" ở thanh bên quản trị nền tảng) — cùng đích.
       // changeOrigin = true vì Cloudflare và luật Traefik khớp theo tên miền; giữ Host localhost:5173 thì bị từ chối.
       proxy: {
         '/api': { target: env.VITE_DEV_PROXY_TARGET || 'https://sflow.io.vn', changeOrigin: true },
+        '/admin/grafana': { target: env.VITE_DEV_PROXY_TARGET || 'https://sflow.io.vn', changeOrigin: true },
       },
     },
     preview: { port: 4173, strictPort: true },

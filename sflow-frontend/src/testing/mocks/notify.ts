@@ -6,6 +6,7 @@
  */
 import viNotify from '@/locales/vi/g_notify.json';
 import type { NotificationType } from '@/types/enums';
+import { PACKAGE_NAME_FORMAT, packageNameWithWord } from '@/utils/text/packageName';
 
 import type { MockNotification, TenantDb } from './model';
 
@@ -19,9 +20,12 @@ const TEMPLATES = viNotify.noti as unknown as Templates;
 /** Giá trị điền vào chỗ `{{tenThamSo}}` của mẫu câu. */
 export type NotiParams = Record<string, string | number>;
 
-/** Thay mọi `{{tenThamSo}}` trong mẫu bằng giá trị tương ứng; thiếu giá trị thì để trống. */
+/** Thay mọi `{{tenThamSo}}` trong mẫu bằng giá trị tương ứng; thiếu giá trị thì để trống. `{{tenGoi, goi}}` qua định dạng tên gói. */
 function fillTemplate(template: string, params: NotiParams): string {
-  return template.replace(/\{\{(\w+)\}\}/g, (_match, key: string) => String(params[key] ?? ''));
+  return template.replace(/\{\{(\w+)(?:,\s*(\w+))?\}\}/g, (_match, key: string, format: string | undefined) => {
+    const value = String(params[key] ?? '');
+    return format === PACKAGE_NAME_FORMAT ? packageNameWithWord(value) : value;
+  });
 }
 
 /** Chọn biến thể câu cho các loại thông báo có nhiều cách nói (ví dụ "sắp quá hạn" / "đã quá hạn"). */

@@ -1,6 +1,6 @@
 /**
  * Bảng giá trên trang giới thiệu: mỗi gói đang bán một thẻ (giá một kỳ, giá quy đổi theo tháng, mô-đun có / không có, hạn
- * mức), gói "Nâng cao" nổi bật với nhãn "Phổ biến nhất". Nút "Chọn gói này" điền gói vào form đăng ký tư vấn.
+ * mức), "Gói Chuyên nghiệp" (mã PROFESSIONAL) nổi bật với nhãn "Phổ biến nhất". Nút "Chọn gói này" điền gói vào form đăng ký tư vấn.
  * Không tải được bảng giá thì chỉ báo một dòng — khách vẫn gửi được yêu cầu tư vấn.
  */
 import { CheckOutlined, CloseOutlined } from '@ant-design/icons';

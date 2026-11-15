@@ -32,7 +32,7 @@ test('Giám sát tài nguyên: lọc Đã vượt, đề xuất nâng gói mở 
   await rowOf(page, 'hethan').getByRole('button', { name: 'Đề xuất nâng gói' }).click();
   await expect(page).toHaveURL(/\/admin\/tenants\/5\/subscriptions\?packageId=2$/);
   await expect(page.getByLabel('Chuyển sang gói khác')).toBeChecked();
-  await expect(page.locator('.ant-select-selection-item').filter({ hasText: 'Nâng cao' })).toBeVisible();
+  await expect(page.locator('.ant-select-selection-item').filter({ hasText: 'Gói Chuyên nghiệp' })).toBeVisible();
 
   // Sắp chạm: Hoàng Long và BC Phong (18/20 người)
   await page.goto('/admin/monitoring?level=NEAR');
@@ -265,6 +265,15 @@ test('Kiểm chứng cô lập (nền tảng): mã KD và tài khoản admin cù
   await expect(page).toHaveURL(/\/t\/bcphong$/);
   await page.goto('/t/bcphong/isolation-check');
   await expect(msg(page, 'MSG-30')).toBeVisible();
+  await logout(page);
+
+  // Doanh nghiệp vừa có người đăng nhập → bể kết nối của nó hiện ở khối ①, kèm trạng thái, tên và dung lượng CSDL
+  await loginPlatform(page);
+  await page.goto('/admin/isolation-check');
+  const poolRow = page.getByRole('row').filter({ hasText: 'bcphong' });
+  await expect(poolRow).toContainText('Đang hoạt động');
+  await expect(poolRow).toContainText('tenant_bcphong');
+  await expect(poolRow).toContainText(/\d+(,\d)? MB/);
 });
 
 test('chuông quản trị nền tảng: cảnh báo tính từ nguồn thật — sao lưu lỗi thêm cảnh báo mới, bấm mở trang Sao lưu chọn sẵn doanh nghiệp', async ({ page }) => {

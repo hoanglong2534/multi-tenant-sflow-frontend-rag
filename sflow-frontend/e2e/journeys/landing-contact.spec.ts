@@ -19,7 +19,7 @@ async function fillContact(page: Page, company: string) {
   await page.getByLabel('Số điện thoại').fill('0912 000 111');
 }
 
-test('Khách mở trang gốc chưa đăng nhập: thấy trang giới thiệu với bảng giá ba gói đang bán (không có gói đã ngừng bán), gói Nâng cao gắn nhãn "Phổ biến nhất"; bấm "Đăng nhập" trên đầu trang mở hộp nhập mã doanh nghiệp, mã sai dạng bị báo, đúng mã thì sang trang đăng nhập của doanh nghiệp đó', async ({
+test('Khách mở trang gốc chưa đăng nhập: thấy trang giới thiệu với bảng giá ba gói đang bán (không có gói đã ngừng bán), "Gói Chuyên nghiệp" gắn nhãn "Phổ biến nhất"; bấm "Đăng nhập" trên đầu trang mở hộp nhập mã doanh nghiệp, mã sai dạng bị báo, đúng mã thì sang trang đăng nhập của doanh nghiệp đó', async ({
   page,
 }) => {
   // Ca dài (bảng giá, hộp đăng nhập, chuyển sang trang đăng nhập) — cho thêm thời gian khi máy bận
@@ -28,11 +28,11 @@ test('Khách mở trang gốc chưa đăng nhập: thấy trang giới thiệu v
   await expect(page.getByTestId('landing-page')).toBeVisible();
   const cards = page.getByTestId('pricing-card');
   await expect(cards).toHaveCount(3);
-  await expect(cards.first()).toContainText('Cơ bản');
+  await expect(cards.first()).toContainText('Gói Tiêu chuẩn');
   await expect(page.getByText('Dùng thử 1 tháng')).toHaveCount(0);
   await expect(page.getByText('Giá chưa bao gồm thuế GTGT.')).toBeVisible();
-  await expect(cards.filter({ hasText: 'Nâng cao' })).toContainText('Phổ biến nhất');
-  await expect(cards.filter({ hasText: 'Nâng cao' })).toContainText('≈ 500.000');
+  await expect(cards.filter({ hasText: 'Gói Chuyên nghiệp' })).toContainText('Phổ biến nhất');
+  await expect(cards.filter({ hasText: 'Gói Chuyên nghiệp' })).toContainText('≈ 291.667');
 
   await page.getByTestId('landing-open-login').click();
   const login = page.getByTestId('landing-login');
@@ -55,8 +55,8 @@ test('Gửi yêu cầu tư vấn: bỏ trống bị báo dưới ô; bấm "Ch�
   await expect(page.getByText('Nhập tên công ty.')).toBeVisible();
   await expect(page.getByText('Nhập thư điện tử.')).toBeVisible();
 
-  await page.getByTestId('pricing-card').filter({ hasText: 'Nâng cao' }).getByRole('button', { name: 'Chọn gói này' }).click();
-  await expect(contactForm(page).locator('.ant-select-selection-item')).toHaveText('Nâng cao');
+  await page.getByTestId('pricing-card').filter({ hasText: 'Gói Chuyên nghiệp' }).getByRole('button', { name: 'Chọn gói này' }).click();
+  await expect(contactForm(page).locator('.ant-select-selection-item')).toHaveText('Gói Chuyên nghiệp');
   await fillContact(page, 'Công ty TNHH Thử Nghiệm');
   // Số không phải số Việt Nam (đầu số 1 không tồn tại) bị báo ngay dưới ô
   await page.getByLabel('Số điện thoại').fill('0112 000 111');
@@ -77,7 +77,7 @@ test('Gửi yêu cầu tư vấn: bỏ trống bị báo dưới ô; bấm "Ch�
   await expect(page).toHaveURL(/\/admin\/contact-requests$/);
   const first = page.locator('tbody tr').first();
   await expect(first).toContainText('Công ty TNHH Thử Nghiệm');
-  await expect(first).toContainText('Nâng cao');
+  await expect(first).toContainText('Gói Chuyên nghiệp');
   await expect(first).toContainText('Mới');
 });
 
@@ -124,7 +124,7 @@ test('Quản trị nền tảng xử lý yêu cầu: lọc theo trạng thái; g
   // Chờ kiểm mã xong rồi mới bấm: lúc đang kiểm, nút "Tiếp tục" ở trạng thái chờ và Firefox nuốt cú bấm
   await expect(page.getByText('Mã hợp lệ và chưa dùng', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
-  await expect(page.getByRole('radio', { name: /Nâng cao/ })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('radio', { name: /Gói Chuyên nghiệp/ })).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByLabel('Họ tên quản trị đầu tiên')).toHaveValue('Nguyễn Thanh Tùng');
   await page.getByText('Doanh nghiệp đã đồng ý điều khoản').click();
   await page.getByRole('button', { name: 'Xác nhận khởi tạo' }).click();

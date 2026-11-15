@@ -41,7 +41,7 @@ async function openPaymentPage(page: Page): Promise<string> {
   await page.goto('/t/bcphong/billing?tab=invoices');
   await rowOf(page, 'HD-202610-0001').getByRole('button', { name: 'Thanh toán' }).click();
   await expect(page).toHaveURL(/\/pay\/HD-202610-0001\?exp=\d+&sig=/);
-  await expect(page.getByText('1.500.000 VND')).toBeVisible();
+  await expect(page.getByText('1.000.000 VND')).toBeVisible();
   return page.url();
 }
 
@@ -60,7 +60,7 @@ test('lập hoá đơn cho kỳ chưa có → báo đã lập, hiện ở danh s
   await page.goto(ALL_INVOICES);
   await page.getByRole('button', { name: 'Lập hoá đơn' }).first().click();
   await pickTenantInDialog(page, 'tamkhoa');
-  await expect(page.getByRole('dialog')).toContainText('Kỳ 1 · Cơ bản');
+  await expect(page.getByRole('dialog')).toContainText('Kỳ 1 · Gói Tiêu chuẩn');
 
   // Một tab khác (cùng phiên, cùng dữ liệu) lập hoá đơn cho đúng kỳ đó trước
   const other = await context.newPage();
@@ -88,7 +88,7 @@ test('quản trị nền tảng gia hạn rồi lập hoá đơn từ dòng kỳ
   await tableRows(page).first().getByRole('button', { name: 'Lập hoá đơn' }).click();
   const dialog = page.getByRole('dialog', { name: 'Lập hoá đơn cho kỳ hợp đồng' });
   await expect(dialog).toContainText('Công ty Cổ phần Hoàng Long (hoanglong)');
-  await expect(dialog).toContainText('Kỳ 2 · Nâng cao');
+  await expect(dialog).toContainText('Kỳ 2 · Gói Chuyên nghiệp');
   await dialog.getByRole('button', { name: 'Lập hoá đơn' }).click();
   await expect(msg(page, 'MSG-05')).toBeVisible();
   // Chờ popup đóng hẳn — lớp mờ đang tắt dần có thể nuốt cú bấm menu tài khoản (gặp trên Firefox)
@@ -227,6 +227,6 @@ test('tab Hoá đơn của chi tiết doanh nghiệp có dữ liệu; dòng kỳ
   await tableRows(page).first().getByRole('button', { name: 'Lập hoá đơn' }).click();
   const dialog = page.getByRole('dialog', { name: 'Lập hoá đơn cho kỳ hợp đồng' });
   await expect(dialog).toContainText('Công ty TNHH Tạm Khoá (tamkhoa)');
-  await expect(dialog).toContainText('Kỳ 1 · Cơ bản');
-  await expect(dialog.getByLabel('Số tiền')).toHaveValue('1.500.000');
+  await expect(dialog).toContainText('Kỳ 1 · Gói Tiêu chuẩn');
+  await expect(dialog.getByLabel('Số tiền')).toHaveValue('1.000.000');
 });

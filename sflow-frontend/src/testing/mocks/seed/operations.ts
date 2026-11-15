@@ -93,7 +93,7 @@ function seedPlatformAuditLogs(master: MasterDb, now: number): void {
       action: 'TENANT_CREATE',
       targetType: 'TENANT',
       targetId: 'minhkhang',
-      detail: 'Tạo doanh nghiệp, gói ADVANCED',
+      detail: 'Tạo doanh nghiệp, gói PROFESSIONAL',
       createdAt: at(12 * 24 * 60 + 5),
     },
     {
@@ -110,7 +110,7 @@ function seedPlatformAuditLogs(master: MasterDb, now: number): void {
       tenantId: null,
       action: 'PACKAGE_UPDATE',
       targetType: 'PACKAGE',
-      targetId: 'ADVANCED',
+      targetId: 'PROFESSIONAL',
       detail: 'Số lượt trợ lý mỗi tháng: 400 → 500',
       createdAt: at(6 * 24 * 60),
     },

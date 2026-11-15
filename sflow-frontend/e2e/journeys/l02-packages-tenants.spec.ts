@@ -1,7 +1,7 @@
 /**
  * Kiểm thử Gói dịch vụ và vòng đời doanh nghiệp (danh sách, tạo/sửa gói, khởi tạo, chi tiết, hợp đồng và các popup). Chạy trên dữ liệu mock.
- * Dữ liệu mẫu (testing/mocks/seed/master.ts): 3 gói đang bán Cơ bản · Nâng cao · Doanh nghiệp + gói ngừng bán DUNGTHU;
- * 10 tenant — id 2 hoanglong (Nâng cao), id 3 congphong (Doanh nghiệp, 640 đơn tháng này), id 6 chamdut (chấm dứt 10 ngày trước),
+ * Dữ liệu mẫu (testing/mocks/seed/master.ts): 3 gói đang bán Gói Tiêu chuẩn · Gói Chuyên nghiệp · Doanh nghiệp + gói ngừng bán DUNGTHU;
+ * 10 tenant — id 2 hoanglong (Gói Chuyên nghiệp), id 3 congphong (Doanh nghiệp, 640 đơn tháng này), id 6 chamdut (chấm dứt 10 ngày trước),
  * id 8 matketnoi (không kết nối được), id 9 minhkhang (khởi tạo lỗi), id 10 dachamdut (chấm dứt 100 ngày trước).
  * Mỗi ca chạy trong ngữ cảnh trình duyệt mới nên dữ liệu mock luôn bắt đầu từ bản seed.
  */
@@ -43,52 +43,54 @@ async function confirmProvision(page: Page, packageName: string) {
 test('tạo gói mới → hiện ở danh sách gói và chọn được khi khởi tạo doanh nghiệp; mã trùng → báo "giá trị đã tồn tại"', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/admin/packages/new');
-  await page.getByLabel('Mã gói').fill('basic');
+  await page.getByLabel('Mã gói').fill('standard');
   await page.getByLabel('Tên gói').fill('Gói trùng mã');
   await page.getByRole('button', { name: 'Lưu gói' }).click();
   // Lỗi gắn dưới ô mã (useServerFieldErrors) là chữ thường của câu "giá trị đã tồn tại", không phải khối MessageText
-  await expect(page.getByText('Giá trị BASIC đã tồn tại. Vui lòng nhập giá trị khác.')).toBeVisible();
+  await expect(page.getByText('Giá trị STANDARD đã tồn tại. Vui lòng nhập giá trị khác.')).toBeVisible();
 
-  await page.getByLabel('Mã gói').fill('TIEUCHUAN');
-  await page.getByLabel('Tên gói').fill('Tiêu chuẩn');
+  await page.getByLabel('Mã gói').fill('KHOINGHIEP');
+  await page.getByLabel('Tên gói').fill('Khởi nghiệp');
   await page.getByRole('button', { name: 'Lưu gói' }).click();
   await expect(page).toHaveURL(/\/admin\/packages$/);
-  await expect(rowOf(page, 'TIEUCHUAN')).toContainText('Tiêu chuẩn');
+  await expect(rowOf(page, 'KHOINGHIEP')).toContainText('Khởi nghiệp');
 
   await fillProvisionInfo(page, 'thanhdat', 'Công ty TNHH Thành Đạt');
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
-  await expect(page.getByRole('radio', { name: /Tiêu chuẩn/ })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /Khởi nghiệp/ })).toBeVisible();
 });
 
 test('gói còn hợp đồng không có nút Xoá; ngừng bán qua popup xác nhận → không chọn được khi khởi tạo doanh nghiệp; bán lại → "Đã lưu thay đổi"', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/admin/packages');
-  const basic = rowOf(page, 'BASIC');
+  const basic = rowOf(page, 'STANDARD');
   await expect(basic).toBeVisible();
-  await expect(basic.getByRole('button', { name: /Xoá gói/ })).toHaveCount(0);
+  await expect(basic.getByRole('button', { name: /Xoá Gói/ })).toHaveCount(0);
 
   await basic.getByRole('button', { name: 'Ngừng bán' }).click();
   const dialog = page.getByRole('dialog', { name: 'Ngừng bán gói dịch vụ' });
   await expect(dialog).toContainText('doanh nghiệp');
   await dialog.getByRole('button', { name: 'Ngừng bán' }).click();
-  await expect(rowOf(page, 'BASIC')).toHaveCount(0);
+  await expect(rowOf(page, 'STANDARD')).toHaveCount(0);
 
   await fillProvisionInfo(page, 'thanhdat', 'Công ty TNHH Thành Đạt');
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
-  await expect(page.getByRole('radio', { name: /Nâng cao/ })).toBeVisible();
-  await expect(page.getByRole('radio', { name: /Cơ bản/ })).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: /Gói Chuyên nghiệp/ })).toBeVisible();
+  await expect(page.getByRole('radio', { name: /Gói Tiêu chuẩn/ })).toHaveCount(0);
 
   await page.goto('/admin/packages?sale=inactive');
   // Gói ngừng bán chưa từng có hợp đồng thì xoá được
-  await expect(rowOf(page, 'DUNGTHU').getByRole('button', { name: /Xoá gói/ })).toBeVisible();
-  await rowOf(page, 'BASIC').getByRole('button', { name: 'Bán lại' }).click();
+  await expect(rowOf(page, 'DUNGTHU').getByRole('button', { name: /Xoá Gói/ })).toBeVisible();
+  await rowOf(page, 'STANDARD').getByRole('button', { name: 'Bán lại' }).click();
   await expect(msg(page, 'MSG-01')).toBeVisible();
 });
 
-test('giảm hạn mức gói đang dùng → danh sách doanh nghiệp sẽ vượt, phải tích xác nhận mới lưu được', async ({ page }) => {
+test('giảm hạn mức gói đang dùng → danh sách doanh nghiệp sẽ vượt, phải tích xác nhận mới lưu được; trần CPU, RAM của cụm CSDL nạp đúng', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/admin/packages/2/edit');
-  await expect(page.getByLabel('Tên gói')).toHaveValue('Nâng cao');
+  await expect(page.getByLabel('Tên gói')).toHaveValue('Gói Chuyên nghiệp');
+  await expect(page.getByLabel('CPU (millicore)')).toHaveValue('500');
+  await expect(page.getByLabel('RAM')).toHaveValue('512');
   await page.getByLabel('Số người dùng tối đa').fill('1');
   await page.getByRole('button', { name: 'Lưu gói' }).click();
 
@@ -108,7 +110,7 @@ test('khởi tạo doanh nghiệp mới: 6 bước chạy xong → quản trị 
   await fillProvisionInfo(page, 'thanhdat', 'Công ty TNHH Thành Đạt');
   await expect(page.getByLabel('Mã hợp lệ và chưa dùng')).toBeVisible();
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
-  await confirmProvision(page, 'Nâng cao');
+  await confirmProvision(page, 'Gói Chuyên nghiệp');
 
   const steps = page.getByRole('list', { name: 'Các bước khởi tạo' });
   await expect(steps).toBeVisible();
@@ -129,12 +131,12 @@ test('mã trùng → báo trùng mã, không sang bước 2; mã "loi-…" hỏn
   await expect(msg(page, 'MSG-63')).toBeVisible();
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
   await expect(page.getByLabel('Mã doanh nghiệp')).toBeVisible();
-  await expect(page.getByRole('radio', { name: /Nâng cao/ })).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: /Gói Chuyên nghiệp/ })).toHaveCount(0);
 
   await fillProvisionInfo(page, 'loi-thu', 'Công ty TNHH Thử Lỗi');
   await expect(page.getByLabel('Mã hợp lệ và chưa dùng')).toBeVisible();
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
-  await confirmProvision(page, 'Cơ bản');
+  await confirmProvision(page, 'Gói Tiêu chuẩn');
 
   await expect(msg(page, 'MSG-64')).toBeVisible({ timeout: 15_000 });
   await expect(msg(page, 'MSG-64')).toContainText('Nạp dữ liệu nền');
@@ -204,13 +206,13 @@ test('Hợp đồng: gia hạn 2 chu kỳ thêm một kỳ, kỳ cũ giữ nguy�
 
   await page.getByLabel('Số chu kỳ').click({ force: true });
   await selectOption(page, '2 chu kỳ (24 tháng)').click();
-  await expect(page.getByLabel('Giá chốt')).toHaveValue('48.000.000');
+  await expect(page.getByLabel('Giá chốt')).toHaveValue('20.000.000');
   await page.getByRole('button', { name: 'Tạo kỳ mới' }).click();
   await expect(tableRows(page)).toHaveCount(before + 1);
 
   await page.getByText('Chuyển sang gói khác').click();
   await page.getByLabel('Gói mới').click({ force: true });
-  await selectOption(page, 'Cơ bản').click();
+  await selectOption(page, 'Gói Tiêu chuẩn').click();
   const overLimit = page.getByRole('dialog', { name: /có hạn mức thấp hơn mức đang dùng/ });
   await expect(overLimit).toBeVisible();
   const confirm = overLimit.getByRole('button', { name: 'Vẫn đổi gói' });

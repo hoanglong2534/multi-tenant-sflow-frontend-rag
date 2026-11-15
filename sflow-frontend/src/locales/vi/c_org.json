@@ -215,7 +215,7 @@
     "import": "Nhập từ tệp bảng tính",
     "quotaCount": "{{current}}/{{limit}} người",
     "quotaUnlimited": "không giới hạn",
-    "quotaNear": "Đã dùng {{percent}}% hạn mức số người dùng của gói {{packageName}}.",
+    "quotaNear": "Đã dùng {{percent}}% hạn mức số người dùng của {{packageName, goi}}.",
     "onlyFirstAccount": "Doanh nghiệp mới có 1 tài khoản. Thêm nhân viên để họ gửi và xử lý đơn.",
     "searchPlaceholder": "Tên, tên đăng nhập, thư",
     "departmentFilter": "Đơn vị",

@@ -33,7 +33,7 @@ export type { MockAccountState, MockPackage, MockSubscription, MockTenant } from
  * v5: hoá đơn, giao dịch thanh toán, hàng đợi cổng giả; vùng dữ liệu doanh nghiệp có mốc kéo hoá đơn.
  * v4: gói, kỳ hợp đồng, mức sử dụng.
  */
-const DB_VERSION = 16;
+const DB_VERSION = 17;
 const STORAGE_KEY = 'sflow.mock.db';
 
 /** Dựng toàn bộ dữ liệu mẫu từ đầu: Master, vùng dữ liệu từng tenant, thông báo, nhật ký, mức sử dụng, lịch sử vận hành. */

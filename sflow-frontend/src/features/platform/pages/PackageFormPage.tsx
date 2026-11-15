@@ -110,7 +110,13 @@ export function PackageFormPage() {
   const onSaved = backToList;
 
   const submit = async (values: PackageFormValues) => {
-    const input: PackageInput = { ...values, packageCode: values.packageCode.trim().toUpperCase(), description: values.description?.trim() || null };
+    // Form không còn ô số nhân CPU cũ: gửi lại nguyên giá trị của gói để máy chủ không ghi đè thành rỗng
+    const input: PackageInput = {
+      ...values,
+      packageCode: values.packageCode.trim().toUpperCase(),
+      description: values.description?.trim() || null,
+      cpuLimitCores: existing.data?.cpuLimitCores ?? null,
+    };
     if (!isEdit) {
       createPackage.mutate(input, { onSuccess: onSaved, onError: applyFieldErrors });
       return;

@@ -1,6 +1,6 @@
 /**
  * Kiểm thử Cơ cấu tổ chức (cấp tổ chức, sơ đồ tổ chức, chức danh) và Nhận diện doanh nghiệp. Chạy trên dữ liệu mock.
- * Dữ liệu mẫu (testing/mocks/seed/tenants.ts): BC Phong 3 cấp, 6 đơn vị, gói Cơ bản cho tối đa 10 đơn vị; chỉ đơn vị gốc
+ * Dữ liệu mẫu (testing/mocks/seed/tenants.ts): BC Phong 3 cấp, 6 đơn vị, Gói Tiêu chuẩn cho tối đa 10 đơn vị; chỉ đơn vị gốc
  * và Phòng Kinh doanh có trưởng; Phòng Kinh doanh có 6 người · Hoàng Long đủ 5 cấp, nhánh Khối Sản xuất sâu tới cấp 5 ·
  * chức danh Nhân viên có 8 người giữ.
  * Mỗi ca chạy trong ngữ cảnh trình duyệt mới nên dữ liệu luôn bắt đầu từ bản seed.
@@ -244,7 +244,7 @@ test('Thêm đơn vị quá hạn mức của gói: câu báo nêu tên gói, h�
     await dialog.getByRole('button', { name: 'Lưu và thêm tiếp' }).click();
     if (index < 5) await expect(dialog.getByLabel('Mã đơn vị')).toHaveValue('');
   }
-  await expect(dialog.locator('[data-msg-code="MSG-45"]')).toContainText('Gói Cơ bản cho phép tối đa 10 đơn vị, doanh nghiệp đang có 10');
+  await expect(dialog.locator('[data-msg-code="MSG-45"]')).toContainText('Gói Tiêu chuẩn cho phép tối đa 10 đơn vị, doanh nghiệp đang có 10');
 });
 
 test('Tìm đơn vị tự mở nhánh; chế độ bảng lọc đơn vị chưa gán trưởng; xuất sơ đồ ra PNG và PDF', async ({ page }) => {

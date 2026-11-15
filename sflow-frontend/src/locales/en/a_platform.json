@@ -90,7 +90,6 @@
     "section": {
       "general": "General",
       "quotas": "Enforced quotas",
-      "contractOnly": "Contract-only figures",
       "resources": "Infrastructure resources",
       "modules": "Enabled modules",
       "price": "Price and cycle"
@@ -107,10 +106,8 @@
     "aiQuotaHint": "Leave 0 when the package has no assistant.",
     "aiNeedsQuota": "With the assistant enabled, this quota must be greater than 0.",
     "aiOnHint": "With the assistant enabled, monthly calls and the knowledge chunk ceiling must be greater than 0.",
-    "contractOnlyNote": "The two figures below are NOT enforced technically — they only appear on the contract.",
-    "resourceLimitNote": "Applied to each tenant PostgreSQL instance; CPU uses millicores (250m = 0.25 CPU).",
+    "resourceLimitNote": "Applied to the dedicated database cluster of every tenant on this package. CPU is in millicores: 1000m = 1 core, 250m = a quarter of a core.",
     "cpuMillicores": "CPU (millicores)",
-    "cpu": "CPU cores",
     "ram": "RAM",
     "price": "Price per cycle",
     "priceRequired": "Enter a price (0 for a trial package).",

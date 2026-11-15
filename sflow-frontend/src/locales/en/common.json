@@ -453,6 +453,17 @@
       "active": "Active",
       "idle": "Idle",
       "max": "Max",
+      "noLimit": "No limit",
+      "statusValue": {
+        "PENDING": "Pending",
+        "PROVISIONING": "Provisioning",
+        "PROVISION_FAILED": "Provisioning failed",
+        "ACTIVE": "Active",
+        "SUSPENDED": "Suspended",
+        "EXPIRED": "Expired",
+        "TERMINATED": "Terminated",
+        "ORPHAN": "Orphaned database"
+      },
       "lastUsed": "Last used",
       "evictAfter": "Evicted at"
     },

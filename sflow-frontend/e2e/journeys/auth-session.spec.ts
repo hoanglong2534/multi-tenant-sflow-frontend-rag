@@ -36,7 +36,7 @@ test('đăng nhập đúng vào doanh nghiệp: vào bảng điều khiển, men
   await login(page, tenantLogin(TENANTS.bcphong.code), USERS.admin);
   await expect(page).toHaveURL(/\/t\/bcphong$/);
   await expect(page.getByTestId('tenant-dashboard')).toBeVisible();
-  // Gói Cơ bản không bật trợ lý ảo → không có nhóm menu đó
+  // Gói Tiêu chuẩn không bật trợ lý ảo → không có nhóm menu đó
   await expect(page.getByRole('menuitem', { name: 'Tổ chức' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'Tri thức và trợ lý ảo' })).toHaveCount(0);
 });

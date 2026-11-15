@@ -90,10 +90,11 @@ export interface MockPackage extends MockPackageQuotas {
   description: string | null;
   /** Mô-đun được bật (`features_json`). */
   features: ModuleFlags;
-  /** Số nhân CPU — chỉ là thông số ghi trên hợp đồng, hệ thống không giới hạn thật. */
+  /** Số nhân CPU theo cách ghi cũ, giữ cho khớp khuôn máy chủ. */
   cpuLimitCores: number | null;
+  /** Trần CPU của cụm CSDL riêng mỗi doanh nghiệp, millicore. */
   cpuLimitMillicores: number | null;
-  /** RAM, đơn vị MB — chỉ là thông số ghi trên hợp đồng. */
+  /** Trần RAM của cụm CSDL riêng mỗi doanh nghiệp, MB. */
   ramLimitMb: number | null;
   /** Giá một chu kỳ, VND, số nguyên. */
   price: number;

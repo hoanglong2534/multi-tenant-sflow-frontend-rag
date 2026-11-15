@@ -1,4 +1,5 @@
 /** Kiểu dữ liệu của trang Kiểm chứng cô lập, viết tay theo tài liệu API. */
+import type { TenantStatus } from '@/types/enums';
 
 /** Khối ① khu doanh nghiệp: CSDL đang phục vụ phiên. */
 export interface IsolationStatus {
@@ -59,23 +60,21 @@ export interface PathOverrideResult {
 export interface TenantPool {
   /** Mã tenant của bể. */
   tenantCode: string;
-  /** Trạng thái tenant hoặc ORPHAN nếu database không còn registry. */
-  status?: string;
-  /** Tên database PostgreSQL của tenant. */
-  database?: string;
-  /** Kích thước database theo byte. */
-  databaseSizeBytes?: number;
-  /** Kích thước database đã định dạng. */
-  databaseSize?: string;
+  /** Trạng thái doanh nghiệp; `ORPHAN` khi CSDL còn trên máy chủ mà Master DB không còn doanh nghiệp nào trỏ tới. */
+  status: TenantStatus | 'ORPHAN';
+  /** Tên CSDL của doanh nghiệp. */
+  database: string;
+  /** Dung lượng CSDL, byte — giao diện tự định dạng, không dùng chuỗi `databaseSize` máy chủ dựng sẵn. */
+  databaseSizeBytes: number | null;
   /** Số kết nối đang dùng. */
   activeConnections: number;
   /** Số kết nối nhàn rỗi. */
   idleConnections: number;
-  /** Trần kết nối mỗi tenant. */
+  /** Trần kết nối của tài khoản CSDL doanh nghiệp; số âm = không đặt trần. */
   maxConnections: number;
-  /** Lần dùng gần nhất, ISO 8601. */
+  /** Lần dùng gần nhất, ISO 8601; rỗng khi chưa có kết nối nào. */
   lastUsedAt: string;
-  /** Mốc bể bị thu hồi nếu vẫn nhàn rỗi (sau 30 phút), ISO 8601. */
+  /** Mốc bể bị thu hồi nếu vẫn nhàn rỗi, ISO 8601; rỗng khi máy chủ không thu hồi theo thời gian. */
   evictAfter: string;
 }
 

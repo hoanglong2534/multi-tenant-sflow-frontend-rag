@@ -3,7 +3,7 @@
  * phiên bản và các hộp xuất bản, thu hồi, nhân bản, thuộc tính trường, cảnh báo trường đang bị tham chiếu. Chạy trên dữ liệu
  * mock. Dữ liệu mẫu BC Phong (testing/mocks/seed/forms.ts): bốn lĩnh vực; năm mẫu đơn đang dùng — nghỉ phép (khoá 3, phiên
  * bản v3; v1, v2 đã bị thay), nghỉ của thực tập sinh (4), cấp thiết bị (5), tạm ứng (6), hỗ trợ kỹ thuật (7) · Đăng ký làm
- * thêm giờ (8) nháp chưa có trường, chưa gán quy trình · Đề nghị đi công tác (9) đã thu hồi. Gói Cơ bản cho 10 mẫu đơn.
+ * thêm giờ (8) nháp chưa có trường, chưa gán quy trình · Đề nghị đi công tác (9) đã thu hồi. Gói Tiêu chuẩn cho 10 mẫu đơn.
  * Mỗi ca chạy trong ngữ cảnh trình duyệt mới nên dữ liệu luôn bắt đầu từ bản seed.
  */
 import { expect, test, type Locator, type Page } from '@playwright/test';
