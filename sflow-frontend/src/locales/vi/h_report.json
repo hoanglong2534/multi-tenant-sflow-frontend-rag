@@ -1,12 +1,4 @@
 {
-  "screens": {
-    "SCR-10": "Bảng điều khiển nền tảng",
-    "SCR-26": "Báo cáo doanh thu nền tảng",
-    "SCR-27": "Báo cáo tăng trưởng tenant",
-    "SCR-29": "Bảng điều khiển tenant",
-    "SCR-59": "Báo cáo đơn theo đơn vị, lĩnh vực, trạng thái",
-    "SCR-60": "Báo cáo thời gian xử lý"
-  },
   "chart": {
     "other": "Khác"
   },

@@ -452,7 +452,7 @@ export function TicketListPage() {
   return (
     <PageContainer>
       <PageHeader
-        title={t('screens.SCR-53')}
+        title={t('common:screens.SCR-53')}
         extra={
           canCreate ? (
             <Button type="primary" onClick={() => navigate(screenPath('SCR-51'))}>

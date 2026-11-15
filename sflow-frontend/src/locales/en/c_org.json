@@ -1,15 +1,4 @@
 {
-  "screens": {
-    "SCR-30": "Organization levels",
-    "SCR-31": "Organization chart",
-    "SCR-32": "Job titles",
-    "SCR-33": "Roles",
-    "SCR-34": "Role and permission settings",
-    "SCR-35": "Employees",
-    "SCR-36": "Employee profile",
-    "SCR-37": "Company branding",
-    "SCR-65": "Bulk employee import"
-  },
   "levels": {
     "description": "Each company names its own levels. Up to 5 levels, counting the root level named after the company.",
     "add": "Add level",

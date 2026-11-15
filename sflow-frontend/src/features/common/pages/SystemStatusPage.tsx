@@ -25,7 +25,7 @@ import { BrandMark } from '@/components/brand/BrandMark';
 import { MessageText } from '@/components/feedback/MessageText';
 import { SplitText } from '@/components/motion/SplitText';
 import { isMsgCode, type MsgCode } from '@/config/messages';
-import { homePathOf, pathOf, screenOf } from '@/config/screens';
+import { homePathOf, pathOf } from '@/config/screens';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import type { StatusPageState } from '@/lib/api/errorHandler';
 import { STATUS_KINDS, type StatusKind } from '@/lib/api/errorMapping';
@@ -71,7 +71,7 @@ export function SystemStatusPage() {
   const code: MsgCode = error && isMsgCode(error.code) ? error.code : DEFAULT_CODE[kind];
 
   // Tên dễ đọc cho câu "không đủ quyền" và "mô-đun ngoài gói" — hiện tên chức năng, không hiện mã quyền kỹ thuật
-  const screenName = state.screen ? t(`${screenOf(state.screen).ns}:screens.${state.screen}`) : t('common:status.thisFeature');
+  const screenName = state.screen ? t(`common:screens.${state.screen}`) : t('common:status.thisFeature');
   const permissionNames = state.permissions?.length
     ? state.permissions.map((code) => t(`common:permission.${code}`)).join(', ')
     : t('common:status.suitablePermission');

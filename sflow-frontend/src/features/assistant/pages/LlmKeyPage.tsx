@@ -205,7 +205,7 @@ export function LlmKeyPage() {
   const config = useAiKeyConfig();
   return (
     <PageContainer>
-      <PageHeader title={t('screens.SCR-63')} description={t('llmKey.description')} />
+      <PageHeader title={t('common:screens.SCR-63')} description={t('llmKey.description')} />
       <QueryStateView isLoading={config.isLoading} error={config.error} onRetry={() => void config.refetch()}>
         {config.data ? <KeyConfigView key={config.data.mode} config={config.data} /> : <Skeleton active />}
       </QueryStateView>

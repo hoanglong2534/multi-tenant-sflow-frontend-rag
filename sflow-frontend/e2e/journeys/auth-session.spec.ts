@@ -136,3 +136,33 @@ test('đăng nhập doanh nghiệp dùng được ở bề rộng 360 px, không
   const box = await page.getByRole('button', { name: 'Đăng nhập' }).boundingBox();
   expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
 });
+
+test('đổi sang tiếng Anh ở thanh trên: trang đang mở đổi ngay, trang mở sau đó cũng tiếng Anh, tải lại trang vẫn tiếng Anh; đổi lại tiếng Việt được', async ({ page }) => {
+  const openLanguageMenu = async (label: string) => {
+    await page.locator('.ant-select').filter({ has: page.getByRole('combobox', { name: label }) }).click();
+    return page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)');
+  };
+
+  await login(page, tenantLogin(TENANTS.bcphong.code), USERS.admin);
+  await expect(page).toHaveURL(/\/t\/bcphong$/);
+  await page.goto('/t/bcphong/tickets');
+  await expect(page.getByRole('button', { name: 'Tạo đơn mới' })).toBeVisible();
+
+  // Trang đang mở: chữ của nhóm đơn từ (tải lười) đổi ngay
+  await (await openLanguageMenu('Ngôn ngữ')).getByText('EN', { exact: true }).click();
+  await expect(page.getByRole('button', { name: 'New request' })).toBeVisible();
+
+  // Trang chưa từng mở: bản dịch tiếng Anh của nhóm quy trình tải cùng lúc với trang
+  await page.getByRole('menuitem', { name: 'Workflows' }).first().click();
+  await page.getByRole('menuitem', { name: 'Workflows' }).last().click();
+  await expect(page).toHaveURL(/\/t\/bcphong\/workflows$/);
+  await expect(page.getByRole('button', { name: 'Create workflow' })).toBeVisible();
+
+  // Tải lại: ngôn ngữ lấy từ hồ sơ, trang vẫn hiện tiếng Anh chứ không lùi về tiếng Việt
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Create workflow' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tạo quy trình' })).toHaveCount(0);
+
+  await (await openLanguageMenu('Language')).getByText('VI', { exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Tạo quy trình' })).toBeVisible();
+});

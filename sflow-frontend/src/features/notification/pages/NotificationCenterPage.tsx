@@ -109,7 +109,7 @@ function TenantNotificationCenter() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('screens.SCR-07')} description={t('center.description')} extra={markAllButton} />
+      <PageHeader title={t('common:screens.SCR-07')} description={t('center.description')} extra={markAllButton} />
       <SectionCard>
         <FilterBar chips={chips} onClearAll={params.clearFilters}>
           <Flex vertical gap={token.marginXXS}>
@@ -164,7 +164,7 @@ function TenantNotificationCenter() {
               items={items}
               getKey={(item) => item.id}
               roles={{ list: 'list', item: 'none' }}
-              ariaLabel={t('screens.SCR-07')}
+              ariaLabel={t('common:screens.SCR-07')}
               style={{ display: 'flex', flexDirection: 'column', gap: token.marginXXS }}
               renderItem={(item) => (
                 <NotificationRow
@@ -216,7 +216,7 @@ function PlatformAlertCenter() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('screens.SCR-07')} description={t('center.platformDescription')} />
+      <PageHeader title={t('common:screens.SCR-07')} description={t('center.platformDescription')} />
       <SectionCard>
         <FilterBar chips={[]} onClearAll={params.clearFilters}>
           <Flex vertical gap={token.marginXXS}>

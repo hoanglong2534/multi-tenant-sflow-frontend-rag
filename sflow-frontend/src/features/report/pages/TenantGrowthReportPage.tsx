@@ -131,7 +131,7 @@ export function TenantGrowthReportPage() {
   return (
     <PageContainer>
       <PageHeader
-        title={t('screens.SCR-27')}
+        title={t('common:screens.SCR-27')}
         description={t('growth.description')}
         extra={<ExportButton disabled={!isValid} onExport={() => platformReportApi.exportGrowth(query)} />}
       />

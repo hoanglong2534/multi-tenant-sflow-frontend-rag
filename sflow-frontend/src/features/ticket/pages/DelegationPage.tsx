@@ -255,7 +255,7 @@ export function DelegationPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('screens.SCR-57')} extra={createButton} />
+      <PageHeader title={t('common:screens.SCR-57')} extra={createButton} />
       <QueryStateView isLoading={false} error={delegations.error} onRetry={() => void delegations.refetch()}>
         {delegations.isLoading ? (
           <Skeleton active paragraph={{ rows: 6 }} />

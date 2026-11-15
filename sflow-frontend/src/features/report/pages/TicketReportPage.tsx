@@ -266,7 +266,7 @@ export function TicketReportPage() {
   return (
     <PageContainer>
       <PageHeader
-        title={t('screens.SCR-59')}
+        title={t('common:screens.SCR-59')}
         description={t('tickets.description')}
         extra={canExport ? <ExportButton disabled={!isValid} onExport={() => tenantReportApi.exportTicketReport(query)} /> : null}
       />

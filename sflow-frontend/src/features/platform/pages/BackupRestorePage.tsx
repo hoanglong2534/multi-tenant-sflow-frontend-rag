@@ -280,7 +280,7 @@ export function BackupRestorePage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('screens.SCR-23')} description={t('backups.description')} />
+      <PageHeader title={t('common:screens.SCR-23')} description={t('backups.description')} />
       <Flex vertical gap={token.marginLG}>
         <BackupSection initialTenantId={initialTenantId} />
         <RestoreSection />

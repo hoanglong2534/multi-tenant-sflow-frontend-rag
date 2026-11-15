@@ -216,7 +216,7 @@ export function BrandingPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('screens.SCR-37')} description={t('branding.description')} />
+      <PageHeader title={t('common:screens.SCR-37')} description={t('branding.description')} />
       {renderBody()}
     </PageContainer>
   );

@@ -313,7 +313,7 @@ export function KnowledgeBasePage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('screens.SCR-61')} description={t('knowledge.description')} extra={<UploadButton summary={summary} />} />
+      <PageHeader title={t('common:screens.SCR-61')} description={t('knowledge.description')} extra={<UploadButton summary={summary} />} />
       <Flex vertical gap={token.marginMD}>
         {summary ? (
           <SectionCard>

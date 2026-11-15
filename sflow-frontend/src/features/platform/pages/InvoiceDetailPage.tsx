@@ -123,8 +123,8 @@ export function InvoiceDetailPage() {
   return (
     <PageContainer>
       <PageHeader
-        title={data?.invoiceNo ?? t('screens.SCR-18')}
-        breadcrumb={[{ title: t('screens.SCR-17') }, { title: data?.invoiceNo ?? '' }]}
+        title={data?.invoiceNo ?? t('common:screens.SCR-18')}
+        breadcrumb={[{ title: t('common:screens.SCR-17') }, { title: data?.invoiceNo ?? '' }]}
         extra={data ? <InvoiceActions invoice={data} onAction={setAction} /> : null}
       />
       <QueryStateView isLoading={invoice.isLoading} error={invoice.error} notFound={invoiceId === null} onRetry={() => void invoice.refetch()}>

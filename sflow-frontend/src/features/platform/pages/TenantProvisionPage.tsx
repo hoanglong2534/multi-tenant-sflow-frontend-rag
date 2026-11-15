@@ -236,7 +236,7 @@ export function TenantProvisionPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('screens.SCR-14')} description={t('provision.description')} breadcrumb={[{ title: t('screens.SCR-13') }, { title: t('screens.SCR-14') }]} />
+      <PageHeader title={t('common:screens.SCR-14')} description={t('provision.description')} breadcrumb={[{ title: t('common:screens.SCR-13') }, { title: t('common:screens.SCR-14') }]} />
       <QueryStateView isLoading={packages.isLoading || contactRequest.isLoading} error={packages.error} onRetry={() => void packages.refetch()}>
         {activePackages.length === 0 ? (
           <Result

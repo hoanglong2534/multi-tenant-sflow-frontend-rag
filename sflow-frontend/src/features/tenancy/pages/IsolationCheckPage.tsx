@@ -60,7 +60,7 @@ export function IsolationCheckPage() {
   return (
     <PageContainer>
       <PageHeader
-        title={t('screens.SCR-28')}
+        title={t('common:screens.SCR-28')}
         description={t('isolation.description')}
         extra={
           <Flex align="center" gap={token.marginXS}>

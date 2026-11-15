@@ -284,7 +284,7 @@ export function WorkflowListPage() {
   return (
     <PageContainer>
       <PageHeader
-        title={t('screens.SCR-45')}
+        title={t('common:screens.SCR-45')}
         description={t('list.description')}
         extra={
           canEdit ? (

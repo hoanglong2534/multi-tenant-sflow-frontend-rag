@@ -200,7 +200,7 @@ export function ResourceMonitorPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('screens.SCR-21')} description={t('monitoring.description')} />
+      <PageHeader title={t('common:screens.SCR-21')} description={t('monitoring.description')} />
       <SectionCard>
         <FilterBar
           chips={chips}

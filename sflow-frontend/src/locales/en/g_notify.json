@@ -1,7 +1,4 @@
 {
-  "screens": {
-    "SCR-07": "Notification center"
-  },
   "type": {
     "TICKET_ASSIGNED": "Assigned to you",
     "TICKET_APPROVED": "Request approved",

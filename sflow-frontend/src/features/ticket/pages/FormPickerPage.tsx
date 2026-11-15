@@ -145,7 +145,7 @@ export function FormPickerPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('screens.SCR-51')} description={t('picker.description')} />
+      <PageHeader title={t('common:screens.SCR-51')} description={t('picker.description')} />
       {quota && blocked ? (
         <Alert
           type="error"

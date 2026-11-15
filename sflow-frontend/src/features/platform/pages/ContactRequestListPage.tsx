@@ -112,7 +112,7 @@ export function ContactRequestListPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('screens.SCR-71')} description={t('contactRequests.description')} />
+      <PageHeader title={t('common:screens.SCR-71')} description={t('contactRequests.description')} />
       <SectionCard>
         <FilterBar chips={chips} onClearAll={params.clearFilters}>
           <SearchInput

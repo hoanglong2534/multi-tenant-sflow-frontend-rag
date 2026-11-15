@@ -139,7 +139,7 @@ export function FormVersionHistoryPage() {
       <PageHeader
         title={t('versions.title', { name: formName })}
         description={t('versions.description')}
-        breadcrumb={[{ title: <TransitionLink to={screenPath('SCR-40')}>{t('screens.SCR-40')}</TransitionLink> }, { title: formName }, { title: t('screens.SCR-44') }]}
+        breadcrumb={[{ title: <TransitionLink to={screenPath('SCR-40')}>{t('common:screens.SCR-40')}</TransitionLink> }, { title: formName }, { title: t('common:screens.SCR-44') }]}
       />
       <QueryStateView isLoading={versions.isLoading || form.isLoading} error={versions.error ?? form.error} onRetry={() => void versions.refetch()}>
         <SectionCard extra={<ColumnToggle columns={[{ key: WORKFLOW_COLUMN, label: t('list.workflow') }]} visible={visibleOptional} onChange={setVisibleOptional} />}>

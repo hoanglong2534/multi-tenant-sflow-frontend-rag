@@ -226,7 +226,7 @@ export function InvoiceListPage() {
   return (
     <PageContainer>
       <PageHeader
-        title={t('screens.SCR-17')}
+        title={t('common:screens.SCR-17')}
         description={t('invoices.description')}
         extra={
           <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}>

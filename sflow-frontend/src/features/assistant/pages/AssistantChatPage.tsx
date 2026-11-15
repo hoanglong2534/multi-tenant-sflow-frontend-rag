@@ -325,7 +325,7 @@ export function AssistantChatPage() {
 
   const content = (
     <>
-      <PageHeader title={t('screens.SCR-64')} extra={headerExtra} />
+      <PageHeader title={t('common:screens.SCR-64')} extra={headerExtra} />
       {chatArea}
       <SourceModal source={openedSource} snapshot onClose={() => setOpenedSource(null)} />
     </>

@@ -180,11 +180,11 @@ export function TenantDetailPage() {
               <StatusTag tone={TENANT_STATUS_TONE[info.status]}>{t(`tenantStatus.${info.status}`)}</StatusTag>
             </Space>
           ) : (
-            t('screens.SCR-15')
+            t('common:screens.SCR-15')
           )
         }
         description={subtitle}
-        breadcrumb={[{ title: t('screens.SCR-13') }, { title: info?.tenantName ?? t('screens.SCR-15') }]}
+        breadcrumb={[{ title: t('common:screens.SCR-13') }, { title: info?.tenantName ?? t('common:screens.SCR-15') }]}
         extra={
           detail ? (
             <TenantHeaderActions

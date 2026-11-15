@@ -171,7 +171,7 @@ export function OrgLevelPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('screens.SCR-30')} description={t('levels.description')} extra={canEdit && serverLevels.length > 0 ? headerAction : null} />
+      <PageHeader title={t('common:screens.SCR-30')} description={t('levels.description')} extra={canEdit && serverLevels.length > 0 ? headerAction : null} />
       <SectionCard>{renderBody()}</SectionCard>
       <OrgLevelFormModal
         open={formState.mode !== 'closed'}

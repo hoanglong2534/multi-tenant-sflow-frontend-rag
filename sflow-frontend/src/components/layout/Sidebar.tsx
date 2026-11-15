@@ -21,7 +21,7 @@ import type { MenuProps } from 'antd';
 import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { pathOf, screenOf, type MenuGroup } from '@/config/screens';
+import { pathOf, type MenuGroup } from '@/config/screens';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 
 import type { MenuEntry } from './menu/menuTypes';
@@ -62,10 +62,7 @@ export function Sidebar({ tree, entries, tenantCode, selected, onNavigate }: Sid
   const navigate = useAppNavigate();
 
   const items = useMemo<MenuProps['items']>(() => {
-    const label = (entry: MenuEntry) => {
-      const { ns } = screenOf(entry.code);
-      return t(`${ns}:screens.${entry.code}`);
-    };
+    const label = (entry: MenuEntry) => t(`common:screens.${entry.code}`);
     const top = entries
       .filter((entry) => entry.group === null)
       .map((entry) => ({ key: entry.code, icon: <DashboardOutlined />, label: label(entry) }));

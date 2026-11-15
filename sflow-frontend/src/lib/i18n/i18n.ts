@@ -1,7 +1,7 @@
 /**
  * Khởi tạo react-i18next: 10 không gian tên — `common` và 9 tệp theo từng nhóm chức năng (a_platform … i_assistant).
- * Tiếng Việt (mặc định) gộp sẵn vào bản dựng để màn đầu hiện ngay; tiếng Anh tách thành khối riêng, chỉ tải khi có người
- * chọn — gói tải đầu nhẹ đi gần một nửa phần bản dịch.
+ * Chỉ ba tệp tiếng Việt mà khung trang và màn đăng nhập cần (`common`, `b_auth`, `g_notify`) gộp sẵn vào bản dựng;
+ * bảy tệp còn lại và toàn bộ tiếng Anh tách thành khối riêng, tải cùng lúc với mã của trang cần tới chúng.
  *
  * Ngôn ngữ lấy từ đâu: người dùng doanh nghiệp → ngôn ngữ lưu trong hồ sơ; quản trị viên nền tảng và người chưa
  * đăng nhập → lựa chọn lưu ở trình duyệt; mặc định tiếng Việt.
@@ -9,89 +9,92 @@
 import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
-import viAPlatform from '@/locales/vi/a_platform.json';
 import viBAuth from '@/locales/vi/b_auth.json';
-import viCOrg from '@/locales/vi/c_org.json';
 import viCommon from '@/locales/vi/common.json';
-import viDForm from '@/locales/vi/d_form.json';
-import viEWorkflow from '@/locales/vi/e_workflow.json';
-import viFTicket from '@/locales/vi/f_ticket.json';
 import viGNotify from '@/locales/vi/g_notify.json';
-import viHReport from '@/locales/vi/h_report.json';
-import viIAssistant from '@/locales/vi/i_assistant.json';
 import { isLanguage, type Language } from '@/types/enums';
 
-/** Tên các không gian tên dịch — mỗi tên ứng với một tệp JSON trong `locales/vi` và `locales/en`. */
-const NAMESPACES = [
-  'common',
-  'a_platform',
-  'b_auth',
-  'c_org',
-  'd_form',
-  'e_workflow',
-  'f_ticket',
-  'g_notify',
-  'h_report',
-  'i_assistant',
-] as const;
+/** Không gian tên nạp sẵn: chữ dùng chung, màn đăng nhập và chuông thông báo trên khung trang. */
+const EAGER_NAMESPACES = ['common', 'b_auth', 'g_notify'] as const;
 
-/** Ngôn ngữ mặc định khi chưa có lựa chọn nào. */
+/** Không gian tên của từng nhóm chức năng — chỉ tải khi mở trang thuộc nhóm đó. */
+export type LazyNamespace = 'a_platform' | 'c_org' | 'd_form' | 'e_workflow' | 'f_ticket' | 'h_report' | 'i_assistant';
+
+/** Ngôn ngữ mặc định khi chưa có lựa chọn nào; cũng là ngôn ngữ dự phòng khi thiếu một câu dịch. */
 export const DEFAULT_LANGUAGE: Language = 'vi';
 
-/** Bản dịch tiếng Việt, theo không gian tên — gộp sẵn vào bản dựng. */
+/** Bản dịch tiếng Việt gộp sẵn vào bản dựng, theo không gian tên. */
 const resources = {
   vi: {
     common: viCommon,
-    a_platform: viAPlatform,
     b_auth: viBAuth,
-    c_org: viCOrg,
-    d_form: viDForm,
-    e_workflow: viEWorkflow,
-    f_ticket: viFTicket,
     g_notify: viGNotify,
-    h_report: viHReport,
-    i_assistant: viIAssistant,
   },
 } as const;
 
 /**
- * Bộ nạp lười các tệp dịch của ngôn ngữ khác tiếng Việt, khoá là đường dẫn tệp (ví dụ `/src/locales/en/common.json`).
- * Vite tách mỗi tệp thành một khối riêng và chỉ tải khi hàm được gọi.
+ * Bộ nạp lười các tệp dịch, khoá là đường dẫn tệp (ví dụ `/src/locales/en/common.json`).
+ * Vite tách mỗi tệp thành một khối riêng và chỉ tải khi hàm được gọi. Ba tệp tiếng Việt đã gộp sẵn thì loại ra.
  */
-const LAZY_BUNDLES = import.meta.glob<Record<string, unknown>>('/src/locales/en/*.json', { import: 'default' });
+const LAZY_BUNDLES = import.meta.glob<Record<string, unknown>>(
+  ['/src/locales/*/*.json', '!/src/locales/vi/common.json', '!/src/locales/vi/b_auth.json', '!/src/locales/vi/g_notify.json'],
+  { import: 'default' },
+);
 
-/** Ngôn ngữ đang tải dở — gọi lại cùng ngôn ngữ thì chờ chung một lần tải. */
-const pendingLoads = new Map<Language, Promise<void>>();
+/** Tệp dịch đang tải dở, khoá `ngôn ngữ/không gian tên` — gọi lại cùng tệp thì chờ chung một lần tải. */
+const pendingLoads = new Map<string, Promise<void>>();
 
-/** Đọc tên không gian tên từ đường dẫn tệp dịch: `/src/locales/en/c_org.json` → `c_org`. */
-function namespaceOfPath(path: string): string {
-  const fileName = path.split('/').pop() ?? '';
-  return fileName.replace(/\.json$/, '');
-}
+/** Không gian tên của các trang đã mở — khi đổi ngôn ngữ phải tải thêm bản dịch của chúng. */
+const requestedNamespaces = new Set<LazyNamespace>();
 
-async function fetchBundles(language: Language): Promise<void> {
-  const prefix = `/src/locales/${language}/`;
-  const entries = Object.entries(LAZY_BUNDLES).filter(([path]) => path.startsWith(prefix));
-  if (entries.length !== NAMESPACES.length) {
-    throw new Error(`Ngôn ngữ "${language}" có ${entries.length} tệp dịch, cần đủ ${NAMESPACES.length}`);
-  }
-  const bundles = await Promise.all(entries.map(async ([path, load]) => ({ namespace: namespaceOfPath(path), data: await load() })));
-  for (const { namespace, data } of bundles) {
-    i18next.addResourceBundle(language, namespace, data, true, true);
-  }
+/**
+ * Ngôn ngữ giao diện đang hướng tới: đổi ngay khi bắt đầu tải một ngôn ngữ, trước cả lúc giao diện đổi xong,
+ * để trang mở trong lúc đó cũng tải bản dịch của ngôn ngữ mới.
+ */
+let targetLanguage: Language = DEFAULT_LANGUAGE;
+
+/** Tải một tệp dịch và đưa vào i18next; đã có sẵn thì trả ngay. */
+function loadBundle(language: Language, namespace: string): Promise<void> {
+  if (i18next.hasResourceBundle(language, namespace)) return Promise.resolve();
+  const key = `${language}/${namespace}`;
+  const pending = pendingLoads.get(key);
+  if (pending) return pending;
+  const loader = LAZY_BUNDLES[`/src/locales/${language}/${namespace}.json`];
+  if (!loader) return Promise.reject(new Error(`Không có tệp dịch "${namespace}" của ngôn ngữ "${language}"`));
+  const load = loader()
+    .then((data) => {
+      i18next.addResourceBundle(language, namespace, data, true, true);
+    })
+    .finally(() => pendingLoads.delete(key));
+  pendingLoads.set(key, load);
+  return load;
 }
 
 /**
- * Bảo đảm bản dịch của `language` đã nạp xong trước khi đổi sang ngôn ngữ đó. Tiếng Việt có sẵn nên trả ngay.
- * Lỗi mạng khi tải khối dịch thì ném lỗi — người gọi quyết định giữ ngôn ngữ cũ hay báo lỗi.
+ * Bảo đảm bản dịch của các không gian tên đã nạp xong trước khi vẽ trang dùng chúng: luôn có tiếng Việt (ngôn ngữ
+ * dự phòng) và thêm ngôn ngữ đang dùng nếu khác tiếng Việt. Lỗi mạng thì ném lỗi như khi không tải được mã của trang.
  */
-export function loadLanguage(language: Language): Promise<void> {
-  if (i18next.hasResourceBundle(language, 'common')) return Promise.resolve();
-  const pending = pendingLoads.get(language);
-  if (pending) return pending;
-  const load = fetchBundles(language).finally(() => pendingLoads.delete(language));
-  pendingLoads.set(language, load);
-  return load;
+export async function loadNamespaces(namespaces: readonly LazyNamespace[]): Promise<void> {
+  if (namespaces.length === 0) return;
+  for (const namespace of namespaces) requestedNamespaces.add(namespace);
+  const languages = targetLanguage === DEFAULT_LANGUAGE ? [DEFAULT_LANGUAGE] : [DEFAULT_LANGUAGE, targetLanguage];
+  await Promise.all(languages.flatMap((language) => namespaces.map((namespace) => loadBundle(language, namespace))));
+}
+
+/**
+ * Bảo đảm bản dịch của `language` đã nạp xong trước khi đổi sang ngôn ngữ đó: các tệp nạp sẵn và tệp của những trang
+ * đã mở. Lỗi mạng khi tải khối dịch thì ném lỗi — người gọi quyết định giữ ngôn ngữ cũ hay báo lỗi.
+ */
+export async function loadLanguage(language: Language): Promise<void> {
+  targetLanguage = language;
+  const namespaces = [...EAGER_NAMESPACES, ...requestedNamespaces];
+  try {
+    await Promise.all(namespaces.map((namespace) => loadBundle(language, namespace)));
+  } catch (error) {
+    // Tải hỏng thì giao diện giữ ngôn ngữ cũ — trang mở sau đó không được cố tải ngôn ngữ vừa hỏng
+    targetLanguage = currentLanguage();
+    throw error;
+  }
 }
 
 void i18next.use(initReactI18next).init({
@@ -99,12 +102,17 @@ void i18next.use(initReactI18next).init({
   lng: DEFAULT_LANGUAGE,
   fallbackLng: DEFAULT_LANGUAGE,
   supportedLngs: ['vi', 'en'],
-  ns: NAMESPACES,
+  ns: EAGER_NAMESPACES,
   defaultNS: 'common',
   // React tự thoát chuỗi khi hiển thị — không thoát hai lần. KHÔNG có chỗ nào chèn HTML thô.
   interpolation: { escapeValue: false },
   returnNull: false,
   initImmediate: false,
+});
+
+// Giao diện đổi ngôn ngữ xong (kể cả khi lùi về tiếng Việt vì tải hỏng) thì ngôn ngữ hướng tới theo đúng ngôn ngữ thật
+i18next.on('languageChanged', (language) => {
+  if (isLanguage(language)) targetLanguage = language;
 });
 
 /** Thực thể i18next đã khởi tạo, dùng chung toàn ứng dụng. */

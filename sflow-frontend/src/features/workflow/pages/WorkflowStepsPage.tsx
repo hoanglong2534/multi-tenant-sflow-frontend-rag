@@ -257,7 +257,7 @@ export function WorkflowStepsPage() {
   let title = t('editor.createTitle');
   if (copyFromId !== null) title = t('editor.cloneTitle');
   // Tên quy trình đã ở thẻ đầu trang (sửa được tại chỗ) — tiêu đề trang dùng tên màn để không lặp
-  if (editingId !== null) title = t('screens.SCR-46');
+  if (editingId !== null) title = t('common:screens.SCR-46');
 
   let content;
   if (workflowQuery.isLoading) {
@@ -272,7 +272,7 @@ export function WorkflowStepsPage() {
     content = <WorkflowCreateForm key={copyFromId ?? 'new'} source={workflow} onCreated={openCreated} onCancel={backToList} />;
   }
 
-  const breadcrumb = [{ title: t('screens.SCR-45') }, { title: editingId !== null && workflow ? workflow.workflowName : title }];
+  const breadcrumb = [{ title: t('common:screens.SCR-45') }, { title: editingId !== null && workflow ? workflow.workflowName : title }];
   return (
     <PageContainer>
       <PageHeader title={title} description={editingId === null ? t('editor.createDescription') : undefined} breadcrumb={breadcrumb} />

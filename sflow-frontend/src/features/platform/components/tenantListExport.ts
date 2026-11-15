@@ -67,6 +67,6 @@ export async function exportTenantList(query: TenantListQuery, t: TFunction<'a_p
     t('tenants.column.schema'),
     t('tenants.column.provisionError'),
   ];
-  const sheet = { name: t('screens.SCR-13'), header, rows: rows.map((row) => toCells(row, t)) };
+  const sheet = { name: t('common:screens.SCR-13'), header, rows: rows.map((row) => toCells(row, t)) };
   return toXlsxFile([sheet], `doanh-nghiep-${toApiDate(new Date())}.xlsx`);
 }

@@ -1,11 +1,4 @@
 {
-  "screens": {
-    "SCR-45": "Workflows",
-    "SCR-46": "Workflow steps",
-    "SCR-47": "Step details",
-    "SCR-48": "Step conditions",
-    "SCR-49": "Workflow diagram"
-  },
   "status": {
     "DRAFT": "Draft",
     "PUBLISHED": "In use",

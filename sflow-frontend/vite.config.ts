@@ -60,7 +60,7 @@ function excludeDevOnly(): Plugin {
  * Máy chủ dev từ chối địa chỉ `/__open-in-editor`. Vite ≤ 6.4.3 mở trình soạn thảo qua gói `launch-editor` có lỗ hổng
  * chạy lệnh tuỳ ý trên Windows (GHSA-698v-4r3x-3vcv, GHSA-r825-w8mm-5pxw) — một trang web lạ chỉ cần gọi tới
  * localhost:5173 là chạm được. Ứng dụng không dùng tính năng này (chỉ là nút "mở tệp" trên lớp báo lỗi của Vite).
- * Giữ cả sau khi nâng Vite lên bản vá.
+ * Đã nâng lên bản vá 6.4.5 — vẫn giữ, tính năng không dùng thì đóng.
  */
 function blockOpenInEditor(): Plugin {
   return {

@@ -72,14 +72,6 @@
     "acknowledge": "I have read and understood this notice",
     "confirm": "Confirm and continue"
   },
-  "screens": {
-    "SCR-01": "Platform sign-in",
-    "SCR-02": "Tenant sign-in",
-    "SCR-03": "Forgot password",
-    "SCR-04": "Reset password",
-    "SCR-05": "Change password",
-    "SCR-06": "Personal profile"
-  },
   "profile": {
     "description": "View your information and update the fields you may change.",
     "changeAvatar": "Change photo",

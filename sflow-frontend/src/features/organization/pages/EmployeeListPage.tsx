@@ -340,7 +340,7 @@ export function EmployeeListPage() {
   return (
     <PageContainer>
       <PageHeader
-        title={t('screens.SCR-35')}
+        title={t('common:screens.SCR-35')}
         description={t('users.description')}
         extra={
           canCreate ? (

@@ -196,7 +196,7 @@ export function PlatformAuditLogPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('screens.SCR-24')} description={t('platformAudit.description')} />
+      <PageHeader title={t('common:screens.SCR-24')} description={t('platformAudit.description')} />
       <SectionCard>
         <FilterBar
           chips={chips}

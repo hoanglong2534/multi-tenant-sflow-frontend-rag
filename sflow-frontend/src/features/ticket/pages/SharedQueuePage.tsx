@@ -138,7 +138,7 @@ export function SharedQueuePage() {
   return (
     <PageContainer>
       <PageHeader
-        title={t('screens.SCR-58')}
+        title={t('common:screens.SCR-58')}
         extra={
           // Chỉ hiện số khi đã tải xong — đang tải mà hiện "0 việc" dễ hiểu nhầm là hàng đợi trống
           queue.data ? (

@@ -8,7 +8,7 @@ import { Breadcrumb, Button, Drawer, Flex, Grid, theme, type InputRef } from 'an
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { screenOf, type MenuGroup, type ScreenCode } from '@/config/screens';
+import type { MenuGroup, ScreenCode } from '@/config/screens';
 import { layoutSize } from '@/lib/theme/tokens';
 
 import { AccountMenu } from './AccountMenu';
@@ -43,7 +43,7 @@ export function TopBar({ tree, tenantCode, current, currentGroup, onOpenMenu }: 
   const crumbs = [
     { title: t('common:brand.name') },
     ...(currentGroup ? [{ title: t(`common:menu.group.${currentGroup}`) }] : []),
-    ...(current ? [{ title: t(`${screenOf(current).ns}:screens.${current}`) }] : []),
+    ...(current ? [{ title: t(`common:screens.${current}`) }] : []),
   ];
 
   return (

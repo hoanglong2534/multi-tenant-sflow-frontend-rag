@@ -196,7 +196,7 @@ export function ProfilePage() {
   else content = <ProfileEditor key={profile.data.username} profile={profile.data} />;
   return (
     <PageContainer>
-      <PageHeader title={t('screens.SCR-06')} description={t('profile.description')} />
+      <PageHeader title={t('common:screens.SCR-06')} description={t('profile.description')} />
       {content}
     </PageContainer>
   );

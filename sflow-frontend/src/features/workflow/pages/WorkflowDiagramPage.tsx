@@ -173,7 +173,7 @@ export function WorkflowDiagramPage() {
   const id = Number.parseInt(workflowId ?? '', 10);
   const workflowQuery = useWorkflow(Number.isInteger(id) && id > 0 ? id : null);
   const workflow = workflowQuery.data;
-  const title = workflow ? t('diagram.title', { name: workflow.workflowName }) : t('screens.SCR-49');
+  const title = workflow ? t('diagram.title', { name: workflow.workflowName }) : t('common:screens.SCR-49');
 
   let content;
   if (workflowQuery.isLoading) {
@@ -188,7 +188,7 @@ export function WorkflowDiagramPage() {
     <PageContainer>
       <PageHeader
         title={title}
-        breadcrumb={[{ title: t('screens.SCR-45') }, { title: workflow?.workflowName ?? '' }, { title: t('screens.SCR-49') }]}
+        breadcrumb={[{ title: t('common:screens.SCR-45') }, { title: workflow?.workflowName ?? '' }, { title: t('common:screens.SCR-49') }]}
         extra={
           canEdit && workflow ? (
             <Button onClick={() => navigate(screenPath('SCR-46', { workflowId: workflow.id }))}>{t('diagram.edit')}</Button>

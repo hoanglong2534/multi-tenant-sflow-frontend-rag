@@ -193,7 +193,7 @@ export function RoleListPage() {
   return (
     <PageContainer>
       <PageHeader
-        title={t('screens.SCR-33')}
+        title={t('common:screens.SCR-33')}
         description={t('roles.description')}
         extra={
           canEdit ? (

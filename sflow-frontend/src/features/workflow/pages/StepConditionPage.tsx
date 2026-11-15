@@ -322,10 +322,10 @@ export function StepConditionPage() {
     content = <ConditionEditor key={step.id} workflow={workflow} step={step} fields={fieldsQuery.data ?? []} />;
   }
 
-  const title = step ? t('conditions.title', { name: step.stepName }) : t('screens.SCR-48');
+  const title = step ? t('conditions.title', { name: step.stepName }) : t('common:screens.SCR-48');
   return (
     <PageContainer>
-      <PageHeader title={title} breadcrumb={[{ title: t('screens.SCR-45') }, { title: workflow?.workflowName ?? '' }, { title }]} />
+      <PageHeader title={title} breadcrumb={[{ title: t('common:screens.SCR-45') }, { title: workflow?.workflowName ?? '' }, { title }]} />
       {content}
     </PageContainer>
   );

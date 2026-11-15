@@ -250,7 +250,7 @@ export function OrgChartPage() {
   return (
     <PageContainer>
       <PageHeader
-        title={t('screens.SCR-31')}
+        title={t('common:screens.SCR-31')}
         description={t('chart.description')}
         extra={
           <Space wrap>

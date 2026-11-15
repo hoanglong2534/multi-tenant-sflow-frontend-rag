@@ -188,7 +188,7 @@ export function PackageFormPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={title} breadcrumb={[{ title: t('screens.SCR-11') }, { title }]} />
+      <PageHeader title={title} breadcrumb={[{ title: t('common:screens.SCR-11') }, { title }]} />
       <QueryStateView isLoading={isEdit && existing.isLoading} error={existing.error} onRetry={() => void existing.refetch()}>
         <Form<PackageFormValues> form={form} layout="vertical" initialValues={CREATE_DEFAULTS} onFinish={(values) => void submit(values)} disabled={saving}>
           <Flex vertical gap={token.marginLG}>

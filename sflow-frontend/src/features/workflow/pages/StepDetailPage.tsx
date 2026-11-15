@@ -38,7 +38,7 @@ export function StepDetailPage() {
 
   const backToSteps = () => navigate(screenPath('SCR-46', { workflowId: workflowId ?? 0 }));
 
-  let title = isCreating ? t('step.createTitle') : t('screens.SCR-47');
+  let title = isCreating ? t('step.createTitle') : t('common:screens.SCR-47');
   if (step) title = t('step.editTitle', { n: step.stepOrder, name: step.stepName });
 
   let content;
@@ -70,7 +70,7 @@ export function StepDetailPage() {
       <PageHeader
         title={title}
         description={t('step.description')}
-        breadcrumb={[{ title: t('screens.SCR-45') }, { title: workflow?.workflowName ?? '' }, { title }]}
+        breadcrumb={[{ title: t('common:screens.SCR-45') }, { title: workflow?.workflowName ?? '' }, { title }]}
       />
       {content}
     </PageContainer>

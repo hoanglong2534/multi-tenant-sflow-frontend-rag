@@ -1,14 +1,4 @@
 {
-  "screens": {
-    "SCR-51": "Chọn mẫu đơn",
-    "SCR-52": "Soạn đơn và sửa nháp",
-    "SCR-53": "Danh sách đơn",
-    "SCR-54": "Chi tiết đơn và dòng thời gian",
-    "SCR-55": "Hiệu chỉnh và gửi lại",
-    "SCR-56": "Đề nghị chờ tôi quyết định",
-    "SCR-57": "Uỷ quyền phê duyệt",
-    "SCR-58": "Hàng đợi việc chung"
-  },
   "status": {
     "DRAFT": "Nháp",
     "PENDING": "Chờ xử lý",

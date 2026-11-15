@@ -1,13 +1,4 @@
 {
-  "screens": {
-    "SCR-61": "Knowledge base",
-    "SCR-62": "Upload and share documents",
-    "SCR-63": "Language model key",
-    "SCR-64": "Assistant chat",
-    "SCR-67": "Knowledge document details",
-    "SCR-68": "Chat history",
-    "SCR-69": "Assistant usage and knowledge quotas"
-  },
   "status": {
     "UPLOADED": "Queued",
     "PROCESSING": "Processing",

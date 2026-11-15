@@ -191,7 +191,7 @@ export function RevenueReportPage() {
   return (
     <PageContainer>
       <PageHeader
-        title={t('screens.SCR-26')}
+        title={t('common:screens.SCR-26')}
         description={t('revenue.description')}
         extra={<ExportButton disabled={!isValid} onExport={() => platformReportApi.exportRevenue(query)} />}
       />

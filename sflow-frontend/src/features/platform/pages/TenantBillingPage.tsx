@@ -201,7 +201,7 @@ export function TenantBillingPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('screens.SCR-66')} description={t('billing.description')} />
+      <PageHeader title={t('common:screens.SCR-66')} description={t('billing.description')} />
       <QueryStateView isLoading={overview.isLoading} error={overview.error} onRetry={() => void overview.refetch()}>
         <SectionCard>
           <Descriptions

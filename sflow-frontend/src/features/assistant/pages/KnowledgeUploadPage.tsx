@@ -615,7 +615,7 @@ export function KnowledgeUploadPage() {
   const document = documentQuery.data;
   return (
     <PageContainer>
-      <PageHeader title={document ? t('edit.title', { name: document.docName }) : t('screens.SCR-62')} description={t('edit.description')} />
+      <PageHeader title={document ? t('edit.title', { name: document.docName }) : t('common:screens.SCR-62')} description={t('edit.description')} />
       {document ? <EditMode key={document.id} document={document} /> : <Skeleton active />}
     </PageContainer>
   );

@@ -3,9 +3,11 @@
  * `preload()` tải trước mã của trang (dùng chung một lời gọi với React.lazy) — hiệu ứng chuyển màn
  * gọi nó trước khi chụp ảnh màn mới, để ảnh đó là màn thật chứ không phải khung xương.
  * Không tải được mã của trang vì vừa có bản deploy mới (tệp cũ đã mất) thì tự tải lại cả trang một lần.
+ * Bản dịch của nhóm chức năng mà trang cần được tải cùng lúc với mã, nên trang không bao giờ vẽ ra khi chưa có chữ.
  */
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 
+import { loadNamespaces, type LazyNamespace } from '@/lib/i18n/i18n';
 import { clearChunkReloadFlag, isChunkLoadError, reloadOnceForNewVersion } from '@/utils/route/chunkLoadError';
 
 /** Thành phần trang tải lười, kèm hàm `preload()` để tải trước mã. */
@@ -14,12 +16,17 @@ export type LazyPage = LazyExoticComponent<ComponentType> & { preload: () => Pro
 /**
  * Tạo trang tải lười từ một mô-đun có xuất có tên.
  * @param exportName tên xuất của thành phần trang trong mô-đun, ví dụ `'AuditLogPage'`.
+ * @param namespaces các tệp dịch nạp lười mà trang dùng; bỏ trống khi trang chỉ dùng chữ nạp sẵn.
  */
-export function lazyPage<M extends object>(loader: () => Promise<M>, exportName: keyof M & string): LazyPage {
+export function lazyPage<M extends object>(
+  loader: () => Promise<M>,
+  exportName: keyof M & string,
+  namespaces: readonly LazyNamespace[] = [],
+): LazyPage {
   let loading: Promise<M> | null = null;
   const load = () => {
-    loading ??= loader()
-      .then((module) => {
+    loading ??= Promise.all([loader(), loadNamespaces(namespaces)])
+      .then(([module]) => {
         clearChunkReloadFlag();
         return module;
       })

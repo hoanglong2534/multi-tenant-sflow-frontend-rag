@@ -431,7 +431,8 @@ Trang **không tự viết `try/catch`**. Thao tác ghi dùng `useAppMutation`; 
 **Ngôn ngữ**
 
 - Tiếng Việt và tiếng Anh, đổi ngay không tải lại. Người dùng doanh nghiệp: lưu vào hồ sơ trên máy chủ. Quản trị nền tảng và người chưa đăng nhập: lưu ở trình duyệt.
-- Chữ nằm ở `src/locales/{vi,en}/`, 10 tệp mỗi ngôn ngữ: `common.json` (chữ chung và mọi mã `MSG-*`) cùng 9 tệp theo phân hệ (`a_platform` … `i_assistant`).
+- Chữ nằm ở `src/locales/{vi,en}/`, 10 tệp mỗi ngôn ngữ: `common.json` (chữ chung và mọi mã `MSG-*`) cùng 9 tệp theo phân hệ (`a_platform` … `i_assistant`). Tên của mọi màn (`screens.SCR-xx`) nằm ở `common.json`.
+- Gói tải đầu chỉ chứa ba tệp tiếng Việt mà khung trang và màn đăng nhập cần (`common`, `b_auth`, `g_notify`). Các tệp còn lại — và toàn bộ tiếng Anh — tải cùng lúc với trang dùng chúng: mỗi trang khai tệp dịch của mình ở hằng `NS` trong `src/routes/pageRegistry.ts`. Thành phần dùng chung (`components/`, `lib/`, `hooks/`) chỉ dùng ba tệp nạp sẵn.
 - **Không viết chữ hiển thị thẳng vào JSX.** Mọi chuỗi qua `t()` hoặc `<Trans>`.
 - Tệp `vi` và `en` cùng tên phải có **cùng tập khoá và cùng tham số `{{...}}`**.
 
@@ -560,7 +561,7 @@ Ví dụ màn _Báo cáo đơn_ (đang giữ chỗ):
 4. **Bộ mock:** `src/testing/mocks/reportMockApi.ts`; cổng nạp nó bằng `import('@/testing/mocks/reportMockApi')`.
 5. **Hook:** `features/report/api/reportQueries.ts`, dùng `useQuery` hoặc `useAppMutation`.
 6. **Trang:** thay nội dung giữ chỗ trong `features/report/pages/TicketReportPage.tsx`, dùng `PageContainer`, `PageHeader`, `QueryStateView`.
-7. **Chữ:** thêm khoá vào `src/locales/vi/h_report.json` và `en/h_report.json`.
+7. **Chữ:** thêm khoá vào `src/locales/vi/h_report.json` và `en/h_report.json`. Trang dùng chữ của phân hệ khác thì khai thêm tệp đó ở `NS` của `pageRegistry.ts` — thiếu thì màn hiện nguyên khoá dịch.
 8. **Kiểm thử:** thêm tệp vào `e2e/journeys/`.
 9. **Công nghệ mới** (thư viện, API trình duyệt) thì ghi vào `docs/frontend-technologies.md`.
 

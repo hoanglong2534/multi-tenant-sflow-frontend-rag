@@ -1,12 +1,4 @@
 {
-  "screens": {
-    "SCR-10": "Platform dashboard",
-    "SCR-26": "Platform revenue report",
-    "SCR-27": "Tenant growth report",
-    "SCR-29": "Tenant dashboard",
-    "SCR-59": "Requests by unit, category and status",
-    "SCR-60": "Processing time report"
-  },
   "chart": {
     "other": "Other"
   },

@@ -205,7 +205,7 @@ export function PositionListPage() {
   return (
     <PageContainer>
       <PageHeader
-        title={t('screens.SCR-32')}
+        title={t('common:screens.SCR-32')}
         description={t('positions.description')}
         extra={
           canEdit ? (

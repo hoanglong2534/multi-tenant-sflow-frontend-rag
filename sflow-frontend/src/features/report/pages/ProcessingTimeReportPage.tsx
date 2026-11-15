@@ -197,7 +197,7 @@ export function ProcessingTimeReportPage() {
   return (
     <PageContainer>
       <PageHeader
-        title={t('screens.SCR-60')}
+        title={t('common:screens.SCR-60')}
         description={t('processing.description')}
         extra={canExport ? <ExportButton disabled={!isValid} onExport={() => tenantReportApi.exportProcessingReport(query)} /> : null}
       />

@@ -310,7 +310,7 @@ export function EmployeeInfoForm({ profile, readOnly, onCreated, onLeave }: Empl
             extra={
               noDepartments ? (
                 <span>
-                  {t('userProfile.noDepartments')} <TransitionLink to={screenPath('SCR-31')}>{t('screens.SCR-31')}</TransitionLink>
+                  {t('userProfile.noDepartments')} <TransitionLink to={screenPath('SCR-31')}>{t('common:screens.SCR-31')}</TransitionLink>
                 </span>
               ) : undefined
             }
@@ -326,7 +326,7 @@ export function EmployeeInfoForm({ profile, readOnly, onCreated, onLeave }: Empl
             extra={
               noPositions ? (
                 <span>
-                  {t('userProfile.noPositions')} <TransitionLink to={screenPath('SCR-32')}>{t('screens.SCR-32')}</TransitionLink>
+                  {t('userProfile.noPositions')} <TransitionLink to={screenPath('SCR-32')}>{t('common:screens.SCR-32')}</TransitionLink>
                 </span>
               ) : undefined
             }

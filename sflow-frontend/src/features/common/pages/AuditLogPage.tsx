@@ -197,7 +197,7 @@ export function AuditLogPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('screens.SCR-38')} description={t('audit.description')} />
+      <PageHeader title={t('common:screens.SCR-38')} description={t('audit.description')} />
       <SectionCard>
         <FilterBar
           chips={chips}

@@ -72,14 +72,6 @@
     "acknowledge": "Tôi đã đọc và hiểu thông báo này",
     "confirm": "Xác nhận và tiếp tục"
   },
-  "screens": {
-    "SCR-01": "Đăng nhập nền tảng",
-    "SCR-02": "Đăng nhập tenant",
-    "SCR-03": "Quên mật khẩu",
-    "SCR-04": "Đặt lại mật khẩu",
-    "SCR-05": "Đổi mật khẩu",
-    "SCR-06": "Hồ sơ cá nhân"
-  },
   "profile": {
     "description": "Xem thông tin của bạn và cập nhật các trường được phép sửa.",
     "changeAvatar": "Đổi ảnh",

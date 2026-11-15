@@ -386,7 +386,7 @@ export function FormListPage() {
   return (
     <PageContainer>
       <PageHeader
-        title={t('screens.SCR-40')}
+        title={t('common:screens.SCR-40')}
         description={t('list.description')}
         extra={
           <Space size="large">

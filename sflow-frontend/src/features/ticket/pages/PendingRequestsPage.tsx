@@ -176,7 +176,7 @@ export function PendingRequestsPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('screens.SCR-56')} />
+      <PageHeader title={t('common:screens.SCR-56')} />
       <SectionCard>
         <Tabs
           activeKey={tab}

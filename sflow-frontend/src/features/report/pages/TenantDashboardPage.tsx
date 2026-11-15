@@ -384,8 +384,8 @@ function ReportLinks() {
   return (
     <SectionCard title={t('tenant.reportsTitle')}>
       <Flex wrap gap={`${token.marginXS}px ${token.marginLG}px`} data-testid="block-reports">
-        <TransitionLink to={screenPath('SCR-59')}>{t('screens.SCR-59')}</TransitionLink>
-        <TransitionLink to={screenPath('SCR-60')}>{t('screens.SCR-60')}</TransitionLink>
+        <TransitionLink to={screenPath('SCR-59')}>{t('common:screens.SCR-59')}</TransitionLink>
+        <TransitionLink to={screenPath('SCR-60')}>{t('common:screens.SCR-60')}</TransitionLink>
       </Flex>
     </SectionCard>
   );
@@ -436,7 +436,7 @@ export function TenantDashboardPage() {
     <PageContainer>
       <PageHeader
         title={greeting}
-        description={t('screens.SCR-29')}
+        description={t('common:screens.SCR-29')}
         extra={
           canCreate ? (
             <Button type="primary" onClick={() => navigate(screenPath('SCR-51'))}>

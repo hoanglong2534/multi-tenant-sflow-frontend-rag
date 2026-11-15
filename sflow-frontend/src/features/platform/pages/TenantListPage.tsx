@@ -320,7 +320,7 @@ export function TenantListPage() {
   return (
     <PageContainer>
       <PageHeader
-        title={t('screens.SCR-13')}
+        title={t('common:screens.SCR-13')}
         description={t('tenants.description')}
         extra={
           <Space wrap>

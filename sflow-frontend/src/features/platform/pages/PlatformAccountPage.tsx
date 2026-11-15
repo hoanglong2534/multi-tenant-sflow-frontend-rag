@@ -189,7 +189,7 @@ export function PlatformAccountPage() {
   return (
     <PageContainer>
       <PageHeader
-        title={t('screens.SCR-25')}
+        title={t('common:screens.SCR-25')}
         description={t('accounts.description')}
         extra={
           <Button type="primary" onClick={() => setCreating(true)}>

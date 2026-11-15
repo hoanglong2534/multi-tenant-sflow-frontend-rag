@@ -91,7 +91,7 @@ export function CategoryListPage() {
   return (
     <PageContainer>
       <PageHeader
-        title={t('screens.SCR-39')}
+        title={t('common:screens.SCR-39')}
         description={t('categories.description')}
         extra={
           <Button type="primary" onClick={() => setEditor(null)}>

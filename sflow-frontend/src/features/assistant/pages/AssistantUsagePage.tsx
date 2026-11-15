@@ -210,7 +210,7 @@ export function AssistantUsagePage() {
   return (
     <PageContainer>
       <PageHeader
-        title={t('screens.SCR-69')}
+        title={t('common:screens.SCR-69')}
         description={t('usage.description')}
         extra={
           data ? (

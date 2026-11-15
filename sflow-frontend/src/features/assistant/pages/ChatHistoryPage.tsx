@@ -326,7 +326,7 @@ export function ChatHistoryPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('screens.SCR-68')} description={t('history.description')} extra={askButton} />
+      <PageHeader title={t('common:screens.SCR-68')} description={t('history.description')} extra={askButton} />
       <SectionCard>
         <FilterBar chips={chips} onClearAll={params.clearFilters}>
           <Flex vertical gap={token.marginXXS}>

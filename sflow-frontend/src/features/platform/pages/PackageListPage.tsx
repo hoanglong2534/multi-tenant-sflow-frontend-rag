@@ -172,7 +172,7 @@ export function PackageListPage() {
   return (
     <PageContainer>
       <PageHeader
-        title={t('screens.SCR-11')}
+        title={t('common:screens.SCR-11')}
         description={t('packages.description')}
         extra={
           <Button type="primary" icon={<PlusOutlined />} onClick={() => navigate(pathOf('SCR-12'))}>

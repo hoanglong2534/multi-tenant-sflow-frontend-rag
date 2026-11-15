@@ -235,7 +235,7 @@ export function SchemaUpgradePage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('screens.SCR-22')} description={t('upgrades.description')} />
+      <PageHeader title={t('common:screens.SCR-22')} description={t('upgrades.description')} />
       <QueryStateView isLoading={versions.isLoading} error={versions.error} onRetry={() => void versions.refetch()}>
         <SectionCard>
           <Flex vertical gap={token.margin}>

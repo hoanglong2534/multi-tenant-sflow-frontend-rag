@@ -1,7 +1,4 @@
 {
-  "screens": {
-    "SCR-07": "Trung tâm thông báo"
-  },
   "type": {
     "TICKET_ASSIGNED": "Được giao xử lý",
     "TICKET_APPROVED": "Đơn được duyệt",

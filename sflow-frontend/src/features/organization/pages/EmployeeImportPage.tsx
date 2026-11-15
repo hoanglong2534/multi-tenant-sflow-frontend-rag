@@ -195,7 +195,7 @@ export function EmployeeImportPage() {
 
   return (
     <PageContainer>
-      <PageHeader title={t('screens.SCR-65')} description={t('userImport.description')} />
+      <PageHeader title={t('common:screens.SCR-65')} description={t('userImport.description')} />
       <Flex vertical gap={token.marginLG}>
         <Steps
           current={currentStep}

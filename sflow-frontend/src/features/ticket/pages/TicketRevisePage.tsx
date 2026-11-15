@@ -305,7 +305,7 @@ function ReviseEditor({ ticket, request, onLeaving }: ReviseEditorProps) {
         title={
           <Space wrap>
             <span style={{ fontFamily: token.fontFamilyCode }}>{ticket.ticketCode}</span>
-            <span>· {t('screens.SCR-55')}</span>
+            <span>· {t('common:screens.SCR-55')}</span>
             <TicketStatusTag status={ticket.status} />
           </Space>
         }
