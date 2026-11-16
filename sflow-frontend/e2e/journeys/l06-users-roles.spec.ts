@@ -1,7 +1,7 @@
 /**
  * Kiểm thử Vai trò và quyền, Nhân viên (danh sách, hồ sơ, các popup), Nhập nhân viên hàng loạt và Hồ sơ cá nhân. Chạy trên
  * dữ liệu mock. Dữ liệu mẫu BC Phong (testing/mocks/seed/tenants.ts): Gói Tiêu chuẩn tối đa 20 người, đang có 18 · bốn vai trò
- * mẫu — Quản trị doanh nghiệp (hệ thống, 38 quyền), Quản lý (15 quyền, chỉ `quanly` giữ), Nhân viên (6 quyền), Nhân sự · `admin`
+ * mẫu — Quản trị doanh nghiệp (hệ thống, 37 quyền), Quản lý (15 quyền, chỉ `quanly` giữ), Nhân viên (6 quyền), Nhân sự · `admin`
  * trưởng đơn vị gốc, `quanly` trưởng Phòng Kinh doanh · `bi.khoa` đang bị khoá · `nv04` đang khoá tạm.
  * Mỗi ca chạy trong ngữ cảnh trình duyệt mới nên dữ liệu luôn bắt đầu từ bản seed.
  */
@@ -92,7 +92,7 @@ test('Vai trò hệ thống có biểu tượng khoá, không có nút sửa, xo
 
   await systemRow.getByRole('link', { name: 'Quản trị doanh nghiệp', exact: true }).click();
   await expect(page.getByText('Đây là vai trò hệ thống')).toBeVisible();
-  await expect(page.getByTestId('permission-counter')).toHaveText('Đã chọn 38/38');
+  await expect(page.getByTestId('permission-counter')).toHaveText('Đã chọn 37/37');
   await expect(page.getByRole('button', { name: 'Lưu vai trò' })).toHaveCount(0);
 });
 
@@ -103,14 +103,14 @@ test('Tạo vai trò: mã gợi ý từ tên, tìm quyền không dấu, chọn 
   await expect(page.locator('#roleCode')).toHaveValue('KE_TOAN_TRUONG');
   await page.getByPlaceholder('Tìm quyền').fill('duyet');
   await page.getByRole('checkbox', { name: 'Duyệt, từ chối, yêu cầu hiệu chỉnh' }).check();
-  await expect(page.getByTestId('permission-counter')).toHaveText('Đã chọn 1/38');
+  await expect(page.getByTestId('permission-counter')).toHaveText('Đã chọn 1/37');
   await page.getByPlaceholder('Tìm quyền').fill('');
   await page.getByRole('checkbox', { name: 'Chọn cả nhóm Báo cáo' }).check();
-  await expect(page.getByTestId('permission-counter')).toHaveText('Đã chọn 3/38');
+  await expect(page.getByTestId('permission-counter')).toHaveText('Đã chọn 3/37');
   await page.getByRole('button', { name: 'Lưu vai trò' }).click();
   await expect(msg(page, 'MSG-01')).toBeVisible();
   await expect(page).toHaveURL(/\/roles$/);
-  await expect(rowOf(page, 'KE_TOAN_TRUONG')).toContainText('3/38');
+  await expect(rowOf(page, 'KE_TOAN_TRUONG')).toContainText('3/37');
 
   await page.goto('/t/bcphong/roles/new');
   await page.locator('#roleName').fill('Kế toán trưởng');
@@ -124,7 +124,7 @@ test('Tạo vai trò: mã gợi ý từ tên, tìm quyền không dấu, chọn 
   await expect(msg(page, 'MSG-80')).toBeVisible();
   await page.getByRole('button', { name: 'Vẫn lưu' }).click();
   await expect(msg(page, 'MSG-01')).toBeVisible();
-  await expect(rowOf(page, 'CHUA_CO_QUYEN')).toContainText('0/38');
+  await expect(rowOf(page, 'CHUA_CO_QUYEN')).toContainText('0/37');
 });
 
 test('Nhân bản vai trò: biểu mẫu chép sẵn tập quyền, tên thêm "(bản sao)"', async ({ page }) => {
@@ -133,9 +133,9 @@ test('Nhân bản vai trò: biểu mẫu chép sẵn tập quyền, tên thêm "
   await rowOf(page, 'MANAGER').getByRole('button', { name: 'Nhân bản' }).click();
   await expect(page.locator('#roleName')).toHaveValue('Quản lý (bản sao)');
   await expect(page.locator('#roleCode')).toHaveValue('QUAN_LY_BAN_SAO');
-  await expect(page.getByTestId('permission-counter')).toHaveText('Đã chọn 16/38');
+  await expect(page.getByTestId('permission-counter')).toHaveText('Đã chọn 15/37');
   await page.getByRole('button', { name: 'Lưu vai trò' }).click();
-  await expect(rowOf(page, 'QUAN_LY_BAN_SAO')).toContainText('16/38');
+  await expect(rowOf(page, 'QUAN_LY_BAN_SAO')).toContainText('15/37');
 });
 
 test('Xoá vai trò: còn người giữ thì bị từ chối kèm tên người giữ; vai trò trống thì xoá được; số người giữ mở danh sách đã lọc', async ({ page }) => {
@@ -186,7 +186,7 @@ test('Quản trị bỏ quyền xem nhân viên của vai trò Quản lý: quả
   await page.goto('/t/bcphong/roles/2');
   await page.getByRole('checkbox', { name: 'Xem danh sách nhân viên' }).uncheck();
   await page.getByRole('button', { name: 'Lưu vai trò' }).click();
-  await expect(rowOf(page, 'MANAGER')).toContainText('15/38');
+  await expect(rowOf(page, 'MANAGER')).toContainText('14/37');
   await logout(page);
   await login(page, tenantLogin('bcphong'), USERS.manager);
   await expect(page).toHaveURL(/\/t\/bcphong$/);

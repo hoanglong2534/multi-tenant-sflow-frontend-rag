@@ -66,7 +66,7 @@ export interface TenantMeResponse {
   tenant: TenantBrandingInfo;
   /** Mã quyền của người dùng. */
   permissions: PermissionCode[];
-  /** Chỉ để hiện mục Hợp đồng và hoá đơn và trang Kiểm chứng cô lập — hai chỗ duy nhất kiểm theo vai trò. */
+  /** Chỉ để hiện mục Hợp đồng và hoá đơn — chỗ duy nhất kiểm theo vai trò. */
   isTenantAdmin: boolean;
   /** Các đơn vị người dùng đang làm quản lý. */
   managedDepartmentIds: number[];

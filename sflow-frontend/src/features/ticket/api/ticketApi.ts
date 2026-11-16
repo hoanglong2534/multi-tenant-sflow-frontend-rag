@@ -1,7 +1,7 @@
 /**
  * Cổng đơn từ: danh mục mẫu đơn gửi được, cấu trúc mẫu đơn để soạn, lưu nháp, xoá nháp, xem trước đường đi, gửi đơn, năm
  * danh sách đơn theo phạm vi, xuất danh sách, chi tiết và dòng thời gian, xử lý bước (duyệt, từ chối, yêu cầu hiệu chỉnh,
- * chuyển tiếp, ghi đè, xin chuyển việc), gửi lại sau hiệu chỉnh, tự huỷ, thu hồi, đề nghị huỷ, hàng đợi chung, tệp đính kèm.
+ * chuyển tiếp, ghi đè), gửi lại sau hiệu chỉnh, tự huỷ, thu hồi, hàng đợi chung, tệp đính kèm.
  */
 import type { DownloadedFile } from '@/lib/api/download';
 import type { Page } from '@/lib/api/pagination';
@@ -32,7 +32,6 @@ import type {
   TicketSubmitInput,
   TicketUpdateInput,
   TimelineEntry,
-  TransferRequestInput,
 } from '../types/ticket';
 
 import { ticketHttpApi } from './ticketHttpApi';
@@ -63,8 +62,6 @@ export interface TicketApi {
   getTimeline(id: number, round?: number): Promise<TimelineEntry[]>;
   /** Thu hồi đơn chưa ai xử lý. */
   recallTicket(id: number, input: RecallInput): Promise<TicketDetail>;
-  /** Gửi đề nghị huỷ đơn đã có bước được xử lý. */
-  requestCancel(id: number, reason: string): Promise<void>;
   /** Duyệt hoặc hoàn tất bước đang giữ; không còn bước nào thì đơn được duyệt. */
   approveStep(id: number, input: ApproveInput): Promise<TicketDetail>;
   /** Từ chối — đơn kết thúc ngay. */
@@ -79,10 +76,6 @@ export interface TicketApi {
   getReassignCandidates(id: number, q: string): Promise<CandidatePerson[]>;
   /** Ghi đè người xử lý, hoặc giao tay bước đang chờ phân công. */
   reassignStep(id: number, input: ReassignInput): Promise<TicketDetail>;
-  /** Người cùng đơn vị để đề xuất nhận việc. */
-  getTransferCandidates(id: number, q: string): Promise<CandidatePerson[]>;
-  /** Xin chuyển việc được giao — trưởng đơn vị quyết. */
-  requestTransfer(id: number, input: TransferRequestInput): Promise<void>;
   /** Gửi lại sau hiệu chỉnh — đơn quay về đúng bước đã yêu cầu. */
   resubmitTicket(id: number, input: ResubmitInput): Promise<TicketDetail>;
   /** Người gửi tự huỷ đơn đang chờ hiệu chỉnh. */

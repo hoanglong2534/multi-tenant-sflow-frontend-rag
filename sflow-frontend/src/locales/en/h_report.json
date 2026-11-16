@@ -13,7 +13,6 @@
   },
   "filter": {
     "range": "Date range",
-    "monthRange": "Month range",
     "completedRange": "Completion date range",
     "package": "Service package",
     "department": "Unit",
@@ -87,23 +86,6 @@
       "overdueDays": "Overdue"
     }
   },
-  "growth": {
-    "description": "New, leaving and renewing tenants by month. Click a month to see tenants created that month.",
-    "newCount": "New",
-    "renewedCount": "Renewed",
-    "expiredCount": "Expired",
-    "terminatedCount": "Terminated",
-    "retention": "Retention rate",
-    "retentionHint": "{{renewed}} renewed / {{due}} due",
-    "chartTitle": "By month",
-    "chartSummary": "Bar chart by month: {{newCount}} new tenants, {{terminated}} terminated; figures in the table below.",
-    "tableTitle": "Monthly detail",
-    "notEnough": "Not enough data to draw the growth chart. At least 2 months of activity are needed.",
-    "col": {
-      "month": "Month",
-      "activeAtEnd": "Active at month end"
-    }
-  },
   "tenant": {
     "greeting": {
       "morning": "Good morning, {{name}}",
@@ -135,12 +117,6 @@
     "deptOverdueList": "Overdue requests in the unit",
     "heldBy": "held by {{name}}",
     "unassigned": "not assigned",
-    "requestsTitle": "Requests awaiting my decision ({{count}})",
-    "noRequests": "No pending requests.",
-    "request": {
-      "TRANSFER": "{{name}} asks to hand over {{code}}",
-      "CANCEL": "{{name}} asks to cancel {{code}}"
-    },
     "tenantTitle": "Whole company",
     "users": "Staff / quota",
     "departments": "Units",
@@ -187,27 +163,6 @@
       "rejected": "Rejected",
       "rejectRate": "Rejection rate",
       "avgTime": "Avg. time"
-    }
-  },
-  "processing": {
-    "description": "Who is slow and how long requests take. Not grouped by step number, as requests have different step counts.",
-    "avgTicket": "Average time per request",
-    "completedCount": "{{count}} request(s) finished",
-    "rejectRate": "Rejection rate",
-    "revisionRate": "Revision request rate",
-    "byAssignee": "By handler",
-    "noSteps": "No step was handled in this range.",
-    "distribution": "Distribution of total processing time — click a range to see the requests",
-    "onBehalfOf": "on behalf of {{names}}",
-    "overdueWarning": "Overdue rate of 10% or more",
-    "empty": "No request finished in the selected range. The processing time report counts finished requests only.",
-    "col": {
-      "assignee": "Handler",
-      "department": "Unit",
-      "steps": "Steps",
-      "avgHold": "Avg. hold time",
-      "overdue": "Overdue",
-      "overdueRate": "Overdue rate"
     }
   }
 }

@@ -2,7 +2,7 @@
  * Popup xác nhận có ô LÝ DO và ô GÕ LẠI MÃ — dùng chung cho các thao tác hệ trọng: tạm khoá, chấm dứt, xoá dữ liệu
  * doanh nghiệp; khoá, xoá, ẩn danh nhân viên; sau này từ chối, huỷ đơn.
  * - Lý do mặc định 5–500 ký tự, bắt buộc hoặc tuỳ chọn theo thao tác; thao tác cần giới hạn khác thì truyền `reasonMin`,
- *   `reasonMax` (ví dụ đề nghị huỷ đơn 5–2000).
+ *   `reasonMax` (ví dụ ghi đè người xử lý 5–2000).
  * - Gõ lại mã: nút xác nhận chỉ bật khi gõ khớp khít.
  * - Hai bước: bước 1 chỉ hiện nội dung cảnh báo + "Tiếp tục", bước 2 mới hiện ô nhập (dùng cho xoá dữ liệu doanh nghiệp).
  * Lỗi máy chủ hiện ngay trong popup: lỗi theo ô gắn dưới ô, lỗi chung hiện thành câu báo ở đầu. Trên điện thoại popup phủ

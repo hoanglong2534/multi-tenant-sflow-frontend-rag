@@ -37,7 +37,6 @@ import type {
   PaymentStatus,
   PlatformAuditAction,
   Priority,
-  RequestStatus,
   SchemaUpgradeStatus,
   SenderType,
   StepCreatedFrom,
@@ -1031,54 +1030,6 @@ export interface MockDelegation {
   createdAt: string;
 }
 
-/** Bảng `ticket_cancel_requests` — người gửi đề nghị huỷ đơn đã có bước được xử lý; người đang giữ đơn quyết. */
-export interface MockCancelRequest {
-  /** Khoá đề nghị. */
-  id: number;
-  /** Đơn. */
-  ticketId: number;
-  /** Người đề nghị (người gửi đơn). */
-  requesterUserId: number;
-  /** Lý do, 5–2000 ký tự. */
-  reason: string;
-  /** Trạng thái đề nghị — mỗi đơn tối đa một đề nghị đang chờ. */
-  status: RequestStatus;
-  /** Người quyết; `null` khi chưa quyết. */
-  decidedByUserId: number | null;
-  /** Ghi chú khi quyết; bắt buộc khi từ chối. */
-  decisionNote: string | null;
-  /** Lúc quyết; `null` khi chưa quyết. */
-  decidedAt: string | null;
-  /** Lúc gửi đề nghị, chuỗi ISO 8601. */
-  createdAt: string;
-}
-
-/** Bảng `ticket_transfer_requests` — người giữ bước xin chuyển việc cho người khác; trưởng đơn vị quyết. */
-export interface MockTransferRequest {
-  /** Khoá đề nghị. */
-  id: number;
-  /** Bước của đơn cần chuyển. */
-  ticketStepId: number;
-  /** Người đề nghị (đang giữ bước). */
-  requesterUserId: number;
-  /** Người được đề xuất nhận; `null` = để trưởng đơn vị tự chọn. */
-  proposedUserId: number | null;
-  /** Lý do, 5–2000 ký tự. */
-  reason: string;
-  /** Trạng thái đề nghị — mỗi bước tối đa một đề nghị đang chờ. */
-  status: RequestStatus;
-  /** Người quyết; `null` khi chưa quyết. */
-  decidedByUserId: number | null;
-  /** Người nhận thực tế khi chấp thuận. */
-  assignedUserId: number | null;
-  /** Ghi chú khi quyết; bắt buộc khi từ chối. */
-  decisionNote: string | null;
-  /** Lúc quyết; `null` khi chưa quyết. */
-  decidedAt: string | null;
-  /** Lúc gửi đề nghị, chuỗi ISO 8601. */
-  createdAt: string;
-}
-
 /** Một bản tệp của tài liệu tri thức — bản đang dùng hoặc bản mới đang xử lý để thay. */
 export interface MockKnowledgeFile {
   /** Tên tệp gốc. */
@@ -1289,10 +1240,6 @@ export interface TenantSequences {
   attachment: number;
   /** Khoá uỷ quyền cấp gần nhất. */
   delegation: number;
-  /** Khoá đề nghị huỷ cấp gần nhất. */
-  cancelRequest: number;
-  /** Khoá đề nghị chuyển việc cấp gần nhất. */
-  transferRequest: number;
   /** Khoá tài liệu tri thức cấp gần nhất. */
   knowledgeDocument: number;
   /** Khoá lần thử đánh chỉ mục cấp gần nhất. */
@@ -1347,10 +1294,6 @@ export interface TenantDb {
   ticketAttachments: MockTicketAttachment[];
   /** Uỷ quyền phê duyệt. */
   approvalDelegations: MockDelegation[];
-  /** Đề nghị huỷ đơn. */
-  ticketCancelRequests: MockCancelRequest[];
-  /** Đề nghị chuyển việc. */
-  ticketTransferRequests: MockTransferRequest[];
   /** Tài liệu tri thức. */
   knowledgeDocuments: MockKnowledgeDocument[];
   /** Các lần thử đánh chỉ mục. */

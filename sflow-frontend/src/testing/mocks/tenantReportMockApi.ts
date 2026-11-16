@@ -7,9 +7,7 @@
 import type { TenantReportApi } from '@/features/report/api/tenantReportApi';
 import type {
   DashboardMyTicket,
-  DashboardRequest,
   DashboardWorkItem,
-  ProcessingReportQuery,
   SetupTask,
   TenantDashboard,
   TicketReport,
@@ -18,14 +16,13 @@ import type {
 import type { TicketListQuery } from '@/features/ticket/types/ticket';
 import type { EndpointCode } from '@/lib/api/envelope';
 import type { PermissionCode } from '@/config/permissions';
-import { QUOTA_KEYS, type ProcessingDurationBucket } from '@/types/enums';
+import { QUOTA_KEYS } from '@/types/enums';
 
 import { mayResolveMany } from './engine/candidateResolver';
 import { applyTicketFilters, managedTickets, ticketsInScope } from './engine/ticketFilters';
 import { currentStepOf, MAX_REVISIONS } from './engine/ticketFlow';
-import { transferDeciderOf } from './engine/ticketPeople';
 import { ticketQuotaOf } from './engine/ticketQuota';
-import { buildProcessingReport, buildTicketReport, reportOptionsOf } from './engine/ticketReports';
+import { buildTicketReport } from './engine/ticketReports';
 import { creatorDepartmentOf, departmentWithChildren, managedDepartmentTree, overdueOf } from './engine/ticketScope';
 import { requireModule, requirePermission } from './guard';
 import { currentMonth, delay, fail } from './mockServer';
@@ -42,13 +39,6 @@ const DASHBOARD_LIST_SIZE = 5;
 const MAX_REPORT_MONTHS = 24;
 /** Quá mức này (phần trăm) là hạn mức đã vượt. */
 const FULL_PERCENT = 100;
-/** Nhãn tiếng Việt của bốn khoảng thời gian xử lý — tiêu đề dòng tệp xuất. */
-const BUCKET_LABELS: Record<ProcessingDurationBucket, string> = {
-  UNDER_1D: 'Dưới 1 ngày',
-  D1_TO_3: '1–3 ngày',
-  D3_TO_7: '3–7 ngày',
-  OVER_7D: 'Trên 7 ngày',
-};
 
 // ─── Bảng điều khiển ───
 
@@ -151,32 +141,6 @@ function departmentBlock(endpoint: EndpointCode, db: TenantDb, user: MockUser, d
   };
 }
 
-/** Khối đề nghị chờ tôi quyết: xin chuyển việc (tôi là trưởng đơn vị gần nhất của người xin), đề nghị huỷ (tôi giữ bước). */
-function requestsBlock(db: TenantDb, user: MockUser, canDecideTransfer: boolean, canDecideCancel: boolean): NonNullable<TenantDashboard['requests']> {
-  const rows: DashboardRequest[] = [];
-  const nameOf = (userId: number) => db.users.find((candidate) => candidate.id === userId)?.fullName ?? '';
-  if (canDecideTransfer) {
-    for (const request of db.ticketTransferRequests) {
-      if (request.status !== 'PENDING') continue;
-      const requester = db.users.find((candidate) => candidate.id === request.requesterUserId);
-      const step = db.ticketSteps.find((candidate) => candidate.id === request.ticketStepId);
-      const ticket = db.tickets.find((candidate) => candidate.id === step?.ticketId);
-      if (!requester || !ticket || transferDeciderOf(db, requester)?.id !== user.id) continue;
-      rows.push({ kind: 'TRANSFER', id: request.id, ticketId: ticket.id, ticketCode: ticket.ticketCode ?? '', requesterName: requester.fullName, createdAt: request.createdAt });
-    }
-  }
-  if (canDecideCancel) {
-    for (const request of db.ticketCancelRequests) {
-      const ticket = db.tickets.find((candidate) => candidate.id === request.ticketId);
-      const holdsStep = ticket?.status === 'PENDING' && currentStepOf(db, ticket)?.assigneeUserId === user.id;
-      if (request.status !== 'PENDING' || !ticket || !holdsStep) continue;
-      rows.push({ kind: 'CANCEL', id: request.id, ticketId: ticket.id, ticketCode: ticket.ticketCode ?? '', requesterName: nameOf(request.requesterUserId), createdAt: request.createdAt });
-    }
-  }
-  rows.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-  return { total: rows.length, items: rows.slice(0, DASHBOARD_LIST_SIZE) };
-}
-
 /** Khối toàn doanh nghiệp — mỗi thẻ theo quyền tương ứng. */
 function tenantBlock(db: TenantDb, tenant: MockTenant, has: (code: PermissionCode) => boolean): NonNullable<TenantDashboard['tenant']> {
   const block: NonNullable<TenantDashboard['tenant']> = {};
@@ -270,12 +234,6 @@ function ticketReportTickets(endpoint: EndpointCode, db: TenantDb, user: MockUse
   return { tickets: applyTicketFilters(db, tickets, filter, Date.now()), scope };
 }
 
-/** Đơn của báo cáo thời gian xử lý: đúng phạm vi, đúng đơn vị, mẫu đơn (khoảng ngày lọc khi gom số). */
-function processingTickets(endpoint: EndpointCode, db: TenantDb, user: MockUser, query: ProcessingReportQuery): MockTicket[] {
-  const { tickets } = reportScope(endpoint, db, user, query.departmentId);
-  return applyTicketFilters(db, tickets, { departmentId: query.departmentId, formId: formIdsOfCodes(db, query.formCode) }, Date.now());
-}
-
 /** Hiện số giờ ra chữ cho tệp xuất, một chữ số thập phân; `null` → ô trống. */
 function hoursCell(hours: number | null): number | null {
   return hours === null ? null : Math.round(hours * 10) / 10;
@@ -296,7 +254,6 @@ export const tenantReportMockApi: TenantReportApi = {
       const block = departmentBlock(endpoint, db, user, departmentId, now);
       if (block) dashboard.department = block;
     }
-    if (has('TICKET_REASSIGN') || has('TICKET_CANCEL')) dashboard.requests = requestsBlock(db, user, has('TICKET_REASSIGN'), has('TICKET_CANCEL'));
     if (has('TICKET_VIEW_ALL')) dashboard.tenant = tenantBlock(db, tenant, has);
     if (isTenantAdmin(db, user)) dashboard.configWarnings = configWarningsBlock(db, tenant, user);
     // Gói tắt mô-đun báo cáo thì không đưa đường vào hai trang báo cáo; bảng điều khiển vẫn trả bình thường
@@ -329,36 +286,6 @@ export const tenantReportMockApi: TenantReportApi = {
         },
       ],
       `bao-cao-don-${query.from}-${query.to}.xlsx`,
-    );
-  },
-
-  async getProcessingReport(query) {
-    await delay();
-    const { db, user } = reportSession('EP-10-09', query.from, query.to, 'REPORT_VIEW');
-    const tickets = processingTickets('EP-10-09', db, user, query);
-    return { ...buildProcessingReport(db, tickets, query.from, query.to), options: { forms: reportOptionsOf(db).forms } };
-  },
-
-  async exportProcessingReport(query) {
-    await delay();
-    const { db, user } = reportSession('EP-10-10', query.from, query.to, 'REPORT_EXPORT');
-    const report = buildProcessingReport(db, processingTickets('EP-10-10', db, user, query), query.from, query.to);
-    const { summary } = report;
-    return toSectionedXlsxFile(
-      [
-        {
-          title: 'Tổng hợp',
-          header: ['Từ ngày', 'Tới ngày', 'Số đơn đã kết thúc', 'Thời gian TB toàn đơn (giờ)', 'Tỷ lệ từ chối (%)', 'Tỷ lệ yêu cầu hiệu chỉnh (%)'],
-          rows: [[query.from, query.to, summary.completedCount, hoursCell(summary.avgTicketHours), summary.rejectRate, summary.revisionRate]],
-        },
-        {
-          title: 'Theo người xử lý',
-          header: ['Người xử lý', 'Đơn vị', 'Số bước', 'TB giữ bước (giờ)', 'Số bước quá hạn', 'Tỷ lệ quá hạn (%)', 'Thay mặt'],
-          rows: report.byAssignee.map((row) => [row.fullName, row.departmentName, row.stepCount, hoursCell(row.avgHoldHours), row.overdueCount, row.overdueRate, row.onBehalfOf.join('; ')]),
-        },
-        { title: 'Phân bố', header: ['Khoảng thời gian', 'Số đơn'], rows: report.distribution.map((row) => [BUCKET_LABELS[row.bucket], row.count]) },
-      ],
-      `thoi-gian-xu-ly-${query.from}-${query.to}.xlsx`,
     );
   },
 };

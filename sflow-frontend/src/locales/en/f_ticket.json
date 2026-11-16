@@ -33,9 +33,6 @@
     "CANCEL": "Cancelled",
     "AUTO_ASSIGN": "Assigned",
     "CLAIM": "Claimed",
-    "TRANSFER_REQUEST": "Transfer requested",
-    "CANCEL_REQUEST": "Cancellation requested",
-    "REQUEST_DECLINED": "Request declined",
     "RELEASE": "Released to queue"
   },
   "createdFrom": {
@@ -151,9 +148,7 @@
     },
     "quickApprove": "Quick approve",
     "delegationChip": "Via delegation",
-    "handledChip": "Handled by: {{name}} ({{range}})",
     "completedChip": "Finished: {{range}}",
-    "durationChip": "Processing time: {{value}}",
     "sortNewest": "Newest first",
     "sortOldest": "Oldest first",
     "sortPriority": "Highest priority first",
@@ -187,10 +182,7 @@
     "cancelledConclusion": "Cancelled on {{date}}.",
     "recalledConclusion": "This request was recalled. The sender can edit and resend it; it keeps its code.",
     "revisionConclusion": "Waiting for the sender to revise the request.",
-    "pendingCancel": "A cancellation request is waiting for {{name}} to decide. Meanwhile the request keeps running.",
-    "pendingTransfer": "The current step has a transfer request waiting for the unit head.",
     "recall": "Recall",
-    "cancelRequest": "Request cancellation",
     "resubmit": "Edit and resend",
     "editRecalled": "Edit and resend",
     "print": "Print",
@@ -211,7 +203,6 @@
     "assignManual": "Assign",
     "claim": "Claim",
     "more": "More",
-    "transferRequest": "Request transfer",
     "release": "Return to queue",
     "releaseTitle": "Return this task to the queue?",
     "releaseConfirm": "The task goes back to the shared queue so someone else in the group can claim it.",
@@ -247,15 +238,7 @@
   "recall": {
     "title": "Recall request {{code}}",
     "body": "Recall request {{code}}? It will become recalled, keep its code, and you can still edit and resend it. {{holder}} will no longer see it in their waiting list.",
-    "submit": "Recall",
-    "openCancel": "Request cancellation"
-  },
-  "cancelRequest": {
-    "title": "Request cancellation of {{code}}",
-    "body": "The request has passed {{n}} steps so it cannot be recalled. Send a cancellation request for {{holder}} to decide. Meanwhile the request keeps running.",
-    "reason": "Reason for cancellation",
-    "submit": "Send cancellation request",
-    "openRecall": "Recall request"
+    "submit": "Recall"
   },
   "decision": {
     "approveTitle": "Approve request {{code}}",
@@ -301,13 +284,7 @@
     "currentHolder": "Current holder: {{name}}",
     "newReceiver": "New receiver",
     "reassignRule": "Only people in the units you manage can be chosen; the number shows their open tasks.",
-    "reassignReason": "Reason",
-    "transferTitle": "Request transfer of {{code}}",
-    "transferIntro": "Ask to pass this task to someone else. Your unit head decides whether to approve. Meanwhile, the task stays with you.",
-    "transferSubmit": "Send request",
-    "proposed": "Suggested receiver",
-    "proposedPlaceholder": "Let the unit head choose",
-    "transferReason": "Reason"
+    "reassignReason": "Reason"
   },
   "person": {
     "placeholder": "Search by name",
@@ -327,38 +304,6 @@
     "resubmit": "Resubmit",
     "exit": "Exit",
     "returnsTo": "When you resubmit, the request goes back to step {{step}} for {{name}} to review; steps already handled keep their results."
-  },
-  "requests": {
-    "tabPending": "Awaiting decision",
-    "tabDecided": "Decided",
-    "kindTransfer": "Transfer request",
-    "kindCancel": "Cancellation request",
-    "sent": "sent {{time}}",
-    "transferLine": "{{name}} asks to transfer",
-    "cancelLine": "{{name}} asks to cancel",
-    "step": "Step {{k}} {{name}}",
-    "proposed": "Suggested receiver: {{name}} (holding {{n}} tasks)",
-    "proposedNone": "Suggested receiver: up to you",
-    "cancelProgress": "{{n}} steps done · you hold step {{k}}",
-    "decidedBy": "Decided by {{name}} at {{time}}",
-    "approve": "Approve",
-    "reject": "Reject",
-    "status": {
-      "PENDING": "Awaiting decision",
-      "APPROVED": "Approved",
-      "REJECTED": "Rejected",
-      "CANCELLED": "Closed automatically"
-    },
-    "emptyPending": "No requests are waiting for your decision.",
-    "emptyDecided": "You have not decided any request yet.",
-    "approveTransferTitle": "Approve transfer of {{code}}",
-    "approveCancelTitle": "Approve cancellation of {{code}}",
-    "approveCancelWarning": "Approve cancelling {{code}}? The request ends immediately and the {{n}} remaining steps will not run. This cannot be undone.",
-    "receiver": "Receiver",
-    "note": "Note",
-    "rejectTitle": "Reject request — {{code}}",
-    "rejectTransferNote": "If rejected, the task stays with the person who asked; they are notified with your reason.",
-    "rejectCancelNote": "If rejected, the request continues normally; the requester is notified with your reason."
   },
   "delegation": {
     "create": "Add delegation",

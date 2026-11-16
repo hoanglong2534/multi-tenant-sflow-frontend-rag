@@ -1,15 +1,14 @@
 /**
  * Seed đơn mẫu của BC Phong — dựng bằng chính bộ máy gửi đơn (sinh bước, phân công bốn giai đoạn, mã đơn) với đồng hồ lùi,
  * mốc tính tương đối từ lúc dựng nên luôn có đơn quá hạn, sắp hạn. Đủ bảy trạng thái đơn, một bước xử lý thay theo uỷ quyền,
- * một đơn vòng nộp 2, một đơn neo phiên bản mẫu đơn cũ, một bước chờ giao tay, một bước rơi về quản trị doanh nghiệp, đơn có
- * đề nghị huỷ đang chờ, đơn có đề nghị chuyển việc đang chờ, đơn đã bị yêu cầu hiệu chỉnh đủ 3 lần, hai đơn hỗ trợ kỹ thuật
+ * một đơn vòng nộp 2, một đơn neo phiên bản mẫu đơn cũ, một bước chờ giao tay, một bước rơi về quản trị doanh nghiệp, đơn
+ * đã bị yêu cầu hiệu chỉnh đủ 3 lần, hai đơn hỗ trợ kỹ thuật
  * nằm ở hàng đợi chung, hai đơn nháp (một của mẫu đơn đã thu hồi); cùng uỷ quyền đã kết thúc, đang hiệu lực, sắp tới. Không
  * phát thông báo — seed/notifications.ts tự dựng.
  */
 import type { Priority } from '@/types/enums';
 
-import { completeCurrentStep, currentStepOf, cancelTicket, logAction, recallTicket, rejectTicket, requestRevision, resubmitTicket, submitTicket } from '../engine/ticketFlow';
-import { createTransferRequest } from '../engine/ticketProcessing';
+import { completeCurrentStep, currentStepOf, cancelTicket, recallTicket, rejectTicket, requestRevision, resubmitTicket, submitTicket } from '../engine/ticketFlow';
 import type { MockTicket, MockTicketValue, TenantDb } from '../model';
 import { vietnamDateOf } from '../mockServer';
 import { activeAdminIds } from '../rbac';
@@ -18,10 +17,10 @@ const HOUR_MS = 3_600_000;
 const DAY_HOURS = 24;
 const KB = 1024;
 
-/** Một thao tác trên đơn mẫu sau khi gửi; người làm là người đang giữ bước (trừ thu hồi, đề nghị huỷ — người gửi làm). */
+/** Một thao tác trên đơn mẫu sau khi gửi; người làm là người đang giữ bước (trừ thu hồi — người gửi làm). */
 export interface ActionSeed {
   /** Loại thao tác. */
-  kind: 'approve' | 'reject' | 'revise' | 'resubmit' | 'recall' | 'cancelRequest' | 'cancel' | 'transfer';
+  kind: 'approve' | 'reject' | 'revise' | 'resubmit' | 'recall' | 'cancel';
   /** Số giờ trước lúc dựng. */
   hoursAgo: number;
   /** Ý kiến, lý do. */
@@ -113,8 +112,7 @@ function ticketSeeds(now: number): TicketSeed[] {
       hoursAgo: 12 * DAY_HOURS,
       actions: [
         { kind: 'approve', hoursAgo: 12 * DAY_HOURS - 5 },
-        { kind: 'cancelRequest', hoursAgo: 12 * DAY_HOURS - 8, comment: 'Khách hàng huỷ lịch gặp, không cần tạm ứng nữa.' },
-        { kind: 'cancel', hoursAgo: 12 * DAY_HOURS - 10, comment: 'Đồng ý huỷ.' },
+        { kind: 'cancel', hoursAgo: 12 * DAY_HOURS - 10, comment: 'Khách hàng huỷ lịch gặp, không cần tạm ứng nữa.' },
       ],
     },
     {
@@ -151,7 +149,6 @@ function ticketSeeds(now: number): TicketSeed[] {
       hoursAgo: 100,
       actions: [
         { kind: 'approve', hoursAgo: 90, comment: 'Đồng ý.' },
-        { kind: 'cancelRequest', hoursAgo: 20, comment: 'Gia đình đổi kế hoạch, xin huỷ đơn để giữ ngày phép.' },
       ],
     },
     {
@@ -275,7 +272,7 @@ function ticketSeeds(now: number): TicketSeed[] {
 function processingSeeds(now: number): TicketSeed[] {
   return [
     {
-      // Bước chi tiền về ketoan01 (kế toán trưởng đã duyệt bước trước) — ketoan01 xin chuyển việc, kế toán trưởng quyết
+      // Bước chi tiền về ketoan01 (kế toán trưởng đã duyệt bước trước)
       creator: 'nv02',
       form: 'TAMUNG',
       values: advance(now, 3_500_000, 'Tạm ứng chi phí in ấn tài liệu hội thảo khách hàng.'),
@@ -283,7 +280,6 @@ function processingSeeds(now: number): TicketSeed[] {
       actions: [
         { kind: 'approve', hoursAgo: 46 },
         { kind: 'approve', hoursAgo: 30, comment: 'Đủ chứng từ.' },
-        { kind: 'transfer', hoursAgo: 6, comment: 'Tôi nghỉ phép chiều nay, nhờ chị phân công người khác chi khoản này.' },
       ],
     },
     {
@@ -321,7 +317,7 @@ function formVersionOf(db: TenantDb, formCode: string, version: number | undefin
   return form;
 }
 
-/** Người đang giữ bước hiện tại — người làm thao tác duyệt, từ chối, hiệu chỉnh, quyết đề nghị huỷ. */
+/** Người đang giữ bước hiện tại — người làm thao tác duyệt, từ chối, hiệu chỉnh, huỷ đơn mẫu. */
 function holderOf(db: TenantDb, ticket: MockTicket): number {
   const holder = currentStepOf(db, ticket)?.assigneeUserId;
   if (holder === null || holder === undefined) throw new Error(`Seed đơn hỏng: đơn ${ticket.ticketCode ?? ticket.id} chưa có người giữ bước`);
@@ -347,37 +343,9 @@ function applyAction(db: TenantDb, ticket: MockTicket, action: ActionSeed, at: n
     case 'recall':
       recallTicket(db, ticket, comment, at);
       return;
-    case 'cancelRequest':
-      db.seq.cancelRequest += 1;
-      db.ticketCancelRequests.push({
-        id: db.seq.cancelRequest,
-        ticketId: ticket.id,
-        requesterUserId: ticket.creatorUserId,
-        reason: comment ?? '',
-        status: 'PENDING',
-        decidedByUserId: null,
-        decisionNote: null,
-        decidedAt: null,
-        createdAt: new Date(at).toISOString(),
-      });
-      logAction(db, ticket, { action: 'CANCEL_REQUEST', actorUserId: ticket.creatorUserId, stepId: ticket.currentStepId, comment, at });
-      return;
-    case 'transfer': {
-      // Người giữ bước xin chuyển việc, để trưởng đơn vị tự chọn người nhận
-      const holder = db.users.find((user) => user.id === holderOf(db, ticket));
-      const step = currentStepOf(db, ticket);
-      if (holder && step) createTransferRequest(db, ticket, step, holder, null, comment ?? '', at);
-      return;
-    }
     case 'cancel': {
+      // Người đang giữ đơn huỷ thẳng — đơn mẫu "đã huỷ" cho báo cáo đơn
       const holder = holderOf(db, ticket);
-      const request = db.ticketCancelRequests.find((candidate) => candidate.ticketId === ticket.id && candidate.status === 'PENDING');
-      if (request) {
-        request.status = 'APPROVED';
-        request.decidedByUserId = holder;
-        request.decisionNote = comment;
-        request.decidedAt = new Date(at).toISOString();
-      }
       cancelTicket(db, ticket, holder, comment, at);
       return;
     }

@@ -24,7 +24,6 @@ import type {
   TicketListQuery,
   TicketScope,
   TicketValues,
-  TransferRequestInput,
 } from '../types/ticket';
 
 import { ticketApi } from './ticketApi';
@@ -169,16 +168,6 @@ export function useRecallTicket() {
   });
 }
 
-/** Gửi đề nghị huỷ đơn; lỗi trả về để popup hiện. */
-export function useRequestCancel() {
-  return useAppMutation({
-    mutationFn: ({ id, reason }: { id: number; reason: string }) => ticketApi.requestCancel(id, reason),
-    successCode: 'MSG-01',
-    invalidate: TICKET_KEYS,
-    errorMode: 'inline',
-  });
-}
-
 /** Gỡ một tệp đính kèm. */
 export function useDeleteAttachment() {
   return useAppMutation({
@@ -195,8 +184,8 @@ export function useDownloadAttachment() {
   });
 }
 
-/** Loại ô chọn người nhận việc: chuyển tiếp · ghi đè hoặc giao tay · đề xuất nhận khi xin chuyển việc. */
-export type CandidateKind = 'forward' | 'reassign' | 'transfer';
+/** Loại ô chọn người nhận việc: chuyển tiếp · ghi đè hoặc giao tay. */
+export type CandidateKind = 'forward' | 'reassign';
 
 /**
  * Người nhận việc hợp lệ cho một ô chọn, lọc theo họ tên; `enabled` `false` = popup chưa mở, không tải.
@@ -207,8 +196,7 @@ export function useCandidates(kind: CandidateKind, ticketId: number, mode: Forwa
     queryKey: queryKeys.tickets.candidates(kind, ticketId, kind === 'forward' ? mode : '', q),
     queryFn: () => {
       if (kind === 'forward') return ticketApi.getForwardCandidates(ticketId, mode, q);
-      if (kind === 'reassign') return ticketApi.getReassignCandidates(ticketId, q);
-      return ticketApi.getTransferCandidates(ticketId, q);
+      return ticketApi.getReassignCandidates(ticketId, q);
     },
     enabled,
     placeholderData: keepPreviousData,
@@ -254,11 +242,6 @@ export function useForwardStep() {
 /** Ghi đè người xử lý, hoặc giao tay bước chờ phân công. */
 export function useReassignStep() {
   return useAppMutation({ mutationFn: ({ id, ...input }: ReassignInput & { id: number }) => ticketApi.reassignStep(id, input), ...PROCESS_OPTIONS });
-}
-
-/** Xin chuyển việc được giao. */
-export function useRequestTransfer() {
-  return useAppMutation({ mutationFn: ({ id, ...input }: TransferRequestInput & { id: number }) => ticketApi.requestTransfer(id, input), ...PROCESS_OPTIONS });
 }
 
 /** Gửi lại sau hiệu chỉnh; lỗi trả về để trang hiện dưới ô hoặc ở đầu biểu mẫu. */

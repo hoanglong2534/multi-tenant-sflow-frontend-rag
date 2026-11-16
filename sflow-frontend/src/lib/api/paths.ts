@@ -1,6 +1,6 @@
 /**
  * Các nhóm tiền tố đường dẫn API và cách nhận ra điểm cuối công khai. Mọi bộ điều hợp HTTP dựng URL qua đây.
- * Ba nhóm `platformReports`, `tenantDirect`, `tenancy` theo đường máy chủ đang mở, khác tài liệu API.
+ * Hai nhóm `platformReports`, `tenantDirect` theo đường máy chủ đang mở, khác tài liệu API.
  */
 
 /** Hàm dựng đường dẫn API theo nhóm — không viết chuỗi đường dẫn rải rác. */
@@ -28,8 +28,6 @@ export const apiPaths = {
    * gói và hoá đơn, báo cáo. Mã doanh nghiệp vẫn lấy từ mã đăng nhập — làm khác tài liệu API (EP-05-38).
    */
   tenantDirect: (path: string) => `/api${path}`,
-  /** Kiểm chứng cô lập doanh nghiệp. Máy chủ mở dưới `/api/tenancy` thay cho `/api/t/system` — làm khác tài liệu API (EP-01-01). */
-  tenancy: (path: string) => `/api/tenancy${path}`,
 } as const;
 
 const PRE_LOGIN_TENANT = /^\/api\/t\/[a-z0-9][a-z0-9-]*\/auth\//;

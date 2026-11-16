@@ -1,7 +1,7 @@
 /**
  * Trang Bảng điều khiển doanh nghiệp — màn đầu tiên sau khi đăng nhập doanh nghiệp. Dựng theo nguyên tắc cộng dồn: mỗi khối
  * chỉ hiện khi máy chủ trả khối đó (người xem có quyền tương ứng) — việc chờ tôi xử lý, đơn tôi gửi, đơn vị tôi phụ trách
- * (đổi được đơn vị khi phụ trách nhiều), đề nghị chờ tôi quyết, toàn doanh nghiệp, cảnh báo cấu hình và việc thiết lập ban
+ * (đổi được đơn vị khi phụ trách nhiều), toàn doanh nghiệp, cảnh báo cấu hình và việc thiết lập ban
  * đầu (quản trị doanh nghiệp), đường vào báo cáo. Thẻ số và dòng đơn mở thẳng danh sách đơn, chi tiết đơn đã lọc sẵn.
  */
 import { CheckCircleFilled, CheckOutlined, ClockCircleOutlined, ExclamationCircleFilled, WarningFilled } from '@ant-design/icons';
@@ -255,26 +255,6 @@ function DepartmentBlock({ block, onSelect }: { block: NonNullable<TenantDashboa
   );
 }
 
-/** Khối "Đề nghị chờ tôi quyết định". */
-function RequestsBlock({ block }: { block: NonNullable<TenantDashboard['requests']> }) {
-  const { t } = useTranslation('h_report');
-  const screenPath = useTenantScreenPath();
-  const language = currentLanguage();
-  const requestsPath = screenPath('SCR-56');
-  return (
-    <SectionCard title={t('tenant.requestsTitle', { count: block.total })} extra={<TransitionLink to={requestsPath}>{t('tenant.viewAll')}</TransitionLink>}>
-      <div data-testid="block-requests">
-        {block.items.length === 0 ? <Typography.Text type="secondary">{t('tenant.noRequests')}</Typography.Text> : null}
-        {block.items.map((item) => (
-          <ListRow key={`${item.kind}-${item.id}`} testId="request-row" aside={formatRelativeTime(item.createdAt, language)}>
-            <TransitionLink to={requestsPath}>{t(`tenant.request.${item.kind}`, { name: item.requesterName, code: item.ticketCode })}</TransitionLink>
-          </ListRow>
-        ))}
-      </div>
-    </SectionCard>
-  );
-}
-
 /** Khối "Toàn doanh nghiệp": các thẻ có trong phản hồi. */
 function TenantBlock({ block }: { block: NonNullable<TenantDashboard['tenant']> }) {
   const { t } = useTranslation(['h_report', 'a_platform']);
@@ -376,7 +356,7 @@ function ConfigBlock({ block }: { block: NonNullable<TenantDashboard['configWarn
   );
 }
 
-/** Khối đường vào hai trang báo cáo. */
+/** Khối đường vào trang báo cáo đơn. */
 function ReportLinks() {
   const { t } = useTranslation('h_report');
   const { token } = theme.useToken();
@@ -385,7 +365,6 @@ function ReportLinks() {
     <SectionCard title={t('tenant.reportsTitle')}>
       <Flex wrap gap={`${token.marginXS}px ${token.marginLG}px`} data-testid="block-reports">
         <TransitionLink to={screenPath('SCR-59')}>{t('common:screens.SCR-59')}</TransitionLink>
-        <TransitionLink to={screenPath('SCR-60')}>{t('common:screens.SCR-60')}</TransitionLink>
       </Flex>
     </SectionCard>
   );
@@ -452,7 +431,6 @@ export function TenantDashboardPage() {
             {isNewcomer(data) ? <WelcomeBlock canCreate={canCreate} /> : null}
             <MineBlock dashboard={data} />
             {data.department ? <DepartmentBlock block={data.department} onSelect={(id) => params.setFilters({ dept: String(id) })} /> : null}
-            {data.requests ? <RequestsBlock block={data.requests} /> : null}
             {data.tenant ? <TenantBlock block={data.tenant} /> : null}
             {data.reportLinks ? <ReportLinks /> : null}
           </Flex>

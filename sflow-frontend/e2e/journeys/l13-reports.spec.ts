@@ -1,9 +1,8 @@
 /**
  * Kiểm thử bảng điều khiển và báo cáo: bảng điều khiển nền tảng (thẻ số theo kỳ, cảnh báo luôn theo hiện tại, dòng cảnh báo
- * mở đúng trang), báo cáo doanh thu (chỉ tính hoá đơn đã thu, bảng chưa thu, khoảng quá dài, xuất tệp), báo cáo tăng trưởng
- * (bấm tháng mở danh sách doanh nghiệp đã lọc, chưa đủ dữ liệu), bảng điều khiển doanh nghiệp cộng dồn theo quyền, báo cáo
- * đơn (tổng khớp danh sách đơn cùng khoảng, bấm thanh thêm bộ lọc, dòng mẫu đơn mở danh sách đã lọc, phạm vi của trưởng
- * đơn vị) và báo cáo thời gian xử lý (bấm người xử lý, khoảng thời gian mở danh sách đã lọc; khoảng không có đơn kết thúc).
+ * mở đúng trang), báo cáo doanh thu (chỉ tính hoá đơn đã thu, bảng chưa thu, khoảng quá dài, xuất tệp), bảng điều khiển
+ * doanh nghiệp cộng dồn theo quyền, báo cáo đơn (tổng khớp danh sách đơn cùng khoảng, bấm thanh thêm bộ lọc, dòng mẫu đơn mở
+ * danh sách đã lọc, phạm vi của trưởng đơn vị).
  * Số liệu nền tảng dùng khoảng ngày cố định của hoá đơn mẫu: đã thu 3.500.000 ₫ ngày 30/08/2026; chưa thu lập trong tháng
  * 9/2026 gồm 10.000.000 ₫ (thất bại) và 1.000.000 ₫ (chờ thanh toán). Số liệu đơn so chéo với trang Danh sách đơn nên không
  * phụ thuộc ngày chạy.
@@ -99,22 +98,6 @@ test.describe('Bảng điều khiển và báo cáo nền tảng', () => {
     await expect(page.getByRole('button', { name: /Xuất tệp$/ })).toBeDisabled();
   });
 
-  test('Báo cáo tăng trưởng: bảng theo tháng; bấm một tháng mở danh sách doanh nghiệp tạo trong tháng đó; khoảng chưa có doanh nghiệp hoạt động báo chưa đủ dữ liệu', async ({ page }) => {
-    await loginPlatform(page);
-    await page.goto('/admin/reports/tenant-growth?from=2026-07&to=2026-10');
-    const table = page.getByTestId('growth-table');
-    await expect(table.locator('tr.ant-table-row')).toHaveCount(4);
-    const august = table.locator('tr.ant-table-row').filter({ hasText: '08/2026' });
-    await expect(august.locator('td').nth(1)).toHaveText('9');
-
-    await august.getByRole('link', { name: '08/2026' }).click();
-    await expect(page).toHaveURL(/\/admin\/tenants\?createdFrom=2026-08&createdTo=2026-08$/);
-    await expect(page.getByText('Tạo trong: 08/2026 – 08/2026')).toBeVisible();
-    await expect(tableRows(page)).toHaveCount(9);
-
-    await page.goto('/admin/reports/tenant-growth?from=2025-01&to=2025-06');
-    await expect(page.getByTestId('growth-not-enough')).toBeVisible();
-  });
 });
 
 test.describe('Bảng điều khiển và báo cáo doanh nghiệp', () => {
@@ -189,28 +172,5 @@ test.describe('Bảng điều khiển và báo cáo doanh nghiệp', () => {
     const bars = page.getByTestId('by-department').getByTestId('bar-row');
     await expect(bars).toHaveCount(1);
     await expect(bars).toContainText('Phòng Kinh doanh');
-  });
-
-  test('Báo cáo thời gian xử lý: bấm tên người xử lý và một khoảng thời gian mở danh sách đơn đã lọc; khoảng không có đơn kết thúc thì báo chưa có đơn', async ({ page }) => {
-    await loginBcPhong(page, USERS.admin);
-    await page.goto('/t/bcphong/reports/processing-time');
-    await pickQuickRange(page, '12 tháng');
-    const firstAssignee = page.getByTestId('assignee-table').locator('tr.ant-table-row').first().getByRole('link');
-    const name = await firstAssignee.innerText();
-    await firstAssignee.click();
-    await expect(page).toHaveURL(/handledBy=\d+/);
-    await expect(page.getByText(`Người xử lý: ${name}`)).toBeVisible();
-    await expect(tableRows(page).first()).toBeVisible();
-
-    await page.goBack();
-    const fastBucket = page.getByTestId('distribution').getByRole('button', { name: /^Dưới 1 ngày\b/ });
-    const fastCount = await numberIn(fastBucket);
-    await fastBucket.click();
-    await expect(page).toHaveURL(/duration=UNDER_1D/);
-    await expect(page.getByText('Thời gian xử lý: Dưới 1 ngày')).toBeVisible();
-    await expect(tableRows(page)).toHaveCount(fastCount);
-
-    await page.goto('/t/bcphong/reports/processing-time?from=2025-01-01&to=2025-01-31');
-    await expect(page.getByTestId('processing-empty')).toBeVisible();
   });
 });

@@ -63,9 +63,14 @@ function signLink(invoiceNo: string, exp: number): string {
   return mockHash(`${invoiceNo}|${exp}|${MOCK_SECRET}`);
 }
 
-/** Dựng liên kết thanh toán của một hoá đơn: hạn dùng = hạn thanh toán + 30 ngày. */
-export function paymentLinkOf(invoice: MockInvoice): PaymentLinkParts {
-  const exp = Math.floor((Date.parse(`${invoice.dueDate}T23:59:59Z`) + LINK_VALID_DAYS * DAY_MS) / 1000);
+/**
+ * Dựng liên kết thanh toán của một hoá đơn: hạn dùng = hạn thanh toán + 30 ngày, nhưng không sớm hơn
+ * cuối ngày hôm nay + 30 ngày — liên kết cấp lại luôn còn hạn, dữ liệu mẫu có ngày cố định không "hết hạn" theo lịch thật.
+ */
+export function paymentLinkOf(invoice: MockInvoice, now = Date.now()): PaymentLinkParts {
+  const fromDueDate = Date.parse(`${invoice.dueDate}T23:59:59Z`);
+  const fromToday = Date.parse(`${dateOf(now)}T23:59:59Z`);
+  const exp = Math.floor((Math.max(fromDueDate, fromToday) + LINK_VALID_DAYS * DAY_MS) / 1000);
   const sig = signLink(invoice.invoiceNo, exp);
   const origin = typeof window === 'undefined' ? '' : window.location.origin;
   const url = `${origin}/pay/${invoice.invoiceNo}?exp=${exp}&sig=${sig}`;

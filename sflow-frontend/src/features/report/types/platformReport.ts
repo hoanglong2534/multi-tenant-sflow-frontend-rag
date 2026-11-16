@@ -1,6 +1,6 @@
 /**
- * Kiểu dữ liệu của bảng điều khiển nền tảng và hai báo cáo nền tảng (doanh thu, tăng trưởng doanh nghiệp), dùng chung cho
- * trang, hook và lớp gọi API.
+ * Kiểu dữ liệu của bảng điều khiển nền tảng và báo cáo doanh thu nền tảng, dùng chung cho trang, hook và
+ * lớp gọi API.
  */
 import type { InvoiceStatus, QuotaKey, TenantStatus } from '@/types/enums';
 
@@ -183,56 +183,5 @@ export interface RevenueReport {
   /** Hoá đơn chưa thu, quá hạn lâu nhất trước. */
   unpaidInvoices: UnpaidInvoiceRow[];
   /** Mọi gói (cả gói ngừng bán) cho ô lọc theo gói. Tài liệu API chưa có (EP-10-02). */
-  packages: PackageOption[];
-}
-
-/** Bộ lọc báo cáo tăng trưởng doanh nghiệp. */
-export interface GrowthQuery {
-  /** Tháng đầu, `yyyy-MM`. */
-  from: string;
-  /** Tháng cuối, `yyyy-MM`. */
-  to: string;
-  /** Chỉ doanh nghiệp đang dùng các gói này; rỗng = mọi gói. */
-  packageId?: number[];
-}
-
-/** Số liệu tăng trưởng của một tháng. */
-export interface GrowthMonth {
-  /** Tháng, `yyyy-MM`. */
-  month: string;
-  /** Doanh nghiệp mới tạo. */
-  newCount: number;
-  /** Doanh nghiệp hết hạn. */
-  expiredCount: number;
-  /** Doanh nghiệp chấm dứt. */
-  terminatedCount: number;
-  /** Kỳ hợp đồng gia hạn (không phải kỳ đầu của doanh nghiệp). */
-  renewedCount: number;
-  /** Doanh nghiệp đang hoạt động cuối tháng. */
-  activeAtEnd: number;
-}
-
-/** Báo cáo tăng trưởng doanh nghiệp. */
-export interface GrowthReport {
-  /** Tổng của cả khoảng. */
-  summary: {
-    /** Doanh nghiệp mới. */
-    newCount: number;
-    /** Doanh nghiệp hết hạn. */
-    expiredCount: number;
-    /** Doanh nghiệp chấm dứt. */
-    terminatedCount: number;
-    /** Kỳ gia hạn. */
-    renewedCount: number;
-    /** Kỳ hợp đồng tới hạn trong khoảng — mẫu số của tỷ lệ giữ chân. */
-    dueCount: number;
-    /** Tỷ lệ giữ chân, phần trăm một chữ số thập phân; `null` khi không có kỳ nào tới hạn. */
-    retentionRate: number | null;
-  };
-  /** Từng tháng của khoảng. */
-  byMonth: GrowthMonth[];
-  /** Số tháng trong khoảng có doanh nghiệp hoạt động — dưới 2 thì chưa đủ dữ liệu để dựng biểu đồ. */
-  activeMonths: number;
-  /** Mọi gói cho ô lọc theo gói. Tài liệu API chưa có (EP-10-04). */
   packages: PackageOption[];
 }

@@ -1,5 +1,5 @@
 /**
- * 38 mã quyền — phải khớp danh sách quyền ở tài liệu yêu cầu, dữ liệu mẫu của CSDL và lớp `PermissionCode` phía máy chủ.
+ * 37 mã quyền — phải khớp danh sách quyền ở tài liệu yêu cầu, dữ liệu mẫu của CSDL và lớp `PermissionCode` phía máy chủ.
  * Doanh nghiệp KHÔNG tạo được quyền mới: thêm quyền là sửa cả ba nơi.
  *
  * Giao diện chỉ dùng mã quyền để ẩn/hiện cho đỡ khó chịu — thẩm quyền thật ở máy chủ.
@@ -42,7 +42,6 @@ export const PERMISSIONS = [
   'TICKET_PROCESS',
   'TICKET_FORWARD',
   'TICKET_REASSIGN',
-  'TICKET_CANCEL',
   'DELEGATION_MANAGE',
   // Báo cáo
   'REPORT_VIEW',
@@ -67,7 +66,7 @@ export function isPermissionCode(value: unknown): value is PermissionCode {
 type PermissionGroupKey = 'organization' | 'people' | 'access' | 'form' | 'workflow' | 'ticket' | 'report' | 'assistant' | 'system';
 
 /**
- * 38 quyền gom 9 nhóm để hiển thị (trang cấu hình vai trò, quyền hiệu lực của nhân viên). Thứ tự nhóm và thứ tự quyền
+ * 37 quyền gom 9 nhóm để hiển thị (trang cấu hình vai trò, quyền hiệu lực của nhân viên). Thứ tự nhóm và thứ tự quyền
  * trong nhóm cố định — mỗi quyền thuộc đúng một nhóm. Tên nhóm ở khoá dịch `common:permissionGroup.<khoá>`.
  */
 export const PERMISSION_GROUPS: readonly { key: PermissionGroupKey; codes: readonly PermissionCode[] }[] = [
@@ -87,7 +86,6 @@ export const PERMISSION_GROUPS: readonly { key: PermissionGroupKey; codes: reado
       'TICKET_PROCESS',
       'TICKET_FORWARD',
       'TICKET_REASSIGN',
-      'TICKET_CANCEL',
       'DELEGATION_MANAGE',
     ],
   },

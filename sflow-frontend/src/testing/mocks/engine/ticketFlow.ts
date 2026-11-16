@@ -142,34 +142,6 @@ export function submitTicket(db: TenantDb, ticket: MockTicket, formCode: string,
   return { ok: true, activation: activateStep(db, ticket, first, ticket.creatorUserId, at) };
 }
 
-/** Đóng đề nghị chuyển việc đang chờ của một bước khi bước đã xong bằng đường khác. */
-export function closeStepTransferRequests(db: TenantDb, stepId: number, at: number): void {
-  for (const request of db.ticketTransferRequests) {
-    if (request.ticketStepId === stepId && request.status === 'PENDING') {
-      request.status = 'CANCELLED';
-      request.decidedAt = new Date(at).toISOString();
-    }
-  }
-}
-
-/** Đóng mọi đề nghị đang chờ của đơn khi đơn kết thúc bằng đường khác — người đề nghị không phải chờ vô hạn. */
-function closePendingRequests(db: TenantDb, ticket: MockTicket, at: number): void {
-  const iso = new Date(at).toISOString();
-  const stepIds = new Set(stepsOfTicket(db, ticket.id).map((step) => step.id));
-  for (const request of db.ticketCancelRequests) {
-    if (request.ticketId === ticket.id && request.status === 'PENDING') {
-      request.status = 'CANCELLED';
-      request.decidedAt = iso;
-    }
-  }
-  for (const request of db.ticketTransferRequests) {
-    if (stepIds.has(request.ticketStepId) && request.status === 'PENDING') {
-      request.status = 'CANCELLED';
-      request.decidedAt = iso;
-    }
-  }
-}
-
 /** Kết thúc đơn với trạng thái cuối, bỏ qua mọi bước chưa xử lý. */
 function finishTicket(db: TenantDb, ticket: MockTicket, status: 'APPROVED' | 'REJECTED' | 'CANCELLED', at: number): void {
   for (const step of stepsOfTicket(db, ticket.id)) {
@@ -179,7 +151,6 @@ function finishTicket(db: TenantDb, ticket: MockTicket, status: 'APPROVED' | 'RE
   ticket.completedAt = new Date(at).toISOString();
   ticket.currentStepId = null;
   ticket.dueDate = null;
-  closePendingRequests(db, ticket, at);
   touch(ticket, at);
 }
 
@@ -199,7 +170,6 @@ export function completeCurrentStep(db: TenantDb, ticket: MockTicket, actorUserI
   current.status = 'DONE';
   current.completedAt = new Date(at).toISOString();
   logAction(db, ticket, { action: 'APPROVE', actorUserId, stepId: current.id, onBehalfOfUserId: current.delegatedFromUserId, comment, at });
-  closeStepTransferRequests(db, current.id, at);
   return activateNextStep(db, ticket, actorUserId, at);
 }
 
@@ -279,7 +249,6 @@ function recomputeSteps(db: TenantDb, ticket: MockTicket): RecomputeResult {
 
   const removed = steps.filter((step) => step.status === 'WAITING' && step.createdFrom === 'RULE');
   const removedIds = new Set(removed.map((step) => step.id));
-  db.ticketTransferRequests = db.ticketTransferRequests.filter((request) => !removedIds.has(request.ticketStepId));
   db.ticketSteps = db.ticketSteps.filter((step) => !removedIds.has(step.id));
 
   const currentPlan = planned.find((plan) => plan.definition.id === current.workflowStepId);
@@ -375,7 +344,7 @@ export function resubmitTicket(
   return { activation, recompute };
 }
 
-/** Huỷ đơn (người đang giữ chấp thuận đề nghị huỷ) — các bước còn lại bỏ qua. */
+/** Huỷ đơn (người gửi tự huỷ đơn chờ hiệu chỉnh; seed dựng đơn mẫu đã huỷ) — các bước còn lại bỏ qua. */
 export function cancelTicket(db: TenantDb, ticket: MockTicket, actorUserId: number, comment: string | null, at: number): void {
   logAction(db, ticket, { action: 'CANCEL', actorUserId, stepId: ticket.currentStepId, comment, at });
   finishTicket(db, ticket, 'CANCELLED', at);
@@ -388,12 +357,11 @@ export function hasProcessedStep(db: TenantDb, ticket: MockTicket): boolean {
 }
 
 /**
- * Thu hồi đơn chưa ai xử lý: xoá các bước chưa xử lý (xoá trước đề nghị chuyển việc gắn với chúng), đơn về trạng thái đã thu
+ * Thu hồi đơn chưa ai xử lý: xoá các bước chưa xử lý, đơn về trạng thái đã thu
  * hồi nhưng giữ mã đơn; người gửi sửa và gửi lại được.
  */
 export function recallTicket(db: TenantDb, ticket: MockTicket, reason: string | null, at: number): void {
   const removedIds = new Set(stepsOfTicket(db, ticket.id).filter((step) => step.status === 'WAITING' || step.status === 'IN_PROGRESS').map((step) => step.id));
-  db.ticketTransferRequests = db.ticketTransferRequests.filter((request) => !removedIds.has(request.ticketStepId));
   db.ticketSteps = db.ticketSteps.filter((step) => !removedIds.has(step.id));
   logAction(db, ticket, { action: 'RECALL', actorUserId: ticket.creatorUserId, comment: reason, at });
   ticket.status = 'RECALLED';

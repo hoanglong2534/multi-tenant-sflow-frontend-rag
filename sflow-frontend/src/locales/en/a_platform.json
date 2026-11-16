@@ -154,7 +154,6 @@
     "expired": "Expired",
     "showSchema": "Show schema version",
     "empty": "No tenants on the platform yet. Provision the first tenant to get started.",
-    "createdChip": "Created: {{range}}",
     "tabs": {
       "all": "All",
       "attention": "Needs attention",

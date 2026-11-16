@@ -53,7 +53,7 @@ import {
 import { formatNumber, formatVnd } from '@/utils/format/number';
 
 import { LAYER_NAMES, MOTION_EFFECTS, type MotionEffect } from './catalog';
-import { AnimatedListDemo, SharedElementDemo, StaggerDemo, StepSequenceDemo } from './LayoutDemos';
+import { AnimatedListDemo, SharedElementDemo, StaggerDemo } from './LayoutDemos';
 import { ClipRevealDemo, DrawDemo } from './ShapeDemos';
 
 const DEMO_BASE = '/dev/motion';
@@ -238,7 +238,6 @@ function EffectDemo({ effect }: { effect: MotionEffect }) {
   if (effect.code === 'HU-07') return <AnimatedListDemo />;
   if (effect.code === 'HU-08') return <DrawDemo />;
   if (effect.code === 'HU-09') return <ClipRevealDemo />;
-  if (effect.code === 'HU-11') return <StepSequenceDemo />;
   if (effect.code === 'HU-10') {
     return (
       <Typography.Text>

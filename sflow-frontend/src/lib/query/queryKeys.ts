@@ -86,11 +86,6 @@ export const queryKeys = {
     all: ['system-admins'] as const,
     list: (query: object) => ['system-admins', 'list', query] as const,
   },
-  // Kiểm chứng cô lập dữ liệu
-  isolation: {
-    status: ['isolation', 'status'] as const,
-    pools: ['isolation', 'pools'] as const,
-  },
   // Cơ cấu tổ chức: cấp, cây và bảng đơn vị, chức danh, vai trò, nhân viên — một thay đổi làm mới cả nhóm bằng
   // `organization.all`, vì số người giữ chức danh, số nhân viên của đơn vị, số người giữ vai trò đều liên quan nhau
   organization: {
@@ -141,7 +136,6 @@ export const queryKeys = {
     timeline: (id: number, round: number | null) => ['tickets', 'timeline', id, round] as const,
     candidates: (kind: string, id: number, mode: string, q: string) => ['tickets', 'candidates', kind, id, mode, q] as const,
     queue: (query: object) => ['tickets', 'queue', query] as const,
-    requests: (kind: string, query: object) => ['tickets', 'requests', kind, query] as const,
     delegations: ['tickets', 'delegations'] as const,
     delegationCandidates: (q: string) => ['tickets', 'delegation-candidates', q] as const,
   },
@@ -175,10 +169,8 @@ export const queryKeys = {
   reports: {
     platformDashboard: (query: object) => ['reports', 'platform-dashboard', query] as const,
     revenue: (query: object) => ['reports', 'revenue', query] as const,
-    growth: (query: object) => ['reports', 'growth', query] as const,
     tenantDashboard: (departmentId: number | null) => ['reports', 'tenant-dashboard', departmentId] as const,
     tickets: (query: object) => ['reports', 'tickets', query] as const,
-    processingTime: (query: object) => ['reports', 'processing-time', query] as const,
   },
   // Nhật ký hoạt động của doanh nghiệp
   audit: {

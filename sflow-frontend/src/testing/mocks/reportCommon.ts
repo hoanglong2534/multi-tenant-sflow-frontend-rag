@@ -1,5 +1,5 @@
 /**
- * Hàm dùng chung của các mock báo cáo (nền tảng và doanh nghiệp): kiểm khoảng ngày / khoảng tháng, liệt kê các tháng của một
+ * Hàm dùng chung của các mock báo cáo (nền tảng và doanh nghiệp): kiểm khoảng ngày, liệt kê các tháng của một
  * khoảng, tính phần trăm, dựng tệp CSV nhiều khối (máy chủ thật trả xlsx nhiều trang tính — mỗi khối CSV ứng với một trang).
  */
 import type { DownloadedFile } from '@/lib/api/download';
@@ -11,7 +11,6 @@ import { fail, vietnamDateOf } from './mockServer';
 const DAY_MS = 86_400_000;
 const MONTHS_PER_YEAR = 12;
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-const MONTH_PATTERN = /^\d{4}-\d{2}$/;
 
 /** Ngày `yyyy-MM-dd` (giờ Việt Nam) của một mốc ISO; `null` khi chưa có mốc. */
 export function dayOfIso(iso: string | null): string | null {
@@ -55,12 +54,6 @@ export function monthsBetween(fromMonth: string, toMonth: string): string[] {
   return months;
 }
 
-/** Ngày cuối của tháng `yyyy-MM`. */
-export function lastDayOfMonth(month: string): string {
-  const nextMonthFirstDay = `${monthFromIndex(monthIndex(month) + 1)}-01`;
-  return addDays(nextMonthFirstDay, -1);
-}
-
 /** Báo lỗi khoảng sai dưới ô chọn khoảng (400, ô `to`). */
 function failRange(endpoint: EndpointCode): never {
   fail(endpoint, 400, 'MSG-58', { params: { n: 1 }, fields: [{ key: 'to', message: '' }] });
@@ -74,12 +67,6 @@ export function requireDayRange(endpoint: EndpointCode, from: string, to: string
   const monthSpan = monthIndex(to.slice(0, 7)) - monthIndex(from.slice(0, 7));
   const isTooLong = monthSpan > maxMonths || (monthSpan === maxMonths && to.slice(8) >= from.slice(8));
   if (isTooLong) failRange(endpoint);
-}
-
-/** Kiểm khoảng tháng: đúng dạng `yyyy-MM`, tháng đầu không sau tháng cuối, tối đa `maxMonths` tháng. Sai → 400. */
-export function requireMonthRange(endpoint: EndpointCode, from: string, to: string, maxMonths: number): void {
-  if (!MONTH_PATTERN.test(from) || !MONTH_PATTERN.test(to) || from > to) failRange(endpoint);
-  if (monthIndex(to) - monthIndex(from) + 1 > maxMonths) failRange(endpoint);
 }
 
 /** `true` khi ngày nằm trong khoảng (tính cả hai đầu); ngày `null` thì không. */

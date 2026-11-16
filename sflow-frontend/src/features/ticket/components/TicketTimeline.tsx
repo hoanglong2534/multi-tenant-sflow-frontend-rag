@@ -19,7 +19,7 @@ import { DeadlineTag, StepStatusTag } from './TicketTags';
 /** Hành động không hiện thành dòng nhật ký riêng — việc giao đã hiện ở dòng người giữ bước. */
 const HIDDEN_ACTIONS = ['AUTO_ASSIGN'];
 /** Hành động có người nhận việc cần ghi rõ "→ người nhận". */
-const TARGET_ACTIONS = ['FORWARD', 'REASSIGN', 'TRANSFER_REQUEST'];
+const TARGET_ACTIONS = ['FORWARD', 'REASSIGN'];
 const AVATAR_SIZE = 20;
 const ROUND_SELECT_WIDTH = 180;
 /** Thứ tự vẽ lớn nhất — đơn nhiều bước vẫn vẽ xong dòng thời gian trong khoảng một giây. */

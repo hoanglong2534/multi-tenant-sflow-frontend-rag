@@ -1,18 +1,16 @@
 /**
- * Kiểm thử Vận hành nền tảng (giám sát, nâng cấp cấu trúc, sao lưu và phục hồi, nhật ký nền tảng, tài khoản quản trị) và
- * Kiểm chứng cô lập dữ liệu. Chạy trên dữ liệu mock. Dữ liệu mẫu (testing/mocks/seed/master.ts, operations.ts): `hethan`
+ * Kiểm thử Vận hành nền tảng (giám sát, nâng cấp cấu trúc, sao lưu và phục hồi, nhật ký nền tảng, tài khoản quản trị).
+ * Chạy trên dữ liệu mock. Dữ liệu mẫu (testing/mocks/seed/master.ts, operations.ts): `hethan`
  * vượt số đơn tháng (230/200) · `hoanglong` dùng 92 % lượt trợ lý · bốn doanh nghiệp còn V3 hoặc V2 (`matketnoi` không kết
- * nối được nên nâng cấp V4 luôn lỗi) · bcphong có 8 bản sao hằng ngày, bản cũ nhất đã bị dọn · hai doanh nghiệp demo cùng
- * có đơn vị `KD` và tài khoản `admin`.
+ * nối được nên nâng cấp V4 luôn lỗi) · bcphong có 8 bản sao hằng ngày, bản cũ nhất đã bị dọn.
  * Mỗi ca chạy trong ngữ cảnh trình duyệt mới nên dữ liệu luôn bắt đầu từ bản seed.
  */
 import { readFileSync } from 'node:fs';
 
 import { expect, test } from '@playwright/test';
 
-import { TENANTS, USERS } from '../fixtures/accounts';
-import { login, tenantLogin } from '../fixtures/session';
-import { loginPlatform, loginTenantAdmin, logout, msg, pickTenant, rowOf, tableRows } from '../fixtures/ui';
+import { login } from '../fixtures/session';
+import { loginPlatform, logout, msg, pickTenant, rowOf, tableRows } from '../fixtures/ui';
 
 /** Nâng cấp bốn tenant nối tiếp nhau mất khoảng 8–9 giây ở mock, cộng chu kỳ hỏi 2 giây. */
 const UPGRADE_RUN_TIMEOUT = 25_000;
@@ -215,65 +213,6 @@ test('Tài khoản quản trị: tạo tài khoản mới đăng nhập được
   await logout(page);
   await login(page, '/login', 'sa.moi', 'Matkhau2026');
   await expect(msg(page, 'MSG-12')).toBeVisible();
-});
-
-test('Kiểm chứng cô lập (doanh nghiệp): CSDL KHỚP, định danh của doanh nghiệp khác không tìm thấy, mã giả trên địa chỉ bị bỏ qua', async ({ page }) => {
-  await loginTenantAdmin(page, TENANTS.bcphong.code);
-  await page.goto('/t/bcphong/isolation-check');
-  await expect(page.getByTestId('connected-db')).toHaveText('tenant_bcphong');
-  await expect(page.getByTestId('isolation-verdict')).toHaveText('✓ KHỚP');
-
-  await page.getByLabel('Định danh').fill('5821');
-  await page.getByRole('button', { name: 'Thử', exact: true }).click();
-  await expect(page.getByTestId('probe-result')).toContainText('tenant_bcphong');
-  await expect(page.getByText('KHÔNG TÌM THẤY', { exact: true })).toBeVisible();
-
-  await page.locator('.ant-select').filter({ has: page.locator('#probe-type') }).click();
-  await page.locator('.ant-select-item-option[title="Người dùng"]').click();
-  await page.getByLabel('Định danh').fill('1');
-  await page.getByRole('button', { name: 'Thử', exact: true }).click();
-  await expect(page.getByText('Định danh này thuộc chính doanh nghiệp của bạn')).toBeVisible();
-
-  await page.getByLabel('Mã doanh nghiệp trên địa chỉ').fill('bcphong');
-  await expect(page.getByText('Nhập mã khác mã doanh nghiệp của phiên.')).toBeVisible();
-  await page.getByLabel('Mã doanh nghiệp trên địa chỉ').fill('hoanglong');
-  await page.getByRole('button', { name: 'Gọi lại' }).click();
-  await expect(page.getByTestId('path-result')).toContainText('hoanglong');
-  await expect(page.getByTestId('path-result')).toContainText('Hệ thống vẫn phục vụ dữ liệu của bcphong');
-
-  const downloading = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Xuất biên bản kiểm chứng' }).click();
-  const download = await downloading;
-  expect(download.suggestedFilename()).toMatch(/^bien-ban-co-lap-bcphong-\d{8}-\d{4}\.pdf$/);
-  await download.path();
-});
-
-test('Kiểm chứng cô lập (nền tảng): mã KD và tài khoản admin cùng tồn tại ở nhiều doanh nghiệp; người không phải quản trị doanh nghiệp → báo không đủ quyền', async ({ page }) => {
-  await loginPlatform(page);
-  await page.goto('/admin/isolation-check');
-  await expect(page.getByText('Bể kết nối doanh nghiệp đang mở')).toBeVisible();
-  await page.getByLabel('Tên đăng nhập').fill('admin');
-  await page.getByRole('button', { name: 'Đối chiếu' }).click();
-  const result = page.getByTestId('collision-result');
-  await expect(result).toContainText('bcphong');
-  await expect(result).toContainText('hoanglong');
-  await expect(result).toContainText('Hai bên cùng tồn tại, không xung đột');
-  await logout(page);
-
-  await login(page, tenantLogin(TENANTS.bcphong.code), USERS.manager);
-  // Chờ đăng nhập xong rồi mới đổi trang — `goto` chen ngang lúc đang đăng nhập thì bị đưa về màn đăng nhập
-  await expect(page).toHaveURL(/\/t\/bcphong$/);
-  await page.goto('/t/bcphong/isolation-check');
-  await expect(msg(page, 'MSG-30')).toBeVisible();
-  await logout(page);
-
-  // Doanh nghiệp vừa có người đăng nhập → bể kết nối của nó hiện ở khối ①, kèm trạng thái, tên và dung lượng CSDL
-  await loginPlatform(page);
-  await page.goto('/admin/isolation-check');
-  const poolRow = page.getByRole('row').filter({ hasText: 'bcphong' });
-  await expect(poolRow).toContainText('Đang hoạt động');
-  await expect(poolRow).toContainText('tenant_bcphong');
-  await expect(poolRow).toContainText(/\d+(,\d)? MB/);
 });
 
 test('chuông quản trị nền tảng: cảnh báo tính từ nguồn thật — sao lưu lỗi thêm cảnh báo mới, bấm mở trang Sao lưu chọn sẵn doanh nghiệp', async ({ page }) => {

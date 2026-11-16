@@ -9,7 +9,6 @@ import type {
   FormArchiveReason,
   FormCategoryIcon,
   Priority,
-  ProcessingDurationBucket,
   StepCreatedFrom,
   StepType,
   TicketAction,
@@ -275,21 +274,10 @@ export interface TicketListQuery extends PageQuery {
   departmentId?: number[];
   /** Chỉ đơn đã quá hạn. */
   overdueOnly?: boolean;
-  /**
-   * Chỉ đơn mà người này đã xử lý xong một bước — đích của tên người xử lý ở báo cáo thời gian xử lý. Đi kèm `handledFrom`,
-   * `handledTo` (ngày hoàn tất bước). Tài liệu API chưa có — giao diện tự thêm, đang chờ duyệt (EP-08-08).
-   */
-  handledBy?: number;
-  /** Bước do `handledBy` xử lý hoàn tất từ ngày, `yyyy-MM-dd`. */
-  handledFrom?: string;
-  /** Bước do `handledBy` xử lý hoàn tất tới ngày, `yyyy-MM-dd`. */
-  handledTo?: string;
   /** Đơn kết thúc (duyệt xong, bị từ chối, bị huỷ) từ ngày, `yyyy-MM-dd` — tài liệu API chưa có (EP-08-08). */
   completedFrom?: string;
   /** Đơn kết thúc tới ngày, `yyyy-MM-dd`. */
   completedTo?: string;
-  /** Chỉ đơn đã kết thúc có tổng thời gian xử lý nằm trong khoảng này — tài liệu API chưa có (EP-08-08). */
-  duration?: ProcessingDurationBucket;
   /** Chỉ bước về tay mình do một uỷ quyền — đích của "số bước đã chuyển" ở trang Uỷ quyền; chỉ ở mục chờ tôi xử lý. */
   delegationId?: number;
   /**
@@ -362,14 +350,6 @@ export interface TicketAttachment {
   uploadedAt: string;
 }
 
-/** Đề nghị đang chờ của đơn. */
-export interface TicketPendingRequests {
-  /** Đề nghị huỷ đang chờ; `null` khi không có. */
-  cancelRequest: { requesterName: string; createdAt: string } | null;
-  /** `true` khi bước hiện tại có đề nghị chuyển việc đang chờ. */
-  transferRequest: boolean;
-}
-
 /** Chi tiết một đơn. */
 export interface TicketDetail {
   /** Khoá đơn. */
@@ -411,8 +391,6 @@ export interface TicketDetail {
   currentStepId: number | null;
   /** Tệp đính kèm. */
   attachments: TicketAttachment[];
-  /** Đề nghị đang chờ. */
-  pendingRequests: TicketPendingRequests;
   /** Thao tác người xem làm được ngay lúc này. */
   allowedActions: TicketAction[];
 }
@@ -428,7 +406,7 @@ export interface TimelineEntry {
   /** Người được thay mặt; `null` khi tự xử lý. */
   onBehalfOf: TicketPerson | null;
   /**
-   * Người nhận việc của hành động chuyển tiếp, ghi đè, nhận việc, xin chuyển việc; `null` với hành động khác. Tài liệu
+   * Người nhận việc của hành động chuyển tiếp, ghi đè, nhận việc; `null` với hành động khác. Tài liệu
    * API chưa có trường này — giao diện cần để ghi "giao lại cho …" trên dòng thời gian (EP-08-15).
    */
   target: TicketPerson | null;
@@ -491,14 +469,6 @@ export interface ReassignInput {
   version: number;
   /** Người nhận mới. */
   toUserId: number;
-  /** Lý do, 5–2000 ký tự. */
-  reason: string;
-}
-
-/** Dữ liệu xin chuyển việc được giao. */
-export interface TransferRequestInput {
-  /** Người đề xuất nhận; `null` = để trưởng đơn vị tự chọn. */
-  proposedUserId: number | null;
   /** Lý do, 5–2000 ký tự. */
   reason: string;
 }

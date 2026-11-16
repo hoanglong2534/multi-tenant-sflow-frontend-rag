@@ -13,7 +13,6 @@
   },
   "filter": {
     "range": "Khoảng thời gian",
-    "monthRange": "Khoảng tháng",
     "completedRange": "Khoảng ngày kết thúc",
     "package": "Gói dịch vụ",
     "department": "Đơn vị",
@@ -87,23 +86,6 @@
       "overdueDays": "Quá hạn"
     }
   },
-  "growth": {
-    "description": "Doanh nghiệp mới, rời đi, gia hạn theo tháng. Bấm một tháng để xem doanh nghiệp tạo trong tháng đó.",
-    "newCount": "Mới",
-    "renewedCount": "Gia hạn",
-    "expiredCount": "Hết hạn",
-    "terminatedCount": "Chấm dứt",
-    "retention": "Tỷ lệ giữ chân",
-    "retentionHint": "{{renewed}} gia hạn / {{due}} kỳ tới hạn",
-    "chartTitle": "Theo tháng",
-    "chartSummary": "Biểu đồ cột theo tháng: {{newCount}} doanh nghiệp mới, {{terminated}} chấm dứt; số liệu ở bảng bên dưới.",
-    "tableTitle": "Chi tiết theo tháng",
-    "notEnough": "Chưa đủ dữ liệu để dựng biểu đồ tăng trưởng. Cần ít nhất 2 tháng hoạt động.",
-    "col": {
-      "month": "Tháng",
-      "activeAtEnd": "Đang hoạt động cuối tháng"
-    }
-  },
   "tenant": {
     "greeting": {
       "morning": "Chào buổi sáng, {{name}}",
@@ -135,12 +117,6 @@
     "deptOverdueList": "Đơn quá hạn trong đơn vị",
     "heldBy": "đang ở {{name}}",
     "unassigned": "chưa giao ai",
-    "requestsTitle": "Đề nghị chờ tôi quyết định ({{count}})",
-    "noRequests": "Không có đề nghị nào đang chờ.",
-    "request": {
-      "TRANSFER": "{{name}} xin chuyển việc đơn {{code}}",
-      "CANCEL": "{{name}} đề nghị huỷ đơn {{code}}"
-    },
     "tenantTitle": "Toàn doanh nghiệp",
     "users": "Nhân viên / hạn mức",
     "departments": "Đơn vị",
@@ -187,27 +163,6 @@
       "rejected": "Bị từ chối",
       "rejectRate": "Tỷ lệ từ chối",
       "avgTime": "Thời gian TB"
-    }
-  },
-  "processing": {
-    "description": "Ai xử lý chậm, đơn mất bao lâu. Không tính theo số thứ tự bước vì mỗi đơn có số bước khác nhau.",
-    "avgTicket": "Thời gian xử lý trung bình toàn đơn",
-    "completedCount": "{{count}} đơn đã kết thúc",
-    "rejectRate": "Tỷ lệ từ chối",
-    "revisionRate": "Tỷ lệ yêu cầu hiệu chỉnh",
-    "byAssignee": "Theo người xử lý",
-    "noSteps": "Chưa có bước nào được xử lý trong khoảng này.",
-    "distribution": "Phân bố thời gian xử lý toàn đơn — bấm một khoảng để xem các đơn",
-    "onBehalfOf": "thay mặt {{names}}",
-    "overdueWarning": "Tỷ lệ quá hạn từ 10%",
-    "empty": "Chưa có đơn nào hoàn tất trong khoảng thời gian đã chọn. Báo cáo thời gian xử lý chỉ tính trên đơn đã kết thúc.",
-    "col": {
-      "assignee": "Người xử lý",
-      "department": "Đơn vị",
-      "steps": "Số bước",
-      "avgHold": "TB giữ bước",
-      "overdue": "Quá hạn",
-      "overdueRate": "Tỷ lệ quá hạn"
     }
   }
 }

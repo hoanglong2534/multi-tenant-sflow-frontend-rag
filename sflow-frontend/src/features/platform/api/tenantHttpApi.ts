@@ -35,10 +35,10 @@ function isTenantDetail(value: unknown): boolean {
 
 /** Bộ điều hợp HTTP của cổng tenant — gọi máy chủ thật. */
 export const tenantHttpApi: TenantApi = {
-  listTenants: ({ status, packageId, expireBefore, createdFrom, createdTo, ...page }) => {
+  listTenants: ({ status, packageId, expireBefore, ...page }) => {
     const packageIds = packageId?.map(String);
     return http.getPage<TenantListItem>('EP-03-08', apiPaths.admin('/tenants'), {
-      params: toPageParams(page, { status, packageId: packageIds, expireBefore, createdFrom, createdTo }),
+      params: toPageParams(page, { status, packageId: packageIds, expireBefore }),
     });
   },
   checkTenantCode: (code) =>

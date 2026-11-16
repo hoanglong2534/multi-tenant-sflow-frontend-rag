@@ -1,12 +1,10 @@
 /**
  * Phạm vi và bộ lọc danh sách đơn của "máy chủ mock" — danh sách đơn và báo cáo đơn dùng chung một bộ hàm, nên cùng bộ lọc
  * thì hai nơi đếm ra cùng một số. Gồm: đơn thuộc từng phạm vi xem (đơn tôi gửi, chờ tôi xử lý, liên quan, đơn vị, toàn bộ)
- * và các bộ lọc phụ (trạng thái, lĩnh vực, mẫu đơn, khoảng ngày gửi, đơn vị, quá hạn, người xử lý, khoảng ngày kết thúc,
- * khoảng thời gian xử lý).
+ * và các bộ lọc phụ (trạng thái, lĩnh vực, mẫu đơn, khoảng ngày gửi, đơn vị, quá hạn, khoảng ngày kết thúc).
  */
 import type { TicketListQuery, TicketScope } from '@/features/ticket/types/ticket';
 import type { EndpointCode } from '@/lib/api/envelope';
-import type { ProcessingDurationBucket } from '@/types/enums';
 
 import { requirePermission } from '../guard';
 import { fail, vietnamDateOf } from '../mockServer';
@@ -18,13 +16,6 @@ import { isAwaitingManualAssign, manualAssignerOf } from './ticketPeople';
 import { creatorDepartmentOf, departmentWithChildren, involvedUserIds, isHolder, managedDepartmentTree, overdueOf } from './ticketScope';
 
 const HOUR_MS = 3_600_000;
-const HOURS_PER_DAY = 24;
-/** Mốc trên của ba khoảng đầu (giờ); đơn dài hơn khoảng cuối thuộc khoảng "trên 7 ngày". */
-const BUCKET_UPPER_HOURS: [ProcessingDurationBucket, number][] = [
-  ['UNDER_1D', 1 * HOURS_PER_DAY],
-  ['D1_TO_3', 3 * HOURS_PER_DAY],
-  ['D3_TO_7', 7 * HOURS_PER_DAY],
-];
 
 /** Mẫu đơn (phiên bản) của đơn; `undefined` khi dữ liệu hỏng. */
 function formOfTicket(db: TenantDb, ticket: MockTicket) {
@@ -48,16 +39,6 @@ function inDayRange(day: string | null, from: string | undefined, to: string | u
 export function ticketDurationHours(ticket: MockTicket): number | null {
   if (!ticket.submittedAt || !ticket.completedAt) return null;
   return (Date.parse(ticket.completedAt) - Date.parse(ticket.submittedAt)) / HOUR_MS;
-}
-
-/** Khoảng thời gian xử lý của một đơn đã kết thúc; `null` khi đơn chưa kết thúc. */
-export function durationBucketOf(ticket: MockTicket): ProcessingDurationBucket | null {
-  const hours = ticketDurationHours(ticket);
-  if (hours === null) return null;
-  for (const [bucket, upper] of BUCKET_UPPER_HOURS) {
-    if (hours < upper) return bucket;
-  }
-  return 'OVER_7D';
 }
 
 /**
@@ -125,16 +106,6 @@ function searchableText(ticket: MockTicket): string {
   return [ticket.ticketCode ?? '', ...parts].join(' ');
 }
 
-/** Khoá các đơn mà một người đã xử lý xong ít nhất một bước, bước hoàn tất trong khoảng ngày cho trước. */
-function ticketsHandledBy(db: TenantDb, userId: number, from: string | undefined, to: string | undefined): Set<number> {
-  const ids = new Set<number>();
-  for (const step of db.ticketSteps) {
-    if (step.status !== 'DONE' || step.assigneeUserId !== userId) continue;
-    if (inDayRange(dayOf(step.completedAt), from, to)) ids.add(step.ticketId);
-  }
-  return ids;
-}
-
 /** Tập đơn vị (gồm đơn vị con) của bộ lọc đơn vị; `null` khi không lọc. */
 function departmentFilterOf(db: TenantDb, departmentIds: number[] | undefined): Set<number> | null {
   if (!departmentIds?.length) return null;
@@ -151,7 +122,6 @@ export function applyTicketFilters(db: TenantDb, tickets: MockTicket[], query: T
     ? new Set(db.formTemplates.filter((form) => query.formId?.includes(form.id)).map((form) => form.formCode))
     : null;
   const departments = departmentFilterOf(db, query.departmentId);
-  const handled = query.handledBy === undefined ? null : ticketsHandledBy(db, query.handledBy, query.handledFrom, query.handledTo);
   return tickets.filter((ticket) => {
     const form = formOfTicket(db, ticket);
     if (query.q && !matchesQuery(query.q, searchableText(ticket))) return false;
@@ -164,8 +134,6 @@ export function applyTicketFilters(db: TenantDb, tickets: MockTicket[], query: T
       if (creatorDepartment === null || !departments.has(creatorDepartment)) return false;
     }
     if (query.overdueOnly && overdueOf(db, ticket, now) !== 'OVERDUE') return false;
-    if (handled && !handled.has(ticket.id)) return false;
-    if (!inDayRange(dayOf(ticket.completedAt), query.completedFrom, query.completedTo)) return false;
-    return !(query.duration && durationBucketOf(ticket) !== query.duration);
+    return inDayRange(dayOf(ticket.completedAt), query.completedFrom, query.completedTo);
   });
 }

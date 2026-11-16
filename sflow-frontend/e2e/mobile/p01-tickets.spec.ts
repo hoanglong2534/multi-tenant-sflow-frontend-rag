@@ -1,9 +1,9 @@
 /**
  * Kiểm thử giao diện điện thoại của nhóm màn đơn từ: chọn mẫu đơn, soạn đơn (hàng nút dính đáy, tài liệu liên quan ở cuối và
  * gập sẵn), danh sách đơn (thẻ đơn, bộ lọc và sắp xếp trong ngăn kéo, duyệt nhanh), chi tiết đơn (thanh Duyệt · Từ chối ·
- * Thêm dính đáy, các popup xử lý phủ trọn màn), hiệu chỉnh và gửi lại, đề nghị chờ quyết định, hàng đợi việc chung. Chạy ở
+ * Thêm dính đáy, các popup xử lý phủ trọn màn), hiệu chỉnh và gửi lại, hàng đợi việc chung. Chạy ở
  * project `edge-phone` (390 px), từng ca tự đổi sang 360 và 768 px. Đơn mẫu BC Phong: 21 nghỉ phép của Nguyễn Văn An chờ
- * trưởng phòng · 15 tạm ứng chờ hiệu chỉnh · 9 có đề nghị huỷ chờ Giám đốc · 22, 23 ở hàng đợi chung.
+ * trưởng phòng · 15 tạm ứng chờ hiệu chỉnh · 22, 23 ở hàng đợi chung.
  */
 import { expect, test, type Page } from '@playwright/test';
 
@@ -162,13 +162,13 @@ test('Chi tiết đơn của người đang giữ bước: thanh Duyệt · Từ
   await expectNoHorizontalScroll(page);
 });
 
-test('Popup xử lý đơn trên điện thoại phủ trọn màn: từ chối thiếu lý do bị báo, yêu cầu hiệu chỉnh, chuyển tiếp và xin chuyển việc mở từ menu Thêm; từ chối có lý do thì đơn kết thúc', async ({
+test('Popup xử lý đơn trên điện thoại phủ trọn màn: từ chối thiếu lý do bị báo, yêu cầu hiệu chỉnh và chuyển tiếp mở từ menu Thêm; từ chối có lý do thì đơn kết thúc', async ({
   page,
 }) => {
   await loginBcPhong(page, USERS.manager);
   await openTicket(page, 21);
 
-  for (const item of ['Yêu cầu hiệu chỉnh', 'Chuyển tiếp', 'Xin chuyển việc']) {
+  for (const item of ['Yêu cầu hiệu chỉnh', 'Chuyển tiếp']) {
     await tapMoreAction(page, item);
     const dialog = await expectFullScreenDialog(page);
     await expectNoHorizontalScroll(page);
@@ -216,22 +216,6 @@ test('Hiệu chỉnh và gửi lại trên điện thoại: không cuộn ngang,
   await page.locator('#so_tien').fill('2500000');
   await resubmit.tap();
   await expect(page).toHaveURL(/\/tickets\/15$/);
-});
-
-test('Đề nghị chờ tôi quyết định trên điện thoại: không cuộn ngang, nút Chấp thuận đủ lớn để chạm, popup chấp thuận phủ trọn màn', async ({ page }) => {
-  await loginBcPhong(page, 'giamdoc');
-  await page.goto('/t/bcphong/requests');
-  const approve = page.getByTestId('request-card').first().getByRole('button', { name: 'Chấp thuận' });
-  await atPhoneWidths(page, async () => {
-    await expect(approve).toBeVisible();
-    await expectNoHorizontalScroll(page);
-  });
-  await expectTouchTarget(approve);
-  await approve.tap();
-  const dialog = await expectFullScreenDialog(page);
-  await dialog.getByTestId('request-approve-confirm').tap();
-  await expect(dialog).toBeHidden();
-  await expect(page.getByTestId('request-card')).toHaveCount(0);
 });
 
 test('Hàng đợi việc chung trên điện thoại: không cuộn ngang, ô lọc giãn hết bề ngang; nhận việc bằng chạm thì mở chi tiết đơn với thanh xử lý dính đáy', async ({

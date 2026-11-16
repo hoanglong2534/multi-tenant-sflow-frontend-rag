@@ -86,7 +86,7 @@ Doanh nghiệp nạp tài liệu nội bộ (quy chế, sổ tay…). Nhân viê
 
 | Hạng mục | Tình trạng                                                                             |
 | -------- | -------------------------------------------------------------------------------------- |
-| Màn hình | **Đủ 68/68 màn và 32 popup**                                                           |
+| Màn hình | **Đủ 64/64 màn và 28 popup**                                                           |
 | Dữ liệu  | Chạy bằng **dữ liệu mock** (dữ liệu giả ngay trong trình duyệt), chưa nối backend thật |
 | Thiết bị | Chỉ làm và kiểm cho **máy tính** (màn từ 1280 px). Giao diện điện thoại để sau         |
 | Ngôn ngữ | Tiếng Việt và tiếng Anh, đổi ngay không tải lại trang                                  |
@@ -101,15 +101,14 @@ Doanh nghiệp nạp tài liệu nội bộ (quy chế, sổ tay…). Nhân viê
 | **Gói dịch vụ và doanh nghiệp** _(quản trị nền tảng)_ | Tạo gói và hạn mức; mở tài khoản doanh nghiệp, theo dõi khởi tạo, tạm khoá, gia hạn, chấm dứt                                                                         | ✅          |
 | **Tài chính** _(quản trị nền tảng)_                   | Hoá đơn, đánh dấu đã thu, nhắc nợ; doanh nghiệp xem hợp đồng, hoá đơn và thanh toán qua cổng giả lập                                                                  | ✅          |
 | **Vận hành** _(quản trị nền tảng)_                    | Giám sát mức dùng của từng doanh nghiệp, nâng cấp cấu trúc dữ liệu hàng loạt, sao lưu và phục hồi, nhật ký nền tảng, tài khoản quản trị                               | ✅          |
-| **Kiểm tra cô lập dữ liệu**                           | Trang chứng minh doanh nghiệp này không đọc được dữ liệu doanh nghiệp kia                                                                                             | ✅          |
 | **Tổ chức**                                           | Cấp tổ chức (tối đa 5), sơ đồ tổ chức kéo thả và xuất PDF, chức danh, nhận diện thương hiệu (logo, màu)                                                               | ✅          |
-| **Nhân sự và phân quyền**                             | Danh sách nhân viên, hồ sơ, nhập hàng loạt từ tệp, khoá / xoá / ẩn danh; vai trò và 38 quyền                                                                          | ✅          |
+| **Nhân sự và phân quyền**                             | Danh sách nhân viên, hồ sơ, nhập hàng loạt từ tệp, khoá / xoá / ẩn danh; vai trò và 37 quyền                                                                          | ✅          |
 | **Quy trình duyệt**                                   | Tạo quy trình, các bước, cách chọn người duyệt, điều kiện áp dụng bước, xem sơ đồ                                                                                     | ✅          |
 | **Mẫu đơn**                                           | Lĩnh vực, trình dựng mẫu đơn kéo thả 7 kiểu trường, xem trước, xuất bản, lịch sử phiên bản                                                                            | ✅          |
-| **Đơn từ**                                            | Chọn mẫu, soạn và gửi đơn, danh sách đơn, chi tiết và dòng thời gian; duyệt, từ chối, yêu cầu hiệu chỉnh, chuyển tiếp, xin chuyển việc, uỷ quyền, hàng đợi việc chung | ✅          |
+| **Đơn từ**                                            | Chọn mẫu, soạn và gửi đơn, danh sách đơn, chi tiết và dòng thời gian; duyệt, từ chối, yêu cầu hiệu chỉnh, chuyển tiếp, ghi đè người xử lý, uỷ quyền, hàng đợi việc chung | ✅          |
 | **Kho tri thức**                                      | Tải tài liệu, phân quyền đọc, theo dõi đánh chỉ mục, xử lý lại, khoá mô hình riêng, mức dùng                                                                          | ✅          |
 | **Hỏi đáp trợ lý**                                    | Hỏi đáp có trích dẫn, xem nguồn, lịch sử hỏi đáp, đánh giá câu trả lời; khối _Tài liệu liên quan_ khi soạn đơn và xem đơn                                             | ✅          |
-| **Báo cáo và trang chủ**                              | Trang chủ nền tảng, trang chủ doanh nghiệp, báo cáo doanh thu, tăng trưởng doanh nghiệp, báo cáo đơn, thời gian xử lý                                                 | ✅          |
+| **Báo cáo và trang chủ**                              | Trang chủ nền tảng, trang chủ doanh nghiệp, báo cáo doanh thu, báo cáo đơn                                                                                           | ✅          |
 
 ### Những gì chưa có
 
@@ -173,7 +172,7 @@ Cả ba doanh nghiệp đều có các tài khoản dưới đây. Tên trùng n
 
 | Tên đăng nhập  | Là ai                          | Thấy gì                                                     |
 | -------------- | ------------------------------ | ----------------------------------------------------------- |
-| `admin`        | Quản trị doanh nghiệp          | Đủ 38 quyền, thấy mọi menu                                  |
+| `admin`        | Quản trị doanh nghiệp          | Đủ 37 quyền, thấy mọi menu                                  |
 | `quanly`       | Trưởng phòng (vai trò Quản lý) | Duyệt đơn, xem đơn của đơn vị mình                          |
 | `nhanvien`     | Nhân viên                      | Menu rút gọn: tạo đơn, xem đơn của mình, hỏi trợ lý         |
 | `moi.vaolam`   | Người mới                      | Lần đầu phải đổi mật khẩu, rồi đồng ý xử lý dữ liệu cá nhân |
@@ -232,12 +231,12 @@ Tình huống khác:
 | **Tenant**                | Một doanh nghiệp thuê SFLOW. _Mã tenant_ là chữ trên địa chỉ, ví dụ `bcphong` trong `/t/bcphong`                                     |
 | **Nền tảng**              | Phía cho thuê SFLOW, có khu quản trị riêng `/admin`                                                                                  |
 | **Gói, mô-đun**           | Gói dịch vụ quyết định doanh nghiệp được dùng mô-đun nào (ví dụ gói Cơ bản không có trợ lý ảo) và hạn mức bao nhiêu                  |
-| **Quyền**                 | Một việc cụ thể được phép làm, ví dụ `TICKET_APPROVE` (duyệt đơn). Có 38 quyền, gom vào **vai trò** rồi gán cho người                |
+| **Quyền**                 | Một việc cụ thể được phép làm, ví dụ `TICKET_APPROVE` (duyệt đơn). Có 37 quyền, gom vào **vai trò** rồi gán cho người                |
 | **Mẫu đơn**               | Khuôn của một loại đơn: gồm trường nào, ràng buộc gì. Có phiên bản; đơn cũ luôn mở đúng phiên bản lúc gửi                            |
 | **Quy trình**             | Chuỗi bước duyệt gắn với mẫu đơn. Mỗi bước nói ai duyệt và khi nào bỏ qua                                                            |
 | **Mock**                  | Dữ liệu và máy chủ giả chạy ngay trong trình duyệt, để làm giao diện khi chưa có backend                                             |
 | **Bộ điều hợp**           | Mỗi nhóm API có hai bản cùng hình dạng: bản `Http` gọi máy chủ thật, bản `Mock` gọi máy chủ giả. Chỉ một chỗ quyết định dùng bản nào |
-| **Mã màn `SCR-xx`**       | Mã của từng màn hình trong tài liệu đặc tả. Trong mã nguồn, `src/config/screens.ts` liệt kê đủ 68 mã                                 |
+| **Mã màn `SCR-xx`**       | Mã của từng màn hình trong tài liệu đặc tả. Trong mã nguồn, `src/config/screens.ts` liệt kê đủ 64 mã                                 |
 | **Mã thông báo `MSG-xx`** | Mã của từng câu báo cho người dùng. Câu chữ nằm trong tệp ngôn ngữ, khoá `msg.MSG-xx`                                                |
 | **Trang giữ chỗ**         | Trang đã có đường dẫn và kiểm quyền nhưng chưa có nội dung                                                                           |
 
@@ -297,7 +296,6 @@ sflow-frontend/
     │   ├── common/             trang trạng thái hệ thống, nhật ký doanh nghiệp
     │   ├── notification/       trang thông báo
     │   ├── platform/           gói, doanh nghiệp, hoá đơn, vận hành (khu quản trị nền tảng)
-    │   ├── tenancy/            trang kiểm tra cô lập dữ liệu
     │   ├── organization/       cấp tổ chức, sơ đồ, chức danh, vai trò, nhân viên, thương hiệu
     │   ├── workflow/           quy trình, bước, điều kiện, sơ đồ
     │   ├── form-template/      lĩnh vực, mẫu đơn, trình dựng, phiên bản
@@ -322,7 +320,7 @@ sflow-frontend/
     │   ├── i18n/  theme/  motion/   ngôn ngữ, màu và cỡ chữ, chuyển động
     │   └── forms/ knowledge/ export/ directory/ notification/   logic dùng chung nhiều chức năng
     │
-    ├── config/                 danh mục 68 màn · 38 quyền · mô-đun · mã thông báo · biến môi trường
+    ├── config/                 danh mục 64 màn · 37 quyền · mô-đun · mã thông báo · biến môi trường
     ├── hooks/                  useTenantCode · usePermission · useModuleEnabled …
     ├── types/  utils/          kiểu dùng chung, tiện ích không dính nghiệp vụ
     ├── locales/vi/  en/        chữ hiển thị, mỗi ngôn ngữ 10 tệp
@@ -374,7 +372,7 @@ ticketApi.ts                  cổng: khai báo các hàm (listTickets, submitTi
 | Quản trị nền tảng | `/admin`         | `/admin/tenants` · `/admin/packages` · `/admin/invoices`                 |
 | Doanh nghiệp      | `/t/:tenantCode` | `/t/bcphong/tickets` · `/t/bcphong/org/chart` · `/t/hoanglong/assistant` |
 
-- **Một nguồn duy nhất:** `src/config/screens.ts` khai báo đường dẫn, quyền cần có, mô-đun và vị trí menu của cả 68 màn. Đường dẫn dựng bằng `pathOf('SCR-54', { tenantCode, ticketId })`, không viết chuỗi tay.
+- **Một nguồn duy nhất:** `src/config/screens.ts` khai báo đường dẫn, quyền cần có, mô-đun và vị trí menu của cả 64 màn. Đường dẫn dựng bằng `pathOf('SCR-54', { tenantCode, ticketId })`, không viết chuỗi tay.
 - **Kiểm ba lớp** trước khi vào một màn: `RequireAuth` (đã đăng nhập, đúng khu, đúng doanh nghiệp) → `RequireModule` (gói có mô-đun này) → `RequirePermission` (có mã quyền).
 - **Menu** chỉ hiện mục người dùng vừa có quyền vừa được gói cho phép. Mục không đủ điều kiện thì **ẩn**, không làm mờ.
 - Nút trong trang hiện theo **mã quyền**, không theo tên vai trò: `usePermission('TICKET_APPROVE')`.
@@ -439,7 +437,7 @@ Trang **không tự viết `try/catch`**. Thao tác ghi dùng `useAppMutation`; 
 **Chuyển động**
 
 - Dùng Motion và CSS, chỉ ở những chỗ có ích (chuyển màn, mở popup…). Người dùng bật _giảm chuyển động_ trong hệ điều hành thì hiệu ứng tự tắt.
-- Đã có: chuyển màn, màn chờ khởi động, thanh trên đổi nền khi cuộn, tiêu đề tách từ, số đếm, và vi tương tác — thẻ bấm được nhấc lên khi rê chuột, mũi tên của nút _Đăng nhập_, gạch chân liên kết, vòng focus khi đi bằng bàn phím, ô nhập sai rung khi bấm gửi, biểu tượng hộp báo thành công bật nhẹ; hình vẽ nét (minh hoạ màn đăng nhập, dấu tích thành công, trạng thái rỗng, sơ đồ quy trình, dòng thời gian của đơn), hé lộ bằng khung cắt, tên ở danh sách bay sang tiêu đề trang chi tiết, khối và hàng hiện lệch nhịp, danh sách tự sắp xếp khi lọc thêm bớt, hoạt cảnh trình diễn cô lập theo bước.
+- Đã có: chuyển màn, màn chờ khởi động, thanh trên đổi nền khi cuộn, tiêu đề tách từ, số đếm, và vi tương tác — thẻ bấm được nhấc lên khi rê chuột, mũi tên của nút _Đăng nhập_, gạch chân liên kết, vòng focus khi đi bằng bàn phím, ô nhập sai rung khi bấm gửi, biểu tượng hộp báo thành công bật nhẹ; hình vẽ nét (minh hoạ màn đăng nhập, dấu tích thành công, trạng thái rỗng, sơ đồ quy trình, dòng thời gian của đơn), hé lộ bằng khung cắt, tên ở danh sách bay sang tiêu đề trang chi tiết, khối và hàng hiện lệch nhịp, danh sách tự sắp xếp khi lọc thêm bớt.
 - Thẻ mới muốn có hiệu ứng rê chuột: thêm `className="sflow-lift"` vào phần tử mang nền của thẻ. Liên kết chữ đứng riêng: `<TransitionLink underline>`. Ô nhập lỗi rung tự áp cho mọi biểu mẫu antd, không cần làm gì. Danh sách → chi tiết: `<TransitionLink shared>` ở danh sách, `data-shared-target` trên tên ở tiêu đề trang chi tiết. Danh sách đổi theo bộ lọc: thay `.map()` bằng `<AnimatedList>`. Khối hiện lệch nhịp: `useStaggerReveal`, bảng: `<ServerTable staggerRows>`.
 - Xem thử mọi hiệu ứng ở `/dev/motion` (chỉ có khi chạy dev). Danh sách hiệu ứng và chỗ chỉnh ở `docs/motion-language.md`.
 
@@ -506,7 +504,7 @@ Các tệp trong `e2e/journeys/`:
 | `l01-notification-audit` | Thông báo, nhật ký doanh nghiệp                                       |
 | `l02-packages-tenants`   | Gói dịch vụ, vòng đời doanh nghiệp                                    |
 | `l03-billing`            | Hoá đơn, thanh toán                                                   |
-| `l04-operations`         | Giám sát, nâng cấp, sao lưu, kiểm tra cô lập, tài khoản nền tảng      |
+| `l04-operations`         | Giám sát, nâng cấp, sao lưu, tài khoản nền tảng                       |
 | `l05-organization`       | Cấp tổ chức, sơ đồ, chức danh, thương hiệu                            |
 | `l06-users-roles`        | Nhân viên, nhập hàng loạt, vai trò, hồ sơ cá nhân                     |
 | `l07-workflows`          | Quy trình, bước, điều kiện, sơ đồ                                     |
@@ -515,7 +513,7 @@ Các tệp trong `e2e/journeys/`:
 | `l10-processing`         | Duyệt, từ chối, hiệu chỉnh, chuyển tiếp, uỷ quyền, hàng đợi           |
 | `l11-knowledge`          | Kho tri thức, khoá mô hình, mức dùng                                  |
 | `l12-assistant`          | Hỏi đáp trợ lý, lịch sử, tài liệu liên quan                           |
-| `l13-reports`            | Bảng điều khiển nền tảng và doanh nghiệp, bốn trang báo cáo           |
+| `l13-reports`            | Bảng điều khiển nền tảng và doanh nghiệp, hai trang báo cáo           |
 | `l14-acceptance`         | Nghiệm thu xuyên module: khởi tạo doanh nghiệp mới → tổ chức → quy trình → mẫu đơn → gửi, duyệt đơn → báo cáo; cây tổ chức khác nhau, sửa quy trình khi đơn đang chạy, trợ lý không lộ tài liệu doanh nghiệp khác, bỏ qua câu ra lệnh trong tài liệu, không trích tài liệu đã xoá |
 
 **Đo bản dựng** (không cài vào dự án, chạy khi cần): `npm run build` in kích thước từng khối kèm gzip; Lighthouse khổ máy tính đo trên `npm run preview` (cổng 4173), ví dụ `npx lighthouse http://localhost:4173/login --preset=desktop`. Đo màn sau đăng nhập cần giữ phiên — cách làm ở `docs/frontend-technologies.md` mục Lighthouse.

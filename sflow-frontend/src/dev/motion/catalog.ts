@@ -1,5 +1,5 @@
 /**
- * Danh mục 12 hiệu ứng chuyển động cho trang demo — mã `HU-xx` trùng mã trong tài liệu chuyển động (docs/motion-language.md).
+ * Danh mục 11 hiệu ứng chuyển động cho trang demo — mã `HU-xx` trùng mã trong tài liệu chuyển động (docs/motion-language.md).
  * `ready` = đã dựng và có thể bấm thử; còn lại hiện "dựng ở tầng n".
  */
 /** Tầng của hiệu ứng: 1 Nền · 2 Chữ · 3 Hình · 4 Bố cục · 5 Micro-interaction. */
@@ -30,7 +30,7 @@ export const LAYER_NAMES: Record<MotionLayer, string> = {
   5: 'Micro-interaction',
 };
 
-/** 12 hiệu ứng, theo thứ tự mã. */
+/** 11 hiệu ứng, theo thứ tự mã (hiệu ứng số 11 đã bỏ cùng trang kiểm chứng cô lập; mã không cấp lại). */
 export const MOTION_EFFECTS: readonly MotionEffect[] = [
   {
     code: 'HU-01',
@@ -71,7 +71,7 @@ export const MOTION_EFFECTS: readonly MotionEffect[] = [
     code: 'HU-05',
     name: 'Số đếm tăng khi vào khung nhìn',
     layer: 2,
-    usedAt: 'Thẻ số SCR-10, 26, 27, 29, 59, 60 · ô số SCR-69 (SCR-21 không có ô số lớn)',
+    usedAt: 'Thẻ số SCR-10, 26, 29, 59 · ô số SCR-69 (SCR-21 không có ô số lớn)',
     usage:
       'value={<CountUp value={248} format={(current) => formatNumber(current, language)} />} — chạy một lần khi vào khung nhìn; trong lúc đếm có data-counting.',
     ready: true,
@@ -118,15 +118,6 @@ export const MOTION_EFFECTS: readonly MotionEffect[] = [
     usedAt: 'Thanh trên SCR-08 (hai cây) — không ẩn khi cuộn (02 SCR-08 mục c)',
     usage:
       'Tự có ở khung. Phần tử khác muốn dùng: thêm lớp .sflow-topbar và gọi useScrolledFlag(ref) (chỉ gắn khi trình duyệt chưa có CSS scroll-driven).',
-    ready: true,
-  },
-  {
-    code: 'HU-11',
-    name: 'Hoạt cảnh trình diễn cô lập theo bước',
-    layer: 4,
-    usedAt: 'SCR-28 phía quản trị doanh nghiệp — khối trình diễn đường đi của một yêu cầu',
-    usage:
-      '<StepSequence stage initial steps labels /> — mỗi bước là các đoạn { target, keyframes, at, speed } chạy chung một dòng thời gian; người xem bấm Bước tiếp.',
     ready: true,
   },
   {

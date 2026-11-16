@@ -154,7 +154,6 @@
     "expired": "Đã hết hạn",
     "showSchema": "Hiện phiên bản cấu trúc",
     "empty": "Chưa có doanh nghiệp nào trên nền tảng. Khởi tạo doanh nghiệp đầu tiên để bắt đầu.",
-    "createdChip": "Tạo trong: {{range}}",
     "tabs": {
       "all": "Tất cả",
       "attention": "Cần xử lý",

@@ -1,6 +1,6 @@
 /**
- * Khu thử của trang demo chuyển động cho bốn hiệu ứng bố cục: phần tử chung danh sách → chi tiết, hiện lệch nhịp, danh sách
- * tự sắp xếp, hoạt cảnh trình diễn theo bước. Chỉ có khi chạy npm run dev; chữ viết thẳng tiếng Việt như phần còn lại của
+ * Khu thử của trang demo chuyển động cho ba hiệu ứng bố cục: phần tử chung danh sách → chi tiết, hiện lệch nhịp, danh sách
+ * tự sắp xếp. Chỉ có khi chạy npm run dev; chữ viết thẳng tiếng Việt như phần còn lại của
  * trang demo.
  */
 import { Button, Card, Flex, Space, Typography, theme } from 'antd';
@@ -8,7 +8,6 @@ import { useState } from 'react';
 
 import { StatCard } from '@/components/data-table/StatCard';
 import { AnimatedList } from '@/components/motion/AnimatedList';
-import { StepSequence, type SequenceSegment, type SequenceStep } from '@/components/motion/StepSequence';
 import { TransitionLink } from '@/components/motion/TransitionLink';
 import { useStaggerReveal } from '@/components/motion/useStaggerReveal';
 import { formatNumber } from '@/utils/format/number';
@@ -87,44 +86,4 @@ export function AnimatedListDemo() {
       />
     </Flex>
   );
-}
-
-/** Trạng thái đầu của sân khấu mẫu: hộp ở trái, chưa sáng. */
-const SEQUENCE_INITIAL: SequenceSegment[] = [
-  { target: '[data-part="box"]', keyframes: { x: 0, opacity: 1 } },
-  { target: '[data-part="dot"]', keyframes: { opacity: 0, scale: 0.5 } },
-];
-
-/** Ba bước mẫu: dời hộp ra giữa, hiện chấm, dời hộp sang phải cùng lúc chấm mờ đi. */
-const SEQUENCE_STEPS: SequenceStep[] = [
-  { title: 'Ra giữa', description: 'Hộp dời ra giữa sân khấu.', segments: [{ target: '[data-part="box"]', keyframes: { x: 160 }, speed: 'reveal' }] },
-  { title: 'Hiện chấm', description: 'Chấm hiện lên cạnh hộp.', segments: [{ target: '[data-part="dot"]', keyframes: { opacity: 1, scale: 1 } }] },
-  {
-    title: 'Sang phải',
-    description: 'Hộp dời sang phải, cùng lúc chấm mờ đi (đoạn thứ hai bắt đầu cùng mốc với đoạn đầu).',
-    segments: [
-      { target: '[data-part="box"]', keyframes: { x: 320 }, speed: 'reveal' },
-      { target: '[data-part="dot"]', keyframes: { opacity: 0 }, at: '<' },
-    ],
-  },
-];
-
-/** Chữ của nút và dòng đếm cho khu thử hoạt cảnh theo bước. */
-const SEQUENCE_LABELS = {
-  previous: 'Bước trước',
-  next: 'Bước tiếp',
-  restart: 'Xem lại từ đầu',
-  counter: (current: number, total: number) => `Bước ${current}/${total}`,
-};
-
-/** Khu thử hoạt cảnh theo bước. */
-export function StepSequenceDemo() {
-  const { token } = theme.useToken();
-  const stage = (
-    <div style={{ position: 'relative', width: 420, height: 64 }}>
-      <span data-part="box" style={{ position: 'absolute', left: 0, top: 12, width: 80, height: 40, borderRadius: token.borderRadiusLG, background: token.colorPrimary }} />
-      <span data-part="dot" style={{ position: 'absolute', left: 260, top: 24, width: 16, height: 16, borderRadius: '50%', background: token.colorSuccess }} />
-    </div>
-  );
-  return <StepSequence stage={stage} initial={SEQUENCE_INITIAL} steps={SEQUENCE_STEPS} labels={SEQUENCE_LABELS} testId="demo-sequence" />;
 }

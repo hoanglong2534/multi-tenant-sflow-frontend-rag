@@ -1,5 +1,5 @@
 /**
- * Kho mã thông báo — 121 mã `MSG-*` của tài liệu đặc tả, kèm KIỂU HIỂN THỊ của từng mã:
+ * Kho mã thông báo — 116 mã `MSG-*` của tài liệu đặc tả, kèm KIỂU HIỂN THỊ của từng mã:
  *   success  — dải xanh, tự ẩn sau 4 giây
  *   warning  — dải vàng, người dùng tự đóng
  *   error    — dải đỏ, người dùng tự đóng
@@ -100,10 +100,7 @@ export const MESSAGE_KINDS = {
   'MSG-99': 'block',
   'MSG-100': 'block',
   'MSG-101': 'block',
-  'MSG-102': 'block',
-  'MSG-103': 'block',
   'MSG-104': 'warning',
-  'MSG-105': 'warning',
   'MSG-106': 'inline',
   'MSG-107': 'inline',
   'MSG-108': 'block',
@@ -112,8 +109,6 @@ export const MESSAGE_KINDS = {
   'MSG-111': 'block',
   'MSG-112': 'block',
   'MSG-113': 'block',
-  'MSG-114': 'block',
-  'MSG-115': 'block',
   'MSG-116': 'block',
   'MSG-117': 'block',
   'MSG-118': 'inline',

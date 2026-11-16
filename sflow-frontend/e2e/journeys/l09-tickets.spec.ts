@@ -1,8 +1,8 @@
 /**
  * Kiểm thử các trang đơn từ: chọn mẫu đơn, soạn và sửa nháp, danh sách đơn theo tab, chi tiết đơn và dòng thời gian, thu
- * hồi, đề nghị huỷ, ô tìm mã đơn ở thanh trên. Chạy trên dữ liệu mock. Đơn mẫu BC Phong (testing/mocks/seed/tickets.ts), khoá
+ * hồi, ô tìm mã đơn ở thanh trên. Chạy trên dữ liệu mock. Đơn mẫu BC Phong (testing/mocks/seed/tickets.ts), khoá
  * theo thứ tự dựng: 1 nghỉ phép bản v2 đã duyệt · 2 nháp "Đề nghị đi công tác" (mẫu đơn đã thu hồi) · 4 đơn của nv01 duyệt
- * thay mặt trưởng phòng · 9 nghỉ phép đang ở Ban Giám đốc, đã có đề nghị huỷ · 10 vòng nộp 2 · 12 nghỉ phép đang ở Ban Giám
+ * thay mặt trưởng phòng · 9 nghỉ phép đang ở Ban Giám đốc · 10 vòng nộp 2 · 12 nghỉ phép đang ở Ban Giám
  * đốc (Lê Minh Châu) · 17 tạm ứng 30 triệu chờ giao tay · 19 đơn của Phòng Kế toán · 21 nghỉ phép vừa gửi, chưa ai xử lý.
  * Mẫu đơn nghỉ phép đang dùng có khoá 3. Mỗi ca chạy trong ngữ cảnh trình duyệt mới nên dữ liệu luôn bắt đầu từ bản seed.
  */
@@ -178,7 +178,7 @@ test('Thu hồi đơn chưa ai xử lý: đơn chuyển "Đã thu hồi" và gi�
   await expect(page.getByTestId('waiting-banner')).toBeVisible();
 });
 
-test('Thu hồi trong lúc bước đầu vừa được duyệt ở nơi khác: hộp báo không thu hồi được và có nút chuyển sang gửi đề nghị huỷ', async ({ page }) => {
+test('Thu hồi trong lúc bước đầu vừa được duyệt ở nơi khác: hộp báo đơn đã được xử lý nên không thu hồi được', async ({ page }) => {
   await loginBcPhong(page, USERS.staff);
   await openTicket(page, 21);
   await page.getByRole('button', { name: 'Thu hồi đơn' }).click();
@@ -190,43 +190,6 @@ test('Thu hồi trong lúc bước đầu vừa được duyệt ở nơi khác:
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Thu hồi', exact: true }).click();
   await expect(dialog.locator('[data-msg-code="MSG-101"]')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Gửi đề nghị huỷ' }).click();
-  await expect(page.getByRole('dialog', { name: /Đề nghị huỷ đơn/ })).toBeVisible();
-});
-
-test('Đơn đã qua bước đầu: không có nút thu hồi, có "Đề nghị huỷ"; lý do quá ngắn bị chặn; gửi xong người đang giữ đơn nhận thông báo; đơn đã có đề nghị đang chờ thì máy chủ báo trùng', async ({ page }) => {
-  await loginBcPhong(page, USERS.staff);
-  await openTicket(page, 12);
-  await expect(page.getByRole('button', { name: 'Thu hồi đơn' })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Đề nghị huỷ' }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('Lê Minh Châu quyết định');
-  await dialog.getByLabel('Lý do đề nghị huỷ').fill('abc');
-  await dialog.getByRole('button', { name: 'Gửi đề nghị huỷ' }).click();
-  await expect(dialog).toContainText('Lý do dài 5–2000 ký tự.');
-  await dialog.getByLabel('Lý do đề nghị huỷ').fill('Kế hoạch gia đình thay đổi, xin huỷ đơn.');
-  await dialog.getByRole('button', { name: 'Gửi đề nghị huỷ' }).click();
-  await expect(dialog).toBeHidden();
-  await expect(page.getByTestId('pending-cancel')).toContainText('Lê Minh Châu');
-
-  // Đơn vòng 2 đang chờ trưởng phòng: người khác vừa gửi đề nghị huỷ cho chính đơn này trong lúc hộp đang mở
-  await openTicket(page, 10);
-  await page.getByRole('button', { name: 'Đề nghị huỷ' }).click();
-  await mutateMockDb(
-    page,
-    `tenant.ticketCancelRequests.push({ id: 99002, ticketId: 10, requesterUserId: 3, reason: 'Đề nghị gửi từ máy khác',
-       status: 'PENDING', decidedByUserId: null, decisionNote: null, decidedAt: null, createdAt: new Date().toISOString() });`,
-  );
-  const second = page.getByRole('dialog');
-  await second.getByLabel('Lý do đề nghị huỷ').fill('Gửi lần nữa cho chắc chắn.');
-  await second.getByRole('button', { name: 'Gửi đề nghị huỷ' }).click();
-  await expect(second.locator('[data-msg-code="MSG-102"]')).toBeVisible();
-
-  await page.keyboard.press('Escape');
-  await logout(page);
-  await loginBcPhong(page, 'phogiamdoc');
-  await page.getByRole('button', { name: /^Thông báo/ }).click();
-  await expect(page.getByRole('list', { name: 'Thông báo' })).toContainText('đề nghị huỷ đơn');
 });
 
 test('Phân công trên dòng thời gian: bước Ban Giám đốc chia đều cho hai người khác nhau; bước giao tay chưa có người nhận; bước xử lý thay hiện đủ hai tên', async ({ page }) => {

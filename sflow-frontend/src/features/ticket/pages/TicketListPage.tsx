@@ -3,8 +3,8 @@
  * đơn vị) hoặc "Toàn bộ đơn" (người xem được mọi đơn). Mỗi dòng ba tầng: mã đơn và chỉ báo hạn · loại đơn, người gửi, thời
  * điểm · bước đang xử lý và người đang giữ. Bộ lọc, tab, trang nằm trên địa chỉ trang; đổi tab giữ nguyên bộ lọc phụ.
  * Ở tab "Chờ tôi xử lý" mỗi dòng có nút duyệt nhanh mở popup duyệt mà không phải vào trang chi tiết; tab này còn lọc được
- * các bước về tay mình do một uỷ quyền (mở từ trang Uỷ quyền). Các trang báo cáo mở trang này kèm bộ lọc riêng (người xử lý,
- * khoảng ngày kết thúc, khoảng thời gian xử lý) — các bộ lọc đó chỉ hiện thành chip gỡ được. Trên điện thoại mỗi đơn là
+ * các bước về tay mình do một uỷ quyền (mở từ trang Uỷ quyền). Bảng điều khiển mở trang này kèm bộ lọc riêng (khoảng ngày
+ * kết thúc) — bộ lọc đó chỉ hiện thành chip gỡ được. Trên điện thoại mỗi đơn là
  * một thẻ ba tầng (bảng một cột, ẩn tiêu đề), ô tìm nằm ngoài, các bộ lọc và cách sắp xếp gom vào ngăn kéo. Dữ liệu lấy qua
  * hook ở ticketQueries.ts.
  */
@@ -33,7 +33,7 @@ import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { useViewport } from '@/hooks/useViewport';
 import { useDirectoryDepartmentTree } from '@/lib/directory/orgDirectoryQueries';
 import { useSessionStore } from '@/lib/store/sessionStore';
-import { PROCESSING_DURATION_BUCKETS, TICKET_STATUSES, type ProcessingDurationBucket, type TicketStatus } from '@/types/enums';
+import { TICKET_STATUSES, type TicketStatus } from '@/types/enums';
 import { formatDate, formatRelativeTime, toApiDate } from '@/utils/format/dateTime';
 
 import { ticketApi } from '../api/ticketApi';
@@ -56,24 +56,14 @@ const FILTERS = {
   overdue: 'text',
   delegationId: 'text',
   awaiting: 'text',
-  handledBy: 'text',
-  handledName: 'text',
-  handledFrom: 'text',
-  handledTo: 'text',
   completedFrom: 'text',
   completedTo: 'text',
-  duration: 'text',
   sort: 'text',
 } as const;
 /** Các bộ lọc mà trang báo cáo gắn khi mở danh sách — xoá cùng lúc với "Xoá bộ lọc". */
 const REPORT_FILTERS_CLEARED = {
-  handledBy: undefined,
-  handledName: undefined,
-  handledFrom: undefined,
-  handledTo: undefined,
   completedFrom: undefined,
   completedTo: undefined,
-  duration: undefined,
 };
 /** Giá trị bộ lọc "chỉ quá hạn" trên địa chỉ. */
 const OVERDUE_ON = '1';
@@ -87,11 +77,6 @@ const QUICK_RANGES = [7, 30];
 /** Đổi danh sách chuỗi trên địa chỉ thành danh sách số, bỏ giá trị sai. */
 function toIds(values: string[]): number[] {
   return values.map((value) => Number.parseInt(value, 10)).filter((value) => Number.isInteger(value));
-}
-
-/** Khoảng thời gian xử lý trên địa chỉ; giá trị lạ thì bỏ. */
-function toDurationBucket(value: string | undefined): ProcessingDurationBucket | undefined {
-  return PROCESSING_DURATION_BUCKETS.find((bucket) => bucket === value);
 }
 
 /** Một số nguyên trên địa chỉ; giá trị sai thì bỏ. */
@@ -320,8 +305,6 @@ export function TicketListPage() {
   const delegationId = scope === 'assigned' ? toId(params.filters.delegationId) : undefined;
   // Bấm "Xem các đơn" ở dải nhắc: mục chờ tôi xử lý chuyển sang các đơn đang chờ chính mình giao việc
   const awaitingMyAssignment = scope === 'assigned' && params.filters.awaiting === AWAITING_ON;
-  const handledBy = toId(params.filters.handledBy);
-  const duration = toDurationBucket(params.filters.duration);
 
   const query: TicketListQuery = {
     page: params.page,
@@ -336,12 +319,8 @@ export function TicketListPage() {
     overdueOnly: params.filters.overdue === OVERDUE_ON,
     delegationId,
     awaitingMyAssignment: awaitingMyAssignment || undefined,
-    handledBy,
-    handledFrom: handledBy === undefined ? undefined : params.filters.handledFrom,
-    handledTo: handledBy === undefined ? undefined : params.filters.handledTo,
     completedFrom: params.filters.completedFrom,
     completedTo: params.filters.completedTo,
-    duration,
     sort: params.filters.sort ? [params.filters.sort] : undefined,
   };
   const list = useTicketList(scope ?? 'mine', query, scope !== null);
@@ -386,9 +365,7 @@ export function TicketListPage() {
     departmentIds.length > 0 ||
     delegationId !== undefined ||
     awaitingMyAssignment ||
-    handledBy !== undefined ||
     Boolean(params.filters.completedFrom || params.filters.completedTo) ||
-    duration !== undefined ||
     params.filters.overdue === OVERDUE_ON;
 
   const labelOf = (options: { value: string; label: string }[], ids: string[]) => ids.map((id) => options.find((option) => option.value === id)?.label ?? `#${id}`).join(', ');
@@ -412,14 +389,6 @@ export function TicketListPage() {
   if (params.filters.overdue === OVERDUE_ON) chips.push({ key: 'overdue', label: t('list.overdueOnly'), onRemove: () => params.setFilters({ overdue: undefined }) });
   if (delegationId) chips.push({ key: 'delegation', label: t('list.delegationChip'), onRemove: () => params.setFilters({ delegationId: undefined }) });
   if (awaitingMyAssignment) chips.push({ key: 'awaiting', label: t('list.awaitingChip'), onRemove: () => params.setFilters({ awaiting: undefined }) });
-  if (handledBy !== undefined) {
-    const name = params.filters.handledName ?? `#${handledBy}`;
-    chips.push({
-      key: 'handledBy',
-      label: t('list.handledChip', { name, range: rangeText(params.filters.handledFrom, params.filters.handledTo) }),
-      onRemove: () => params.setFilters({ handledBy: undefined, handledName: undefined, handledFrom: undefined, handledTo: undefined }),
-    });
-  }
   if (params.filters.completedFrom || params.filters.completedTo) {
     chips.push({
       key: 'completed',
@@ -427,7 +396,6 @@ export function TicketListPage() {
       onRemove: () => params.setFilters({ completedFrom: undefined, completedTo: undefined }),
     });
   }
-  if (duration) chips.push({ key: 'duration', label: t('list.durationChip', { value: t(`common:durationBucket.${duration}`) }), onRemove: () => params.setFilters({ duration: undefined }) });
 
   const rangeValue: [Dayjs, Dayjs] | null = params.filters.from && params.filters.to ? [dayjs(params.filters.from), dayjs(params.filters.to)] : null;
   const today = dayjs(toApiDate(new Date()));

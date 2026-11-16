@@ -55,8 +55,7 @@ export function nearestManagerFrom(db: TenantDb, departmentId: number | null, sk
 }
 
 /**
- * Trưởng đơn vị gần nhất của một người (bỏ qua chính người đó) — bước "trưởng đơn vị của người gửi", người quyết đề nghị
- * chuyển việc.
+ * Trưởng đơn vị gần nhất của một người (bỏ qua chính người đó) — bước "trưởng đơn vị của người gửi".
  * @param skippedIds người không được chọn thêm, ví dụ người đã xử lý đơn.
  */
 export function nearestManagerOf(db: TenantDb, person: MockUser, skippedIds: Set<number> = new Set()): MockUser | undefined {

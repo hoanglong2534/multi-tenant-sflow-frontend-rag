@@ -1,7 +1,7 @@
 /**
  * Bộ điều hợp MOCK của phần xử lý bước đơn — cùng hành vi máy chủ thật: duyệt / hoàn tất (hết bước chưa xử lý thì đơn được
  * duyệt), từ chối, yêu cầu hiệu chỉnh (lần thứ tư đơn tự bị từ chối), chuyển tiếp với ba ràng buộc người nhận, ghi đè người
- * giữ bước và giao tay bước chờ phân công, xin chuyển việc, hàng đợi chung (nhóm ứng viên tính lại mỗi lần đọc), nhận và
+ * giữ bước và giao tay bước chờ phân công, hàng đợi chung (nhóm ứng viên tính lại mỗi lần đọc), nhận và
  * trả việc. Mọi thao tác kiểm người giữ bước và số phiên bản dòng: người khác vừa quyết trước thì báo ai đã làm gì.
  * ticketMockApi.ts gộp các hàm này vào cổng đơn từ.
  */
@@ -21,10 +21,8 @@ import {
   isInQueue,
   reassignCandidates,
   stepCandidates,
-  transferCandidates,
-  transferDeciderOf,
 } from './engine/ticketPeople';
-import { claimStep, createTransferRequest, forwardStep, reassignStep, releaseStep } from './engine/ticketProcessing';
+import { claimStep, forwardStep, reassignStep, releaseStep } from './engine/ticketProcessing';
 import { overdueOf } from './engine/ticketScope';
 import type { MockTenant, MockTicket, MockTicketStep, MockUser, TenantDb } from './model';
 import { delay, fail } from './mockServer';
@@ -224,8 +222,6 @@ export const ticketProcessMockApi: Pick<
   | 'forwardStep'
   | 'getReassignCandidates'
   | 'reassignStep'
-  | 'getTransferCandidates'
-  | 'requestTransfer'
   | 'getQueue'
   | 'claimStep'
   | 'releaseStep'
@@ -343,46 +339,12 @@ export const ticketProcessMockApi: Pick<
       pushNotification(db, {
         userId: previousHolderId,
         type: 'REQUEST_DECIDED',
-        contentKey: 'contentTransferApproved',
-        params: { loaiDeNghi: 'chuyển việc', maDon: codeOf(ticket), ketQua: 'thực hiện', hoTen: user.fullName, hoTenNguoiNhan: target.fullName },
+        params: { maDon: codeOf(ticket), hoTen: user.fullName, hoTenNguoiNhan: target.fullName },
         link: ticketLink(ticket),
       });
     }
     saveDb();
     return toDetail(db, tenant.code, user, ticket);
-  },
-
-  async getTransferCandidates(id, q) {
-    await delay();
-    const { db, user, tenant } = session('EP-08-25');
-    const ticket = findVisibleTicket('EP-08-25', db, user, id);
-    holderStep('EP-08-25', db, user, ticket);
-    return searchPeople(db, tenant.code, transferCandidates(db, user), q);
-  },
-
-  async requestTransfer(id, input) {
-    await delay();
-    const { db, user } = session('EP-08-26');
-    const ticket = findVisibleTicket('EP-08-26', db, user, id);
-    const step = holderStep('EP-08-26', db, user, ticket);
-    const reason = requiredText('EP-08-26', input.reason, REASON_MIN, REASON_MAX);
-    const decider = transferDeciderOf(db, user);
-    if (!decider) fail('EP-08-26', 422, 'MSG-103');
-    if (db.ticketTransferRequests.some((request) => request.ticketStepId === step.id && request.status === 'PENDING')) {
-      fail('EP-08-26', 422, 'MSG-115', { params: { hoTen: decider.fullName } });
-    }
-    const proposed = input.proposedUserId === null ? null : userById(db, input.proposedUserId);
-    if (input.proposedUserId !== null && !transferCandidates(db, user).some((candidate) => candidate.id === proposed?.id)) {
-      fail('EP-08-26', 400, 'MSG-58', { params: { n: 1 }, fields: [{ key: 'proposedUserId', message: '' }] });
-    }
-    createTransferRequest(db, ticket, step, user, proposed?.id ?? null, reason, Date.now());
-    pushNotification(db, {
-      userId: decider.id,
-      type: 'TRANSFER_REQUESTED',
-      params: { hoTen: user.fullName, maDon: codeOf(ticket), tenBuoc: step.stepName, nguoiDeXuat: proposed?.fullName ?? 'để bạn chọn', trich100KyTuDau: excerpt(reason) },
-      link: '/requests',
-    });
-    saveDb();
   },
 
   async getQueue({ departmentId, formId, nearDueOnly, page, size }) {

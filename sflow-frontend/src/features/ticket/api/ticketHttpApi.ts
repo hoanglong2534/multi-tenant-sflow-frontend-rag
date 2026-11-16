@@ -39,8 +39,8 @@ const LIST_ENDPOINTS: Record<TicketScope, { endpoint: EndpointCode; path: string
 
 /** Dựng tham số truy vấn của danh sách đơn; bộ lọc nhiều giá trị viết lặp. */
 function listParams(query: TicketListQuery) {
-  const { status, categoryId, formId, submittedFrom, submittedTo, departmentId, overdueOnly, delegationId, handledBy, awaitingMyAssignment, ...rest } = query;
-  const { handledFrom, handledTo, completedFrom, completedTo, duration, ...page } = rest;
+  const { status, categoryId, formId, submittedFrom, submittedTo, departmentId, overdueOnly, delegationId, awaitingMyAssignment, ...rest } = query;
+  const { completedFrom, completedTo, ...page } = rest;
   return toPageParams(page, {
     status,
     categoryId: categoryId?.map(String),
@@ -51,12 +51,8 @@ function listParams(query: TicketListQuery) {
     overdueOnly: overdueOnly ? 'true' : undefined,
     delegationId: delegationId === undefined ? undefined : String(delegationId),
     awaitingMyAssignment: awaitingMyAssignment ? 'true' : undefined,
-    handledBy: handledBy === undefined ? undefined : String(handledBy),
-    handledFrom,
-    handledTo,
     completedFrom,
     completedTo,
-    duration,
   });
 }
 
@@ -105,7 +101,6 @@ export const ticketHttpApi: TicketApi = {
   },
   getTimeline: (id, round) => http.getList<TimelineEntry>('EP-08-15', ticketPath(id, '/timeline'), { params: { round } }),
   recallTicket: (id, input) => http.post<TicketDetail>('EP-08-23', ticketPath(id, '/recall'), input),
-  requestCancel: (id, reason) => http.post<void>('EP-08-24', ticketPath(id, '/cancel-requests'), { reason }),
   approveStep: (id, input) => http.post<TicketDetail>('EP-08-16', ticketPath(id, '/approve'), input),
   rejectTicket: (id, input) => http.post<TicketDetail>('EP-08-17', ticketPath(id, '/reject'), input),
   requestRevision: (id, input) => http.post<TicketDetail>('EP-08-18', ticketPath(id, '/request-revision'), input),
@@ -121,8 +116,6 @@ export const ticketHttpApi: TicketApi = {
     return page.items;
   },
   reassignStep: (id, input) => http.post<TicketDetail>('EP-08-22', ticketPath(id, '/reassign'), input),
-  getTransferCandidates: (id, q) => http.getList<CandidatePerson>('EP-08-25', ticketPath(id, '/transfer-candidates'), { params: { q: q.trim() || undefined } }),
-  requestTransfer: (id, input) => http.post<void>('EP-08-26', ticketPath(id, '/transfer-requests'), input),
   resubmitTicket: (id, input) => http.post<TicketDetail>('EP-08-27', ticketPath(id, '/resubmit'), input),
   cancelOwnTicket: (id, version) => http.post<TicketDetail>('EP-08-46', ticketPath(id, '/cancel'), { version }),
   getQueue: async ({ departmentId, formId, nearDueOnly, ...page }) => {

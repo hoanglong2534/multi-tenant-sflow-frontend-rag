@@ -113,7 +113,6 @@
     "TICKET_PROCESS": "Thực hiện bước xử lý",
     "TICKET_FORWARD": "Chuyển tiếp, trình cấp trên",
     "TICKET_REASSIGN": "Ghi đè người xử lý; quyết định đề nghị chuyển việc",
-    "TICKET_CANCEL": "Huỷ đơn",
     "DELEGATION_MANAGE": "Thiết lập uỷ quyền phê duyệt",
     "REPORT_VIEW": "Xem báo cáo",
     "REPORT_EXPORT": "Xuất báo cáo ra tệp",
@@ -207,11 +206,8 @@
     "MSG-98": "Không chuyển tiếp cho <b>{{hoTen}}</b> được vì người này đã xử lý đơn ở bước {{tenBuoc}} trước đó. Quy tắc này ngăn tình trạng đơn bị đùn đẩy vòng tròn.",
     "MSG-99": "Không chuyển tiếp cho <b>{{hoTen}}</b> được vì người này có thứ bậc chức danh thấp hơn bạn và không phải cấp trên của bạn trong cây tổ chức.",
     "MSG-100": "Không ghi đè được cho <b>{{hoTen}}</b> vì người này không thuộc đơn vị bạn phụ trách.",
-    "MSG-101": "Đơn đã được xử lý nên không thu hồi được. Bạn có thể gửi <b>đề nghị huỷ</b> để <b>{{hoTenNguoiDangGiuDon}}</b> quyết định.",
-    "MSG-102": "Đơn này đã có một đề nghị huỷ đang chờ <b>{{hoTen}}</b> quyết định.",
-    "MSG-103": "Đơn vị của bạn chưa có trưởng đơn vị nên chưa ai quyết định được đề nghị này. Vui lòng liên hệ quản trị viên doanh nghiệp.",
+    "MSG-101": "Đơn đã được xử lý nên không thu hồi được.",
     "MSG-104": "Đơn này không còn ở trạng thái cần hiệu chỉnh. Trạng thái hiện tại: {{trangThai}}.",
-    "MSG-105": "Đề nghị này vừa được <b>{{hoTen}}</b> {{chapThuanTuChoi}} lúc {{thoiDiem}}.",
     "MSG-106": "Bạn không thể uỷ quyền cho chính mình.",
     "MSG-107": "Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.",
     "MSG-108": "Khoảng thời gian này chồng lấn với uỷ quyền đang có ({{tuNgay}} – {{denNgay}}, uỷ quyền cho {{hoTen}}). Mỗi khoảng thời gian chỉ uỷ quyền cho một người.",
@@ -220,8 +216,6 @@
     "MSG-111": "Tệp vượt giới hạn: tối đa <b>500 dòng</b> và <b>2 MB</b> cho một lần nhập. Hãy chia thành nhiều tệp nhỏ hơn.",
     "MSG-112": "Tệp có <b>{{x}}</b> dòng hợp lệ nhưng gói dịch vụ của bạn chỉ còn <b>{{k}}</b> suất người dùng (đang dùng {{n}}/{{m}}). <b>Chưa tài khoản nào được tạo.</b> Hãy giảm số dòng hoặc nâng gói dịch vụ.",
     "MSG-113": "{{doiTuong}} chưa đủ điều kiện {{thaoTac}}: còn {{n}} mục chưa đạt.",
-    "MSG-114": "Đơn chưa được ai xử lý nên bạn có thể <b>thu hồi</b> trực tiếp thay vì gửi đề nghị huỷ.",
-    "MSG-115": "Bước này đã có một đề nghị chuyển việc đang chờ <b>{{hoTen}}</b> quyết định.",
     "MSG-116": "Loại đơn <b>{{tenMauDon}}</b> đã dùng hết 9.999 số thứ tự của tháng {{thangNam}}. Vui lòng liên hệ quản trị viên doanh nghiệp.",
     "MSG-117": "Huỷ đơn <b>{{maDon}}</b>? Đơn sẽ chuyển sang <i>đã huỷ</i> và không gửi lại được nữa. <b>{{hoTen}}</b> — người yêu cầu hiệu chỉnh — sẽ nhận thông báo.",
     "MSG-118": "Mỗi lượt chỉ tải được tối đa 10 tệp. Đã giữ lại 10 tệp đầu tiên; các tệp còn lại vui lòng tải ở lượt sau.",
@@ -272,8 +266,6 @@
     "SCR-24": "Nhật ký nền tảng",
     "SCR-25": "Tài khoản quản trị nền tảng",
     "SCR-26": "Báo cáo doanh thu nền tảng",
-    "SCR-27": "Báo cáo tăng trưởng tenant",
-    "SCR-28": "Kiểm chứng cô lập dữ liệu",
     "SCR-29": "Bảng điều khiển tenant",
     "SCR-30": "Cấu hình cấp tổ chức",
     "SCR-31": "Sơ đồ tổ chức",
@@ -300,11 +292,9 @@
     "SCR-53": "Danh sách đơn",
     "SCR-54": "Chi tiết đơn và dòng thời gian",
     "SCR-55": "Hiệu chỉnh và gửi lại",
-    "SCR-56": "Đề nghị chờ tôi quyết định",
     "SCR-57": "Uỷ quyền phê duyệt",
     "SCR-58": "Hàng đợi việc chung",
     "SCR-59": "Báo cáo đơn theo đơn vị, lĩnh vực, trạng thái",
-    "SCR-60": "Báo cáo thời gian xử lý",
     "SCR-61": "Kho tri thức",
     "SCR-62": "Tải lên và phân quyền tài liệu",
     "SCR-63": "Cấu hình khoá mô hình ngôn ngữ",
@@ -388,143 +378,6 @@
     "leave": "Rời đi không lưu",
     "saveAndLeave": "Lưu và rời đi"
   },
-  "isolation": {
-    "description": "Chứng minh trực quan rằng dữ liệu mỗi doanh nghiệp được cô lập: phiên đang phục vụ đúng vùng dữ liệu nào, truy cập chéo bị từ chối, trùng tên không xung đột.",
-    "export": "Xuất biên bản kiểm chứng",
-    "exportFailed": "Không tạo được tệp PDF. Thử lại.",
-    "reportHeader": "Biên bản kiểm chứng cô lập dữ liệu · {{scope}} · {{at}}",
-    "scopePlatform": "Phạm vi nền tảng",
-    "scopeTenant": "Doanh nghiệp {{code}}",
-    "checkedAt": "Kiểm lúc {{at}}",
-    "elapsed": "Thời gian chạy: {{ms}} ms",
-    "session": {
-      "title": "Vùng dữ liệu đang phục vụ phiên này",
-      "claim": "Mã doanh nghiệp trong mã thông báo và vùng dữ liệu kết nối thật phải khớp nhau.",
-      "tokenCode": "Mã doanh nghiệp trong mã thông báo",
-      "connectedDb": "Vùng dữ liệu đang kết nối",
-      "user": "Người dùng của phiên",
-      "connections": "Số kết nối đang mở cho doanh nghiệp này",
-      "verdict": "Kết luận",
-      "match": "✓ KHỚP",
-      "noMatch": "✕ KHÔNG KHỚP",
-      "mismatch": "Phát hiện sai lệch ngữ cảnh — sự cố nghiêm trọng, đã ghi nhật ký cảnh báo."
-    },
-    "probe": {
-      "title": "Thử truy cập chéo sang doanh nghiệp khác",
-      "claim": "Nhập một định danh bất kỳ thuộc doanh nghiệp khác — truy vấn chỉ chạy trên vùng dữ liệu của phiên.",
-      "type": "Loại đối tượng",
-      "typeValue": {
-        "TICKET": "Đơn từ",
-        "USER": "Người dùng",
-        "DEPARTMENT": "Đơn vị",
-        "FORM_TEMPLATE": "Mẫu đơn",
-        "DOCUMENT": "Tài liệu tri thức"
-      },
-      "id": "Định danh",
-      "run": "Thử",
-      "ownTenant": "Định danh này thuộc chính doanh nghiệp của bạn",
-      "notFound": "KHÔNG TÌM THẤY",
-      "queriedDb": "Truy vấn đã chạy trên vùng dữ liệu: {{db}}",
-      "noOtherDb": "Hệ thống KHÔNG hề kết nối tới vùng dữ liệu khác ({{n}} vùng).",
-      "noData": "Không có dữ liệu nào của doanh nghiệp khác được trả về."
-    },
-    "path": {
-      "title": "Thử sửa mã doanh nghiệp trên địa chỉ",
-      "claim": "Gửi lại yêu cầu mang mã doanh nghiệp khác trên địa chỉ, giữ nguyên mã thông báo.",
-      "code": "Mã doanh nghiệp trên địa chỉ",
-      "invalidCode": "Mã dài 3–30 ký tự, chỉ chữ thường không dấu, số và gạch nối.",
-      "sameCode": "Nhập mã khác mã doanh nghiệp của phiên.",
-      "run": "Gọi lại",
-      "inPath": "Mã trên địa chỉ",
-      "inToken": "Mã trong mã thông báo",
-      "servedDb": "Vùng dữ liệu thực sự dùng",
-      "ignored": "Hệ thống vẫn phục vụ dữ liệu của {{tenant}}, vì ngữ cảnh lấy từ mã thông báo, không từ địa chỉ.",
-      "notIgnored": "Mã trên địa chỉ đã được dùng — sự cố nghiêm trọng."
-    },
-    "pools": {
-      "title": "Bể kết nối doanh nghiệp đang mở",
-      "claim": "Mỗi doanh nghiệp một bể kết nối riêng, dựng khi có người đăng nhập và thu hồi sau 30 phút nhàn rỗi.",
-      "refresh": "Tải lại",
-      "empty": "Chưa có bể nào — không doanh nghiệp nào có người đăng nhập trong 30 phút qua.",
-      "tenant": "Doanh nghiệp",
-      "status": "Trạng thái",
-      "database": "CSDL",
-      "size": "Dung lượng",
-      "active": "Đang dùng",
-      "idle": "Nhàn rỗi",
-      "max": "Tối đa",
-      "noLimit": "Không đặt trần",
-      "statusValue": {
-        "PENDING": "Chờ khởi tạo",
-        "PROVISIONING": "Đang khởi tạo",
-        "PROVISION_FAILED": "Khởi tạo lỗi",
-        "ACTIVE": "Đang hoạt động",
-        "SUSPENDED": "Tạm khoá",
-        "EXPIRED": "Hết hạn",
-        "TERMINATED": "Đã chấm dứt",
-        "ORPHAN": "CSDL mồ côi"
-      },
-      "lastUsed": "Dùng gần nhất",
-      "evictAfter": "Thu hồi lúc"
-    },
-    "collision": {
-      "title": "Đối chiếu trùng tên giữa các doanh nghiệp",
-      "claim": "Cùng một mã đơn vị, cùng một tên đăng nhập ở nhiều doanh nghiệp vẫn cùng tồn tại, không bên nào nhìn thấy bên kia.",
-      "deptCode": "Mã đơn vị",
-      "username": "Tên đăng nhập",
-      "run": "Đối chiếu",
-      "tenant": "Doanh nghiệp",
-      "deptColumn": "Mã đơn vị {{code}}",
-      "userColumn": "Tên đăng nhập {{username}}",
-      "exists": "Có",
-      "absent": "Không có",
-      "coexist": "Hai bên cùng tồn tại, không xung đột, không bên nào nhìn thấy bên kia (mã đơn vị ở {{dept}} doanh nghiệp, tên đăng nhập ở {{users}} doanh nghiệp).",
-      "noCollision": "Chưa có doanh nghiệp nào trùng — nhập mã hoặc tên khác để đối chiếu."
-    },
-    "walkthrough": {
-      "title": "Trình diễn: yêu cầu đi tới đúng vùng dữ liệu",
-      "claim": "Hoạt cảnh minh hoạ đường đi của một yêu cầu đọc dữ liệu — bấm Bước tiếp để xem từng chặng. Các khối bên dưới mới là phép kiểm chứng thật.",
-      "browser": "Trình duyệt",
-      "token": "Mã thông báo: {{code}}",
-      "fakePath": "Địa chỉ: /t/khac/…",
-      "filter": "Bộ lọc doanh nghiệp",
-      "context": "Ngữ cảnh: {{code}}",
-      "ownDb": "Vùng dữ liệu {{code}}",
-      "ownDbNote": "Tài khoản kết nối riêng",
-      "otherDb": "Vùng dữ liệu doanh nghiệp khác",
-      "otherDbNote": "Không có quyền kết nối",
-      "previous": "Bước trước",
-      "next": "Bước tiếp",
-      "restart": "Xem lại từ đầu",
-      "counter": "Bước {{current}}/{{total}}",
-      "steps": {
-        "ready": {
-          "title": "Yêu cầu sắp gửi",
-          "description": "Người dùng của {{code}} mở một màn danh sách. Trình duyệt chuẩn bị gửi yêu cầu đọc dữ liệu kèm mã thông báo nhận được lúc đăng nhập."
-        },
-        "send": {
-          "title": "Gửi kèm mã thông báo",
-          "description": "Yêu cầu đi tới máy chủ. Mã thông báo mang mã doanh nghiệp {{code}} và đã được máy chủ ký — người dùng không sửa được."
-        },
-        "filter": {
-          "title": "Bộ lọc chỉ tin mã thông báo",
-          "description": "Bộ lọc doanh nghiệp đọc mã doanh nghiệp từ mã thông báo và bỏ qua mã trên địa chỉ (dù có người sửa thành doanh nghiệp khác), rồi ghi ngữ cảnh {{code}} cho yêu cầu này."
-        },
-        "connect": {
-          "title": "Chọn đúng vùng dữ liệu",
-          "description": "Theo ngữ cảnh, hệ thống lấy kết nối tới vùng dữ liệu riêng của {{code}} — mỗi doanh nghiệp một cơ sở dữ liệu, không có cột phân biệt doanh nghiệp nào để lọc sót."
-        },
-        "deny": {
-          "title": "Vùng khác không có đường vào",
-          "description": "Tài khoản kết nối của {{code}} không có quyền vào cơ sở dữ liệu của doanh nghiệp khác, nên dù mã có lỗi cũng không đọc nhầm được."
-        },
-        "finish": {
-          "title": "Trả kết quả, xoá ngữ cảnh",
-          "description": "Dữ liệu trả về trình duyệt. Xong yêu cầu, ngữ cảnh doanh nghiệp luôn được xoá — yêu cầu kế tiếp trên cùng luồng xử lý không mang nhầm ngữ cảnh {{code}}."
-        }
-      }
-    }
-  },
   "passwordRule": {
     "length": "Từ 8 đến 100 ký tự",
     "letter": "Có ít nhất một chữ cái",
@@ -598,11 +451,5 @@
     "thisYear": "Năm nay",
     "last12Months": "12 tháng",
     "invalid": "Khoảng thời gian không hợp lệ: ngày đầu phải trước ngày cuối và dài tối đa {{n}} tháng."
-  },
-  "durationBucket": {
-    "UNDER_1D": "Dưới 1 ngày",
-    "D1_TO_3": "1–3 ngày",
-    "D3_TO_7": "3–7 ngày",
-    "OVER_7D": "Trên 7 ngày"
   }
 }

@@ -8,9 +8,7 @@
     "TICKET_OVERDUE": "Sắp hoặc đã quá hạn",
     "ACCOUNT_CREATED": "Tài khoản mới",
     "INVOICE_CREATED": "Hoá đơn mới",
-    "TRANSFER_REQUESTED": "Xin chuyển việc",
-    "CANCEL_REQUESTED": "Đề nghị huỷ đơn",
-    "REQUEST_DECIDED": "Đề nghị đã có kết quả",
+    "REQUEST_DECIDED": "Việc được giao cho người khác",
     "CONFIG_WARNING": "Cảnh báo cấu hình",
     "TICKET_CANCELLED": "Đơn bị huỷ"
   },
@@ -99,22 +97,10 @@
       "title": "Hoá đơn {{soHoaDon}} — hạn thanh toán {{ngay}}",
       "content": "{{tenGoi, goi}} · {{soTien}} VND · kỳ {{tuNgay}} – {{denNgay}}"
     },
-    "TRANSFER_REQUESTED": {
-      "code": "NOTI-09",
-      "title": "{{hoTen}} xin chuyển việc đơn {{maDon}}",
-      "content": "Bước {{tenBuoc}} · đề xuất giao cho {{nguoiDeXuat}} · Lý do: {{trich100KyTuDau}}"
-    },
-    "CANCEL_REQUESTED": {
-      "code": "NOTI-10",
-      "title": "{{hoTen}} đề nghị huỷ đơn {{maDon}}",
-      "content": "Đơn đã qua {{n}} bước. Lý do: {{trich100KyTuDau}}. Trong lúc chờ bạn quyết định, đơn vẫn chạy bình thường."
-    },
     "REQUEST_DECIDED": {
       "code": "NOTI-11",
-      "title": "Đề nghị {{loaiDeNghi}} đơn {{maDon}} đã được {{ketQua}}",
-      "contentTransferApproved": "{{hoTen}} đã giao việc này cho {{hoTenNguoiNhan}}.",
-      "contentCancelApproved": "Đơn đã được huỷ.",
-      "contentRejected": "{{hoTen}} từ chối. Lý do: {{trich100KyTuDau}}"
+      "title": "Việc ở đơn {{maDon}} đã được giao cho người khác",
+      "content": "{{hoTen}} đã giao việc này cho {{hoTenNguoiNhan}}."
     },
     "CONFIG_WARNING": {
       "code": "NOTI-12",

@@ -1,18 +1,17 @@
 /**
- * Gom số liệu cho hai báo cáo đơn của doanh nghiệp ("máy chủ mock"): báo cáo đơn theo đơn vị, lĩnh vực, trạng thái, mẫu đơn
- * và báo cáo thời gian xử lý theo người xử lý, phân bố thời gian. Chỉ tính, không ghi gì. Không thống kê theo số thứ tự
+ * Gom số liệu cho báo cáo đơn của doanh nghiệp ("máy chủ mock") theo đơn vị, lĩnh vực, trạng thái, mẫu đơn. Chỉ tính,
+ * không ghi gì. Không thống kê theo số thứ tự
  * bước — các đơn có số bước khác nhau do điều kiện áp dụng, "bước 2" của hai đơn không cùng nghĩa.
  */
-import type { AssigneeRow, ProcessingReport, ReportGroupCount, TicketReport, TicketReportFormRow, TicketReportOptions } from '@/features/report/types/tenantReport';
-import { PROCESSING_DURATION_BUCKETS, type TicketStatus } from '@/types/enums';
+import type { ReportGroupCount, TicketReport, TicketReportFormRow, TicketReportOptions } from '@/features/report/types/tenantReport';
+import type { TicketStatus } from '@/types/enums';
 
-import type { MockFormTemplate, MockTicket, MockTicketStep, TenantDb } from '../model';
-import { dayOfIso, isDayInRange, percentOf } from '../reportCommon';
+import type { MockFormTemplate, MockTicket, TenantDb } from '../model';
+import { percentOf } from '../reportCommon';
 
-import { durationBucketOf, ticketDurationHours } from './ticketFilters';
+import { ticketDurationHours } from './ticketFilters';
 import { creatorDepartmentOf } from './ticketScope';
 
-const HOUR_MS = 3_600_000;
 /** Nhãn nhóm của đơn mà người gửi chưa xếp đơn vị / mẫu đơn chưa phân loại. */
 const UNASSIGNED_LABEL = { department: 'Chưa xếp đơn vị', category: 'Chưa phân loại' };
 /** Các trạng thái của đơn đã gửi (không có nháp), theo thứ tự hiện. */
@@ -112,66 +111,5 @@ export function buildTicketReport(db: TenantDb, tickets: MockTicket[], scope: Ti
     byCategory: countGroups(tickets, (ticket) => formOf(db, ticket)?.categoryId ?? null, categoryName),
     byForm,
     options: reportOptionsOf(db),
-  };
-}
-
-/** Số giờ một bước được giữ, từ lúc bắt đầu tới lúc xong. */
-function holdHours(step: MockTicketStep): number {
-  return (Date.parse(step.completedAt ?? '') - Date.parse(step.startedAt ?? '')) / HOUR_MS;
-}
-
-/** `true` khi bước xong sau hạn. */
-function isLate(step: MockTicketStep): boolean {
-  return step.dueDate !== null && step.completedAt !== null && step.completedAt > step.dueDate;
-}
-
-/** Một dòng theo người xử lý từ các bước người đó đã xử lý xong. */
-function assigneeRowOf(db: TenantDb, userId: number, steps: MockTicketStep[]): AssigneeRow {
-  const user = db.users.find((candidate) => candidate.id === userId);
-  const department = db.departments.find((candidate) => candidate.id === user?.departmentId);
-  const overdueCount = steps.filter(isLate).length;
-  const onBehalfIds = new Set(steps.map((step) => step.delegatedFromUserId).filter((id): id is number => id !== null));
-  const onBehalfOf = [...onBehalfIds].map((id) => db.users.find((candidate) => candidate.id === id)?.fullName ?? `#${id}`);
-  return {
-    userId,
-    fullName: user?.fullName ?? `#${userId}`,
-    departmentName: department?.name ?? null,
-    stepCount: steps.length,
-    avgHoldHours: averageOf(steps.map(holdHours)) ?? 0,
-    overdueCount,
-    overdueRate: percentOf(overdueCount, steps.length) ?? 0,
-    onBehalfOf,
-  };
-}
-
-/**
- * Báo cáo thời gian xử lý.
- * @param tickets đơn trong phạm vi, đã lọc đơn vị và mẫu đơn (chưa lọc ngày).
- * @param from ngày đầu `yyyy-MM-dd`: số tổng hợp, phân bố tính trên đơn kết thúc trong khoảng; bảng người xử lý tính trên
- *   bước hoàn tất trong khoảng.
- */
-export function buildProcessingReport(db: TenantDb, tickets: MockTicket[], from: string, to: string): Omit<ProcessingReport, 'options'> {
-  const finished = tickets.filter((ticket) => isDayInRange(dayOfIso(ticket.completedAt), from, to));
-  const durations = finished.map(ticketDurationHours).filter((hours): hours is number => hours !== null);
-  const ticketIds = new Set(tickets.map((ticket) => ticket.id));
-  const stepsByUser = new Map<number, MockTicketStep[]>();
-  for (const step of db.ticketSteps) {
-    const isCounted = step.status === 'DONE' && step.assigneeUserId !== null && step.startedAt !== null && ticketIds.has(step.ticketId);
-    if (!isCounted || !isDayInRange(dayOfIso(step.completedAt), from, to)) continue;
-    const userId = step.assigneeUserId as number;
-    stepsByUser.set(userId, [...(stepsByUser.get(userId) ?? []), step]);
-  }
-  const byAssignee = [...stepsByUser.entries()]
-    .map(([userId, steps]) => assigneeRowOf(db, userId, steps))
-    .sort((a, b) => b.overdueRate - a.overdueRate || b.stepCount - a.stepCount);
-  return {
-    summary: {
-      avgTicketHours: averageOf(durations),
-      completedCount: finished.length,
-      rejectRate: percentOf(finished.filter((ticket) => ticket.status === 'REJECTED').length, finished.length),
-      revisionRate: percentOf(finished.filter((ticket) => ticket.revisionCount > 0).length, finished.length),
-    },
-    byAssignee,
-    distribution: PROCESSING_DURATION_BUCKETS.map((bucket) => ({ bucket, count: finished.filter((ticket) => durationBucketOf(ticket) === bucket).length })),
   };
 }

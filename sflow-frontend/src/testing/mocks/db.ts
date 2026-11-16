@@ -20,6 +20,7 @@ export type { MockAccountState, MockPackage, MockSubscription, MockTenant } from
 
 /**
  * Phiên bản hình dạng dữ liệu mock.
+ * v18: bỏ đề nghị huỷ đơn, đề nghị chuyển việc và quyền huỷ đơn.
  * v16: yêu cầu tư vấn gửi từ trang giới thiệu công khai.
  * v15: bước của đơn nhớ đã chuyển về quản trị doanh nghiệp vì không giải được người xử lý (bảng điều khiển cần).
  * v14: phiên hỏi đáp và tin nhắn; Hoàng Long có thêm quy trình, mẫu đơn, đơn mẫu và phiên hỏi đáp mẫu.
@@ -33,7 +34,7 @@ export type { MockAccountState, MockPackage, MockSubscription, MockTenant } from
  * v5: hoá đơn, giao dịch thanh toán, hàng đợi cổng giả; vùng dữ liệu doanh nghiệp có mốc kéo hoá đơn.
  * v4: gói, kỳ hợp đồng, mức sử dụng.
  */
-const DB_VERSION = 17;
+const DB_VERSION = 18;
 const STORAGE_KEY = 'sflow.mock.db';
 
 /** Dựng toàn bộ dữ liệu mẫu từ đầu: Master, vùng dữ liệu từng tenant, thông báo, nhật ký, mức sử dụng, lịch sử vận hành. */

@@ -7,7 +7,7 @@ import { queryClient } from '@/lib/query/queryClient';
 import { queryKeys } from '@/lib/query/queryKeys';
 
 /** Mã câu báo của các lỗi "đơn vừa đổi tình trạng". */
-const CONFLICT_CODES = ['MSG-96', 'MSG-97', 'MSG-104', 'MSG-105', 'MSG-34'];
+const CONFLICT_CODES = ['MSG-96', 'MSG-97', 'MSG-104', 'MSG-34'];
 
 /** `true` khi lỗi của máy chủ có đúng mã này. */
 export function hasCode(error: unknown, code: string): boolean {

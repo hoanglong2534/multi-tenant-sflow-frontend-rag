@@ -22,8 +22,7 @@ const SEEDED_AT = '2026-09-01T02:00:00Z';
 type SeedRoleCode = 'TENANT_ADMIN' | 'MANAGER' | 'STAFF';
 
 /**
- * Tập quyền của vai trò mẫu Quản lý — theo dữ liệu mẫu `V2__seed_catalog.sql` của tài liệu CSDL, thêm quyền huỷ đơn theo
- * ma trận phân quyền của tài liệu đặc tả (dữ liệu mẫu tài liệu CSDL thiếu, chờ sửa tài liệu — SCR-54-M7).
+ * Tập quyền của vai trò mẫu Quản lý — theo dữ liệu mẫu `V2__seed_catalog.sql` của tài liệu CSDL.
  */
 const MANAGER_PERMISSIONS: PermissionCode[] = [
   'ORG_VIEW',
@@ -37,21 +36,19 @@ const MANAGER_PERMISSIONS: PermissionCode[] = [
   'TICKET_PROCESS',
   'TICKET_FORWARD',
   'TICKET_REASSIGN',
-  'TICKET_CANCEL',
   'DELEGATION_MANAGE',
   'REPORT_VIEW',
   'REPORT_EXPORT',
   'KNOWLEDGE_QUERY',
 ];
 
-/** Tập quyền của vai trò mẫu Nhân viên — có quyền đề nghị huỷ đơn của mình như vai trò Quản lý. */
+/** Tập quyền của vai trò mẫu Nhân viên. */
 const STAFF_PERMISSIONS: PermissionCode[] = [
   'ORG_VIEW',
   'FORM_VIEW',
   'TICKET_CREATE',
   'TICKET_VIEW_OWN',
   'TICKET_PROCESS',
-  'TICKET_CANCEL',
   'KNOWLEDGE_QUERY',
 ];
 
@@ -108,8 +105,6 @@ export function emptyTenantDb(settings: Partial<MockTenantSettings>, levelNames:
     ticketLogs: [],
     ticketAttachments: [],
     approvalDelegations: [],
-    ticketCancelRequests: [],
-    ticketTransferRequests: [],
     knowledgeDocuments: [],
     knowledgeRuns: [],
     knowledgeChunks: [],
@@ -136,8 +131,6 @@ export function emptyTenantDb(settings: Partial<MockTenantSettings>, levelNames:
       ticketLog: 0,
       attachment: 0,
       delegation: 0,
-      cancelRequest: 0,
-      transferRequest: 0,
       knowledgeDocument: 0,
       knowledgeRun: 0,
       chatSession: 0,
@@ -374,7 +367,7 @@ function seedHoangLong(): TenantDb {
   addDepartment(db, 'PKT', 'Phòng Kỹ thuật', 3, 2);
   addDepartment(db, 'BPCK', 'Bộ phận Cơ khí', 4, 3);
   addDepartment(db, 'NHAN1', 'Nhóm Hàn 1', 5, 4);
-  // Trùng mã `KD` với BC Phong — trang Kiểm chứng cô lập minh hoạ hai doanh nghiệp cùng mã vẫn không xung đột
+  // Trùng mã `KD` với BC Phong — hai doanh nghiệp cùng mã đơn vị vẫn không xung đột vì mỗi doanh nghiệp một cơ sở dữ liệu
   addDepartment(db, 'KD', 'Phòng Kinh doanh', 2, 1);
   return db;
 }

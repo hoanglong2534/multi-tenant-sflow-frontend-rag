@@ -1,7 +1,7 @@
 /**
  * Ai được làm gì với một bước đơn trong "máy chủ mock": người nhận chuyển tiếp hợp lệ (chưa xử lý đơn, là cấp trên hoặc có
- * bậc chức danh không thấp hơn, đang làm việc), người trưởng đơn vị giao lại việc được, người cùng đơn vị để đề xuất nhận
- * việc, nhóm ứng viên của bước hàng đợi chung (tính lại mỗi lần đọc, không lưu), người quyết đề nghị chuyển việc.
+ * bậc chức danh không thấp hơn, đang làm việc), người trưởng đơn vị giao lại việc được, nhóm ứng viên của bước hàng
+ * đợi chung (tính lại mỗi lần đọc, không lưu).
  */
 import type { MockTicket, MockTicketStep, MockUser, TenantDb } from '../model';
 import { today } from '../mockServer';
@@ -145,22 +145,9 @@ export function reassignCandidates(db: TenantDb, actor: MockUser, ticket: MockTi
     .sort((a, b) => a.fullName.localeCompare(b.fullName, 'vi'));
 }
 
-/** Người cùng đơn vị với người đề nghị, đang làm việc, khác chính họ — ô "người đề xuất nhận" khi xin chuyển việc. */
-export function transferCandidates(db: TenantDb, requester: MockUser): MockUser[] {
-  if (requester.departmentId === null) return [];
-  return db.users
-    .filter((user) => isWorking(user) && user.id !== requester.id && user.departmentId === requester.departmentId)
-    .sort((a, b) => a.fullName.localeCompare(b.fullName, 'vi'));
-}
-
-/** Người quyết đề nghị chuyển việc: trưởng đơn vị gần nhất của người đề nghị; `undefined` khi cả nhánh chưa có trưởng. */
-export function transferDeciderOf(db: TenantDb, requester: MockUser): MockUser | undefined {
-  return nearestManagerOf(db, requester);
-}
-
 /** `true` khi bước được nhận từ hàng đợi rồi chưa có thao tác xử lý nào — còn trả về hàng đợi được. */
 export function canRelease(db: TenantDb, step: MockTicketStep): boolean {
   if (step.status !== 'IN_PROGRESS' || step.assignedByRule !== 'QUEUE') return false;
-  const handled = ['APPROVE', 'REJECT', 'REQUEST_REVISION', 'FORWARD', 'TRANSFER_REQUEST'];
+  const handled = ['APPROVE', 'REJECT', 'REQUEST_REVISION', 'FORWARD'];
   return !db.ticketLogs.some((log) => log.ticketStepId === step.id && handled.includes(log.action));
 }

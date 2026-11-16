@@ -1,8 +1,8 @@
 /**
  * Khối tình trạng và hành động ở đầu trang chi tiết đơn: người đang giữ bước thấy "Bạn đang giữ bước này" kèm hạn và các
  * nút xử lý; người khác thấy đơn đang chờ ai ở bước nào; đơn đã kết thúc thấy câu kết luận. Chỉ hiện nút có trong danh sách
- * thao tác máy chủ cho phép — duyệt / hoàn tất, từ chối, yêu cầu hiệu chỉnh, chuyển tiếp, ghi đè hoặc giao việc, xin chuyển
- * việc, nhận việc, trả việc; người gửi có thu hồi hoặc đề nghị huỷ, sửa và gửi lại. Nút In đơn luôn có. Đang gửi một thao
+ * thao tác máy chủ cho phép — duyệt / hoàn tất, từ chối, yêu cầu hiệu chỉnh, chuyển tiếp, ghi đè hoặc giao việc, nhận việc,
+ * trả việc; người gửi có thu hồi, sửa và gửi lại. Nút In đơn luôn có. Đang gửi một thao
  * tác thì cả khối khoá lại để không bấm hai lần. Trên điện thoại các nút xử lý không nằm trong khối mà ở thanh dính đáy màn
  * (`PhoneTicketActionBar`): hai nút đầu hiện thẳng, còn lại gom vào "Thêm".
  */
@@ -26,7 +26,7 @@ import { durationBetween } from '../utils/ticketTime';
 import { TicketPrintButton } from './TicketPrintButton';
 
 /** Popup trên trang chi tiết đơn. */
-export type TicketModal = 'approve' | 'reject' | 'revision' | 'forward' | 'reassign' | 'transfer' | 'recall' | 'cancel' | null;
+export type TicketModal = 'approve' | 'reject' | 'revision' | 'forward' | 'reassign' | 'recall' | null;
 
 /** Props của `TicketActionPanel`. */
 interface TicketActionPanelProps {
@@ -155,10 +155,8 @@ export function useTicketActions(ticket: TicketDetail, onOpen: (modal: TicketMod
     allowed.has('REASSIGN') ? { key: 'reassign', label: reassignLabel, icon: <UserSwitchOutlined />, onClick: () => onOpen('reassign') } : null,
     allowed.has('CLAIM') ? { key: 'claim', label: t('detail.claim'), primary: true, loading: claim.isPending, onClick: onClaim } : null,
     // Thao tác ít dùng gom vào menu "Thêm" để hàng nút chính không quá dài
-    allowed.has('TRANSFER_REQUEST') ? { key: 'transfer', label: t('detail.transferRequest'), inMore: true, onClick: () => onOpen('transfer') } : null,
     allowed.has('RELEASE') ? { key: 'release', label: t('detail.release'), inMore: true, onClick: onRelease } : null,
     allowed.has('RECALL') ? { key: 'recall', label: t('detail.recall'), onClick: () => onOpen('recall') } : null,
-    allowed.has('CANCEL_REQUEST') ? { key: 'cancel', label: t('detail.cancelRequest'), onClick: () => onOpen('cancel') } : null,
     allowed.has('RESUBMIT')
       ? { key: 'resubmit', label: t('detail.resubmit'), primary: true, onClick: () => navigate(screenPath('SCR-55', { ticketId: ticket.id })) }
       : null,
@@ -234,7 +232,6 @@ export function PhoneTicketActionBar({ actions }: { actions: TicketActions }) {
 
 /** Khối tình trạng, hành động của đơn. */
 export function TicketActionPanel({ ticket, entries, now, actions, showActions }: TicketActionPanelProps) {
-  const { t } = useTranslation('f_ticket');
   const { token } = theme.useToken();
   const userId = useSessionStore((state) => state.user?.id);
   const conclusion = useConclusion(ticket, entries, now);
@@ -244,10 +241,6 @@ export function TicketActionPanel({ ticket, entries, now, actions, showActions }
   return (
     <Flex vertical gap={token.marginSM}>
       <StatusBanner ticket={ticket} conclusion={conclusion} isHolder={isHolder} />
-      {ticket.pendingRequests.cancelRequest ? (
-        <Alert type="warning" showIcon message={t('detail.pendingCancel', { name: current?.assignee?.fullName ?? '' })} data-testid="pending-cancel" />
-      ) : null}
-      {ticket.pendingRequests.transferRequest ? <Alert type="warning" showIcon message={t('detail.pendingTransfer')} /> : null}
       <FormErrorAlert error={actions.error} />
       <Space wrap data-testid={showActions ? 'ticket-actions' : undefined}>
         {showActions ? <DesktopActionButtons actions={actions} /> : null}

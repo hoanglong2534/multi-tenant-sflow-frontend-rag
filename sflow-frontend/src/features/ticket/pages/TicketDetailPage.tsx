@@ -1,7 +1,7 @@
 /**
  * Trang Chi tiết đơn và dòng thời gian: đầu trang (mã đơn, trạng thái, mẫu đơn đúng phiên bản, người gửi, vòng nộp), khối
- * tình trạng và hành động cùng các popup xử lý (duyệt, từ chối, hiệu chỉnh, chuyển tiếp, ghi đè, xin chuyển việc, thu hồi,
- * đề nghị huỷ), ba tab Nội dung đơn · Tiến độ xử lý · Tệp đính kèm. Đơn nháp mở thẳng trang soạn; đơn không tồn tại hoặc
+ * tình trạng và hành động cùng các popup xử lý (duyệt, từ chối, hiệu chỉnh, chuyển tiếp, ghi đè, thu hồi), ba
+ * tab Nội dung đơn · Tiến độ xử lý · Tệp đính kèm. Đơn nháp mở thẳng trang soạn; đơn không tồn tại hoặc
  * ngoài phạm vi xem mở trang "không tìm thấy" (do bộ xử lý lỗi chung). Trên điện thoại các nút xử lý nằm ở thanh dính đáy
  * màn, khối tài liệu liên quan xuống cuối trang. Dữ liệu lấy qua hook ở ticketQueries.ts.
  */
@@ -25,11 +25,11 @@ import { formatDateTime } from '@/utils/format/dateTime';
 import { parseId } from '@/utils/route/parseId';
 
 import { useTicket, useTicketTimeline } from '../api/ticketQueries';
-import { ForwardStepModal, ReassignStepModal, TransferRequestModal } from '../components/StepAssignModals';
+import { ForwardStepModal, ReassignStepModal } from '../components/StepAssignModals';
 import { ApproveStepModal, RejectTicketModal, RevisionRequestModal } from '../components/StepDecisionModals';
 import { PhoneTicketActionBar, TicketActionPanel, useTicketActions, type TicketModal } from '../components/TicketActionPanel';
 import { TicketAttachmentsView, TicketFieldsView } from '../components/TicketContent';
-import { CancelRequestModal, RecallTicketModal } from '../components/TicketRequestModals';
+import { RecallTicketModal } from '../components/TicketRequestModals';
 import { PriorityTag, TicketStatusTag } from '../components/TicketTags';
 import { TicketTimeline } from '../components/TicketTimeline';
 import type { TicketDetail } from '../types/ticket';
@@ -66,7 +66,6 @@ function TicketView({ ticket }: { ticket: TicketDetail }) {
   const roundEntries = useTicketTimeline(ticket.id, round);
   const current = ticket.steps.find((step) => step.id === ticket.currentStepId) ?? null;
   const holderName = current?.assignee?.fullName ?? '';
-  const processedSteps = ticket.steps.filter((step) => step.status === 'DONE').length;
   const closeModal = () => setOpenModal(null);
   const isOverdue = ticket.status === 'PENDING' && current?.dueDate !== null && current?.dueDate !== undefined && Date.parse(current.dueDate) < now;
 
@@ -131,16 +130,7 @@ function TicketView({ ticket }: { ticket: TicketDetail }) {
       <RevisionRequestModal ticket={ticket} open={openModal === 'revision'} onClose={closeModal} />
       <ForwardStepModal ticket={ticket} open={openModal === 'forward'} onClose={closeModal} />
       <ReassignStepModal ticket={ticket} open={openModal === 'reassign'} onClose={closeModal} />
-      <TransferRequestModal ticket={ticket} open={openModal === 'transfer'} onClose={closeModal} />
-      <RecallTicketModal ticket={ticket} open={openModal === 'recall'} holderName={holderName} onClose={closeModal} onSwitch={() => setOpenModal('cancel')} />
-      <CancelRequestModal
-        ticket={ticket}
-        open={openModal === 'cancel'}
-        holderName={holderName}
-        processedSteps={processedSteps}
-        onClose={closeModal}
-        onSwitch={() => setOpenModal('recall')}
-      />
+      <RecallTicketModal ticket={ticket} open={openModal === 'recall'} holderName={holderName} onClose={closeModal} />
     </>
   );
 }

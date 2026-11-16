@@ -1,8 +1,8 @@
 /**
- * Ba popup đổi người xử lý trên trang chi tiết đơn: Chuyển tiếp hoặc trình cấp trên (người giữ bước chọn người nhận thoả
+ * Hai popup đổi người xử lý trên trang chi tiết đơn: Chuyển tiếp hoặc trình cấp trên (người giữ bước chọn người nhận thoả
  * ràng buộc — danh sách gợi ý do máy chủ lọc sẵn, kèm lý do và hạn cho bước mới), Ghi đè người xử lý / Giao việc (trưởng
- * đơn vị chọn người trong đơn vị mình phụ trách, kèm số việc đang tồn) và Xin chuyển việc (người giữ bước đề xuất người
- * cùng đơn vị, trưởng đơn vị quyết). Lỗi của máy chủ hiện trong popup.
+ * đơn vị chọn người trong đơn vị mình phụ trách, kèm số việc đang tồn). Lỗi của máy chủ hiện trong
+ * popup.
  */
 import { Alert, Button, Flex, Form, Input, InputNumber, Modal, Radio, Typography, theme } from 'antd';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -13,7 +13,7 @@ import { useServerFieldErrors } from '@/components/form/useServerFieldErrors';
 import { usePhoneModalProps } from '@/components/modal/usePhoneModalProps';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
-import { useCandidates, useForwardStep, useReassignStep, useRequestTransfer, type CandidateKind } from '../api/ticketQueries';
+import { useCandidates, useForwardStep, useReassignStep, type CandidateKind } from '../api/ticketQueries';
 import type { ForwardMode, TicketDetail } from '../types/ticket';
 import { refreshOnConflict } from '../utils/conflict';
 
@@ -273,55 +273,6 @@ export function ReassignStepModal({ ticket, open, onClose }: AssignModalProps) {
           <CandidateField kind="reassign" ticketId={ticket.id} open={open} showLoad />
         </Form.Item>
         <ReasonField label={t('assign.reassignReason')} required={!isManual} />
-      </Form>
-    </AssignShell>
-  );
-}
-
-/** Popup xin chuyển việc được giao — trưởng đơn vị quyết, trong lúc chờ việc vẫn thuộc người xin. */
-export function TransferRequestModal({ ticket, open, onClose }: AssignModalProps) {
-  const { t } = useTranslation('f_ticket');
-  const [form] = Form.useForm<{ proposedUserId?: number | null; reason?: string }>();
-  const applyFieldErrors = useServerFieldErrors(form);
-  const { token } = theme.useToken();
-  const transfer = useRequestTransfer();
-
-  useEffect(() => {
-    if (open) form.resetFields();
-  }, [open, form]);
-
-  const close = () => {
-    transfer.reset();
-    onClose();
-  };
-  const submit = (values: { proposedUserId?: number | null; reason?: string }) =>
-    transfer.mutate(
-      { id: ticket.id, proposedUserId: values.proposedUserId ?? null, reason: values.reason?.trim() ?? '' },
-      {
-        onSuccess: close,
-        onError: (error) => {
-          applyFieldErrors(error);
-          refreshOnConflict(error);
-        },
-      },
-    );
-
-  return (
-    <AssignShell
-      open={open}
-      title={t('assign.transferTitle', { code: ticket.ticketCode ?? '' })}
-      confirmLabel={t('assign.transferSubmit')}
-      loading={transfer.isPending}
-      error={transfer.error}
-      onCancel={close}
-      onConfirm={() => form.submit()}
-    >
-      <Alert type="info" showIcon style={{ marginBottom: token.margin }} message={t('assign.transferIntro')} />
-      <Form form={form} layout="vertical" onFinish={submit} requiredMark>
-        <Form.Item name="proposedUserId" label={t('assign.proposed')}>
-          <CandidateField kind="transfer" ticketId={ticket.id} open={open} showLoad allowClear placeholder={t('assign.proposedPlaceholder')} />
-        </Form.Item>
-        <ReasonField label={t('assign.transferReason')} />
       </Form>
     </AssignShell>
   );

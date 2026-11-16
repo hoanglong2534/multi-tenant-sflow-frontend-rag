@@ -108,16 +108,10 @@ export const SCREENS = {
   'SCR-24': { routes: [adm('audit-logs')], menu: { admin: { group: 'platformSystem', order: 1 } } },
   'SCR-25': { routes: [adm('accounts')], menu: { admin: { group: 'platformSystem', order: 2 } } },
   'SCR-26': { routes: [adm('reports/revenue')], menu: { admin: { group: 'platformReports', order: 1 } } },
-  'SCR-27': { routes: [adm('reports/tenant-growth')], menu: { admin: { group: 'platformReports', order: 2 } } },
-  'SCR-28': {
-    routes: [adm('isolation-check'), ten('isolation-check')],
-    access: { tenantAdmin: true },
-    menu: { admin: { group: 'operations', order: 4 }, tenant: { group: 'system', order: 3 } },
-  },
   'SCR-66': {
     routes: [ten('billing')],
     access: { tenantAdmin: true },
-    menu: { tenant: { group: 'system', order: 4 } },
+    menu: { tenant: { group: 'system', order: 3 } },
   },
 
   // ─── Nhóm C — Tổ chức, phân quyền, hệ thống tenant ───
@@ -212,12 +206,6 @@ export const SCREENS = {
     mobile: true,
   },
   'SCR-55': { routes: [ten('tickets/:ticketId/revise')], access: { anyOf: ['TICKET_CREATE'] }, mobile: true },
-  'SCR-56': {
-    routes: [ten('requests')],
-    access: { anyOf: ['TICKET_REASSIGN', 'TICKET_CANCEL'] },
-    menu: { tenant: { group: 'tickets', order: 3 } },
-    mobile: true,
-  },
   'SCR-57': {
     routes: [ten('delegations')],
     access: { anyOf: ['DELEGATION_MANAGE'] },
@@ -235,11 +223,6 @@ export const SCREENS = {
     routes: [ten('reports/tickets')],
     access: { anyOf: ['REPORT_VIEW'], module: 'report' },
     menu: { tenant: { group: 'reports', order: 1 } },
-  },
-  'SCR-60': {
-    routes: [ten('reports/processing-time')],
-    access: { anyOf: ['REPORT_VIEW'], module: 'report' },
-    menu: { tenant: { group: 'reports', order: 2 } },
   },
 
   // ─── Nhóm I — Tri thức và trợ lý ảo ───

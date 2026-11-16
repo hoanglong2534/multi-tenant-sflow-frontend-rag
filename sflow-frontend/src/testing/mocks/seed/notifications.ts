@@ -1,9 +1,9 @@
 /**
- * Seed `notifications` cho ba tài khoản demo của mỗi doanh nghiệp — đủ 13 loại thông báo, có cái đã đọc, có cái chưa,
+ * Seed `notifications` cho ba tài khoản demo của mỗi doanh nghiệp — đủ 11 loại thông báo, có cái đã đọc, có cái chưa,
  * thời điểm trải từ vài phút tới vài tuần (để thấy cả dạng tương đối dưới 7 ngày lẫn ngày giờ cụ thể).
  *
  * Đường dẫn tính từ gốc cây doanh nghiệp, khớp tuyến của screens.ts: đơn → chi tiết đơn, hiệu chỉnh → trang hiệu chỉnh,
- * đề nghị → đề nghị chờ quyết định, uỷ quyền → trang uỷ quyền, tài khoản → hồ sơ cá nhân, hoá đơn → hoá đơn của doanh nghiệp.
+ * uỷ quyền → trang uỷ quyền, tài khoản → hồ sơ cá nhân, hoá đơn → hoá đơn của doanh nghiệp.
  * Thông báo loại đơn trỏ vào đơn mẫu thật mà người nhận xem được (doanh nghiệp có đơn mẫu); doanh nghiệp chưa có đơn thì
  * trỏ một khoá đơn không tồn tại — mở ra gặp trang "không tìm thấy", như đơn đã bị xoá.
  * Trường hợp riêng để kiểm thử:
@@ -61,8 +61,8 @@ const SPECS_BY_ROLE: Record<DemoRole, Spec[]> = {
   quanly: [
     { type: 'TICKET_ASSIGNED' },
     { type: 'TICKET_OVERDUE', titleKey: 'titleSoon', contentKey: 'contentSoon' },
-    { type: 'TRANSFER_REQUESTED' },
-    { type: 'CANCEL_REQUESTED' },
+    { type: 'REQUEST_DECIDED' },
+    { type: 'TICKET_APPROVED' },
     { type: 'DELEGATION_RECEIVED' },
     { type: 'TICKET_CANCELLED' },
   ],
@@ -71,8 +71,8 @@ const SPECS_BY_ROLE: Record<DemoRole, Spec[]> = {
     { type: 'TICKET_APPROVED', contentKey: 'contentCompleted' },
     { type: 'TICKET_REJECTED' },
     { type: 'TICKET_REVISION' },
-    { type: 'REQUEST_DECIDED', contentKey: 'contentTransferApproved' },
-    { type: 'REQUEST_DECIDED', contentKey: 'contentRejected' },
+    { type: 'REQUEST_DECIDED' },
+    { type: 'TICKET_OVERDUE', titleKey: 'titleSoon', contentKey: 'contentSoon' },
     { type: 'TICKET_ASSIGNED' },
   ],
 };
@@ -137,9 +137,6 @@ function linkOf(type: NotificationType, ticketId: number): string {
       return '/profile';
     case 'INVOICE_CREATED':
       return '/billing';
-    case 'TRANSFER_REQUESTED':
-    case 'CANCEL_REQUESTED':
-      return '/requests';
     default:
       return `/tickets/${ticketId}`;
   }
@@ -171,7 +168,6 @@ function buildNotification(spec: Spec, random: SeededRandom, people: string[], t
     hoTenNguoiGui: sender,
     hoTen: sender,
     hoTenNguoiNhan: receiver,
-    nguoiDeXuat: receiver,
     k: 1,
     n,
     tenBuoc: random.pick(STEPS),
@@ -185,8 +181,6 @@ function buildNotification(spec: Spec, random: SeededRandom, people: string[], t
     ngay: dateVn(atMs + 15 * DAY_MS),
     tenGoi: 'Gói Chuyên nghiệp',
     soTien: '3.500.000',
-    loaiDeNghi: spec.contentKey === 'contentCancelApproved' ? 'huỷ' : 'chuyển việc',
-    ketQua: spec.contentKey === 'contentRejected' ? 'từ chối' : 'chấp thuận',
     tenQuyTrinh: `Quy trình ${picked.formName.toLowerCase()}`,
   };
   const refCode = spec.type === 'INVOICE_CREATED' ? invoiceNo : null;

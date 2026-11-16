@@ -138,7 +138,7 @@ test('Hành trình xuyên module: khởi tạo doanh nghiệp mới → dựng c
   await page.getByRole('checkbox', { name: 'Tạo, gửi, thu hồi, hiệu chỉnh đơn; đính kèm tệp' }).check();
   await page.getByPlaceholder('Tìm quyền').fill('don cua chinh minh');
   await page.getByRole('checkbox', { name: 'Xem đơn của chính mình' }).check();
-  await expect(page.getByTestId('permission-counter')).toHaveText('Đã chọn 2/38');
+  await expect(page.getByTestId('permission-counter')).toHaveText('Đã chọn 2/37');
   await page.getByRole('button', { name: 'Lưu vai trò' }).click();
   await expect(msg(page, 'MSG-01')).toBeVisible();
 

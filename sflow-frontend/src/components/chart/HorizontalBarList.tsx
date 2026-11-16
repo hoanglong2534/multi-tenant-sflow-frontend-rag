@@ -1,7 +1,7 @@
 /**
  * Biểu đồ thanh ngang dựng bằng HTML (không dùng thư viện biểu đồ): mỗi dòng một tên, một thanh dài theo giá trị và con số.
  * Dòng bấm được là nút thật — dùng được bằng bàn phím, đọc được bằng trình đọc màn hình. Quá 10 dòng thì gom phần còn lại
- * thành "Khác" (không bấm được). Dùng ở báo cáo đơn (theo đơn vị, theo lĩnh vực) và báo cáo thời gian xử lý (phân bố).
+ * thành "Khác" (không bấm được). Dùng ở báo cáo đơn (theo đơn vị, theo lĩnh vực).
  */
 import { Flex, theme, Typography } from 'antd';
 

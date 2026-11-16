@@ -2,7 +2,7 @@
  * Bộ điều hợp MOCK của đơn từ — cùng hành vi máy chủ thật: danh mục mẫu đơn gửi được (chỉ bản đang dùng), lưu nháp không
  * kiểm đủ ràng buộc, gửi đơn kiểm đủ rồi cấp mã, sinh bước theo điều kiện, phân công bốn giai đoạn, đếm hạn mức đơn tháng ·
  * năm danh sách theo phạm vi xem · chi tiết ngoài phạm vi trả "không tìm thấy" như đơn không tồn tại · gửi lại sau hiệu
- * chỉnh (tính lại các bước chưa xử lý), tự huỷ đơn chờ hiệu chỉnh · thu hồi, đề nghị huỷ · tệp đính kèm kiểm đuôi, dung
+ * chỉnh (tính lại các bước chưa xử lý), tự huỷ đơn chờ hiệu chỉnh · thu hồi · tệp đính kèm kiểm đuôi, dung
  * lượng, hạn mức dung lượng gói. Các thao tác xử lý bước nằm ở ticketProcessMockApi.ts; phần dựng dữ liệu trả về ở
  * ticketView.ts; sinh bước, phân công ở engine/.
  */
@@ -30,7 +30,7 @@ import { toFieldDefinition } from './engine/conditionFields';
 import { fieldsOf } from './engine/formVersions';
 import { placeholderPdf } from './placeholderFile';
 import { addStorageBytes, assertStorageLeft, countSubmittedTicket, isTicketQuotaReached, ticketQuotaOf } from './engine/ticketQuota';
-import { cancelTicket, currentStepOf, hasProcessedStep, logAction, previewRevision, recallTicket, resubmitTicket, stepsOfTicket, submitTicket, touch } from './engine/ticketFlow';
+import { cancelTicket, currentStepOf, hasProcessedStep, previewRevision, recallTicket, resubmitTicket, stepsOfTicket, submitTicket, touch } from './engine/ticketFlow';
 import { applyTicketFilters, ticketsInScope } from './engine/ticketFilters';
 import { MAX_TICKET_STEPS, previewPath } from './engine/ticketSteps';
 import { readFile, removeFile, storeFile } from './fileStore';
@@ -50,7 +50,6 @@ import {
   findOwnTicket,
   findVisibleTicket,
   formOf,
-  NOTI_EXCERPT_LENGTH,
   personOf,
   session,
   STATUS_LABELS,
@@ -61,9 +60,6 @@ import {
   userById,
 } from './ticketView';
 
-/** Độ dài lý do đề nghị huỷ, ký tự. */
-const CANCEL_REASON_MIN = 5;
-const CANCEL_REASON_MAX = 2000;
 /** Độ dài tối đa lý do thu hồi, ký tự. */
 const RECALL_REASON_MAX = 500;
 const BYTES_PER_MB = 1024 * 1024;
@@ -534,48 +530,6 @@ export const ticketMockApi: TicketApi = {
     recallTicket(db, ticket, reason, Date.now());
     saveDb();
     return toDetail(db, tenant.code, user, ticket);
-  },
-
-  async requestCancel(id, reason) {
-    await delay();
-    const { db, user } = session('EP-08-24', 'TICKET_CANCEL');
-    const ticket = findOwnTicket('EP-08-24', db, user, id);
-    if (ticket.status !== 'PENDING') failWrongStatus('EP-08-24', db, ticket);
-    const text = reason.trim();
-    if (text.length < CANCEL_REASON_MIN || text.length > CANCEL_REASON_MAX) {
-      fail('EP-08-24', 400, 'MSG-58', { params: { n: 1 }, fields: [{ key: 'reason', message: '' }] });
-    }
-    if (!hasProcessedStep(db, ticket)) fail('EP-08-24', 422, 'MSG-114');
-    const holderId = currentStepOf(db, ticket)?.assigneeUserId ?? null;
-    const holder = db.users.find((candidate) => candidate.id === holderId);
-    if (db.ticketCancelRequests.some((request) => request.ticketId === ticket.id && request.status === 'PENDING')) {
-      fail('EP-08-24', 422, 'MSG-102', { params: { hoTen: holder?.fullName ?? '' } });
-    }
-    const now = Date.now();
-    db.seq.cancelRequest += 1;
-    db.ticketCancelRequests.push({
-      id: db.seq.cancelRequest,
-      ticketId: ticket.id,
-      requesterUserId: user.id,
-      reason: text,
-      status: 'PENDING',
-      decidedByUserId: null,
-      decisionNote: null,
-      decidedAt: null,
-      createdAt: new Date(now).toISOString(),
-    });
-    logAction(db, ticket, { action: 'CANCEL_REQUEST', actorUserId: user.id, stepId: ticket.currentStepId, comment: text, at: now });
-    touch(ticket, now);
-    if (holder) {
-      const doneSteps = stepsOfTicket(db, ticket.id).filter((step) => step.status === 'DONE').length;
-      pushNotification(db, {
-        userId: holder.id,
-        type: 'CANCEL_REQUESTED',
-        params: { hoTen: user.fullName, maDon: ticket.ticketCode ?? '', n: doneSteps, trich100KyTuDau: text.slice(0, NOTI_EXCERPT_LENGTH) },
-        link: '/requests',
-      });
-    }
-    saveDb();
   },
 
   async uploadAttachment(id, fieldKey, file) {

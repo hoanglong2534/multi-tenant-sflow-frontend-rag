@@ -1,7 +1,6 @@
 /**
  * Kiểm thử hiệu ứng bố cục: phần tử chung danh sách → chi tiết (tên vừa bấm bay sang tiêu đề trang chi tiết), hiện lệch nhịp ở
- * lần nạp đầu (không chạy lại khi lọc), danh sách tự sắp xếp khi thêm, bớt, lọc, đảo thứ tự, và hoạt cảnh trình diễn cô lập
- * theo bước ở trang Kiểm chứng cô lập. Chạy ở cả hai project (thường và `*-reduced-motion`).
+ * lần nạp đầu (không chạy lại khi lọc), danh sách tự sắp xếp khi thêm, bớt, lọc, đảo thứ tự. Chạy ở cả hai project (thường và `*-reduced-motion`).
  */
 import { expect, test, type Page } from '@playwright/test';
 
@@ -194,46 +193,4 @@ test('Kho tri thức: lần nạp đầu các hàng bảng hiện lệch nhịp;
   await expect.poll(() => rows.count()).toBeLessThan(rowCount);
   await waitForMotionSettled(page);
   expect(await staggerRecords(page)).toHaveLength(afterLoad.length);
-});
-
-test('Kiểm chứng cô lập (doanh nghiệp): hoạt cảnh trình diễn đi từng bước khi bấm "Bước tiếp"; lùi bước đưa sân khấu về đúng trạng thái; bước cuối có "Xem lại từ đầu"', async ({
-  page,
-}) => {
-  await login(page, tenantLogin(TENANTS.bcphong.code), USERS.admin);
-  await expect(page).toHaveURL(/\/t\/bcphong$/);
-  await page.goto('/t/bcphong/isolation-check');
-  const walkthrough = page.getByTestId('isolation-walkthrough');
-  const caption = walkthrough.getByTestId('sequence-caption');
-  const context = walkthrough.locator('[data-part="context"]');
-  const opacityOf = (selector: string) => walkthrough.locator(selector).evaluate((element) => getComputedStyle(element).opacity);
-  await expect(caption).toContainText('Bước 1/6 · Yêu cầu sắp gửi');
-  await expect(walkthrough.getByRole('button', { name: 'Bước trước' })).toBeDisabled();
-  await waitForMotionSettled(page);
-  expect(await opacityOf('[data-part="context"]')).toBe('0');
-
-  const next = walkthrough.getByRole('button', { name: 'Bước tiếp' });
-  await next.click();
-  await expect(caption).toContainText('Bước 2/6');
-  await next.click();
-  await expect(caption).toContainText('Bước 3/6 · Bộ lọc chỉ tin mã thông báo');
-  await waitForMotionSettled(page);
-  await expect.poll(() => context.evaluate((element) => getComputedStyle(element).opacity)).toBe('1');
-
-  await walkthrough.getByRole('button', { name: 'Bước trước' }).click();
-  await expect(caption).toContainText('Bước 2/6');
-  await waitForMotionSettled(page);
-  await expect.poll(() => context.evaluate((element) => getComputedStyle(element).opacity)).toBe('0');
-
-  for (const label of ['Bước 3/6', 'Bước 4/6', 'Bước 5/6', 'Bước 6/6']) {
-    await next.click();
-    await expect(caption).toContainText(label);
-  }
-  await waitForMotionSettled(page);
-  expect(await opacityOf('[data-part="lock"]')).toBe('1');
-  await walkthrough.getByRole('button', { name: 'Xem lại từ đầu' }).click();
-  await expect(caption).toContainText('Bước 1/6');
-  await waitForMotionSettled(page);
-  await expect.poll(() => opacityOf('[data-part="lock"]')).toBe('0');
-  // Các khối kiểm chứng thật bên dưới vẫn chạy như trước
-  await expect(page.getByTestId('isolation-verdict')).toHaveText('✓ KHỚP');
 });

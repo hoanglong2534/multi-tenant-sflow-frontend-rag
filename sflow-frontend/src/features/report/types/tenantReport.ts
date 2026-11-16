@@ -2,7 +2,7 @@
  * Kiểu dữ liệu của bảng điều khiển doanh nghiệp và hai báo cáo doanh nghiệp (đơn theo đơn vị, lĩnh vực, trạng thái · thời
  * gian xử lý), dùng chung cho trang, hook và lớp gọi API.
  */
-import type { ProcessingDurationBucket, QuotaKey, TicketStatus } from '@/types/enums';
+import type { QuotaKey, TicketStatus } from '@/types/enums';
 
 /** Mức hạn của một việc: đã quá hạn · sắp hạn · còn xa hoặc không đặt hạn. */
 export type DeadlineLevel = 'OVERDUE' | 'NEAR' | null;
@@ -53,22 +53,6 @@ export interface DashboardOverdueTicket {
   assigneeName: string | null;
   /** Hạn bước đã quá, chuỗi ISO 8601. */
   dueDate: string;
-}
-
-/** Một đề nghị đang chờ người xem quyết định. */
-export interface DashboardRequest {
-  /** `TRANSFER` = xin chuyển việc · `CANCEL` = đề nghị huỷ đơn. */
-  kind: 'TRANSFER' | 'CANCEL';
-  /** Khoá đề nghị. */
-  id: number;
-  /** Khoá đơn. */
-  ticketId: number;
-  /** Mã đơn. */
-  ticketCode: string;
-  /** Người đề nghị. */
-  requesterName: string;
-  /** Lúc đề nghị, chuỗi ISO 8601. */
-  createdAt: string;
 }
 
 /** Một đơn vị người xem làm trưởng. */
@@ -136,16 +120,6 @@ export interface TenantDashboard {
     completedThisMonth: number;
     /** 5 đơn quá hạn lâu nhất. */
     overdueTickets: DashboardOverdueTicket[];
-  };
-  /**
-   * Đề nghị chờ tôi quyết định — khi có quyền quyết đề nghị chuyển việc hoặc đề nghị huỷ. Tài liệu API đặt trong khối đơn
-   * vị; giao diện tách riêng vì người giữ bước (không phải trưởng) cũng quyết đề nghị huỷ (EP-10-06).
-   */
-  requests?: {
-    /** Tổng số đề nghị đang chờ. */
-    total: number;
-    /** 5 đề nghị cũ nhất. */
-    items: DashboardRequest[];
   };
   /** Toàn doanh nghiệp — khi có quyền xem mọi đơn; mỗi thẻ thêm điều kiện quyền riêng, tài liệu API chưa nói (EP-10-06). */
   tenant?: {
@@ -247,57 +221,4 @@ export interface TicketReport {
   byForm: TicketReportFormRow[];
   /** Lựa chọn của ô lọc. */
   options: TicketReportOptions;
-}
-
-/** Bộ lọc báo cáo thời gian xử lý. */
-export interface ProcessingReportQuery {
-  /** Kết thúc từ ngày, `yyyy-MM-dd`. */
-  from: string;
-  /** Kết thúc tới ngày, `yyyy-MM-dd`. */
-  to: string;
-  /** Đơn vị của người gửi, gồm đơn vị con. Tài liệu API nhận một đơn vị; giao diện gửi lặp (EP-10-09). */
-  departmentId?: number[];
-  /** Mã mẫu đơn. Tài liệu API nhận một mã; giao diện gửi lặp (EP-10-09). */
-  formCode?: string[];
-}
-
-/** Một dòng bảng theo người xử lý. */
-export interface AssigneeRow {
-  /** Khoá người xử lý. */
-  userId: number;
-  /** Họ tên. */
-  fullName: string;
-  /** Đơn vị; `null` khi chưa xếp. */
-  departmentName: string | null;
-  /** Số bước đã xử lý xong trong khoảng. */
-  stepCount: number;
-  /** Thời gian giữ bước trung bình, giờ. */
-  avgHoldHours: number;
-  /** Số bước xong sau hạn. */
-  overdueCount: number;
-  /** Tỷ lệ quá hạn, phần trăm một chữ số thập phân. */
-  overdueRate: number;
-  /** Tên những người được thay mặt khi xử lý theo uỷ quyền; rỗng khi không có. */
-  onBehalfOf: string[];
-}
-
-/** Báo cáo thời gian xử lý. */
-export interface ProcessingReport {
-  /** Ba số tổng hợp. */
-  summary: {
-    /** Thời gian xử lý trung bình toàn đơn, giờ; `null` khi chưa đơn nào kết thúc. */
-    avgTicketHours: number | null;
-    /** Số đơn đã kết thúc trong khoảng. */
-    completedCount: number;
-    /** Tỷ lệ từ chối trên đơn đã kết thúc, phần trăm; `null` khi chưa có đơn nào. */
-    rejectRate: number | null;
-    /** Tỷ lệ đơn từng bị yêu cầu hiệu chỉnh, phần trăm; `null` khi chưa có đơn nào. */
-    revisionRate: number | null;
-  };
-  /** Theo người xử lý. */
-  byAssignee: AssigneeRow[];
-  /** Phân bố thời gian xử lý toàn đơn, đủ bốn khoảng theo thứ tự. */
-  distribution: { bucket: ProcessingDurationBucket; count: number }[];
-  /** Lựa chọn ô lọc mẫu đơn. Tài liệu API chưa có (EP-10-09). */
-  options: Pick<TicketReportOptions, 'forms'>;
 }

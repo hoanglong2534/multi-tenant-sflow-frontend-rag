@@ -8,9 +8,7 @@
     "TICKET_OVERDUE": "Due soon or overdue",
     "ACCOUNT_CREATED": "New account",
     "INVOICE_CREATED": "New invoice",
-    "TRANSFER_REQUESTED": "Transfer requested",
-    "CANCEL_REQUESTED": "Cancellation requested",
-    "REQUEST_DECIDED": "Request decided",
+    "REQUEST_DECIDED": "Task reassigned",
     "CONFIG_WARNING": "Configuration warning",
     "TICKET_CANCELLED": "Request cancelled"
   },
@@ -99,22 +97,10 @@
       "title": "Invoice {{soHoaDon}} — due {{ngay}}",
       "content": "Package {{tenGoi}} · {{soTien}} VND · period {{tuNgay}} – {{denNgay}}"
     },
-    "TRANSFER_REQUESTED": {
-      "code": "NOTI-09",
-      "title": "{{hoTen}} asks to transfer request {{maDon}}",
-      "content": "Step {{tenBuoc}} · proposed handler {{nguoiDeXuat}} · Reason: {{trich100KyTuDau}}"
-    },
-    "CANCEL_REQUESTED": {
-      "code": "NOTI-10",
-      "title": "{{hoTen}} asks to cancel request {{maDon}}",
-      "content": "The request has passed {{n}} steps. Reason: {{trich100KyTuDau}}. While you decide, the request keeps running normally."
-    },
     "REQUEST_DECIDED": {
       "code": "NOTI-11",
-      "title": "Your {{loaiDeNghi}} request for {{maDon}} was {{ketQua}}",
-      "contentTransferApproved": "{{hoTen}} assigned this task to {{hoTenNguoiNhan}}.",
-      "contentCancelApproved": "The request has been cancelled.",
-      "contentRejected": "{{hoTen}} declined. Reason: {{trich100KyTuDau}}"
+      "title": "Your task on request {{maDon}} was reassigned",
+      "content": "{{hoTen}} reassigned this task to {{hoTenNguoiNhan}}."
     },
     "CONFIG_WARNING": {
       "code": "NOTI-12",

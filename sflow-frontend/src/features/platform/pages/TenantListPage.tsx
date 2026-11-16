@@ -27,7 +27,7 @@ import { pathOf } from '@/config/screens';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { layoutSize } from '@/lib/theme/tokens';
 import { TENANT_STATUSES, type TenantStatus } from '@/types/enums';
-import { daysUntil, formatDate, formatMonth, MISSING_DATE_TEXT, toApiDate } from '@/utils/format/dateTime';
+import { daysUntil, formatDate, MISSING_DATE_TEXT, toApiDate } from '@/utils/format/dateTime';
 
 import { useActivePackages, usePackages, useTenantCount, useTenants } from '../api/platformQueries';
 import { ProvisionRetryModal } from '../components/ProvisionRetryModal';
@@ -52,7 +52,7 @@ const EXPIRE_WINDOWS: Record<Exclude<ExpireFilter, 'expired'>, number> = { withi
 /** Cỡ trang đủ lấy hết gói cho bộ lọc theo gói (gồm cả gói ngừng bán). */
 const ALL_PACKAGES_SIZE = 100;
 /** Khai báo bộ lọc của màn — tên trên địa chỉ trang. */
-const FILTERS = { tab: 'text', q: 'text', status: 'list', pkg: 'list', expire: 'text', createdFrom: 'text', createdTo: 'text' } as const;
+const FILTERS = { tab: 'text', q: 'text', status: 'list', pkg: 'list', expire: 'text' } as const;
 /** Trạng thái còn thao tác "Chấm dứt" được. */
 const TERMINABLE: readonly TenantStatus[] = ['ACTIVE', 'SUSPENDED', 'EXPIRED'];
 
@@ -117,8 +117,6 @@ export function TenantListPage() {
     status: statusQueryOf(tab, statusesOnUrl),
     packageId: packageIds,
     expireBefore: toExpireBefore(expire),
-    createdFrom: params.filters.createdFrom,
-    createdTo: params.filters.createdTo,
   };
   const tenants = useTenants({ ...listQuery, page: params.page, size: params.size });
   const tabCounts = useTabCounts();
@@ -130,9 +128,9 @@ export function TenantListPage() {
   const [deleteTarget, setDeleteTarget] = useState<TenantStatusTarget | null>(null);
 
   // Bộ lọc phụ — tab không tính là bộ lọc: "Xoá bộ lọc" giữ nguyên tab đang mở
-  const isFiltered = narrowed.length > 0 || packageIds.length > 0 || expire !== undefined || Boolean(params.filters.q) || Boolean(params.filters.createdFrom || params.filters.createdTo);
+  const isFiltered = narrowed.length > 0 || packageIds.length > 0 || expire !== undefined || Boolean(params.filters.q);
   const clearFilters = () =>
-    params.setFilters({ tab, q: undefined, status: [], pkg: [], expire: undefined, createdFrom: undefined, createdTo: undefined });
+    params.setFilters({ tab, q: undefined, status: [], pkg: [], expire: undefined });
 
   const packageOptions = (allPackages.data?.items ?? []).map((item) => ({ value: item.id, label: item.packageName }));
   const latestSchema = latestSchemaOf(tenants.data?.items ?? []);
@@ -312,10 +310,6 @@ export function TenantListPage() {
     return { key, label: count === undefined ? label : `${label} (${count})` };
   });
 
-  if (params.filters.createdFrom || params.filters.createdTo) {
-    const range = [params.filters.createdFrom, params.filters.createdTo].map((month) => (month ? formatMonth(month) : '…')).join(' – ');
-    chips.push({ key: 'created', label: t('tenants.createdChip', { range }), onRemove: () => params.setFilters({ createdFrom: undefined, createdTo: undefined }) });
-  }
 
   return (
     <PageContainer>

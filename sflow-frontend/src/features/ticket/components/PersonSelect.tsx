@@ -1,7 +1,7 @@
 /**
  * Ô chọn một người nhận việc có tìm theo họ tên: mỗi lựa chọn hiện ảnh, họ tên, đơn vị · chức danh, và (tuỳ chọn) số việc
  * đang tồn để chọn người rảnh. Danh sách do máy chủ lọc sẵn theo quy tắc của từng thao tác — ô này chỉ hiển thị. Dùng trong
- * các popup chuyển tiếp, ghi đè, xin chuyển việc, chấp thuận chuyển việc và trang uỷ quyền.
+ * các popup chuyển tiếp, ghi đè và trang uỷ quyền.
  */
 import { Flex, Select, Typography, theme } from 'antd';
 import { useState } from 'react';

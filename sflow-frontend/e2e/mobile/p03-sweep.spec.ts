@@ -221,14 +221,14 @@ test.describe('Màn chỉ dành cho máy tính', () => {
   });
 });
 
-test('Popup xử lý đơn ở 360 và 768 px: duyệt, từ chối, yêu cầu hiệu chỉnh, chuyển tiếp, xin chuyển việc nằm gọn trong màn, không cuộn ngang, nút đủ lớn trên điện thoại', async ({
+test('Popup xử lý đơn ở 360 và 768 px: duyệt, từ chối, yêu cầu hiệu chỉnh, chuyển tiếp nằm gọn trong màn, không cuộn ngang, nút đủ lớn trên điện thoại', async ({
   page,
 }) => {
   await loginBcPhong(page, USERS.manager);
   for (const width of [360, 768]) {
     await page.setViewportSize({ width, height: VIEW_HEIGHT });
     await openTicket(page, 21);
-    for (const action of ['Duyệt', 'Từ chối', 'Yêu cầu hiệu chỉnh', 'Chuyển tiếp', 'Xin chuyển việc']) {
+    for (const action of ['Duyệt', 'Từ chối', 'Yêu cầu hiệu chỉnh', 'Chuyển tiếp']) {
       await test.step(`${action} ở ${width} px`, async () => {
         await openTicketAction(page, action);
         await expectDialogFits(page, width);

@@ -1,14 +1,13 @@
 /**
  * Các thao tác xử lý bước đơn ngoài duyệt / từ chối / hiệu chỉnh của "máy chủ mock": chuyển tiếp (chèn bước mới), ghi đè
- * người giữ bước hoặc giao tay bước chờ phân công, nhận việc từ hàng đợi chung, trả việc về hàng đợi, xin chuyển việc và
- * quyết hai loại đề nghị. Như ticketFlow.ts: chỉ ghi dữ liệu, không kiểm quyền, không phát thông báo.
+ * người giữ bước hoặc giao tay bước chờ phân công, nhận việc từ hàng đợi chung, trả việc về hàng đợi. Như ticketFlow.ts: chỉ ghi dữ liệu, không kiểm quyền, không phát thông báo.
  */
-import type { MockTicket, MockTicketStep, MockTransferRequest, MockUser, TenantDb } from '../model';
+import type { MockTicket, MockTicketStep, MockUser, TenantDb } from '../model';
 import { vietnamDateOf } from '../mockServer';
 
 import { processedUserIds } from './assignment';
 import { activeDelegationOf, isWorking } from './candidateResolver';
-import { cancelTicket, closeStepTransferRequests, countedStepCount, currentStepOf, holdForAdmin, logAction, stepsOfTicket, touch, type StepActivation } from './ticketFlow';
+import { countedStepCount, currentStepOf, holdForAdmin, logAction, stepsOfTicket, touch, type StepActivation } from './ticketFlow';
 import { MAX_TICKET_STEPS } from './ticketSteps';
 
 const HOUR_MS = 3_600_000;
@@ -53,7 +52,6 @@ export function forwardStep(db: TenantDb, ticket: MockTicket, input: ForwardInpu
   const iso = new Date(input.at).toISOString();
   current.status = 'FORWARDED';
   current.completedAt = iso;
-  closeStepTransferRequests(db, current.id, input.at);
   const { assignee, delegatedFrom } = substituteOf(db, ticket, input.target, input.at);
   logAction(db, ticket, {
     action: 'FORWARD',
@@ -96,7 +94,6 @@ export function forwardStep(db: TenantDb, ticket: MockTicket, input: ForwardInpu
 
 /**
  * Ghi đè người giữ bước, hoặc giao tay bước đang chờ phân công: đổi người nhận, bước bắt đầu tính giờ lại cho người mới.
- * Đề nghị chuyển việc đang chờ của bước (nếu có) tự đóng vì việc đã có người mới.
  * @param reason lý do ghi đè; `null` khi giao tay lần đầu.
  * @returns người giữ cũ; `null` khi bước chưa có ai giữ (giao tay).
  */
@@ -112,7 +109,6 @@ export function reassignStep(db: TenantDb, ticket: MockTicket, step: MockTicketS
     if (definition?.slaHours) step.dueDate = new Date(at + definition.slaHours * HOUR_MS).toISOString();
     ticket.dueDate = step.dueDate;
   }
-  closeStepTransferRequests(db, step.id, at);
   logAction(db, ticket, { action: 'REASSIGN', actorUserId: actor.id, stepId: step.id, targetUserId: target.id, comment: reason, at });
   touch(ticket, at);
   return previousHolderId;
@@ -136,86 +132,6 @@ export function releaseStep(db: TenantDb, ticket: MockTicket, step: MockTicketSt
   step.assigneeUserId = null;
   step.status = 'WAITING';
   step.startedAt = null;
-  closeStepTransferRequests(db, step.id, at);
   logAction(db, ticket, { action: 'RELEASE', actorUserId: actor.id, stepId: step.id, at });
   touch(ticket, at);
-}
-
-/** Ghi một đề nghị chuyển việc đang chờ cho bước hiện tại; việc vẫn thuộc người đề nghị trong lúc chờ. */
-export function createTransferRequest(
-  db: TenantDb,
-  ticket: MockTicket,
-  step: MockTicketStep,
-  requester: MockUser,
-  proposedUserId: number | null,
-  reason: string,
-  at: number,
-): MockTransferRequest {
-  db.seq.transferRequest += 1;
-  const request: MockTransferRequest = {
-    id: db.seq.transferRequest,
-    ticketStepId: step.id,
-    requesterUserId: requester.id,
-    proposedUserId,
-    reason,
-    status: 'PENDING',
-    decidedByUserId: null,
-    assignedUserId: null,
-    decisionNote: null,
-    decidedAt: null,
-    createdAt: new Date(at).toISOString(),
-  };
-  db.ticketTransferRequests.push(request);
-  logAction(db, ticket, { action: 'TRANSFER_REQUEST', actorUserId: requester.id, stepId: step.id, targetUserId: proposedUserId, comment: reason, at });
-  touch(ticket, at);
-  return request;
-}
-
-/** Ghi quyết định lên một đề nghị. */
-function decide(request: { status: string; decidedByUserId: number | null; decisionNote: string | null; decidedAt: string | null }, status: 'APPROVED' | 'REJECTED', decider: MockUser, note: string | null, at: number): void {
-  request.status = status;
-  request.decidedByUserId = decider.id;
-  request.decisionNote = note;
-  request.decidedAt = new Date(at).toISOString();
-}
-
-/** Chấp thuận đề nghị chuyển việc trong một lần ghi: giao bước cho người nhận thực tế, đề nghị chuyển "đã chấp thuận". */
-export function approveTransferRequest(db: TenantDb, ticket: MockTicket, request: MockTransferRequest, decider: MockUser, target: MockUser, note: string | null, at: number): void {
-  const step = db.ticketSteps.find((candidate) => candidate.id === request.ticketStepId);
-  if (!step) throw new Error(`Đề nghị chuyển việc ${request.id} trỏ tới bước ${request.ticketStepId} không tồn tại`);
-  step.assigneeUserId = target.id;
-  step.delegatedFromUserId = null;
-  step.startedAt = new Date(at).toISOString();
-  decide(request, 'APPROVED', decider, note, at);
-  request.assignedUserId = target.id;
-  logAction(db, ticket, { action: 'REASSIGN', actorUserId: decider.id, stepId: step.id, targetUserId: target.id, comment: note, at });
-  touch(ticket, at);
-}
-
-/** Từ chối một đề nghị (chuyển việc hoặc huỷ đơn) kèm lý do — việc, đơn giữ nguyên. */
-export function declineRequest(
-  db: TenantDb,
-  ticket: MockTicket,
-  request: { status: string; decidedByUserId: number | null; decisionNote: string | null; decidedAt: string | null },
-  stepId: number | null,
-  decider: MockUser,
-  reason: string,
-  at: number,
-): void {
-  decide(request, 'REJECTED', decider, reason, at);
-  logAction(db, ticket, { action: 'REQUEST_DECLINED', actorUserId: decider.id, stepId, comment: reason, at });
-  touch(ticket, at);
-}
-
-/** Chấp thuận đề nghị huỷ: đơn huỷ ngay, các bước còn lại bỏ qua (huỷ đơn tự đóng mọi đề nghị đang chờ khác). */
-export function approveCancelRequest(
-  db: TenantDb,
-  ticket: MockTicket,
-  request: { status: string; decidedByUserId: number | null; decisionNote: string | null; decidedAt: string | null },
-  decider: MockUser,
-  note: string | null,
-  at: number,
-): void {
-  decide(request, 'APPROVED', decider, note, at);
-  cancelTicket(db, ticket, decider.id, note, at);
 }

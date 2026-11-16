@@ -12,7 +12,7 @@ import { getDb } from './db';
 import { toFieldDefinition } from './engine/conditionFields';
 import { fieldsOf } from './engine/formVersions';
 import { currentStepOf, hasProcessedStep, stepsOfTicket, type StepActivation } from './engine/ticketFlow';
-import { canRelease, canReassign, isInQueue, stepCandidates, transferDeciderOf } from './engine/ticketPeople';
+import { canRelease, canReassign, isInQueue, stepCandidates } from './engine/ticketPeople';
 import { canViewTicket, overdueOf } from './engine/ticketScope';
 import { requirePermission } from './guard';
 import { resolveAvatarUrl } from './imageStore';
@@ -55,18 +55,13 @@ export function findVisibleTicket(endpoint: EndpointCode, db: TenantDb, user: Mo
 
 /**
  * `true` khi người này mở được đơn: phạm vi xem thường, cộng người phải thao tác trên bước hiện tại dù chưa từng xử lý đơn —
- * ứng viên hàng đợi chung, trưởng đơn vị ghi đè hoặc giao tay được, trưởng đơn vị đang phải quyết đề nghị chuyển việc.
+ * ứng viên hàng đợi chung, trưởng đơn vị ghi đè hoặc giao tay được.
  */
 export function canSeeTicket(db: TenantDb, user: MockUser, ticket: MockTicket): boolean {
   if (canViewTicket(db, user, ticket)) return true;
   const current = currentStepOf(db, ticket);
   if (ticket.status !== 'PENDING' || !current) return false;
-  if (canReassign(db, user, ticket, current) || isQueueCandidate(db, user, ticket, current)) return true;
-  return db.ticketTransferRequests.some((request) => {
-    if (request.ticketStepId !== current.id || request.status !== 'PENDING') return false;
-    const requester = db.users.find((candidate) => candidate.id === request.requesterUserId);
-    return requester !== undefined && transferDeciderOf(db, requester)?.id === user.id;
-  });
+  return canReassign(db, user, ticket, current) || isQueueCandidate(db, user, ticket, current);
 }
 
 /** Tìm đơn của chính người gọi; xem được mà không phải người gửi → 403. */
@@ -142,14 +137,11 @@ export function toRow(db: TenantDb, tenantCode: string, ticket: MockTicket, now:
   };
 }
 
-/** Thao tác người gửi làm được: thu hồi hoặc đề nghị huỷ đơn đang chờ, sửa và gửi lại, thêm tệp khi đơn còn sửa được. */
+/** Thao tác người gửi làm được: thu hồi đơn chưa ai xử lý, sửa và gửi lại, thêm tệp khi đơn còn sửa được. */
 function creatorActionsOf(db: TenantDb, ticket: MockTicket, permissions: PermissionCode[]): TicketAction[] {
   const actions: TicketAction[] = [];
   if (ticket.status === 'PENDING') {
-    const processed = hasProcessedStep(db, ticket);
-    const hasPendingCancel = db.ticketCancelRequests.some((request) => request.ticketId === ticket.id && request.status === 'PENDING');
-    if (!processed && permissions.includes('TICKET_CREATE')) actions.push('RECALL');
-    if (processed && !hasPendingCancel && permissions.includes('TICKET_CANCEL')) actions.push('CANCEL_REQUEST');
+    if (!hasProcessedStep(db, ticket) && permissions.includes('TICKET_CREATE')) actions.push('RECALL');
   }
   if (ticket.status === 'REVISION_REQUESTED') actions.push('RESUBMIT');
   if (EDITABLE_STATUSES.includes(ticket.status)) actions.push('ADD_ATTACHMENT');
@@ -158,7 +150,7 @@ function creatorActionsOf(db: TenantDb, ticket: MockTicket, permissions: Permiss
 
 /**
  * Thao tác người giữ bước làm được: duyệt / hoàn tất theo quyền của loại bước, từ chối và yêu cầu hiệu chỉnh khi có quyền
- * duyệt, chuyển tiếp, xin chuyển việc (khi bước chưa có đề nghị đang chờ), trả việc về hàng đợi khi vừa nhận mà chưa xử lý.
+ * duyệt, chuyển tiếp, trả việc về hàng đợi khi vừa nhận mà chưa xử lý.
  */
 function holderActionsOf(db: TenantDb, step: MockTicketStep, permissions: PermissionCode[]): TicketAction[] {
   const actions: TicketAction[] = [];
@@ -166,8 +158,6 @@ function holderActionsOf(db: TenantDb, step: MockTicketStep, permissions: Permis
   if (permissions.includes(decidePermission)) actions.push('APPROVE');
   if (permissions.includes('TICKET_APPROVE')) actions.push('REJECT', 'REQUEST_REVISION');
   if (permissions.includes('TICKET_FORWARD')) actions.push('FORWARD');
-  const hasPendingTransfer = db.ticketTransferRequests.some((request) => request.ticketStepId === step.id && request.status === 'PENDING');
-  if (!hasPendingTransfer) actions.push('TRANSFER_REQUEST');
   if (permissions.includes('TICKET_PROCESS') && canRelease(db, step)) actions.push('RELEASE');
   return actions;
 }
@@ -227,8 +217,6 @@ export function toAttachment(db: TenantDb, tenantCode: string, attachmentId: num
 /** Chi tiết một đơn cho người xem. */
 export function toDetail(db: TenantDb, tenantCode: string, user: MockUser, ticket: MockTicket): TicketDetail {
   const form = formOf(db, ticket);
-  const creator = db.users.find((candidate) => candidate.id === ticket.creatorUserId);
-  const pendingCancel = db.ticketCancelRequests.find((request) => request.ticketId === ticket.id && request.status === 'PENDING');
   const steps = stepsOfTicket(db, ticket.id)
     .map((step) => toStepView(db, tenantCode, step.id))
     .filter((step): step is TicketStepView => step !== null);
@@ -236,7 +224,6 @@ export function toDetail(db: TenantDb, tenantCode: string, user: MockUser, ticke
     .filter((attachment) => attachment.ticketId === ticket.id)
     .map((attachment) => toAttachment(db, tenantCode, attachment.id))
     .filter((attachment): attachment is TicketAttachment => attachment !== null);
-  const pendingTransfer = db.ticketTransferRequests.some((request) => request.ticketStepId === ticket.currentStepId && request.status === 'PENDING');
   return {
     id: ticket.id,
     ticketCode: ticket.ticketCode,
@@ -256,10 +243,6 @@ export function toDetail(db: TenantDb, tenantCode: string, user: MockUser, ticke
     steps,
     currentStepId: ticket.currentStepId,
     attachments,
-    pendingRequests: {
-      cancelRequest: pendingCancel ? { requesterName: creator?.fullName ?? '', createdAt: pendingCancel.createdAt } : null,
-      transferRequest: pendingTransfer,
-    },
     allowedActions: allowedActionsOf(db, user, ticket),
   };
 }

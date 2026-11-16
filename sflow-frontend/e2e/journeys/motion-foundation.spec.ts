@@ -127,13 +127,16 @@ test('thanh trên đổi sang nền kính mờ khi cuộn, trở lại nền đ�
   await expect.poll(glassOpacity).toBeLessThan(0.1);
 });
 
-test('trang demo liệt kê đủ 12 hiệu ứng và công tắc giả lập giảm chuyển động hoạt động', async ({
+test('trang demo liệt kê đủ 11 hiệu ứng (không còn hiệu ứng số 11) và công tắc giả lập giảm chuyển động hoạt động', async ({
   page,
 }) => {
   await page.goto('/dev/motion');
-  for (let index = 1; index <= 12; index += 1) {
-    await expect(page.getByText(`HU-${String(index).padStart(2, '0')}`, { exact: true })).toBeVisible();
+  // Hiệu ứng số 11 đã bỏ cùng trang duy nhất dùng nó; mã không cấp lại nên dãy ngắt ở đó
+  const codes = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '12'];
+  for (const code of codes) {
+    await expect(page.getByText(`HU-${code}`, { exact: true })).toBeVisible();
   }
+  await expect(page.getByText('HU-11', { exact: true })).toHaveCount(0);
   const html = page.locator('html');
   const reduced = await prefersReducedMotion(page);
   await page.getByRole('switch', { name: 'Giả lập giảm chuyển động' }).click();

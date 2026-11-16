@@ -33,9 +33,6 @@
     "CANCEL": "Huỷ đơn",
     "AUTO_ASSIGN": "Giao việc",
     "CLAIM": "Nhận việc",
-    "TRANSFER_REQUEST": "Xin chuyển việc",
-    "CANCEL_REQUEST": "Đề nghị huỷ",
-    "REQUEST_DECLINED": "Từ chối đề nghị",
     "RELEASE": "Trả việc về hàng đợi"
   },
   "createdFrom": {
@@ -151,9 +148,7 @@
     },
     "quickApprove": "Duyệt nhanh",
     "delegationChip": "Do uỷ quyền",
-    "handledChip": "Người xử lý: {{name}} ({{range}})",
     "completedChip": "Kết thúc: {{range}}",
-    "durationChip": "Thời gian xử lý: {{value}}",
     "sortNewest": "Gửi mới nhất trước",
     "sortOldest": "Gửi cũ nhất trước",
     "sortPriority": "Ưu tiên cao trước",
@@ -187,10 +182,7 @@
     "cancelledConclusion": "Đơn đã huỷ ngày {{date}}.",
     "recalledConclusion": "Đơn đã được thu hồi. Người gửi sửa rồi gửi lại được, đơn giữ nguyên mã.",
     "revisionConclusion": "Đơn đang chờ người gửi hiệu chỉnh theo yêu cầu.",
-    "pendingCancel": "Đề nghị huỷ đơn đang chờ {{name}} quyết định. Trong lúc chờ, đơn vẫn chạy bình thường.",
-    "pendingTransfer": "Bước hiện tại có đề nghị chuyển việc đang chờ trưởng đơn vị quyết định.",
     "recall": "Thu hồi đơn",
-    "cancelRequest": "Đề nghị huỷ",
     "resubmit": "Sửa và gửi lại",
     "editRecalled": "Sửa và gửi lại",
     "print": "In đơn",
@@ -211,7 +203,6 @@
     "assignManual": "Giao việc",
     "claim": "Nhận việc",
     "more": "Thêm",
-    "transferRequest": "Xin chuyển việc",
     "release": "Trả việc về hàng đợi",
     "releaseTitle": "Trả việc về hàng đợi?",
     "releaseConfirm": "Việc sẽ quay lại hàng đợi chung để người khác trong nhóm nhận.",
@@ -247,15 +238,7 @@
   "recall": {
     "title": "Thu hồi đơn {{code}}",
     "body": "Thu hồi đơn {{code}}? Đơn sẽ chuyển sang trạng thái đã thu hồi, giữ nguyên mã đơn, và bạn vẫn sửa, gửi lại được. {{holder}} sẽ không còn thấy đơn này trong danh sách chờ xử lý.",
-    "submit": "Thu hồi",
-    "openCancel": "Gửi đề nghị huỷ"
-  },
-  "cancelRequest": {
-    "title": "Đề nghị huỷ đơn {{code}}",
-    "body": "Đơn đã qua {{n}} bước nên không thu hồi được. Bạn gửi đề nghị huỷ để {{holder}} quyết định. Trong lúc chờ, đơn vẫn chạy bình thường.",
-    "reason": "Lý do đề nghị huỷ",
-    "submit": "Gửi đề nghị huỷ",
-    "openRecall": "Thu hồi đơn"
+    "submit": "Thu hồi"
   },
   "decision": {
     "approveTitle": "Duyệt đơn {{code}}",
@@ -301,13 +284,7 @@
     "currentHolder": "Người đang giữ: {{name}}",
     "newReceiver": "Người nhận mới",
     "reassignRule": "Chỉ chọn được người trong đơn vị bạn phụ trách; số trong ngoặc là số việc đang tồn.",
-    "reassignReason": "Lý do",
-    "transferTitle": "Xin chuyển việc đơn {{code}}",
-    "transferIntro": "Gửi đề nghị chuyển việc này cho người khác. Trưởng đơn vị của bạn sẽ quyết định chấp thuận hay không. Trong lúc chờ, việc vẫn thuộc về bạn.",
-    "transferSubmit": "Gửi đề nghị",
-    "proposed": "Người đề xuất nhận",
-    "proposedPlaceholder": "Để trưởng đơn vị chọn",
-    "transferReason": "Lý do"
+    "reassignReason": "Lý do"
   },
   "person": {
     "placeholder": "Tìm theo họ tên",
@@ -327,38 +304,6 @@
     "resubmit": "Gửi lại",
     "exit": "Thoát",
     "returnsTo": "Bấm Gửi lại thì đơn quay về bước {{step}} để {{name}} xem lại; các bước đã xử lý trước đó giữ nguyên kết quả."
-  },
-  "requests": {
-    "tabPending": "Chờ quyết định",
-    "tabDecided": "Đã quyết định",
-    "kindTransfer": "Xin chuyển việc",
-    "kindCancel": "Đề nghị huỷ đơn",
-    "sent": "gửi {{time}}",
-    "transferLine": "{{name}} xin chuyển việc",
-    "cancelLine": "{{name}} đề nghị huỷ",
-    "step": "Bước {{k}} {{name}}",
-    "proposed": "Đề xuất giao cho: {{name}} (đang giữ {{n}} việc)",
-    "proposedNone": "Đề xuất giao cho: để bạn chọn",
-    "cancelProgress": "Đơn đã qua {{n}} bước · bạn đang giữ bước {{k}}",
-    "decidedBy": "Quyết bởi {{name}} lúc {{time}}",
-    "approve": "Chấp thuận",
-    "reject": "Từ chối",
-    "status": {
-      "PENDING": "Chờ quyết định",
-      "APPROVED": "Đã chấp thuận",
-      "REJECTED": "Đã từ chối",
-      "CANCELLED": "Đã tự đóng"
-    },
-    "emptyPending": "Không có đề nghị nào chờ bạn quyết định.",
-    "emptyDecided": "Bạn chưa quyết định đề nghị nào.",
-    "approveTransferTitle": "Chấp thuận chuyển việc đơn {{code}}",
-    "approveCancelTitle": "Chấp thuận huỷ đơn {{code}}",
-    "approveCancelWarning": "Chấp thuận huỷ đơn {{code}}? Đơn sẽ kết thúc ngay, {{n}} bước còn lại sẽ không được kích hoạt. Thao tác này không hoàn tác được.",
-    "receiver": "Người nhận",
-    "note": "Ghi chú",
-    "rejectTitle": "Từ chối đề nghị — đơn {{code}}",
-    "rejectTransferNote": "Từ chối thì việc vẫn thuộc người đã xin chuyển; người đó nhận thông báo kèm lý do.",
-    "rejectCancelNote": "Từ chối thì đơn chạy tiếp bình thường; người gửi nhận thông báo kèm lý do."
   },
   "delegation": {
     "create": "Khai uỷ quyền",

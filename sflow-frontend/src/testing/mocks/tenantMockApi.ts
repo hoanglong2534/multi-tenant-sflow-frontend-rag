@@ -21,7 +21,7 @@ import type { PlatformAuditAction, TenantStatus } from '@/types/enums';
 import { recordPlatformAudit } from './audit';
 import { toInvoiceBrief } from './billing';
 import { getDb, saveDb, type MockSubscription, type MockTenant } from './db';
-import { delay, fail, today, vietnamDateOf } from './mockServer';
+import { delay, fail, today } from './mockServer';
 import type { MockProvisionStep, MockSystemAdmin } from './model';
 import {
   currentMonth,
@@ -36,13 +36,6 @@ import { advanceProvision, PROVISION_STEPS, startProvision } from './provisionin
 import { matchesQuery, paginate } from './query';
 import { connectionOf, LATEST_SCHEMA_VERSION } from './seed/master';
 import { tenantDbOf } from './tenantContext';
-
-/** `true` khi tháng tạo (giờ Việt Nam) của doanh nghiệp nằm trong khoảng tháng `yyyy-MM`; đầu nào trống thì không chặn. */
-function isCreatedInMonths(tenant: MockTenant, fromMonth: string | undefined, toMonth: string | undefined): boolean {
-  const month = vietnamDateOf(Date.parse(tenant.createdAt)).slice(0, 7);
-  if (fromMonth && month < fromMonth) return false;
-  return !(toMonth && month > toMonth);
-}
 
 const DAY_MS = 86_400_000;
 const TENANT_CODE_PATTERN = /^[a-z0-9][a-z0-9-]{2,29}$/;
@@ -310,7 +303,7 @@ function failedStepIndex(tenant: MockTenant): number {
 
 /** Bộ điều hợp mock của cổng tenant. */
 export const tenantMockApi: TenantApi = {
-  async listTenants({ status, packageId, expireBefore, createdFrom, createdTo, q, sort, ...page }) {
+  async listTenants({ status, packageId, expireBefore, q, sort, ...page }) {
     await delay();
     requireSystemAdmin('EP-03-08');
     advanceAll();
@@ -318,7 +311,6 @@ export const tenantMockApi: TenantApi = {
       .master.tenants.filter((tenant) => !status?.length || status.includes(tenant.status))
       .filter((tenant) => !packageId?.length || packageId.includes(tenant.packageId))
       .filter((tenant) => !expireBefore || tenant.expireDate < expireBefore)
-      .filter((tenant) => isCreatedInMonths(tenant, createdFrom, createdTo))
       .filter((tenant) => matchesQuery(q, tenant.code, tenant.name))
       .map(toListItem);
     if (!sort?.length) {

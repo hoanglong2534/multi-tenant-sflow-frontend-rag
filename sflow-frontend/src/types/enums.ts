@@ -46,8 +46,6 @@ export const NOTIFICATION_TYPES = [
   'TICKET_OVERDUE',
   'ACCOUNT_CREATED',
   'INVOICE_CREATED',
-  'TRANSFER_REQUESTED',
-  'CANCEL_REQUESTED',
   'REQUEST_DECIDED',
   'CONFIG_WARNING',
   'TICKET_CANCELLED',
@@ -266,14 +264,6 @@ export const QUOTA_KEYS = [
 /** Một hạn mức, lấy từ `QUOTA_KEYS`. */
 export type QuotaKey = (typeof QUOTA_KEYS)[number];
 
-/**
- * Bốn khoảng thời gian xử lý trọn một đơn (từ lúc gửi tới lúc kết thúc), dùng ở báo cáo thời gian xử lý và bộ lọc danh sách
- * đơn: dưới 1 ngày · 1–3 ngày · 3–7 ngày · trên 7 ngày.
- */
-export const PROCESSING_DURATION_BUCKETS = ['UNDER_1D', 'D1_TO_3', 'D3_TO_7', 'OVER_7D'] as const;
-/** Một khoảng thời gian xử lý, lấy từ `PROCESSING_DURATION_BUCKETS`. */
-export type ProcessingDurationBucket = (typeof PROCESSING_DURATION_BUCKETS)[number];
-
 /** Trạng thái một bước của đơn: chờ tới lượt · đang xử lý · hoàn tất · đã chuyển tiếp · bỏ qua. */
 export const TICKET_STEP_STATUSES = ['WAITING', 'IN_PROGRESS', 'DONE', 'FORWARDED', 'SKIPPED'] as const;
 /** Một trạng thái bước của đơn, lấy từ `TICKET_STEP_STATUSES`. */
@@ -297,9 +287,6 @@ export const APPROVAL_ACTIONS = [
   'CANCEL',
   'AUTO_ASSIGN',
   'CLAIM',
-  'TRANSFER_REQUEST',
-  'CANCEL_REQUEST',
-  'REQUEST_DECLINED',
   'RELEASE',
 ] as const;
 /** Một loại hành động trên đơn, lấy từ `APPROVAL_ACTIONS`. */
@@ -309,11 +296,6 @@ export type ApprovalAction = (typeof APPROVAL_ACTIONS)[number];
 export const STEP_CREATED_FROM = ['RULE', 'MANUAL_FORWARD', 'DELEGATION'] as const;
 /** Một nguồn sinh bước, lấy từ `STEP_CREATED_FROM`. */
 export type StepCreatedFrom = (typeof STEP_CREATED_FROM)[number];
-
-/** Trạng thái đề nghị huỷ đơn và đề nghị chuyển việc: đang chờ · chấp thuận · từ chối · tự huỷ do đơn đã kết thúc. */
-export const REQUEST_STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'] as const;
-/** Một trạng thái đề nghị, lấy từ `REQUEST_STATUSES`. */
-export type RequestStatus = (typeof REQUEST_STATUSES)[number];
 
 /**
  * Thao tác người xem làm được trên đơn ngay lúc này — máy chủ trả kèm chi tiết đơn, giao diện chỉ hiện nút có trong danh
@@ -326,8 +308,6 @@ export const TICKET_ACTIONS = [
   'FORWARD',
   'REASSIGN',
   'RECALL',
-  'CANCEL_REQUEST',
-  'TRANSFER_REQUEST',
   'RESUBMIT',
   'CLAIM',
   'RELEASE',

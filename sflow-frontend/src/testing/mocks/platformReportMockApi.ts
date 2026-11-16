@@ -6,9 +6,6 @@
 import type { PlatformReportApi } from '@/features/report/api/platformReportApi';
 import type {
   ExpiringAlert,
-  GrowthMonth,
-  GrowthQuery,
-  GrowthReport,
   OverQuotaAlert,
   PackageOption,
   PlatformDashboard,
@@ -22,24 +19,21 @@ import { TENANT_STATUSES, type InvoiceStatus, type TenantStatus } from '@/types/
 import { subscriptionOf } from './billing';
 import { getDb } from './db';
 import { currentMonth, delay, fail, today } from './mockServer';
-import type { MasterDb, MockInvoice, MockSubscription, MockTenant } from './model';
+import type { MasterDb, MockInvoice, MockTenant } from './model';
 import { isExceeded, isNear, MOCK_QUOTA_KEYS, NEAR_PERCENT, requireSystemAdmin, usageRowsOfMonth } from './platformContext';
 import {
   addDays,
   dayOfIso,
   daysBetween,
   isDayInRange,
-  lastDayOfMonth,
   monthOfIso,
   monthsBetween,
-  percentOf,
   requireDayRange,
-  requireMonthRange,
   toSectionedXlsxFile,
 } from './reportCommon';
 import { LATEST_SCHEMA_VERSION } from './seed/master';
 
-/** Khoảng tối đa của hai báo cáo nền tảng, tháng — theo tài liệu đặc tả màn. */
+/** Khoảng tối đa của báo cáo doanh thu, tháng — theo tài liệu đặc tả màn. */
 const MAX_REPORT_MONTHS = 36;
 /** Cửa sổ "sắp hết hạn", ngày. */
 const EXPIRING_WINDOW_DAYS = 30;
@@ -182,82 +176,6 @@ function buildRevenue(master: MasterDb, query: RevenueQuery): RevenueReport {
   };
 }
 
-// ─── Tăng trưởng ───
-
-/** Kỳ hợp đồng của từng doanh nghiệp, sớm nhất trước. */
-function subscriptionsByTenant(master: MasterDb): Map<number, MockSubscription[]> {
-  const byTenant = new Map<number, MockSubscription[]>();
-  for (const subscription of master.subscriptions) {
-    const list = byTenant.get(subscription.tenantId) ?? [];
-    list.push(subscription);
-    byTenant.set(subscription.tenantId, list);
-  }
-  for (const list of byTenant.values()) list.sort((a, b) => a.startDate.localeCompare(b.startDate));
-  return byTenant;
-}
-
-/**
- * `true` khi doanh nghiệp đang hoạt động vào ngày `day`: đã tạo, hợp đồng đã hiệu lực và chưa hết hạn, chưa chấm dứt, đã
- * khởi tạo xong.
- */
-function isActiveOn(tenant: MockTenant, day: string): boolean {
-  if (NOT_PROVISIONED.includes(tenant.status)) return false;
-  const created = dayOfIso(tenant.createdAt) ?? '';
-  const terminated = dayOfIso(tenant.terminatedAt);
-  if (created > day || tenant.effectiveDate > day || tenant.expireDate < day) return false;
-  return terminated === null || terminated > day;
-}
-
-/**
- * Một tháng của báo cáo tăng trưởng. "Hết hạn" đếm theo ngày hết hạn đã qua (trạng thái hết hạn chỉ được ghi lúc có người
- * đăng nhập, nên đếm theo trạng thái sẽ sót) — khác tài liệu đặc tả màn (SCR-27).
- */
-function growthMonthOf(tenants: MockTenant[], subscriptions: Map<number, MockSubscription[]>, month: string): GrowthMonth {
-  const now = today();
-  const monthEnd = lastDayOfMonth(month);
-  const lastDay = monthEnd < now ? monthEnd : now;
-  const tenantIds = new Set(tenants.map((tenant) => tenant.id));
-  let renewedCount = 0;
-  for (const [tenantId, list] of subscriptions) {
-    if (!tenantIds.has(tenantId)) continue;
-    renewedCount += list.slice(1).filter((subscription) => subscription.startDate.startsWith(month)).length;
-  }
-  return {
-    month,
-    newCount: tenants.filter((tenant) => monthOfIso(tenant.createdAt) === month).length,
-    expiredCount: tenants.filter((tenant) => tenant.status !== 'TERMINATED' && tenant.expireDate.startsWith(month) && tenant.expireDate < now).length,
-    terminatedCount: tenants.filter((tenant) => tenant.terminatedAt !== null && monthOfIso(tenant.terminatedAt) === month).length,
-    renewedCount,
-    activeAtEnd: tenants.filter((tenant) => isActiveOn(tenant, lastDay)).length,
-  };
-}
-
-/** Dựng báo cáo tăng trưởng (không ghi gì). */
-function buildGrowth(master: MasterDb, query: GrowthQuery): GrowthReport {
-  const tenants = master.tenants.filter((tenant) => !query.packageId?.length || query.packageId.includes(tenant.packageId));
-  const subscriptions = subscriptionsByTenant(master);
-  const byMonth = monthsBetween(query.from, query.to).map((month) => growthMonthOf(tenants, subscriptions, month));
-  const tenantIds = new Set(tenants.map((tenant) => tenant.id));
-  const rangeStart = `${query.from}-01`;
-  const rangeEnd = lastDayOfMonth(query.to);
-  const dueCount = master.subscriptions.filter((subscription) => tenantIds.has(subscription.tenantId) && isDayInRange(subscription.endDate, rangeStart, rangeEnd)).length;
-  const sum = (pick: (row: GrowthMonth) => number) => byMonth.reduce((total, row) => total + pick(row), 0);
-  const renewedCount = sum((row) => row.renewedCount);
-  return {
-    summary: {
-      newCount: sum((row) => row.newCount),
-      expiredCount: sum((row) => row.expiredCount),
-      terminatedCount: sum((row) => row.terminatedCount),
-      renewedCount,
-      dueCount,
-      retentionRate: percentOf(renewedCount, dueCount),
-    },
-    byMonth,
-    activeMonths: byMonth.filter((row) => row.activeAtEnd > 0).length,
-    packages: packageOptions(master),
-  };
-}
-
 /** Bộ điều hợp mock của cổng báo cáo nền tảng. */
 export const platformReportMockApi: PlatformReportApi = {
   async getDashboard({ from, to }) {
@@ -324,36 +242,6 @@ export const platformReportMockApi: PlatformReportApi = {
         },
       ],
       `doanh-thu-${query.from}-${query.to}.xlsx`,
-    );
-  },
-
-  async getGrowth(query) {
-    await delay();
-    requireSystemAdmin('EP-10-04');
-    requireMonthRange('EP-10-04', query.from, query.to, MAX_REPORT_MONTHS);
-    return buildGrowth(getDb().master, query);
-  },
-
-  async exportGrowth(query) {
-    await delay();
-    requireSystemAdmin('EP-10-05');
-    requireMonthRange('EP-10-05', query.from, query.to, MAX_REPORT_MONTHS);
-    const report = buildGrowth(getDb().master, query);
-    const { summary } = report;
-    return toSectionedXlsxFile(
-      [
-        {
-          title: 'Tổng hợp',
-          header: ['Từ tháng', 'Tới tháng', 'Mới', 'Hết hạn', 'Chấm dứt', 'Gia hạn', 'Tới hạn', 'Tỷ lệ giữ chân (%)'],
-          rows: [[query.from, query.to, summary.newCount, summary.expiredCount, summary.terminatedCount, summary.renewedCount, summary.dueCount, summary.retentionRate]],
-        },
-        {
-          title: 'Theo tháng',
-          header: ['Tháng', 'Mới', 'Hết hạn', 'Chấm dứt', 'Gia hạn', 'Đang hoạt động cuối tháng'],
-          rows: report.byMonth.map((row) => [row.month, row.newCount, row.expiredCount, row.terminatedCount, row.renewedCount, row.activeAtEnd]),
-        },
-      ],
-      `tang-truong-${query.from}-${query.to}.xlsx`,
     );
   },
 };

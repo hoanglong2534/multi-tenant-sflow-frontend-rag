@@ -1,18 +1,18 @@
 /**
  * Kiểm thử phần xử lý đơn: duyệt / hoàn tất, từ chối, yêu cầu hiệu chỉnh (lần thứ tư tự bị từ chối), hiệu chỉnh và gửi lại
- * (đường đi thay đổi theo dữ liệu mới), người gửi tự huỷ, chuyển tiếp, giao việc bước chờ phân công, xin chuyển việc và
- * trang Đề nghị chờ tôi quyết định, uỷ quyền phê duyệt, hàng đợi việc chung, hai người cùng quyết một bước. Chạy trên dữ
+ * (đường đi thay đổi theo dữ liệu mới), người gửi tự huỷ, chuyển tiếp, giao việc bước chờ phân công, uỷ quyền phê
+ * duyệt, hàng đợi việc chung, hai người cùng quyết một bước. Chạy trên dữ
  * liệu mock. Đơn mẫu BC Phong theo khoá: 8 nghỉ phép đang ở bước Nhân sự (Bùi Thanh Nga) · 9 nghỉ phép ở Ban Giám đốc
- * (Phạm Quốc Hùng) có đề nghị huỷ đang chờ · 10 nghỉ phép vòng 2 chờ trưởng phòng · 12 nghỉ phép ở Ban Giám đốc (Lê Minh
+ * (Phạm Quốc Hùng) · 10 nghỉ phép vòng 2 chờ trưởng phòng · 12 nghỉ phép ở Ban Giám đốc (Lê Minh
  * Châu) · 13 tạm ứng 800 nghìn chờ trưởng phòng · 15 tạm ứng chờ hiệu chỉnh · 17 tạm ứng 30 triệu chờ giao tay · 21 nghỉ
- * phép 3 ngày chờ trưởng phòng (bước duy nhất) · 22, 23 hỗ trợ kỹ thuật ở hàng đợi chung · 24 tạm ứng có đề nghị chuyển
- * việc đang chờ · 25 nghỉ phép đã bị yêu cầu hiệu chỉnh đủ 3 lần.
+ * phép 3 ngày chờ trưởng phòng (bước duy nhất) · 22, 23 hỗ trợ kỹ thuật ở hàng đợi chung · 24 tạm ứng ở bước chi tiền ·
+ * 25 nghỉ phép đã bị yêu cầu hiệu chỉnh đủ 3 lần.
  */
 import { expect, test, type Page } from '@playwright/test';
 
 import { USERS } from '../fixtures/accounts';
 import { loginBcPhong, mutateMockDb, openDropdown, openTicket, pickPerson, selectById, ticketCodeOf } from '../fixtures/tickets';
-import { loginTenantAdmin, logout, msg } from '../fixtures/ui';
+import { logout, msg } from '../fixtures/ui';
 
 /** Nút trong khối hành động của trang chi tiết đơn. */
 // Tên nút antd có kèm tên biểu tượng ("check Duyệt") nên so phần cuối tên
@@ -187,64 +187,6 @@ test('Giao việc bước chờ trưởng đơn vị phân công: trưởng phò
   await dialog.getByRole('button', { name: 'Giao việc' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByTestId('waiting-banner')).toContainText('Lê Minh Châu');
-});
-
-test('Đề nghị chuyển việc: trưởng phòng thấy đề nghị ở trang chờ quyết định, chọn người nhận rồi chấp thuận; đề nghị sang tab đã quyết và việc về tay người mới', async ({ page }) => {
-  await loginBcPhong(page, 'ketoan.truong');
-  await page.goto('/t/bcphong/requests');
-  const card = page.getByTestId('request-card').filter({ hasText: 'Võ Hải Yến' });
-  await expect(card).toContainText('nhờ chị phân công người khác');
-  await card.getByRole('button', { name: 'Chấp thuận' }).click();
-  const dialog = page.getByRole('dialog');
-  await pickPerson(page, selectById(page, 'toUserId'), 'Đặng Thu Trang');
-  await dialog.getByTestId('request-approve-confirm').click();
-  await expect(dialog).toBeHidden();
-  await expect(page.getByTestId('request-empty')).toContainText('Không có đề nghị nào chờ bạn quyết định.');
-  await page.getByRole('tab', { name: 'Đã quyết định' }).click();
-  await expect(page.getByTestId('request-card').filter({ hasText: 'Võ Hải Yến' })).toContainText('Đã chấp thuận');
-
-  await openTicket(page, 24);
-  await expect(page.getByTestId('holder-banner')).toBeVisible();
-});
-
-test('Xin chuyển việc rồi bị từ chối: người giữ bước gửi đề nghị, quản trị từ chối kèm lý do, việc vẫn thuộc người cũ', async ({ page }) => {
-  // Ba lần đăng nhập nối nhau — chạy song song nhiều luồng thì ca sát giới hạn 30 giây mặc định
-  test.slow();
-  await loginBcPhong(page, 'nhansu01');
-  await openTicket(page, 8);
-  await pickMoreAction(page, 'Xin chuyển việc');
-  const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Lý do').fill('Tôi đi đào tạo cả tuần, nhờ người khác lưu hồ sơ.');
-  await dialog.getByRole('button', { name: 'Gửi đề nghị' }).click();
-  await expect(dialog).toBeHidden();
-  await expect(page.getByText('Bước hiện tại có đề nghị chuyển việc đang chờ trưởng đơn vị quyết định.')).toBeVisible();
-
-  await logout(page);
-  await loginTenantAdmin(page, 'bcphong');
-  await page.goto('/t/bcphong/requests');
-  const card = page.getByTestId('request-card').filter({ hasText: 'Bùi Thanh Nga' });
-  await card.getByRole('button', { name: 'Từ chối' }).click();
-  const reject = page.getByRole('dialog');
-  await reject.getByLabel('Lý do').fill('Hồ sơ cần lưu ngay trong tuần này.');
-  await reject.getByRole('button', { name: 'Từ chối' }).click();
-  await expect(reject).toBeHidden();
-  await expect(page.getByTestId('request-card').filter({ hasText: 'Bùi Thanh Nga' })).toHaveCount(0);
-  await openTicket(page, 8);
-  await expect(page.getByTestId('waiting-banner')).toContainText('Bùi Thanh Nga');
-});
-
-test('Chấp thuận đề nghị huỷ: người đang giữ đơn chấp thuận, popup cảnh báo không hoàn tác được, đơn chuyển đã huỷ', async ({ page }) => {
-  await loginBcPhong(page, 'giamdoc');
-  await page.goto('/t/bcphong/requests');
-  const card = page.getByTestId('request-card').filter({ hasText: 'đề nghị huỷ' });
-  await expect(card).toContainText('Nguyễn Văn An');
-  await card.getByRole('button', { name: 'Chấp thuận' }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('không hoàn tác được');
-  await dialog.getByTestId('request-approve-confirm').click();
-  await expect(dialog).toBeHidden();
-  await openTicket(page, 9);
-  await expect(page.getByTestId('ticket-conclusion')).toBeVisible();
 });
 
 test('Uỷ quyền: khoảng chồng lấn bị chặn, khai hợp lệ thì có hiệu lực ngay và người được uỷ quyền thấy dải "đang thay mặt"; khai ngược lại trong khoảng trùng bị chặn vì tạo vòng', async ({ page }) => {
