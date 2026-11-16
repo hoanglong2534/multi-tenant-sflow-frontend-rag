@@ -5,9 +5,9 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Đặc tả giao diện lập trình (API Specification) — API-MTA-01 |
-| **Phiên bản** | v1.1 |
+| **Phiên bản** | v1.2 |
 | **Ngày** | 15/11/2026 |
-| **Trạng thái** | Approved |
+| **Trạng thái** | Draft |
 
 > **Phạm vi.** Hợp đồng giữa trình duyệt và máy chủ: quy ước chung, danh mục **đủ mọi điểm cuối**, đặc tả từng điểm cuối theo module, truy vết FR ↔ điểm cuối. Màn hình đặc tả ở `02` Phần II; mô hình dữ liệu ở `06`.
 
@@ -40,7 +40,7 @@ Thứ tự §4 → §14 là **thứ tự phát triển** của `05` §8 — tầ
 
 # 1. QUY ƯỚC CHUNG
 
-Mọi quy ước ở đây áp cho **cả 249 điểm cuối**. Mục chi tiết ở §4 → §14 chỉ ghi phần **khác** quy ước chung.
+Mọi quy ước ở đây áp cho **cả 231 điểm cuối**. Mục chi tiết ở §4 → §14 chỉ ghi phần **khác** quy ước chung.
 
 ## 1.1. Bốn nhóm đường dẫn
 
@@ -52,7 +52,7 @@ Mọi quy ước ở đây áp cho **cả 249 điểm cuối**. Mục chi tiết
 | **Thanh toán công khai** | `/api/payment/**` | Không đăng nhập — **chỉ tin chữ ký** trên tham số | Từ hoá đơn | Master DB |
 | *Vận hành* | `/actuator/health` | Không — chỉ trả `UP`/`DOWN`; chi tiết bể kết nối cần tài khoản SA | — | — |
 
-**Nhóm trước đăng nhập có đúng bốn điểm cuối cho mỗi việc cần mã tenant khi chưa có mã thông báo** — hiện nhận diện ở màn đăng nhập, đăng nhập, gửi liên kết đặt lại mật khẩu, đặt lại mật khẩu (`EP-04-08`, `-09`, `-11` → `-13`). Đây là cách đọc đúng của `BR-16`: quy tắc *"không tin mã tenant trên địa chỉ"* điều chỉnh **mọi yêu cầu sau đăng nhập**; trước đăng nhập thì đường dẫn là nguồn duy nhất có được. Ngoài nhóm này, **đúng một** đường dẫn phạm vi tenant có `{code}`: `EP-01-03` — điểm cuối **trình diễn** cho Hội đồng rằng mã trên đường dẫn bị bỏ qua (`SCR-28` khối ③). Phép kiểm 4 ở §3 bảo đảm không có đường dẫn thứ ba.
+**Nhóm trước đăng nhập có đúng bốn điểm cuối cho mỗi việc cần mã tenant khi chưa có mã thông báo** — hiện nhận diện ở màn đăng nhập, đăng nhập, gửi liên kết đặt lại mật khẩu, đặt lại mật khẩu (`EP-04-08`, `-09`, `-11` → `-13`). Đây là cách đọc đúng của `BR-16`: quy tắc *"không tin mã tenant trên địa chỉ"* điều chỉnh **mọi yêu cầu sau đăng nhập**; trước đăng nhập thì đường dẫn là nguồn duy nhất có được. Ngoài nhóm này, **không** đường dẫn phạm vi tenant nào có `{code}` — phép kiểm 4 ở §3 bảo đảm điều đó.
 
 Đường dẫn viết **chữ thường, gạch ngang, danh từ số nhiều** (`/api/t/form-categories`); thao tác không phải CRUD là **động từ ở cuối** (`/submit`, `/publish`, `/claim`) — khớp `05` §6.1.
 
@@ -110,8 +110,8 @@ Mọi phản hồi JSON dùng đúng **envelope bốn khoá** đã chốt ở `0
 | **400** | Sai định dạng, `@Valid` thất bại, vi phạm `validation_rules` | Mã riêng nếu có (`MSG-61` trùng giá trị, `MSG-25` mật khẩu yếu, `MSG-84` tệp…), không thì **`MSG-58`** | `error.fields` **có** |
 | **401** | Thiếu mã thông báo, sai chữ ký, quá 8 giờ · sai tài khoản khi đăng nhập | `MSG-16` · `MSG-10` | Bộ chặn Axios **không** điều hướng khi 401 đến từ điểm cuối đăng nhập |
 | **403** | Thiếu mã quyền · sai phạm vi · mô-đun ngoài gói · tài khoản khoá · tenant khoá, hết hạn, chấm dứt | `MSG-30` · `MSG-31` · `MSG-12` · `MSG-13`, `-14`, `-15` · `MSG-18` *(chưa tới ngày hiệu lực)* | |
-| **404** | Không có bản ghi, **hoặc có nhưng nằm ngoài phạm vi xem của người gọi** | `MSG-32` | Cố ý không phân biệt hai trường hợp để không lộ sự tồn tại (`SCR-53`, `FR-76` kịch bản 2) |
-| **409** | Khoá lạc quan thất bại — người khác vừa xử lý; hoặc đối tượng **đã ở trạng thái khác** nên thao tác không còn áp dụng | **`MSG-34`** *(mã chung)*, `MSG-96`, `MSG-97`, `MSG-104`, `MSG-105` | Trình duyệt hiện thông báo rồi **tải lại** |
+| **404** | Không có bản ghi, **hoặc có nhưng nằm ngoài phạm vi xem của người gọi** | `MSG-32` | Cố ý không phân biệt hai trường hợp để không lộ sự tồn tại (`SCR-53`, `NT-02`) |
+| **409** | Khoá lạc quan thất bại — người khác vừa xử lý; hoặc đối tượng **đã ở trạng thái khác** nên thao tác không còn áp dụng | **`MSG-34`** *(mã chung)*, `MSG-96`, `MSG-97`, `MSG-104` | Trình duyệt hiện thông báo rồi **tải lại** |
 | **422** | Vi phạm quy tắc nghiệp vụ | Mã riêng của quy tắc — `MSG-55`, `MSG-56`, `MSG-60` → `MSG-116` | Giữ nguyên dữ liệu đang nhập |
 | **429** | Vượt hạn mức gói · khoá tạm do dò mật khẩu · vượt giới hạn tần suất | `MSG-40` → `MSG-45`, `MSG-112` · `MSG-11` · **`MSG-17`** | Có tiêu đề `Retry-After` khi là giới hạn tần suất |
 | **503** | Dịch vụ ngoài không phản hồi: vùng dữ liệu tenant, thư, cổng thanh toán, mô hình ngôn ngữ | `MSG-51` · `MSG-52` · `MSG-53` · `MSG-57` | Bổ sung so với `04` §6.3.2 — §16 quyết định 3 |
@@ -129,7 +129,7 @@ Mọi phản hồi JSON dùng đúng **envelope bốn khoá** đã chốt ở `0
 | `q` | Tìm đồng thời trên **mã và tên**, không phân biệt hoa thường **và dấu** — đúng tính chất của đối chiếu `utf8mb4_0900_ai_ci` (`06` §3.1) | `02` §13.4 mục g |
 | Bộ lọc | Tham số truy vấn đặt tên như trường JSON; danh sách nhiều giá trị viết lặp: `status=PENDING&status=REVISION_REQUESTED` | |
 
-Danh sách phân trang trả `meta` `{ page, size, totalElements, totalPages, sort }`. **Danh sách nhỏ có trần cứng** — 5 cấp tổ chức, 38 quyền, cây đơn vị, bước của một quy trình — trả **cả mảng**, `meta: null`. Phân trang **luôn ở máy chủ** (`NFR-04`).
+Danh sách phân trang trả `meta` `{ page, size, totalElements, totalPages, sort }`. **Danh sách nhỏ có trần cứng** — 5 cấp tổ chức, 37 quyền, cây đơn vị, bước của một quy trình — trả **cả mảng**, `meta: null`. Phân trang **luôn ở máy chủ** (`NFR-04`).
 
 ## 1.6. Kiểu dữ liệu và ký hiệu điều kiện
 
@@ -163,7 +163,6 @@ Khi cột *Quyền* có `⚙`, tầng nghiệp vụ **kiểm thêm** điều ki�
 | `CANDIDATE` | Thuộc nhóm ứng viên của bước hàng đợi chung |
 | `DEPT_MANAGER` | Thật sự phụ trách đơn vị (`departments.manager_id`) — BR-58, BR-76 |
 | `HOLDER_MANAGER` | Là trưởng đơn vị của người đang giữ bước — BR-66 |
-| `HOLDER` | Là người đang giữ đơn (được giao bước hiện tại) — người quyết đề nghị huỷ |
 | `VIEWER` | Xem được đơn: là người gửi · phụ trách đơn vị của người gửi (VIEW_DEPT) · VIEW_ALL · từng hoặc đang được giao một bước của đơn |
 | `SCOPE_DOC` | Tài liệu nằm trong phạm vi truy cập của người gọi — FR-69 |
 
@@ -173,7 +172,6 @@ Khi cột *Quyền* có `⚙`, tầng nghiệp vụ **kiểm thêm** điều ki�
 |---|---|---|
 | Hai người cùng xử lý một bước (`BR-56`) | Mọi thao tác trên đơn gửi kèm **`version`** đọc được lúc mở đơn; máy chủ so với `tickets.version` | **409 `MSG-96`** kèm ai đã quyết và quyết gì |
 | Hai người cùng nhận một việc ở hàng đợi | Khoá dòng `ticket_steps` (`SELECT … FOR UPDATE`) | **409 `MSG-97`** |
-| Hai trưởng đơn vị cùng quyết một đề nghị | Chỉ quyết được đề nghị ở `PENDING`, kiểm trong cùng giao dịch | **409 `MSG-105`** |
 | Gửi lại khi đơn đã đổi trạng thái | Kiểm `status = REVISION_REQUESTED` và `version` | **409 `MSG-104`** |
 | Cổng gọi IPN nhiều lần (`BR-10`) | UNIQUE `payment_transactions.txn_ref`, kiểm trong cùng giao dịch cập nhật | Trả `RspCode 02` *đã xác nhận*, **không cộng hạn hai lần** |
 | Sinh mã đơn, con trỏ chia đều | Khoá bi quan trên `code_sequences` và `workflow_steps` (`BR-49`, `BR-45`) | Chờ khoá — không báo lỗi |
@@ -200,7 +198,7 @@ Nhóm xác thực và điểm cuối gọi ngược thanh toán cần chặn g�
 | Phạm vi tenant → **ghi** Master | **Không có điểm cuối nào** (`CH-15`, `BR-88`) — phép kiểm 6 | Hai lượt ghi **không do điểm cuối nào gây ra mà do cơ chế nền tảng tự làm trong phiên tenant**: tự chuyển `EXPIRED` khi quá hạn (`BR-85`) và ghi bộ đếm `tenant_usages` sau mỗi thao tác có đếm hạn mức (`02` §5.7). Cả hai là **siêu dữ liệu vận hành do nền tảng sở hữu**, không phải dữ liệu tenant — **`BR-88`** gọi tên cả hai |
 | Phạm vi tenant → **đọc** Master | Được, **luôn lọc cứng theo mã tenant trong mã thông báo** | `EP-03-50` → `EP-03-52` Tenant Admin xem hợp đồng, hoá đơn của chính mình; bước *tenant tự kéo* hoá đơn (`02` §5.8) |
 | Phạm vi nền tảng → **ghi** Tenant DB | **Chỉ bốn thao tác vòng đời** mức cơ sở dữ liệu: khởi tạo (FR-02), xoá dữ liệu sau 90 ngày (FR-03), nâng cấp cấu trúc (FR-08), phục hồi (FR-09) — phép kiểm 6 | **`BR-88`** kể đủ bốn |
-| Phạm vi nền tảng → **đọc** Tenant DB | Chỉ `EP-01-05` đối chiếu trùng tên ở `SCR-28` và phép thử kết nối `EP-03-18` | — |
+| Phạm vi nền tảng → **đọc** Tenant DB | Chỉ phép thử kết nối `EP-03-18` | — |
 
 ## 1.10. Tệp tải lên và tải xuống
 
@@ -210,12 +208,12 @@ Nhóm xác thực và điểm cuối gọi ngược thanh toán cần chặn g�
 | Giới hạn | Ảnh đại diện: `jpg`, `jpeg`, `png` ≤ 2 MB · logo: `png`, `jpg`, `jpeg`, `svg` ≤ 1 MB, cạnh dài ≤ 1024 px (`EP-05-40`) · tệp đính kèm: theo `validation_rules` của trường `FILE` · tài liệu tri thức: `pdf`, `docx`, `txt`, `xlsx` ≤ 20 MB · tệp nhập nhân viên: `xlsx` ≤ 2 MB, ≤ 500 dòng · tệp bản sao: `.sql`, `.zip` | `02` SCR-06, 37, 42, 62, 65, 23 |
 | Tải xuống | **Luôn qua điểm cuối có kiểm quyền**, không phục vụ tĩnh. Tiêu đề `Content-Disposition: attachment; filename*=UTF-8''…` và `X-Content-Type-Options: nosniff` | `FR-57`, `NFR-10` |
 | Bảng tính | Apache POI chế độ ghi theo luồng — không dựng cả bảng tính trong bộ nhớ | `FR-67`, `TD-12` |
-| **PDF** | **Sinh ở trình duyệt** bằng jsPDF từ dữ liệu JSON — in đơn, hoá đơn, biên bản kiểm chứng, sơ đồ. Ngăn xếp chỉ có jsPDF phía trình duyệt (`03` §3.1), không có thư viện PDF phía máy chủ — và không cần thêm | `FR-26`, `TD-13` |
+| **PDF** | **Sinh ở trình duyệt** bằng jsPDF từ dữ liệu JSON — in đơn, hoá đơn, sơ đồ. Ngăn xếp chỉ có jsPDF phía trình duyệt (`03` §3.1), không có thư viện PDF phía máy chủ — và không cần thêm | `FR-26`, `TD-13` |
 
 ## 1.11. Ngôn ngữ, mô-đun theo gói, hạn mức
 
 - **Ngôn ngữ phản hồi** theo tiêu đề `Accept-Language` (`vi` hoặc `en`) mà trình duyệt gắn ở mọi yêu cầu (`04` §5.4). **Ngôn ngữ thư** theo `users.language` của **người nhận**, không theo người gọi (`BR-69`).
-- **Mô-đun ngoài gói** (`FR-75`): mọi điểm cuối của MOD-11 bị chặn khi `service_packages.features_json` tắt `ai`; báo cáo tenant (`EP-10-07` → `EP-10-10`) bị chặn khi tắt `report`. Chặn → **403 `MSG-31`**. Chặn ở máy chủ là lớp thật; ẩn menu chỉ là lớp trải nghiệm (`04` §5.5).
+- **Mô-đun ngoài gói** (`FR-75`): mọi điểm cuối của MOD-11 bị chặn khi `service_packages.features_json` tắt `ai`; báo cáo tenant (`EP-10-07`, `EP-10-08`) bị chặn khi tắt `report`. Chặn → **403 `MSG-31`**. Chặn ở máy chủ là lớp thật; ẩn menu chỉ là lớp trải nghiệm (`04` §5.5).
 - **Hạn mức gói** (`FR-74`) kiểm **trước khi tạo** bất cứ thứ gì có đếm: nhân viên, đơn vị, dung lượng tệp, mẫu đơn xuất bản, đơn gửi trong tháng, lượt hỏi trợ lý, số đoạn tri thức. Vượt → **429** với `MSG-40` → `MSG-45`, `MSG-121`; trần ngày toàn nền tảng của trợ lý → **429** `MSG-122` (`BR-91`).
 
 ## 1.12. Cách đọc đặc tả chi tiết §4 → §14
@@ -235,30 +233,30 @@ Mỗi service sinh đặc tả **OpenAPI** của phần mình bằng springdoc (
 
 Backend chạy thành **sáu service** sau một cửa vào Traefik (`12` §6.1); module nào chạy ở service nào chốt ở `05` §9. **Đường dẫn không đổi theo service** — trình duyệt vẫn gọi đúng bốn nhóm ở §1.1, Traefik nhìn tiền tố để chuyển tiếp. Tiền tố là **ba đoạn đầu** của đường dẫn (`/api/t/departments/{id}/parent` → `/api/t/departments`); nhóm có `{code}` lấy thêm đoạn thứ tư (`/api/t/{code}/auth`).
 
-**249 điểm cuối · 45 tiền tố · 6 service** — mỗi tiền tố thuộc đúng một service (phép kiểm 10).
+**231 điểm cuối · 40 tiền tố · 6 service** — mỗi tiền tố thuộc đúng một service (phép kiểm 10).
 
 | Service | Cổng | Module | Việc chính | Tiền tố đường dẫn | Điểm cuối |
 |---|---:|---|---|---|---:|
 | `auth-service` | 8081 | MOD-04 | Đăng nhập hai phạm vi, mã thông báo, mật khẩu, hồ sơ của chính mình | `/api/admin/auth` · `/api/admin/me` · `/api/t/auth` · `/api/t/me` · `/api/t/profile` · `/api/t/{code}/auth` | 21 |
-| `org-service` | 8082 | MOD-01, MOD-02, MOD-03, MOD-05, MOD-10 | Cơ cấu tổ chức, nhân viên, vai trò và quyền, nhận diện doanh nghiệp, nhật ký tenant; quản trị nền tảng, hoá đơn, thanh toán; cấp phát cụm và nâng cấp vùng dữ liệu tenant; báo cáo nền tảng | `/actuator/health` · `/api/admin/audit-logs` · `/api/admin/backups` · `/api/admin/dashboard` · `/api/admin/invoices` · `/api/admin/isolation` · `/api/admin/notifications` · `/api/admin/packages` · `/api/admin/reports` · `/api/admin/schema` · `/api/admin/system-admins` · `/api/admin/tenants` · `/api/admin/usages` · `/api/payment/invoices` · `/api/payment/vnpay-ipn` · `/api/payment/vnpay-return` · `/api/t/audit-logs` · `/api/t/billing` · `/api/t/branding` · `/api/t/departments` · `/api/t/org-levels` · `/api/t/permissions` · `/api/t/positions` · `/api/t/roles` · `/api/t/system` · `/api/t/users` · `/api/t/{code}/system` | 110 |
+| `org-service` | 8082 | MOD-01, MOD-02, MOD-03, MOD-05, MOD-10 | Cơ cấu tổ chức, nhân viên, vai trò và quyền, nhận diện doanh nghiệp, nhật ký tenant; quản trị nền tảng, hoá đơn, thanh toán; cấp phát cụm và nâng cấp vùng dữ liệu tenant; báo cáo nền tảng | `/actuator/health` · `/api/admin/audit-logs` · `/api/admin/backups` · `/api/admin/dashboard` · `/api/admin/invoices` · `/api/admin/notifications` · `/api/admin/packages` · `/api/admin/reports` · `/api/admin/schema` · `/api/admin/system-admins` · `/api/admin/tenants` · `/api/admin/usages` · `/api/payment/invoices` · `/api/payment/vnpay-ipn` · `/api/payment/vnpay-return` · `/api/t/audit-logs` · `/api/t/billing` · `/api/t/branding` · `/api/t/departments` · `/api/t/org-levels` · `/api/t/permissions` · `/api/t/positions` · `/api/t/roles` · `/api/t/users` | 103 |
 | `form-service` | 8083 | MOD-06 | Mẫu đơn động | `/api/t/form-categories` · `/api/t/forms` | 19 |
 | `workflow-service` | 8084 | MOD-07 | Quy trình và phân công | `/api/t/workflows` | 20 |
-| `ticket-service` | 8085 | MOD-08, MOD-09, MOD-10 | Đơn từ và xử lý; thông báo trong ứng dụng; báo cáo phạm vi tenant | `/api/t/cancel-requests` · `/api/t/dashboard` · `/api/t/delegations` · `/api/t/notifications` · `/api/t/reports` · `/api/t/tickets` · `/api/t/transfer-requests` | 55 |
+| `ticket-service` | 8085 | MOD-08, MOD-09, MOD-10 | Đơn từ và xử lý; thông báo trong ứng dụng; báo cáo phạm vi tenant | `/api/t/dashboard` · `/api/t/delegations` · `/api/t/notifications` · `/api/t/reports` · `/api/t/tickets` | 44 |
 | `rag-service` | 8086 | MOD-11 | Tri thức và trợ lý ảo | `/api/t/ai` · `/api/t/knowledge` | 24 |
-| **Tổng** | | | | **45** | **249** |
+| **Tổng** | | | | **40** | **231** |
 
 **Luật định tuyến Traefik** *(cú pháp Traefik v3, sinh từ danh mục §2 — chép vào `infra/app/ingressroute.yaml`, không viết tay)*:
 
 ```yaml
 - match: PathRegexp(`^/api/admin/(auth|me)(/|$)`) || PathRegexp(`^/api/t/(auth|me|profile)(/|$)`) || PathRegexp(`^/api/t/[^/]+/(auth)/`)
   services: [{ name: auth-service, port: 8081 }]
-- match: PathRegexp(`^/actuator/health$`) || PathRegexp(`^/api/admin/(audit-logs|backups|dashboard|invoices|isolation|notifications|packages|reports|schema|system-admins|tenants|usages)(/|$)`) || PathRegexp(`^/api/payment/(invoices|vnpay-ipn|vnpay-return)(/|$)`) || PathRegexp(`^/api/t/(audit-logs|billing|branding|departments|org-levels|permissions|positions|roles|system|users)(/|$)`) || PathRegexp(`^/api/t/[^/]+/(system)/`)
+- match: PathRegexp(`^/actuator/health$`) || PathRegexp(`^/api/admin/(audit-logs|backups|dashboard|invoices|notifications|packages|reports|schema|system-admins|tenants|usages)(/|$)`) || PathRegexp(`^/api/payment/(invoices|vnpay-ipn|vnpay-return)(/|$)`) || PathRegexp(`^/api/t/(audit-logs|billing|branding|departments|org-levels|permissions|positions|roles|users)(/|$)`)
   services: [{ name: org-service, port: 8082 }]
 - match: PathRegexp(`^/api/t/(form-categories|forms)(/|$)`)
   services: [{ name: form-service, port: 8083 }]
 - match: PathRegexp(`^/api/t/(workflows)(/|$)`)
   services: [{ name: workflow-service, port: 8084 }]
-- match: PathRegexp(`^/api/t/(cancel-requests|dashboard|delegations|notifications|reports|tickets|transfer-requests)(/|$)`)
+- match: PathRegexp(`^/api/t/(dashboard|delegations|notifications|reports|tickets)(/|$)`)
   services: [{ name: ticket-service, port: 8085 }]
 - match: PathRegexp(`^/api/t/(ai|knowledge)(/|$)`)
   services: [{ name: rag-service, port: 8086 }]
@@ -268,7 +266,7 @@ Backend chạy thành **sáu service** sau một cửa vào Traefik (`12` §6.1)
 - **Dùng biểu thức thay cho `PathPrefix`**: `PathPrefix` khớp theo chuỗi, nên `/api/t/me` sẽ bắt nhầm cả `/api/t/messages`.
 - **Không gắn phiên bản `/v1` lên đường dẫn.** Chỉ có một bên gọi — giao diện React của nhóm, luôn triển khai cùng backend — nên đổi hợp đồng thì sửa cả hai cùng lúc.
 - **Đường gọi giữa các service `/internal/**` không qua Traefik** (`05` §9.2) — chỉ mở trong cụm, không thuộc danh mục này.
-- **Bể kết nối là của từng service.** `EP-01-04` và thành phần `tenantPools` của `EP-01-06` chỉ thấy bể của `org-service`.
+- **Bể kết nối là của từng service.** Thành phần `tenantPools` của `EP-01-06` chỉ thấy bể của `org-service`.
 
 ---
 
@@ -278,7 +276,7 @@ Backend chạy thành **sáu service** sau một cửa vào Traefik (`12` §6.1)
 
 | Module | Nền tảng `/api/admin` | Tenant `/api/t` | Trước đăng nhập `/api/t/{code}/auth` | Thanh toán `/api/payment` | Vận hành `/actuator` | Tổng |
 |---|---:|---:|---:|---:|---:|---:|
-| **MOD-01** Tenancy | 2 | 3 | · | · | 1 | **6** |
+| **MOD-01** Tenancy | · | · | · | · | 1 | **1** |
 | **MOD-02** Common | · | 2 | · | · | · | **2** |
 | **MOD-09** Notification | · | 4 | · | · | · | **4** |
 | **MOD-03** Platform | 49 | 3 | · | 4 | · | **56** |
@@ -286,24 +284,19 @@ Backend chạy thành **sáu service** sau một cửa vào Traefik (`12` §6.1)
 | **MOD-04** Auth | 7 | 9 | 5 | · | · | **21** |
 | **MOD-07** Workflow | · | 20 | · | · | · | **20** |
 | **MOD-06** FormTemplate | · | 19 | · | · | · | **19** |
-| **MOD-08** Ticket | · | 46 | · | · | · | **46** |
-| **MOD-10** Report | 5 | 5 | · | · | · | **10** |
+| **MOD-08** Ticket | · | 37 | · | · | · | **37** |
+| **MOD-10** Report | 3 | 3 | · | · | · | **6** |
 | **MOD-11** Assistant | · | 24 | · | · | · | **24** |
-| **Tổng** | **63** | **176** | **5** | **4** | **1** | **249** |
+| **Tổng** | **59** | **162** | **5** | **4** | **1** | **231** |
 
 ## 2.2. Danh mục theo module
 
-Cột **Quyền**: mã quyền trong 38 quyền (`01` Phụ lục A.1), hoặc một điều kiện ở §1.6. `⚙` = thêm điều kiện theo dữ liệu kiểm ở tầng nghiệp vụ. *Lọc theo* = quyền không chặn cả điểm cuối mà quyết định **phần dữ liệu** trả về.
+Cột **Quyền**: mã quyền trong 37 quyền (`01` Phụ lục A.1), hoặc một điều kiện ở §1.6. `⚙` = thêm điều kiện theo dữ liệu kiểm ở tầng nghiệp vụ. *Lọc theo* = quyền không chặn cả điểm cuối mà quyết định **phần dữ liệu** trả về.
 
-### MOD-01 · Tenancy — 6 điểm cuối
+### MOD-01 · Tenancy — 1 điểm cuối
 
 | Mã | Phương thức | Đường dẫn | Mục đích | Quyền | FR | SCR |
 |---|---|---|---|---|---|---|
-| EP-01-01 | `GET` | `/api/t/system/isolation-check` | Khối ① — vùng dữ liệu đang phục vụ phiên | TENANT_ADMIN | FR-76 | SCR-28 |
-| EP-01-02 | `GET` | `/api/t/system/isolation-check/probe` | Khối ② — thử đọc một định danh của tenant khác | TENANT_ADMIN | FR-76 | SCR-28 |
-| EP-01-03 | `GET` | `/api/t/{code}/system/isolation-check` | Khối ③ — gọi lại với mã tenant giả trên đường dẫn | TENANT_ADMIN | FR-76, FR-13 | SCR-28 |
-| EP-01-04 | `GET` | `/api/admin/isolation/pools` | Khối ① phạm vi nền tảng — bể kết nối tenant đang mở | SA | FR-76 | SCR-28 |
-| EP-01-05 | `GET` | `/api/admin/isolation/name-collision` | Khối ④ — đối chiếu trùng mã đơn vị, tên đăng nhập giữa các tenant | SA | FR-76 | SCR-28 |
 | EP-01-06 | `GET` | `/actuator/health` | Sức khoẻ ứng dụng cho UptimeRobot — chỉ trạng thái, chi tiết bể kết nối cần tài khoản SA | PUBLIC | — | — |
 
 ### MOD-02 · Common — 2 điểm cuối
@@ -404,10 +397,10 @@ Cột **Quyền**: mã quyền trong 38 quyền (`01` Phụ lục A.1), hoặc m
 | EP-05-15 | `DELETE` | `/api/t/positions/{id}` | Xoá chức danh không còn người giữ | `POSITION_EDIT` | FR-21 | SCR-32 |
 | EP-05-16 | `GET` | `/api/t/roles` | Danh sách vai trò kèm số người giữ, số quyền | `ROLE_VIEW` | FR-22 | SCR-33, SCR-36, SCR-36-M1, SCR-32, SCR-47, SCR-62 |
 | EP-05-17 | `GET` | `/api/t/roles/{id}` | Một vai trò kèm tập mã quyền | `ROLE_VIEW` | FR-22 | SCR-34 |
-| EP-05-18 | `POST` | `/api/t/roles` | Tạo vai trò từ tổ hợp trong 38 quyền | `ROLE_EDIT` | FR-22 | SCR-34 |
+| EP-05-18 | `POST` | `/api/t/roles` | Tạo vai trò từ tổ hợp trong 37 quyền | `ROLE_EDIT` | FR-22 | SCR-34 |
 | EP-05-19 | `PUT` | `/api/t/roles/{id}` | Sửa vai trò và tập quyền — hiệu lực ngay | `ROLE_EDIT` | FR-22, FR-28 | SCR-34 |
 | EP-05-20 | `DELETE` | `/api/t/roles/{id}` | Xoá vai trò không còn người giữ | `ROLE_EDIT` | FR-22 | SCR-33 |
-| EP-05-21 | `GET` | `/api/t/permissions` | 38 quyền gom 9 nhóm — chỉ đọc | `ROLE_VIEW` | FR-22 | SCR-34 |
+| EP-05-21 | `GET` | `/api/t/permissions` | 37 quyền gom 9 nhóm — chỉ đọc | `ROLE_VIEW` | FR-22 | SCR-34 |
 | EP-05-22 | `GET` | `/api/t/users` | Danh sách nhân viên | `USER_VIEW` | FR-23 | SCR-35, SCR-31, SCR-31-M1, SCR-47 |
 | EP-05-23 | `GET` | `/api/t/users/export` | Xuất danh sách nhân viên đúng bộ lọc | `USER_VIEW` | FR-23, FR-67 | SCR-35 |
 | EP-05-24 | `GET` | `/api/t/users/{id}` | Hồ sơ một nhân viên | `USER_VIEW` | FR-23 | SCR-36 |
@@ -504,7 +497,7 @@ Cột **Quyền**: mã quyền trong 38 quyền (`01` Phụ lục A.1), hoặc m
 | EP-06-18 | `GET` | `/api/t/forms/{id}/versions` | Các phiên bản cùng mã mẫu đơn kèm số đơn neo vào | `FORM_VIEW` · lọc theo `TICKET_VIEW_ALL` | FR-35 | SCR-44 |
 | EP-06-19 | `POST` | `/api/t/forms/{id}/restore-version` | Chép cấu trúc một phiên bản cũ thành bản nháp mới | `FORM_EDIT` | FR-35 | SCR-44 |
 
-### MOD-08 · Ticket — 46 điểm cuối
+### MOD-08 · Ticket — 37 điểm cuối
 
 | Mã | Phương thức | Đường dẫn | Mục đích | Quyền | FR | SCR |
 |---|---|---|---|---|---|---|
@@ -518,7 +511,7 @@ Cột **Quyền**: mã quyền trong 38 quyền (`01` Phụ lục A.1), hoặc m
 | EP-08-08 | `GET` | `/api/t/tickets` | Toàn bộ đơn trong tenant | `TICKET_VIEW_ALL` | FR-48, FR-61 | SCR-53, SCR-40, SCR-44 |
 | EP-08-09 | `GET` | `/api/t/tickets/mine` | Đơn tôi gửi, kể cả nháp | `TICKET_VIEW_OWN` ⚙ OWNER | FR-48 | SCR-53, SCR-29, SCR-51 |
 | EP-08-10 | `GET` | `/api/t/tickets/assigned` | Việc chờ tôi xử lý | AUTH ⚙ ASSIGNEE | FR-48, FR-61 | SCR-53, SCR-29 |
-| EP-08-11 | `GET` | `/api/t/tickets/related` | Đơn liên quan tới tôi — tôi gửi hoặc từng xử lý | AUTH ⚙ VIEWER | FR-48 | SCR-53, SCR-57, SCR-60 |
+| EP-08-11 | `GET` | `/api/t/tickets/related` | Đơn liên quan tới tôi — tôi gửi hoặc từng xử lý | AUTH ⚙ VIEWER | FR-48 | SCR-53, SCR-57 |
 | EP-08-12 | `GET` | `/api/t/tickets/department` | Đơn của đơn vị tôi phụ trách | `TICKET_VIEW_DEPT` ⚙ DEPT_MANAGER | FR-48 | SCR-53, SCR-29, SCR-59 |
 | EP-08-13 | `GET` | `/api/t/tickets/export` | Xuất danh sách đơn đúng tab và bộ lọc | `REPORT_EXPORT` · lọc theo `TICKET_VIEW_OWN`, `TICKET_VIEW_DEPT`, `TICKET_VIEW_ALL` | FR-67, FR-48 | SCR-53 |
 | EP-08-14 | `GET` | `/api/t/tickets/{id}` | Chi tiết đơn — dữ liệu, bước, tệp, hành động được phép | `TICKET_VIEW_OWN` hoặc `TICKET_VIEW_DEPT` hoặc `TICKET_VIEW_ALL` hoặc `TICKET_APPROVE` hoặc `TICKET_PROCESS` ⚙ VIEWER | FR-49 | SCR-54, SCR-55, SCR-58 |
@@ -528,22 +521,13 @@ Cột **Quyền**: mã quyền trong 38 quyền (`01` Phụ lục A.1), hoặc m
 | EP-08-18 | `POST` | `/api/t/tickets/{id}/request-revision` | Yêu cầu hiệu chỉnh — lần thứ 4 tự chuyển Bị từ chối | `TICKET_APPROVE` ⚙ ASSIGNEE | FR-50, FR-53 | SCR-54-M3 |
 | EP-08-19 | `GET` | `/api/t/tickets/{id}/forward-candidates` | Người nhận chuyển tiếp thoả cả ba ràng buộc | `TICKET_FORWARD` ⚙ ASSIGNEE | FR-52 | SCR-54-M4 |
 | EP-08-20 | `POST` | `/api/t/tickets/{id}/forward` | Chuyển tiếp hoặc trình cấp trên — chèn bước mới | `TICKET_FORWARD` ⚙ ASSIGNEE | FR-52 | SCR-54-M4 |
-| EP-08-21 | `GET` | `/api/t/tickets/{id}/reassign-candidates` | Người nhận ghi đè — trong đơn vị mình phụ trách, kèm số việc đang tồn | `TICKET_REASSIGN` ⚙ HOLDER_MANAGER | FR-54, FR-55 | SCR-54-M5, SCR-56-M1 |
+| EP-08-21 | `GET` | `/api/t/tickets/{id}/reassign-candidates` | Người nhận ghi đè — trong đơn vị mình phụ trách, kèm số việc đang tồn | `TICKET_REASSIGN` ⚙ HOLDER_MANAGER | FR-54 | SCR-54-M5 |
 | EP-08-22 | `POST` | `/api/t/tickets/{id}/reassign` | Ghi đè người xử lý | `TICKET_REASSIGN` ⚙ HOLDER_MANAGER | FR-54 | SCR-54-M5 |
 | EP-08-23 | `POST` | `/api/t/tickets/{id}/recall` | Thu hồi đơn chưa bước nào được xử lý | `TICKET_CREATE` ⚙ OWNER | FR-47 | SCR-54-M6 |
-| EP-08-24 | `POST` | `/api/t/tickets/{id}/cancel-requests` | Đề nghị huỷ đơn đã qua ít nhất một bước | `TICKET_CANCEL` ⚙ OWNER | FR-58 | SCR-54-M7 |
-| EP-08-25 | `GET` | `/api/t/tickets/{id}/transfer-candidates` | Người trong cùng đơn vị để đề xuất nhận việc | AUTH ⚙ ASSIGNEE | FR-55 | SCR-54-M8 |
-| EP-08-26 | `POST` | `/api/t/tickets/{id}/transfer-requests` | Xin chuyển việc được giao | AUTH ⚙ ASSIGNEE | FR-55 | SCR-54-M8 |
 | EP-08-27 | `POST` | `/api/t/tickets/{id}/resubmit` | Gửi lại sau hiệu chỉnh — quay đúng bước đã yêu cầu | `TICKET_CREATE` ⚙ OWNER | FR-53, FR-45, FR-46 | SCR-55 |
 | EP-08-28 | `GET` | `/api/t/tickets/queue` | Hàng đợi việc chung tôi thuộc nhóm ứng viên | `TICKET_PROCESS` ⚙ CANDIDATE | FR-39, FR-46 | SCR-58 |
 | EP-08-29 | `POST` | `/api/t/tickets/{id}/claim` | Nhận việc từ hàng đợi chung — khoá dòng | `TICKET_PROCESS` ⚙ CANDIDATE | FR-46, FR-39 | SCR-58, SCR-54 |
 | EP-08-30 | `POST` | `/api/t/tickets/{id}/release` | Trả việc về hàng đợi khi chưa xử lý | `TICKET_PROCESS` ⚙ ASSIGNEE | FR-46 | SCR-58, SCR-54 |
-| EP-08-31 | `GET` | `/api/t/transfer-requests` | Đề nghị chuyển việc chờ tôi quyết định | `TICKET_REASSIGN` ⚙ DEPT_MANAGER | FR-55 | SCR-56, SCR-29 |
-| EP-08-32 | `POST` | `/api/t/transfer-requests/{id}/approve` | Chấp thuận chuyển việc — một giao dịch | `TICKET_REASSIGN` ⚙ DEPT_MANAGER | FR-55 | SCR-56-M1 |
-| EP-08-33 | `POST` | `/api/t/transfer-requests/{id}/reject` | Từ chối đề nghị chuyển việc kèm lý do | `TICKET_REASSIGN` ⚙ DEPT_MANAGER | FR-55 | SCR-56-M2 |
-| EP-08-34 | `GET` | `/api/t/cancel-requests` | Đề nghị huỷ đơn chờ tôi quyết định | `TICKET_CANCEL` ⚙ HOLDER | FR-58 | SCR-56, SCR-29 |
-| EP-08-35 | `POST` | `/api/t/cancel-requests/{id}/approve` | Chấp thuận huỷ đơn — các bước còn lại bỏ qua | `TICKET_CANCEL` ⚙ HOLDER | FR-58 | SCR-56-M1 |
-| EP-08-36 | `POST` | `/api/t/cancel-requests/{id}/reject` | Từ chối đề nghị huỷ kèm lý do — đơn chạy tiếp | `TICKET_CANCEL` ⚙ HOLDER | FR-58 | SCR-56-M2 |
 | EP-08-37 | `GET` | `/api/t/delegations` | Uỷ quyền tôi đã khai | `DELEGATION_MANAGE` ⚙ SELF | FR-56 | SCR-57 |
 | EP-08-38 | `GET` | `/api/t/delegations/candidates` | Người được uỷ quyền khả dĩ | `DELEGATION_MANAGE` | FR-56 | SCR-57 |
 | EP-08-39 | `POST` | `/api/t/delegations` | Khai uỷ quyền — chặn tự uỷ quyền, chồng lấn, vòng | `DELEGATION_MANAGE` ⚙ SELF | FR-56 | SCR-57 |
@@ -555,20 +539,16 @@ Cột **Quyền**: mã quyền trong 38 quyền (`01` Phụ lục A.1), hoặc m
 | EP-08-45 | `DELETE` | `/api/t/tickets/{id}/attachments/{attachmentId}` | Gỡ tệp khi đơn còn nháp, đang hiệu chỉnh hoặc đã thu hồi | `TICKET_CREATE` ⚙ OWNER | FR-57 | SCR-52, SCR-54, SCR-55 |
 | EP-08-46 | `POST` | `/api/t/tickets/{id}/cancel` | Người gửi tự huỷ đơn đang chờ hiệu chỉnh | `TICKET_CREATE` ⚙ OWNER | FR-53 | SCR-55 |
 
-### MOD-10 · Report — 10 điểm cuối
+### MOD-10 · Report — 6 điểm cuối
 
 | Mã | Phương thức | Đường dẫn | Mục đích | Quyền | FR | SCR |
 |---|---|---|---|---|---|---|
 | EP-10-01 | `GET` | `/api/admin/dashboard` | Bảng điều khiển nền tảng | SA | FR-62, FR-07 | SCR-10 |
 | EP-10-02 | `GET` | `/api/admin/reports/revenue` | Báo cáo doanh thu — chỉ tính hoá đơn đã thu | SA | FR-65 | SCR-26 |
 | EP-10-03 | `GET` | `/api/admin/reports/revenue/export` | Xuất báo cáo doanh thu — 3 trang tính | SA | FR-67, FR-65 | SCR-26 |
-| EP-10-04 | `GET` | `/api/admin/reports/growth` | Báo cáo tăng trưởng tenant | SA | FR-66 | SCR-27 |
-| EP-10-05 | `GET` | `/api/admin/reports/growth/export` | Xuất báo cáo tăng trưởng | SA | FR-67, FR-66 | SCR-27 |
 | EP-10-06 | `GET` | `/api/t/dashboard` | Bảng điều khiển tenant — khối cộng dồn theo quyền | AUTH · lọc theo `TICKET_VIEW_OWN`, `TICKET_VIEW_DEPT`, `TICKET_VIEW_ALL`, `REPORT_VIEW` | FR-62, FR-61 | SCR-29 |
 | EP-10-07 | `GET` | `/api/t/reports/tickets` | Báo cáo đơn theo đơn vị, lĩnh vực, trạng thái | `REPORT_VIEW` · lọc theo `TICKET_VIEW_DEPT`, `TICKET_VIEW_ALL` | FR-63 | SCR-59 |
 | EP-10-08 | `GET` | `/api/t/reports/tickets/export` | Xuất báo cáo đơn — 4 trang tính | `REPORT_EXPORT` · lọc theo `TICKET_VIEW_DEPT`, `TICKET_VIEW_ALL` | FR-67 | SCR-59 |
-| EP-10-09 | `GET` | `/api/t/reports/processing-time` | Báo cáo thời gian xử lý theo người và theo tổng thời gian đơn | `REPORT_VIEW` · lọc theo `TICKET_VIEW_DEPT`, `TICKET_VIEW_ALL` | FR-64 | SCR-60 |
-| EP-10-10 | `GET` | `/api/t/reports/processing-time/export` | Xuất báo cáo thời gian xử lý — 3 trang tính | `REPORT_EXPORT` · lọc theo `TICKET_VIEW_DEPT`, `TICKET_VIEW_ALL` | FR-67 | SCR-60 |
 
 ### MOD-11 · Assistant — 24 điểm cuối
 
@@ -614,20 +594,20 @@ Cột **Quyền**: mã quyền trong 38 quyền (`01` Phụ lục A.1), hoặc m
 
 # 3. PHÉP KIỂM BAO PHỦ
 
-Mười phép kiểm đối chiếu danh mục §2 với số liệu của các tài liệu khác và với bảng định tuyến (§1.14) — 38 quyền (`01` Phụ lục A.1), cặp quyền–màn (`02` §11.3), màn hình và popup (`02` §13), mã thông báo (`02` §15), FR ↔ màn (`02` §17), ma trận CRUD (`06` §8), bảng và cột (`06` §3). Mọi phép phải báo **0 lệch**.
+Mười phép kiểm đối chiếu danh mục §2 với số liệu của các tài liệu khác và với bảng định tuyến (§1.14) — 37 quyền (`01` Phụ lục A.1), cặp quyền–màn (`02` §11.3), màn hình và popup (`02` §13), mã thông báo (`02` §15), FR ↔ màn (`02` §17), ma trận CRUD (`06` §8), bảng và cột (`06` §3). Mọi phép phải báo **0 lệch**.
 
 | # | Phép kiểm | Phạm vi | Lệch |
 |---|---|---|---:|
-| 1 | Mỗi ô C/U/D của `06` §8.1–8.2 có điểm cuối ghi; điểm cuối ghi gì thì `06` §8 cũng ghi | 206 ô C/U/D | **0** |
-| 2 | 38 quyền đều được kiểm; mỗi cặp quyền–màn ở `02` §11.3 có điểm cuối | 38/38 quyền | **0** |
-| 3 | Mọi FR có màn hình (`02` §17.1) có điểm cuối | 73 FR · 14/14 FR nền có điểm cuối | **0** |
-| 4 | Không đường dẫn phạm vi tenant nào chứa mã tenant, trừ nhóm trước đăng nhập (không nhận mã thông báo) và điểm cuối trình diễn EP-01-03 | — | **0** |
+| 1 | Mỗi ô C/U/D của `06` §8.1–8.2 có điểm cuối ghi; điểm cuối ghi gì thì `06` §8 cũng ghi | 197 ô C/U/D | **0** |
+| 2 | 37 quyền đều được kiểm; mỗi cặp quyền–màn ở `02` §11.3 có điểm cuối | 37/37 quyền | **0** |
+| 3 | Mọi FR có màn hình (`02` §17.1) có điểm cuối | 68 FR · 14/14 FR nền có điểm cuối | **0** |
+| 4 | Không đường dẫn phạm vi tenant nào chứa mã tenant, trừ nhóm trước đăng nhập (không nhận mã thông báo) | — | **0** |
 | 5 | Không điểm cuối nào sửa hay xoá ba bảng nhật ký (NFR-17, BR-52) | — | **0** |
 | 6 | Phạm vi tenant không ghi Master; phạm vi nền tảng chỉ ghi Tenant DB ở FR-02/03/08/09 | — | **0** |
 | 7 | Mọi FR, BR, NFR, SCR, MSG, bảng, cột dẫn chiếu đều có thật và còn hiệu lực | — | **0** |
-| 8 | Không trùng; đúng quy ước đường dẫn; mỗi điểm cuối đúng một mục chi tiết | 249 điểm cuối | **0** |
-| 9 | Mọi khối JSON trong `07` parse được | 13 khối | **0** |
-| 10 | Mỗi điểm cuối khớp đúng một luật định tuyến, đúng service của module (`05` §9, §1.14) | 45 tiền tố · 6 service | **0** |
+| 8 | Không trùng; đúng quy ước đường dẫn; mỗi điểm cuối đúng một mục chi tiết | 231 điểm cuối | **0** |
+| 9 | Mọi khối JSON trong `07` parse được | 10 khối | **0** |
+| 10 | Mỗi điểm cuối khớp đúng một luật định tuyến, đúng service của module (`05` §9, §1.14) | 40 tiền tố · 6 service | **0** |
 
 **Phép 1 kiểm hai chiều.** Chiều xuôi: 171 ô C/U/D của `06` §8.1–8.2 đều có điểm cuối ghi. Chiều ngược: điểm cuối ghi bảng nào ở màn nào thì `06` §8 cũng phải ghi — chỉ hai loại được chấp nhận — xoá dây chuyền theo khoá ngoại và xử lý nền đã ở `06` §8.3 — liệt kê ở bảng dưới.
 
@@ -641,107 +621,17 @@ Mười phép kiểm đối chiếu danh mục §2 với số liệu của các 
 | EP-11-09 | `knowledge_files` · D | Xoá dây chuyền — không thiếu | `knowledge_files.document_id` ON DELETE CASCADE — kéo theo `knowledge_chunks`, `knowledge_index_runs` (BR-96) |
 | EP-11-16 | `chat_messages` · D | Xoá dây chuyền — không thiếu | `chat_messages.session_id` ON DELETE CASCADE |
 
-**Phép 2 dùng chính ma trận đo `NFR-14`.** `01` Phụ lục A.1 chỉ định ma trận *chức năng → màn hình → quyền* ở `02` §11.2 làm căn cứ đo `NFR-14`; `02` §11.3 là cùng ma trận đó xếp theo chiều *"quyền → màn hình dùng quyền đó"*. Mỗi cặp phải có ít nhất một điểm cuối **của màn đó kiểm quyền đó** — nên *"38 quyền đều có điểm kiểm tra ở tầng máy chủ"* là một phép đếm, không phải một lời hứa.
+**Phép 2 dùng chính ma trận đo `NFR-14`.** `01` Phụ lục A.1 chỉ định ma trận *chức năng → màn hình → quyền* ở `02` §11.2 làm căn cứ đo `NFR-14`; `02` §11.3 là cùng ma trận đó xếp theo chiều *"quyền → màn hình dùng quyền đó"*. Mỗi cặp phải có ít nhất một điểm cuối **của màn đó kiểm quyền đó** — nên *"37 quyền đều có điểm kiểm tra ở tầng máy chủ"* là một phép đếm, không phải một lời hứa.
 
 ---
 
-# 4. MOD-01 TENANCY — KIỂM CHỨNG CÔ LẬP
+# 4. MOD-01 TENANCY — CƠ CHẾ CÔ LẬP
 
-MOD-01 là cơ chế, không phải nghiệp vụ: nó không sở hữu bảng nào và phần lớn công việc nằm ở bộ lọc (`TenantFilter`) chứ không ở điểm cuối. Sáu điểm cuối dưới đây tồn tại để **chứng minh** cơ chế đó cho Hội đồng — `SCR-28`, `FR-76`, `NFR-13` — đúng như `04` §4.7 đã đặt ra. Bốn khối của `SCR-28` ứng với bốn điểm cuối, không gộp: mỗi khối là một luận điểm riêng và phải chứng minh được riêng.
-
-| Khối `SCR-28` | Luận điểm | Điểm cuối |
-|---|---|---|
-| ① Vùng dữ liệu đang phục vụ phiên | Mã tenant trong mã thông báo và cơ sở dữ liệu kết nối thật **khớp nhau** | `EP-01-01` · phạm vi nền tảng `EP-01-04` |
-| ② Thử truy cập chéo | Định danh của tenant khác **không tìm thấy** — truy vấn chạy trên đúng một vùng dữ liệu | `EP-01-02` |
-| ③ Sửa mã trên địa chỉ | Mã trên đường dẫn **bị bỏ qua** khi đã có mã thông báo | `EP-01-03` |
-| ④ Trùng tên giữa hai tenant | Cùng mã đơn vị, cùng tên đăng nhập ở hai tenant **cùng tồn tại, không xung đột** | `EP-01-05` |
-
-## EP-01-01 · `GET /api/t/system/isolation-check` — vùng dữ liệu đang phục vụ phiên
-
-**Điều kiện.** Giữ vai trò hệ thống của chính tenant trong mã thông báo (`02` SCR-28 mục a). Không phụ thuộc gói dịch vụ.
-
-**Xử lý.** (1) Đọc `TenantContext` — do `TenantFilter` nạp từ claim `tenant`. (2) Hỏi **chính kết nối** mà `TenantRoutingDataSource` vừa cấp `SELECT current_setting('cluster_name'), current_database()` — tên cụm do CloudNativePG đặt — không đọc lại cấu hình, vì mục đích là chứng minh kết nối thật. (3) So với cụm ghi ở `tenants.db_host` của tenant trong ngữ cảnh. (4) Hỏi `TenantDataSourceRegistry` số kết nối đang mở của bể tenant này. Không khớp ở bước 3 → `match: false` và **ghi nhật ký kỹ thuật mức cảnh báo** — tình huống này nghĩa là `RR-01` đã xảy ra.
-
-```json
-{
-  "success": true,
-  "data": {
-    "tenantCodeInToken": "anphat",
-    "connectedDatabase": "anphat_db",
-    "expectedDatabase": "anphat_db",
-    "sessionUsername": "nguyenvana",
-    "openConnections": 2,
-    "maxConnections": 3,
-    "match": true,
-    "checkedAt": "2026-09-29T02:15:00Z"
-  },
-  "meta": null,
-  "error": null
-}
-```
-
-## EP-01-02 · `GET /api/t/system/isolation-check/probe` — thử đọc định danh của tenant khác
-
-| Tham số | Kiểu | Ràng buộc |
-|---|---|---|
-| `type` | chuỗi | `TICKET` · `USER` · `DEPARTMENT` — ba loại đủ minh hoạ, đều tra bằng khoá chính |
-| `id` | số nguyên | ≥ 1 |
-
-**Xử lý.** Chạy **đúng truy vấn nghiệp vụ thường ngày** — `findById` của kho dữ liệu tương ứng, **không có điều kiện lọc tenant nào** vì ranh giới cô lập là bản thân cơ sở dữ liệu (`04` §4.1). Kết quả trả về **luôn là 200**, kể cả khi không tìm thấy: đây là màn trình diễn, *không tìm thấy* chính là kết quả cần chứng minh chứ không phải lỗi.
-
-```json
-{
-  "success": true,
-  "data": {
-    "type": "TICKET",
-    "id": 5821,
-    "found": false,
-    "queriedDatabase": "anphat_db",
-    "otherDatabasesTouched": 0,
-    "explanation": "Truy vấn chỉ chạy trên anphat_db. Không có kết nối nào tới vùng dữ liệu khác."
-  },
-  "meta": null,
-  "error": null
-}
-```
-
-Định danh tình cờ tồn tại trong chính tenant này → `found: true`, kèm `ownTenant: true` và tóm tắt đối tượng — giao diện ghi *"Định danh này thuộc chính doanh nghiệp của bạn"*. `otherDatabasesTouched` là số đếm thật: `TenantDataSourceRegistry` ghi nhận bể nào được xin kết nối trong yêu cầu này.
-
-## EP-01-03 · `GET /api/t/{code}/system/isolation-check` — mã tenant trên đường dẫn bị bỏ qua
-
-**Vì sao đường dẫn có `{code}`.** Để trình diễn `BR-16` phải có một yêu cầu **thật sự mang mã tenant khác trên đường dẫn** đi qua `TenantResolver`. Bộ phân giải xét ba mức *mã thông báo → tên miền con → đường dẫn* (`04` §4.3); có mã thông báo thì mức thứ ba không bao giờ được xét. Điểm cuối này chỉ **trả lại** `{code}` để giao diện đặt cạnh mã trong mã thông báo — **không dùng nó cho việc gì khác**. Phép kiểm 4 ghi nhận đây là đường dẫn phạm vi tenant duy nhất có `{code}` mà vẫn nhận mã thông báo.
-
-```json
-{
-  "success": true,
-  "data": {
-    "tenantCodeInPath": "minhlong",
-    "tenantCodeInToken": "anphat",
-    "servedTenant": "anphat",
-    "connectedDatabase": "anphat_db",
-    "pathIgnored": true
-  },
-  "meta": null,
-  "error": null
-}
-```
-
-## EP-01-04 · `GET /api/admin/isolation/pools` — bể kết nối tenant đang mở
-
-Đọc `TenantDataSourceRegistry` — không truy vấn cơ sở dữ liệu nào. Mỗi dòng: `tenantCode`, `activeConnections`, `idleConnections`, `maxConnections` (luôn 3 — `RB-06`), `lastUsedAt`, `evictAfter` (mốc bị thu hồi nếu vẫn nhàn rỗi — 30 phút, `NFR-06`). Cách trình diễn ở `04` §4.7: mở màn này **trước và sau** khi tenant thứ hai đăng nhập — một bể mới xuất hiện, đúng cơ chế dựng lười. Cùng dữ liệu với chỉ báo `tenantPools` của `EP-01-06` khi gọi bằng tài khoản SA.
-
-## EP-01-05 · `GET /api/admin/isolation/name-collision` — trùng tên giữa các tenant
-
-| Tham số | Kiểu | Ràng buộc |
-|---|---|---|
-| `deptCode` | chuỗi | ≤ 30 ký tự — tối thiểu một trong hai tham số |
-| `username` | chuỗi | ≤ 50 ký tự |
-
-**Xử lý.** Với **mỗi tenant `ACTIVE`**, mở kết nối qua `TenantDataSourceRegistry` như mọi yêu cầu khác, chạy một câu `SELECT COUNT(*)` **chỉ đọc** trên `departments.dept_code` và `users.username`, đóng ngữ cảnh ngay trong khối `finally`. Đây là một trong hai chỗ phạm vi nền tảng **đọc** Tenant DB (§1.9), và nó **không ghi gì**. Trả `[{ tenantCode, deptCodeExists, usernameExists }]` kèm `conclusion` — *"Hai bên cùng tồn tại, không xung đột, không bên nào nhìn thấy bên kia"* khi có từ hai tenant trùng (`NT-01`, `BR-14`).
+MOD-01 là cơ chế, không phải nghiệp vụ: nó không sở hữu bảng nào và phần lớn công việc nằm ở bộ lọc (`TenantFilter`) chứ không ở điểm cuối — mọi điểm cuối phạm vi tenant của các module khác đều chạy qua nó (`04` §4.1). Cô lập dữ liệu (`NFR-10` → `NFR-12`) được chứng minh bằng kiểm thử tự động và tiêu chí nghiệm thu `NT-01`, `NT-02`, không bằng một màn hình riêng. Module chỉ còn một điểm cuối vận hành.
 
 ## EP-01-06 · `GET /actuator/health` — sức khoẻ ứng dụng
 
-Công khai trả đúng `{"status":"UP"}` hoặc `"DOWN"` — đủ cho UptimeRobot đo `NFR-20`. Gọi kèm mã thông báo SA thì có thêm thành phần `tenantPools` (dữ liệu của `EP-01-04`) và `db`. Các điểm cuối đo lường khác của Actuator **tắt**, vì chúng lộ cấu hình nội bộ (`NFR-27`, `04` §7.5). Định dạng là của Actuator, không phải envelope — ngoại lệ đã ghi ở §1.3.
+Công khai trả đúng `{"status":"UP"}` hoặc `"DOWN"` — đủ cho UptimeRobot đo `NFR-20`. Gọi kèm mã thông báo SA thì có thêm thành phần `tenantPools` *(bể kết nối tenant đang mở)* và `db`. Các điểm cuối đo lường khác của Actuator **tắt**, vì chúng lộ cấu hình nội bộ (`NFR-27`, `04` §7.5). Định dạng là của Actuator, không phải envelope — ngoại lệ đã ghi ở §1.3.
 
 ---
 
@@ -751,7 +641,7 @@ MOD-02 là nhân dùng chung nên gần như không có điểm cuối riêng: e
 
 | Mã | Tham số | Phản hồi | Lỗi riêng |
 |---|---|---|---|
-| **EP-02-01** | `from`, `to` (ngày, mặc định 30 ngày gần nhất, tối đa 12 tháng — bằng thời hạn giữ ở `NFR-42`) · `actorUserId` · `action` lặp được, trong danh mục `06` §5.12 · `q` tìm trên `target_id` · phân trang; `sort` chỉ nhận `createdAt`, mặc định giảm dần | Mỗi dòng: `id`, `createdAt`, `actor { id, fullName }` *(tên đã ẩn danh nếu người đó bị ẩn danh — `FR-79`)*, `action`, `targetType`, `targetId`, `targetLabel`, `detail` dạng *trước → sau*, `ipAddress`. `targetLabel` rỗng khi đối tượng đã bị xoá — dòng nhật ký **vẫn giữ nguyên** (`02` SCR-38) | Khoảng quá 12 tháng → 400 |
+| **EP-02-01** | `from`, `to` (ngày, mặc định 30 ngày gần nhất, tối đa 12 tháng — bằng thời hạn giữ ở `NFR-42`) · `actorUserId` · `action` lặp được, trong danh mục `06` §5.11 · `q` tìm trên `target_id` · phân trang; `sort` chỉ nhận `createdAt`, mặc định giảm dần | Mỗi dòng: `id`, `createdAt`, `actor { id, fullName }` *(tên đã ẩn danh nếu người đó bị ẩn danh — `FR-79`)*, `action`, `targetType`, `targetId`, `targetLabel`, `detail` dạng *trước → sau*, `ipAddress`. `targetLabel` rỗng khi đối tượng đã bị xoá — dòng nhật ký **vẫn giữ nguyên** (`02` SCR-38) | Khoảng quá 12 tháng → 400 |
 | **EP-02-02** | Như `EP-02-01`, không phân trang | Tệp `xlsx`, tối đa 50.000 dòng; vượt thì 400 yêu cầu thu hẹp khoảng thời gian | — |
 
 ---
@@ -856,7 +746,7 @@ Ràng buộc thêm từ `02` SCR-14: `tenantCode` **3–30 ký tự** `^[a-z0-9]
 1. Kiểm mã đúng định dạng và **chưa tồn tại** — trùng thì dừng **trước khi cấp phát bất cứ tài nguyên nào** (`BR-01`).
 2. Ghi `tenants` trạng thái `PENDING`, sinh thông số kết nối `tenant_<mã>`, mật khẩu ngẫu nhiên **mã hoá AES-256-GCM** rồi mới lưu (`BR-04`, `NFR-15`); ghi `tenant_subscriptions` kỳ đầu.
 3. Trả **`202`** ngay, rồi chạy nền sáu bước con — `EP-03-13` báo tiến trình:
-   `CREATE_DATABASE` → `CREATE_DB_USER` *(chỉ có quyền trên đúng CSDL đó)* → `MIGRATE` *(nhánh `tenant/` của Flyway)* → `SEED_CATALOG` *(38 quyền, 3 vai trò, cấp gốc, một dòng `tenant_settings` — `06` §9.2)* → `CREATE_ADMIN` *(đơn vị gốc mang tên doanh nghiệp, tài khoản quản trị đầu tiên gán vai trò hệ thống)* → `ACTIVATE` *(`status = ACTIVE`, ghi `schema_version`, gửi `MAIL-01` kèm mật khẩu tạm — **thư lỗi không làm hỏng khởi tạo**, `BR-70`)*.
+   `CREATE_DATABASE` → `CREATE_DB_USER` *(chỉ có quyền trên đúng CSDL đó)* → `MIGRATE` *(nhánh `tenant/` của Flyway)* → `SEED_CATALOG` *(37 quyền, 3 vai trò, cấp gốc, một dòng `tenant_settings` — `06` §9.2)* → `CREATE_ADMIN` *(đơn vị gốc mang tên doanh nghiệp, tài khoản quản trị đầu tiên gán vai trò hệ thống)* → `ACTIVATE` *(`status = ACTIVE`, ghi `schema_version`, gửi `MAIL-01` kèm mật khẩu tạm — **thư lỗi không làm hỏng khởi tạo**, `BR-70`)*.
 4. Bất kỳ bước con nào lỗi → `PROVISION_FAILED`, ghi `provision_error` nêu rõ bước, **không để lại dữ liệu dở dang dùng nhầm được** (`BR-05`). Lỗi ở ba bước đầu thì xoá CSDL tạo dở; lỗi ở ba bước sau thì giữ nguyên để `EP-03-14` chạy tiếp.
 
 Ngày hiệu lực ở tương lai (`02` UC-A02 A2): khởi tạo vẫn chạy ngay, nhưng người dùng chưa đăng nhập được tới ngày hiệu lực — `TenantFilter` kiểm `effective_date` cùng lúc kiểm trạng thái.
@@ -986,7 +876,7 @@ Ghi `system_audit_logs` `PACKAGE_CHANGE`. **Lỗi:** 400 `MSG-66` khoảng ngày
 
 | Mã | Tham số / thân | Phản hồi | Lỗi riêng |
 |---|---|---|---|
-| **EP-03-42** | `from`, `to` · `tenantId` · `action` lặp được *(danh mục `06` §5.12)* · `actorAdminId` · phân trang, `sort` chỉ `createdAt` | Dòng `system_audit_logs` kèm `actor`, `tenant { tenantCode }` — tenant đã xoá dữ liệu vẫn hiện mã | — |
+| **EP-03-42** | `from`, `to` · `tenantId` · `action` lặp được *(danh mục `06` §5.11)* · `actorAdminId` · phân trang, `sort` chỉ `createdAt` | Dòng `system_audit_logs` kèm `actor`, `tenant { tenantCode }` — tenant đã xoá dữ liệu vẫn hiện mã | — |
 | **EP-03-43** | Như `EP-03-42` | Tệp `xlsx` | — |
 | **EP-03-44** | `status` · `q` · phân trang | `id`, `username`, `fullName`, `email`, `status`, `lastLoginAt`, `lockedUntil`, `createdAt` | — |
 | **EP-03-45** | `username` 3–50 `^[a-zA-Z0-9._-]+$` · `fullName` 3–100 · `email` 6–100 · `initialPassword` tuỳ chọn, theo `BR-15` — bỏ trống thì sinh ngẫu nhiên 12 ký tự | `201`, kèm `mailSent` — gửi `MAIL-07` | 400 `MSG-61` trùng tên đăng nhập hoặc thư |
@@ -999,7 +889,7 @@ Không có điểm cuối **xoá** tài khoản quản trị — chỉ khoá, đ
 
 ## 7.7. Tenant Admin xem hợp đồng và hoá đơn của chính mình
 
-Ba điểm cuối **phạm vi tenant, chỉ đọc Master**, lọc cứng `tenant_id` = tenant trong mã thông báo — không nhận tham số tenant nào (§1.9). Điều kiện là **giữ vai trò hệ thống**, không phải mã quyền: 38 quyền không có quyền nào về hoá đơn, và `02` §5.8, §11.2 đều viết *"Tenant Admin của chính tenant"*.
+Ba điểm cuối **phạm vi tenant, chỉ đọc Master**, lọc cứng `tenant_id` = tenant trong mã thông báo — không nhận tham số tenant nào (§1.9). Điều kiện là **giữ vai trò hệ thống**, không phải mã quyền: 37 quyền không có quyền nào về hoá đơn, và `02` §5.8, §11.2 đều viết *"Tenant Admin của chính tenant"*.
 
 | Mã | Tham số | Phản hồi |
 |---|---|---|
@@ -1062,7 +952,7 @@ Bốn mươi mốt điểm cuối trên mười bảng của MOD-05 (`05` §2). 
 
 - **Mã không sửa được sau khi lưu.** `deptCode`, `positionCode`, `roleCode`, `username` gửi lên ở `PUT` **bị bỏ qua** — `02` SCR-31, 32, 34, 36 đều ghi *"không sửa sau khi lưu"*. Mã là thứ người dùng và dữ liệu khác bám vào.
 - **Mọi thay đổi quyền có hiệu lực ngay.** `EP-05-19`, `EP-05-27`, `EP-05-30`, `EP-05-31`, `EP-05-32`, `EP-05-34` gọi `PermissionCacheService.evict` **trong cùng giao dịch nghiệp vụ** — người bị gỡ quyền bị từ chối ngay ở lượt gọi kế tiếp, không chờ hết 8 giờ (`CH-13`, `ADR-19`, `RR-16`).
-- **Nhật ký `tenant_audit_logs`** ghi `ORG_CHANGE`, `ROLE_CHANGE`, `PERMISSION_CHANGE`, `USER_CREATE`, `USER_LOCK`, `USER_RESET_PASSWORD`, `USER_EXPORT_DATA`, `USER_ANONYMIZE`, `USER_IMPORT`, `BRANDING_CHANGE` đúng danh mục `06` §5.12.
+- **Nhật ký `tenant_audit_logs`** ghi `ORG_CHANGE`, `ROLE_CHANGE`, `PERMISSION_CHANGE`, `USER_CREATE`, `USER_LOCK`, `USER_RESET_PASSWORD`, `USER_EXPORT_DATA`, `USER_ANONYMIZE`, `USER_IMPORT`, `BRANDING_CHANGE` đúng danh mục `06` §5.11.
 
 ## 8.1. Cấp tổ chức — `SCR-30`
 
@@ -1132,7 +1022,7 @@ Thêm từ `02` SCR-32: `positionCode` 2–30 `^[A-Z0-9_-]+$` · `positionName` 
 | `roleName` | string | ✅ | ≤ 100 ký tự | `roles.role_name` |
 | `description` | string | ⬜ | ≤ 500 ký tự | `roles.description` |
 
-Thêm từ `02` SCR-34: `roleCode` 2–30 `^[A-Z0-9_]+$` · `roleName` 2–100. Thân còn nhận `permissionCodes: ["TICKET_CREATE", "TICKET_VIEW_OWN"]` — **chỉ mã trong 38 quyền**, mã lạ → 400. **`isSystem` không có trong thân yêu cầu**: không đường nào tạo ra vai trò hệ thống thứ hai (`02` SCR-34, `BR-26`). **Không có điểm cuối tạo quyền** (`BR-27`). `permissionCodes` rỗng là **hợp lệ** — `MSG-80` chỉ là câu hỏi xác nhận ở giao diện, máy chủ không chặn.
+Thêm từ `02` SCR-34: `roleCode` 2–30 `^[A-Z0-9_]+$` · `roleName` 2–100. Thân còn nhận `permissionCodes: ["TICKET_CREATE", "TICKET_VIEW_OWN"]` — **chỉ mã trong 37 quyền**, mã lạ → 400. **`isSystem` không có trong thân yêu cầu**: không đường nào tạo ra vai trò hệ thống thứ hai (`02` SCR-34, `BR-26`). **Không có điểm cuối tạo quyền** (`BR-27`). `permissionCodes` rỗng là **hợp lệ** — `MSG-80` chỉ là câu hỏi xác nhận ở giao diện, máy chủ không chặn.
 
 | Mã | Tham số / thân | Phản hồi | Lỗi riêng |
 |---|---|---|---|
@@ -1141,7 +1031,7 @@ Thêm từ `02` SCR-34: `roleCode` 2–30 `^[A-Z0-9_]+$` · `roleName` 2–100. 
 | **EP-05-18** | Bảng trên + `permissionCodes` | `201`. Nút *Nhân bản* ở `SCR-33` **không cần điểm cuối riêng**: giao diện đọc `EP-05-17` rồi mở `SCR-34` với dữ liệu chép sẵn, bấm *Lưu* mới gọi điểm cuối này (`02` SCR-33 *"mở SCR-34 với dữ liệu đã chép"*) | 400 `MSG-61` |
 | **EP-05-19** | Bảng trên bỏ mã + `permissionCodes` — **ghi lại toàn bộ** `role_permissions` | Vai trò sau khi sửa; nhật ký `PERMISSION_CHANGE` kèm danh sách quyền thêm và bớt; xoá bộ đệm quyền của **mọi người đang giữ vai trò** | Vai trò hệ thống → **403 `MSG-30`** (`BR-26`) · 400 `MSG-61` |
 | **EP-05-20** | — | `data: null`; `role_permissions` xoá theo khoá ngoại dây chuyền | 422 `MSG-79` còn người giữ, **kèm danh sách tên** (`BR-25`) · vai trò hệ thống → 403 `MSG-30` |
-| **EP-05-21** | — | 38 quyền gom **9 nhóm** như `01` Phụ lục A.1: `[{ group, permissions: [{ code, name, description }] }]`. Tên và mô tả theo ngôn ngữ của `Accept-Language` | — |
+| **EP-05-21** | — | 37 quyền gom **9 nhóm** như `01` Phụ lục A.1: `[{ group, permissions: [{ code, name, description }] }]`. Tên và mô tả theo ngôn ngữ của `Accept-Language` | — |
 
 ## 8.5. Nhân viên — `SCR-35`, `SCR-36`
 
@@ -1166,7 +1056,7 @@ Thêm từ `02` SCR-36: `username` 3–50 `^[a-zA-Z0-9._-]+$`, duy nhất **tron
 | **EP-05-23** | Như `EP-05-22` | Tệp `xlsx` | — |
 | **EP-05-24** | — | Hồ sơ đủ trường, `roles[]`, `effectivePermissions[]` *(hợp các tập quyền — khối xem trước ở `SCR-36-M1`)*, `managedDepartments[]` *(các đơn vị người này làm trưởng)* | — |
 | **EP-05-26** | Bảng trên, bỏ `username` | Hồ sơ sau khi sửa. Đổi đơn vị hoặc chức danh **không đổi bước đã giao** (`BR-81`). Đổi chức danh **không tự đổi vai trò** — giao diện hỏi rồi gọi `EP-05-31` nếu người dùng chọn áp vai trò mặc định mới (`02` SCR-36) | 400 `MSG-61` trùng thư |
-| **EP-05-27** | `{ "targetStatus": "LOCKED", "reason": "…" }` — `targetStatus` ∈ `LOCKED` *(khoá)* · `ACTIVE` *(mở khoá — chỉ từ `LOCKED`)*; `reason` bắt buộc 5–500 khi khoá. **`INACTIVE` không nhận ở đây** — đó là xoá mềm khi nghỉ việc, qua `EP-05-30` (`06` §5.10) | Người dùng sau khi đổi. Khoá: **xoá bộ đệm quyền** — lượt gọi kế tiếp của người đó nạp lại tập quyền, thấy tài khoản không còn `ACTIVE` và bị từ chối **403 `MSG-12`**, và người đó **bị loại khỏi nhóm ứng viên** ở mọi lần phân công sau (`BR-44` giai đoạn 3, `FR-25` kịch bản 2) | 422 `MSG-81` — là người cuối cùng giữ vai trò hệ thống đang hoạt động (`BR-30`) |
+| **EP-05-27** | `{ "targetStatus": "LOCKED", "reason": "…" }` — `targetStatus` ∈ `LOCKED` *(khoá)* · `ACTIVE` *(mở khoá — chỉ từ `LOCKED`)*; `reason` bắt buộc 5–500 khi khoá. **`INACTIVE` không nhận ở đây** — đó là xoá mềm khi nghỉ việc, qua `EP-05-30` (`06` §5.9) | Người dùng sau khi đổi. Khoá: **xoá bộ đệm quyền** — lượt gọi kế tiếp của người đó nạp lại tập quyền, thấy tài khoản không còn `ACTIVE` và bị từ chối **403 `MSG-12`**, và người đó **bị loại khỏi nhóm ứng viên** ở mọi lần phân công sau (`BR-44` giai đoạn 3, `FR-25` kịch bản 2) | 422 `MSG-81` — là người cuối cùng giữ vai trò hệ thống đang hoạt động (`BR-30`) |
 | **EP-05-28** | — | Đặt `locked_until = null`, `failed_login_attempts = 0` | — |
 | **EP-05-30** | `{ "reason": "…" }` 5–500 | `data: null`. **Xoá mềm**: `deleted_at`, `status = INACTIVE` — mọi đơn và nhật ký cũ vẫn hiện đúng tên (`BR-28`) | 422 `MSG-81` · 422 `MSG-83` đang là trưởng đơn vị |
 
@@ -1412,7 +1302,7 @@ Vì mã thông báo **không mang quyền**, trình duyệt cần một chỗ đ
 }
 ```
 
-`permissions` đọc qua **cùng bộ đệm** mà `@PreAuthorize` dùng — menu và máy chủ không bao giờ lệch nhau quá TTL. Đây vẫn chỉ là lớp **trải nghiệm**: máy chủ kiểm lại ở mọi điểm cuối (`04` §5.5, `NFR-14`). `modules` là `features_json` của gói (`FR-75`). `isTenantAdmin` để hiện mục *Hoá đơn* và `SCR-28` — hai chỗ duy nhất kiểm theo vai trò (§1.6).
+`permissions` đọc qua **cùng bộ đệm** mà `@PreAuthorize` dùng — menu và máy chủ không bao giờ lệch nhau quá TTL. Đây vẫn chỉ là lớp **trải nghiệm**: máy chủ kiểm lại ở mọi điểm cuối (`04` §5.5, `NFR-14`). `modules` là `features_json` của gói (`FR-75`). `isTenantAdmin` để hiện mục *Hoá đơn* — chỗ duy nhất kiểm theo vai trò (§1.6).
 
 | Mã | Tham số / thân | Phản hồi | Lỗi riêng |
 |---|---|---|---|
@@ -1690,9 +1580,9 @@ Xuất bản lại bản `ARCHIVED` *(nút "Xuất bản lại")* đi cùng đư
 
 # 12. MOD-08 TICKET — ĐƠN TỪ VÀ XỬ LÝ
 
-Module lớn nhất — 17 FR, 9 bảng, 45 điểm cuối — và là nơi **mọi tuỳ biến của tenant hội tụ và chạy thật**: mẫu đơn của MOD-06 thành biểu mẫu, quy trình của MOD-07 thành danh sách bước, cây tổ chức của MOD-05 thành người xử lý. Ba điều `05` §2 ghi *"phải làm đúng, không thương lượng"* quyết định hình dạng điểm cuối:
+Module lớn nhất — 15 FR, 7 bảng, 37 điểm cuối — và là nơi **mọi tuỳ biến của tenant hội tụ và chạy thật**: mẫu đơn của MOD-06 thành biểu mẫu, quy trình của MOD-07 thành danh sách bước, cây tổ chức của MOD-05 thành người xử lý. Ba điều `05` §2 ghi *"phải làm đúng, không thương lượng"* quyết định hình dạng điểm cuối:
 
-1. **Bốn giai đoạn `BR-44` đúng thứ tự** — giải nhóm → **thay thế** người đang uỷ quyền → loại trừ → áp luật chọn — chạy ở mọi điểm cuối sinh hoặc chuyển bước: `EP-08-07`, `EP-08-16`, `EP-08-27`, và khi quyết đề nghị huỷ bỏ qua bước. **`EP-08-20` chuyển tiếp chạy giai đoạn 2 và 3** — người nhận do người chuyển chỉ định nên không có giai đoạn 1 và 4, nhưng uỷ quyền và loại trừ vẫn áp (`01` FR-56, `02` UC-F07 E3).
+1. **Bốn giai đoạn `BR-44` đúng thứ tự** — giải nhóm → **thay thế** người đang uỷ quyền → loại trừ → áp luật chọn — chạy ở mọi điểm cuối sinh hoặc chuyển bước: `EP-08-07`, `EP-08-16`, `EP-08-27`. **`EP-08-20` chuyển tiếp chạy giai đoạn 2 và 3** — người nhận do người chuyển chỉ định nên không có giai đoạn 1 và 4, nhưng uỷ quyền và loại trừ vẫn áp (`01` FR-56, `02` UC-F07 E3).
 2. **Hai chỗ khoá bi quan** — con trỏ chia đều (`BR-45`) và bộ đếm mã đơn (`BR-49`) — nằm trong `EP-08-07` và các điểm cuối chuyển bước.
 3. **Khoá lạc quan trên `tickets.version`** — mọi thao tác xử lý gửi kèm `version`, người sau nhận **409** (§1.7).
 
@@ -1704,7 +1594,7 @@ Module lớn nhất — 17 FR, 9 bảng, 45 điểm cuối — và là nơi **m�
 
 **Mọi thao tác xử lý gửi `version`** — đọc từ `EP-08-14`. Lệch → 409 với mã đúng ngữ cảnh, kèm **ai đã làm gì lúc nào** trong `error.message` để giao diện hiện rồi tải lại.
 
-**Chi tiết đơn trả luôn `allowedActions`** — danh sách thao tác người gọi làm được *ngay bây giờ*: `APPROVE`, `REJECT`, `REQUEST_REVISION`, `FORWARD`, `REASSIGN`, `RECALL`, `CANCEL_REQUEST`, `TRANSFER_REQUEST`, `RESUBMIT`, `CLAIM`, `RELEASE`, `ADD_ATTACHMENT`. Giao diện chỉ render nút có trong danh sách — **không tự suy điều kiện** — nhưng mọi điểm cuối vẫn kiểm lại (`04` §5.5).
+**Chi tiết đơn trả luôn `allowedActions`** — danh sách thao tác người gọi làm được *ngay bây giờ*: `APPROVE`, `REJECT`, `REQUEST_REVISION`, `FORWARD`, `REASSIGN`, `RECALL`, `RESUBMIT`, `CLAIM`, `RELEASE`, `ADD_ATTACHMENT`. Giao diện chỉ render nút có trong danh sách — **không tự suy điều kiện** — nhưng mọi điểm cuối vẫn kiểm lại (`04` §5.5).
 
 ## 12.1. Soạn và gửi đơn — `SCR-51`, `SCR-52`
 
@@ -1771,13 +1661,13 @@ Năm danh sách, **mỗi phạm vi xem một điểm cuối và một quyền** 
 | **EP-08-08** | Toàn bộ đơn của tenant. Bỏ nháp của người khác | `submittedAt` giảm dần |
 | **EP-08-09** | `creator_user_id` = người gọi, **kể cả nháp** — nguồn của khối *Tiếp tục đơn nháp* ở `SCR-51` và thẻ *Đơn tôi gửi* ở `SCR-29` | `submittedAt` giảm dần, nháp theo `updatedAt` |
 | **EP-08-10** | Bước **đang** giao cho người gọi và chưa xong. `delegationId` lọc bước về tay người gọi do uỷ quyền — đích của *"số bước đã chuyển"* ở `SCR-57` | **Quá hạn lên đầu**, rồi hạn gần nhất, rồi ưu tiên giảm dần (`02` SCR-53 mục g) |
-| **EP-08-11** | Đơn người gọi gửi **hoặc** từng xử lý ít nhất một bước (`FR-48` kịch bản 1). Nhận thêm `processedBy` — `SCR-60` mở danh sách đơn một người đã xử lý | `submittedAt` giảm dần |
+| **EP-08-11** | Đơn người gọi gửi **hoặc** từng xử lý ít nhất một bước (`FR-48` kịch bản 1) | `submittedAt` giảm dần |
 | **EP-08-12** | Đơn của người gửi thuộc đơn vị mà người gọi **thật sự là `manager_id`**, gồm đơn vị con. Có quyền mà không phụ trách đơn vị được hỏi → **403 `MSG-30`** (`BR-76`, `04` §4.5) | `submittedAt` giảm dần |
 | **EP-08-13** | Nhận `scope` ∈ `mine` · `assigned` · `related` · `department` · `all` cùng bộ tham số của danh sách tương ứng; **phạm vi vẫn kiểm theo quyền xem** — `REPORT_EXPORT` không mở rộng phạm vi, chỉ cho phép xuất. Tệp `xlsx` đúng bộ lọc | — |
 
 | Mã | Tham số | Phản hồi | Lỗi riêng |
 |---|---|---|---|
-| **EP-08-14** | — | Đơn: `ticketCode`, `status`, `priority`, `version`, `revisionCount`, `submissionRound`, `form { id, formCode, formName, version, category { id, categoryName } }` *(đúng phiên bản đơn neo vào — `BR-31`; `category` `null` khi chưa phân loại)*, `currentStepId`, `fields[]` kèm `values`, `steps[]` *(mọi bước, cả `SKIPPED` và `FORWARDED`; `assignee`, `delegatedFrom` — **hiện cả hai tên khi xử lý theo uỷ quyền**, `BR-57`)*, `attachments[]`, `pendingRequests` *(có đề nghị huỷ hay chuyển việc đang chờ)*, `allowedActions[]` | Ngoài phạm vi xem → **404 `MSG-32`**, không phân biệt với đơn không tồn tại (`02` SCR-53) |
+| **EP-08-14** | — | Đơn: `ticketCode`, `status`, `priority`, `version`, `revisionCount`, `submissionRound`, `form { id, formCode, formName, version, category { id, categoryName } }` *(đúng phiên bản đơn neo vào — `BR-31`; `category` `null` khi chưa phân loại)*, `currentStepId`, `fields[]` kèm `values`, `steps[]` *(mọi bước, cả `SKIPPED` và `FORWARDED`; `assignee`, `delegatedFrom` — **hiện cả hai tên khi xử lý theo uỷ quyền**, `BR-57`)*, `attachments[]`, `allowedActions[]` | Ngoài phạm vi xem → **404 `MSG-32`**, không phân biệt với đơn không tồn tại (`02` SCR-53) |
 | **EP-08-15** | `round` — vòng nộp, mặc định tất cả | `ticket_approval_logs` theo thời gian: `action`, `actor`, `onBehalfOf`, `comment`, `actionDate`, `stepName`, `submissionRound` — **chỉ đọc**, bảng nhật ký không có đường sửa (`NFR-17`) | Như `EP-08-14` |
 
 ## 12.3. Xử lý bước — `SCR-54-M1` → `SCR-54-M5`
@@ -1822,16 +1712,13 @@ Phản hồi: đơn sau xử lý như `EP-08-14`. **Lỗi:** 409 **`MSG-96`** �
 | Mã | Thân | Xử lý | Lỗi riêng |
 |---|---|---|---|
 | **EP-08-21** | `q` · phân trang | Người **trong đơn vị người gọi phụ trách**, `ACTIVE`, khác người đang giữ, kèm `openStepCount` — số việc đang tồn, để chọn người rảnh (`02` SCR-54-M5) | — |
-| **EP-08-22** | `{ "version", "toUserId", "reason" }` — `reason` 5–2000 | Cập nhật `assignee_user_id`; ghi `REASSIGN` kèm người cũ, người mới, lý do; người mới được `TICKET_ASSIGNED`, người cũ được `REQUEST_DECIDED`. **Cùng điểm cuối dùng cho bước luật *giao tay*** (`MANUAL`) đang chưa có người: khi đó điều kiện là trưởng đơn vị của **bộ phận phụ trách bước**, hoặc của người gửi nếu bước không gắn bộ phận | 422 `MSG-100` người nhận ngoài đơn vị mình phụ trách (`BR-66`) · 409 `MSG-96` |
+| **EP-08-22** | `{ "version", "toUserId", "reason" }` — `reason` 5–2000 | Cập nhật `assignee_user_id`; ghi `REASSIGN` kèm người cũ, người mới, lý do; người mới được `TICKET_ASSIGNED`, người cũ được `REQUEST_DECIDED` (`NOTI-11`). **Cùng điểm cuối dùng cho bước luật *giao tay*** (`MANUAL`) đang chưa có người: khi đó điều kiện là trưởng đơn vị của **bộ phận phụ trách bước**, hoặc của người gửi nếu bước không gắn bộ phận | 422 `MSG-100` người nhận ngoài đơn vị mình phụ trách (`BR-66`) · 409 `MSG-96` |
 
-## 12.4. Thu hồi, đề nghị huỷ, xin chuyển việc — `SCR-54-M6` → `SCR-54-M8`
+## 12.4. Thu hồi — `SCR-54-M6`
 
 | Mã | Thân | Xử lý | Lỗi riêng |
 |---|---|---|---|
-| **EP-08-23** | `{ "version", "reason" }` — `reason` ≤ 500, tuỳ chọn | Chỉ khi `PENDING` **và chưa bước nào được xử lý** — chưa có `APPROVE`, `REJECT`, `REQUEST_REVISION`. **Xoá** các `ticket_steps` chưa xử lý — **xoá trước** các `ticket_transfer_requests` gắn với những bước đó, trong cùng giao dịch, vì khoá ngoại #47 là `RESTRICT` (`06` §4); lịch sử đề nghị còn ở `ticket_approval_logs`; đơn → `RECALLED`, **giữ `ticket_code`**; ghi `RECALL`. Người được giao **không còn thấy** việc trong danh sách chờ (`FR-47` kịch bản 1). Đơn `RECALLED` sửa và gửi lại được qua `EP-08-04`, `EP-08-07` | 422 **`MSG-101`** — đã có bước được xử lý; gợi ý gửi đề nghị huỷ (`BR-54`, `FR-47` kịch bản 2) · đơn không còn `PENDING` → 409 `MSG-34` |
-| **EP-08-24** | `{ "reason" }` — **bắt buộc** 5–2000 | Chỉ khi `PENDING` **và đã có ít nhất một bước được xử lý**. Ghi `ticket_cancel_requests` `PENDING` — cột sinh `pending_ticket_id` ép **một đề nghị đang chờ mỗi đơn**; ghi `CANCEL_REQUEST`; người đang giữ đơn được `CANCEL_REQUESTED` (`NOTI-10`). **Đơn vẫn `PENDING`, vẫn chạy bình thường** — không có trạng thái *chờ huỷ* (`06` §1.1) | 422 **`MSG-102`** đã có đề nghị huỷ đang chờ · chưa bước nào được xử lý → 422 **`MSG-114`** gợi ý thu hồi · đơn không còn `PENDING` → 409 `MSG-34` |
-| **EP-08-25** | `q` | Người **cùng đơn vị** với người gọi, `ACTIVE`, khác chính mình — ô *người đề xuất nhận* | — |
-| **EP-08-26** | `{ "proposedUserId", "reason" }` — `proposedUserId` tuỳ chọn, rỗng = để trưởng đơn vị chọn; `reason` **bắt buộc** 5–2000 | Ghi `ticket_transfer_requests` `PENDING` gắn **bước hiện tại** — cột sinh `pending_step_id` ép một đề nghị mỗi bước; ghi `TRANSFER_REQUEST`; trưởng đơn vị được `TRANSFER_REQUESTED` (`NOTI-09`). **Trong lúc chờ, việc vẫn thuộc người đề nghị** | 422 **`MSG-103`** đơn vị chưa có trưởng · đã có đề nghị đang chờ cho bước này → 422 **`MSG-115`** |
+| **EP-08-23** | `{ "version", "reason" }` — `reason` ≤ 500, tuỳ chọn | Chỉ khi `PENDING` **và chưa bước nào được xử lý** — chưa có `APPROVE`, `REJECT`, `REQUEST_REVISION`. **Xoá** các `ticket_steps` chưa xử lý; đơn → `RECALLED`, **giữ `ticket_code`**; ghi `RECALL`. Người được giao **không còn thấy** việc trong danh sách chờ (`FR-47` kịch bản 1). Đơn `RECALLED` sửa và gửi lại được qua `EP-08-04`, `EP-08-07` | 422 **`MSG-101`** — đã có bước được xử lý (`BR-54`, `FR-47` kịch bản 2) · đơn không còn `PENDING` → 409 `MSG-34` |
 
 ## 12.5. Hiệu chỉnh và gửi lại — `SCR-55`
 
@@ -1857,7 +1744,7 @@ Trường hợp minh hoạ ở `02` §9.2: đơn nghỉ 10 ngày bị yêu cầu
 
 ### EP-08-46 · `POST /api/t/tickets/{id}/cancel` — người gửi tự huỷ đơn đang chờ hiệu chỉnh
 
-`02` UC-F08 A2 và nút *Huỷ đơn* ở SCR-55. Ở `REVISION_REQUESTED` người gửi **không** thu hồi được (`EP-08-23` đòi `PENDING`) và **không** đề nghị huỷ được (`EP-08-24` đòi `PENDING`) — thiếu điểm cuối này thì lối ra duy nhất là gửi lại.
+`02` UC-F08 A2 và nút *Huỷ đơn* ở SCR-55. Ở `REVISION_REQUESTED` người gửi **không** thu hồi được (`EP-08-23` đòi `PENDING`) — thiếu điểm cuối này thì lối ra duy nhất là gửi lại.
 
 Thân `{ "version": 5 }`. Điều kiện: người gửi, đơn `REVISION_REQUESTED`. **Xử lý — một giao dịch:** đơn → `CANCELLED`, `completed_at` · mọi bước chưa xử lý → `SKIPPED` · ghi `ticket_approval_logs` `CANCEL` · người đã yêu cầu hiệu chỉnh nhận `TICKET_CANCELLED` (`NOTI-13`) — chỉ trong ứng dụng, không thư. **Không hoàn tác được** — giao diện hỏi xác nhận bằng `MSG-117`.
 
@@ -1873,22 +1760,7 @@ Thân `{ "version": 5 }`. Điều kiện: người gửi, đơn `REVISION_REQUES
 | **EP-08-29** | `{ "version" }` | **Khoá dòng `ticket_steps`** (`SELECT … FOR UPDATE`) → kiểm vẫn chưa ai nhận và người gọi vẫn thuộc nhóm → `assignee_user_id` = người gọi, `IN_PROGRESS`, `started_at`; ghi `CLAIM` kèm danh sách ứng viên lúc đó. Việc biến khỏi hàng đợi của mọi người khác | 409 **`MSG-97`** kèm tên người đã nhận |
 | **EP-08-30** | `{ "version" }` | Chỉ khi đã nhận **mà chưa có thao tác xử lý**: `assignee_user_id = null`, `WAITING`, `started_at = null`; việc về hàng đợi. Ghi nhật ký hành động `RELEASE` — giá trị thuộc `CHECK` của `ticket_approval_logs.action` (`06` §3.3.21) | 409 `MSG-96` đã có thao tác xử lý |
 
-## 12.7. Đề nghị chờ tôi quyết định — `SCR-56`
-
-Hai loại đề nghị, hai cặp điểm cuối, vì **người có thẩm quyền khác nhau**: đề nghị chuyển việc do **trưởng đơn vị** của người đề nghị quyết (`TICKET_REASSIGN`); đề nghị huỷ do **người đang giữ đơn** quyết (`TICKET_CANCEL`) (`02` §11.2 nhóm F). `SCR-56` ghép hai danh sách ở trình duyệt.
-
-| Mã | Tham số / thân | Xử lý | Lỗi riêng |
-|---|---|---|---|
-| **EP-08-31** | `status` ∈ `PENDING` · `DECIDED` · phân trang | Đề nghị chuyển việc của người thuộc đơn vị người gọi làm trưởng: `ticket`, `requester`, `proposedUser` kèm `openStepCount`, `reason`, `createdAt`; ở tab đã quyết thêm `decidedBy`, `decisionNote` | — |
-| **EP-08-32** | `{ "toUserId", "note" }` — `toUserId` điền sẵn người đề xuất, đổi được, **chỉ trong đơn vị mình phụ trách**; `note` ≤ 500 | **Một giao dịch:** đề nghị phải còn `PENDING` → `ticket_steps.assignee_user_id` = người nhận → đề nghị `APPROVED`, `assigned_user_id` = người nhận **thực tế**, `decided_by`, `decided_at` → ghi `REASSIGN` → người nhận `TICKET_ASSIGNED`, người đề nghị `REQUEST_DECIDED` (`NOTI-11`) | 409 **`MSG-105`** đã được quyết · 422 `MSG-100` người nhận ngoài đơn vị |
-| **EP-08-33** | `{ "reason" }` — **bắt buộc** 5–2000 | Đề nghị `REJECTED`, `decision_note`; ghi `REQUEST_DECLINED`; **việc vẫn thuộc người cũ**; người đề nghị được `REQUEST_DECIDED` kèm lý do | 409 `MSG-105` |
-| **EP-08-34** | Như `EP-08-31` | Đề nghị huỷ của đơn mà người gọi **đang giữ bước hiện tại** | — |
-| **EP-08-35** | `{ "note" }` — tuỳ chọn | **Một giao dịch:** đơn → `CANCELLED`, `completed_at` · mọi bước chưa xử lý → `SKIPPED` · đề nghị `APPROVED` · ghi `CANCEL` · người gửi `REQUEST_DECIDED`. **Không hoàn tác được** (`FR-58` kịch bản 2) | 409 `MSG-105` |
-| **EP-08-36** | `{ "reason" }` — **bắt buộc** 5–2000 | Đề nghị `REJECTED`; ghi `REQUEST_DECLINED`; **đơn chạy tiếp bình thường**; người gửi `REQUEST_DECIDED` kèm lý do (`FR-58` kịch bản 3) | 409 `MSG-105` |
-
-Đề nghị còn `PENDING` mà bước hoặc đơn **đã kết thúc bằng đường khác** — bước được duyệt, đơn bị từ chối — tự chuyển `CANCELLED` trong cùng giao dịch của thao tác kết thúc đó (`06` §5.9); người đề nghị không phải chờ vô hạn. **Đơn bị thu hồi** thì đề nghị chuyển việc của các bước bị xoá **bị xoá** theo `EP-08-23`, không chuyển `CANCELLED`.
-
-## 12.8. Uỷ quyền phê duyệt — `SCR-57`
+## 12.7. Uỷ quyền phê duyệt — `SCR-57`
 
 | Trường | Kiểu JSON | Bắt buộc | Ràng buộc | Cột |
 |---|---|:---:|---|---|
@@ -1908,7 +1780,7 @@ Thêm từ `02` SCR-57: `toUserId` người `ACTIVE`, chưa xoá mềm · `fromD
 | **EP-08-41** | — | `is_active = false` — từ thời điểm đó bước mới giao lại cho người uỷ quyền | — |
 | **EP-08-42** | — | `data: null` — chỉ uỷ quyền *sắp tới* **chưa phát sinh bước nào**; đã phát sinh thì chỉ còn huỷ sớm | 409 `MSG-34` đã phát sinh bước |
 
-## 12.9. Tệp đính kèm — `SCR-52`, `SCR-54`, `SCR-55`
+## 12.8. Tệp đính kèm — `SCR-52`, `SCR-54`, `SCR-55`
 
 | Mã | Tham số / thân | Xử lý | Lỗi riêng |
 |---|---|---|---|
@@ -1926,21 +1798,19 @@ MOD-10 **không sở hữu bảng nào và không ghi gì** (`05` §2). Mọi s�
 - **Phạm vi dữ liệu theo quyền xem đơn** (`BR-74`, `BR-58`): có `TICKET_VIEW_ALL` thì toàn tenant; chỉ `TICKET_VIEW_DEPT` thì **đơn vị mình thật sự làm trưởng**, gồm đơn vị con (`BR-76`); không có cả hai thì chỉ đơn của chính mình. Cột *lọc theo* ở §2 ghi hai quyền này. Tham số `departmentId` ngoài phạm vi → **403 `MSG-30`**.
 - **Xuất tệp là đúng dữ liệu đang hiển thị theo bộ lọc**, không phải toàn bộ dữ liệu (`FR-67` kịch bản 1); không có `REPORT_EXPORT` → 403 dù nút đã ẩn (`FR-67` kịch bản 2).
 
-Báo cáo tenant (`EP-10-07` → `EP-10-10`) bị chặn **403 `MSG-31`** khi gói tắt mô-đun `report` (§1.11). Bảng điều khiển không bị chặn.
+Báo cáo tenant (`EP-10-07`, `EP-10-08`) bị chặn **403 `MSG-31`** khi gói tắt mô-đun `report` (§1.11). Bảng điều khiển không bị chặn.
 
-## 13.1. Phạm vi nền tảng — `SCR-10`, `SCR-26`, `SCR-27`
+## 13.1. Phạm vi nền tảng — `SCR-10`, `SCR-26`
 
 | Mã | Tham số | Phản hồi |
 |---|---|---|
 | **EP-10-01** | `period` ∈ `MONTH` · `QUARTER` · `YEAR` · `from`, `to` | Thẻ số: tenant theo 7 trạng thái, doanh thu kỳ *(chỉ hoá đơn `PAID`)*, hoá đơn chưa thu. Bốn danh sách cảnh báo **luôn phản ánh hiện tại**, không theo kỳ: khởi tạo lỗi · vượt hạn mức · phiên bản cấu trúc cũ · sắp hết hạn trong 30 ngày (`02` SCR-10) |
 | **EP-10-02** | `from`, `to` — ≤ 24 tháng · `packageId` lặp được · `month` — nhấp một cột lọc chi tiết về tháng đó | `summary { collected, outstanding, invoiceCount }` · `byMonth[]` · `byPackage[]` · `unpaidInvoices[]`. **Doanh thu chỉ tính hoá đơn đã thu** (`FR-65`); VND làm tròn đồng, chưa gồm thuế GTGT (`BR-83`) |
 | **EP-10-03** | Như `EP-10-02` | Tệp `xlsx` **ba trang tính**: tổng hợp · theo tháng · chi tiết hoá đơn |
-| **EP-10-04** | `from`, `to` · `packageId` | Theo tháng: tenant mới *(`effective_date` trong tháng)*, hết hạn, gia hạn *(kỳ hợp đồng `RENEW` được thu)*, chấm dứt (`FR-66`). Nhấp một tháng → `SCR-13` lọc theo khoảng tháng |
-| **EP-10-05** | Như `EP-10-04` | Tệp `xlsx` |
 
 Bộ khoảng thời gian sai — ngày đầu sau ngày cuối, hoặc quá 24 tháng — trả **400 `MSG-58`** với `error.fields` trỏ ô ngày.
 
-## 13.2. Phạm vi tenant — `SCR-29`, `SCR-59`, `SCR-60`
+## 13.2. Phạm vi tenant — `SCR-29`, `SCR-59`
 
 ### EP-10-06 · `GET /api/t/dashboard` — bảng điều khiển cộng dồn theo quyền
 
@@ -1950,10 +1820,10 @@ Mọi người đã đăng nhập gọi được; **nội dung là tổng các k
 |---|---|---|
 | `mine` | Luôn | Việc chờ tôi xử lý *(số, số quá hạn, 5 việc gần hạn nhất)* · cảnh báo quá hạn từ `FR-61` |
 | `myTickets` | `TICKET_VIEW_OWN` | Đơn tôi gửi đang chạy · cần hiệu chỉnh kèm số lần còn lại · 5 đơn gần nhất |
-| `department` | `TICKET_VIEW_DEPT` **và** là `manager_id` ít nhất một đơn vị | Đơn đang chạy, quá hạn, hoàn tất tháng này của đơn vị đang xem · đơn quá hạn trong đơn vị · đề nghị chờ tôi quyết định |
+| `department` | `TICKET_VIEW_DEPT` **và** là `manager_id` ít nhất một đơn vị | Đơn đang chạy, quá hạn, hoàn tất tháng này của đơn vị đang xem · đơn quá hạn trong đơn vị |
 | `tenant` | `TICKET_VIEW_ALL` | Nhân viên trên hạn mức, số đơn vị, đơn tháng này, mẫu đơn đang dùng |
 | `configWarnings` | Giữ vai trò hệ thống | Đơn không giải được người xử lý đã chuyển về Tenant Admin (`NOTI-12`) · bước giải ra nhiều người mà chưa chọn luật |
-| `reportLinks` | `REPORT_VIEW` | Đường vào `SCR-59`, `SCR-60` |
+| `reportLinks` | `REPORT_VIEW` | Đường vào `SCR-59` |
 
 Khối không đủ quyền **không có trong phản hồi** — không trả rỗng, không trả `null` — để không lộ rằng khối đó tồn tại.
 
@@ -1961,8 +1831,6 @@ Khối không đủ quyền **không có trong phản hồi** — không trả r
 |---|---|---|
 | **EP-10-07** | `from`, `to` theo `submittedAt`, ≤ 24 tháng · `departmentId` lặp được, gồm đơn vị con, **chỉ trong phạm vi** · `categoryId` · `formCode` — **gom mọi phiên bản** cùng mã · `status` lặp được | `summary` · `byDepartment[]` · `byCategory[]` · `byStatus[]` · `byForm[]` kèm số đơn, tỷ lệ duyệt, thời gian trung bình (`FR-63`). Nhấp một thanh là thêm bộ lọc — gọi lại cùng điểm cuối |
 | **EP-10-08** | Như `EP-10-07` | Tệp `xlsx` **bốn trang tính**: tổng hợp · theo đơn vị · theo lĩnh vực · chi tiết theo mẫu đơn |
-| **EP-10-09** | `from`, `to` theo `completedAt` · `departmentId` · `formCode` | `summary { avgTicketHours, rejectRate, revisionRate }` · `byAssignee[]` — mỗi người xử lý: số bước, thời gian xử lý trung bình từ `started_at` tới `completed_at`, số bước quá hạn · `distribution[]` — phân bố thời gian hoàn tất đơn theo khoảng. **Không thống kê theo số thứ tự bước**: các đơn có số bước khác nhau do điều kiện áp dụng, nên *"bước 2"* của hai đơn không cùng nghĩa (`BR-72`, `FR-64` kịch bản 2) |
-| **EP-10-10** | Như `EP-10-09` | Tệp `xlsx` **ba trang tính**: tổng hợp · theo người xử lý · phân bố |
 
 Tên cột của tệp xuất theo `Accept-Language`; nhãn trường mẫu đơn lấy qua `FormFieldQueryService` của MOD-06 (`05` §2) — nội dung do tenant nhập **không dịch** (`OS-09`).
 
@@ -2109,7 +1977,7 @@ Phản hồi là **cả câu hỏi lẫn câu trả lời** — cùng hình dạ
 
 Sinh từ cột FR của danh mục §2. Cột *Loại* lấy từ `02` §17: FR có màn hình (§17.1) hay xử lý nền (§17.2) — FR-35 ở cả hai. FR nền **cũng có điểm cuối** khi xử lý nền chạy bên trong một thao tác của người dùng: sinh bước (`FR-45`) và chọn người xử lý (`FR-46`) chạy trong `EP-08-07`; kiểm quyền (`FR-28`) và bật tắt mô-đun (`FR-75`) lộ ra ở `EP-04-15`.
 
-**86/86 FR** có ít nhất một điểm cuối.
+**81/81 FR** có ít nhất một điểm cuối.
 
 | FR | Tên | Loại ở `02` §17 | Điểm cuối |
 |---|---|---|---|
@@ -2125,7 +1993,7 @@ Sinh từ cột FR của danh mục §2. Cột *Loại* lấy từ `02` §17: FR
 | FR-10 | Nhật ký thao tác cấp nền tảng | màn hình | EP-03-42, EP-03-43 |
 | FR-11 | Quản lý tài khoản quản trị nền tảng | màn hình | EP-03-44, EP-03-45, EP-03-46, EP-03-47, EP-03-48 |
 | FR-12 | Đăng nhập phạm vi nền tảng | màn hình | EP-04-01, EP-04-07 |
-| FR-13 | Đăng nhập phạm vi tenant và xác lập ngữ cảnh | màn hình | EP-01-03, EP-04-08, EP-04-09 |
+| FR-13 | Đăng nhập phạm vi tenant và xác lập ngữ cảnh | màn hình | EP-04-08, EP-04-09 |
 | FR-14 | Đăng xuất | nền | EP-04-02, EP-04-10 |
 | FR-15 | Đổi mật khẩu | màn hình | EP-04-06, EP-04-14 |
 | FR-16 | Quên mật khẩu và đặt lại | màn hình | EP-04-03, EP-04-04, EP-04-05, EP-04-11, EP-04-12, EP-04-13 |
@@ -2167,19 +2035,15 @@ Sinh từ cột FR của danh mục §2. Cột *Loại* lấy từ `02` §17: FR
 | FR-52 | Chuyển tiếp hoặc trình cấp trên | màn hình | EP-08-19, EP-08-20 |
 | FR-53 | Hiệu chỉnh và gửi lại | màn hình | EP-08-04, EP-08-18, EP-08-27, EP-08-46 |
 | FR-54 | Ghi đè người xử lý | màn hình | EP-08-21, EP-08-22 |
-| FR-55 | Xin chuyển việc được giao | màn hình | EP-08-21, EP-08-25, EP-08-26, EP-08-31, EP-08-32, EP-08-33 |
 | FR-56 | Uỷ quyền phê duyệt | màn hình | EP-08-37, EP-08-38, EP-08-39, EP-08-40, EP-08-41, EP-08-42 |
 | FR-57 | Đính kèm, tải xuống và gỡ tệp | màn hình | EP-08-43, EP-08-44, EP-08-45 |
-| FR-58 | Đề nghị huỷ đơn đang xử lý | màn hình | EP-08-24, EP-08-34, EP-08-35, EP-08-36 |
 | FR-59 | Thông báo trong ứng dụng | màn hình | EP-09-01, EP-09-02, EP-09-03, EP-09-04, EP-03-49 |
 | FR-60 | Thư điện tử theo mốc sự kiện | nền | EP-03-28 |
 | FR-61 | Cảnh báo bước quá hạn | nền | EP-09-01, EP-08-08, EP-08-10, EP-10-06 |
 | FR-62 | Bảng điều khiển theo vai trò | màn hình | EP-10-01, EP-10-06 |
 | FR-63 | Báo cáo đơn theo đơn vị, lĩnh vực, trạng thái | màn hình | EP-10-07 |
-| FR-64 | Báo cáo thời gian xử lý | màn hình | EP-10-09 |
 | FR-65 | Báo cáo doanh thu nền tảng | màn hình | EP-03-24, EP-10-02, EP-10-03 |
-| FR-66 | Báo cáo tăng trưởng tenant | màn hình | EP-10-04, EP-10-05 |
-| FR-67 | Xuất báo cáo ra tệp bảng tính | màn hình | EP-02-02, EP-03-26, EP-03-33, EP-03-43, EP-05-23, EP-08-13, EP-10-03, EP-10-05, EP-10-08, EP-10-10 |
+| FR-67 | Xuất báo cáo ra tệp bảng tính | màn hình | EP-02-02, EP-03-26, EP-03-33, EP-03-43, EP-05-23, EP-08-13, EP-10-03, EP-10-08 |
 | FR-68 | Quản lý tài liệu tri thức | màn hình | EP-11-01, EP-11-02, EP-11-03, EP-11-04, EP-11-06, EP-11-08, EP-11-09 |
 | FR-69 | Phân quyền truy cập tài liệu | màn hình | EP-11-02, EP-11-03, EP-11-05, EP-11-08 |
 | FR-70 | Cấu hình khoá truy cập dịch vụ mô hình ngôn ngữ | màn hình | EP-11-10, EP-11-11, EP-11-12, EP-11-13 |
@@ -2188,7 +2052,6 @@ Sinh từ cột FR của danh mục §2. Cột *Loại* lấy từ `02` §17: FR
 | FR-73 | Đánh giá chất lượng câu trả lời | màn hình | EP-11-17, EP-11-19 |
 | FR-74 | Kiểm soát và chặn vượt hạn mức gói | nền | EP-05-08, EP-05-25, EP-05-37, EP-06-15, EP-08-07, EP-08-43, EP-11-02, EP-11-06, EP-11-18 |
 | FR-75 | Bật/tắt mô-đun theo gói | nền | EP-04-15 |
-| FR-76 | Màn hình kiểm chứng cô lập dữ liệu | màn hình | EP-01-01, EP-01-02, EP-01-03, EP-01-04, EP-01-05 |
 | FR-77 | Nhật ký hoạt động trong phạm vi tenant | màn hình | EP-02-01, EP-02-02 |
 | FR-78 | Chuyển đổi ngôn ngữ giao diện | màn hình | EP-04-15, EP-04-17, EP-04-20 |
 | FR-79 | Xuất và ẩn danh dữ liệu cá nhân của một nhân viên | màn hình | EP-05-33, EP-05-34 |
@@ -2209,36 +2072,35 @@ Những điểm dưới đây không có sẵn ở `01` → `06`; tài liệu n�
 | # | Quyết định | Ở đâu |
 |---|---|---|
 | 1 | **Nhóm trước đăng nhập `/api/t/{code}/auth/*`** gồm 4 điểm cuối đọc mã tenant từ đường dẫn, không nhận mã thông báo — `BR-16` chỉ điều chỉnh yêu cầu *sau* đăng nhập | §1.1, §9.3 |
-| 2 | Một điểm cuối trình diễn `EP-01-03` có `{code}` trên đường dẫn mà vẫn nhận mã thông báo — để chứng minh mã bị bỏ qua | §4 |
-| 3 | Mã HTTP **503** cho dịch vụ ngoài không phản hồi — thêm vào bảy mã của `04` | §1.4 |
-| 4 | Ba ngoại lệ của envelope: IPN theo khuôn VNPay, điểm kiểm tra sức khoẻ theo định dạng Actuator, và luồng tệp; lỗi vẫn trả envelope | §1.3 |
-| 5 | `error.reference` ở lỗi 500; `data.mailSent = false` thay vì tráo thành lỗi khi thư hỏng | §1.3 |
-| 6 | Không dùng `204`; xoá trả `200` với `data: null` | §1.3 |
-| 7 | 404 cho đối tượng ngoài phạm vi xem, 403 cho thao tác không đủ điều kiện | §1.4 |
-| 8 | `page` đếm từ 0; `size` 1–100; `sort` theo danh sách cho phép | §1.5 |
-| 9 | JSON camelCase; thời điểm UTC có `Z`; ngày nghiệp vụ theo giờ Việt Nam | §1.6 |
-| 10 | Giới hạn tần suất: **bộ lọc dùng chung trong `libs/common`, bộ đếm trên Redis**, không dùng middleware của Traefik; ngưỡng ở §1.8 | §1.8 |
-| 11 | Mọi PDF sinh ở trình duyệt bằng jsPDF — không thêm thư viện PDF phía máy chủ | §1.10 |
-| 12 | Mã điểm cuối `EP-<module>-<nn>`, không tái sử dụng | Đầu tài liệu |
-| 13 | Liên kết thanh toán ký HMAC-SHA256, hạn = hạn thanh toán + 30 ngày | §7.8 |
-| 14 | `EP-03-30` đối soát tay có hỏi lại cổng, nhưng quyết định cuối vẫn là của SA kèm ghi chú | §7.4 |
-| 15 | Khởi tạo tenant, nâng cấp cấu trúc, phục hồi chạy nền, trả `202` | §7.2, §7.5 |
-| 16 | Tenant chưa sẵn sàng hoặc đã xoá dữ liệu được đối xử như mã không tồn tại ở màn đăng nhập | §9.3 |
-| 17 | `must_change_password = true` thì máy chủ **chặn mọi điểm cuối** trừ đổi mật khẩu, đăng xuất, `/me` | §9.4 |
-| 18 | Ẩn danh thay `email` bằng `deleted-{id}@invalid` vì cột `NOT NULL` và duy nhất | §8.6 |
-| 19 | Nhập hàng loạt **không giữ trạng thái** giữa bước xem trước và bước xác nhận — gửi lại tệp | §8.7 |
-| 20 | **Sao chép khi sửa** mẫu đơn đang dùng | §11.0 |
-| 21 | `EP-08-22` phục vụ cả bước luật *giao tay* chưa có người | §12.3 |
-| 22 | Tách luật chọn khỏi thân bước (`EP-07-16`) — một điểm cuối một quyền | §10.2 |
-| 23 | Tenant Admin xem hợp đồng, hoá đơn qua `/api/t/billing/**`, kiểm theo **vai trò hệ thống** | §7.7 |
-| 24 | Đường dẫn giữ bốn nhóm của §1.1, **không gắn `/v1`**; Traefik chuyển tới sáu service theo tiền tố sinh từ danh mục, phép kiểm 10 thử khớp | §1.14 |
-| 25 | Tải lên, thay tệp, xử lý lại tài liệu tri thức trả `202`; tiến trình theo dõi bằng **hỏi vòng 5 giây** khi còn tài liệu đang xử lý — cùng khuôn `ADR-11`, không SSE | §14.1 |
-| 26 | Nguồn trích dẫn lưu **bản chụp** lúc trả lời kèm thế hệ tệp; mở lại nguồn thì kiểm lại quyền bằng `EP-11-23`, mọi trường hợp không mở được trả **cùng một** hình dạng | §14.3 |
-| 27 | Lời chào và lời từ chối không có căn cứ trả **mã câu báo** (`messageCode`) thay cho nội dung, để giao diện hiện đúng ngôn ngữ của người đọc | §14.3 |
-| 28 | Tài liệu liên quan ở bước quy trình là **điểm cuối của `rag-service` do giao diện gọi**, không phải trường của chi tiết đơn — giữ MOD-11 là lá của đồ thị phụ thuộc | §14.4 |
+| 2 | Mã HTTP **503** cho dịch vụ ngoài không phản hồi — thêm vào bảy mã của `04` | §1.4 |
+| 3 | Ba ngoại lệ của envelope: IPN theo khuôn VNPay, điểm kiểm tra sức khoẻ theo định dạng Actuator, và luồng tệp; lỗi vẫn trả envelope | §1.3 |
+| 4 | `error.reference` ở lỗi 500; `data.mailSent = false` thay vì tráo thành lỗi khi thư hỏng | §1.3 |
+| 5 | Không dùng `204`; xoá trả `200` với `data: null` | §1.3 |
+| 6 | 404 cho đối tượng ngoài phạm vi xem, 403 cho thao tác không đủ điều kiện | §1.4 |
+| 7 | `page` đếm từ 0; `size` 1–100; `sort` theo danh sách cho phép | §1.5 |
+| 8 | JSON camelCase; thời điểm UTC có `Z`; ngày nghiệp vụ theo giờ Việt Nam | §1.6 |
+| 9 | Giới hạn tần suất: **bộ lọc dùng chung trong `libs/common`, bộ đếm trên Redis**, không dùng middleware của Traefik; ngưỡng ở §1.8 | §1.8 |
+| 10 | Mọi PDF sinh ở trình duyệt bằng jsPDF — không thêm thư viện PDF phía máy chủ | §1.10 |
+| 11 | Mã điểm cuối `EP-<module>-<nn>`, không tái sử dụng | Đầu tài liệu |
+| 12 | Liên kết thanh toán ký HMAC-SHA256, hạn = hạn thanh toán + 30 ngày | §7.8 |
+| 13 | `EP-03-30` đối soát tay có hỏi lại cổng, nhưng quyết định cuối vẫn là của SA kèm ghi chú | §7.4 |
+| 14 | Khởi tạo tenant, nâng cấp cấu trúc, phục hồi chạy nền, trả `202` | §7.2, §7.5 |
+| 15 | Tenant chưa sẵn sàng hoặc đã xoá dữ liệu được đối xử như mã không tồn tại ở màn đăng nhập | §9.3 |
+| 16 | `must_change_password = true` thì máy chủ **chặn mọi điểm cuối** trừ đổi mật khẩu, đăng xuất, `/me` | §9.4 |
+| 17 | Ẩn danh thay `email` bằng `deleted-{id}@invalid` vì cột `NOT NULL` và duy nhất | §8.6 |
+| 18 | Nhập hàng loạt **không giữ trạng thái** giữa bước xem trước và bước xác nhận — gửi lại tệp | §8.7 |
+| 19 | **Sao chép khi sửa** mẫu đơn đang dùng | §11.0 |
+| 20 | `EP-08-22` phục vụ cả bước luật *giao tay* chưa có người | §12.3 |
+| 21 | Tách luật chọn khỏi thân bước (`EP-07-16`) — một điểm cuối một quyền | §10.2 |
+| 22 | Tenant Admin xem hợp đồng, hoá đơn qua `/api/t/billing/**`, kiểm theo **vai trò hệ thống** | §7.7 |
+| 23 | Đường dẫn giữ bốn nhóm của §1.1, **không gắn `/v1`**; Traefik chuyển tới sáu service theo tiền tố sinh từ danh mục, phép kiểm 10 thử khớp | §1.14 |
+| 24 | Tải lên, thay tệp, xử lý lại tài liệu tri thức trả `202`; tiến trình theo dõi bằng **hỏi vòng 5 giây** khi còn tài liệu đang xử lý — cùng khuôn `ADR-11`, không SSE | §14.1 |
+| 25 | Nguồn trích dẫn lưu **bản chụp** lúc trả lời kèm thế hệ tệp; mở lại nguồn thì kiểm lại quyền bằng `EP-11-23`, mọi trường hợp không mở được trả **cùng một** hình dạng | §14.3 |
+| 26 | Lời chào và lời từ chối không có căn cứ trả **mã câu báo** (`messageCode`) thay cho nội dung, để giao diện hiện đúng ngôn ngữ của người đọc | §14.3 |
+| 27 | Tài liệu liên quan ở bước quy trình là **điểm cuối của `rag-service` do giao diện gọi**, không phải trường của chi tiết đơn — giữ MOD-11 là lá của đồ thị phụ thuộc | §14.4 |
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Định tuyến tới tám service backend; giới hạn tần suất và bộ đệm quyền dùng Redis; sửa căn cứ đo `NFR-14` ở phép kiểm 2 (`02` §11.2); 21/10/2026 — tri thức và trợ lý ảo chạy ở `rag-service`: thêm `EP-11-20` → `EP-11-24`, viết lại §14 theo kho véc-tơ trong Tenant DB, 4 quyết định mới; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: §1.3, §1.10, mở đầu và ba chỗ của §14; `EP-08-02`, `EP-08-14` ghi rõ trường mẫu đơn kèm lĩnh vực theo `rag-service-contract.md` §4; 29/10/2026 — §14.1 theo `rag-service` đã dựng: sửa, đổi phạm vi, thay tệp, xử lý lại trả chi tiết tài liệu; xoá chặn khi đang xử lý; xử lý lại bản quét báo `MSG-127`; bảng tham số câu báo lỗi; kết quả `WAITING` của lịch sử; cách tìm và sắp. 11/11/2026 — §1.3 ghi rõ `error.message` đã điền sẵn tham số, khuôn lỗi không có `error.params`; `EP-07-11` không còn nêu tên thư viện vẽ sơ đồ; 15/11/2026 — khớp hệ thống đang chạy: định tuyến tới sáu service — phần nền tảng ở `org-service`, thông báo ở `ticket-service` (§1.14); kiểm chứng cô lập so tên cụm của kết nối với cụm ghi ở Master (`EP-01-01`); gói có `cpuLimitMillicores`.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Định tuyến tới tám service backend; giới hạn tần suất và bộ đệm quyền dùng Redis; sửa căn cứ đo `NFR-14` ở phép kiểm 2 (`02` §11.2); 21/10/2026 — tri thức và trợ lý ảo chạy ở `rag-service`: thêm `EP-11-20` → `EP-11-24`, viết lại §14 theo kho véc-tơ trong Tenant DB, 4 quyết định mới; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: §1.3, §1.10, mở đầu và ba chỗ của §14; `EP-08-02`, `EP-08-14` ghi rõ trường mẫu đơn kèm lĩnh vực theo `rag-service-contract.md` §4; 29/10/2026 — §14.1 theo `rag-service` đã dựng: sửa, đổi phạm vi, thay tệp, xử lý lại trả chi tiết tài liệu; xoá chặn khi đang xử lý; xử lý lại bản quét báo `MSG-127`; bảng tham số câu báo lỗi; kết quả `WAITING` của lịch sử; cách tìm và sắp. 11/11/2026 — §1.3 ghi rõ `error.message` đã điền sẵn tham số, khuôn lỗi không có `error.params`; `EP-07-11` không còn nêu tên thư viện vẽ sơ đồ; 15/11/2026 — khớp hệ thống đang chạy: định tuyến tới sáu service — phần nền tảng ở `org-service`, thông báo ở `ticket-service` (§1.14); kiểm chứng cô lập so tên cụm của kết nối với cụm ghi ở Master (`EP-01-01`); gói có `cpuLimitMillicores`. · v1.2 — 15/11/2026 — Thu gọn phạm vi: bỏ 18 điểm cuối — kiểm chứng cô lập (EP-01-01 → EP-01-05), đề nghị huỷ và xin chuyển việc (EP-08-24 → EP-08-26, EP-08-31 → EP-08-36), báo cáo tăng trưởng tenant (EP-10-04, EP-10-05), báo cáo thời gian xử lý (EP-10-09, EP-10-10); còn 231 điểm cuối, 37 quyền.
 
-*Hết tài liệu API-MTA-01 v1.1.*
+*Hết tài liệu API-MTA-01 v1.2.*

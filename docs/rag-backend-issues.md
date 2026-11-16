@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Việc backend cần làm để nối `rag-service` (trợ lý và kho tri thức) |
-| **Phiên bản** | v1.2 |
-| **Ngày** | 15/11/2026 |
+| **Phiên bản** | v1.3 |
+| **Ngày** | 16/11/2026 |
 | **Trạng thái** | Draft — gửi nhóm backend |
 
 ## Mục lục
@@ -306,7 +306,7 @@ Trợ lý **không đọc** `values`, `attachments` của đơn.
 
 ### RBE-14 — Danh mục quyền và vai trò mặc định của chức danh · Medium · Hợp đồng
 
-- Không có danh mục 38 quyền seed: danh sách quyền là `select distinct permission_code from role_permissions` (`services/org-service/.../OrganizationService.java:3162-3166`). Không tệp SQL nào có `KNOWLEDGE_MANAGE`, `KNOWLEDGE_QUERY` → vai trò *Quản trị doanh nghiệp* không có hai quyền này, không mở được kho tri thức và trợ lý. Seed đủ 38 quyền (`01` Phụ lục A) và gán đủ cho vai trò hệ thống.
+- Không có danh mục 37 quyền seed *(danh mục còn 37 từ khi bỏ `TICKET_CANCEL` — `qa-backend-issues.md` BE-64)*: danh sách quyền là `select distinct permission_code from role_permissions` (`services/org-service/.../OrganizationService.java:3162-3166`). Không tệp SQL nào có `KNOWLEDGE_MANAGE`, `KNOWLEDGE_QUERY` → vai trò *Quản trị doanh nghiệp* không có hai quyền này, không mở được kho tri thức và trợ lý. Seed đủ 38 quyền (`01` Phụ lục A) và gán đủ cho vai trò hệ thống.
 - Không có bảng `position_roles` — hồ sơ quyền (RBE-06) cần vai trò mặc định theo chức danh để tính `roleIds`.
 
 **Kiểm lại 15/11/2026 (`d2936dc`):** **còn một phần** — danh mục quyền có 39 mã theo nhóm, vai trò *Quản trị doanh nghiệp* có `KNOWLEDGE_MANAGE`, `KNOWLEDGE_QUERY`; có bảng `position_roles` (`V9`). Còn: kiểm quyền ở service Java bỏ qua `position_roles` (BE-49).
@@ -426,4 +426,4 @@ curl -s -H "Authorization: Bearer $TOKEN" "https://sflow.io.vn/api/t/knowledge/d
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 05/11/2026 — Bản đầu: đối chiếu backend `c712d1d` với hợp đồng tích hợp `rag-service`, 17 việc RBE-01 → RBE-17, phần `rag-service` đã chỉnh, cách kiểm lại. Cùng ngày, soát lại từng mục hợp đồng: thêm RBE-18 (mã tương quan); RBE-02 thêm rủi ro bảng tenant ở schema `public` và quyền tạo bảng của tài khoản tenant; RBE-03 thêm `rag_schema_version`, `sflow_vi`; RBE-05 thêm quy tắc trạng thái, nguồn cờ trợ lý, mục tiêu 200 ms; sửa RBE-10 (cờ trợ lý đọc `features_json.ai`); RBE-13 lưu ý khoá phiên bản mẫu đơn. · v1.1 — 06/11/2026 — Kiểm lại với backend `main` `f9dee1e`: RBE-04 xong một phần, các việc chặn vẫn còn; thêm RBE-19 (đơn liên quan tới tôi trả 500); `rag-service` chỉnh `meta.sort` và thêm cổng thử giao diện ở backend giả lập. · v1.2 — 15/11/2026 — Kiểm lại với backend `main` `d2936dc` và bản deploy: 9 việc đã hết, 6 việc đã có trong mã chờ gọi thật, 2 việc chờ có đơn, RBE-05 và RBE-14 còn một phần; thêm RBE-20 (CSDL riêng của doanh nghiệp thiếu `vector`, `unaccent`).
+**Lịch sử phiên bản:** v1.0 — 05/11/2026 — Bản đầu: đối chiếu backend `c712d1d` với hợp đồng tích hợp `rag-service`, 17 việc RBE-01 → RBE-17, phần `rag-service` đã chỉnh, cách kiểm lại. Cùng ngày, soát lại từng mục hợp đồng: thêm RBE-18 (mã tương quan); RBE-02 thêm rủi ro bảng tenant ở schema `public` và quyền tạo bảng của tài khoản tenant; RBE-03 thêm `rag_schema_version`, `sflow_vi`; RBE-05 thêm quy tắc trạng thái, nguồn cờ trợ lý, mục tiêu 200 ms; sửa RBE-10 (cờ trợ lý đọc `features_json.ai`); RBE-13 lưu ý khoá phiên bản mẫu đơn. · v1.1 — 06/11/2026 — Kiểm lại với backend `main` `f9dee1e`: RBE-04 xong một phần, các việc chặn vẫn còn; thêm RBE-19 (đơn liên quan tới tôi trả 500); `rag-service` chỉnh `meta.sort` và thêm cổng thử giao diện ở backend giả lập. · v1.2 — 15/11/2026 — Kiểm lại với backend `main` `d2936dc` và bản deploy: 9 việc đã hết, 6 việc đã có trong mã chờ gọi thật, 2 việc chờ có đơn, RBE-05 và RBE-14 còn một phần; thêm RBE-20 (CSDL riêng của doanh nghiệp thiếu `vector`, `unaccent`). · v1.3 — 16/11/2026 — Đối chiếu lại sau khi thu gọn phạm vi đặc tả: lời gọi của `rag-service` không chạm phần đã gỡ, không thêm việc RBE; danh mục quyền còn 37.

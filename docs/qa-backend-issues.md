@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Lỗi backend phát hiện khi kiểm thử tích hợp frontend ↔ backend `sflow.io.vn` |
-| **Phiên bản** | v1.3 |
-| **Ngày** | 15/11/2026 |
+| **Phiên bản** | v1.4 |
+| **Ngày** | 16/11/2026 |
 | **Trạng thái** | Draft — gửi nhóm backend |
 
 ## Mục lục
@@ -30,7 +30,7 @@ Tài liệu gom kết quả của bốn đợt kiểm thử.
 
 - **Tài khoản kiểm:** `system_admin` (quản trị nền tảng) ở đợt 1, 2, 4; `admin` — quản trị doanh nghiệp `bcphong` (gói *Doanh nghiệp*, đủ 39 quyền) ở đợt 3. Đợt 4 dùng doanh nghiệp `ptit` (gói *Tiêu chuẩn*) với ba vai: `ptit_admin` (quản trị doanh nghiệp), `long` (trưởng phòng, vai trò `MANAGER`), `phong` (nhân viên, vai trò `STAFF` qua chức danh), cộng hai nhân viên QA tạo trong đợt. `bcphong` không còn sau lần dựng lại dữ liệu.
 - **Ghi nhận trong lúc kiểm:** lỗi console, request 4xx/5xx, request gửi trùng, request chậm hơn 2 giây.
-- **Đường dẫn tệp và số dòng của backend** ở BE-01 → BE-36 tính theo commit `c712d1d`; ở BE-37 → BE-48 tính theo commit `f9dee1e`; ở BE-49 → BE-59 và các dòng *Kiểm lại 15/11/2026* tính theo commit `d2936dc`.
+- **Đường dẫn tệp và số dòng của backend** ở BE-01 → BE-36 tính theo commit `c712d1d`; ở BE-37 → BE-48 tính theo commit `f9dee1e`; ở BE-49 → BE-64 và các dòng *Kiểm lại 15/11/2026* tính theo commit `d2936dc`.
 - **Khu doanh nghiệp (`/t/<mã>/…`)** chưa kiểm được ở đợt 1, 2 vì BE-01; đợt 3 kiểm được sau khi BE-01 đã sửa. Doanh nghiệp `bcphong` mới khởi tạo, chỉ có đơn vị gốc và tài khoản `admin`, chưa có mẫu đơn, quy trình, đơn nào — và mọi thao tác tạo mới đều hỏng (BE-37, BE-38) — nên các luồng đơn từ, xử lý đơn, báo cáo, tri thức chưa kiểm được với dữ liệu thật.
 - **Quy ước phân loại:**
   - **BE**: lỗi logic hoặc bảo mật ở backend.
@@ -45,10 +45,10 @@ Tài liệu gom kết quả của bốn đợt kiểm thử.
 |---|---:|---:|---:|---:|
 | Critical | 1 | 4 | 0 | **5** |
 | High | 10 | 10 | 1 | **21** |
-| Medium | 9 | 4 | 4 | **17** |
-| Low | 7 | 2 | 3 | **12** |
+| Medium | 9 | 4 | 5 | **18** |
+| Low | 7 | 4 | 5 | **16** |
 | Info | 0 | 1 | 2 | **3** |
-| **Tổng** | **27** | **21** | **10** | **58** |
+| **Tổng** | **27** | **23** | **13** | **63** |
 
 **Sau kiểm lại 15/11/2026** (backend `d2936dc`):
 
@@ -56,14 +56,16 @@ Tài liệu gom kết quả của bốn đợt kiểm thử.
 |---|---:|---|
 | Đã hết | 28 | BE-01 → BE-05, BE-07, BE-09, BE-12, BE-13, BE-15, BE-19 → BE-22, BE-27, BE-29, BE-33, BE-34, BE-37 → BE-44, BE-46, BE-47 |
 | Chuyển sang tài liệu RBE | 1 | BE-48 (nay là RBE-20) |
-| Còn một phần | 12 | BE-06, BE-08, BE-10, BE-11, BE-17, BE-18, BE-24 → BE-26, BE-28, BE-36, BE-45 |
+| Còn một phần | 11 | BE-06, BE-08, BE-10, BE-11, BE-17, BE-18, BE-25, BE-26, BE-28, BE-36, BE-45 |
 | Vẫn còn | 2 | BE-23, BE-32 |
 | Cần xác nhận | 1 | BE-30 |
 | Chưa kiểm lại | 4 | BE-14, BE-16, BE-31, BE-35 |
-| Mới | 11 | BE-49 → BE-59 |
-| **Còn mở** | **30** | 12 + 2 + 1 + 4 + 11 |
+| Mới | 11 | BE-49 → BE-52, BE-54 → BE-60 |
+| Mới — thu gọn phạm vi (16/11) | 4 | BE-61 → BE-64 |
+| Bỏ — chức năng đã gỡ khỏi đặc tả (16/11) | 2 | BE-24, BE-53 |
+| **Còn mở** | **33** | 11 + 2 + 1 + 4 + 11 + 4 |
 
-Đợt 2 thêm 13 lỗi (BE-17 → BE-29) và 7 việc tồn đọng giao backend từ trước, trước đây chưa ghi vào tài liệu (BE-30 → BE-36). Cả 16 lỗi của đợt 1 kiểm lại ngày 05/11/2026 đều **vẫn còn**. Đợt 3 (06/11/2026) kiểm khu doanh nghiệp: **BE-01 đã hết**; BE-08 (lệch kiểu chung chung) tách thành các lỗi cụ thể theo màn; thêm 12 lỗi BE-37 → BE-48. Việc riêng để nối trợ lý và kho tri thức ở `docs/rag-backend-issues.md` (RBE-01 → RBE-18), không lặp lại ở đây. Đợt 4 (15/11/2026) kiểm lại cả 48 lỗi với backend `d2936dc`: 28 lỗi đã hết, BE-48 chuyển hẳn sang tài liệu RBE, thêm 10 lỗi BE-49 → BE-58. Chặn lớn nhất còn lại: thêm bước vào quy trình luôn lỗi (BE-50) nên chưa tạo được mẫu đơn và đơn nào; kiểm quyền bỏ qua vai trò theo chức danh (BE-49); bốn điểm cuối khu doanh nghiệp trả 500 (BE-52).
+Đợt 2 thêm 13 lỗi (BE-17 → BE-29) và 7 việc tồn đọng giao backend từ trước, trước đây chưa ghi vào tài liệu (BE-30 → BE-36). Cả 16 lỗi của đợt 1 kiểm lại ngày 05/11/2026 đều **vẫn còn**. Đợt 3 (06/11/2026) kiểm khu doanh nghiệp: **BE-01 đã hết**; BE-08 (lệch kiểu chung chung) tách thành các lỗi cụ thể theo màn; thêm 12 lỗi BE-37 → BE-48. Việc riêng để nối trợ lý và kho tri thức ở `docs/rag-backend-issues.md` (RBE-01 → RBE-18), không lặp lại ở đây. Đợt 4 (15/11/2026) kiểm lại cả 48 lỗi với backend `d2936dc`: 28 lỗi đã hết, BE-48 chuyển hẳn sang tài liệu RBE, thêm 10 lỗi BE-49 → BE-58. Chặn lớn nhất còn lại: thêm bước vào quy trình luôn lỗi (BE-50) nên chưa tạo được mẫu đơn và đơn nào; kiểm quyền bỏ qua vai trò theo chức danh (BE-49); bốn điểm cuối khu doanh nghiệp trả 500 (BE-52). Cùng ngày, đối chiếu tài liệu với mã backend thêm BE-59 (kết nối không có bể) và BE-60 (Grafana mở ra tên miền công khai).
 
 ### 2.2. Khu doanh nghiệp — số lỗi theo nhóm màn
 
@@ -78,12 +80,12 @@ Chỉ đếm lỗi **còn mở** sau kiểm lại 15/11/2026. Một lỗi chạm
 | Mẫu đơn | 1 | 0 | 0 | 0 | BE-50 |
 | Quy trình | 1 | 0 | 0 | 0 | BE-50 |
 | Đơn từ — tạo, danh sách | 1 | 2 | 0 | 0 | BE-49, BE-50, BE-52 |
-| Xử lý đơn — đề nghị, uỷ quyền, hàng đợi | 0 | 0 | 1 | 1 | BE-45, BE-58 |
-| Báo cáo | 0 | 0 | 0 | 0 | — (chưa có đơn để kiểm số, do BE-50) |
-| Hệ thống — nhật ký, thương hiệu, gói dịch vụ và hoá đơn, kiểm chứng cô lập | 0 | 1 | 2 | 0 | BE-52, BE-53, BE-57 |
+| Xử lý đơn — ghi đè, uỷ quyền, hàng đợi | 0 | 0 | 1 | 2 | BE-45, BE-58, BE-61 |
+| Báo cáo | 0 | 0 | 0 | 1 | BE-62 *(số liệu chưa kiểm được — chưa có đơn, do BE-50)* |
+| Hệ thống — nhật ký, thương hiệu, gói dịch vụ và hoá đơn | 0 | 1 | 1 | 0 | BE-52, BE-57 |
 | Tri thức và trợ lý | — | — | — | — | RBE-20 ở `docs/rag-backend-issues.md` |
 
-Ngoài ra BE-08 (lệch kiểu chung) và BE-31 (bảng Tenant DB) chạm nhiều nhóm, chưa đếm ở trên.
+Ngoài ra BE-08 (lệch kiểu chung), BE-31 (bảng Tenant DB), BE-63 và BE-64 (gỡ phần đã bỏ khỏi đặc tả) chạm nhiều nhóm, chưa đếm ở trên.
 
 ### 2.3. Danh sách lỗi
 
@@ -112,7 +114,7 @@ Ngoài ra BE-08 (lệch kiểu chung) và BE-31 (bảng Tenant DB) chạm nhiề
 | BE-21 | Medium | BE | Nền tảng | Xoá dữ liệu doanh nghiệp chấm dứt chưa đủ 90 ngày trả 500 thay vì 422 `MSG-65` | **Đã hết** (15/11) |
 | BE-22 | Medium | BE | Nền tảng | Quy tắc mật khẩu của backend chặt hơn tài liệu | **Đã hết** (15/11) |
 | BE-23 | Medium | BE | Nền tảng | Tệp bản sao lưu là `.json`, không dùng để phục hồi được | Vẫn còn (15/11) |
-| BE-24 | Medium | BE | Nền tảng | Báo cáo tăng trưởng sai số doanh nghiệp đang hoạt động và số chấm dứt | Còn một phần (15/11) |
+| BE-24 | Medium | BE | Nền tảng | Báo cáo tăng trưởng sai số doanh nghiệp đang hoạt động và số chấm dứt | **Bỏ** (16/11) — chức năng đã gỡ |
 | BE-25 | Medium | Hợp đồng | Nền tảng | Thêm 5 điểm cuối phía nền tảng lệch kiểu frontend | Còn một phần (15/11) |
 | BE-26 | Medium | BE | Nền tảng | Không gửi được thư thông tin tài khoản quản trị | Còn một phần (15/11) |
 | BE-27 | Medium | BE | Nền tảng | Chưa có điểm cuối trang giới thiệu và yêu cầu tư vấn | **Đã hết** (15/11) |
@@ -141,13 +143,18 @@ Ngoài ra BE-08 (lệch kiểu chung) và BE-31 (bảng Tenant DB) chạm nhiề
 | BE-50 | Critical | BE | Doanh nghiệp | Thêm bước vào quy trình luôn 500 (`assignment_value` thiếu ép `jsonb`) — không xuất bản được quy trình, không có mẫu đơn, đơn | Mới (15/11) |
 | BE-51 | High | BE | Nền tảng | Ngày hiệu lực, gói lấy theo kỳ hợp đồng mới tạo, kể cả kỳ chưa tới | Mới (15/11) |
 | BE-52 | High | BE | Doanh nghiệp | Danh mục mẫu đơn, thương hiệu, gói và hoá đơn phía doanh nghiệp trả 500 | Mới (15/11) |
-| BE-53 | Medium | BE | Chung | Trang kiểm chứng cô lập còn so theo schema — báo không khớp; dò thử, bể kết nối trả 500 | Mới (15/11) |
+| BE-53 | Medium | BE | Chung | Trang kiểm chứng cô lập còn so theo schema — báo không khớp; dò thử, bể kết nối trả 500 | **Bỏ** (16/11) — chức năng đã gỡ |
 | BE-54 | Medium | BE | Chung | Không chặn trùng mã đơn vị, mã doanh nghiệp | Mới (15/11) |
 | BE-55 | Medium | BE | Doanh nghiệp | Đăng nhập doanh nghiệp tạm khoá / hết hạn báo "Không tìm thấy tổ chức" thay vì `MSG-13` / `MSG-14` | Mới (15/11) |
 | BE-56 | Low | Hợp đồng | Nền tảng | Tạo tài khoản quản trị nền tảng trả phẳng, thiếu khối `admin` | Mới (15/11) |
 | BE-57 | Medium | Hợp đồng | Doanh nghiệp | Nhật ký doanh nghiệp trả `detail` dạng đối tượng JDBC, thiếu người làm và đối tượng | Mới (15/11) |
 | BE-58 | Low | BE | Doanh nghiệp | Ẩn danh nhân viên không kết thúc uỷ quyền, vẫn tính vào số người giữ chức danh | Mới (15/11) |
 | BE-59 | Medium | BE | Chung | Kết nối tới CSDL doanh nghiệp không có bể — mỗi truy vấn mở một kết nối mới | Mới (15/11) |
+| BE-60 | Medium | BE | Chung | Grafana mở ra tên miền công khai, dùng chung một tài khoản `admin` | Mới (15/11) |
+| BE-61 | Low | Đặc tả đổi | Doanh nghiệp | Gỡ đề nghị huỷ đơn và xin chuyển việc: 9 điểm cuối, hai bảng, `pendingRequests`, khối `requests` của bảng điều khiển | Mới (16/11) |
+| BE-62 | Low | Đặc tả đổi | Doanh nghiệp | Gỡ báo cáo thời gian xử lý và bộ lọc danh sách đơn chỉ trang đó dùng | Mới (16/11) |
+| BE-63 | Low | Đặc tả đổi | Chung | Gỡ kiểm chứng cô lập (5 điểm cuối) và báo cáo tăng trưởng doanh nghiệp (2 điểm cuối) ở `org-service` | Mới (16/11) |
+| BE-64 | Low | Đặc tả đổi | Chung | Bỏ quyền `TICKET_CANCEL` (còn 37 quyền) và hai nhóm đường thừa trong luật Traefik | Mới (16/11) |
 
 ## 3. Chi tiết từng lỗi
 
@@ -515,6 +522,7 @@ Ngoài ra BE-08 (lệch kiểu chung) và BE-31 (bảng Tenant DB) chạm nhiề
 - **Ảnh hưởng tới FE:** số trên báo cáo và trên bảng điều khiển không khớp nhau.
 - **Ghi chú:** **Cần xác nhận** — giả định backend đang đếm theo kỳ hợp đồng còn hiệu lực (chỉ `hitex`, `apus`, `gem` có kỳ), không theo trạng thái doanh nghiệp. Cách đếm chuẩn ở tài liệu API EP-10-04 và tài liệu đặc tả màn báo cáo tăng trưởng.
 - **Kiểm lại 15/11/2026 (`d2936dc`):** **còn một phần** — báo cáo tăng trưởng tháng 11 đúng với dữ liệu (`newCount 2`, `terminatedCount 1`, `activeAtEnd 1`). Bảng điều khiển nền tảng cùng lúc ghi `byStatus.TERMINATED = 0` — cùng gốc `DELETED` / `TERMINATED` ở BE-17.
+- **Thu gọn phạm vi 16/11/2026:** **bỏ** — màn báo cáo tăng trưởng doanh nghiệp và EP-10-04, EP-10-05 đã gỡ khỏi đặc tả; điểm cuối phía backend xoá theo BE-63. Chỗ `byStatus.TERMINATED` của bảng điều khiển vẫn theo dõi ở BE-17.
 
 
 ### BE-25 — Thêm 5 điểm cuối phía nền tảng lệch kiểu frontend · Medium · Hợp đồng
@@ -905,6 +913,7 @@ Ngoài ra BE-08 (lệch kiểu chung) và BE-31 (bảng Tenant DB) chạm nhiề
   - Danh mục mẫu đơn (EP-08-01), kỳ hợp đồng và hoá đơn phía doanh nghiệp (EP-03-50, EP-03-51) nay trả **500** — BE-52.
   - `GET /api/t/departments` vẫn `meta: null`.
   - Ứng viên nhận uỷ quyền (EP-08-38) bọc `{ candidates: [...] }`, mỗi dòng chỉ `id`, `username`, `fullName`, `email` — thiếu `avatarUrl`, `departmentName`, `positionName`, `openStepCount` của kiểu frontend.
+- **Thu gọn phạm vi 16/11/2026:** dòng đề nghị chuyển việc / huỷ đơn (EP-08-31, EP-08-34) không còn áp dụng — chức năng đã gỡ, xem BE-61. Các phần còn lại giữ nguyên.
 
 
 ### BE-46 — Bảng điều khiển và báo cáo doanh nghiệp lệch kiểu · Medium · Hợp đồng
@@ -922,6 +931,7 @@ Ngoài ra BE-08 (lệch kiểu chung) và BE-31 (bảng Tenant DB) chạm nhiề
 - **Ảnh hưởng tới FE:** bảng điều khiển chạy được nhưng thiếu khối toàn doanh nghiệp và nhắc thiết lập ban đầu. Hai trang báo cáo trước đây sẽ **sập** (`Cannot read properties of undefined`) — nay báo "Không tải được dữ liệu".
 - **Ghi chú:** —
 - **Kiểm lại 15/11/2026 (`d2936dc`):** **đã hết** — bảng điều khiển có khối `tenant`, `configWarnings.setup` đủ mục; báo cáo đơn và thời gian xử lý đủ `scope`, `total`, `byCategory`, `options`, `summary`, `byAssignee`, `distribution`.
+- **Thu gọn phạm vi 16/11/2026:** báo cáo thời gian xử lý (EP-10-09) đã gỡ khỏi đặc tả — BE-62; khối `requests` của bảng điều khiển bỏ theo BE-61.
 
 
 ### BE-47 — Hồ sơ cá nhân thiếu trường · Low · Hợp đồng
@@ -1030,6 +1040,7 @@ Ngoài ra BE-08 (lệch kiểu chung) và BE-31 (bảng Tenant DB) chạm nhiề
 - **Kỳ vọng:** so CSDL đang nối (`tenant` trên cụm `ptit-rw.tenant-ptit…`, tài khoản `tenant_ptit_app`) với thông số định tuyến của chính doanh nghiệp ở Master DB; `match: true`; số kết nối lấy từ bể của doanh nghiệp.
 - **Nguyên nhân (đọc mã `d2936dc`):** `OrganizationService.tenantIsolation()` (`:169-199`) vẫn so `current_schema()` với `"tenant_" + mã` và CSDL với tên CSDL chung `sflow`.
 - **Ảnh hưởng tới FE:** màn trình diễn cô lập — điểm học thuật chính của đồ án — báo **không khớp** dù cô lập thật đã đúng.
+- **Thu gọn phạm vi 16/11/2026:** **bỏ** — màn kiểm chứng cô lập và EP-01-01 → EP-01-05 đã gỡ khỏi đặc tả; backend xoá các điểm cuối theo BE-63, không cần sửa `tenantIsolation()`. Bể kết nối thật vẫn cần cho chỉ báo sức khoẻ — BE-59.
 
 ### BE-54 — Không chặn trùng mã đơn vị và mã doanh nghiệp · Medium
 
@@ -1087,6 +1098,77 @@ Ngoài ra BE-08 (lệch kiểu chung) và BE-31 (bảng Tenant DB) chạm nhiề
 - **Hệ quả:** thêm độ trễ bắt tay cho mọi truy vấn; không có trần số kết nối mỗi service tới một doanh nghiệp, tải dồn thì chạm `max_connections` của cụm doanh nghiệp; trang *Kiểm chứng cô lập* không có bể nào để báo.
 - **Kỳ vọng:** mỗi service giữ **một bể HikariCP cho mỗi doanh nghiệp**, tối đa 2 kết nối, `minimumIdle=0`, đóng bể nhàn rỗi quá 30 phút (`01` NFR-05, NFR-06, `02` §2.2.3); đổi mật khẩu hay địa chỉ cụm thì bỏ bể cũ.
 - **Ảnh hưởng tới FE:** không lỗi chức năng; các trang nhiều lời gọi (bảng điều khiển, danh sách) chậm hơn cần thiết.
+
+### BE-60 — Grafana mở ra tên miền công khai, dùng chung một tài khoản `admin` · Medium
+
+- **Phân hệ / Màn hình:** Chung — hạ tầng giám sát nhật ký (`infra/observability/`); mục *Giám sát log hệ thống* ở thanh bên khu quản trị nền tảng mở trang này.
+- **Mức độ:** Medium (bảo mật)
+- **Thực tế (đọc mã `d2936dc`, thử ngày 15/11/2026):**
+  - `infra/observability/grafana-ingress-route.yaml` đưa `Host(sflow.io.vn) && PathPrefix(/admin/grafana)` thẳng tới Grafana, không middleware nào chặn trước. Mở `https://sflow.io.vn/admin/grafana/` từ Internet được chuyển tới trang đăng nhập `/admin/grafana/login`; `/admin/grafana/api/health` trả 200.
+  - Lớp chặn duy nhất là trang đăng nhập của Grafana: `GF_AUTH_ANONYMOUS_ENABLED=false`, `GF_USERS_ALLOW_SIGN_UP=false`, một tài khoản `admin` với mật khẩu ngẫu nhiên 36 ký tự hex sinh trong `install.sh` (Secret `grafana-admin`). Mọi người cần xem nhật ký phải dùng chung tài khoản quản trị Grafana này — có toàn quyền sửa nguồn dữ liệu, bảng điều khiển, người dùng.
+  - Loki giữ nhật ký của mọi service trong `sflow-app`, gồm `path`, `tenant`, `requestId`, `status` của từng yêu cầu ở mọi doanh nghiệp. Ai vào được Grafana là đọc được hoạt động của tất cả doanh nghiệp.
+  - Chính `infra/observability/README.md` ghi: *"Do not expose Grafana through the public application host until authentication, TLS, and access policy are configured"* — nhưng tuyến công khai đã được thêm.
+  - Ảnh `grafana/grafana:11.1.0` không phải bản vá mới nhất của dòng 11.
+- **Kỳ vọng — chọn một trong hai:**
+  1. **Đặt một lớp chặn trước Grafana** rồi mới mở công khai, ví dụ Cloudflare Access (gói Zero Trust miễn phí) hoặc middleware `ipAllowList` / `basicAuth` của Traefik trên tuyến `/admin/grafana`; tạo tài khoản Grafana riêng vai *Viewer* cho từng người xem, giữ `admin` cho người cài đặt.
+  2. **Bỏ tuyến công khai**, giữ Grafana chỉ trong cụm như README (`kubectl port-forward`). Khi đó báo phía frontend để ẩn mục *Giám sát log hệ thống*.
+  - Cả hai trường hợp: nâng ảnh Grafana lên bản vá mới nhất.
+- **Ảnh hưởng tới FE:** không lỗi chức năng. Mục *Giám sát log hệ thống* chỉ mở thẻ mới tới `/admin/grafana/`; Grafana đăng nhập riêng, không dùng phiên của SFLOW — quản trị nền tảng đã đăng nhập SFLOW vẫn phải nhập tài khoản Grafana.
+- **Ghi chú:** Grafana không thay màn *Nhật ký nền tảng*. Grafana là nhật ký kỹ thuật của cụm, giữ 7 ngày (`retention_period: 168h` trong `loki.yaml`); *Nhật ký nền tảng* là nhật ký thao tác nghiệp vụ chỉ ghi thêm, giữ ít nhất 12 tháng, có trạng thái trước – sau (`01` FR-10, BR-52, NFR-42).
+
+
+### BE-61 — Gỡ đề nghị huỷ đơn và xin chuyển việc ở `ticket-service` · Low · Đặc tả đổi
+
+- **Phân hệ / Màn hình:** Doanh nghiệp > Chi tiết đơn, Bảng điều khiển. Trang *Đề nghị chờ tôi quyết định*, popup *Đề nghị huỷ đơn*, *Xin chuyển việc* đã bỏ khỏi đặc tả (`01` v1.2 bỏ FR-55, FR-58, UC-F10; `07` v1.2 bỏ EP-08-24 → EP-08-26, EP-08-31 → EP-08-36; `06` v1.2 còn 43 bảng). **Ghi đè người xử lý giữ nguyên** (EP-08-21, EP-08-22, quyền `TICKET_REASSIGN`).
+- **Mức độ:** Low — không lỗi chức năng; mã và bảng thừa.
+- **Hiện trạng (đọc mã `d2936dc`):**
+  - 9 điểm cuối ở `services/ticket-service/.../api/AdditionalTicketContractController.java:452-645`: `POST /api/tickets/{id}/cancel-requests`, `GET /api/tickets/{id}/transfer-candidates`, `POST /api/tickets/{id}/transfer-requests`, `GET /api/tickets/transfer-requests` + `/{id}/approve`, `/{id}/reject`, `GET /api/tickets/cancel-requests` + `/{id}/approve`, `/{id}/reject`.
+  - `TicketApplicationService.java`: `transferCandidates` (`:818`), `dashboardRequests` (`:986`), `requestCancel` (`:1222`), `cancelRequests` (`:1271`), `decideCancel` (`:1328`), `requestTransfer` (`:1380`), `transferRequests` (`:1444`), `decideTransfer` (`:1463`); thu hồi đơn xoá `transfer_requests` (`:1690`); danh sách loại thông báo có `TRANSFER_REQUESTED`, `CANCEL_REQUESTED` (`:1762-1763`); chi tiết đơn trả `pendingRequests` (`:1925-1933`); `allowedActions` thêm `TRANSFER_REQUEST`, `CANCEL_REQUEST` (`:1969`, `:1974`).
+  - Bảng `transfer_requests`, `cancel_requests`: `libs/common/src/main/resources/db/tenant/V1__tenant_schema.sql:18-19`, `V2__organization_and_delegation_updates.sql:38-45`; bản trùng ở `services/ticket-service/src/main/resources/db/migration/V1__init_ticket.sql:5-6`, `V2__delegations_and_requests.sql:5-12`.
+- **Việc backend cần làm:**
+  1. Xoá 9 điểm cuối và các hàm dịch vụ kể trên.
+  2. Chi tiết đơn bỏ khối `pendingRequests`; `allowedActions` bỏ `TRANSFER_REQUEST`, `CANCEL_REQUEST` (giữ `REASSIGN`).
+  3. Bảng điều khiển doanh nghiệp bỏ khối `requests`.
+  4. Thu hồi đơn bỏ câu xoá `transfer_requests` — sau khi xoá bảng câu này sẽ lỗi.
+  5. **Migration mới** ở nhánh tenant (số kế tiếp, hiện là `V13` ở `libs/common`; nhánh riêng của `ticket-service` nếu còn chạy thì thêm `V4` tương ứng): `DROP TABLE IF EXISTS transfer_requests; DROP TABLE IF EXISTS cancel_requests;` và xoá thông báo cũ loại `TRANSFER_REQUESTED`, `CANCEL_REQUESTED`. Không sửa `V1`, `V2` đã chạy. Đưa migration cùng đợt triển khai với mã đã gỡ.
+  6. Loại thông báo còn 11 giá trị — bỏ `TRANSFER_REQUESTED`, `CANCEL_REQUESTED`. **`REQUEST_DECIDED` giữ**, nghĩa nay là *"Việc ở đơn {mã đơn} đã được giao cho người khác"*, gửi cho người bị ghi đè (`02` §16.3 NOTI-11) — `reassign` ở `TicketApplicationService.java:895-897` đã gửi đúng như vậy.
+- **Ảnh hưởng tới FE:** không — giao diện không gọi các điểm cuối này và bỏ qua `pendingRequests`, khối `requests`, hai mã hành động thừa.
+- **Cách kiểm lại:** `check_http_be.py` không còn controller cho các đường trên; `GET /api/t/tickets/{id}` không có `pendingRequests`; trong CSDL một doanh nghiệp `\dt` không còn hai bảng.
+
+### BE-62 — Gỡ báo cáo thời gian xử lý · Low · Đặc tả đổi
+
+- **Phân hệ / Màn hình:** Doanh nghiệp > Báo cáo. Màn *Báo cáo thời gian xử lý* đã bỏ (`01` v1.2 bỏ FR-64, UC-H03, BR-72; `07` v1.2 bỏ EP-10-09, EP-10-10).
+- **Mức độ:** Low
+- **Hiện trạng (đọc mã `d2936dc`):** `GET /api/reports/processing-time` và `/export` ở `AdditionalTicketContractController.java:849-880` cùng hàm dịch vụ phía sau; danh sách đơn nhận bộ lọc `handledBy`, `handledFrom`, `handledTo`, `duration` (`TicketApplicationService.java:2303-2313`) — các bộ lọc này chỉ để báo cáo trên mở danh sách đơn đã lọc.
+- **Việc backend cần làm:** xoá hai điểm cuối và hàm dịch vụ; bỏ bốn bộ lọc trên (giữ `completedFrom`, `completedTo` — bảng điều khiển dùng).
+- **Ảnh hưởng tới FE:** không — giao diện không gọi và không gửi các tham số này nữa.
+- **Cách kiểm lại:** `GET /api/reports/processing-time` trả 404; danh sách đơn vẫn lọc đúng theo các tham số còn lại.
+
+### BE-63 — Gỡ kiểm chứng cô lập và báo cáo tăng trưởng ở `org-service` · Low · Đặc tả đổi
+
+- **Phân hệ / Màn hình:** Chung (*Kiểm chứng cô lập* có ở cả hai phạm vi) và Quản trị nền tảng > *Báo cáo tăng trưởng tenant*. Cả hai màn đã bỏ (`01` v1.2 bỏ FR-66, FR-76, NFR-13, NT-03; `07` v1.2 bỏ EP-01-01 → EP-01-05, EP-10-04, EP-10-05). Cô lập dữ liệu nay chứng minh bằng bộ kiểm thử tự động và chỉ báo bể kết nối (`04` §4.7).
+- **Mức độ:** Low
+- **Hiện trạng (đọc mã `d2936dc`):**
+  - `services/org-service/.../api/AdditionalOrgContractController.java:177-240`: `GET /api/tenancy/isolation-check`, `/isolation-check/probe`, `/api/tenancy/{code}/isolation-check`, `/api/admin/isolation/pools`, `/api/admin/isolation/name-collision`; dịch vụ `OrganizationService.tenantIsolation` (`:169`), `tenantIsolationPath` (`:565`), `tenantIsolationProbe` (`:581`).
+  - `AdditionalOrgContractController.java:1641-1665`: `GET /api/reports/admin/growth` và `/export`; `OrganizationService.growthReport` (`:2889-3003`), `growthExport` (`:3004`).
+  - Danh sách doanh nghiệp nhận bộ lọc `createdFrom`, `createdTo` (`OrganizationService.java:872-930`) — chỉ báo cáo tăng trưởng dùng để mở danh sách theo tháng.
+- **Việc backend cần làm:** xoá 7 điểm cuối và hàm dịch vụ; bỏ bộ lọc `createdFrom`, `createdTo` của danh sách doanh nghiệp. **Giữ** `/actuator/health` (EP-01-06) với thành phần `tenantPools` — cần bể kết nối thật ở BE-59 mới có số để báo.
+- **Ảnh hưởng tới FE:** không.
+- **Cách kiểm lại:** năm đường `isolation` và hai đường `growth` trả 404; `/actuator/health` gọi bằng mã thông báo quản trị nền tảng vẫn có `tenantPools`.
+
+### BE-64 — Bỏ quyền `TICKET_CANCEL` và hai nhóm đường thừa trong Traefik · Low · Đặc tả đổi
+
+- **Phân hệ / Màn hình:** Chung — danh mục quyền, vai trò mẫu, luật định tuyến.
+- **Mức độ:** Low
+- **Hiện trạng (đọc mã `d2936dc`):**
+  - Danh mục còn **37 quyền** (`01` v1.2 Phụ lục A.1); vai trò mẫu *Quản lý* 15 quyền, *Nhân viên* 6 quyền, *Quản trị doanh nghiệp* đủ 37. `TICKET_CANCEL` còn ở `libs/common/src/main/resources/db/tenant/V9__position_role_contract.sql:42` và `services/org-service/.../service/OrganizationService.java:104`, `:109`, `:111` (ba vai trò mẫu), `:4983`, `:4994` (danh mục, nhóm quyền) cùng bảng tên quyền gần `:5002`.
+  - `infra/apps/backend-ingress-route.yaml:7`, `:53` còn `transfer-requests|cancel-requests` trong biểu thức đường.
+- **Việc backend cần làm:**
+  1. Migration mới ở nhánh tenant: xoá dòng `role_permissions` có mã `TICKET_CANCEL`, rồi xoá dòng đó ở `permissions`.
+  2. Bỏ `TICKET_CANCEL` khỏi danh mục, nhóm quyền và ba vai trò mẫu trong `OrganizationService`.
+  3. Bỏ `transfer-requests|cancel-requests` khỏi hai luật Traefik.
+- **Ảnh hưởng tới FE:** giao diện chỉ khai 37 quyền; nếu backend còn trả `TICKET_CANCEL` thì màn cấu hình vai trò có thể hiện một quyền không có tên dịch.
+- **Cách kiểm lại:** danh mục quyền trả 37 mã, vai trò mẫu đúng 37 / 15 / 6; `check_http_be.py` không báo luật Traefik thừa.
 
 ## 4. Phần frontend đã xử lý
 
@@ -1179,9 +1261,11 @@ Các lỗi đã hết không ghi lại ở đây. Mỗi bước dưới đây �
 12. **BE-26:** tạo một tài khoản quản trị nền tảng bằng hộp thư thật của nhóm — nhận được thư.
 13. **BE-28, BE-36, BE-58:** `GET /api/admin/me` với mã đăng nhập hỏng trả thân theo khuôn chung; *Xuất Excel* ở trang *Giám sát tài nguyên* tải được tệp; ẩn danh một nhân viên QA thì uỷ quyền của người đó kết thúc.
 14. **BE-30:** báo lại token Cloudflare Tunnel cũ đã thu hồi.
-15. **BE-32:** báo phía frontend để đổi `sflow-frontend/src/lib/api/paths.ts` về đường tài liệu API cùng lúc.
-16. Báo lại để phía frontend chạy lại bộ kiểm thử với backend thật cho cả khu doanh nghiệp, kể cả luồng đơn từ và báo cáo khi có dữ liệu.
+15. **BE-60:** từ một máy ngoài cụm, mở `https://sflow.io.vn/admin/grafana/` — bị chặn trước trang đăng nhập Grafana (hoặc trả 404 nếu đã bỏ tuyến); người xem đăng nhập bằng tài khoản *Viewer* riêng.
+16. **BE-32:** báo phía frontend để đổi `sflow-frontend/src/lib/api/paths.ts` về đường tài liệu API cùng lúc.
+17. **BE-61 → BE-64:** chạy `check_http_be.py` — không còn controller cho đường đề nghị, kiểm chứng cô lập, báo cáo tăng trưởng, thời gian xử lý; danh mục quyền trả 37 mã; CSDL doanh nghiệp không còn `transfer_requests`, `cancel_requests`.
+18. Báo lại để phía frontend chạy lại bộ kiểm thử với backend thật cho cả khu doanh nghiệp, kể cả luồng đơn từ và báo cáo khi có dữ liệu.
 
 ---
 
-**Lịch sử phiên bản:** v1.0 (04/11/2026) — 16 lỗi của đợt kiểm bản deploy · v1.1 (05/11/2026) — kiểm tích hợp frontend ở máy với backend thật: kiểm lại 16 lỗi cũ, thêm BE-17 → BE-29, bảng tổng hợp theo mức độ và phân hệ, phần frontend đã xử lý đợt 2, dữ liệu QA đợt 2; bổ sung 7 việc tồn đọng BE-30 → BE-36 và thiết kế đầy đủ cho BE-27. · v1.2 (06/11/2026) — kiểm khu doanh nghiệp `bcphong` với backend `f9dee1e`: BE-01 đã hết, BE-08 tách theo màn, thêm BE-37 → BE-48, bảng lỗi theo nhóm màn doanh nghiệp, phần frontend đã xử lý đợt 3. · v1.3 (15/11/2026) — kiểm lại cả 48 lỗi với backend `d2936dc` trên doanh nghiệp `ptit` và một doanh nghiệp QA: 28 lỗi đã hết, BE-48 chuyển sang RBE-20, thêm BE-49 → BE-58, bảng trạng thái sau kiểm lại, dữ liệu QA đợt 4, cách kiểm lại viết lại theo lỗi còn mở; cùng ngày — thêm BE-59 khi đối chiếu tài liệu với mã backend.
+**Lịch sử phiên bản:** v1.0 (04/11/2026) — 16 lỗi của đợt kiểm bản deploy · v1.1 (05/11/2026) — kiểm tích hợp frontend ở máy với backend thật: kiểm lại 16 lỗi cũ, thêm BE-17 → BE-29, bảng tổng hợp theo mức độ và phân hệ, phần frontend đã xử lý đợt 2, dữ liệu QA đợt 2; bổ sung 7 việc tồn đọng BE-30 → BE-36 và thiết kế đầy đủ cho BE-27. · v1.2 (06/11/2026) — kiểm khu doanh nghiệp `bcphong` với backend `f9dee1e`: BE-01 đã hết, BE-08 tách theo màn, thêm BE-37 → BE-48, bảng lỗi theo nhóm màn doanh nghiệp, phần frontend đã xử lý đợt 3. · v1.3 (15/11/2026) — kiểm lại cả 48 lỗi với backend `d2936dc` trên doanh nghiệp `ptit` và một doanh nghiệp QA: 28 lỗi đã hết, BE-48 chuyển sang RBE-20, thêm BE-49 → BE-58, bảng trạng thái sau kiểm lại, dữ liệu QA đợt 4, cách kiểm lại viết lại theo lỗi còn mở; cùng ngày — thêm BE-59, BE-60 khi đối chiếu tài liệu với mã backend. · v1.4 (16/11/2026) — thu gọn phạm vi đặc tả (bỏ đề nghị huỷ đơn, xin chuyển việc, báo cáo thời gian xử lý, báo cáo tăng trưởng, kiểm chứng cô lập): BE-24, BE-53 bỏ; thêm BE-61 → BE-64 liệt kê phần backend cần gỡ.

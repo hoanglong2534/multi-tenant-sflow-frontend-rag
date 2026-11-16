@@ -5,9 +5,9 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Tài liệu Kiến trúc và Đặc tả Triển khai Hạ tầng — INF-MTA-01 |
-| **Phiên bản** | v3.0 |
-| **Ngày** | 15/11/2026 |
-| **Trạng thái** | Approved |
+| **Phiên bản** | v3.1 |
+| **Ngày** | 16/11/2026 |
+| **Trạng thái** | Draft |
 
 > **Nguồn số liệu.** Namespace, tên service, giới hạn tài nguyên lấy từ manifest trong `infra/` của repo backend (`multi-tenant-sflow-backend-infra`, commit `d2936dc`, 13/11/2026) và cụm đang chạy `sflow.io.vn`. Số RAM thực đo ở §4 đo bằng `kubectl top` ngày 13/10/2026, chỉ gồm phần hạ tầng nền.
 >
@@ -302,7 +302,7 @@ Ba điều phải giữ khi viết manifest:
 
 **Chức năng:**
 - Bộ đếm giới hạn tần suất theo IP và nhóm điểm cuối — chặn dò mật khẩu khi đăng nhập (`07` §1.8, `auth-service`).
-- Thiết kế đặt thêm ở đây đệm tập 38 quyền của người dùng (TTL 30–60 giây, xoá ngay khi phân quyền thay đổi — `ADR-19`) và đệm thông số, trạng thái, hạn mức gói của tenant (`05` §9.3). Bản đang chạy (`d2936dc`) của các service Java mới dùng Redis cho giới hạn tần suất; hai bộ đệm này chưa chuyển sang Redis.
+- Thiết kế đặt thêm ở đây đệm tập quyền của người dùng (TTL 30–60 giây, xoá ngay khi phân quyền thay đổi — `ADR-19`) và đệm thông số, trạng thái, hạn mức gói của tenant (`05` §9.3). Bản đang chạy (`d2936dc`) của các service Java mới dùng Redis cho giới hạn tần suất; hai bộ đệm này chưa chuyển sang Redis.
 - Đệm của `rag-service` (khoá tiền tố `rag:`): thông số chạy của tenant 5 phút, hồ sơ quyền 30 giây, bộ đếm trần ngày của trợ lý (`05` §9.5).
 
 ---
@@ -441,6 +441,6 @@ Manifest của `rag-service` nằm ở `sflow-rag/deploy/k8s/` của repo tài l
 
 ---
 
-**Lịch sử phiên bản:** v2.0 — 13/10/2026 — Cập nhật theo trạng thái thực tế cụm K3s. · v2.1 — 15/10/2026 — Đồng bộ với bộ tài liệu: mỗi tenant một cơ sở dữ liệu, định tuyến theo `07` §1.14, thêm `platform-service`, `notification-service`, `sflow-web`; 21/10/2026 — phần mở rộng `vector`, `unaccent` phải cài vào `template1` của cụm; 28/10/2026 — `rag-service` viết bằng Python ở repo tài liệu; 03/11/2026 — giới hạn RAM `rag-service` theo số đo khi đóng gói. · v3.0 — 11/11/2026 — Mỗi tenant một cụm PostgreSQL riêng do `org-service` tạo (§2.3, §6.2); 15/11/2026 — đối chiếu toàn bộ với repo backend `d2936dc` và cụm đang chạy: sáu service — phần nền tảng ở `org-service`, thông báo ở `ticket-service` —, thư qua bảng hàng đợi, giám sát nhật ký (§6.5), giới hạn tài nguyên từng thành phần (§4), cây `infra/` (§8), các mốc (§9).
+**Lịch sử phiên bản:** v2.0 — 13/10/2026 — Cập nhật theo trạng thái thực tế cụm K3s. · v2.1 — 15/10/2026 — Đồng bộ với bộ tài liệu: mỗi tenant một cơ sở dữ liệu, định tuyến theo `07` §1.14, thêm `platform-service`, `notification-service`, `sflow-web`; 21/10/2026 — phần mở rộng `vector`, `unaccent` phải cài vào `template1` của cụm; 28/10/2026 — `rag-service` viết bằng Python ở repo tài liệu; 03/11/2026 — giới hạn RAM `rag-service` theo số đo khi đóng gói. · v3.0 — 11/11/2026 — Mỗi tenant một cụm PostgreSQL riêng do `org-service` tạo (§2.3, §6.2); 15/11/2026 — đối chiếu toàn bộ với repo backend `d2936dc` và cụm đang chạy: sáu service — phần nền tảng ở `org-service`, thông báo ở `ticket-service` —, thư qua bảng hàng đợi, giám sát nhật ký (§6.5), giới hạn tài nguyên từng thành phần (§4), cây `infra/` (§8), các mốc (§9). · v3.1 — 16/11/2026 — Mô tả đệm quyền ở Redis không ghi cứng số quyền (danh mục còn 37 quyền sau khi thu gọn phạm vi).
 
-*Hết tài liệu INF-MTA-01 v3.0.*
+*Hết tài liệu INF-MTA-01 v3.1.*

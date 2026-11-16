@@ -19,19 +19,19 @@ SFLOW là nền tảng quản lý quy trình và đơn từ nội bộ, phục v
 
 | # | Tài liệu | Nội dung | Dành cho |
 |---:|---|---|---|
-| 1 | [`01-requirements.md`](docs/01-requirements.md) | 86 yêu cầu chức năng (FR) có tiêu chí Given/When/Then, 98 quy tắc nghiệp vụ (BR), 63 yêu cầu phi chức năng (NFR), ma trận truy vết, 29 quyết định thiết kế kèm lý do | Cả nhóm — đọc đầu tiên |
-| 2 | [`diagram-use-case.md`](docs/diagram-use-case.md) | Sơ đồ của 67 use case và 3 sơ đồ hoạt động | Cả nhóm |
-| 3 | [`02-specification.md`](docs/02-specification.md) | Phần I: luồng use case, máy trạng thái, 11 thuật toán lõi. Phần II: đặc tả 68 màn hình, 121 thông báo, 9 mẫu thư | Người làm nghiệp vụ và giao diện |
+| 1 | [`01-requirements.md`](docs/01-requirements.md) | 81 yêu cầu chức năng (FR) có tiêu chí Given/When/Then, 98 quy tắc nghiệp vụ (BR), 63 yêu cầu phi chức năng (NFR), ma trận truy vết, 29 quyết định thiết kế kèm lý do | Cả nhóm — đọc đầu tiên |
+| 2 | [`diagram-use-case.md`](docs/diagram-use-case.md) | Sơ đồ của 64 use case và 3 sơ đồ hoạt động | Cả nhóm |
+| 3 | [`02-specification.md`](docs/02-specification.md) | Phần I: luồng use case, máy trạng thái, 11 thuật toán lõi. Phần II: đặc tả 64 màn hình, 116 thông báo, 9 mẫu thư | Người làm nghiệp vụ và giao diện |
 | 4 | [`03-tech-stack.md`](docs/03-tech-stack.md) | Lựa chọn công nghệ, hạ tầng, 29 quyết định kiến trúc (ADR), rủi ro | Người phụ trách hạ tầng |
 | 5 | [`04-architecture.md`](docs/04-architecture.md) | Kiến trúc C4, vòng đời một yêu cầu, 11 sơ đồ tuần tự, kiến trúc triển khai | Mọi người viết mã |
 | 6 | [`05-module-structure.md`](docs/05-module-structure.md) | 11 module, đồ thị phụ thuộc, thứ tự phát triển | Mọi người viết mã |
-| 7 | [`06-database-design.md`](docs/06-database-design.md) | 45 bảng, 83 khoá ngoại, chỉ mục (gồm chỉ mục véc-tơ HNSW), script DDL PostgreSQL 18 đã chạy thử trên ảnh cụm CloudNativePG, số đo `EXPLAIN` | Người làm backend |
+| 7 | [`06-database-design.md`](docs/06-database-design.md) | 43 bảng, 75 khoá ngoại, chỉ mục (gồm chỉ mục véc-tơ HNSW), script DDL PostgreSQL 18 đã chạy thử trên ảnh cụm CloudNativePG, số đo `EXPLAIN` | Người làm backend |
 | 8 | [`diagram-erd-class.md`](docs/diagram-erd-class.md) | ERD và sơ đồ lớp theo nhóm bảng, sơ đồ lớp của cơ chế đa người thuê | Người làm backend |
-| 9 | [`07-api-specification.md`](docs/07-api-specification.md) | 249 điểm cuối API, quy ước chung, mã lỗi, định tuyến tới tám service | Người làm backend và frontend |
+| 9 | [`07-api-specification.md`](docs/07-api-specification.md) | 231 điểm cuối API, quy ước chung, mã lỗi, định tuyến tới tám service | Người làm backend và frontend |
 | 10 | [`11-project-structure.md`](docs/11-project-structure.md) | Cây thư mục của hai repo, backend tám service, frontend, hạ tầng; bảng *thứ này đặt ở đâu*; quy ước đặt tên — **bản nháp** | Mọi người viết mã — đọc trước khi dựng khung |
 | 11 | [`12-infra-architecture.md`](docs/12-infra-architecture.md) | Hạ tầng chạy thật: K3s, CloudNativePG, Redis, Redpanda, Cloudflare Tunnel; số liệu RAM thực đo; cổng và định tuyến của tám service — **bản nháp** | Người phụ trách hạ tầng và backend |
 | 12 | [`rag-decisions.md`](docs/rag-decisions.md) | 14 quyết định kiến trúc cho phần RAG của trợ lý ảo: phạm vi, cô lập tầng véc-tơ, mô hình, pipeline đánh chỉ mục, phân quyền truy xuất, chống prompt injection, hạn mức, đánh giá chất lượng — **bản nháp**. Các quyết định đã được đưa vào `01` → `07`; tài liệu giữ lập luận, căn cứ tra cứu và bảng ánh xạ sang mã chính thức | Mọi người làm trợ lý ảo |
-| 13 | [`motion-language.md`](docs/motion-language.md) | Ngôn ngữ chuyển động của giao diện: 12 hiệu ứng `HU-xx` và lý do chọn, token thời lượng và đường cong, cách mỗi hiệu ứng chạy, **bảng muốn chỉnh gì thì sửa ở đâu**, quy tắc khi thêm hiệu ứng, bài học đã đo — **bản nháp** | Người làm giao diện |
+| 13 | [`motion-language.md`](docs/motion-language.md) | Ngôn ngữ chuyển động của giao diện: 11 hiệu ứng `HU-xx` và lý do chọn, token thời lượng và đường cong, cách mỗi hiệu ứng chạy, **bảng muốn chỉnh gì thì sửa ở đâu**, quy tắc khi thêm hiệu ứng, bài học đã đo — **bản nháp** | Người làm giao diện |
 | 14 | [`frontend-technologies.md`](docs/frontend-technologies.md) | Danh mục công nghệ frontend: mỗi thư viện, API trình duyệt, tính năng CSS, công cụ kiểm thử đang dùng — **tên, công dụng, cách dùng trong dự án**; kèm công nghệ đã xét mà không dùng. Hiện có nhóm chuyển động — **bản nháp** | Người làm giao diện |
 | 15 | [`rag-service-contract.md`](docs/rag-service-contract.md) | Hợp đồng tích hợp giữa `rag-service` và các service Java: bí mật dùng chung kèm bộ số kiểm, điểm cuối nội bộ mỗi bên phải làm, yêu cầu với Tenant DB, cách đổi đích khi nối — **bản nháp** | Người làm backend và trợ lý ảo |
 | 16 | [`rag-service-technologies.md`](docs/rag-service-technologies.md) | Danh mục công nghệ `rag-service`: tên, công dụng, cách dùng trong dự án của từng thư viện — **bản nháp** | Người làm trợ lý ảo |
@@ -42,7 +42,7 @@ Muốn nắm tổng quan trong 15 phút: đọc `01` §1, `04` §1 và hình t�
 
 - **Mỗi tenant một cơ sở dữ liệu.** Master DB lưu danh sách tenant, thông số kết nối, hợp đồng và hoá đơn. Mỗi tenant có một Tenant DB PostgreSQL riêng, và **không bảng nào trong Tenant DB có cột `tenant_id`** — ranh giới cô lập chính là cơ sở dữ liệu.
 - **Định tuyến theo từng yêu cầu.** `TenantFilter` lấy mã tenant từ mã thông báo, nạp vào `TenantContext` và luôn xoá trong khối `finally`. `AbstractRoutingDataSource` chọn đúng bể kết nối của tenant; bể chỉ được tạo khi cần và có trần số kết nối.
-- **Phân quyền động.** Vai trò và 38 quyền nằm trong dữ liệu của từng tenant. Mã thông báo chỉ mang danh tính, không mang danh sách quyền.
+- **Phân quyền động.** Vai trò và 37 quyền nằm trong dữ liệu của từng tenant. Mã thông báo chỉ mang danh tính, không mang danh sách quyền.
 - **Mẫu đơn có phiên bản, quy trình thì không.** Khi gửi, mỗi đơn được sinh sẵn danh sách bước xử lý của riêng nó, nên việc sửa quy trình không ảnh hưởng tới các đơn đang chạy.
 - **Tám service dùng chung Tenant DB.** Mười một module chia vào tám service; mọi service phục vụ tenant A cùng kết nối tới Tenant DB của A, nên ranh giới cô lập vẫn là cơ sở dữ liệu của tenant. Chi tiết ở `04` §1 và `05` §9.
 

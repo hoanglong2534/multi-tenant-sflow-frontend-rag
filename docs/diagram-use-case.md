@@ -5,11 +5,11 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Tài liệu Sơ đồ use case và Sơ đồ hoạt động (Use Case and Activity Diagrams) — UCD-MTA-01 |
-| **Phiên bản** | v1.1 |
-| **Ngày** | 21/10/2026 |
-| **Trạng thái** | Approved |
+| **Phiên bản** | v1.2 |
+| **Ngày** | 16/11/2026 |
+| **Trạng thái** | Draft |
 
-> **Phạm vi.** Hình vẽ UML của **67 use case** trong 9 phân hệ A → I, actor và quan hệ giữa các use case, cùng ba sơ đồ hoạt động cho ba luồng phức tạp nhất. Mô tả use case — tiêu chí chấp nhận, quy tắc nghiệp vụ — ở `01-requirements.md` §5, §10; luồng chi tiết ở `02-specification.md` §3.
+> **Phạm vi.** Hình vẽ UML của **64 use case** trong 9 phân hệ A → I, actor và quan hệ giữa các use case, cùng ba sơ đồ hoạt động cho ba luồng phức tạp nhất. Mô tả use case — tiêu chí chấp nhận, quy tắc nghiệp vụ — ở `01-requirements.md` §5, §10; luồng chi tiết ở `02-specification.md` §3.
 >
 > **Nguồn hình.** Mã use case, tên và FR đọc thẳng từ `01` §10.1; actor của từng use case theo `01` Phụ lục A.3 và §4.3. Hình vẽ bằng PlantUML, sinh bằng `docs/tools/diagrams/build_diagrams.py`; ảnh SVG và PNG ở `docs/diagrams/`, mã nguồn ở `docs/tools/diagrams/gen/` *(use case)* và `docs/tools/diagrams/puml/` *(hoạt động)*.
 
@@ -46,7 +46,7 @@
 | Actor | Loại | Phạm vi | Căn cứ |
 |---|---|---|---|
 | **System Admin** | Chính | Nền tảng — Master DB | `01` §4.2 |
-| **Tenant Admin** | Chính | Một tenant — Tenant DB. Vai trò hệ thống duy nhất, khoá cứng, giữ đủ 38 quyền | `01` §4.2, Phụ lục A.2 |
+| **Tenant Admin** | Chính | Một tenant — Tenant DB. Vai trò hệ thống duy nhất, khoá cứng, giữ đủ 37 quyền | `01` §4.2, Phụ lục A.2 |
 | **Người dùng nội bộ** | Chính | Một tenant, giới hạn theo tập quyền của vai trò được gán | `01` §4.2 |
 | **Dịch vụ thanh toán trực tuyến** | Phụ | Thu tiền hoá đơn và báo ngược kết quả — UC-A05 | `01` §4.3, FR-06 |
 | **Dịch vụ thư điện tử** | Phụ | Chuyển thư thông báo — UC-G02 | `01` §4.3, FR-60 |
@@ -73,9 +73,9 @@ Mỗi phân hệ vẽ thành một use case gộp; số use case con ghi trong n
 | C — Cơ cấu tổ chức và phân quyền | 9 | Tenant Admin | — |
 | D — Mẫu đơn động | 6 | Tenant Admin | — |
 | E — Quy trình và phân công | 6 | Tenant Admin | — |
-| F — Đơn từ và xử lý | 12 | Tenant Admin, Người dùng nội bộ | — |
+| F — Đơn từ và xử lý | 11 | Tenant Admin, Người dùng nội bộ | — |
 | G — Thông báo | 3 | System Admin, Tenant Admin, Người dùng nội bộ | Dịch vụ thư điện tử, Tác nhân thời gian |
-| H — Báo cáo và thống kê | 6 | System Admin, Tenant Admin, Người dùng nội bộ | — |
+| H — Báo cáo và thống kê | 4 | System Admin, Tenant Admin, Người dùng nội bộ | — |
 | I — Tri thức và RAG | 9 | Tenant Admin, Người dùng nội bộ | Dịch vụ tạo véc-tơ nhúng, Dịch vụ mô hình ngôn ngữ |
 
 ---
@@ -164,18 +164,17 @@ Mỗi phân hệ vẽ thành một use case gộp; số use case con ghi trong n
 |---|---|---|---|---|
 | UC-F01 | Tạo và lưu nháp đơn | FR-43 | Tenant Admin, Người dùng nội bộ | — |
 | UC-F02 | Gửi đơn | FR-44, FR-45, FR-46, FR-74 | Tenant Admin, Người dùng nội bộ | — |
-| UC-F03 | Thu hồi đơn | FR-47, FR-58 | Tenant Admin, Người dùng nội bộ | — |
+| UC-F03 | Thu hồi đơn | FR-47 | Tenant Admin, Người dùng nội bộ | — |
 | UC-F04 | Xem danh sách đơn | FR-48 | Tenant Admin, Người dùng nội bộ | — |
 | UC-F05 | Theo dõi tiến độ đơn | FR-49 | Tenant Admin, Người dùng nội bộ | — |
 | UC-F06 | Xử lý đơn | FR-50, FR-51 | Tenant Admin, Người dùng nội bộ | — |
 | UC-F07 | Chuyển tiếp hoặc trình cấp trên | FR-52 | Tenant Admin, Người dùng nội bộ | — |
 | UC-F08 | Hiệu chỉnh và gửi lại | FR-53 | Tenant Admin, Người dùng nội bộ | — |
 | UC-F09 | Ghi đè người xử lý | FR-54 | Tenant Admin, Người dùng nội bộ | — |
-| UC-F10 | Xin chuyển việc được giao | FR-55 | Tenant Admin, Người dùng nội bộ | — |
 | UC-F11 | Uỷ quyền phê duyệt | FR-56 | Tenant Admin, Người dùng nội bộ | — |
 | UC-F12 | Đính kèm tệp | FR-57 | Tenant Admin, Người dùng nội bộ | — |
 
-Người dùng nội bộ chỉ thực hiện được những use case mà vai trò của mình có quyền: xử lý đơn, ghi đè, xin chuyển việc chỉ khi được giao bước đó (`01` Phụ lục A.3).
+Người dùng nội bộ chỉ thực hiện được những use case mà vai trò của mình có quyền: xử lý đơn chỉ khi được giao bước đó; ghi đè người xử lý cần quyền riêng (`01` Phụ lục A.3).
 
 ## 4.7. Phân hệ G — Thông báo
 
@@ -195,9 +194,7 @@ Người dùng nội bộ chỉ thực hiện được những use case mà vai 
 |---|---|---|---|---|
 | UC-H01 | Bảng điều khiển theo vai trò | FR-62 | System Admin, Tenant Admin, Người dùng nội bộ | — |
 | UC-H02 | Báo cáo đơn theo phòng ban và trạng thái | FR-63 | Tenant Admin, Người dùng nội bộ | — |
-| UC-H03 | Báo cáo thời gian xử lý | FR-64 | Tenant Admin, Người dùng nội bộ | — |
 | UC-H04 | Báo cáo doanh thu nền tảng | FR-65 | System Admin | — |
-| UC-H05 | Báo cáo tăng trưởng tenant | FR-66 | System Admin | — |
 | UC-H06 | Xuất báo cáo ra Excel | FR-67 | Tenant Admin, Người dùng nội bộ | — |
 
 ## 4.9. Phân hệ I — Tri thức và RAG
@@ -262,10 +259,10 @@ Nguồn: `02` §3.8 luồng *Yêu cầu hiệu chỉnh*, §3.10, thuật toán �
 
 | # | Phép kiểm | Kỳ vọng | Thực tế | Kết quả |
 |---:|---|---:|---:|:---:|
-| 1 | Use case trên hình chi tiết | 67 | 67 | ✅ |
+| 1 | Use case trên hình chi tiết | 64 | 64 | ✅ |
 | 2 | Tên use case trùng `01` §10.1 | 0 | 0 | ✅ |
 | 3 | Use case không có actor chính nối tới | 0 | 0 | ✅ |
-| 4 | Actor khớp `01` Phụ lục A.3 (66 use case có trong bảng) | 0 | 0 | ✅ |
+| 4 | Actor khớp `01` Phụ lục A.3 (63 use case có trong bảng) | 0 | 0 | ✅ |
 | 5 | «include»/«extend» nối vào use case đăng nhập | 0 | 0 | ✅ |
 | 6 | Quan hệ «include»/«extend» trên hình | 9 | 9 | ✅ |
 | 7 | Use case phụ «include» trỏ FR có thật | 4 | 4 | ✅ |
@@ -293,6 +290,6 @@ Cỡ chữ khi in A4 *(chữ gốc 14px, ngưỡng đọc được 7pt)*:
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 21/10/2026 — Phân hệ I thêm UC-I06 → UC-I09 và actor phụ *Dịch vụ tạo véc-tơ nhúng*.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 21/10/2026 — Phân hệ I thêm UC-I06 → UC-I09 và actor phụ *Dịch vụ tạo véc-tơ nhúng*. · v1.2 — 16/11/2026 — Thu gọn phạm vi: bỏ UC-F10 (đề nghị huỷ, xin chuyển việc), UC-H03 (báo cáo thời gian xử lý), UC-H05 (báo cáo tăng trưởng tenant); còn 64 use case.
 
-*Hết tài liệu UCD-MTA-01 v1.1.*
+*Hết tài liệu UCD-MTA-01 v1.2.*

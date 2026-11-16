@@ -5,9 +5,9 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Tài liệu Yêu cầu phần mềm (Software Requirements Specification) — REQ-MTA-01 |
-| **Phiên bản** | v1.1 |
+| **Phiên bản** | v1.2 |
 | **Ngày** | 15/11/2026 |
-| **Trạng thái** | Approved |
+| **Trạng thái** | Draft |
 
 > **Về công nghệ.** Theo chuẩn IEEE 830, tài liệu này chỉ mô tả **hệ thống phải làm gì**, không nêu framework, cơ sở dữ liệu hay nhà cung cấp cụ thể. Toàn bộ lựa chọn công nghệ đã chốt nằm ở `docs/03-tech-stack.md`.
 
@@ -61,7 +61,7 @@ Số hóa quy trình mà không số hóa tri thức đi kèm thì mới giải 
 |---|---|---|---|
 | 1 | **Không tra cứu được lịch sử.** Ai duyệt, duyệt lúc nào, ý kiến gì — nằm rải rác trong hộp thư cá nhân | Không có căn cứ đối chứng khi phát sinh tranh chấp; không phục vụ được kiểm toán nội bộ | FR-49, FR-77, BR-52 |
 | 2 | **Không biết đơn đang nằm ở đâu.** Người gửi phải đi hỏi từng người | Thời gian chờ kéo dài không rõ nguyên nhân; người gửi mất thời gian đi hỏi | FR-48, FR-49, FR-59, FR-61 |
-| 3 | **Không thống kê được hiệu quả xử lý.** Không biết bước nào tắc, ai xử lý chậm | Không có dữ liệu để cải tiến quy trình | FR-63, FR-64 |
+| 3 | **Không thống kê được hiệu quả xử lý.** Không biết bước nào tắc, ai xử lý chậm | Không có dữ liệu để cải tiến quy trình | FR-61, FR-63 |
 | 4 | **Mỗi loại đơn phải lập trình riêng.** Thêm một loại đơn mới là một lần sửa mã nguồn | Chi phí thay đổi cao, doanh nghiệp không tự chủ được | FR-30 → FR-42 |
 | 5 | **Không tra được quy định nội bộ đúng lúc cần.** Văn bản nằm rải rác; muốn biết một con số phải hỏi bộ phận Hành chính–Nhân sự | Cùng một câu hỏi được trả lời lặp lại nhiều lần; câu trả lời theo trí nhớ có thể sai hoặc theo bản cũ | FR-68, FR-71, FR-84 |
 | 6 | **Người gửi và người duyệt đơn không có quy định trước mặt.** Văn bản điều chỉnh loại đơn nằm ở nơi khác với lá đơn | Đơn bị trả về vì khai sai điều kiện; người duyệt quyết định không đồng nhất | FR-81 |
@@ -77,11 +77,11 @@ Hệ thống này đặt trọng tâm vào câu hỏi thứ ba: **làm sao một
 
 | Trục | Câu hỏi | Chứng minh bằng |
 |---|---|---|
-| **1 — Cô lập và tuỳ biến theo tenant** | Một nền tảng duy nhất phục vụ nhiều doanh nghiệp mà dữ liệu không bao giờ lẫn và mỗi doanh nghiệp tự cấu hình được? | FR-02, FR-13, FR-76, NFR-10 → NFR-13; FR-19, FR-22, FR-31, FR-37, FR-39 |
+| **1 — Cô lập và tuỳ biến theo tenant** | Một nền tảng duy nhất phục vụ nhiều doanh nghiệp mà dữ liệu không bao giờ lẫn và mỗi doanh nghiệp tự cấu hình được? | FR-02, FR-13, NFR-10 → NFR-12; FR-19, FR-22, FR-31, FR-37, FR-39 |
 | **2 — Tri thức nội bộ truy vấn được, có kiểm soát** | Trả lời câu hỏi bằng ngôn ngữ tự nhiên dựa trên tài liệu riêng của từng doanh nghiệp, mà (a) **không lộ** tài liệu sang doanh nghiệp khác hay sang người không có quyền, (b) **không bịa** khi tài liệu không có câu trả lời, (c) **chỉ ra được nguồn** cho mọi khẳng định? | FR-68 → FR-71, FR-81 → FR-86; BR-78, BR-79, BR-92 → BR-95; NFR-57 → NFR-59, NFR-63 |
 | *Giao điểm* | Cô lập ở tầng tri thức dùng **cùng một cơ chế** với cô lập ở tầng dữ liệu nghiệp vụ | NFR-57, NT-27 |
 
-Điều này định hướng toàn bộ thứ tự ưu tiên trong tài liệu: **khi phải đánh đổi, phần chứng minh được cô lập dữ liệu (FR-02, FR-13, FR-76, NFR-10 → NFR-13) và tuỳ biến theo từng doanh nghiệp (FR-19, FR-22, FR-31, FR-37, FR-39) được ưu tiên trước; lõi tri thức (FR-68, FR-69, FR-71, FR-83, FR-86) ở cùng mức Bắt buộc; cả hai được ưu tiên hơn phần nghiệp vụ đơn từ mở rộng.**
+Điều này định hướng toàn bộ thứ tự ưu tiên trong tài liệu: **khi phải đánh đổi, phần chứng minh được cô lập dữ liệu (FR-02, FR-13, NFR-10 → NFR-12) và tuỳ biến theo từng doanh nghiệp (FR-19, FR-22, FR-31, FR-37, FR-39) được ưu tiên trước; lõi tri thức (FR-68, FR-69, FR-71, FR-83, FR-86) ở cùng mức Bắt buộc; cả hai được ưu tiên hơn phần nghiệp vụ đơn từ mở rộng.**
 
 ## 1.5. Tài liệu tham chiếu
 
@@ -149,11 +149,11 @@ Hệ thống chia thành hai phạm vi hoạt động tách biệt:
 | **C — Cơ cấu tổ chức và phân quyền** | Cấp tổ chức tuỳ biến; cây đơn vị; chức danh có thứ bậc; vai trò động và tổ hợp quyền; hồ sơ nhân viên; nhập nhân viên hàng loạt; xuất và ẩn danh dữ liệu cá nhân; nhận diện doanh nghiệp | FR-19 → FR-28, FR-79, FR-80 |
 | **D — Mẫu đơn động** | Danh mục lĩnh vực; dựng mẫu đơn bằng kéo–thả với 7 kiểu trường; ràng buộc trường; xem trước; xuất bản có đánh phiên bản | FR-29 → FR-35 |
 | **E — Quy trình và phân công** | Định nghĩa quy trình nối tiếp; điều kiện áp dụng bước có cấu trúc; phân công hai chiều — 5 cách xác định nhóm ứng viên và 4 luật chọn; gán quy trình cho mẫu đơn; sơ đồ tự sinh chế độ xem | FR-36 → FR-42 |
-| **F — Đơn từ và xử lý** | Nháp, gửi, sinh bước thực thi, phân công, duyệt/từ chối/yêu cầu hiệu chỉnh, chuyển tiếp, hiệu chỉnh và gửi lại, uỷ quyền, đính kèm, thu hồi, đề nghị huỷ | FR-43 → FR-58 |
+| **F — Đơn từ và xử lý** | Nháp, gửi, sinh bước thực thi, phân công, duyệt/từ chối/yêu cầu hiệu chỉnh, chuyển tiếp, ghi đè người xử lý, hiệu chỉnh và gửi lại, uỷ quyền, đính kèm, thu hồi | FR-43 → FR-54, FR-56, FR-57 |
 | **G — Thông báo** | Thông báo trong ứng dụng; thư điện tử theo mốc sự kiện; cảnh báo quá hạn | FR-59 → FR-61 |
-| **H — Báo cáo và thống kê** | Bảng điều khiển theo vai trò; báo cáo đơn, thời gian xử lý, doanh thu, tăng trưởng; xuất tệp bảng tính | FR-62 → FR-67 |
+| **H — Báo cáo và thống kê** | Bảng điều khiển theo vai trò; báo cáo đơn, doanh thu; xuất tệp bảng tính | FR-62, FR-63, FR-65, FR-67 |
 | **I — Tri thức và RAG** | **Bắt buộc:** kho tri thức của tenant — tải lên, sửa, thay tệp, xoá kèm gỡ toàn bộ chỉ mục; đánh chỉ mục chạy nền có thử lại; theo dõi từng giai đoạn xử lý và xử lý lại; phân quyền đọc theo đơn vị hoặc vai trò; hỏi đáp bằng ngôn ngữ tự nhiên **kèm trích dẫn tài liệu và vị trí**, từ chối khi không có căn cứ. **Nên có:** tải nhiều tệp một lượt; 4 hàm tra cứu đơn từ chỉ đọc; khoá dịch vụ riêng của tenant; đánh giá câu trả lời; lịch sử hỏi đáp; **gợi ý tài liệu liên quan ngay tại bước quy trình**; xem mức dùng và hạn mức tri thức | FR-68 → FR-73, FR-81 → FR-86 |
-| **J — Xuyên suốt** | Kiểm soát hạn mức; bật/tắt mô-đun theo gói; màn hình kiểm chứng cô lập; nhật ký trong tenant; song ngữ | FR-74 → FR-78 |
+| **J — Xuyên suốt** | Kiểm soát hạn mức; bật/tắt mô-đun theo gói; nhật ký trong tenant; song ngữ | FR-74, FR-75, FR-77, FR-78 |
 
 ## 2.3. Out-of-scope — không thuộc phạm vi
 
@@ -282,7 +282,7 @@ Hai chiều này **độc lập** và không được gộp thành một danh s�
 | **Nhóm phát triển** (2 thành viên, fullstack) | Hoàn thành được trong thời lượng đồ án với ngân sách hạ tầng 0đ | Là căn cứ trực tiếp của RB-03, RB-10 và của mọi quyết định Out-of-scope ở §2.3 |
 | **Giảng viên hướng dẫn** | Đề tài có trọng tâm kỹ thuật rõ ràng, không sa vào làm nhiều chức năng nông | Định hướng §1.4: cô lập dữ liệu và tuỳ biến theo tenant được ưu tiên hơn nghiệp vụ đơn từ |
 | **Hội đồng chấm đồ án** | Tính đầy đủ, khả thi, thực tiễn; khả năng trả lời chất vấn về các phần bị cắt | Là lý do §2.3 có cột *Lập luận* và Phụ lục B tồn tại |
-| **Doanh nghiệp khách hàng (giả định)** | Dữ liệu của mình không bị lẫn với doanh nghiệp khác; tự tuỳ biến được mà không cần lập trình viên | NFR-10 → NFR-13; FR-19, FR-22, FR-31, FR-37 |
+| **Doanh nghiệp khách hàng (giả định)** | Dữ liệu của mình không bị lẫn với doanh nghiệp khác; tự tuỳ biến được mà không cần lập trình viên | NFR-10 → NFR-12; FR-19, FR-22, FR-31, FR-37 |
 | **Người lao động trong doanh nghiệp** | Gửi đơn nhanh, biết đơn đang ở đâu, không phải đi hỏi | FR-43, FR-48, FR-49, FR-59 |
 
 ## 4.2. Actor chính
@@ -350,7 +350,7 @@ Hai chiều này **độc lập** và không được gộp thành một danh s�
 | ID | Tên | Mô tả | Actor | UC | Ưu tiên | Tiêu chí chấp nhận |
 |---|---|---|---|---|:---:|---|
 | **FR-01** | Quản lý gói dịch vụ và hạn mức | Tạo, sửa, ngừng bán gói dịch vụ. Mỗi gói khai: hạn mức số người dùng, số đơn vị, dung lượng lưu trữ, số mẫu đơn xuất bản, số đơn mỗi tháng, số lượt gọi trợ lý mỗi tháng, **trần số đoạn tri thức** (BR-90); danh sách mô-đun được bật; giá và chu kỳ thuê | SA | UC-A01 | M | **1.** *Given* SA ở màn hình gói dịch vụ · *When* tạo gói mới với đủ 7 hạn mức, giá và chu kỳ · *Then* gói xuất hiện ở trạng thái đang bán và chọn được khi khởi tạo tenant.<br>**2.** *Given* gói đang có ít nhất một hợp đồng tham chiếu · *When* SA bấm xoá · *Then* Hệ thống từ chối, nêu số hợp đồng đang tham chiếu, và chỉ cho phép đánh dấu ngừng bán (BR-03).<br>**3.** *Given* gói đã ngừng bán · *When* SA khởi tạo tenant mới · *Then* gói đó không xuất hiện trong danh sách chọn, nhưng tenant đang dùng gói đó vẫn hoạt động bình thường |
-| **FR-02** | Khởi tạo tenant và cấp phát vùng dữ liệu riêng | Nhập thông tin doanh nghiệp, chọn gói. Hệ thống cấp phát vùng dữ liệu riêng, dựng cấu trúc, nạp dữ liệu nền (38 quyền, 3 vai trò — vai trò hệ thống và 2 vai trò mẫu, Phụ lục A.2), tạo tài khoản Tenant Admin đầu tiên và gửi thư kích hoạt | SA | UC-A02 | M | **1.** *Given* SA nhập mã tenant chưa tồn tại, tên doanh nghiệp, thư điện tử quản trị và chọn gói · *When* xác nhận khởi tạo · *Then* trong vòng 60 giây có vùng dữ liệu riêng mang mã tenant đó, đủ dữ liệu nền, một tài khoản Tenant Admin, và một thư kích hoạt đã gửi.<br>**2.** *Given* mã tenant đã tồn tại · *When* SA xác nhận · *Then* Hệ thống từ chối trước khi cấp phát bất cứ tài nguyên nào (BR-01).<br>**3. *(ngoại lệ)*** *Given* quá trình khởi tạo lỗi ở bước bất kỳ · *When* SA mở lại danh sách tenant · *Then* tenant hiển thị trạng thái **khởi tạo lỗi** kèm bước lỗi, không để lại dữ liệu dở dang có thể dùng nhầm, và SA chạy lại hoặc xoá dấu vết được (BR-05) |
+| **FR-02** | Khởi tạo tenant và cấp phát vùng dữ liệu riêng | Nhập thông tin doanh nghiệp, chọn gói. Hệ thống cấp phát vùng dữ liệu riêng, dựng cấu trúc, nạp dữ liệu nền (37 quyền, 3 vai trò — vai trò hệ thống và 2 vai trò mẫu, Phụ lục A.2), tạo tài khoản Tenant Admin đầu tiên và gửi thư kích hoạt | SA | UC-A02 | M | **1.** *Given* SA nhập mã tenant chưa tồn tại, tên doanh nghiệp, thư điện tử quản trị và chọn gói · *When* xác nhận khởi tạo · *Then* trong vòng 60 giây có vùng dữ liệu riêng mang mã tenant đó, đủ dữ liệu nền, một tài khoản Tenant Admin, và một thư kích hoạt đã gửi.<br>**2.** *Given* mã tenant đã tồn tại · *When* SA xác nhận · *Then* Hệ thống từ chối trước khi cấp phát bất cứ tài nguyên nào (BR-01).<br>**3. *(ngoại lệ)*** *Given* quá trình khởi tạo lỗi ở bước bất kỳ · *When* SA mở lại danh sách tenant · *Then* tenant hiển thị trạng thái **khởi tạo lỗi** kèm bước lỗi, không để lại dữ liệu dở dang có thể dùng nhầm, và SA chạy lại hoặc xoá dấu vết được (BR-05) |
 | **FR-03** | Chuyển trạng thái vòng đời tenant | Kích hoạt · tạm khoá · mở khoá · chấm dứt. Tạm khoá: người dùng của tenant không đăng nhập được, dữ liệu giữ nguyên. Chấm dứt: dữ liệu giữ tối thiểu 90 ngày trước khi có thể xoá thủ công | SA | UC-A03 | M | **1.** *Given* tenant đang hoạt động và có người dùng đang đăng nhập được · *When* SA tạm khoá · *Then* mọi lần đăng nhập tiếp theo của tenant đó bị từ chối kèm thông báo *"doanh nghiệp đang tạm khoá"* — phân biệt rõ với lỗi sai mật khẩu (BR-11) — và dữ liệu không bị thay đổi.<br>**2.** *Given* tenant đang tạm khoá · *When* SA mở khoá · *Then* người dùng đăng nhập lại được ngay, thấy đủ dữ liệu như trước khi khoá.<br>**3.** *Given* tenant vừa bị chấm dứt hôm nay · *When* SA bấm xoá dữ liệu · *Then* Hệ thống từ chối và hiển thị ngày sớm nhất được phép xoá (BR-07) |
 | **FR-04** | Gia hạn hợp đồng và đổi gói | Tạo kỳ hợp đồng mới hoặc chuyển tenant sang gói khác. Mỗi lần tạo **một bản ghi hợp đồng mới**, không ghi đè lịch sử | SA | UC-A04 | M | **1.** *Given* tenant có 1 kỳ hợp đồng · *When* SA gia hạn thêm một kỳ · *Then* có 2 bản ghi hợp đồng, kỳ cũ giữ nguyên nguyên vẹn, ngày hết hạn của tenant lấy theo kỳ mới nhất **sau khi hoá đơn của kỳ được thu** (FR-06, BR-82).<br>**2.** *Given* tenant đang dùng gói có hạn mức 50 người và hiện có 40 người · *When* SA chuyển sang gói hạn mức 20 người · *Then* Hệ thống cảnh báo số lượng hiện tại vượt hạn mức gói mới và yêu cầu SA xác nhận có chủ đích trước khi áp dụng (BR-08) |
 | **FR-05** | Lập hoá đơn cho kỳ hợp đồng | SA lập hoá đơn cho một kỳ hợp đồng; Hệ thống sinh số hoá đơn, tính thành tiền và gửi thư kèm liên kết thanh toán tới Tenant Admin | SA | UC-A05 | M | **1.** *Given* một kỳ hợp đồng chưa có hoá đơn · *When* SA lập hoá đơn · *Then* hoá đơn ở trạng thái **chưa thu**, có số hoá đơn duy nhất, đúng thành tiền theo giá gói, và một thư kèm liên kết thanh toán đã gửi tới Tenant Admin; **thông báo trong ứng dụng xuất hiện ở lần truy cập kế tiếp của Tenant Admin** (BR-68, BR-88).<br>**2.** *Given* kỳ hợp đồng đã có hoá đơn chưa huỷ · *When* SA lập hoá đơn lần nữa cho đúng kỳ đó · *Then* Hệ thống từ chối và trỏ tới hoá đơn đã có (BR-09) |
@@ -384,7 +384,7 @@ Hai chiều này **độc lập** và không được gộp thành một danh s�
 | **FR-19** | Định nghĩa cấp tổ chức | Khai tên và thứ tự các cấp của cây tổ chức, tối đa 5 cấp. Mỗi tenant tự quyết định số cấp và tên gọi | TA | UC-C01 | M | **1.** *Given* tenant A khai 3 cấp *Công ty → Phòng ban → Nhóm*, tenant B khai 5 cấp *Công ty → Khối → Phòng ban → Bộ phận → Nhóm* — số cấp tính cả cấp gốc · *When* mỗi bên dựng cây của mình · *Then* cả hai hoạt động đúng, giao diện hiển thị đúng tên cấp của từng tenant (NT-08).<br>**2.** *Given* đã khai 5 cấp · *When* thêm cấp thứ 6 · *Then* bị từ chối kèm thông báo giới hạn (BR-20).<br>**3.** *Given* một cấp đang có đơn vị sử dụng · *When* TA xoá cấp đó · *Then* bị từ chối, phải chuyển hết đơn vị trước |
 | **FR-20** | Dựng cây đơn vị và gán trưởng đơn vị | Thêm, sửa, xoá đơn vị; đặt đơn vị cha; gán trưởng đơn vị; xem dạng cây | TA | UC-C02 | M | **1.** *Given* cây có đơn vị *Phòng Kinh doanh* · *When* thêm đơn vị con *Bộ phận Bán lẻ* và gán trưởng bộ phận · *Then* cây hiển thị đúng quan hệ cha–con, và người được gán trở thành người duyệt mặc định cho nhân viên thuộc bộ phận đó (FR-46).<br>**2.** *Given* A là cha của B · *When* TA đặt A làm con của B · *Then* bị từ chối vì tạo vòng lặp, kể cả gián tiếp qua nhiều cấp (BR-19).<br>**3.** *Given* đơn vị cha ở cấp 2 · *When* TA đặt đơn vị con ở cấp 4 · *Then* bị từ chối: cấp con phải là cấp liền sau cấp cha (BR-21).<br>**4.** *Given* đơn vị còn nhân viên hoặc còn đơn vị con · *When* TA xoá · *Then* bị từ chối kèm số nhân viên và số đơn vị con phải điều chuyển trước (BR-22) |
 | **FR-21** | Quản lý chức danh và thứ bậc | Khai danh mục chức danh kèm **thứ bậc dạng số**. Thứ bậc là căn cứ cho cách xác định nhóm ứng viên *theo cấp bậc* (FR-39 chiều 1) và cho quy tắc chuyển tiếp lên trên | TA | UC-C03 | M | **1.** *Given* TA khai *Giám đốc* bậc 1, *Trưởng phòng* bậc 2, *Nhân viên* bậc 3 · *When* cấu hình một bước xác định nhóm ứng viên *theo cấp bậc, từ mức 2 trở lên* · *Then* nhóm ứng viên gồm người giữ chức danh bậc 1 và bậc 2.<br>**2.** *Given* chức danh đang được gán cho ít nhất một nhân viên · *When* TA xoá · *Then* bị từ chối kèm số nhân viên đang giữ (BR-23) |
-| **FR-22** | Quản lý vai trò và tổ hợp quyền | Tạo vai trò mới với **tổ hợp quyền tuỳ ý** từ danh mục 38 quyền có sẵn; sửa, xoá vai trò. Vai trò hệ thống không sửa được. Tenant **không tạo được quyền mới** | TA | UC-C04 | M | **1.** *Given* TA ở màn hình vai trò · *When* tạo vai trò *"Kế toán trưởng"* và chọn 6 quyền bất kỳ · *Then* vai trò được tạo; người được gán chỉ truy cập đúng 6 chức năng đó, các chức năng khác bị chặn ở cả giao diện lẫn tầng máy chủ (FR-28, NT-09).<br>**2.** *Given* vai trò hệ thống *Quản trị doanh nghiệp* · *When* TA sửa tên, gỡ quyền hoặc xoá · *Then* mọi thao tác bị từ chối (BR-26).<br>**3.** *Given* vai trò đang được gán cho ít nhất một người · *When* TA xoá vai trò · *Then* bị từ chối kèm danh sách người đang giữ (BR-25).<br>**4.** *Given* màn hình vai trò · *When* TA tìm cách tạo một quyền mới · *Then* không tồn tại chức năng đó, vì mỗi quyền phải có điểm kiểm tra tương ứng trong Hệ thống (BR-27) |
+| **FR-22** | Quản lý vai trò và tổ hợp quyền | Tạo vai trò mới với **tổ hợp quyền tuỳ ý** từ danh mục 37 quyền có sẵn; sửa, xoá vai trò. Vai trò hệ thống không sửa được. Tenant **không tạo được quyền mới** | TA | UC-C04 | M | **1.** *Given* TA ở màn hình vai trò · *When* tạo vai trò *"Kế toán trưởng"* và chọn 6 quyền bất kỳ · *Then* vai trò được tạo; người được gán chỉ truy cập đúng 6 chức năng đó, các chức năng khác bị chặn ở cả giao diện lẫn tầng máy chủ (FR-28, NT-09).<br>**2.** *Given* vai trò hệ thống *Quản trị doanh nghiệp* · *When* TA sửa tên, gỡ quyền hoặc xoá · *Then* mọi thao tác bị từ chối (BR-26).<br>**3.** *Given* vai trò đang được gán cho ít nhất một người · *When* TA xoá vai trò · *Then* bị từ chối kèm danh sách người đang giữ (BR-25).<br>**4.** *Given* màn hình vai trò · *When* TA tìm cách tạo một quyền mới · *Then* không tồn tại chức năng đó, vì mỗi quyền phải có điểm kiểm tra tương ứng trong Hệ thống (BR-27) |
 | **FR-23** | Quản lý hồ sơ nhân viên | Thêm, sửa, xoá mềm nhân viên; gán đơn vị và chức danh; đặt lại mật khẩu cho nhân viên | TA | UC-C05 | M | **1.** *Given* TA ở danh sách nhân viên · *When* thêm nhân viên mới với đơn vị và chức danh · *Then* tài khoản được tạo và một thư thông báo tài khoản được gửi tới nhân viên đó.<br>**2.** *Given* nhân viên đã từng gửi và duyệt nhiều đơn · *When* TA xoá nhân viên · *Then* Hệ thống chỉ xoá mềm; mọi đơn và nhật ký phê duyệt cũ vẫn hiển thị đúng tên người đó (BR-28).<br>**3.** *Given* tenant đã dùng hết hạn mức số người dùng của gói · *When* TA thêm nhân viên mới · *Then* bị chặn kèm thông báo nêu rõ hạn mức và số hiện tại (FR-74, NT-22) |
 | **FR-24** | Gán vai trò cho người dùng | Gán một hoặc nhiều vai trò cho một người; có thể gán bộ vai trò mặc định theo chức danh | TA | UC-C06 | M | **1.** *Given* một nhân viên chưa có vai trò · *When* TA gán 2 vai trò · *Then* quyền hiệu lực của người đó là **hợp** của hai tập quyền.<br>**2.** *Given* TA đang tự xem hồ sơ của chính mình · *When* thử gỡ vai trò Tenant Admin của chính mình · *Then* bị từ chối (BR-29).<br>**3.** *Given* tenant chỉ còn đúng một người giữ vai trò Tenant Admin đang hoạt động · *When* TA khác gỡ vai trò đó khỏi người này · *Then* bị từ chối để tenant luôn còn ít nhất một quản trị viên (BR-30) |
 | **FR-25** | Khoá và mở khoá tài khoản nhân viên | Khoá tài khoản — tạm ngừng truy cập, mở lại được — mà vẫn giữ toàn bộ lịch sử đơn từ. Nhân viên **nghỉ việc hẳn** thì dùng xoá mềm, là trạng thái khác với khoá | TA | UC-C07 | M | **1.** *Given* nhân viên đang hoạt động · *When* TA khoá tài khoản · *Then* người đó không đăng nhập được, nhưng đơn cũ và nhật ký phê duyệt của người đó vẫn tra cứu được đầy đủ.<br>**2.** *Given* nhân viên bị khoá đang nằm trong nhóm ứng viên của một bước · *When* Hệ thống phân công bước đó · *Then* người bị khoá bị loại khỏi danh sách ứng viên (BR-44) |
@@ -465,7 +465,7 @@ Phân công một bước **không phải một lựa chọn mà là hai**, th�
 | **FR-44** | Gửi đơn và sinh mã đơn | Kiểm tra toàn bộ ràng buộc, sinh mã đơn theo định dạng `<Mã mẫu đơn>-<yyyyMM>-<số thứ tự>`, sinh bước thực thi (FR-45), phân công bước đầu (FR-46), gửi thông báo | NDNB | UC-F02 | M | **1.** *Given* đơn nháp điền đủ và hợp lệ · *When* bấm gửi · *Then* trong vòng 3 giây đơn có mã đơn đúng định dạng, có đủ danh sách bước thực thi, bước đầu đã có người xử lý, và người đó nhận được thông báo (NFR-02).<br>**2.** *Given* đơn thiếu trường bắt buộc hoặc sai ràng buộc · *When* bấm gửi · *Then* bị chặn, chỉ rõ từng trường lỗi, đơn giữ nguyên trạng thái nháp.<br>**3.** *Given* hai người cùng gửi đơn cùng mẫu tại cùng thời điểm · *When* cả hai được sinh mã · *Then* hai mã đơn khác nhau, số thứ tự không trùng (BR-49).<br>**4.** *Given* tenant đã đạt hạn mức số đơn trong tháng · *When* người dùng gửi đơn · *Then* bị chặn kèm thông báo hạn mức (BR-53, FR-74) |
 | **FR-45** | Sinh danh sách bước thực thi | Khi gửi đơn, Hệ thống duyệt các bước của quy trình, **bỏ qua bước có điều kiện không thoả mãn**, và sinh sẵn **toàn bộ** danh sách bước thực thi — bản sao riêng của đơn đó | HT | UC-F02 «include» | M | **1.** *Given* quy trình nghỉ phép 3 bước với điều kiện `>3` ngày và `>30` ngày · *When* gửi đơn nghỉ 2 / 10 / 45 ngày · *Then* sinh lần lượt 1 / 2 / 3 bước thực thi (Phụ lục E, NT-13).<br>**2.** *Given* đơn X đang chạy dở · *When* TA sửa định nghĩa quy trình (thêm bước, đổi điều kiện) · *Then* đơn X **không bị ảnh hưởng**, vì chạy trên bản sao bước của riêng nó (BR-39, BR-50, NT-20).<br>**3.** *Given* đơn giải ra hơn 7 bước · *When* gửi · *Then* đơn được đẩy lên Tenant Admin kèm cảnh báo cấu hình, không chạy tiếp âm thầm (BR-51) |
 | **FR-46** | Chọn người xử lý cho một bước | Với mỗi bước: giải ra nhóm ứng viên theo Chiều 1 → **thay thế người đang uỷ quyền đi vắng bằng người được uỷ quyền** → loại trừ người không hợp lệ → nếu còn nhiều hơn một thì áp luật chọn của Chiều 2. **Bốn bước này chạy đúng thứ tự đó** (BR-44) | HT | UC-F02, UC-E04 | M | **1.** *Given* bước giải ra **đúng một** ứng viên · *When* phân công · *Then* giao thẳng cho người đó, **không** chạy luật chọn (BR-43).<br>**2.** *Given* bước dùng luật *chia đều*, nhóm ứng viên có 3 người và **người gửi đơn không thuộc nhóm** · *When* gửi 3 đơn liên tiếp · *Then* mỗi người nhận đúng 1 đơn theo vòng; *và* khi 3 đơn được gửi **đồng thời**, không có người nào nhận trùng (BR-45).<br>**3.** *Given* nhóm ứng viên gồm người gửi đơn và một người đang bị khoá · *When* phân công · *Then* **cả hai** bị loại khỏi nhóm (BR-44).<br>**4.** *Given* nhóm ứng viên chỉ có ông A, và A đang uỷ quyền cho B trong hôm nay · *When* phân công · *Then* bước được giao cho **B**, không phải cho người dự phòng — A được **thay thế**, không bị loại (BR-44, BR-57, FR-56 kịch bản 1, NT-17).<br>**5.** *Given* A đang uỷ quyền cho chính người gửi đơn · *When* phân công · *Then* người gửi bị loại **sau** bước thay thế, và bước rơi tiếp sang kịch bản 6 — người gửi không bao giờ tự xử lý đơn của mình (BR-44).<br>**6. *(ngoại lệ)*** *Given* sau khi thay thế và loại trừ, không còn ứng viên nào · *When* phân công · *Then* giao cho người dự phòng đã cấu hình; nếu không có, giao cho Tenant Admin **kèm cảnh báo cấu hình** — đơn không bao giờ bị kẹt không chủ (BR-46) |
-| **FR-47** | Thu hồi đơn đã gửi | Người gửi rút đơn về khi **chưa có bước nào được xử lý** | NDNB | UC-F03 | S | **1.** *Given* đơn vừa gửi, chưa ai bấm duyệt · *When* người gửi thu hồi · *Then* đơn chuyển sang trạng thái **đã thu hồi** — giữ nguyên mã đơn đã sinh, người gửi vẫn sửa và gửi lại được như đơn nháp — một bản ghi hành động `RECALL` được ghi vào nhật ký, và người được giao không còn thấy đơn trong danh sách chờ xử lý *(CH-17 — trạng thái riêng để lọc riêng và đếm riêng được đơn bị thu hồi)*.<br>**2.** *Given* bước 1 đã được duyệt · *When* người gửi bấm thu hồi · *Then* bị từ chối, Hệ thống hướng dẫn dùng chức năng đề nghị huỷ (FR-58, BR-54) |
+| **FR-47** | Thu hồi đơn đã gửi | Người gửi rút đơn về khi **chưa có bước nào được xử lý** | NDNB | UC-F03 | S | **1.** *Given* đơn vừa gửi, chưa ai bấm duyệt · *When* người gửi thu hồi · *Then* đơn chuyển sang trạng thái **đã thu hồi** — giữ nguyên mã đơn đã sinh, người gửi vẫn sửa và gửi lại được như đơn nháp — một bản ghi hành động `RECALL` được ghi vào nhật ký, và người được giao không còn thấy đơn trong danh sách chờ xử lý *(CH-17 — trạng thái riêng để lọc riêng và đếm riêng được đơn bị thu hồi)*.<br>**2.** *Given* bước 1 đã được duyệt · *When* người gửi bấm thu hồi · *Then* bị từ chối, Hệ thống báo đơn đã được xử lý nên không thu hồi được (BR-54) |
 | **FR-48** | Danh sách đơn, tìm kiếm và lọc | Ba tab: *đơn tôi gửi* · *đơn chờ tôi xử lý* · *đơn liên quan tới tôi*. Tìm kiếm theo mã đơn và nội dung; lọc theo trạng thái, lĩnh vực, khoảng thời gian; phân trang | NDNB | UC-F04 | M | **1.** *Given* người dùng có 5 đơn đã gửi và 2 việc đang chờ xử lý · *When* mở danh sách · *Then* tab *đơn tôi gửi* có 5 dòng, tab *chờ tôi xử lý* có 2 dòng và hiển thị số đếm.<br>**2.** *Given* 1.000 đơn trong tenant · *When* mở danh sách có phân trang · *Then* trang hiển thị trong dưới 2 giây (NFR-04).<br>**3.** *Given* người dùng chỉ có quyền `TICKET_VIEW_OWN` · *When* mở tab *liên quan tới tôi* · *Then* chỉ thấy đơn mình là người gửi hoặc từng xử lý, không thấy đơn của người khác (BR-58) |
 | **FR-49** | Dòng thời gian tiến độ đơn | Xem các bước đã đi qua: ai xử lý, khi nào, ý kiến gì; bước hiện tại đang ở ai và đã giữ bao lâu | NDNB | UC-F05 | M | **1.** *Given* đơn đã qua 2 bước và đang ở bước 3 · *When* mở dòng thời gian · *Then* thấy đủ 2 bước đã xong kèm người xử lý, thời điểm và ý kiến; bước 3 hiện tên người đang giữ và thời gian đã giữ (NT-18).<br>**2.** *Given* một bước được xử lý bởi người được uỷ quyền · *When* xem dòng thời gian · *Then* dòng đó ghi **cả hai tên**: người thực hiện và người được thay mặt (BR-57, NT-17) |
 | **FR-50** | Xử lý bước: duyệt / từ chối / yêu cầu hiệu chỉnh | Người được giao bước chọn một trong ba hành động. **Từ chối và yêu cầu hiệu chỉnh bắt buộc nhập lý do** | NDNB có quyền | UC-F06 | M | **1.** *Given* người dùng đang giữ một bước phê duyệt · *When* bấm duyệt · *Then* bước chuyển trạng thái đã duyệt, đơn sang bước kế (FR-51), người gửi nhận thông báo.<br>**2.** *Given* đang giữ bước · *When* bấm từ chối mà bỏ trống lý do · *Then* bị chặn cho tới khi nhập lý do (BR-55).<br>**3.** *Given* một bước có 3 người cùng có thẩm quyền · *When* một người trong số đó quyết · *Then* đơn chuyển bước ngay, hai người còn lại không còn thấy việc này trong danh sách chờ (BR-56).<br>**4.** *Given* người dùng **không** được giao bước hiện tại · *When* gọi chức năng duyệt cho đơn đó · *Then* bị từ chối ở tầng máy chủ (FR-28) |
@@ -473,10 +473,8 @@ Phân công một bước **không phải một lựa chọn mà là hai**, th�
 | **FR-52** | Chuyển tiếp hoặc trình cấp trên | Khi người đang giữ đơn không đủ thẩm quyền quyết định, tạo thêm một bước mới giao cho người khác. **Bắt buộc nhập lý do** | NDNB có quyền | UC-F07 | M | **1.** *Given* đang giữ đơn · *When* chuyển tiếp cho cấp trên trong cây tổ chức kèm lý do · *Then* một bước mới được tạo, giao cho người đó, dòng thời gian ghi rõ hành động chuyển tiếp và lý do.<br>**2.** *Given* người B đã từng xử lý đơn này ở bước trước · *When* người C chuyển tiếp cho B · *Then* bị từ chối, để chống đùn đẩy vòng tròn (BR-59, NT-16).<br>**3.** *Given* người nhận có thứ bậc chức danh **thấp hơn** người chuyển và không phải cấp trên trong cây tổ chức · *When* chuyển tiếp · *Then* bị từ chối (BR-60).<br>**4.** *Given* bỏ trống lý do · *When* xác nhận chuyển tiếp · *Then* bị chặn (BR-61) |
 | **FR-53** | Hiệu chỉnh và gửi lại | Người gửi sửa đơn bị yêu cầu hiệu chỉnh rồi gửi lại. Đơn quay lại **đúng bước đã yêu cầu**, các bước đã duyệt trước đó giữ nguyên kết quả. Nếu dữ liệu sửa làm đổi kết quả điều kiện, Hệ thống **tính lại các bước chưa xử lý** | NDNB | UC-F08 | M | **1.** *Given* đơn qua bước 1 (đã duyệt) và bị bước 2 yêu cầu hiệu chỉnh · *When* người gửi sửa và gửi lại · *Then* đơn quay về **bước 2**, không quay về bước 1, và kết quả duyệt của bước 1 giữ nguyên (BR-63, NT-15).<br>**2.** *Given* đơn nghỉ 2 ngày (1 bước) bị yêu cầu hiệu chỉnh · *When* người gửi sửa thành 10 ngày và gửi lại · *Then* Hệ thống tính lại và **bổ sung bước Ban Giám Đốc**, các bước đã xử lý giữ nguyên (BR-64).<br>**3.** *Given* đơn đã bị yêu cầu hiệu chỉnh 3 lần · *When* người xử lý yêu cầu hiệu chỉnh lần thứ 4 · *Then* đơn tự chuyển sang **bị từ chối** với lý do vượt số lần cho phép (BR-62).<br>**4.** *Given* đơn đang ở trạng thái chờ duyệt (không phải nháp, không bị yêu cầu hiệu chỉnh) · *When* người gửi mở đơn · *Then* toàn bộ trường ở chế độ chỉ đọc (BR-65) |
 | **FR-54** | Ghi đè người xử lý | Trưởng đơn vị chuyển việc đã được phân công tự động sang người khác **trong cùng đơn vị** | Trưởng đơn vị có quyền | UC-F09 | S | **1.** *Given* một việc được phân công tự động cho nhân viên A đang nghỉ đột xuất · *When* trưởng đơn vị ghi đè sang nhân viên B cùng đơn vị · *Then* B thấy việc trong danh sách chờ, dòng thời gian ghi nhận hành động ghi đè và người thực hiện.<br>**2.** *Given* người nhận không thuộc đơn vị mà người ghi đè phụ trách · *When* xác nhận · *Then* bị từ chối (BR-66) |
-| **FR-55** | Xin chuyển việc được giao | Người được giao đề nghị chuyển việc cho người khác; trưởng đơn vị quyết định chấp thuận hay không | NDNB | UC-F10 | S | **1.** *Given* nhân viên được giao một việc · *When* gửi đề nghị chuyển kèm lý do và người đề xuất nhận · *Then* trưởng đơn vị nhận được thông báo đề nghị.<br>**2.** *Given* trưởng đơn vị chấp thuận · *When* xác nhận · *Then* việc chuyển sang người mới; *When* từ chối · *Then* việc vẫn thuộc người cũ và người đề nghị nhận thông báo kèm lý do |
 | **FR-56** | Uỷ quyền phê duyệt | Khai khoảng thời gian đi vắng và người thay thế. Trong khoảng đó, mọi bước lẽ ra giao cho người uỷ quyền sẽ chuyển sang người được uỷ quyền | NDNB có quyền | UC-F11 | M | **1.** *Given* A khai uỷ quyền cho B từ ngày 01 đến ngày 05 · *When* một đơn phát sinh bước lẽ ra giao cho A vào ngày 03 · *Then* bước được giao cho B, và nhật ký ghi **cả hai tên** (BR-57, NT-17).<br>**2.** *Given* cùng khoảng thời gian đó · *When* một bước phát sinh vào ngày 07 · *Then* bước được giao lại cho A.<br>**3.** *Given* A đang uỷ quyền cho B trong khoảng ngày 01–05 · *When* B khai uỷ quyền ngược lại cho A trong khoảng trùng · *Then* bị từ chối vì tạo vòng uỷ quyền (BR-67) |
 | **FR-57** | Đính kèm, tải xuống và gỡ tệp | Tải tệp lên cho các trường kiểu tệp; tải xuống; xoá khi đơn còn sửa được — nháp, bị yêu cầu hiệu chỉnh hoặc đã thu hồi (BR-65) | NDNB | UC-F12 | S | **1.** *Given* trường tệp cho phép `pdf` tối đa 5 MB · *When* người dùng tải lên tệp `pdf` 2 MB · *Then* tệp được đính kèm và tải xuống lại đúng nội dung.<br>**2.** *Given* đơn đã gửi · *When* người gửi xoá tệp đính kèm · *Then* bị từ chối, vì tệp là bằng chứng của đơn đang chạy.<br>**3.** *Given* người dùng thuộc tenant B · *When* dùng đường dẫn tệp của tenant A · *Then* bị từ chối truy cập (NFR-10) |
-| **FR-58** | Đề nghị huỷ đơn đang xử lý | Khi đã có bước được xử lý, người gửi không thu hồi được nữa mà gửi **đề nghị huỷ**; người đang giữ đơn quyết định | NDNB | UC-F03 mở rộng *(lấp khoảng trống quyền `TICKET_CANCEL`, xem CH-05)* | S | **1.** *Given* đơn đã qua bước 1 · *When* người gửi gửi đề nghị huỷ kèm lý do · *Then* người đang giữ đơn nhận thông báo đề nghị.<br>**2.** *Given* người đang giữ đơn chấp thuận · *When* xác nhận · *Then* đơn chuyển trạng thái **đã huỷ**, các bước còn lại không kích hoạt, dòng thời gian ghi đủ đề nghị và quyết định.<br>**3.** *Given* người đang giữ đơn từ chối đề nghị · *When* xác nhận · *Then* đơn chạy tiếp bình thường (BR-54) |
 
 ---
 
@@ -496,10 +494,8 @@ Phân công một bước **không phải một lựa chọn mà là hai**, th�
 |---|---|---|---|---|:---:|---|
 | **FR-62** | Bảng điều khiển theo vai trò | Nội dung bảng điều khiển thay đổi theo quyền và vị trí: người dùng thường thấy đơn của mình và việc chờ xử lý; trưởng đơn vị thấy thêm đơn của đơn vị và đơn quá hạn; Tenant Admin thấy tổng quan toàn tenant; System Admin thấy số tenant, doanh thu, cảnh báo hết hạn | Tất cả | UC-H01 | S | **1.** *Given* ba người dùng có quyền khác nhau trong cùng tenant · *When* mỗi người mở bảng điều khiển · *Then* mỗi người thấy đúng nhóm số liệu tương ứng quyền của mình, không hơn (BR-74).<br>**2.** *Given* trưởng đơn vị có `TICKET_VIEW_DEPT` · *When* mở bảng điều khiển · *Then* số liệu giới hạn trong các đơn vị người đó thực sự phụ trách |
 | **FR-63** | Báo cáo đơn theo đơn vị, lĩnh vực, trạng thái | Thống kê số đơn theo đơn vị, theo lĩnh vực, theo trạng thái, theo khoảng thời gian | TA | UC-H02 | S | **1.** *Given* tenant có đơn ở nhiều đơn vị · *When* TA chạy báo cáo lọc theo khoảng thời gian · *Then* tổng số đơn trong báo cáo khớp với số đơn đếm được ở danh sách cùng bộ lọc.<br>**2.** *Given* TA của tenant A · *When* chạy bất kỳ báo cáo nào · *Then* mọi số liệu chỉ thuộc tenant A (BR-73, NFR-10) |
-| **FR-64** | Báo cáo thời gian xử lý | Thời gian xử lý trung bình của toàn đơn và **theo từng người xử lý**; tỷ lệ từ chối; tỷ lệ yêu cầu hiệu chỉnh | TA | UC-H03 | S | **1.** *Given* 10 đơn đã hoàn tất · *When* TA chạy báo cáo · *Then* thấy thời gian trung bình toàn đơn và bảng xếp theo người xử lý.<br>**2.** *Given* các đơn có số bước khác nhau do điều kiện áp dụng · *When* TA chạy báo cáo · *Then* báo cáo thống kê theo **người xử lý** và theo **tổng thời gian đơn**, không thống kê theo số thứ tự bước (BR-72) |
 | **FR-65** | Báo cáo doanh thu nền tảng | Doanh thu theo gói, theo tháng; số hoá đơn đã thu và chưa thu | SA | UC-H04 | S | **1.** *Given* có hoá đơn đã thu và chưa thu trong tháng · *When* SA chạy báo cáo · *Then* tổng doanh thu bằng tổng hoá đơn **đã thu**, và số hoá đơn chưa thu được liệt kê riêng |
-| **FR-66** | Báo cáo tăng trưởng tenant | Số tenant mới, số tenant hết hạn, số tenant gia hạn theo tháng | SA | UC-H05 | C | **1.** *Given* trong tháng có 2 tenant mới và 1 tenant hết hạn · *When* SA chạy báo cáo · *Then* số liệu khớp đúng |
-| **FR-67** | Xuất báo cáo ra tệp bảng tính | Xuất kết quả của các báo cáo ở FR-62 → FR-66 ra tệp bảng tính tải về | TA, SA | UC-H06 | S | **1.** *Given* một báo cáo đang hiển thị với bộ lọc đã chọn · *When* bấm xuất · *Then* nhận được tệp bảng tính có **đúng dữ liệu đang hiển thị theo bộ lọc**, không phải toàn bộ dữ liệu.<br>**2.** *Given* người dùng không có quyền `REPORT_EXPORT` · *When* gọi chức năng xuất · *Then* bị từ chối ở tầng máy chủ |
+| **FR-67** | Xuất báo cáo ra tệp bảng tính | Xuất kết quả của các báo cáo ở FR-62, FR-63, FR-65 ra tệp bảng tính tải về | TA, SA | UC-H06 | S | **1.** *Given* một báo cáo đang hiển thị với bộ lọc đã chọn · *When* bấm xuất · *Then* nhận được tệp bảng tính có **đúng dữ liệu đang hiển thị theo bộ lọc**, không phải toàn bộ dữ liệu.<br>**2.** *Given* người dùng không có quyền `REPORT_EXPORT` · *When* gọi chức năng xuất · *Then* bị từ chối ở tầng máy chủ |
 
 ---
 
@@ -530,8 +526,7 @@ Phân công một bước **không phải một lựa chọn mà là hai**, th�
 |---|---|---|---|---|:---:|---|
 | **FR-74** | Kiểm soát và chặn vượt hạn mức gói | Đếm và chặn theo 7 hạn mức của gói: số người dùng · số đơn vị · dung lượng lưu trữ · số mẫu đơn xuất bản · số đơn mỗi tháng · số lượt gọi trợ lý mỗi tháng · số đoạn tri thức. Thêm một trần **toàn nền tảng** cho số lượt gọi dịch vụ mô hình mỗi ngày khi dùng khoá nền tảng (BR-91) | HT | UC-A06, UC-C05, UC-D06, UC-F02, UC-I04, UC-I07 | M | **1.** *Given* tenant dùng gói hạn mức 20 người và đang có 20 người · *When* TA thêm người thứ 21 · *Then* bị chặn kèm thông báo nêu rõ hạn mức, số hiện tại và cách xử lý (nâng gói) — không phải lỗi kỹ thuật chung chung (NT-22, NFR-27).<br>**2.** *Given* tenant đạt hạn mức số đơn tháng này · *When* sang tháng mới · *Then* bộ đếm đơn được đặt lại và người dùng gửi đơn được bình thường.<br>**3.** *Given* tenant vượt hạn mức dung lượng · *When* người dùng tải tệp mới · *Then* bị chặn, nhưng **đọc và xử lý đơn hiện có vẫn hoạt động** *(CH-07)*.<br>**4.** *Given* tenant gói Nâng cao đã có 4.800/5.000 đoạn tri thức · *When* một tài liệu mới chia ra 300 đoạn · *Then* tài liệu đó chuyển *thất bại* với lý do nêu rõ trần, số hiện tại và cách xử lý; **các tài liệu đã có vẫn hỏi đáp được** (BR-90) |
 | **FR-75** | Bật/tắt mô-đun theo gói | Mỗi gói khai danh sách mô-đun được bật. Mô-đun không thuộc gói phải bị tắt **ở cả giao diện và tầng máy chủ** | HT | *(tiêu chí nghiệm thu NT-23: gói không có mô-đun trợ lý ảo thì mục này không được xuất hiện, và cũng phải bị chặn ở tầng máy chủ)* | M | **1.** *Given* tenant dùng gói **không** bật mô-đun trợ lý ảo · *When* người dùng đăng nhập · *Then* menu trợ lý ảo không xuất hiện.<br>**2.** *Given* cùng tenant đó · *When* gọi thẳng chức năng hỏi đáp bằng cách bỏ qua giao diện · *Then* bị từ chối ở tầng máy chủ kèm lý do "gói dịch vụ không bao gồm mô-đun này" (NT-23) |
-| **FR-76** | Màn hình kiểm chứng cô lập dữ liệu | Một màn hình cho phép **trình diễn trực quan** tính cô lập: hiển thị vùng dữ liệu đang phục vụ phiên hiện tại, và trình diễn việc truy cập chéo bị từ chối | SA, TA | *(NT-01 → NT-03 và NFR-13 — đây là chức năng phục vụ trọng tâm học thuật của đề tài: cô lập dữ liệu phải **chứng minh được**, không chỉ khẳng định)* | M | **1.** *Given* đăng nhập vào tenant `anphat` · *When* mở màn hình kiểm chứng · *Then* màn hình hiển thị định danh vùng dữ liệu đang phục vụ, khớp đúng với tenant đang đăng nhập (NT-03).<br>**2.** *Given* đang ở phiên của tenant A · *When* dùng chức năng trình diễn để truy cập một mã định danh thuộc tenant B · *Then* Hệ thống trả về *không tìm thấy* hoặc *từ chối*, **tuyệt đối không trả dữ liệu** của B (NT-02).<br>**3.** *Given* tenant A và tenant B cùng tạo một phòng ban trùng mã và một tên đăng nhập trùng nhau · *When* xem ở mỗi bên · *Then* cả hai cùng tồn tại, không xung đột, không bên nào nhìn thấy bên kia (NT-01) |
-| **FR-77** | Nhật ký hoạt động trong phạm vi tenant | Tra cứu nhật ký thao tác nhạy cảm **trong một tenant**: đăng nhập, thay đổi vai trò và quyền, khoá tài khoản, xuất bản mẫu đơn và quy trình, xoá dữ liệu. Lọc theo thời gian, người thực hiện, loại thao tác | TA (quyền `AUDIT_VIEW`) | *(quyền `AUDIT_VIEW` — "Xem nhật ký hoạt động của tenant" — tồn tại trong danh mục 38 quyền nhưng **không có use case tương ứng**; xem CH-03)* | S | **1.** *Given* TA vừa gán thêm một vai trò cho một nhân viên · *When* mở nhật ký tenant · *Then* có dòng ghi rõ thời điểm, người thực hiện, người bị tác động và thay đổi trước–sau.<br>**2.** *Given* người dùng **không** có quyền `AUDIT_VIEW` · *When* gọi chức năng nhật ký · *Then* bị từ chối.<br>**3.** *Given* người dùng tenant A · *When* mở nhật ký · *Then* chỉ thấy nhật ký của tenant A (NFR-10) |
+| **FR-77** | Nhật ký hoạt động trong phạm vi tenant | Tra cứu nhật ký thao tác nhạy cảm **trong một tenant**: đăng nhập, thay đổi vai trò và quyền, khoá tài khoản, xuất bản mẫu đơn và quy trình, xoá dữ liệu. Lọc theo thời gian, người thực hiện, loại thao tác | TA (quyền `AUDIT_VIEW`) | *(quyền `AUDIT_VIEW` — "Xem nhật ký hoạt động của tenant" — tồn tại trong danh mục 37 quyền nhưng **không có use case tương ứng**; xem CH-03)* | S | **1.** *Given* TA vừa gán thêm một vai trò cho một nhân viên · *When* mở nhật ký tenant · *Then* có dòng ghi rõ thời điểm, người thực hiện, người bị tác động và thay đổi trước–sau.<br>**2.** *Given* người dùng **không** có quyền `AUDIT_VIEW` · *When* gọi chức năng nhật ký · *Then* bị từ chối.<br>**3.** *Given* người dùng tenant A · *When* mở nhật ký · *Then* chỉ thấy nhật ký của tenant A (NFR-10) |
 | **FR-78** | Chuyển đổi ngôn ngữ giao diện | Giao diện song ngữ Việt–Anh cho toàn bộ nhãn, thông báo lỗi và thư điện tử. Chuyển ngôn ngữ **không phải đăng nhập lại**. Nội dung do tenant nhập không dịch | Tất cả | *(NFR-25, NFR-26 — đa ngôn ngữ là yêu cầu chức năng có mặt trên mọi màn hình nên tách thành FR riêng để kiểm thử được)* | M | **1.** *Given* đang ở giao diện tiếng Việt · *When* đổi sang tiếng Anh · *Then* toàn bộ nhãn và thông báo lỗi chuyển sang tiếng Anh **ngay, không phải đăng nhập lại** (NFR-26).<br>**2.** *Given* đã đổi sang tiếng Anh · *When* nhận thư thông báo · *Then* thư bằng tiếng Anh (BR-69).<br>**3.** *Given* tenant đặt tên phòng ban là *"Phòng Kinh doanh"* · *When* người dùng chuyển sang tiếng Anh · *Then* tên phòng ban **giữ nguyên tiếng Việt** (OS-09) |
 
 ---
@@ -578,7 +573,7 @@ Phân công một bước **không phải một lựa chọn mà là hai**, th�
 | **BR-13** | Tài khoản phạm vi nền tảng và tài khoản phạm vi tenant là **hai tập hoàn toàn tách biệt**, lưu ở hai phạm vi dữ liệu khác nhau, xác thực qua hai luồng khác nhau. Một tài khoản không dùng chéo được | FR-12, FR-13 |
 | **BR-14** | Tên đăng nhập là duy nhất **trong phạm vi một tenant**, **không** duy nhất toàn nền tảng. Hai tenant được phép có cùng một tên đăng nhập | FR-13, FR-23 |
 | **BR-15** | Mật khẩu tối thiểu **8 ký tự**, có ít nhất một chữ cái và một chữ số. Mật khẩu mới không được trùng mật khẩu hiện tại | FR-15, FR-16, FR-23 |
-| **BR-16** | Mã tenant trong mã thông báo là **nguồn duy nhất** xác định tenant cho mọi yêu cầu sau đăng nhập. Hệ thống **không tin** vào mã tenant trên địa chỉ URL. Ngoại lệ duy nhất: chính điểm đăng nhập tenant, nơi chưa có mã thông báo | FR-13, FR-28, FR-76 |
+| **BR-16** | Mã tenant trong mã thông báo là **nguồn duy nhất** xác định tenant cho mọi yêu cầu sau đăng nhập. Hệ thống **không tin** vào mã tenant trên địa chỉ URL. Ngoại lệ duy nhất: chính điểm đăng nhập tenant, nơi chưa có mã thông báo | FR-13, FR-28 |
 | **BR-17** | Liên kết đặt lại mật khẩu có hiệu lực **30 phút** và **chỉ dùng được một lần** | FR-16 |
 | **BR-18** | Sai mật khẩu **5 lần liên tiếp** thì khoá tài khoản **15 phút**. Đăng nhập đúng sẽ đặt lại bộ đếm về 0 | FR-18 |
 
@@ -596,7 +591,7 @@ Phân công một bước **không phải một lựa chọn mà là hai**, th�
 | **BR-24** | Người dùng **không tự sửa được** đơn vị, chức danh và vai trò của chính mình trong hồ sơ cá nhân. Các trường này thuộc thẩm quyền Tenant Admin | FR-17, FR-23 |
 | **BR-25** | Không xoá vai trò đang được gán cho người dùng | FR-22 |
 | **BR-26** | Vai trò hệ thống (Tenant Admin) **không thể sửa, xoá, hay gỡ quyền**. Đây là vai trò duy nhất có tính chất này; mọi vai trò khác do tenant tự tạo và tự do sửa | FR-22 |
-| **BR-27** | Tenant **không được tạo quyền mới.** Danh mục 38 quyền do Hệ thống định nghĩa sẵn, vì mỗi quyền phải có một điểm kiểm tra tương ứng. Tenant tự do **tổ hợp** các quyền này thành vai trò bất kỳ | FR-22, FR-28 |
+| **BR-27** | Tenant **không được tạo quyền mới.** Danh mục 37 quyền do Hệ thống định nghĩa sẵn, vì mỗi quyền phải có một điểm kiểm tra tương ứng. Tenant tự do **tổ hợp** các quyền này thành vai trò bất kỳ | FR-22, FR-28 |
 | **BR-28** | Nhân viên **chỉ xoá mềm**, không xoá cứng, để giữ nguyên tham chiếu từ đơn và nhật ký phê duyệt | FR-23 |
 | **BR-29** | Người dùng **không thể tự gỡ vai trò của chính mình** | FR-24 |
 | **BR-30** | Tenant phải luôn có **ít nhất một người giữ vai trò Tenant Admin đang hoạt động** | FR-24, FR-25 |
@@ -646,7 +641,7 @@ Phân công một bước **không phải một lựa chọn mà là hai**, th�
 | **BR-51** | Một đơn **tối đa 7 bước**. Vượt quá, đơn tự đẩy lên Tenant Admin để can thiệp, không chạy tiếp âm thầm | FR-37, FR-45, FR-52 |
 | **BR-52** | Nhật ký là bảng **chỉ ghi thêm** — không sửa, không xoá — để giữ giá trị đối chứng. Áp dụng cho cả ba loại: nhật ký phê duyệt của đơn, nhật ký nền tảng, nhật ký trong tenant. **Ngoại lệ duy nhất:** tác vụ dọn tự động theo NFR-42 được xoá dòng nhật ký nền tảng và nhật ký trong tenant quá hạn lưu, luôn để lại một dòng tổng hợp, và **không bao giờ xoá** bốn loại dòng làm bằng chứng — xoá dữ liệu tenant, phục hồi từ bản sao, dọn nhật ký, cảnh báo an ninh. Nhật ký phê duyệt không bị dọn (NFR-38) | FR-10, FR-49, FR-77 |
 | **BR-53** | Số đơn gửi trong tháng không vượt quá hạn mức của gói dịch vụ. Bộ đếm đặt lại theo tháng dương lịch | FR-44, FR-74 |
-| **BR-54** | Người gửi chỉ **thu hồi** được đơn khi **chưa có bước nào được xử lý**. Đã có người xử lý thì phải **đề nghị huỷ**, và người đang giữ đơn là người quyết định | FR-47, FR-58 |
+| **BR-54** | Người gửi chỉ **thu hồi** được đơn khi **chưa có bước nào được xử lý**. Đã có người xử lý thì đơn chạy tiếp tới khi kết thúc | FR-47 |
 | **BR-55** | **Từ chối** và **yêu cầu hiệu chỉnh** bắt buộc nhập lý do. Lý do được lưu vào nhật ký và hiển thị trên dòng thời gian cho người gửi | FR-50 |
 | **BR-56** | Với bước có nhiều người cùng có thẩm quyền, **một người xử lý là đủ**; đơn chuyển bước ngay khi có người quyết, việc biến mất khỏi danh sách chờ của những người còn lại | FR-50, FR-51 |
 | **BR-57** | Khi một bước được xử lý bởi **người được uỷ quyền**, nhật ký phải ghi rõ **cả hai tên**: người thực hiện và người được thay mặt | FR-49, FR-56 |
@@ -670,7 +665,7 @@ Phân công một bước **không phải một lựa chọn mà là hai**, th�
 | **BR-68** | **Mọi thông báo đều có bản trong ứng dụng**; thư điện tử chỉ là kênh bổ sung. Không có sự kiện nào chỉ báo qua thư | FR-59, FR-60 |
 | **BR-69** | Nội dung thư theo **ngôn ngữ mà người nhận đang chọn**, không theo ngôn ngữ của người gây ra sự kiện | FR-60, FR-78 |
 | **BR-70** | **Gửi thư thất bại không được làm hỏng nghiệp vụ chính.** Ghi nhật ký lỗi và cho phép gửi lại | FR-60 |
-| **BR-71** | Hệ thống **chỉ cảnh báo quá hạn, không tự động chuyển đơn sang người khác**. Việc chuyển là quyết định của con người (FR-54, FR-55) | FR-61 |
+| **BR-71** | Hệ thống **chỉ cảnh báo quá hạn, không tự động chuyển đơn sang người khác**. Việc chuyển là quyết định của con người (FR-54) | FR-61 |
 | **BR-88** | **Thông báo về sự kiện phát sinh ở phạm vi nền tảng — hiện chỉ có *hoá đơn mới* — do chính phiên làm việc của tenant sinh ra khi có người thuộc tenant đó truy cập**, không phải do phạm vi nền tảng ghi vào vùng dữ liệu tenant.<br>Hệ quả: **không nghiệp vụ thường nhật nào ghi xuyên hai vùng dữ liệu.** Chỉ **bốn thao tác vòng đời** mức cơ sở dữ liệu được ghi từ phạm vi nền tảng vào vùng dữ liệu tenant: **khởi tạo tenant** (FR-02), **xoá dữ liệu tenant đã chấm dứt đủ 90 ngày** (FR-03), **nâng cấp cấu trúc dữ liệu** (FR-08) và **phục hồi từ bản sao** (FR-09) — cả bốn là thao tác vòng đời, không phải nghiệp vụ.<br>Chiều ngược lại, **không điểm cuối nào của phạm vi tenant ghi vào kho quản trị**. Có đúng hai lượt ghi **do cơ chế nền tảng tự làm trong phiên tenant**, ghi **siêu dữ liệu vận hành mà nhà vận hành sở hữu** chứ không phải dữ liệu của tenant: tự chuyển trạng thái hết hạn (BR-85) và cập nhật bộ đếm mức sử dụng theo tháng sau mỗi thao tác có đếm hạn mức (FR-74, `02` §5.7; `07` §1.9).<br>Liên kết tới đối tượng ở kho quản trị lưu bằng **mã dạng chuỗi**, không bằng khoá ngoại, vì hai vùng dữ liệu khác nhau không đặt được ràng buộc tham chiếu.<br>Cùng khuôn với **BR-85** *(tenant hết hạn tự chuyển trạng thái khi có người truy cập)*: **tenant tự kéo, nền tảng không tự đẩy** | FR-05, FR-59, FR-60 |
 
 ---
@@ -679,9 +674,8 @@ Phân công một bước **không phải một lựa chọn mà là hai**, th�
 
 | ID | Nội dung quy tắc | FR áp dụng |
 |---|---|---|
-| **BR-72** | Báo cáo thống kê theo **người xử lý** và theo **tổng thời gian đơn**, **không** thống kê theo số thứ tự bước — vì số bước của mỗi đơn khác nhau do điều kiện áp dụng và do bước phát sinh từ chuyển tiếp | FR-64 |
-| **BR-73** | Mọi báo cáo chỉ truy vấn **trong phạm vi vùng dữ liệu của tenant hiện tại** | FR-63 → FR-67 |
-| **BR-74** | Người dùng chỉ xem được báo cáo **trong phạm vi quyền của mình** (xem BR-58) | FR-62 → FR-67 |
+| **BR-73** | Mọi báo cáo chỉ truy vấn **trong phạm vi vùng dữ liệu của tenant hiện tại** | FR-63, FR-65, FR-67 |
+| **BR-74** | Người dùng chỉ xem được báo cáo **trong phạm vi quyền của mình** (xem BR-58) | FR-62, FR-63, FR-65, FR-67 |
 
 ---
 
@@ -720,9 +714,9 @@ Phân công một bước **không phải một lựa chọn mà là hai**, th�
 | E — Quy trình và phân công | 12 | BR-37 → BR-41, BR-43 → BR-47, BR-86, BR-87 |
 | F — Đơn từ và xử lý | 20 | BR-48 → BR-67 |
 | G — Thông báo | 5 | BR-68 → BR-71, BR-88 |
-| H — Báo cáo và thống kê | 3 | BR-72 → BR-74 |
+| H — Báo cáo và thống kê | 2 | BR-73, BR-74 |
 | I — Tri thức và RAG | 17 | BR-75 → BR-80, BR-89 → BR-99 |
-| **Tổng** | **98** | |
+| **Tổng** | **97** | |
 
 ---
 
@@ -756,7 +750,7 @@ Mỗi NFR bắt buộc có **chỉ tiêu định lượng hoặc điều kiện 
 
 ## 7.2. Bảo mật và cô lập dữ liệu
 
-> Đây là nhóm **quan trọng nhất** của đề tài. NFR-10 → NFR-13 là các phát biểu mà cả đồ án phải chứng minh được, không chỉ tuyên bố.
+> Đây là nhóm **quan trọng nhất** của đề tài. NFR-10 → NFR-12 là các phát biểu mà cả đồ án phải chứng minh được, không chỉ tuyên bố.
 
 | ID | Yêu cầu | Chỉ tiêu đo được | Cách đo |
 |---|---|---|---|
@@ -764,8 +758,7 @@ Mỗi NFR bắt buộc có **chỉ tiêu định lượng hoặc điều kiện 
 | **NFR-10** | **Cô lập tuyệt đối:** mọi truy vấn nghiệp vụ chỉ được thực hiện trên vùng dữ liệu của tenant đang đăng nhập. Không tồn tại đường dẫn nào cho phép truy cập chéo | **0** trường hợp trả về dữ liệu của tenant khác trên toàn bộ tập kiểm thử | Bộ kiểm thử NFR-12; cộng với rà soát thủ công toàn bộ điểm truy cập dữ liệu |
 | **NFR-11** | Mã tenant được lấy từ mã thông báo phía máy chủ, **không** lấy từ tham số do phía người dùng gửi lên | **0** điểm truy cập nghiệp vụ đọc mã tenant từ đường dẫn, tham số truy vấn hoặc thân yêu cầu. Ngoại lệ duy nhất: điểm đăng nhập tenant | Rà soát toàn bộ điểm truy cập; với mỗi điểm, thử sửa mã tenant ở phía người dùng và xác nhận kết quả không đổi |
 | **NFR-12** | Phải có **bộ kiểm thử tự động về cô lập dữ liệu**, chạy lại được sau mỗi lần thay đổi | **≥ 1 ca kiểm thử cho mỗi nhóm thực thể nghiệp vụ** (tổ chức, nhân sự, vai trò, mẫu đơn, quy trình, đơn, tệp, tài liệu, báo cáo, nhật ký) — tối thiểu **10 ca**; tỷ lệ đạt phải là **100%** | Chạy bộ kiểm thử; mỗi ca đăng nhập tenant A rồi thử chạm tới mã định danh của tenant B và khẳng định kết quả là *không tìm thấy* hoặc *từ chối* |
-| **NFR-13** | Hệ thống phải có chức năng cho phép **kiểm chứng trực quan** tính cô lập: hiển thị vùng dữ liệu đang phục vụ và trình diễn việc truy cập chéo bị từ chối | Chức năng tồn tại và trình diễn được **trong dưới 2 phút** trước Hội đồng | Thao tác trực tiếp theo kịch bản NT-01 → NT-03 |
-| **NFR-14** | Mọi truy cập chức năng đều kiểm tra quyền **ở tầng máy chủ**, không chỉ ẩn/hiện nút bấm ở giao diện | **100%** điểm truy cập có ràng buộc quyền; **0** điểm truy cập nghiệp vụ để mở không kiểm tra | Liệt kê toàn bộ điểm truy cập, đối chiếu với danh mục 38 quyền ở Phụ lục A; ca kiểm thử gọi thẳng không qua giao diện |
+| **NFR-14** | Mọi truy cập chức năng đều kiểm tra quyền **ở tầng máy chủ**, không chỉ ẩn/hiện nút bấm ở giao diện | **100%** điểm truy cập có ràng buộc quyền; **0** điểm truy cập nghiệp vụ để mở không kiểm tra | Liệt kê toàn bộ điểm truy cập, đối chiếu với danh mục 37 quyền ở Phụ lục A; ca kiểm thử gọi thẳng không qua giao diện |
 | **NFR-15** | Thông số nhạy cảm — thông số kết nối vùng dữ liệu tenant và khoá truy cập dịch vụ mô hình ngôn ngữ — được **mã hoá đối xứng khi lưu**; khoá giải mã đặt trong biến môi trường, **không nằm trong mã nguồn** | **0** giá trị nhạy cảm lưu dạng rõ; **0** khoá bí mật xuất hiện trong mã nguồn hoặc trong lịch sử phiên bản | Đọc trực tiếp bản ghi lưu trữ để xác nhận không đọc được; tìm chuỗi bí mật trong toàn bộ mã nguồn |
 | **NFR-16** | Mật khẩu người dùng lưu dưới dạng **băm một chiều có muối**, với hàm băm có chi phí tính toán điều chỉnh được | **0** mật khẩu lưu dạng rõ hoặc băm không muối; mỗi mật khẩu có muối riêng | Đọc bản ghi: hai người dùng đặt **cùng một mật khẩu** phải cho hai giá trị băm **khác nhau** |
 | **NFR-17** | Nhật ký thao tác nhạy cảm được ghi ở **cả hai phạm vi** và **không thể sửa** | **0** chức năng người dùng gọi được cho phép sửa hoặc xoá bản ghi nhật ký, kể cả với tài khoản quản trị cao nhất. Tác vụ dọn tự động theo NFR-42 là ngoại lệ đã ghi ở BR-52 | Rà soát danh mục chức năng; thử sửa/xoá qua mọi đường có thể |
@@ -871,7 +864,7 @@ Mỗi NFR bắt buộc có **chỉ tiêu định lượng hoặc điều kiện 
 | Nhóm | Số NFR | Mã |
 |---|---:|---|
 | 7.1 Hiệu năng | 11 | NFR-01 → NFR-08, NFR-54 → NFR-56 |
-| 7.2 Bảo mật và cô lập dữ liệu | 14 | NFR-09 → NFR-19, NFR-57, NFR-58, NFR-63 |
+| 7.2 Bảo mật và cô lập dữ liệu | 13 | NFR-09 → NFR-12, NFR-14 → NFR-19, NFR-57, NFR-58, NFR-63 |
 | 7.3 Khả dụng và độ tin cậy | 7 | NFR-20 → NFR-24, NFR-59, NFR-61 |
 | 7.4 Khả năng sử dụng | 5 | NFR-25 → NFR-29 |
 | 7.5 Tương thích trình duyệt và thiết bị | 4 | NFR-30 → NFR-33 |
@@ -879,7 +872,7 @@ Mỗi NFR bắt buộc có **chỉ tiêu định lượng hoặc điều kiện 
 | 7.7 Sao lưu và lưu trữ | 5 | NFR-38 → NFR-42 |
 | 7.8 Pháp lý và dữ liệu cá nhân | 5 | NFR-43 → NFR-47 |
 | 7.9 Khả năng mở rộng và tái lập môi trường | 7 | NFR-48 → NFR-53, NFR-62 |
-| **Tổng** | **63** | |
+| **Tổng** | **62** | |
 
 ---
 
@@ -891,7 +884,7 @@ Ràng buộc là điều kiện **không thương lượng được**, giới h�
 
 | Mã | Ràng buộc | Nguồn gốc | Hệ quả lên yêu cầu |
 |---|---|---|---|
-| **RB-01** | Chiến lược cô lập bắt buộc là **mỗi tenant một vùng dữ liệu riêng biệt**. **Không** dùng cột phân biệt tenant bên trong vùng dữ liệu nghiệp vụ | Quyết định kiến trúc đã chốt — là trọng tâm học thuật của đề tài (§1.4) | NFR-10 → NFR-13; FR-02; FR-76 |
+| **RB-01** | Chiến lược cô lập bắt buộc là **mỗi tenant một vùng dữ liệu riêng biệt**. **Không** dùng cột phân biệt tenant bên trong vùng dữ liệu nghiệp vụ | Quyết định kiến trúc đã chốt — là trọng tâm học thuật của đề tài (§1.4) | NFR-10 → NFR-12; FR-02 |
 | **RB-02** | Hệ thống phải **cấp phát được vùng dữ liệu mới lúc chạy**, do đó tài khoản vận hành phải có quyền tạo vùng dữ liệu | Hệ quả trực tiếp của RB-01 | FR-02; NFR-03; NFR-48. **Rủi ro cao nhất của đề tài** — xem Phụ lục D |
 | **RB-03** | **Ngân sách hạ tầng bằng 0.** Mọi thư viện và dịch vụ sử dụng phải miễn phí hoặc có gói miễn phí đủ dùng | Điều kiện của đồ án | Loại OS-05 (chữ ký số); chi phối mục 9; chi phối NFR-20 |
 | **RB-04** | Tệp tải lên lưu trên ổ đĩa của máy chủ ứng dụng, do đó môi trường triển khai **bắt buộc có ổ đĩa bền**, không dùng nền tảng có ổ đĩa tạm | Hệ quả của RB-03 | FR-57; NFR-40 |
@@ -901,7 +894,7 @@ Ràng buộc là điều kiện **không thương lượng được**, giới h�
 | **RB-08** | Mỗi đơn **tối đa 7 bước xử lý** | Giới hạn chống đùn đẩy vô hạn | BR-51; FR-45; FR-52 |
 | **RB-09** | Mỗi đơn **tối đa 3 lần yêu cầu hiệu chỉnh** | Giới hạn chống vòng lặp sửa–trả vô hạn | BR-62; FR-53 |
 | **RB-10** | Nhóm phát triển gồm **2 người, vai trò fullstack**, trong thời lượng một kỳ đồ án | Điều kiện của đồ án | Là căn cứ của toàn bộ mục 2.3 Out-of-scope và của lộ trình ở Phụ lục C |
-| **RB-11** | Danh mục quyền **cố định 38 quyền**, tenant không tạo thêm | Mỗi quyền phải có một điểm kiểm tra tương ứng trong Hệ thống | BR-27; NFR-14; Phụ lục A |
+| **RB-11** | Danh mục quyền **cố định 37 quyền**, tenant không tạo thêm | Mỗi quyền phải có một điểm kiểm tra tương ứng trong Hệ thống | BR-27; NFR-14; Phụ lục A |
 | **RB-12** | Đa ngôn ngữ **chỉ áp dụng cho giao diện, thông báo và thư**; nội dung do tenant nhập không dịch | Hệ quả của RB-10 | OS-09; FR-78; NFR-25 |
 
 ## 8.2. Giả định
@@ -996,7 +989,7 @@ Giả định là điều kiện **được tin là đúng** nhưng chưa đư�
 | **UC → FR** | **Mỗi use case phải được phủ bởi ít nhất một FR.** Không được có UC nào không có FR thực hiện | §10.1 — cột *FR thực hiện* không được trống ở bất kỳ dòng nào |
 | **FR → UC** | **Mỗi FR phải truy vết về một UC, hoặc nêu lý do nghiệp vụ** nếu không gắn với UC nào | §10.2 — liệt kê đầy đủ các FR không gắn UC kèm lý do |
 
-## 10.1. UC → FR (67 use case)
+## 10.1. UC → FR (64 use case)
 
 ### Phân hệ A — Quản trị nền tảng
 
@@ -1066,14 +1059,13 @@ Giả định là điều kiện **được tin là đúng** nhưng chưa đư�
 |---|---|---|:---:|
 | UC-F01 | Tạo và lưu nháp đơn | FR-43 | M |
 | UC-F02 | Gửi đơn | FR-44, FR-45, FR-46, FR-74 | M |
-| UC-F03 | Thu hồi đơn | FR-47, FR-58 | S |
+| UC-F03 | Thu hồi đơn | FR-47 | S |
 | UC-F04 | Xem danh sách đơn | FR-48 | M |
 | UC-F05 | Theo dõi tiến độ đơn | FR-49 | M |
 | UC-F06 | Xử lý đơn | FR-50, FR-51 | M |
 | UC-F07 | Chuyển tiếp hoặc trình cấp trên | FR-52 | M |
 | UC-F08 | Hiệu chỉnh và gửi lại | FR-53 | M |
 | UC-F09 | Ghi đè người xử lý | FR-54 | S |
-| UC-F10 | Xin chuyển việc được giao | FR-55 | S |
 | UC-F11 | Uỷ quyền phê duyệt | FR-56 | M |
 | UC-F12 | Đính kèm tệp | FR-57 | S |
 
@@ -1091,9 +1083,7 @@ Giả định là điều kiện **được tin là đúng** nhưng chưa đư�
 |---|---|---|:---:|
 | UC-H01 | Bảng điều khiển theo vai trò | FR-62 | S |
 | UC-H02 | Báo cáo đơn theo phòng ban và trạng thái | FR-63 | S |
-| UC-H03 | Báo cáo thời gian xử lý | FR-64 | S |
 | UC-H04 | Báo cáo doanh thu nền tảng | FR-65 | S |
-| UC-H05 | Báo cáo tăng trưởng tenant | FR-66 | C |
 | UC-H06 | Xuất báo cáo ra Excel | FR-67 | S |
 
 ### Phân hệ I — Tri thức và RAG
@@ -1110,7 +1100,7 @@ Giả định là điều kiện **được tin là đúng** nhưng chưa đư�
 | UC-I08 | Xem lịch sử hỏi đáp | FR-84 | S |
 | UC-I09 | Xem mức dùng trợ lý và hạn mức tri thức | FR-85 | S |
 
-> **Kết luận chiều UC → FR:** **67/67 use case** đều có ít nhất một FR thực hiện. **Không có use case nào bị bỏ sót.**
+> **Kết luận chiều UC → FR:** **64/64 use case** đều có ít nhất một FR thực hiện. **Không có use case nào bị bỏ sót.**
 
 ## 10.2. FR không gắn use case — lý do nghiệp vụ
 
@@ -1118,8 +1108,7 @@ Giả định là điều kiện **được tin là đúng** nhưng chưa đư�
 |---|---|---|---|
 | **FR-28** | Kiểm tra quyền ở tầng máy chủ | Không phải một thao tác người dùng thực hiện, mà là **một điều kiện áp lên toàn bộ các FR còn lại**. Ẩn nút trên giao diện không phải là kiểm soát truy cập | NFR-14, BR-27, Phụ lục A |
 | **FR-75** | Bật/tắt mô-đun theo gói | Là hệ quả thương mại của mô hình nhiều gói dịch vụ, không phải một use case riêng. Được đưa thành FR vì **phải kiểm thử được**, cả ở giao diện lẫn tầng máy chủ | Tiêu chí nghiệm thu **NT-23**, FR-01 |
-| **FR-76** | Màn hình kiểm chứng cô lập dữ liệu | Không phục vụ nghiệp vụ đơn từ mà phục vụ **trọng tâm học thuật của đề tài**: cô lập dữ liệu phải *chứng minh được trước Hội đồng*, không chỉ được khẳng định trong tài liệu | §1.4, NFR-13, **NT-01 → NT-03** |
-| **FR-77** | Nhật ký hoạt động trong phạm vi tenant | Quyền `AUDIT_VIEW` tồn tại trong danh mục 38 quyền nhưng không có use case nào sử dụng nó. FR-77 lấp khoảng trống này | Quyền `AUDIT_VIEW` (Phụ lục A), BR-52, **CH-03** |
+| **FR-77** | Nhật ký hoạt động trong phạm vi tenant | Quyền `AUDIT_VIEW` tồn tại trong danh mục 37 quyền nhưng không có use case nào sử dụng nó. FR-77 lấp khoảng trống này | Quyền `AUDIT_VIEW` (Phụ lục A), BR-52, **CH-03** |
 | **FR-78** | Chuyển đổi ngôn ngữ giao diện | Là yêu cầu có mặt trên **mọi màn hình** nên thường được xếp vào phần phi chức năng. Được nâng thành FR vì có hành vi người dùng cụ thể và **kiểm thử được bằng Given/When/Then** | NFR-25, NFR-26, BR-69, OS-09 |
 | **FR-86** | Đánh chỉ mục tài liệu chạy nền | **Xử lý nền, không có thao tác người dùng.** Được kích hoạt khi: tải lên (FR-68, FR-82) · thay tệp (FR-68) · bấm xử lý lại (FR-83) · ứng dụng khởi động lại còn việc dở · bộ định thời quét bù việc chờ. Được nâng thành FR vì thời gian, độ bền và cô lập của nó **kiểm thử được** | NFR-56, NFR-57, NFR-62, BR-97 → BR-99 |
 
@@ -1127,7 +1116,6 @@ Giả định là điều kiện **được tin là đúng** nhưng chưa đư�
 
 | FR | Mở rộng từ | Lý do mở rộng |
 |---|---|---|
-| **FR-58** — Đề nghị huỷ đơn đang xử lý | UC-F03 *(Thu hồi đơn)* | Quyền `TICKET_CANCEL` tồn tại trong danh mục 38 quyền, và BR-54 đã quy định *"đã có người xử lý thì phải xin huỷ"*, nhưng **không use case nào mô tả luồng xin huỷ**. FR-58 hiện thực hoá đúng quy tắc đã có, không thêm nghiệp vụ mới. Xem **CH-05** |
 | **FR-23** — Quản lý hồ sơ nhân viên | UC-C05 | Bao gồm cả chức năng **đặt lại mật khẩu cho nhân viên** ứng với quyền `USER_RESET_PASSWORD` — quyền này cũng chưa có use case riêng. Xem **CH-04** |
 | **FR-79** — Xuất và ẩn danh dữ liệu cá nhân | UC-C05 | NFR-45 và NFR-46 đòi hai năng lực này, nhưng **không use case nào mô tả ai thực hiện và bằng thao tác gì**. Không có FR thì NFR-46 không kiểm thử được. FR-79 lấp khoảng trống, không thêm nghiệp vụ mới ngoài phạm vi Nghị định 13/2023/NĐ-CP đã nêu ở §7.8. Xem **CH-09** |
 | **FR-80** — Nhập nhân viên hàng loạt | UC-C05 | Là một lối vào khác của đúng nghiệp vụ *tạo tài khoản nhân viên* đã có ở FR-23, không phải nghiệp vụ mới. Chịu đủ ràng buộc hạn mức của FR-74. Xem **CH-21** |
@@ -1136,11 +1124,11 @@ Giả định là điều kiện **được tin là đúng** nhưng chưa đư�
 
 | Kiểm tra | Kết quả |
 |---|---|
-| Số use case | 67 |
-| Số use case có ít nhất một FR thực hiện | **67 / 67 — đạt** |
-| Số FR | 86 |
-| Số FR truy vết trực tiếp về use case | 80 |
-| Số FR không có use case nhưng **có lý do nghiệp vụ** ghi rõ | 6 (FR-28, FR-75, FR-76, FR-77, FR-78, FR-86) |
+| Số use case | 64 |
+| Số use case có ít nhất một FR thực hiện | **64 / 64 — đạt** |
+| Số FR | 81 |
+| Số FR truy vết trực tiếp về use case | 76 |
+| Số FR không có use case nhưng **có lý do nghiệp vụ** ghi rõ | 5 (FR-28, FR-75, FR-77, FR-78, FR-86) |
 | Số FR không có use case **và** không có lý do | **0 — đạt** |
 
 ---
@@ -1154,10 +1142,9 @@ Giả định là điều kiện **được tin là đúng** nhưng chưa đư�
 | Mã | Vấn đề | Quyết định và lý do |
 |---|---|---|
 | **CH-01** | Tên hệ thống | **SFLOW.** Phần thân tài liệu dùng danh từ chung *"Hệ thống"*; tên riêng chỉ nằm ở bảng đầu tài liệu và ở chỗ điền `{Tên hệ thống}` của 9 mẫu thư |
-| **CH-02** | Số use case | **67 use case**, liệt kê ở §10.1 |
+| **CH-02** | Số use case | **64 use case**, liệt kê ở §10.1 |
 | **CH-03** | Quyền `AUDIT_VIEW` không có use case dùng | **Giữ quyền**, phủ bằng FR-77 mức S |
 | **CH-04** | Quyền `USER_RESET_PASSWORD` không có use case riêng | **Gộp vào FR-23**, không tách use case mới |
-| **CH-05** | Quyền `TICKET_CANCEL` không có use case riêng | **Bổ sung FR-58**, coi là mở rộng của UC-F03 |
 | **CH-06** | Đổi gói giữa kỳ | **Tách theo hướng: nâng gói có hiệu lực ngay và thu chênh lệch theo số ngày còn lại; hạ gói có hiệu lực từ kỳ kế tiếp, không hoàn tiền.** Cách này vừa giải quyết nhu cầu nâng hạn mức gấp, vừa **không bao giờ sinh ra tiền thừa phải trả lại khách** — nên không cần cột lưu số dư có. Xem BR-82 |
 | **CH-07** | Hạn mức cụ thể của từng gói | **Ba gói mẫu ở BR-84**, kèm ngưỡng cảnh báo ≥ 90% và quy tắc *vượt dung lượng thì chặn ghi nhưng không chặn đọc*. Hạn mức là cam kết hợp đồng; hiệu năng kiểm chứng tới quy mô §7.0 — lý do ở §11.2 |
 | **CH-08** | Thuế GTGT trên hoá đơn | **Chưa bao gồm GTGT**, VND, làm tròn tới đồng. Lý do ở §11.2 |
@@ -1203,7 +1190,7 @@ Gói *Doanh nghiệp* cam kết 500 người dùng, trong khi môi trường đo
 
 # PHỤ LỤC A — DANH MỤC QUYỀN VÀ MA TRẬN PHÂN QUYỀN
 
-## A.1. Danh mục 38 quyền hệ thống
+## A.1. Danh mục 37 quyền hệ thống
 
 Danh mục quyền do Hệ thống định nghĩa sẵn. Tenant **không được tạo quyền mới** (BR-27, RB-11), nhưng **được tự do tạo vai trò và tổ hợp các quyền này** (FR-22).
 
@@ -1238,27 +1225,26 @@ Danh mục quyền do Hệ thống định nghĩa sẵn. Tenant **không đượ
 | | `TICKET_APPROVE` | Duyệt, từ chối, yêu cầu hiệu chỉnh | FR-50 |
 | | `TICKET_PROCESS` | Thực hiện bước xử lý | FR-50 |
 | | `TICKET_FORWARD` | Chuyển tiếp, trình cấp trên | FR-52 |
-| | `TICKET_REASSIGN` | Ghi đè người xử lý; quyết định đề nghị chuyển việc | FR-54, FR-55 |
-| | `TICKET_CANCEL` | Huỷ đơn | FR-58 *(xem CH-05)* |
+| | `TICKET_REASSIGN` | Ghi đè người xử lý | FR-54 |
 | | `DELEGATION_MANAGE` | Thiết lập uỷ quyền phê duyệt | FR-56 |
-| **Báo cáo** | `REPORT_VIEW` | Xem báo cáo | FR-62 → FR-66 |
+| **Báo cáo** | `REPORT_VIEW` | Xem báo cáo | FR-62, FR-63 |
 | | `REPORT_EXPORT` | Xuất báo cáo ra tệp | FR-67 |
 | **Tri thức và RAG** | `KNOWLEDGE_MANAGE` | Quản lý kho tri thức: tài liệu, phạm vi, xử lý lại, khoá dịch vụ, mức dùng | FR-68, FR-69, FR-70, FR-82, FR-83, FR-85 |
 | | `KNOWLEDGE_QUERY` | Sử dụng trợ lý ảo, xem lịch sử hỏi đáp, xem tài liệu gợi ý ở bước quy trình | FR-71, FR-73, FR-81, FR-84 |
 | **Hệ thống** | `AUDIT_VIEW` | Xem nhật ký hoạt động của tenant | FR-77 *(xem CH-03)* |
 | | `BRANDING_EDIT` | Cấu hình nhận diện doanh nghiệp | FR-27 |
 
-**Tổng: 38 quyền.** Mỗi quyền **phải** có ít nhất một điểm kiểm tra tương ứng ở tầng máy chủ (NFR-14) — đây chính là lý do tenant không được tạo quyền mới.
+**Tổng: 37 quyền.** Mỗi quyền **phải** có ít nhất một điểm kiểm tra tương ứng ở tầng máy chủ (NFR-14) — đây chính là lý do tenant không được tạo quyền mới.
 
 > **Chiều ngược lại — FR nào không xuất hiện trong bảng trên, và vì sao.** Cách đo của NFR-14 là đối chiếu toàn bộ điểm truy cập với danh mục này, nên phải nói rõ những FR cố ý nằm ngoài:
 >
 > | Nhóm | FR | Lý do không gắn quyền tenant |
 > |---|---|---|
-> | Phạm vi nền tảng | FR-01 → FR-11, FR-65, FR-66 | Kiểm soát bằng **tài khoản System Admin**, không đi qua hệ phân quyền của tenant (BR-13) |
+> | Phạm vi nền tảng | FR-01 → FR-11, FR-65 | Kiểm soát bằng **tài khoản System Admin**, không đi qua hệ phân quyền của tenant (BR-13) |
 > | Xác thực | FR-12 → FR-18 | Điều kiện là *"đã đăng nhập"* hoặc chưa đăng nhập, không phải một quyền |
 > | Hệ thống tự thực hiện | FR-28, FR-35, FR-45, FR-46, FR-51, FR-59, FR-60, FR-61, FR-74, FR-75, FR-78 | Không có người dùng gọi trực tiếp; là xử lý nền hoặc điều kiện xuyên suốt |
-> | Ràng buộc bổ sung ngoài quyền | FR-47, FR-53, FR-57, FR-58 | Có quyền vẫn chưa đủ — phải **là người gửi đơn**; xem ký hiệu ⚙ ở `docs/02-specification.md` §11.2 |
-> | Ràng buộc bổ sung ngoài quyền | FR-50, FR-52, FR-54, FR-55 | Có quyền vẫn chưa đủ — phải **đang được giao bước hiện tại** (FR-50 kịch bản 4) |
+> | Ràng buộc bổ sung ngoài quyền | FR-47, FR-53, FR-57 | Có quyền vẫn chưa đủ — phải **là người gửi đơn**; xem ký hiệu ⚙ ở `docs/02-specification.md` §11.2 |
+> | Ràng buộc bổ sung ngoài quyền | FR-50, FR-52, FR-54 | Có quyền vẫn chưa đủ — phải **đang được giao bước hiện tại** (FR-50 kịch bản 4) |
 > | Hai lớp kiểm tra | FR-62, FR-63, FR-72 với `TICKET_VIEW_DEPT` | Có quyền **và** thật sự phụ trách đơn vị đó (BR-58, BR-76) |
 >
 > Bảng ánh xạ đầy đủ *chức năng → màn hình → quyền yêu cầu* nằm ở `docs/02-specification.md` **§11.2**; đó là bản dùng khi chạy phép đo NFR-14.
@@ -1269,7 +1255,7 @@ Khi một tenant mới được tạo (FR-02), Hệ thống khởi tạo sẵn b
 
 | Vai trò | Loại | Tập quyền |
 |---|---|---|
-| **Quản trị doanh nghiệp** | Hệ thống, **khoá cứng** | Toàn bộ 38 quyền |
+| **Quản trị doanh nghiệp** | Hệ thống, **khoá cứng** | Toàn bộ 37 quyền |
 | **Quản lý** | Dữ liệu mẫu | `ORG_VIEW`, `USER_VIEW`, `FORM_VIEW`, `WORKFLOW_VIEW`, `TICKET_CREATE`, `TICKET_VIEW_OWN`, `TICKET_VIEW_DEPT`, `TICKET_APPROVE`, `TICKET_PROCESS`, `TICKET_FORWARD`, `TICKET_REASSIGN`, `DELEGATION_MANAGE`, `REPORT_VIEW`, `REPORT_EXPORT`, `KNOWLEDGE_QUERY` |
 | **Nhân viên** | Dữ liệu mẫu | `ORG_VIEW`, `FORM_VIEW`, `TICKET_CREATE`, `TICKET_VIEW_OWN`, `TICKET_PROCESS`, `KNOWLEDGE_QUERY` |
 
@@ -1288,13 +1274,13 @@ Khi một tenant mới được tạo (FR-02), Hệ thống khởi tạo sẵn b
 | UC-F06 | — | ✅ | ✅ | ⚙ |
 | UC-F07 | — | ✅ | ✅ | — |
 | UC-F08 | — | ✅ | ✅ | ✅ |
-| UC-F09, UC-F10 | — | ✅ | ✅ | ⚙ |
+| UC-F09 | — | ✅ | ✅ | ⚙ |
 | UC-F11 | — | ✅ | ✅ | — |
 | UC-F12 | — | ✅ | ✅ | ✅ |
 | UC-G01, UC-G02 | ✅ | ✅ | ✅ | ✅ |
 | UC-H01 | ✅ | ✅ | ✅ | ✅ |
-| UC-H02, UC-H03, UC-H06 | — | ✅ | ✅ | — |
-| UC-H04, UC-H05 | ✅ | — | — | — |
+| UC-H02, UC-H06 | — | ✅ | ✅ | — |
+| UC-H04 | ✅ | — | — | — |
 | UC-I01, UC-I02, UC-I03, UC-I07, UC-I09 | — | ✅ | — | — |
 | UC-I04, UC-I05, UC-I06, UC-I08 | — | ✅ | ✅ | ✅ |
 
@@ -1306,15 +1292,14 @@ Khi một tenant mới được tạo (FR-02), Hệ thống khởi tạo sẵn b
 
 # PHỤ LỤC B — TIÊU CHÍ NGHIỆM THU
 
-> 27 tiêu chí nghiệm thu; cột *FR liên quan* nối mỗi tiêu chí với yêu cầu chức năng ở mục 5.
+> 31 tiêu chí nghiệm thu; cột *FR liên quan* nối mỗi tiêu chí với yêu cầu chức năng ở mục 5.
 
 ## B.1. Cô lập dữ liệu — bắt buộc
 
 | Mã | Tiêu chí | Cách kiểm chứng | FR liên quan |
 |---|---|---|---|
-| **NT-01** | Hai tenant có dữ liệu hoàn toàn tách biệt | Tạo cùng một mã phòng ban, cùng một tên đăng nhập ở hai tenant. Cả hai cùng tồn tại, không xung đột, không nhìn thấy nhau | FR-13, FR-76 |
-| **NT-02** | Không truy cập chéo được bằng cách sửa tham số | Đăng nhập tenant A, gọi trực tiếp giao diện lập trình với mã định danh thuộc tenant B. Hệ thống trả về *không tìm thấy* hoặc *từ chối*, **tuyệt đối không trả dữ liệu** | FR-28, FR-76 |
-| **NT-03** | Vùng dữ liệu được chọn đúng theo tenant | Màn hình kiểm chứng hiển thị định danh vùng dữ liệu đang kết nối, khớp với tenant đang đăng nhập | FR-76 |
+| **NT-01** | Hai tenant có dữ liệu hoàn toàn tách biệt | Tạo cùng một mã phòng ban, cùng một tên đăng nhập ở hai tenant. Cả hai cùng tồn tại, không xung đột, không nhìn thấy nhau | FR-13 |
+| **NT-02** | Không truy cập chéo được bằng cách sửa tham số | Đăng nhập tenant A, gọi trực tiếp giao diện lập trình với mã định danh thuộc tenant B. Hệ thống trả về *không tìm thấy* hoặc *từ chối*, **tuyệt đối không trả dữ liệu** | FR-28 |
 
 ## B.2. Vòng đời tenant
 
@@ -1383,23 +1368,23 @@ Khi một tenant mới được tạo (FR-02), Hệ thống khởi tạo sẵn b
 
 | Mức | FR |
 |---|---|
-| **Bắt buộc (M)** — 57 FR | FR-01 → FR-08, FR-10, FR-12 → FR-25, FR-28, FR-30 → FR-32, FR-34 → FR-40, FR-42 → FR-46, FR-48 → FR-53, FR-56, FR-59, FR-60, FR-68, FR-69, FR-71, FR-74, FR-75, FR-76, FR-78, **FR-83**, **FR-86** |
-| **Nên có (S)** — 27 FR | FR-09, FR-11, FR-26, FR-27, FR-29, FR-33, FR-47, FR-54, FR-55, FR-57, FR-58, FR-61, FR-62 → FR-65, FR-67, FR-70, FR-72, FR-73, FR-77, **FR-79**, **FR-80**, **FR-81**, **FR-82**, **FR-84**, **FR-85** |
-| **Có thì tốt (C)** — 2 FR | FR-41, FR-66 |
+| **Bắt buộc (M)** — 56 FR | FR-01 → FR-08, FR-10, FR-12 → FR-25, FR-28, FR-30 → FR-32, FR-34 → FR-40, FR-42 → FR-46, FR-48 → FR-53, FR-56, FR-59, FR-60, FR-68, FR-69, FR-71, FR-74, FR-75, FR-78, **FR-83**, **FR-86** |
+| **Nên có (S)** — 24 FR | FR-09, FR-11, FR-26, FR-27, FR-29, FR-33, FR-47, FR-54, FR-57, FR-61, FR-62, FR-63, FR-65, FR-67, FR-70, FR-72, FR-73, FR-77, **FR-79**, **FR-80**, **FR-81**, **FR-82**, **FR-84**, **FR-85** |
+| **Có thì tốt (C)** — 1 FR | FR-41 |
 
-**Tổng 86 FR.** Bảng này khớp từng dòng với cột *Ưu tiên* trong các bảng FR ở mục 5.
+**Tổng 81 FR.** Bảng này khớp từng dòng với cột *Ưu tiên* trong các bảng FR ở mục 5.
 
-> **Nguyên tắc ưu tiên khi phải cắt:** cắt từ mức **C** trước, rồi tới **S**. **Không cắt bất kỳ FR nào thuộc nhóm cô lập dữ liệu** (FR-02, FR-13, FR-28, FR-76) kể cả khi thiếu thời gian — vì đó là trọng tâm học thuật (§1.4). Lõi của trục học thuật thứ hai — **FR-68, FR-69, FR-71, FR-83, FR-86** — cũng không cắt. Khi thiếu thời gian, **FR-41 và FR-66 là phần cắt đầu tiên**.
+> **Nguyên tắc ưu tiên khi phải cắt:** cắt từ mức **C** trước, rồi tới **S**. **Không cắt bất kỳ FR nào thuộc nhóm cô lập dữ liệu** (FR-02, FR-13, FR-28) kể cả khi thiếu thời gian — vì đó là trọng tâm học thuật (§1.4). Lõi của trục học thuật thứ hai — **FR-68, FR-69, FR-71, FR-83, FR-86** — cũng không cắt. Khi thiếu thời gian, **FR-41 là phần cắt đầu tiên**.
 
 ## C.2. Lộ trình 5 giai đoạn
 
 | Giai đoạn | Nội dung | FR chính | Điều kiện hoàn thành |
 |---|---|---|---|
 | **0 — Thăm dò kỹ thuật** | Chứng minh khả thi: cấp phát vùng dữ liệu lúc chạy, dựng cấu trúc, định tuyến giữa hai tenant. Dựng khung giao diện có sẵn cơ chế đa ngôn ngữ | FR-02 *(thu gọn)*, FR-13, FR-78 | **Hai tenant, đăng nhập mỗi bên thấy dữ liệu riêng.** Đây là điều kiện kiểm chứng GĐ-01 — **nếu thất bại, toàn bộ kiến trúc phải đổi, và tốt hơn hết là biết điều đó ở tuần đầu** |
-| **1 — Lõi đa người thuê** | Phân hệ A, B, C. Màn hình kiểm chứng cô lập | FR-01 → FR-28, FR-74 → FR-78, FR-79, FR-80 | Tạo tenant từ giao diện, nhận thư, đăng nhập, dựng cây tổ chức, tạo vai trò riêng, thêm nhân viên |
+| **1 — Lõi đa người thuê** | Phân hệ A, B, C | FR-01 → FR-28, FR-74, FR-75, FR-77, FR-78, FR-79, FR-80 | Tạo tenant từ giao diện, nhận thư, đăng nhập, dựng cây tổ chức, tạo vai trò riêng, thêm nhân viên |
 | **2 — Mẫu đơn và quy trình** | Phân hệ D, E, F, G | FR-29 → FR-61 | Dựng mẫu đơn và quy trình, gửi đơn, duyệt, tự động phân công, hoàn tất, xem dòng thời gian |
 | **3 — Tri thức và RAG** | Phân hệ I. Mở đầu bằng phép kiểm chứng hạn mức dịch vụ bên ngoài (GĐ-05) | FR-68 → FR-73, FR-81 → FR-86 | Tải tài liệu, đánh chỉ mục chạy nền, hỏi đáp có trích dẫn kiểm chứng được, từ chối khi không có căn cứ, gợi ý tài liệu ở bước quy trình; tra cứu đơn đúng phạm vi quyền; bộ câu hỏi kiểm thử đạt NFR-59 |
-| **4 — Thương mại và báo cáo** | FR-05, FR-06, FR-09, phân hệ H, các mục *Nên có* còn lại | FR-05, FR-06, FR-09, FR-62 → FR-67 | Lập hoá đơn, thanh toán thử, tự động gia hạn; các báo cáo xuất được ra tệp bảng tính |
+| **4 — Thương mại và báo cáo** | FR-05, FR-06, FR-09, phân hệ H, các mục *Nên có* còn lại | FR-05, FR-06, FR-09, FR-62, FR-63, FR-65, FR-67 | Lập hoá đơn, thanh toán thử, tự động gia hạn; các báo cáo xuất được ra tệp bảng tính |
 
 **Nguyên tắc xuyên suốt:** kết thúc mỗi giai đoạn phải có một bản triển khai **chạy được và trình diễn được**.
 
@@ -1525,6 +1510,6 @@ Dữ liệu mẫu phục vụ NFR-52: cài xong là chạy thử được ngay, 
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 13/10/2026 — Bổ sung phân hệ Tri thức và RAG; 21/10/2026 — kho tra cứu ngữ nghĩa nằm trong cơ sở dữ liệu của tenant; 15/11/2026 — khớp hệ thống đang chạy: mỗi tenant một cụm cơ sở dữ liệu riêng có trần CPU, RAM theo gói (NFR-05, RB-06, OS-08, BR-84), tên ba gói mẫu.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 13/10/2026 — Bổ sung phân hệ Tri thức và RAG; 21/10/2026 — kho tra cứu ngữ nghĩa nằm trong cơ sở dữ liệu của tenant; 15/11/2026 — khớp hệ thống đang chạy: mỗi tenant một cụm cơ sở dữ liệu riêng có trần CPU, RAM theo gói (NFR-05, RB-06, OS-08, BR-84), tên ba gói mẫu. · v1.2 — 15/11/2026 — Thu gọn phạm vi: bỏ báo cáo tăng trưởng tenant (FR-66), báo cáo thời gian xử lý (FR-64), màn hình kiểm chứng cô lập (FR-76, NFR-13, NT-03), xin chuyển việc và đề nghị huỷ đơn (FR-55, FR-58, quyền `TICKET_CANCEL`); 81 FR, 64 use case, 37 quyền.
 
-*Hết tài liệu REQ-MTA-01 v1.1.*
+*Hết tài liệu REQ-MTA-01 v1.2.*

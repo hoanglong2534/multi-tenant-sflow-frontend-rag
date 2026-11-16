@@ -5,9 +5,9 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Tài liệu Kiến trúc hệ thống (Architecture Document) — ARC-MTA-01 |
-| **Phiên bản** | v1.1 |
+| **Phiên bản** | v1.2 |
 | **Ngày** | 15/11/2026 |
-| **Trạng thái** | Approved |
+| **Trạng thái** | Draft |
 
 > **Phạm vi.** Kiến trúc hệ thống: C4 Level 1–2, kiến trúc nội bộ frontend và backend, luồng tương tác, tích hợp ngoài, vấn đề xuyên suốt, kiến trúc triển khai. Thiết kế cơ sở dữ liệu ở `06-database-design.md`; đặc tả từng điểm cuối API ở `07-api-specification.md`.
 
@@ -44,7 +44,7 @@ Ba mệnh đề tạo nên lựa chọn này, mỗi mệnh đề có một căn 
 | Mệnh đề | Căn cứ | Vì sao không thể khác |
 |---|---|---|
 | **Mỗi service tự dựng ngữ cảnh tenant từ mã thông báo** | `ADR-02`, `02-specification.md` §2.2.2 | `TenantContext` là một `ThreadLocal`, chỉ sống trong một tiến trình. Vì vậy **không service nào nhận mã tenant từ service khác**: gọi nội bộ chuyển tiếp nguyên mã thông báo của người dùng, `TenantFilter` của service nhận tự đọc claim `tenant`; dòng hàng đợi thư mang mã tenant tường minh. Mọi service phục vụ tenant A cùng kết nối tới đúng Tenant DB của A |
-| **Phân tầng ngang, chia service dọc** | `ADR-02`, `RB-10` | 86 FR chia cho 2 người. Phân tầng cho biết *code nào đặt ở đâu*; chia service theo module cho phép hai người làm hai service song song mà ít đụng nhau |
+| **Phân tầng ngang, chia service dọc** | `ADR-02`, `RB-10` | 81 FR chia cho 2 người. Phân tầng cho biết *code nào đặt ở đâu*; chia service theo module cho phép hai người làm hai service song song mà ít đụng nhau |
 | **Client tĩnh, không kết xuất phía máy chủ** | `ADR-05`, `TD-26` | Toàn hệ thống nằm sau màn đăng nhập; không FR/NFR nào yêu cầu SEO. Cùng origin qua Traefik → **không cần cấu hình CORS** ở môi trường sản phẩm |
 
 **Một điểm mượn từ Clean Architecture, có lý do cụ thể.** Bốn luật chọn người xử lý (`chia đều` · `cân tải` · `hàng đợi chung` · `giao tay`) được tách thành bốn lớp hiện thực chung một giao diện, Spring gom lại thành một bảng tra theo `AssignmentRuleType` (`ADR-20`). Lý do không phải là thẩm mỹ: `NFR-49` là **yêu cầu phi chức năng duy nhất trong toàn bộ tài liệu quy định thẳng cấu trúc mã** — thêm luật chọn thứ 5 phải là *thêm một tệp*, với **0 dòng của 4 luật cũ bị sửa** và **0 dòng của 5 cách xác định nhóm ứng viên bị chạm**. Hệ thống **không** áp mô hình cổng–bộ tiếp hợp cho mọi thành phần — ngoài chỗ này ra chỉ có **bốn cổng đảo phụ thuộc** đặt đúng ở ranh giới giữa các module để cắt vòng phụ thuộc (§4.6, `05` §3.3).
@@ -55,7 +55,7 @@ Ba mệnh đề tạo nên lựa chọn này, mỗi mệnh đề có một căn 
 flowchart TD
     subgraph CLIENT["TRÌNH DUYỆT — React 18 SPA"]
         direction LR
-        UI["Màn hình<br/>68 SCR · 32 popup"]
+        UI["Màn hình<br/>64 SCR · 28 popup"]
         RT["Định tuyến và chặn tuyến<br/>React Router 7"]
         ST["Trạng thái<br/>TanStack Query · Zustand"]
         AX["Tầng gọi API<br/>Axios + bộ chặn"]
@@ -94,7 +94,7 @@ flowchart TD
         end
 
         subgraph INFRA["HẠ TẦNG CÔ LẬP — libs/common"]
-            I1["TenantRoutingDataSource<br/>TenantDataSourceRegistry · HikariCP<br/>Kiểm chứng cô lập · FR-76"]
+            I1["TenantRoutingDataSource<br/>TenantDataSourceRegistry · HikariCP"]
         end
 
         FL --> CTRL --> SVC --> REPO --> INFRA
@@ -102,16 +102,16 @@ flowchart TD
     end
 
     INFRA -->|"JDBC"| DBM[("MASTER DB<br/>10 bảng")]
-    INFRA -->|"JDBC"| DBA[("TENANT A<br/>35 bảng")]
-    INFRA -->|"JDBC"| DBB[("TENANT B<br/>35 bảng")]
-    INFRA -->|"JDBC"| DBN[("TENANT N<br/>35 bảng")]
+    INFRA -->|"JDBC"| DBA[("TENANT A<br/>33 bảng")]
+    INFRA -->|"JDBC"| DBB[("TENANT B<br/>33 bảng")]
+    INFRA -->|"JDBC"| DBN[("TENANT N<br/>33 bảng")]
 
     style FL fill:#ffe0e0,stroke:#c00,stroke-width:2px
     style INFRA fill:#ffe0e0,stroke:#c00,stroke-width:2px
     style COM fill:#fff4d0,stroke:#c90
 ```
 
-Sơ đồ đọc theo chiều dọc: một yêu cầu đi từ trình duyệt xuống tầng lọc, qua điều khiển, xuống nghiệp vụ, rồi tới đúng một cơ sở dữ liệu. **Hai khối tô đỏ là nơi toàn bộ cơ chế cô lập nằm** — tầng lọc quyết định *tenant nào*, tầng hạ tầng quyết định *kết nối nào*; mọi tầng ở giữa viết mã như thể chỉ có một khách hàng duy nhất. Chín phân hệ `A…I` nằm trên sáu service (`05` §9.1): hai phân hệ cùng service gọi nhau bằng lời gọi hàm; khác service thì **đọc thẳng** Tenant DB đang mở, còn **ghi** thì gọi HTTP nội bộ của service chủ (`05` §9.2). Nghiệp vụ gửi đơn vẫn bao trong một giao dịch cơ sở dữ liệu vì sinh bước và chọn người xử lý chạy trong `ticket-service` (`FR-44`, `05` §9.3). Phân hệ J vẽ nằm ngang vì nó **cắt ngang cả chín phân hệ** — hạn mức gói phải kiểm ở phân hệ C khi tạo nhân viên, ở phân hệ D khi xuất bản mẫu đơn, ở phân hệ F khi gửi đơn — nên nó không thành một gói nghiệp vụ riêng (`ADR-02`). Phân hệ J gồm **`FR-74` → `FR-78`** và **không nằm trọn một chỗ**: bốn FR vào `libs/common`, còn `FR-76` kiểm chứng cô lập vào `org-service` cạnh phần cấp phát của cơ chế cô lập. `FR-79` *(ẩn danh)* và `FR-80` *(nhập hàng loạt)* thuộc **phân hệ C**, đúng `01` §5, nên nằm ở module Tổ chức (`05` §2 MOD-05). Bốn khối cơ sở dữ liệu vẽ rời nhau, không có đường nối nào giữa chúng: đó chính là `ADR-01` vẽ ra thành hình.
+Sơ đồ đọc theo chiều dọc: một yêu cầu đi từ trình duyệt xuống tầng lọc, qua điều khiển, xuống nghiệp vụ, rồi tới đúng một cơ sở dữ liệu. **Hai khối tô đỏ là nơi toàn bộ cơ chế cô lập nằm** — tầng lọc quyết định *tenant nào*, tầng hạ tầng quyết định *kết nối nào*; mọi tầng ở giữa viết mã như thể chỉ có một khách hàng duy nhất. Chín phân hệ `A…I` nằm trên sáu service (`05` §9.1): hai phân hệ cùng service gọi nhau bằng lời gọi hàm; khác service thì **đọc thẳng** Tenant DB đang mở, còn **ghi** thì gọi HTTP nội bộ của service chủ (`05` §9.2). Nghiệp vụ gửi đơn vẫn bao trong một giao dịch cơ sở dữ liệu vì sinh bước và chọn người xử lý chạy trong `ticket-service` (`FR-44`, `05` §9.3). Phân hệ J vẽ nằm ngang vì nó **cắt ngang cả chín phân hệ** — hạn mức gói phải kiểm ở phân hệ C khi tạo nhân viên, ở phân hệ D khi xuất bản mẫu đơn, ở phân hệ F khi gửi đơn — nên nó không thành một gói nghiệp vụ riêng (`ADR-02`). Phân hệ J gồm **`FR-74`, `FR-75`, `FR-77`, `FR-78`** và cả bốn nằm ở `libs/common` — cơ chế dùng chung, không thành service riêng. `FR-79` *(ẩn danh)* và `FR-80` *(nhập hàng loạt)* thuộc **phân hệ C**, đúng `01` §5, nên nằm ở module Tổ chức (`05` §2 MOD-05). Bốn khối cơ sở dữ liệu vẽ rời nhau, không có đường nối nào giữa chúng: đó chính là `ADR-01` vẽ ra thành hình.
 
 ## 1.3. So sánh với ba phương án không chọn
 
@@ -120,7 +120,7 @@ Sơ đồ đọc theo chiều dọc: một yêu cầu đi từ trình duyệt xu
 | **Mỗi service một cơ sở dữ liệu riêng** — kiểu microservices kinh điển | Ranh giới service trùng ranh giới dữ liệu; service đổi lược đồ không ảnh hưởng ai | **Chia đôi ranh giới cô lập.** Đề tài cô lập theo **tenant** — mỗi tenant một cơ sở dữ liệu (`ADR-01`). Chia thêm theo service thì mỗi tenant thành tám cơ sở dữ liệu, cấp phát và nâng cấp tenant nhân tám lần, và nghiệp vụ gửi đơn không còn bao được trong một giao dịch (`FR-44`) — sinh bước cần đọc định nghĩa quy trình và ghi con trỏ xoay vòng trong cùng giao dịch (`05` §9.3) | `ADR-01`, `ADR-02`, `FR-44` |
 | **Một ứng dụng nguyên khối chia module** | Một tiến trình nên `TenantContext` không phải dựng lại ở nhiều nơi; một giao dịch bao mọi thứ; triển khai một khối | Đây là phương án ban đầu của tài liệu. Nhóm chuyển sang nhiều service khi dựng hạ tầng thật (`12`) để triển khai độc lập từng phần. Cái giá đã ghi ở `ADR-02` (−): dựng ngữ cảnh ở mỗi service, kiểm thử rò ngữ cảnh cho từng service, số bể kết nối nhân theo số service | `ADR-02`, `12` |
 | **Serverless / edge** — hàm chạy theo yêu cầu trên Vercel hoặc Cloudflare Workers | 0đ hạ tầng đúng `RB-03`; không phải vận hành máy chủ; tự co giãn | **Vỡ bốn technical driver cùng lúc.** `TD-02`: mỗi yêu cầu một tiến trình mới → bể kết nối theo tenant không tồn tại được giữa hai lần gọi. `TD-01`: không có tiến trình dài để giữ sổ đăng ký các bể. `TD-05`: không có đĩa bền cho tệp tải lên. `TD-07`: **không có bộ định thời trong ứng dụng**, mà CH-12 đã chốt là phải có | `TD-01`, `TD-02`, `TD-05`, `TD-07`, `03` Phụ lục A |
-| **Clean / Hexagonal đầy đủ** — mọi nghiệp vụ nằm sau cổng, hạ tầng là bộ tiếp hợp | Đổi được cơ sở dữ liệu mà không đụng nghiệp vụ; kiểm thử đơn không cần Spring | Cái giá là **một tầng giao diện và một tầng ánh xạ cho từng trong 45 thực thể**, trả lại một lợi ích mà **không yêu cầu nào đòi**: không NFR nào nói sẽ đổi cơ sở dữ liệu. `NFR-49` — nơi duy nhất thật sự cần khả năng thay thế — đã được đáp ứng bằng mẫu Strategy cục bộ ở đúng một chỗ (`ADR-20`), rẻ hơn nhiều so với áp cho toàn hệ thống. Với 2 người và hạn nộp cố định, đây là chi phí không đổi lấy được điểm nào khi bảo vệ | `RB-10`, `NFR-49`, `ADR-20` |
+| **Clean / Hexagonal đầy đủ** — mọi nghiệp vụ nằm sau cổng, hạ tầng là bộ tiếp hợp | Đổi được cơ sở dữ liệu mà không đụng nghiệp vụ; kiểm thử đơn không cần Spring | Cái giá là **một tầng giao diện và một tầng ánh xạ cho từng trong 43 thực thể**, trả lại một lợi ích mà **không yêu cầu nào đòi**: không NFR nào nói sẽ đổi cơ sở dữ liệu. `NFR-49` — nơi duy nhất thật sự cần khả năng thay thế — đã được đáp ứng bằng mẫu Strategy cục bộ ở đúng một chỗ (`ADR-20`), rẻ hơn nhiều so với áp cho toàn hệ thống. Với 2 người và hạn nộp cố định, đây là chi phí không đổi lấy được điểm nào khi bảo vệ | `RB-10`, `NFR-49`, `ADR-20` |
 
 ## 1.4. Bảy bất biến kiến trúc mọi phần sau phải tôn trọng
 
@@ -143,7 +143,7 @@ Bảy điều dưới đây đã chốt sau nhiều vòng tranh luận, ghi lạ
 ```mermaid
 flowchart TB
     SA(["👤 System Admin<br/><i>Nhà vận hành nền tảng</i><br/>Quản lý gói, tenant, hoá đơn"])
-    TA(["👤 Tenant Admin<br/><i>Quản trị doanh nghiệp thuê</i><br/>Giữ đủ 38 quyền"])
+    TA(["👤 Tenant Admin<br/><i>Quản trị doanh nghiệp thuê</i><br/>Giữ đủ 37 quyền"])
     NV(["👤 Người dùng nội bộ<br/><i>Nhân viên doanh nghiệp</i><br/>Gửi và xử lý đơn"])
 
     SYS["<b>SFLOW</b><br/>Nền tảng SaaS đa người thuê<br/>quản lý quy trình và đơn từ nội bộ<br/><br/><i>Mỗi doanh nghiệp một vùng dữ liệu riêng</i>"]
@@ -288,10 +288,10 @@ Toàn bộ hệ thống chạy trong **một cụm K3s do nhóm tự quản**, v
 
 | Container | Công nghệ | Trách nhiệm | Vì sao tồn tại | Căn cứ |
 |---|---|---|---|---|
-| **sflow-frontend** | React 18.3.1 · TypeScript 5 · Vite 6, bản dựng tĩnh do nginx phục vụ | Kết xuất 68 màn hình và 32 popup; chặn tuyến theo quyền; dựng biểu mẫu động từ siêu dữ liệu | Không có kết xuất phía máy chủ vì toàn hệ thống nằm sau đăng nhập, không FR nào đòi SEO | `ADR-05`, `TD-26` |
+| **sflow-frontend** | React 18.3.1 · TypeScript 5 · Vite 6, bản dựng tĩnh do nginx phục vụ | Kết xuất 64 màn hình và 28 popup; chặn tuyến theo quyền; dựng biểu mẫu động từ siêu dữ liệu | Không có kết xuất phía máy chủ vì toàn hệ thống nằm sau đăng nhập, không FR nào đòi SEO | `ADR-05`, `TD-26` |
 | **Traefik** | Traefik v3, đi kèm K3s | Phục vụ tĩnh, chuyển `/api/**` tới sáu service theo luật sinh ở `07` §1.14, gắn header bảo mật | Một origin cho giao diện và API; mỗi service triển khai độc lập sau cùng một cửa | `RB-05`, `TD-06`, `03` §3.7 |
 | **Sáu service** | Năm service Spring Boot 4.1 · JVM 21 · `libs/common`; `rag-service` Python 3.13 · FastAPI (`03` §3.2.1) | Nghiệp vụ chia theo `05` §9.1 — phần nền tảng và cấp phát tenant ở `org-service`, thông báo ở `ticket-service`; mỗi service tự dựng `TenantContext` từ mã thông báo và tự giữ sổ đăng ký bể kết nối; bộ định thời nằm ở service sở hữu bảng | Module giữ nguyên ranh giới, mỗi module trọn trong một service (`ADR-02`) | `ADR-02`, `TD-02`, `TD-07` |
-| **PostgreSQL** | PostgreSQL 18, CloudNativePG, bản chính + bản sao | Master DB 10 bảng + N Tenant DB 35 bảng *(chốt ở `06-database-design.md`)*; véc-tơ nhúng bằng `pgvector` | `SELECT … FOR UPDATE` cho xoay vòng và sinh mã đơn; tài khoản quản trị có quyền tạo cơ sở dữ liệu lúc chạy | `ADR-01`, `ADR-09`, `ADR-13`, `TD-01`, `TD-20` |
+| **PostgreSQL** | PostgreSQL 18, CloudNativePG, bản chính + bản sao | Master DB 10 bảng + N Tenant DB 33 bảng *(chốt ở `06-database-design.md`)*; véc-tơ nhúng bằng `pgvector` | `SELECT … FOR UPDATE` cho xoay vòng và sinh mã đơn; tài khoản quản trị có quyền tạo cơ sở dữ liệu lúc chạy | `ADR-01`, `ADR-09`, `ADR-13`, `TD-01`, `TD-20` |
 | **Redis** | Redis 7 | Đệm bản ghi tenant, hạn mức gói, tập quyền; bộ đếm giới hạn tần suất | Tám tiến trình cần **cùng một** bộ đệm để xoá đệm có hiệu lực ở mọi service | `ADR-12`, `ADR-19`, `TD-21` |
 | **Hàng đợi thư** | Bảng outbox trong Master DB + tiến trình nền của service gửi | Service cần gửi thư ghi một dòng cùng giao dịch nghiệp vụ; tiến trình nền gửi, thử lại khi lỗi | Bên gửi không chờ thư — `BR-70`. Redpanda dựng sẵn trong cụm, chưa luồng nào dùng | `ADR-12`, `05` §9.4 |
 | **PVC tệp** | PersistentVolumeClaim `local-path` | Tệp đính kèm đơn, tài liệu tri thức, bản sao lưu; cây thư mục tách theo tenant | Đĩa bền là ràng buộc cứng; cây thư mục theo tenant giữ câu chuyện cô lập tới tận tầng tệp và biến *dung lượng đã dùng* của `FR-07` thành phép cộng một thư mục | `RB-04`, `ADR-16`, `FR-07`, `FR-57` |
@@ -356,9 +356,9 @@ multi-tenant-sflow-backend-infra/          gói gốc com.doan.sflow
     ├── org-service/           MOD-05  FR-19 → FR-28, FR-79, FR-80 · tra cứu nhật ký tenant
     ├── form-service/          MOD-06  FR-29 → FR-35
     ├── workflow-service/      MOD-07  FR-36 → FR-42
-    ├── ticket-service/        MOD-08  FR-43 → FR-58, FR-61 · MOD-10 phạm vi tenant
+    ├── ticket-service/        MOD-08  FR-43 → FR-57, FR-61 · MOD-10 phạm vi tenant
     ├── rag-service/           MOD-11  FR-68 → FR-73, FR-81 → FR-86 — Python, mã ở sflow-rag/ (11 §4.8)
-    ├── org-service/ (phần nền tảng)  MOD-03  FR-01 → FR-11 · cấp phát cụm tenant, nâng cấp, kiểm chứng cô lập FR-76
+    ├── org-service/ (phần nền tảng)  MOD-03  FR-01 → FR-11 · cấp phát cụm tenant, nâng cấp
     │                          Flyway hai nhánh db/migration/master/ và tenant/ (NFR-34) · MOD-10 phạm vi nền tảng
     └── ticket-service/ (thông báo)   MOD-09  FR-59 → FR-60 · thư qua bảng hàng đợi của org-service
 ```
@@ -460,7 +460,7 @@ flowchart LR
     NEW --> POOL["Bể kết nối HikariCP của đúng tenant"]
 
     MDS --> EMF1["EntityManagerFactory Master<br/>10 bảng"]
-    POOL --> EMF2["EntityManagerFactory Tenant<br/>35 bảng"]
+    POOL --> EMF2["EntityManagerFactory Tenant<br/>33 bảng"]
 
     EMF1 --> DBM[("MASTER DB")]
     EMF2 --> DBT[("TENANT DB của đúng tenant đó")]
@@ -502,18 +502,17 @@ Năm tầng ở §4.1 là **trục dọc** — `Controller → Service → Repos
 
 Danh sách dịch vụ công khai của từng module, bốn cổng, đồ thị phụ thuộc và sáu vòng đã cắt nằm ở `05-module-structure.md` §2, §3. **Mục này chỉ nêu nguyên tắc**, không chép lại chi tiết để hai tài liệu không lệch nhau.
 
-## 4.7. Kiểm chứng cô lập — `SCR-28` · `FR-76`, `NFR-13`
+## 4.7. Chứng minh cô lập — `NFR-10` → `NFR-12`
 
-`01` §1.4 xếp phần *chứng minh được cô lập dữ liệu* (`FR-02`, `FR-13`, `FR-76`, `NFR-10` → `NFR-13`) vào nhóm **ưu tiên cao nhất khi phải đánh đổi**. Kiểm thử tự động (`NFR-12`, §8.2) chứng minh cho **nhóm phát triển**; `NFR-13` đòi thêm một cách chứng minh **trực quan cho Hội đồng**. Có hai thứ làm việc đó, cả hai nằm trong `org-service`:
+`01` §1.4 xếp phần *chứng minh được cô lập dữ liệu* (`FR-02`, `FR-13`, `NFR-10` → `NFR-12`) vào nhóm **ưu tiên cao nhất khi phải đánh đổi**. Hệ thống không có màn hình trình diễn riêng — cô lập được chứng minh bằng ba thứ:
 
-| Thành phần | Làm gì | Hội đồng thấy gì |
+| Bằng chứng | Làm gì | Cho thấy điều gì |
 |---|---|---|
-| **`IsolationProbeService`** — màn `SCR-28` | Đọc `TenantContext` hiện tại và tên cơ sở dữ liệu mà kết nối đang trỏ tới; rồi **cố ý thử đọc một bản ghi của tenant khác** bằng mã thông báo hiện tại | Hai tenant đăng nhập song song, mỗi bên thấy **tên cơ sở dữ liệu riêng** của mình; lần thử truy cập chéo trả **không tìm thấy** ngay trên màn hình — cố ý không phân biệt với *không tồn tại*, để không lộ định danh của tenant khác (`07` §1.4, `EP-01-02`) |
-| **Chỉ báo sức khoẻ tự viết** | Liệt kê các bể kết nối tenant **đang mở** trong `TenantDataSourceRegistry`: mã tenant, số kết nối đang dùng, thời điểm dùng gần nhất | Mở điểm kiểm tra sức khoẻ nội bộ *(yêu cầu vai trò quản trị)* trước và sau khi tenant thứ hai đăng nhập — **một bể mới xuất hiện**, đúng cơ chế dựng lười ở §4.4 |
+| **Bộ kiểm thử cô lập tự động** (`NFR-12`, §8.2) | Mỗi nhóm thực thể nghiệp vụ một ca: đăng nhập tenant A, thử đọc bản ghi của tenant B bằng mã thông báo của A | Truy cập chéo luôn trả **không tìm thấy** — cố ý không phân biệt với *không tồn tại*, để không lộ định danh của tenant khác (`07` §1.4) |
+| **Chỉ báo sức khoẻ tự viết** | Liệt kê các bể kết nối tenant **đang mở** trong `TenantDataSourceRegistry`: mã tenant, số kết nối đang dùng, thời điểm dùng gần nhất | Trước và sau khi tenant thứ hai đăng nhập — **một bể mới xuất hiện**, đúng cơ chế dựng lười ở §4.4 |
+| **Tiêu chí nghiệm thu** `NT-01`, `NT-02` (`01` Phụ lục B) | Mở hai CSDL tenant rời nhau, đối chiếu dữ liệu sau thao tác | Không bảng nào có cột `tenant_id`; ranh giới là bản thân cơ sở dữ liệu |
 
-**Tầng tri thức dùng đúng cơ chế đó.** Véc-tơ nhúng nằm trong bảng `knowledge_chunks` của chính Tenant DB (`03` ADR-13), nên đối tượng *tài liệu tri thức* nằm trong danh sách thử truy cập chéo của `SCR-28` như mọi loại dữ liệu khác — không có kho véc-tơ riêng nào cần một cơ chế cô lập thứ hai. Kiểm thử canary của `NFR-57` *(1.000 câu hỏi từ tenant B nhắm vào chuỗi chỉ có ở tenant A)* nằm cạnh bộ `PerEntityGroupIsolationIT` (`11` §14).
-
-Hai thành phần này truy vết về `NT-01` → `NT-03` ở `01` Phụ lục B. `FR-76` **không có use case** — `01` §10.2 ghi rõ vì nó phục vụ trọng tâm học thuật, không phục vụ nghiệp vụ đơn từ.
+**Tầng tri thức dùng đúng cơ chế đó.** Véc-tơ nhúng nằm trong bảng `knowledge_chunks` của chính Tenant DB (`03` ADR-13), nên *tài liệu tri thức* nằm trong bộ kiểm thử cô lập như mọi nhóm dữ liệu khác — không có kho véc-tơ riêng nào cần một cơ chế cô lập thứ hai. Kiểm thử canary của `NFR-57` *(1.000 câu hỏi từ tenant B nhắm vào chuỗi chỉ có ở tenant A)* nằm cạnh bộ `PerEntityGroupIsolationIT` (`11` §14).
 
 ---
 
@@ -552,10 +551,9 @@ flowchart TB
         T1["Tổ chức · SCR-30→38, 65 · cần ORG, USER, ROLE"]
         T2["Mẫu đơn và quy trình · SCR-39→49 · cần FORM, WORKFLOW"]
         T3["Đơn từ · SCR-51→58 · cần TICKET"]
-        T4["Báo cáo · SCR-59, 60 · cần REPORT"]
+        T4["Báo cáo · SCR-59 · cần REPORT"]
         T5["Trợ lý ảo · SCR-61→64 · cần KNOWLEDGE"]
-        T6["Kiểm chứng cô lập · SCR-28"]
-        G2 --> L8 --> T29 & T1 & T2 & T3 & T4 & T5 & T6
+        G2 --> L8 --> T29 & T1 & T2 & T3 & T4 & T5
     end
 
     SHARED["Dùng chung hai phạm vi<br/>SCR-05 Đổi mật khẩu · SCR-06 Hồ sơ<br/>SCR-07 Thông báo · SCR-09 Trạng thái hệ thống"]
@@ -579,11 +577,11 @@ Frontend có **hai cây điều hướng hoàn toàn độc lập**, không có 
 
 `SCR-08` là khung chung cho toàn bộ phạm vi tenant: thanh điều hướng, chuông thông báo, nút đổi ngôn ngữ, nút đăng xuất, nhận diện doanh nghiệp. Ba điều bắt buộc:
 
-1. **Menu sinh từ tập quyền nhận từ API**, không từ tên vai trò. Vai trò do tenant tự tạo với tổ hợp bất kỳ trong 38 quyền (`FR-22`, `RB-11`), nên không thể viết một phép so sánh với tên vai trò ở bất cứ đâu. Điều kiện hiển thị của từng mục và từng nút luôn phát biểu theo **mã quyền**.
+1. **Menu sinh từ tập quyền nhận từ API**, không từ tên vai trò. Vai trò do tenant tự tạo với tổ hợp bất kỳ trong 37 quyền (`FR-22`, `RB-11`), nên không thể viết một phép so sánh với tên vai trò ở bất cứ đâu. Điều kiện hiển thị của từng mục và từng nút luôn phát biểu theo **mã quyền**.
 2. **Mục menu còn lọc thêm theo mô-đun mà gói dịch vụ bật.** Tenant mua gói không có mô-đun trợ lý ảo thì không thấy `SCR-61` đến `SCR-64`, dù người dùng có quyền `KNOWLEDGE_QUERY` (`FR-75`).
 3. **Ẩn menu không phải là kiểm soát truy cập.** Gõ thẳng đường dẫn vẫn phải bị máy chủ chặn bằng 403 — `NFR-14` đòi kiểm quyền **100% ở tầng máy chủ**.
 
-Hệ quả đáng lưu ý: vai trò *Quản trị doanh nghiệp* giữ đủ 38 quyền nên dùng được cả 10 màn hình vốn ghi vai trò *người dùng nội bộ* — tính theo quyền thật, Tenant Admin dùng được **51/68 màn hình**, không phải 41 (`02` §13.2).
+Hệ quả đáng lưu ý: vai trò *Quản trị doanh nghiệp* giữ đủ 37 quyền nên dùng được cả 9 màn hình vốn ghi vai trò *người dùng nội bộ* — tính theo quyền thật, Tenant Admin dùng được **48/64 màn hình**, không phải 39 (`02` §13.2).
 
 ## 5.3. Quản lý trạng thái — hai thư viện, ranh giới rõ
 
@@ -638,7 +636,7 @@ Thiếu ở lớp nào thì điều hướng sang biến thể tương ứng c�
 | Mục menu hiển thị | Tập quyền cộng danh sách mô-đun gói bật | Lọc cây menu, không viết cứng | `FR-22`, `FR-75` |
 | Ngôn ngữ | **Hồ sơ người dùng trong cơ sở dữ liệu**, không chỉ trình duyệt | react-i18next, không gian tên chia theo phân hệ `A…I` cộng `common`. Lưu trong cơ sở dữ liệu vì `BR-69` đòi thư gửi theo ngôn ngữ **người nhận** | `FR-78`, `BR-69`, `TD-41` |
 
-Mẫu đơn và quy trình do tenant tự dựng, nên phía trình duyệt **không được viết cứng bất kỳ tên trường hay tên bước nào**. Mọi thứ đi qua bảng tra hoặc dữ liệu, và đó cũng là lý do TypeScript được chọn: giao diện phải bám sát hợp đồng API của 45 thực thể và siêu dữ liệu động, sai kiểu bắt lúc biên dịch rẻ hơn nhiều so với gỡ lỗi lúc chạy (`ADR-17`).
+Mẫu đơn và quy trình do tenant tự dựng, nên phía trình duyệt **không được viết cứng bất kỳ tên trường hay tên bước nào**. Mọi thứ đi qua bảng tra hoặc dữ liệu, và đó cũng là lý do TypeScript được chọn: giao diện phải bám sát hợp đồng API của 43 thực thể và siêu dữ liệu động, sai kiểu bắt lúc biên dịch rẻ hơn nhiều so với gỡ lỗi lúc chạy (`ADR-17`).
 
 ---
 
@@ -686,15 +684,14 @@ Còn lại đúng một kịch bản chưa chặn được: người dùng bị 
 
 Mọi sơ đồ dưới đây **ngầm hiểu đã đi qua chuỗi lọc ở §4.3** — phần đó không vẽ lại. Bốn nhóm, cộng lại đúng mười sơ đồ: **2** về cơ chế đa người thuê · **3** về tenant tự tuỳ biến · **2** về vận hành đơn từ · **3** về tích hợp ngoài và trợ lý ảo.
 
-**FR không vẽ sơ đồ riêng, và vì sao.** Mười sơ đồ không phủ hết 86 FR — cũng không cần. Bảng dưới ghi những FR có hệ quả kiến trúc mà không có sơ đồ riêng, để người đọc không coi là bỏ sót:
+**FR không vẽ sơ đồ riêng, và vì sao.** Mười sơ đồ không phủ hết 81 FR — cũng không cần. Bảng dưới ghi những FR có hệ quả kiến trúc mà không có sơ đồ riêng, để người đọc không coi là bỏ sót:
 
 | FR | Vì sao không vẽ riêng | Kiến trúc của nó nằm ở đâu |
 |---|---|---|
-| `FR-30` thông tin chung mẫu đơn · `FR-33` xem trước · `FR-55` xin chuyển việc | Thao tác thêm–sửa–xem thuần, đi đúng khuôn chung §4.3 | §4.3 |
+| `FR-30` thông tin chung mẫu đơn · `FR-33` xem trước | Thao tác thêm–sửa–xem thuần, đi đúng khuôn chung §4.3 | §4.3 |
 | `FR-52` chuyển tiếp · `FR-54` ghi đè người xử lý · `FR-56` uỷ quyền | Cùng điểm cuối xử lý bước với ba hành động ở §6.2.7; chuyển tiếp **sinh thêm bước lúc chạy** nên phải kiểm lại trần 7 bước (`BR-51`); uỷ quyền chi phối giai đoạn 2 của `BR-44` | §6.2.7 nhánh *Chuyển tiếp*; §6.2.6 khối bốn giai đoạn; `02` §5.4 |
 | `FR-26` sơ đồ tổ chức | Chỉ đọc cây `departments` và kết xuất phía trình duyệt | `05` §2 MOD-05 |
-| `FR-63` → `FR-66` bốn báo cáo | Chỉ đọc qua dịch vụ công khai của module khác, **kiểm quyền theo dữ liệu** như mọi truy vấn khác | §8.1 dòng *Kiểm quyền theo dữ liệu ở tầng báo cáo*; `05` §2 MOD-10 |
-| `FR-76` kiểm chứng cô lập | Là trình diễn của cơ chế ở §4.3, §4.4 chứ không phải một luồng nghiệp vụ | §4.7 |
+| `FR-63`, `FR-65` hai báo cáo | Chỉ đọc qua dịch vụ công khai của module khác, **kiểm quyền theo dữ liệu** như mọi truy vấn khác | §8.1 dòng *Kiểm quyền theo dữ liệu ở tầng báo cáo*; `05` §2 MOD-10 |
 | `FR-77` nhật ký tenant | Mọi nghiệp vụ gọi `TenantAuditService.record`; đã hiện ở các sơ đồ dưới dạng bước *Ghi nhật ký* | §8.1 dòng *Nhật ký nghiệp vụ* |
 | `FR-81` tài liệu liên quan · `FR-84` lịch sử hỏi đáp · `FR-85` mức dùng trợ lý | Gợi ý tài liệu là **riêng phần truy xuất** của §6.2.9, không gọi mô hình trả lời; hai FR kia chỉ đọc | §6.2.9 khối *Truy xuất*; `02` UC-I06 |
 
@@ -802,15 +799,15 @@ sequenceDiagram
             PC-->>FE: Hiện nút chạy lại · SCR-15
         else Cụm sẵn sàng
             PC->>FW: Chạy toàn bộ migration nhánh tenant
-            FW->>NEW: Dựng 35 bảng
+            FW->>NEW: Dựng 33 bảng
 
             alt E3 · Lỗi ở bước nạp dữ liệu khởi tạo
                 PC->>MR: Giữ KHỞI TẠO LỖI, GIỮ NGUYÊN CSDL
                 Note over PC: Chạy lại sẽ BỎ QUA các bước đã xong<br/>vì trải trên 2 CSDL nên không gói được trong một giao dịch
                 PC-->>FE: Hiện nút chạy lại
             else Dựng cấu trúc thành công
-                PC->>NEW: Nạp 38 quyền hệ thống · RB-11
-                PC->>NEW: Tạo vai trò Quản trị doanh nghiệp, is_system, đủ 38 quyền<br/>cùng 2 vai trò mẫu Quản lý và Nhân viên
+                PC->>NEW: Nạp 37 quyền hệ thống · RB-11
+                PC->>NEW: Tạo vai trò Quản trị doanh nghiệp, is_system, đủ 37 quyền<br/>cùng 2 vai trò mẫu Quản lý và Nhân viên
                 PC->>NEW: Tạo cấp tổ chức mặc định và đơn vị gốc
                 PC->>NEW: Tạo tài khoản quản trị đầu tiên, mật khẩu ngẫu nhiên
                 PC->>MR: Tạo hợp đồng kỳ đầu theo gói đã chọn
@@ -829,7 +826,7 @@ sequenceDiagram
     end
 ```
 
-Đây là chức năng lõi của đề tài và cũng là chỗ **không thể gói trong một giao dịch cơ sở dữ liệu** — thao tác trải trên Master DB, Kubernetes và một cụm cơ sở dữ liệu vừa mới sinh ra, ba thứ không nằm trong cùng một phạm vi giao dịch. Cách giải là một **máy trạng thái chạy lại được**: mỗi bước ghi lại tiến độ, và nút *chạy lại* bỏ qua những bước đã xong (`02` §3.3). Hai nhánh lỗi được phân biệt có chủ đích — lỗi ở bước tạo cụm thì **xoá đi làm lại**, còn lỗi ở bước nạp dữ liệu thì **giữ nguyên cơ sở dữ liệu** để chạy tiếp, vì dựng lại 35 bảng tốn thời gian mà không giải quyết gì. Điểm cuối trả về `202` ngay thay vì chờ, vì `NFR-03` đặt trần 60 giây và việc chạy migration không nên giữ một kết nối HTTP mở suốt thời gian đó.
+Đây là chức năng lõi của đề tài và cũng là chỗ **không thể gói trong một giao dịch cơ sở dữ liệu** — thao tác trải trên Master DB, Kubernetes và một cụm cơ sở dữ liệu vừa mới sinh ra, ba thứ không nằm trong cùng một phạm vi giao dịch. Cách giải là một **máy trạng thái chạy lại được**: mỗi bước ghi lại tiến độ, và nút *chạy lại* bỏ qua những bước đã xong (`02` §3.3). Hai nhánh lỗi được phân biệt có chủ đích — lỗi ở bước tạo cụm thì **xoá đi làm lại**, còn lỗi ở bước nạp dữ liệu thì **giữ nguyên cơ sở dữ liệu** để chạy tiếp, vì dựng lại 33 bảng tốn thời gian mà không giải quyết gì. Điểm cuối trả về `202` ngay thay vì chờ, vì `NFR-03` đặt trần 60 giây và việc chạy migration không nên giữ một kết nối HTTP mở suốt thời gian đó.
 
 > **Điểm dễ bị chất vấn:** *"Đây chẳng phải là đường ghi từ nền tảng vào Tenant DB sao — trái với `BR-88`?"* — Đúng, và nó là **một trong bốn ngoại lệ được ghi tường minh** *(khởi tạo `FR-02`, xoá dữ liệu sau 90 ngày `FR-03`, nâng cấp cấu trúc `FR-08`, phục hồi `FR-09` — `BR-88`)*. `BR-88` cấm *nghiệp vụ thường nhật* ghi xuyên vùng; khởi tạo tenant (`FR-02`) và nâng cấp cấu trúc (`FR-08`) là **thao tác vòng đời**, không phải nghiệp vụ. Mọi sự kiện thường nhật đều theo khuôn *tenant tự kéo* — xem §4.3 và `ADR-22`.
 
@@ -960,7 +957,7 @@ Sơ đồ thứ hai về tuỳ biến, và là chỗ dễ mô tả sai nhất tr
 
 ---
 
-### 6.2.5. Tenant tự tạo vai trò từ 38 quyền, và hiệu lực tức thì — `SCR-34` · `FR-22`, `FR-24`, `FR-25`
+### 6.2.5. Tenant tự tạo vai trò từ 37 quyền, và hiệu lực tức thì — `SCR-34` · `FR-22`, `FR-24`, `FR-25`
 
 ```mermaid
 sequenceDiagram
@@ -973,9 +970,9 @@ sequenceDiagram
     participant TDB as Tenant DB
     actor NV as Nhân viên đang online
 
-    Note over TA,FE: 38 quyền gom theo 9 nhóm, hiện bằng thành phần Transfer<br/>KHÔNG có nút tạo quyền mới — RB-11 chốt danh mục cố định
+    Note over TA,FE: 37 quyền gom theo 9 nhóm, hiện bằng thành phần Transfer<br/>KHÔNG có nút tạo quyền mới — RB-11 chốt danh mục cố định
 
-    TA->>FE: Tạo vai trò Trưởng nhóm, chọn 12 trong 38 quyền
+    TA->>FE: Tạo vai trò Trưởng nhóm, chọn 12 trong 37 quyền
     FE->>RC: POST tạo vai trò
     RC->>RS: Lưu vai trò và tổ hợp quyền
 
@@ -1017,7 +1014,7 @@ sequenceDiagram
     end
 ```
 
-Sơ đồ thứ ba về tuỳ biến, và là bằng chứng trực tiếp cho quyết định `CH-13`. Tenant tự tạo vai trò với **tổ hợp bất kỳ trong 38 quyền**, nhưng **không tạo được quyền mới** — vì mỗi quyền phải có một điểm kiểm tra tương ứng trong mã nguồn, nên danh mục quyền được gieo sẵn và cố định (`RB-11`). Nửa sau sơ đồ mới là phần quan trọng: nó cho thấy vì sao mã thông báo **không** mang danh sách quyền. Nếu mang, thì gỡ vai trò xong người dùng vẫn thao tác được cho tới khi hết 8 giờ — một cửa sổ rất dễ bị chất vấn. Cách làm hiện tại đọc quyền từ cơ sở dữ liệu ở mỗi yêu cầu, đệm ngắn để giữ `NFR-01`, và **xoá đệm tường minh** ở ba chỗ nên cửa sổ lệch thực tế bằng không (`ADR-19`).
+Sơ đồ thứ ba về tuỳ biến, và là bằng chứng trực tiếp cho quyết định `CH-13`. Tenant tự tạo vai trò với **tổ hợp bất kỳ trong 37 quyền**, nhưng **không tạo được quyền mới** — vì mỗi quyền phải có một điểm kiểm tra tương ứng trong mã nguồn, nên danh mục quyền được gieo sẵn và cố định (`RB-11`). Nửa sau sơ đồ mới là phần quan trọng: nó cho thấy vì sao mã thông báo **không** mang danh sách quyền. Nếu mang, thì gỡ vai trò xong người dùng vẫn thao tác được cho tới khi hết 8 giờ — một cửa sổ rất dễ bị chất vấn. Cách làm hiện tại đọc quyền từ cơ sở dữ liệu ở mỗi yêu cầu, đệm ngắn để giữ `NFR-01`, và **xoá đệm tường minh** ở ba chỗ nên cửa sổ lệch thực tế bằng không (`ADR-19`).
 
 > **Điểm dễ bị chất vấn:** *"Nói tra ở mỗi yêu cầu nhưng lại có cache — có mâu thuẫn không?"* — Không. *Tra ở mỗi yêu cầu* nghĩa là **nguồn chân lý là cơ sở dữ liệu**, không phải mã thông báo. Cache chỉ là lớp đệm có thời hạn 30 đến 60 giây **và có đường xoá chủ động**; ba thao tác đổi quyền đều gọi xoá ngay. Lối lùi đã ghi sẵn: tắt cache bằng một dòng cấu hình, chấp nhận thêm truy vấn, đo lại `NFR-01` (`ADR-19`, `RR-16`).
 
@@ -1483,7 +1480,7 @@ Lỗi ràng buộc theo từng trường, trả kèm `400`. Mảng `fields` dùn
 
 ### 6.3.3. Ba quy tắc bắt buộc
 
-1. **Hình dạng phản hồi cố định ở mọi điểm cuối.** Bốn khoá `success`, `data`, `meta`, `error` luôn có mặt. Nhất quán ở **249 điểm cuối** (`07` §2) là điều kiện để bộ chặn Axios chỉ cần một nhánh xử lý.
+1. **Hình dạng phản hồi cố định ở mọi điểm cuối.** Bốn khoá `success`, `data`, `meta`, `error` luôn có mặt. Nhất quán ở **231 điểm cuối** (`07` §2) là điều kiện để bộ chặn Axios chỉ cần một nhánh xử lý.
 2. **`error.code` luôn là một mã `MSG-*` có thật** trong `02-specification.md` §15. Không sinh mã tự do — mọi mã thuộc kho thông báo của `02` §15 và đã có bản dịch hai ngôn ngữ (`TD-41`).
 3. **Không bao giờ trả vết lỗi kỹ thuật, tên bảng, tên lớp hay câu truy vấn ra ngoài.** Chúng chỉ đi vào nhật ký kỹ thuật kèm mã tenant trong MDC (`NFR-27`, `NFR-53`).
 
@@ -1600,11 +1597,11 @@ Không phải hệ thống ngoài: véc-tơ nhúng lưu ở cột `knowledge_chu
 | **Tác vụ bất đồng bộ** | Trong một service: khởi tạo tenant, đánh chỉ mục tài liệu — riêng đánh chỉ mục có **hàng đợi bền là bảng `knowledge_files`**, luồng nền của `rag-service` chỉ đánh thức (§6.2.10). Gửi thư: bảng hàng đợi thư, dòng mang mã tenant. **Cảnh báo bắt buộc:** luồng của bộ thực thi **không kế thừa** biến cục bộ theo luồng → phải dùng bộ trang trí tác vụ để truyền ngữ cảnh, hoặc nạp lại thủ công | `@Async` + `ThreadPoolTaskExecutor` có giới hạn · bảng hàng đợi thư | Backend — hạ tầng |
 | **Đa ngôn ngữ** | **Hai hệ độc lập**: react-i18next phía trình duyệt cho khoảng 202 chuỗi thông báo cộng nhãn giao diện; nguồn thông điệp phía máy chủ cộng 18 tệp mẫu thư. `NFR-25` đòi song ngữ **100%** chuỗi hiển thị — kiểm bằng cách so hai bộ tệp ngôn ngữ có cùng tập khoá. Trình duyệt gửi `Accept-Language` theo mỗi yêu cầu, và **ngôn ngữ không nằm trong mã thông báo** — nhờ vậy đổi ngôn ngữ **không phải đăng nhập lại** và hoàn tất dưới 2 giây (`NFR-26`). Ngôn ngữ lưu **trên hồ sơ người dùng** vì `BR-69`; bên gửi thư truyền ngôn ngữ người nhận trong sự kiện gửi tới `ticket-service` | react-i18next; `MessageSource` + Thymeleaf | Frontend + Backend |
 | **Suy giảm mềm** | Thời hạn chờ ngắn cho mọi lời gọi ra ngoài; lỗi **không lan ngược** vào giao dịch nghiệp vụ. Ở quy mô ba tích hợp, không cần thư viện ngắt mạch | Bảng hàng đợi thư + thời hạn chờ + tiến trình gửi lại thư | Backend — tầng tích hợp |
-| **Đo lường sức khoẻ** | Điểm kiểm tra sức khoẻ công khai, chi tiết bể kết nối chỉ hiện với tài khoản SA; các điểm cuối đo lường khác của Actuator **tắt** (`07` EP-01-06). Thêm một chỉ báo tự viết **liệt kê các bể kết nối tenant đang mở** — vừa là công cụ vận hành vừa là màn trình diễn kiến trúc trực quan (`NFR-13`, chi tiết §4.7) | Spring Boot Actuator | Backend — `org-service` |
+| **Đo lường sức khoẻ** | Điểm kiểm tra sức khoẻ công khai, chi tiết bể kết nối chỉ hiện với tài khoản SA; các điểm cuối đo lường khác của Actuator **tắt** (`07` EP-01-06). Thêm một chỉ báo tự viết **liệt kê các bể kết nối tenant đang mở** — công cụ vận hành, đồng thời là một bằng chứng cô lập (§4.7) | Spring Boot Actuator | Backend — `org-service` |
 | **Thao tác phá huỷ ở phạm vi nền tảng** | `NFR-36`: **xoá dữ liệu tenant** và **phục hồi đè** từ bản sao lưu đều qua **xác nhận hai bước** — bước hai buộc gõ lại mã tenant — và **100% để lại bản ghi nhật ký nền tảng**. Máy chủ kiểm lại mã xác nhận, không tin trình duyệt | Kiểm tra tự viết; bảng nhật ký nền tảng | Backend — `org-service` |
 | **Kiểm quyền theo dữ liệu ở tầng báo cáo** | Báo cáo cần dữ liệu từ khắp nơi nên là chỗ **dễ vi phạm ranh giới nhất**. Hai lớp: mọi truy vấn chạy **trong vùng dữ liệu của tenant hiện tại** (`BR-73`); người có quyền xem cấp đơn vị chỉ thấy đơn vị **mình thật sự phụ trách** (`BR-58`, `BR-76`). Báo cáo phạm vi tenant chạy trong `ticket-service` cạnh bảng đơn; tên đơn vị, người, mẫu đơn đọc qua lớp `readmodel/` (§4.6 điểm 4) | `ticket-service`, `org-service` | Backend — báo cáo |
 
-Căn cứ đầy đủ cho từng dòng: `NFR-13`, `NFR-14`, `NFR-15`, `NFR-16`, `NFR-17`, `NFR-19`, `NFR-22`, `NFR-25`, `NFR-26`, `NFR-27`, `NFR-36`, `NFR-53`, `BR-58`, `BR-73`, `BR-76`, `BR-15`, `BR-18`, `BR-68`, `BR-69`, `BR-70`, `FR-02`, `FR-32`, `FR-57`, `FR-74`, `FR-80`, `ADR-12`, `ADR-16`, `ADR-19`, `ADR-23`, `RR-01`, `RR-11`, `RR-15`, `RR-16`, `TD-23`, `TD-42`.
+Căn cứ đầy đủ cho từng dòng: `NFR-14`, `NFR-15`, `NFR-16`, `NFR-17`, `NFR-19`, `NFR-22`, `NFR-25`, `NFR-26`, `NFR-27`, `NFR-36`, `NFR-53`, `BR-58`, `BR-73`, `BR-76`, `BR-15`, `BR-18`, `BR-68`, `BR-69`, `BR-70`, `FR-02`, `FR-32`, `FR-57`, `FR-74`, `FR-80`, `ADR-12`, `ADR-16`, `ADR-19`, `ADR-23`, `RR-01`, `RR-11`, `RR-15`, `RR-16`, `TD-23`, `TD-42`.
 
 ## 8.2. Ba chỗ ngữ cảnh tenant có thể rò — `RR-01`
 
@@ -1700,6 +1697,6 @@ Một máy chạy cụm là **điểm hỏng duy nhất**, không có dự phòn
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Tám service trên cụm K3s theo `12`: kiểu kiến trúc, C4 mức 2, triển khai, PostgreSQL, Redis, Redpanda, pgvector; 21/10/2026 — trợ lý ảo: §6.2.9 vẽ lại theo lọc quyền trước khi xếp hạng và hậu kiểm trích dẫn, thêm §6.2.10 đánh chỉ mục chạy nền, viết lại §7.3, §7.4, cô lập tầng tri thức ở §4.7, tác vụ nền ở §8.1; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: §1.1, §3.1, §3.2, §4.2, §4.3, §4.6, sơ đồ và lời giải thích §6.2.9, §7.3, §8.1. 11/11/2026 — hai sơ đồ frontend ghi đúng React Router 7; 15/11/2026 — khớp hệ thống đang chạy: sáu service (§1.1, §3.1, §3.2, §4.2), mỗi tenant một cụm cơ sở dữ liệu riêng (§3.1, §6.2.2, §9.2), thư qua bảng hàng đợi thay Redpanda (§3.3, §8), namespace `tenant-<mã>` và `sflow-observability` (§9.2).
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Tám service trên cụm K3s theo `12`: kiểu kiến trúc, C4 mức 2, triển khai, PostgreSQL, Redis, Redpanda, pgvector; 21/10/2026 — trợ lý ảo: §6.2.9 vẽ lại theo lọc quyền trước khi xếp hạng và hậu kiểm trích dẫn, thêm §6.2.10 đánh chỉ mục chạy nền, viết lại §7.3, §7.4, cô lập tầng tri thức ở §4.7, tác vụ nền ở §8.1; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: §1.1, §3.1, §3.2, §4.2, §4.3, §4.6, sơ đồ và lời giải thích §6.2.9, §7.3, §8.1. 11/11/2026 — hai sơ đồ frontend ghi đúng React Router 7; 15/11/2026 — khớp hệ thống đang chạy: sáu service (§1.1, §3.1, §3.2, §4.2), mỗi tenant một cụm cơ sở dữ liệu riêng (§3.1, §6.2.2, §9.2), thư qua bảng hàng đợi thay Redpanda (§3.3, §8), namespace `tenant-<mã>` và `sflow-observability` (§9.2). · v1.2 — 16/11/2026 — Thu gọn phạm vi: bỏ màn kiểm chứng cô lập (§4.7 viết lại thành ba bằng chứng cô lập), báo cáo thời gian xử lý, xin chuyển việc; 37 quyền, 43 bảng, 64 màn hình.
 
-*Hết tài liệu ARC-MTA-01 v1.1.*
+*Hết tài liệu ARC-MTA-01 v1.2.*

@@ -5,15 +5,15 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Tài liệu Đặc tả thiết kế và Đặc tả màn hình (Software Design Specification + Screen Specification) — SPEC-MTA-01 |
-| **Phiên bản** | v1.1 |
+| **Phiên bản** | v1.2 |
 | **Ngày** | 15/11/2026 |
-| **Trạng thái** | Approved |
+| **Trạng thái** | Draft |
 
 > **Tài liệu này gồm hai phần.**
 >
-> **Phần I — Thiết kế kỹ thuật (mục 1 → 9).** Trả lời *"hệ thống chạy như thế nào"*: định tuyến dữ liệu theo tenant, luồng use case, máy trạng thái, thuật toán nghiệp vụ, danh sách 45 thực thể dữ liệu. Yêu cầu gốc ở `docs/01-requirements.md`.
+> **Phần I — Thiết kế kỹ thuật (mục 1 → 9).** Trả lời *"hệ thống chạy như thế nào"*: định tuyến dữ liệu theo tenant, luồng use case, máy trạng thái, thuật toán nghiệp vụ, danh sách 43 thực thể dữ liệu. Yêu cầu gốc ở `docs/01-requirements.md`.
 >
-> **Phần II — Đặc tả màn hình (mục 10 → 17).** Trả lời *"người dùng nhìn thấy gì và bấm được gì"*: 68 màn hình và 32 popup, mỗi màn hình có bảng trường kèm ràng buộc cụ thể và nguồn dữ liệu, bảng hành động, trạng thái màn hình, điều hướng. Viết đủ chi tiết để lập trình viên code và người kiểm thử viết kịch bản mà **không phải hỏi lại**.
+> **Phần II — Đặc tả màn hình (mục 10 → 17).** Trả lời *"người dùng nhìn thấy gì và bấm được gì"*: 64 màn hình và 28 popup, mỗi màn hình có bảng trường kèm ràng buộc cụ thể và nguồn dữ liệu, bảng hành động, trạng thái màn hình, điều hướng. Viết đủ chi tiết để lập trình viên code và người kiểm thử viết kịch bản mà **không phải hỏi lại**.
 >
 > **Quy ước về công nghệ.** Phần I nêu tên thành phần kỹ thuật vì đó là bản chất của thiết kế. **Phần II cố ý không nhắc framework, thư viện hay điểm cuối** — nó mô tả hành vi quan sát được trên màn hình. Lựa chọn công nghệ nằm ở `docs/03-tech-stack.md`, đặc tả điểm cuối ở `docs/07-api-specification.md`.
 
@@ -65,7 +65,7 @@ Phần I mô tả **cách hệ thống được thiết kế để đáp ứng**
 | Các use case thao tác dữ liệu đơn giản | Đặc tả rút gọn theo khuôn mẫu chung ở mục 3.2 |
 | Máy trạng thái của 6 đối tượng chính | Đặc tả đầy đủ |
 | 11 thuật toán nghiệp vụ lõi — gồm 3 thuật toán tri thức và trợ lý ảo | Đặc tả đầy đủ, kèm mã giả |
-| 45 thực thể dữ liệu | Danh sách và vai trò; đặc tả bảng ở `06-database-design.md` |
+| 43 thực thể dữ liệu | Danh sách và vai trò; đặc tả bảng ở `06-database-design.md` |
 | Giao diện lập trình | Đặc tả ở `07-api-specification.md` |
 | **Giao diện người dùng** | **Không thuộc Phần I — xem Phần II, mục 10 → 17** |
 
@@ -197,7 +197,7 @@ Các use case dạng thêm – sửa – xoá – xem danh sách (UC-A01, UC-A10
 | 5 | | Chuyển trạng thái **đang khởi tạo**. Tạo **cụm cơ sở dữ liệu riêng** của tenant (một bản chính, một bản dự phòng) với trần CPU, RAM, dung lượng lấy từ gói; chờ cả hai bản sẵn sàng |
 | 6 | | Cơ sở dữ liệu `tenant` của cụm do đúng tài khoản `tenant_<mã>_app` làm chủ; tài khoản này không tồn tại ở cụm của tenant khác. Ghi địa chỉ cụm và mật khẩu đã mã hoá vào bản ghi tenant |
 | 7 | | Chạy toàn bộ migration nhánh tenant |
-| 8 | | Nạp 38 quyền hệ thống; tạo vai trò hệ thống "Quản trị doanh nghiệp" với toàn bộ quyền; tạo hai vai trò mẫu "Quản lý" và "Nhân viên" |
+| 8 | | Nạp 37 quyền hệ thống; tạo vai trò hệ thống "Quản trị doanh nghiệp" với toàn bộ quyền; tạo hai vai trò mẫu "Quản lý" và "Nhân viên" |
 | 9 | | Tạo cấp tổ chức mặc định và đơn vị gốc mang tên doanh nghiệp |
 | 10 | | Tạo tài khoản quản trị đầu tiên, sinh mật khẩu ngẫu nhiên, gán vai trò hệ thống |
 | 11 | | Tạo bản ghi hợp đồng cho kỳ đầu tiên |
@@ -674,17 +674,17 @@ Các use case dạng thêm – sửa – xoá – xem danh sách (UC-A01, UC-A10
     └─── sửa, gửi lại ──▶│             │                  │
                          └──────┬──────┘                  │
                                 │                         │
-      ┌───────────┬─────────────┼──────────────┬──────────┼────────┐
-      │           │             │              │          │        │
- duyệt hết    từ chối      yêu cầu        đề nghị huỷ   quá 3 lần  │
- các bước                  hiệu chỉnh     được chấp     hiệu chỉnh │
-      │           │             │          thuận        (BR-62)    │
-      ▼           ▼             ▼             ▼            ▼       │
-┌──────────┐┌──────────┐┌──────────────┐┌──────────┐┌──────────┐   │
-│ ĐÃ DUYỆT ││BỊ TỪ CHỐI││CHỜ HIỆU CHỈNH││  ĐÃ HUỶ  ││BỊ TỪ CHỐI│   │
-└──────────┘└──────────┘└──┬────────┬──┘└──────────┘└──────────┘   │
-                           │        │                              │
-                           └────────┼──────────────────────────────┘
+      ┌───────────┬─────────────┼──────────────┐          │
+      │           │             │              │          │
+ duyệt hết    từ chối      yêu cầu        quá 3 lần       │
+ các bước                  hiệu chỉnh     hiệu chỉnh      │
+      │           │             │          (BR-62)        │
+      ▼           ▼             ▼              ▼          │
+┌──────────┐┌──────────┐┌──────────────┐┌──────────┐      │
+│ ĐÃ DUYỆT ││BỊ TỪ CHỐI││CHỜ HIỆU CHỈNH││BỊ TỪ CHỐI│      │
+└──────────┘└──────────┘└──┬────────┬──┘└──────────┘      │
+                           │        │                     │
+                           └────────┼─────────────────────┘
                                     │ người gửi huỷ
                                     ▼
                               ┌──────────┐
@@ -697,14 +697,12 @@ Các use case dạng thêm – sửa – xoá – xem danh sách (UC-A01, UC-A10
 | Từ | Sự kiện | Sang | Căn cứ |
 |---|---|---|---|
 | Nháp | Người gửi bấm gửi, qua hết kiểm tra ràng buộc | Chờ xử lý | FR-44 |
-| Chờ xử lý | Người gửi thu hồi **khi chưa bước nào được xử lý** | **Đã thu hồi** *(kèm bản ghi nhật ký `RECALL`; giữ mã đơn đã sinh; xoá các bước chưa xử lý — trong cùng giao dịch, **xoá trước** các đề nghị chuyển việc gắn với những bước đó; lịch sử đề nghị vẫn còn ở nhật ký phê duyệt)* | FR-47, BR-54, CH-17 |
+| Chờ xử lý | Người gửi thu hồi **khi chưa bước nào được xử lý** | **Đã thu hồi** *(kèm bản ghi nhật ký `RECALL`; giữ mã đơn đã sinh; xoá các bước chưa xử lý)* | FR-47, BR-54, CH-17 |
 | Đã thu hồi | Người gửi sửa rồi gửi lại, qua hết kiểm tra ràng buộc | Chờ xử lý *(sinh lại danh sách bước như khi gửi đơn nháp; giữ mã đơn đã sinh)* | FR-44, FR-45, CH-17 |
 | Chờ xử lý | Bước cuối cùng còn lại của đơn được duyệt | Đã duyệt | FR-51 |
 | Chờ xử lý | Một bước bị từ chối | Bị từ chối | FR-50, FR-51 |
 | Chờ xử lý | Người xử lý yêu cầu hiệu chỉnh, `revision_count` ≤ 3 | Chờ hiệu chỉnh | FR-50, BR-62 |
 | Chờ xử lý | Người xử lý yêu cầu hiệu chỉnh **lần thứ 4** | **Bị từ chối** *(tự động, lý do vượt số lần cho phép)* | **BR-62**, FR-53 kịch bản 3 |
-| Chờ xử lý | Người gửi đề nghị huỷ **và** người đang giữ đơn chấp thuận | **Đã huỷ** | **FR-58**, BR-54 |
-| Chờ xử lý | Người gửi đề nghị huỷ **và** người đang giữ đơn từ chối | Chờ xử lý *(không đổi)* | FR-58 kịch bản 3 |
 | Chờ hiệu chỉnh | Người gửi sửa rồi gửi lại | Chờ xử lý *(quay về đúng bước đã yêu cầu)* | FR-53, BR-63 |
 | Chờ hiệu chỉnh | Người gửi tự huỷ đơn *(nút ở SCR-55)* | Đã huỷ *(bước chưa xử lý → bỏ qua; NOTI-13 cho người đã yêu cầu hiệu chỉnh)* | UC-F08 A2, FR-53 |
 
@@ -712,7 +710,7 @@ Các use case dạng thêm – sửa – xoá – xem danh sách (UC-A01, UC-A10
 |---|---|---|
 | Nháp | Có | Sửa, gửi, xoá |
 | Đã thu hồi | **Có** | Sửa, gửi lại. **Không xoá được** — đơn đã có nhật ký phê duyệt, và nhật ký chặn xoá đơn (`06` §4.3, NFR-38) |
-| Chờ xử lý | Không | Người xử lý: duyệt / từ chối / yêu cầu hiệu chỉnh / chuyển tiếp. Người gửi: **thu hồi** nếu chưa bước nào được xử lý, hoặc **đề nghị huỷ** nếu đã có bước được xử lý (FR-58) |
+| Chờ xử lý | Không | Người xử lý: duyệt / từ chối / yêu cầu hiệu chỉnh / chuyển tiếp. Người gửi: **thu hồi** nếu chưa bước nào được xử lý (FR-47) |
 | Chờ hiệu chỉnh | **Có** | Người gửi: sửa và gửi lại, hoặc huỷ |
 | Đã duyệt | Không | Chỉ xem, tải về |
 | Bị từ chối | Không | Chỉ xem. Muốn tiếp tục thì tạo đơn mới |
@@ -1310,7 +1308,7 @@ Quy ước đầy đủ ở `06` §3.1. Ba quy ước cần nhớ khi đọc Ph�
 | `tenant_schema_upgrades` | Kết quả **từng tenant trong từng lần** nâng cấp cấu trúc (FR-08, BR-06, SCR-22) | `06` §3.2.9 |
 | `tenant_backups` | Bản ghi sao lưu theo tenant (FR-09, NFR-41, SCR-23) | `06` §3.2.10 |
 
-## 6.3. Tenant DB — 35 bảng
+## 6.3. Tenant DB — 33 bảng
 
 **Không bảng nào có cột `tenant_id`** — bản thân cơ sở dữ liệu đã là ranh giới cô lập.
 
@@ -1321,7 +1319,7 @@ Quy ước đầy đủ ở `06` §3.1. Ba quy ước cần nhớ khi đọc Ph�
 | `positions` | Tổ chức và phân quyền | Chức danh có thứ bậc (FR-21) | `06` §3.3.3 |
 | `users` | Tổ chức và phân quyền | Tài khoản kiêm hồ sơ nhân viên. **Không có cột vai trò** | `06` §3.3.4 |
 | `roles` | Tổ chức và phân quyền | Vai trò do tenant tự tạo (FR-22) | `06` §3.3.5 |
-| `permissions` | Tổ chức và phân quyền | Danh mục **38 quyền cố định**, nạp khi khởi tạo tenant (RB-11, BR-27) | `06` §3.3.6 |
+| `permissions` | Tổ chức và phân quyền | Danh mục **37 quyền cố định**, nạp khi khởi tạo tenant (RB-11, BR-27) | `06` §3.3.6 |
 | `role_permissions` | Tổ chức và phân quyền | Bảng nối vai trò – quyền (n–n) | `06` §3.3.7 |
 | `user_roles` | Tổ chức và phân quyền | Bảng nối người dùng – vai trò (n–n) | `06` §3.3.8 |
 | `position_roles` | Tổ chức và phân quyền | Vai trò gán mặc định theo chức danh | `06` §3.3.9 |
@@ -1333,24 +1331,22 @@ Quy ước đầy đủ ở `06` §3.1. Ba quy ước cần nhớ khi đọc Ph�
 | `workflows` | Quy trình | Định nghĩa quy trình — **không đánh phiên bản** (FR-36) | `06` §3.3.12 |
 | `workflow_steps` | Quy trình | Bước **định nghĩa**, nối tiếp theo `step_order`; phân công hai chiều (FR-37, FR-39) | `06` §3.3.13 |
 | `workflow_step_conditions` | Quy trình | Điều kiện áp dụng bước, **có cấu trúc** — không chuỗi biểu thức tự do (FR-38) | `06` §3.3.14 |
-| `tickets` | Đơn từ | Đơn từ (FR-43 → FR-58) | `06` §3.3.18 |
+| `tickets` | Đơn từ | Đơn từ (FR-43 → FR-54, FR-56, FR-57) | `06` §3.3.18 |
 | `ticket_steps` | Đơn từ | Bước **thể hiện** của từng đơn — sinh sẵn khi gửi (FR-45) | `06` §3.3.19 |
 | `ticket_field_values` | Đơn từ | Giá trị người dùng điền (dạng EAV có kiểm soát) | `06` §3.3.20 |
 | `ticket_approval_logs` | Đơn từ | Nhật ký phê duyệt — **chỉ ghi thêm, giữ vĩnh viễn** (FR-49, NFR-17, NFR-38) | `06` §3.3.21 |
 | `ticket_attachments` | Đơn từ | Tệp đính kèm — tải xuống **qua API có kiểm quyền** (FR-57, ADR-16) | `06` §3.3.22 |
 | `approval_delegations` | Đơn từ | Uỷ quyền phê duyệt theo khoảng ngày (FR-56) | `06` §3.3.23 |
-| `notifications` | Đơn từ | Thông báo trong ứng dụng; cờ gửi lại thư (FR-59, FR-60) | `06` §3.3.27 |
-| `tenant_audit_logs` | Đơn từ | Nhật ký hoạt động trong tenant — **chỉ ghi thêm** (FR-77, NFR-17) | `06` §3.3.28 |
+| `notifications` | Đơn từ | Thông báo trong ứng dụng; cờ gửi lại thư (FR-59, FR-60) | `06` §3.3.25 |
+| `tenant_audit_logs` | Đơn từ | Nhật ký hoạt động trong tenant — **chỉ ghi thêm** (FR-77, NFR-17) | `06` §3.3.26 |
 | `code_sequences` | Đơn từ | Bộ đếm sinh mã đơn — **khoá bi quan** (FR-44, BR-49, §5.6) | `06` §3.3.24 |
-| `ticket_transfer_requests` | Đơn từ | Đề nghị chuyển việc — trưởng đơn vị quyết (FR-55, UC-F10) | `06` §3.3.25 |
-| `ticket_cancel_requests` | Đơn từ | Đề nghị huỷ đơn đang xử lý — người giữ đơn quyết (FR-58, BR-54, CH-05) | `06` §3.3.26 |
-| `knowledge_documents` | Trợ lý ảo | Tài liệu tri thức — tên, phạm vi đọc, tệp đang phục vụ (FR-68, FR-69) | `06` §3.3.29 |
-| `chat_sessions` | Trợ lý ảo | Phiên hỏi đáp (FR-71, FR-84) | `06` §3.3.30 |
-| `chat_messages` | Trợ lý ảo | Tin nhắn trong phiên, kèm bản chụp nguồn (FR-71, FR-72, FR-73) | `06` §3.3.31 |
-| `knowledge_files` | Trợ lý ảo | Một tệp của tài liệu, **kiêm hàng đợi đánh chỉ mục** (FR-83, FR-86, §5.11) | `06` §3.3.32 |
-| `knowledge_chunks` | Trợ lý ảo | Đoạn tri thức kèm véc-tơ — kho véc-tơ nằm trong vùng dữ liệu của tenant (BR-78, §5.9) | `06` §3.3.33 |
-| `knowledge_index_runs` | Trợ lý ảo | Lịch sử từng lần thử đánh chỉ mục (FR-83, BR-99) | `06` §3.3.34 |
-| `llm_usage_logs` | Trợ lý ảo | Nhật ký mỗi lượt gọi dịch vụ mô hình — token, độ trễ (FR-85, NFR-60) | `06` §3.3.35 |
+| `knowledge_documents` | Trợ lý ảo | Tài liệu tri thức — tên, phạm vi đọc, tệp đang phục vụ (FR-68, FR-69) | `06` §3.3.27 |
+| `chat_sessions` | Trợ lý ảo | Phiên hỏi đáp (FR-71, FR-84) | `06` §3.3.28 |
+| `chat_messages` | Trợ lý ảo | Tin nhắn trong phiên, kèm bản chụp nguồn (FR-71, FR-72, FR-73) | `06` §3.3.29 |
+| `knowledge_files` | Trợ lý ảo | Một tệp của tài liệu, **kiêm hàng đợi đánh chỉ mục** (FR-83, FR-86, §5.11) | `06` §3.3.30 |
+| `knowledge_chunks` | Trợ lý ảo | Đoạn tri thức kèm véc-tơ — kho véc-tơ nằm trong vùng dữ liệu của tenant (BR-78, §5.9) | `06` §3.3.31 |
+| `knowledge_index_runs` | Trợ lý ảo | Lịch sử từng lần thử đánh chỉ mục (FR-83, BR-99) | `06` §3.3.32 |
+| `llm_usage_logs` | Trợ lý ảo | Nhật ký mỗi lượt gọi dịch vụ mô hình — token, độ trễ (FR-85, NFR-60) | `06` §3.3.33 |
 
 ## 6.4. Khoá ngoại và hành vi khi xoá
 
@@ -1403,17 +1399,17 @@ Quy ước chung, danh mục 249 điểm cuối, đặc tả chi tiết theo mod
 | UC-E05 | `form_templates.workflow_id` | SCR-41 |
 | UC-E06 | `workflow_steps` (chỉ đọc) | SCR-49 |
 | UC-F01, UC-F02 | `tickets`, `ticket_field_values`, `ticket_steps`, `ticket_approval_logs`, `code_sequences` | SCR-51, SCR-52 |
-| UC-F03 | `tickets`, `ticket_approval_logs`, `ticket_cancel_requests` | SCR-54-M6, SCR-54-M7, SCR-56 |
+| UC-F03 | `tickets`, `ticket_approval_logs` | SCR-54-M6 |
 | UC-F04, UC-F05 | `tickets`, `ticket_steps`, `ticket_approval_logs` | SCR-53, SCR-54 |
 | UC-F06, UC-F07 | `tickets`, `ticket_steps`, `ticket_approval_logs` | SCR-54-M1 → M4 |
 | UC-F08 | `tickets`, `ticket_steps`, `ticket_field_values` | SCR-55 |
-| UC-F09, UC-F10 | `ticket_steps`, `ticket_approval_logs`, `ticket_transfer_requests` | SCR-54-M5, SCR-54-M8, SCR-56 |
+| UC-F09 | `ticket_steps`, `ticket_approval_logs` | SCR-54-M5 |
 | UC-F11 | `approval_delegations` | SCR-57 |
 | UC-F12 | `ticket_attachments` | SCR-52, SCR-54 |
 | UC-G01, UC-G03 | `notifications` | SCR-07, SCR-29, SCR-53 |
 | UC-G02 | — *(không có thực thể riêng — thư là kênh đi ra ngoài; cờ gửi lại nằm trên `notifications` của UC-G01)* | — *(không có màn hình — người dùng đọc thư ở hộp thư của mình; mọi sự kiện đều có bản trong ứng dụng theo BR-68)* |
 | UC-H01 | `tickets`, `ticket_steps`, `tenants`, `invoices` | SCR-10, SCR-29 |
-| UC-H02 … UC-H06 | `tickets`, `ticket_steps`, `invoices`, `tenants` | SCR-26, SCR-27, SCR-59, SCR-60 |
+| UC-H02, UC-H04, UC-H06 | `tickets`, `ticket_steps`, `invoices`, `tenants` | SCR-26, SCR-59 |
 | UC-I01, UC-I02, UC-I03 | `knowledge_documents`, `knowledge_files`, `tenant_settings.llm_api_key_encrypted` | SCR-61, SCR-62, SCR-63 |
 | UC-I04, UC-I05 | `chat_sessions`, `chat_messages`, `knowledge_chunks`, `llm_usage_logs` | SCR-64, SCR-64-M1 |
 | UC-I06 | `knowledge_chunks`, `knowledge_documents` *(chỉ đọc)* | SCR-52, SCR-54, SCR-64-M1 |
@@ -1429,7 +1425,6 @@ Quy ước chung, danh mục 249 điểm cuối, đặc tả chi tiết theo mod
 | NFR-11 Mã tenant từ máy chủ | Mục 2.2.4 — chỉ nhóm trước đăng nhập đọc mã tenant từ đường dẫn |
 | NFR-15 Mã hoá khi lưu | `tenants.db_password_encrypted` *(Master)*, `tenant_settings.llm_api_key_encrypted` *(Tenant)* |
 | NFR-14 Kiểm tra quyền ở máy chủ | Chú thích kiểm tra quyền tại tầng điều khiển (`04` §4.1, `03` `ADR-19`) |
-| NFR-13 Kiểm chứng cô lập | Điểm cuối `/api/t/system/isolation-check` |
 | NFR-05 Trần tài nguyên dữ liệu | Mục 2.2.3 — kích thước bể kết nối bằng 2; bước 5 của khởi tạo tenant — cụm riêng mang trần CPU, RAM của gói |
 | NFR-06 Giải phóng kết nối | Mục 2.2.3 — tác vụ nền thu hồi bể nhàn rỗi |
 | NFR-34 Quản lý phiên bản cấu trúc | Mục 2.3 — hai nhánh migration |
@@ -1508,16 +1503,12 @@ StepCreatedFrom    { RULE, MANUAL_FORWARD, DELEGATION }
 Priority           { LOW, NORMAL, HIGH, URGENT }
 ApprovalAction     { SUBMIT, RESUBMIT, APPROVE, REJECT, REQUEST_REVISION,
                      FORWARD, REASSIGN, RECALL, CANCEL, AUTO_ASSIGN,
-                     CLAIM, TRANSFER_REQUEST, CANCEL_REQUEST,
-                     REQUEST_DECLINED, RELEASE }
-// De nghi chuyen viec va de nghi huy don dung chung
-RequestStatus      { PENDING, APPROVED, REJECTED, CANCELLED }
+                     CLAIM, RELEASE }
 
 // THÔNG BÁO - anh xa 1-1 voi NOTI-01 -> NOTI-13 (muc 16.3)
 NotificationType   { TICKET_ASSIGNED, TICKET_APPROVED, TICKET_REJECTED,
                      TICKET_REVISION, TICKET_OVERDUE, DELEGATION_RECEIVED,
                      ACCOUNT_CREATED, INVOICE_CREATED,
-                     TRANSFER_REQUESTED, CANCEL_REQUESTED,
                      REQUEST_DECIDED, CONFIG_WARNING,
                      TICKET_CANCELLED }
 
@@ -1591,7 +1582,7 @@ Ví dụ này minh hoạ đồng thời: điều kiện bỏ qua bước, giải
 
 | | **System Admin** | **Tenant Admin** | **Người dùng nội bộ** |
 |---|---|---|---|
-| **Nguồn quyền hạn** | Tài khoản `system_admins`, không qua RBAC | Vai trò hệ thống `is_system = true`, đủ 38 quyền | Tổ hợp quyền từ các vai trò được gán qua `user_roles` |
+| **Nguồn quyền hạn** | Tài khoản `system_admins`, không qua RBAC | Vai trò hệ thống `is_system = true`, đủ 37 quyền | Tổ hợp quyền từ các vai trò được gán qua `user_roles` |
 | **Tần suất sử dụng** | Hằng ngày, phiên ngắn 5–15 phút | Dày đặc trong 2–4 tuần thiết lập ban đầu, sau đó vài lần mỗi tháng | Hằng ngày hoặc vài lần mỗi tuần, phiên 2–5 phút |
 | **Thiết bị chính** | Máy tính để bàn, màn hình rộng | Máy tính để bàn | **Điện thoại chiếm tỷ trọng lớn** (NFR-30) |
 | **Chịu được màn hình dày số liệu?** | Có | Vừa phải | Không |
@@ -1725,7 +1716,6 @@ Ba persona dưới đây là công cụ thiết kế, không phải actor mới.
 | Ẩn danh dữ liệu cá nhân của nhân viên | SCR-36-M5 | `USER_EDIT` | — | P | — | — |
 | Nhận diện doanh nghiệp | SCR-37 | `BRANDING_EDIT` | — | X S | — | — |
 | Nhật ký hoạt động tenant | SCR-38 | `AUDIT_VIEW` | — | X | — | — |
-| Kiểm chứng cô lập dữ liệu | SCR-28 | Tài khoản SA / Tenant Admin | X | X | — | — |
 
 > **Vai trò hệ thống không sửa được.** Trên SCR-33 và SCR-34, bản ghi có `roles.is_system = true` hiển thị biểu tượng khoá; nút Sửa, nút Xoá và ô chọn quyền đều bị vô hiệu hoá, đồng thời bị chặn ở tầng máy chủ (BR-26). **Không tồn tại chức năng tạo quyền mới** với bất kỳ vai trò nào (BR-27).
 
@@ -1768,10 +1758,6 @@ Ba persona dưới đây là công cụ thiết kế, không phải actor mới.
 | Chuyển tiếp, trình cấp trên | SCR-54-M4 | `TICKET_FORWARD` | — | P ⚙ | P ⚙ | — |
 | Ghi đè người xử lý | SCR-54-M5 | `TICKET_REASSIGN` | — | P ⚙ | P ⚙ | — |
 | Thu hồi đơn của mình | SCR-54-M6 | `TICKET_CREATE` và là người gửi | — | P | P | P |
-| Đề nghị huỷ đơn của mình | SCR-54-M7 | `TICKET_CANCEL` | — | T | T | T |
-| Quyết định đề nghị huỷ | SCR-56-M1, M2 | `TICKET_CANCEL` và đang giữ đơn | — | P ⚙ | P ⚙ | P ⚙ |
-| Xin chuyển việc được giao | SCR-54-M8 | Được giao bước đó | — | T | T | T |
-| Quyết định đề nghị chuyển việc | SCR-56-M1, M2 | `TICKET_REASSIGN` | — | P ⚙ | P ⚙ | — |
 | Hiệu chỉnh và gửi lại | SCR-55 | Là người gửi đơn | — | S P | S P | S P |
 | Uỷ quyền phê duyệt | SCR-57 | `DELEGATION_MANAGE` | — | X T S D | X T S D | — |
 | Nhận việc từ hàng đợi chung | SCR-58 | `TICKET_PROCESS` và thuộc nhóm ứng viên | — | P ⚙ | P ⚙ | P ⚙ |
@@ -1788,10 +1774,8 @@ Ba persona dưới đây là công cụ thiết kế, không phải actor mới.
 | Thông báo trong ứng dụng | SCR-07 | Đã đăng nhập | X S | X S | X S | X S |
 | Bảng điều khiển | SCR-10, SCR-29 | Đã đăng nhập; nội dung theo quyền | X | X | X ⚙ | X ⚙ |
 | Báo cáo đơn theo đơn vị, lĩnh vực | SCR-59 | `REPORT_VIEW` | — | X | X ⚙ | — |
-| Báo cáo thời gian xử lý | SCR-60 | `REPORT_VIEW` | — | X | X ⚙ | — |
 | Báo cáo doanh thu nền tảng | SCR-26 | Tài khoản SA | X | — | — | — |
-| Báo cáo tăng trưởng tenant | SCR-27 | Tài khoản SA | X | — | — | — |
-| Xuất báo cáo ra tệp bảng tính | SCR-26, 27, 59, 60 | `REPORT_EXPORT` / Tài khoản SA | X | X | X | — |
+| Xuất báo cáo ra tệp bảng tính | SCR-26, 59 | `REPORT_EXPORT` / Tài khoản SA | X | X | X | — |
 | Kho tri thức — xem, lọc, xoá tài liệu | SCR-61 | `KNOWLEDGE_MANAGE` | — | X D | — | — |
 | Tải tài liệu lên, kể cả nhiều tệp; sửa; thay tệp | SCR-62 | `KNOWLEDGE_MANAGE` | — | T S | — | — |
 | Phân quyền tài liệu | SCR-62 | `KNOWLEDGE_MANAGE` | — | S | — | — |
@@ -1809,7 +1793,7 @@ Ba persona dưới đây là công cụ thiết kế, không phải actor mới.
 >
 > **Mô-đun ngoài gói bị chặn hai lớp** (FR-75, NT-23): menu không xuất hiện trên SCR-08, **và** lời gọi thẳng bị từ chối — người dùng thấy SCR-09 với lý do *"gói dịch vụ không bao gồm mô-đun này"*.
 
-## 11.3. Đối chiếu 38 quyền với màn hình
+## 11.3. Đối chiếu 37 quyền với màn hình
 
 | Nhóm quyền | Mã quyền | Màn hình sử dụng |
 |---|---|---|
@@ -1838,21 +1822,20 @@ Ba persona dưới đây là công cụ thiết kế, không phải actor mới.
 | **Đơn từ** | `TICKET_CREATE` | SCR-51, SCR-52, SCR-54-M6 |
 | | `TICKET_VIEW_OWN` | SCR-53, SCR-54, SCR-29 |
 | | `TICKET_VIEW_DEPT` | SCR-53, SCR-54, SCR-29, SCR-59 |
-| | `TICKET_VIEW_ALL` | SCR-53, SCR-54, SCR-59, SCR-60 |
+| | `TICKET_VIEW_ALL` | SCR-53, SCR-54, SCR-59 |
 | | `TICKET_APPROVE` | SCR-54-M1, M2, M3 |
 | | `TICKET_PROCESS` | SCR-54-M1, SCR-58 |
 | | `TICKET_FORWARD` | SCR-54-M4 |
-| | `TICKET_REASSIGN` | SCR-54-M5, SCR-56 |
-| | `TICKET_CANCEL` | SCR-54-M7, SCR-56 |
+| | `TICKET_REASSIGN` | SCR-54-M5 |
 | | `DELEGATION_MANAGE` | SCR-57 |
-| **Báo cáo** | `REPORT_VIEW` | SCR-29, SCR-59, SCR-60 |
-| | `REPORT_EXPORT` | SCR-59, SCR-60 |
+| **Báo cáo** | `REPORT_VIEW` | SCR-29, SCR-59 |
+| | `REPORT_EXPORT` | SCR-59 |
 | **Tri thức và trợ lý ảo** | `KNOWLEDGE_MANAGE` | SCR-61, SCR-62, SCR-63, SCR-67, SCR-69 |
 | | `KNOWLEDGE_QUERY` | SCR-64, SCR-64-M1, SCR-68, khối *Tài liệu liên quan* ở SCR-52 và SCR-54 |
 | **Hệ thống** | `AUDIT_VIEW` | SCR-38 |
 | | `BRANDING_EDIT` | SCR-37 |
 
-**Đủ 38/38 quyền, mỗi quyền có ít nhất một màn hình sử dụng.** Đây là điều kiện để mỗi quyền có một điểm kiểm tra tương ứng ở tầng máy chủ (NFR-14) — cũng chính là lý do tenant không được tạo quyền mới (BR-27).
+**Đủ 37/37 quyền, mỗi quyền có ít nhất một màn hình sử dụng.** Đây là điều kiện để mỗi quyền có một điểm kiểm tra tương ứng ở tầng máy chủ (NFR-14) — cũng chính là lý do tenant không được tạo quyền mới (BR-27).
 
 ---
 
@@ -1910,10 +1893,8 @@ flowchart TD
     M4 --> S21["SCR-21 Giám sát tài nguyên"]
     M4 --> S22["SCR-22 Nâng cấp cấu trúc dữ liệu"]
     M4 --> S23["SCR-23 Sao lưu và phục hồi"]
-    M4 --> S28["SCR-28 Kiểm chứng cô lập dữ liệu"]
 
     M5 --> S26["SCR-26 Báo cáo doanh thu"]
-    M5 --> S27["SCR-27 Báo cáo tăng trưởng tenant"]
 
     M6 --> S24["SCR-24 Nhật ký nền tảng"]
     M6 --> S25["SCR-25 Tài khoản quản trị nền tảng"]
@@ -1925,7 +1906,7 @@ flowchart TD
 
 ## 12.3. Sitemap phạm vi tenant — Tenant Admin
 
-Sơ đồ dưới đây là **toàn bộ menu khi người dùng có đủ 38 quyền**. Với vai trò khác, mỗi mục menu chỉ hiện khi người dùng có quyền tương ứng ở mục 11.3 và mô-đun nằm trong gói dịch vụ (FR-75).
+Sơ đồ dưới đây là **toàn bộ menu khi người dùng có đủ 37 quyền**. Với vai trò khác, mỗi mục menu chỉ hiện khi người dùng có quyền tương ứng ở mục 11.3 và mô-đun nằm trong gói dịch vụ (FR-75).
 
 ```mermaid
 flowchart TD
@@ -1959,11 +1940,9 @@ flowchart TD
     E46 --> E49["SCR-49 Sơ đồ quy trình"]
 
     N4 --> F53["SCR-53 Danh sách đơn"]
-    N4 --> F56["SCR-56 Đề nghị chờ tôi quyết định"]
     N4 --> F57["SCR-57 Uỷ quyền phê duyệt"]
 
     N5 --> H59["SCR-59 Báo cáo đơn"]
-    N5 --> H60["SCR-60 Báo cáo thời gian xử lý"]
 
     N6 --> I61["SCR-61 Kho tri thức"] --> I62["SCR-62 Tải lên và phân quyền"]
     I61 --> I67["SCR-67 Chi tiết tài liệu"] --> I62
@@ -1975,7 +1954,6 @@ flowchart TD
 
     N7 --> G37["SCR-37 Nhận diện doanh nghiệp"]
     N7 --> G38["SCR-38 Nhật ký hoạt động tenant"]
-    N7 --> G28["SCR-28 Kiểm chứng cô lập dữ liệu"]
     N7 --> G66["SCR-66 Hợp đồng và hoá đơn"] -.-> P19["SCR-19 Trang thanh toán hoá đơn"]
 
     D41 -. "chọn quy trình áp dụng" .-> E45
@@ -2018,7 +1996,6 @@ flowchart TD
     U07 -. "nhấp thông báo" .-> U54
 
     subgraph OPT["Chỉ hiện khi có quyền tương ứng"]
-        U56["SCR-56 Đề nghị chờ tôi quyết định"]
         U57["SCR-57 Uỷ quyền phê duyệt"]
         U58["SCR-58 Hàng đợi việc chung"]
     end
@@ -2109,7 +2086,7 @@ flowchart TD
 | **Role** | SA = System Admin · TA = Tenant Admin · NDNB = Người dùng nội bộ |
 | **Mức đặc tả** | **Đầy đủ** = viết đủ 8 mục a→h · **Rút gọn** = theo Khuôn CRUD chuẩn ở mục 13.4 |
 
-## 13.2. Bảng liệt kê 68 màn hình
+## 13.2. Bảng liệt kê 64 màn hình
 
 ### Nhóm 0 — Chung và xác thực
 
@@ -2147,8 +2124,6 @@ flowchart TD
 | SCR-24 | Nhật ký nền tảng | SA | FR-10 | Lọc theo thời gian, doanh nghiệp, loại thao tác; chỉ đọc | List | Rút gọn |
 | SCR-25 | Tài khoản quản trị nền tảng | SA | FR-11 | Tạo, khoá, đặt lại mật khẩu; chặn tự khoá tài khoản cuối cùng | List | Rút gọn |
 | SCR-26 | Báo cáo doanh thu nền tảng | SA | FR-65, FR-67 | Theo gói và theo tháng, đã thu và chưa thu, xuất tệp bảng tính | Dashboard | Đầy đủ |
-| SCR-27 | Báo cáo tăng trưởng tenant | SA | FR-66, FR-67 | Tenant mới, hết hạn, gia hạn theo tháng | Dashboard | Rút gọn |
-| SCR-28 | Kiểm chứng cô lập dữ liệu | SA, TA | FR-76 | Hiển thị vùng dữ liệu đang phục vụ và trình diễn truy cập chéo bị từ chối | Detail | Đầy đủ |
 
 ### Nhóm C — Tổ chức, phân quyền, hệ thống tenant
 
@@ -2159,7 +2134,7 @@ flowchart TD
 | SCR-31 | Sơ đồ tổ chức | TA | FR-20, FR-26 | Cây đơn vị, gán trưởng và phó đơn vị, xuất tệp hình hoặc PDF | Diagram | Đầy đủ |
 | SCR-32 | Danh mục chức danh | TA | FR-21 | Mã, tên, thứ bậc dạng số, đơn vị áp dụng | List | Rút gọn |
 | SCR-33 | Danh sách vai trò | TA | FR-22 | Vai trò hệ thống hiển thị khoá, số người đang giữ | List | Rút gọn |
-| SCR-34 | Cấu hình vai trò và quyền | TA | FR-22 | Chọn tổ hợp trong 38 quyền gom theo 9 nhóm; không có nút tạo quyền mới | Form | Đầy đủ |
+| SCR-34 | Cấu hình vai trò và quyền | TA | FR-22 | Chọn tổ hợp trong 37 quyền gom theo 9 nhóm; không có nút tạo quyền mới | Form | Đầy đủ |
 | SCR-35 | Danh sách nhân viên | TA | FR-23, FR-25 | Lọc theo đơn vị, chức danh, trạng thái; khoá và mở khoá | List | Đầy đủ |
 | SCR-36 | Hồ sơ nhân viên | TA | FR-23, FR-24 | Tab thông tin và tab vai trò, đặt lại mật khẩu, xoá mềm | Form | Đầy đủ |
 | SCR-37 | Nhận diện doanh nghiệp | TA | FR-27 | Logo, màu chủ đạo, tên hiển thị, xem trước tức thời | Form | Rút gọn |
@@ -2193,9 +2168,8 @@ flowchart TD
 | SCR-51 | Chọn mẫu đơn | NDNB | FR-43 | Duyệt theo lĩnh vực, tìm theo tên; chỉ thấy phiên bản đã xuất bản mới nhất | List | Đầy đủ |
 | SCR-52 | Soạn đơn và sửa nháp | NDNB | FR-43, FR-44, FR-57 | Biểu mẫu dựng động; lưu nháp không kiểm ràng buộc, gửi thì kiểm đủ | Form | Đầy đủ |
 | SCR-53 | Danh sách đơn | NDNB | FR-48, FR-61 | Ba tab: tôi gửi · chờ tôi xử lý · liên quan tới tôi; đánh dấu quá hạn | List | Đầy đủ |
-| SCR-54 | Chi tiết đơn và dòng thời gian | NDNB | FR-49, FR-50, FR-52, FR-54, FR-57, FR-47, FR-58, FR-55 | Dữ liệu đơn và tiến độ từng bước; 8 hành động xử lý | Detail | Đầy đủ |
+| SCR-54 | Chi tiết đơn và dòng thời gian | NDNB | FR-49, FR-50, FR-52, FR-54, FR-57, FR-47 | Dữ liệu đơn và tiến độ từng bước; 6 hành động xử lý | Detail | Đầy đủ |
 | SCR-55 | Hiệu chỉnh và gửi lại | NDNB | FR-53 | Sửa đơn bị trả về, hiện số lần còn lại, cảnh báo bước sẽ được tính lại | Form | Đầy đủ |
-| SCR-56 | Đề nghị chờ tôi quyết định | NDNB | FR-55, FR-58 | Gộp đề nghị chuyển việc và đề nghị huỷ đơn | List | Đầy đủ |
 | SCR-57 | Uỷ quyền phê duyệt | NDNB | FR-56 | Khai khoảng vắng mặt và người thay, chặn chồng lấn và vòng uỷ quyền | List | Đầy đủ |
 | SCR-58 | Hàng đợi việc chung | NDNB | FR-39, FR-46 | Việc chưa có chủ của bước dùng luật hàng đợi, tự nhận việc | List | Đầy đủ |
 
@@ -2204,7 +2178,6 @@ flowchart TD
 | ID | Tên màn hình | Role | FR liên quan | Chức năng chính | Loại | Mức |
 |---|---|---|---|---|---|---|
 | SCR-59 | Báo cáo đơn theo đơn vị, lĩnh vực, trạng thái | TA | FR-63, FR-67 | Lọc theo khoảng thời gian, xuất tệp bảng tính đúng bộ lọc đang hiển thị | Dashboard | Đầy đủ |
-| SCR-60 | Báo cáo thời gian xử lý | TA | FR-64, FR-67 | Trung bình toàn đơn và theo người xử lý, tỷ lệ từ chối, tỷ lệ hiệu chỉnh | Dashboard | Đầy đủ |
 | SCR-61 | Kho tri thức | TA | FR-68, FR-83, FR-85 | Kho tri thức duy nhất của doanh nghiệp: thống kê kho, danh sách tài liệu, lọc theo trạng thái và giai đoạn xử lý, lý do lỗi, cảnh báo nội dung | List | Đầy đủ |
 | SCR-62 | Tải lên và phân quyền tài liệu | TA | FR-68, FR-69, FR-82 | Tải tối đa 10 tệp một lượt kèm tiến trình từng tệp, phạm vi truy cập theo đơn vị hoặc vai trò, sửa và thay tệp | Form | Đầy đủ |
 | SCR-63 | Cấu hình khoá mô hình ngôn ngữ | TA | FR-70 | Khoá riêng của tenant hiển thị dạng che, mặc định dùng khoá nền tảng | Form | Rút gọn |
@@ -2245,13 +2218,9 @@ flowchart TD
 | SCR-54-M4 | Chuyển tiếp hoặc trình cấp trên | SCR-54 | FR-52 |
 | SCR-54-M5 | Ghi đè người xử lý | SCR-54 | FR-54 |
 | SCR-54-M6 | Thu hồi đơn | SCR-54 | FR-47 |
-| SCR-54-M7 | Đề nghị huỷ đơn | SCR-54 | FR-58 |
-| SCR-54-M8 | Xin chuyển việc được giao | SCR-54 | FR-55 |
-| SCR-56-M1 | Chấp thuận đề nghị | SCR-56 | FR-55, FR-58 |
-| SCR-56-M2 | Từ chối đề nghị kèm lý do | SCR-56 | FR-55, FR-58 |
 | SCR-64-M1 | Xem nguồn trích dẫn | SCR-64, SCR-68, SCR-52, SCR-54 | FR-71, FR-81, FR-84 |
 
-**Tổng: 32 popup có mã riêng.**
+**Tổng: 28 popup có mã riêng.**
 
 ## 13.4. Khuôn CRUD chuẩn
 
@@ -2314,34 +2283,34 @@ Biểu mẫu Thêm và Sửa mở dưới dạng panel trượt bên phải ho�
 
 | Role | Số màn hình | Danh sách |
 |---|---|---|
-| **System Admin** | **24** | SCR-01, 03, 04, 05, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21, 22, 23, 24, 25, 26, 27, 28 |
-| **Tenant Admin** | **41** | SCR-02, 03, 04, 05, 06, 07, 08, 09, 19, 20, 28, **65**, **66**, và toàn bộ nhóm C (29→38), D (39→44), E (45→49), H (59, 60), I (61→63, **67**, **69**) |
-| **Người dùng nội bộ** | **19** | SCR-02, 03, 04, 05, 06, 07, 08, 09, 29, 51, 52, 53, 54, 55, 56, 57, 58, 64, **68** |
+| **System Admin** | **22** | SCR-01, 03, 04, 05, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21, 22, 23, 24, 25, 26 |
+| **Tenant Admin** | **39** | SCR-02, 03, 04, 05, 06, 07, 08, 09, 19, 20, **65**, **66**, và toàn bộ nhóm C (29→38), D (39→44), E (45→49), H (59), I (61→63, **67**, **69**) |
+| **Người dùng nội bộ** | **18** | SCR-02, 03, 04, 05, 06, 07, 08, 09, 29, 51, 52, 53, 54, 55, 57, 58, 64, **68** |
 
-> ⚠️ **Cách đọc con số của Tenant Admin.** Cột *Role* ở bảng 13.2 ghi **actor chủ đạo** của màn hình, không phải danh sách đầy đủ người truy cập được. Vai trò *Quản trị doanh nghiệp* giữ **đủ 38 quyền**, trong đó có `TICKET_CREATE`, `TICKET_VIEW_ALL`, `TICKET_PROCESS`… nên **Tenant Admin truy cập được cả 10 màn hình ghi Role = NDNB** (SCR-51 → SCR-58, SCR-64 và SCR-68). Tính theo quyền thực tế: **Tenant Admin dùng được 51/68 màn hình**. Điều kiện hiển thị thật của từng nút luôn phát biểu theo **mã quyền**, không theo tên vai trò — xem mục 11.2.
+> ⚠️ **Cách đọc con số của Tenant Admin.** Cột *Role* ở bảng 13.2 ghi **actor chủ đạo** của màn hình, không phải danh sách đầy đủ người truy cập được. Vai trò *Quản trị doanh nghiệp* giữ **đủ 37 quyền**, trong đó có `TICKET_CREATE`, `TICKET_VIEW_ALL`, `TICKET_PROCESS`… nên **Tenant Admin truy cập được cả 9 màn hình ghi Role = NDNB** (SCR-51 → SCR-55, SCR-57, SCR-58, SCR-64 và SCR-68). Tính theo quyền thực tế: **Tenant Admin dùng được 48/64 màn hình**. Điều kiện hiển thị thật của từng nút luôn phát biểu theo **mã quyền**, không theo tên vai trò — xem mục 11.2.
 >
-> Ba con số 24 · 41 · 19 **không cộng lại thành 68** vì 6 màn hình dùng chung cả ba role (SCR-03, 04, 05, 07, 08, 09) — mỗi màn thừa 2 lượt đếm — cộng thêm 4 màn hình dùng chung đúng hai role: **SCR-28** (SA và TA) và **SCR-02, SCR-06, SCR-29** (TA và NDNB). Phép kiểm: 24 + 41 + 19 = 84; 84 − 68 = 16 = 6×2 + 4×1. Các màn hình nhóm F (SCR-51 → SCR-58) ở bảng 13.2 chỉ ghi Role = NDNB, không tính vào cột Tenant Admin.
+> Ba con số 22 · 39 · 18 **không cộng lại thành 64** vì 6 màn hình dùng chung cả ba role (SCR-03, 04, 05, 07, 08, 09) — mỗi màn thừa 2 lượt đếm — cộng thêm 3 màn hình dùng chung đúng hai role: **SCR-02, SCR-06, SCR-29** (TA và NDNB). Phép kiểm: 22 + 39 + 18 = 79; 79 − 64 = 15 = 6×2 + 3×1. Các màn hình nhóm F (SCR-51 → SCR-58) ở bảng 13.2 chỉ ghi Role = NDNB, không tính vào cột Tenant Admin.
 
 **Theo loại màn hình**
 
 | Loại | Số lượng | Màn hình |
 |---|---|---|
-| List | 26 | Danh sách có lọc và phân trang |
+| List | 25 | Danh sách có lọc và phân trang |
 | Form | 23 | Biểu mẫu nhập liệu |
-| Detail | 7 | SCR-09, 15, 18, 20, 28, 54, 67 |
-| Dashboard | 7 | SCR-10, 26, 27, 29, 59, 60, 69 |
+| Detail | 6 | SCR-09, 15, 18, 20, 54, 67 |
+| Dashboard | 5 | SCR-10, 26, 29, 59, 69 |
 | Diagram | 2 | SCR-31 sơ đồ tổ chức · SCR-49 sơ đồ quy trình |
 | Builder | 1 | SCR-42 trình dựng bố cục mẫu đơn |
 | Chat | 1 | SCR-64 hỏi đáp trợ lý ảo |
 | Layout | 1 | SCR-08 khung ứng dụng dùng chung |
-| **Tổng** | **68** | Cộng thêm **32 popup** có mã riêng |
+| **Tổng** | **64** | Cộng thêm **28 popup** có mã riêng |
 
 **Theo mức đặc tả**
 
 | Mức | Số lượng | Màn hình |
 |---|---|---|
-| **Đầy đủ 8 mục a→h** | **52** | Toàn bộ màn hình còn lại |
-| **Rút gọn theo Khuôn CRUD chuẩn** *(mục 13.4)* | **16** | SCR-03, 04, 05, 06, 11, 20, 24, 25, 27, 32, 33, 37, 38, 39, 45, 63 |
+| **Đầy đủ 8 mục a→h** | **49** | Toàn bộ màn hình còn lại |
+| **Rút gọn theo Khuôn CRUD chuẩn** *(mục 13.4)* | **15** | SCR-03, 04, 05, 06, 11, 20, 24, 25, 32, 33, 37, 38, 39, 45, 63 |
 
 > Màn hình mức **Rút gọn** vẫn viết đủ mục **a** (thông tin chung), **d** (bảng trường dữ liệu), **e** (bảng hành động) và **h** (điều hướng). Bốn mục **b, c, f, g** lấy theo Khuôn CRUD chuẩn ở mục 13.4, và mỗi màn hình ghi rõ phần **ngoại lệ** của riêng nó.
 
@@ -2350,12 +2319,12 @@ Biểu mẫu Thêm và Sửa mở dưới dạng panel trượt bên phải ho�
 | Phân hệ | Số màn hình | Ưu tiên chủ đạo |
 |---|---|---|
 | 0 — Chung và xác thực | 9 | M |
-| A — Quản trị nền tảng | 20 | M, một phần S *(gồm SCR-66 của Tenant Admin)* |
+| A — Quản trị nền tảng | 18 | M, một phần S *(gồm SCR-66 của Tenant Admin)* |
 | C — Tổ chức và phân quyền | 11 | M |
 | D — Mẫu đơn động | 6 | M |
 | E — Quy trình và phân công | 5 | M, riêng SCR-49 là C |
-| F — Đơn từ và xử lý | 8 | M, riêng SCR-56 và SCR-58 là S |
-| H — Báo cáo tenant | 2 | S |
+| F — Đơn từ và xử lý | 7 | M, riêng SCR-58 là S |
+| H — Báo cáo tenant | 1 | S |
 | I — Tri thức và trợ lý ảo | 7 | M *(SCR-61, 62, 64, 67)*, một phần S *(SCR-63, 68, 69)* — Giai đoạn 3 |
 
 ---
@@ -2781,7 +2750,7 @@ Hai hình thái dùng chung một nguồn dữ liệu:
 | Chiều | Màn hình |
 |---|---|
 | **Đến từ** | Chuông trên SCR-08 ở mọi màn hình |
-| **Đi tới** | SCR-54 (phần lớn thông báo nghiệp vụ) · SCR-53 · SCR-56 · SCR-15 và SCR-18 với thông báo nền tảng · SCR-09 khi đối tượng không còn truy cập được |
+| **Đi tới** | SCR-54 (phần lớn thông báo nghiệp vụ) · SCR-53 · SCR-15 và SCR-18 với thông báo nền tảng · SCR-09 khi đối tượng không còn truy cập được |
 
 ---
 
@@ -2924,7 +2893,7 @@ Dưới 768 px: menu bên thu thành nút ba gạch, mở ra dạng ngăn kéo p
 | **Đối tượng không còn truy cập được** | Mở thông báo cũ trỏ tới đơn đã bị xoá | **MSG-33** | Về danh sách thông báo |
 | **Lỗi máy chủ** | Sự cố ngoài dự kiến | **MSG-50** | Thử lại · Về trang chủ |
 
-> ⚠️ **Không tìm thấy và không đủ quyền phải trả về cùng một thông điệp khi đối tượng thuộc tenant khác.** Nếu phân biệt hai trường hợp, người dùng tenant A có thể dò được định danh nào tồn tại ở tenant B (NT-02, FR-76 kịch bản 2).
+> ⚠️ **Không tìm thấy và không đủ quyền phải trả về cùng một thông điệp khi đối tượng thuộc tenant khác.** Nếu phân biệt hai trường hợp, người dùng tenant A có thể dò được định danh nào tồn tại ở tenant B (NT-02, NFR-10).
 
 **f. Trạng thái màn hình** — chính màn hình này **là** tập trạng thái lỗi của toàn hệ thống.
 
@@ -3267,7 +3236,7 @@ Hai thông số CPU, RAM là **trần tài nguyên thật** của cụm cơ sở
 | | |
 |---|---|
 | **ID** | SCR-14 · **Role** System Admin · **FR / UC** FR-02 · UC-A02 |
-| **Mục đích** | Tạo mới một tenant trọn vẹn: cấp phát vùng dữ liệu riêng, dựng cấu trúc, nạp dữ liệu nền (38 quyền, 3 vai trò — vai trò hệ thống và 2 vai trò mẫu), tạo tài khoản Tenant Admin đầu tiên và gửi thư kích hoạt. **Đây là màn hình thể hiện rõ nhất trọng tâm học thuật của đề tài** |
+| **Mục đích** | Tạo mới một tenant trọn vẹn: cấp phát vùng dữ liệu riêng, dựng cấu trúc, nạp dữ liệu nền (37 quyền, 3 vai trò — vai trò hệ thống và 2 vai trò mẫu), tạo tài khoản Tenant Admin đầu tiên và gửi thư kích hoạt. **Đây là màn hình thể hiện rõ nhất trọng tâm học thuật của đề tài** |
 
 **b. Điều kiện truy cập**
 
@@ -3301,8 +3270,8 @@ Bước 3 hiển thị tiến trình theo từng bước con, cập nhật liên
 │  BƯỚC 3 — ĐANG KHỞI TẠO                                          │
 │  ✓ Ghi bản ghi doanh nghiệp                          0,2 giây    │
 │  ✓ Cấp phát vùng dữ liệu riêng  anphat_db            3,1 giây    │
-│  ✓ Dựng cấu trúc — 35 bảng                           8,4 giây    │
-│  ⟳ Nạp dữ liệu nền — 38 quyền, 3 vai trò...                     │
+│  ✓ Dựng cấu trúc — 33 bảng                           8,4 giây    │
+│  ⟳ Nạp dữ liệu nền — 37 quyền, 3 vai trò...                     │
 │  ○ Tạo tài khoản quản trị đầu tiên                               │
 │  ○ Gửi thư kích hoạt                                             │
 └──────────────────────────────────────────────────────────────────┘
@@ -3333,7 +3302,7 @@ Bước 3 hiển thị tiến trình theo từng bước con, cập nhật liên
 | **Kiểm tra mã** | Tự động khi rời ô mã | Tra bảng tenant | Hiện dấu tích và *"Mã hợp lệ và chưa dùng"* | Đã tồn tại → **MSG-63**, chặn sang bước 2 **trước khi cấp phát bất cứ tài nguyên nào** (BR-01) |
 | **Tiếp tục** | Ở bước 1 và 2 | Kiểm tra ràng buộc của bước hiện tại | Sang bước kế | Lỗi hiện dưới từng ô |
 | **Quay lại** | Ở bước 2 và 3 khi chưa bấm khởi tạo | Về bước trước, giữ nguyên dữ liệu đã nhập | | |
-| **Xác nhận khởi tạo** | Ở bước 2, **đã tích ô xác nhận điều khoản** | Chạy tuần tự 6 bước con, cập nhật tiến trình | **Trong vòng 60 giây** (FR-02) có: vùng dữ liệu riêng mang mã tenant · đủ 35 bảng · 38 quyền và 3 vai trò · một tài khoản Tenant Admin · một thư **MAIL-01** đã gửi. Trạng thái tenant chuyển `ACTIVE` — **kể cả khi ngày hiệu lực ở tương lai**; người dùng chỉ đăng nhập được từ ngày đó (UC-A02 A2) | Lỗi ở bước bất kỳ → trạng thái `PROVISION_FAILED`, ghi `tenants.provision_error` nêu rõ bước lỗi, **không để lại dữ liệu dở dang có thể dùng nhầm** (BR-05). Hiện **MSG-64** kèm hai nút *Chạy lại* và *Xoá dấu vết* |
+| **Xác nhận khởi tạo** | Ở bước 2, **đã tích ô xác nhận điều khoản** | Chạy tuần tự 6 bước con, cập nhật tiến trình | **Trong vòng 60 giây** (FR-02) có: vùng dữ liệu riêng mang mã tenant · đủ 33 bảng · 37 quyền và 3 vai trò · một tài khoản Tenant Admin · một thư **MAIL-01** đã gửi. Trạng thái tenant chuyển `ACTIVE` — **kể cả khi ngày hiệu lực ở tương lai**; người dùng chỉ đăng nhập được từ ngày đó (UC-A02 A2) | Lỗi ở bước bất kỳ → trạng thái `PROVISION_FAILED`, ghi `tenants.provision_error` nêu rõ bước lỗi, **không để lại dữ liệu dở dang có thể dùng nhầm** (BR-05). Hiện **MSG-64** kèm hai nút *Chạy lại* và *Xoá dấu vết* |
 | **Xem doanh nghiệp vừa tạo** | Sau khi thành công | Mở SCR-15 | Mở SCR-15 | — |
 
 **f. Trạng thái màn hình**
@@ -3830,7 +3799,7 @@ Bước 3 hiển thị tiến trình theo từng bước con, cập nhật liên
 
 | | |
 |---|---|
-| **ID** | SCR-66 · **Role** Tenant Admin · **Quyền** vai trò hệ thống *Quản trị doanh nghiệp* — không gắn mã quyền nào trong 38 quyền, vì đây là dữ liệu hợp đồng giữa doanh nghiệp và nhà vận hành, không phải dữ liệu nghiệp vụ tenant tự phân quyền · **FR / UC** FR-04, FR-05, FR-06 · UC-A05 |
+| **ID** | SCR-66 · **Role** Tenant Admin · **Quyền** vai trò hệ thống *Quản trị doanh nghiệp* — không gắn mã quyền nào trong 37 quyền, vì đây là dữ liệu hợp đồng giữa doanh nghiệp và nhà vận hành, không phải dữ liệu nghiệp vụ tenant tự phân quyền · **FR / UC** FR-04, FR-05, FR-06 · UC-A05 |
 | **Mục đích** | Tenant Admin xem các kỳ hợp đồng và hoá đơn **của chính doanh nghiệp mình**, và mở trang thanh toán SCR-19 cho hoá đơn chưa thu. **Chỉ đọc** — không tạo, không sửa, không huỷ kỳ hay hoá đơn (§11.2 nhóm A) |
 
 **b. Điều kiện truy cập**
@@ -4182,7 +4151,7 @@ Bước 3 hiển thị tiến trình theo từng bước con, cập nhật liên
 |---|---|:---:|---|---|---|---|
 | Thời điểm | Nhãn | 🔒 | Ngày giờ | Hiển thị tới giây | — | `system_audit_logs.created_at` |
 | Người thực hiện | Nhãn | 🔒 | Chuỗi | Rỗng nghĩa là thao tác do hệ thống tự chạy | — | `system_admins.full_name` qua `actor_admin_id` |
-| Loại thao tác | Thẻ | 🔒 | Liệt kê | 17 giá trị: `LOGIN`, `LOGOUT`, `TENANT_CREATE`, `TENANT_SUSPEND`, `TENANT_RESUME`, `TENANT_TERMINATE`, `PACKAGE_CHANGE`, `INVOICE_CREATE`, `PAYMENT_RECONCILE`, `SECURITY_ALERT`, `SCHEMA_UPGRADE`, `BACKUP`, `RESTORE`, `DATA_DELETE`, `ADMIN_CREATE`, `ADMIN_LOCK`, `LOG_PURGE` *(danh mục đầy đủ ở `06` §5.12)* | — | `system_audit_logs.action` |
+| Loại thao tác | Thẻ | 🔒 | Liệt kê | 17 giá trị: `LOGIN`, `LOGOUT`, `TENANT_CREATE`, `TENANT_SUSPEND`, `TENANT_RESUME`, `TENANT_TERMINATE`, `PACKAGE_CHANGE`, `INVOICE_CREATE`, `PAYMENT_RECONCILE`, `SECURITY_ALERT`, `SCHEMA_UPGRADE`, `BACKUP`, `RESTORE`, `DATA_DELETE`, `ADMIN_CREATE`, `ADMIN_LOCK`, `LOG_PURGE` *(danh mục đầy đủ ở `06` §5.11)* | — | `system_audit_logs.action` |
 | Doanh nghiệp bị tác động | Nhãn, nhấp được | 🔒 | Chuỗi | Rỗng với thao tác không gắn tenant | — | `tenants.tenant_name` qua `system_audit_logs.tenant_id` |
 | Đối tượng | Nhãn | 🔒 | Chuỗi | — | — | `system_audit_logs.target_type`, `target_id` |
 | Nội dung thay đổi | Khối gập mở, hiển thị **trước → sau** | 🔒 | Chuỗi | — | — | `system_audit_logs.detail` |
@@ -4296,139 +4265,6 @@ Bước 3 hiển thị tiến trình theo từng bước con, cập nhật liên
 
 ---
 
-### SCR-27 — Báo cáo tăng trưởng tenant *(Rút gọn)*
-
-**a. Thông tin chung**
-
-| | |
-|---|---|
-| **ID** | SCR-27 · **Role** System Admin · **FR / UC** FR-66, FR-67 · UC-H05, UC-H06 |
-| **Mục đích** | Theo dõi sức khoẻ kinh doanh của nền tảng: bao nhiêu doanh nghiệp mới, bao nhiêu rời đi, bao nhiêu gia hạn |
-
-**d. Bảng trường dữ liệu**
-
-| Tên hiển thị | Control | Bắt buộc | Kiểu | Validation | Mặc định | Nguồn dữ liệu |
-|---|---|:---:|---|---|---|---|
-| Khoảng thời gian | Chọn khoảng tháng | ✅ | Chuỗi | `yyyy-MM`; ngày đầu ≤ ngày cuối; ≤ 36 tháng | 12 tháng gần nhất | — |
-| Tenant mới trong kỳ | Thẻ số kèm biểu đồ cột theo tháng | 🔒 | Số | — | — | Đếm `tenants` theo tháng của `created_at` *(dẫn xuất)* |
-| Tenant hết hạn trong kỳ | Thẻ số kèm biểu đồ | 🔒 | Số | — | — | Đếm `tenants` có `status = EXPIRED` và `expire_date` trong kỳ *(dẫn xuất)* |
-| Tenant chấm dứt trong kỳ | Thẻ số kèm biểu đồ | 🔒 | Số | — | — | Đếm `tenants` theo tháng của `terminated_at` *(dẫn xuất)* |
-| Tenant gia hạn trong kỳ | Thẻ số kèm biểu đồ | 🔒 | Số | Đếm kỳ hợp đồng mới **không phải kỳ đầu tiên** của tenant | — | Đếm `tenant_subscriptions` *(dẫn xuất)* |
-| Tỷ lệ giữ chân | Thẻ phần trăm | 🔒 | Phần trăm | = tenant gia hạn ÷ tenant tới hạn trong kỳ; mẫu số bằng 0 → hiển thị `—` | — | *(dẫn xuất)* |
-| Bảng chi tiết theo tháng | Bảng | 🔒 | Danh sách | Mỗi dòng: tháng · mới · hết hạn · chấm dứt · gia hạn · tổng đang hoạt động cuối tháng | — | *(dẫn xuất)* |
-
-**e. Bảng hành động**
-
-| Nút / sự kiện | Điều kiện hiển thị | Xử lý | Kết quả thành công | Kết quả thất bại |
-|---|---|---|---|---|
-| **Áp dụng bộ lọc** | Luôn | Tính lại số liệu | Thẻ, biểu đồ, bảng cập nhật | Khoảng không hợp lệ → lỗi dưới ô |
-| **Xuất tệp bảng tính** | Luôn | Xuất đúng dữ liệu đang hiển thị (FR-67) | Tải tệp về | — |
-| **Nhấp một tháng** | Luôn | Mở SCR-13 đã lọc theo khoảng tháng đó | Mở SCR-13 | — |
-
-**Ngoại lệ so với khuôn chuẩn:** trạng thái rỗng khi chưa đủ dữ liệu hiển thị *"Chưa đủ dữ liệu để dựng biểu đồ tăng trưởng. Cần ít nhất 2 tháng hoạt động."*
-
-**h. Điều hướng** — Đến từ SCR-08, SCR-10. Đi tới SCR-13.
-
----
-
-### SCR-28 — Kiểm chứng cô lập dữ liệu
-
-**a. Thông tin chung**
-
-| | |
-|---|---|
-| **ID** | SCR-28 |
-| **Tên** | Kiểm chứng cô lập dữ liệu |
-| **Role truy cập** | System Admin · Tenant Admin |
-| **Quyền yêu cầu** | Tài khoản System Admin, hoặc vai trò Tenant Admin của chính tenant đang đăng nhập |
-| **FR / UC** | FR-76 · *(NT-01 → NT-03, NFR-13)* |
-| **Mục đích** | **Màn hình phục vụ trực tiếp trọng tâm học thuật của đề tài.** Cô lập dữ liệu phải *chứng minh được*, không chỉ khẳng định trong tài liệu. Màn hình này cho phép trình diễn trực quan ba điều trước Hội đồng: (1) phiên hiện tại đang phục vụ đúng vùng dữ liệu nào, (2) truy cập chéo sang tenant khác bị từ chối, (3) hai tenant dùng trùng mã và trùng tên đăng nhập vẫn không xung đột |
-
-**b. Điều kiện truy cập**
-
-1. Đã đăng nhập ở một trong hai phạm vi.
-2. Tenant Admin chỉ thấy phần kiểm chứng của **chính tenant mình**; System Admin thấy thêm phần đối chiếu nhiều tenant.
-3. Không phụ thuộc gói dịch vụ — đây là chức năng nền tảng, luôn bật.
-
-**c. Bố cục**
-
-```
-┌──────────────────────────────────────────────────────────────────┐
-│ Kiểm chứng cô lập dữ liệu                                        │
-├──────────────────────────────────────────────────────────────────┤
-│ ① VÙNG DỮ LIỆU ĐANG PHỤC VỤ PHIÊN NÀY                           │
-│   Mã doanh nghiệp trong mã thông báo   anphat                    │
-│   Vùng dữ liệu đang kết nối            anphat_db                 │
-│   Người dùng của phiên                 nguyenvana                │
-│   Số kết nối đang mở cho tenant này    2 / 3                     │
-│   Kết luận                             ✓ KHỚP                    │
-│                                                                  │
-│ ② THỬ TRUY CẬP CHÉO SANG DOANH NGHIỆP KHÁC                      │
-│   Nhập một định danh bất kỳ thuộc doanh nghiệp khác:             │
-│   Loại đối tượng [Đơn từ ▾]   Định danh [ 5821 ]  [▶ Thử]       │
-│   ┌────────────────────────────────────────────────────────┐    │
-│   │ Kết quả:  ✕ KHÔNG TÌM THẤY                             │    │
-│   │ Truy vấn đã chạy trên vùng dữ liệu: anphat_db          │    │
-│   │ Hệ thống KHÔNG hề kết nối tới vùng dữ liệu khác.       │    │
-│   │ Không có dữ liệu nào của doanh nghiệp khác được trả về.│    │
-│   └────────────────────────────────────────────────────────┘    │
-│                                                                  │
-│ ③ THỬ SỬA MÃ DOANH NGHIỆP TRÊN ĐỊA CHỈ                          │
-│   Mã trên địa chỉ  [ minhlong ]          [▶ Gọi lại]            │
-│   Kết quả: Hệ thống vẫn phục vụ dữ liệu của anphat,             │
-│            vì ngữ cảnh lấy từ mã thông báo, không từ địa chỉ.    │
-│                                                                  │
-│ ④ ĐỐI CHIẾU TRÙNG TÊN GIỮA HAI DOANH NGHIỆP  (chỉ System Admin) │
-│   Mã đơn vị 'KD' tồn tại ở:  anphat ✓   minhlong ✓               │
-│   Tên đăng nhập 'nguyenvana' tồn tại ở: anphat ✓  minhlong ✓     │
-│   → Hai bên cùng tồn tại, không xung đột, không bên nào          │
-│     nhìn thấy bên kia.                                           │
-└──────────────────────────────────────────────────────────────────┘
-```
-
-**d. Bảng trường dữ liệu**
-
-| Tên hiển thị | Control | Bắt buộc | Kiểu | Validation | Mặc định | Nguồn dữ liệu |
-|---|---|:---:|---|---|---|---|
-| Mã doanh nghiệp trong mã thông báo | Nhãn | 🔒 | Chuỗi | — | — | Ngữ cảnh tenant của phiên hiện tại |
-| Vùng dữ liệu đang kết nối | Nhãn đơn cách | 🔒 | Chuỗi | Địa chỉ cụm mà kết nối thật đang trỏ tới — phải khớp cụm ghi ở Master cho mã doanh nghiệp ở trên | — | `tenants.db_host` |
-| Người dùng của phiên | Nhãn | 🔒 | Chuỗi | — | — | `users.username` |
-| Số kết nối đang mở | Nhãn dạng *hiện tại/tối đa* | 🔒 | Chuỗi | Tối đa **2 kết nối mỗi tiến trình** tới một tenant (mục 2.2.3) | — | *(dẫn xuất từ bể kết nối)* |
-| Kết luận đối chiếu | Thẻ kết quả | 🔒 | Liệt kê | Khớp · **Không khớp** — trường hợp không khớp là sự cố nghiêm trọng, hiển thị nền đỏ và ghi nhật ký cảnh báo | — | *(dẫn xuất)* |
-| Loại đối tượng để thử | Danh sách chọn | ✅ | Liệt kê | Đơn từ · Người dùng · Đơn vị · Mẫu đơn · Tài liệu tri thức | Đơn từ | — |
-| Định danh để thử | Ô nhập số | ✅ | Số nguyên | 1 → 9.999.999.999 | Rỗng | — |
-| Mã doanh nghiệp giả lập trên địa chỉ | Ô nhập | ✅ ở khối ③ | Chuỗi | 3–30 ký tự; `^[a-z0-9][a-z0-9-]*$`; phải khác mã của phiên hiện tại | Rỗng | — |
-| Mã đơn vị để đối chiếu trùng | Ô nhập | ⬜ | Chuỗi | ≤ 30 ký tự | `KD` | `departments.dept_code` |
-| Tên đăng nhập để đối chiếu trùng | Ô nhập | ⬜ | Chuỗi | ≤ 50 ký tự | Rỗng | `users.username` |
-
-**e. Bảng hành động**
-
-| Nút / sự kiện | Điều kiện hiển thị | Xử lý | Kết quả thành công | Kết quả thất bại |
-|---|---|---|---|---|
-| **Tải trạng thái phiên** | Tự động khi mở màn hình | Đọc ngữ cảnh tenant, tên vùng dữ liệu đang kết nối, số kết nối đang mở | Khối ① hiển thị đầy đủ, kết luận **KHỚP** (NT-03) | Không khớp → nền đỏ, thông điệp *"Phát hiện sai lệch ngữ cảnh"*, ghi nhật ký mức cảnh báo |
-| **Thử truy cập chéo** | Khối ② | Chạy truy vấn thật trên vùng dữ liệu của phiên hiện tại với định danh vừa nhập | Định danh thuộc tenant khác → trả **không tìm thấy**, kèm giải thích *truy vấn đã chạy trên vùng dữ liệu nào* và khẳng định **không hề kết nối sang vùng khác** (NT-02, FR-76 kịch bản 2) | Định danh tình cờ tồn tại trong chính tenant này → hiển thị đối tượng đó kèm ghi chú *"Định danh này thuộc chính doanh nghiệp của bạn"* |
-| **Gọi lại với mã doanh nghiệp khác trên địa chỉ** | Khối ③ | Gửi lại một yêu cầu đọc dữ liệu với mã doanh nghiệp giả lập trên địa chỉ, giữ nguyên mã thông báo | **Hệ thống vẫn phục vụ dữ liệu của tenant trong mã thông báo** (BR-16, NFR-11, FR-13 kịch bản 2). Hiển thị cạnh nhau: mã trên địa chỉ · mã trong mã thông báo · vùng dữ liệu thực sự dùng | — |
-| **Đối chiếu trùng tên** | Khối ④, chỉ System Admin | Tra cùng một mã đơn vị và tên đăng nhập ở nhiều tenant | Liệt kê tenant nào có, tenant nào không; kết luận **cùng tồn tại, không xung đột** (NT-01) | — |
-| **Xuất biên bản kiểm chứng** | Luôn | Sinh tệp PDF ghi lại kết quả 4 khối kèm thời điểm | Tải tệp về — dùng làm minh chứng khi báo cáo và bảo vệ | — |
-
-> ⚠️ **Khối ② không bao giờ được trả về dữ liệu thật của tenant khác, kể cả ở dạng thông điệp lỗi.** Thông điệp phải giống hệt trường hợp định danh không tồn tại. Nếu phân biệt *"không tồn tại"* với *"tồn tại nhưng thuộc doanh nghiệp khác"*, chính màn hình chứng minh cô lập lại trở thành công cụ dò dữ liệu xuyên tenant.
-
-**f. Trạng thái màn hình**
-
-| Trạng thái | Hiển thị |
-|---|---|
-| Đang tải | Khung xương khối ① |
-| Đang chạy phép thử | Nút chuyển trạng thái xử lý; kết quả hiện kèm thời gian chạy |
-| Rỗng | Không áp dụng — khối ① luôn có nội dung |
-| Lỗi | **MSG-50** ở khối gặp lỗi; các khối khác vẫn dùng được |
-| Không có quyền | Người dùng tenant không giữ vai trò Tenant Admin → SCR-09 với **MSG-30** |
-
-**g. Phân trang, sắp xếp, tìm kiếm** — không áp dụng.
-
-**h. Điều hướng** — Đến từ SCR-08 mục *Hệ thống* ở cả hai phạm vi. Không đi tới màn hình nào khác.
-
----
-
 ## 14.3. NHÓM C — TỔ CHỨC, PHÂN QUYỀN VÀ HỆ THỐNG TENANT
 
 > Toàn bộ nhóm này thao tác trên **vùng dữ liệu riêng của một tenant**. Không bảng nào ở đây có cột phân biệt tenant — ranh giới cô lập là bản thân vùng dữ liệu (mục 6.3). Mọi màn hình đều dựng menu và kiểm tra quyền theo mục 11.3.
@@ -4484,9 +4320,6 @@ Bảng điều khiển được dựng theo **nguyên tắc cộng dồn**: mỗ
 │ └───────────────┘└───────────────┘└───────────────┘             │
 │  Đơn quá hạn trong đơn vị:                                       │
 │  🔴 TAMUNG-202609-0009 · đang ở Lê Văn C · quá 2 ngày            │
-├──────────────────────────────────────────────────────────────────┤
-│  ĐỀ NGHỊ CHỜ TÔI QUYẾT ĐỊNH                    Xem tất cả →      │
-│  · Lê Văn C xin chuyển việc NGHIPHEP-202609-0038                 │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -4522,7 +4355,6 @@ Bảng điều khiển được dựng theo **nguyên tắc cộng dồn**: mỗ
 | Đơn đang chạy trong đơn vị | Thẻ số nhấp được | 🔒 | Số | Phạm vi giới hạn trong **các đơn vị tôi thực sự phụ trách** (BR-76) | — | *(dẫn xuất)* | Như trên |
 | Đơn quá hạn trong đơn vị | Thẻ số cảnh báo | 🔒 | Số | — | — | *(dẫn xuất)* | Như trên |
 | Đơn hoàn tất trong tháng | Thẻ số | 🔒 | Số | — | — | Đếm `tickets` có `completed_at` trong tháng *(dẫn xuất)* | Như trên |
-| Đề nghị chờ tôi quyết định | Danh sách nhấp được | 🔒 | Danh sách | — | — | `ticket_transfer_requests` và `ticket_cancel_requests` có `status = PENDING` mà tôi là người quyết — xem SCR-56 | `TICKET_REASSIGN` hoặc `TICKET_CANCEL` |
 | Tổng số nhân viên trên hạn mức | Thẻ số kèm cảnh báo | 🔒 | Chuỗi | Cảnh báo từ 90%, báo vượt trên 100% | — | Đếm `users` có `deleted_at` rỗng so `service_packages.max_users` *(dẫn xuất)* | `USER_VIEW` |
 | Tổng số đơn vị | Thẻ số | 🔒 | Số | — | — | Đếm `departments` *(dẫn xuất)* | `ORG_VIEW` |
 | Số đơn trong tháng trên hạn mức | Thẻ số | 🔒 | Chuỗi | Như trên | — | *(dẫn xuất)* | `TICKET_VIEW_ALL` |
@@ -4555,7 +4387,7 @@ Bảng điều khiển được dựng theo **nguyên tắc cộng dồn**: mỗ
 
 **g. Phân trang, sắp xếp, tìm kiếm** — mỗi danh sách hiển thị tối đa 5 dòng kèm liên kết *Xem tất cả*. Không phân trang tại chỗ.
 
-**h. Điều hướng** — Đến từ SCR-02, SCR-05, mục *Tổng quan* trên SCR-08. Đi tới SCR-51, SCR-53, SCR-54, SCR-56, SCR-46, SCR-35.
+**h. Điều hướng** — Đến từ SCR-02, SCR-05, mục *Tổng quan* trên SCR-08. Đi tới SCR-51, SCR-53, SCR-54, SCR-46, SCR-35.
 
 ---
 
@@ -4779,7 +4611,7 @@ Kéo thả biểu tượng ⠿ để đổi thứ tự cấp. Khối *Xem trư�
 | | |
 |---|---|
 | **ID** | SCR-33 · **Role** Tenant Admin · **Quyền** `ROLE_EDIT` để sửa, `ROLE_VIEW` để xem · **FR / UC** FR-22 · UC-C04 |
-| **Mục đích** | Danh sách các vai trò do tenant tự tạo. **Tenant tự do tạo vai trò và tổ hợp quyền, nhưng không tạo được quyền mới** — danh mục 38 quyền do Hệ thống định nghĩa sẵn (BR-27) |
+| **Mục đích** | Danh sách các vai trò do tenant tự tạo. **Tenant tự do tạo vai trò và tổ hợp quyền, nhưng không tạo được quyền mới** — danh mục 37 quyền do Hệ thống định nghĩa sẵn (BR-27) |
 
 **d. Bảng trường dữ liệu**
 
@@ -4817,7 +4649,7 @@ Kéo thả biểu tượng ⠿ để đổi thứ tự cấp. Khối *Xem trư�
 | | |
 |---|---|
 | **ID** | SCR-34 · **Role** Tenant Admin · **Quyền** `ROLE_VIEW` để xem, `ROLE_EDIT` để sửa · **FR / UC** FR-22 · UC-C04 |
-| **Mục đích** | Chọn tổ hợp quyền cho một vai trò từ danh mục **38 quyền cố định**. Đây là màn hình thể hiện rõ nhất tính *tuỳ biến theo tenant* — mỗi doanh nghiệp tự dựng hệ vai trò của riêng mình mà không cần lập trình viên |
+| **Mục đích** | Chọn tổ hợp quyền cho một vai trò từ danh mục **37 quyền cố định**. Đây là màn hình thể hiện rõ nhất tính *tuỳ biến theo tenant* — mỗi doanh nghiệp tự dựng hệ vai trò của riêng mình mà không cần lập trình viên |
 
 **b. Điều kiện truy cập**
 
@@ -4853,7 +4685,7 @@ Kéo thả biểu tượng ⠿ để đổi thứ tự cấp. Khối *Xem trư�
 │ ▸ ☐ Quy trình 0/4  ▸ ☐ Trợ lý ảo 0/2   ▸ ☐ Hệ thống 0/2        │
 ├──────────────────────────────────────────────────────────────────┤
 │ ℹ Danh mục quyền do Hệ thống định nghĩa. Doanh nghiệp không      │
-│   tạo thêm quyền mới, nhưng tự do kết hợp 38 quyền này.          │
+│   tạo thêm quyền mới, nhưng tự do kết hợp 37 quyền này.          │
 │                                    [Huỷ]  [Lưu vai trò]          │
 └──────────────────────────────────────────────────────────────────┘
 ```
@@ -4889,13 +4721,13 @@ Kéo thả biểu tượng ⠿ để đổi thứ tự cấp. Khối *Xem trư�
 | Trạng thái | Hiển thị |
 |---|---|
 | Đang tải | Khung xương biểu mẫu và 9 nhóm quyền |
-| Chế độ xem vai trò hệ thống | Dải thông báo ở đầu: *"Đây là vai trò hệ thống, giữ đủ 38 quyền và không sửa được. Vai trò này bảo đảm doanh nghiệp luôn còn ít nhất một người quản trị đầy đủ."* Mọi hộp kiểm bị vô hiệu hoá, nút *Lưu* không render |
-| Rỗng | Không áp dụng — 38 quyền luôn có sẵn sau khi khởi tạo tenant |
+| Chế độ xem vai trò hệ thống | Dải thông báo ở đầu: *"Đây là vai trò hệ thống, giữ đủ 37 quyền và không sửa được. Vai trò này bảo đảm doanh nghiệp luôn còn ít nhất một người quản trị đầy đủ."* Mọi hộp kiểm bị vô hiệu hoá, nút *Lưu* không render |
+| Rỗng | Không áp dụng — 37 quyền luôn có sẵn sau khi khởi tạo tenant |
 | Lỗi tải danh mục quyền | **MSG-50**; không cho lưu |
 | Không có `ROLE_VIEW` | SCR-09 với **MSG-30** |
 | Có `ROLE_VIEW`, không có `ROLE_EDIT` | Toàn bộ ô chỉ đọc; nút *Lưu vai trò* không render *(theo khuôn SCR-36)* |
 
-**g. Phân trang, sắp xếp, tìm kiếm** — không phân trang; 38 quyền gom trong 9 nhóm gập mở được. Thứ tự nhóm cố định theo mục 11.3.
+**g. Phân trang, sắp xếp, tìm kiếm** — không phân trang; 37 quyền gom trong 9 nhóm gập mở được. Thứ tự nhóm cố định theo mục 11.3.
 
 **h. Điều hướng** — Đến từ SCR-33. Đi tới SCR-33, SCR-35.
 
@@ -5316,7 +5148,7 @@ Khối chú thích về vị trí trưởng đơn vị là **có chủ ý**: nó
 |---|---|:---:|---|---|---|---|
 | Thời điểm | Nhãn | 🔒 | Ngày giờ | Hiển thị tới giây | — | `tenant_audit_logs.created_at` |
 | Người thực hiện | Nhãn kèm ảnh nhỏ | 🔒 | Chuỗi | Rỗng nghĩa là hệ thống tự chạy | — | `users.full_name` qua `actor_user_id` |
-| Loại thao tác | Thẻ | 🔒 | Liệt kê | 16 giá trị: `LOGIN`, `LOGOUT`, `USER_CREATE`, `USER_IMPORT`, `USER_LOCK`, `USER_RESET_PASSWORD`, `USER_EXPORT_DATA`, `USER_ANONYMIZE`, `ROLE_CHANGE`, `PERMISSION_CHANGE`, `ORG_CHANGE`, `FORM_PUBLISH`, `WORKFLOW_CHANGE`, `BRANDING_CHANGE`, `LLM_KEY_CHANGE`, `LOG_PURGE` *(danh mục đầy đủ ở `06` §5.12)* | — | `tenant_audit_logs.action` |
+| Loại thao tác | Thẻ | 🔒 | Liệt kê | 16 giá trị: `LOGIN`, `LOGOUT`, `USER_CREATE`, `USER_IMPORT`, `USER_LOCK`, `USER_RESET_PASSWORD`, `USER_EXPORT_DATA`, `USER_ANONYMIZE`, `ROLE_CHANGE`, `PERMISSION_CHANGE`, `ORG_CHANGE`, `FORM_PUBLISH`, `WORKFLOW_CHANGE`, `BRANDING_CHANGE`, `LLM_KEY_CHANGE`, `LOG_PURGE` *(danh mục đầy đủ ở `06` §5.11)* | — | `tenant_audit_logs.action` |
 | Đối tượng bị tác động | Nhãn, nhấp được | 🔒 | Chuỗi | — | — | `tenant_audit_logs.target_type`, `target_id` |
 | Nội dung thay đổi | Khối gập mở, dạng **trước → sau** | 🔒 | Chuỗi | — | — | `tenant_audit_logs.detail` |
 | Địa chỉ truy cập | Cột ẩn, bật được | 🔒 | Chuỗi | — | — | `tenant_audit_logs.ip_address` |
@@ -6640,7 +6472,7 @@ Mỗi dòng gồm ba tầng thông tin: **mã đơn và trạng thái** · **lo�
 | **Tên** | Chi tiết đơn và dòng thời gian |
 | **Role truy cập** | Người dùng nội bộ |
 | **Quyền yêu cầu** | Một trong `TICKET_VIEW_OWN` / `TICKET_VIEW_DEPT` / `TICKET_VIEW_ALL` để xem; các quyền xử lý riêng cho từng hành động |
-| **FR / UC** | FR-49, FR-50, FR-52, FR-54, FR-55, FR-57, FR-47, FR-58, FR-81 · UC-F05, UC-F06, UC-F07, UC-F09, UC-F10, UC-F12, UC-I06 |
+| **FR / UC** | FR-49, FR-50, FR-52, FR-54, FR-57, FR-47, FR-81 · UC-F05, UC-F06, UC-F07, UC-F09, UC-F12, UC-I06 |
 | **Mục đích** | **Màn hình trung tâm của toàn Hệ thống.** Gom ba việc: xem dữ liệu đơn, xem tiến độ từng bước với đầy đủ *ai xử lý, khi nào, ý kiến gì*, và thực hiện 8 hành động xử lý. Đây là câu trả lời trực tiếp cho hai vấn đề đầu tiên ở §1.3 — *không tra cứu được lịch sử* và *không biết đơn đang nằm ở đâu* |
 
 **b. Điều kiện truy cập**
@@ -6660,7 +6492,7 @@ Mỗi dòng gồm ba tầng thông tin: **mã đơn và trạng thái** · **lo�
 │ ⚡ BẠN ĐANG GIỮ BƯỚC NÀY — Bước 2/3 Ban Giám Đốc duyệt          │
 │    Hạn xử lý 17/09 09:12 · đã quá 1 ngày                        │
 │  [✓ Duyệt] [✕ Từ chối] [↺ Yêu cầu hiệu chỉnh] [→ Chuyển tiếp]  │
-│                                          [⋯ Xin chuyển việc]     │
+│                                                                  │
 ├──────────────────────────────────────────────────────────────────┤
 │ [Nội dung đơn]  [Tiến độ xử lý]  [Tệp đính kèm (1)]             │
 ├──────────────────────────────────────────────────────────────────┤
@@ -6749,9 +6581,7 @@ Trên điện thoại, khối hành động **neo cố định ở đáy màn h�
 | **Yêu cầu hiệu chỉnh** | `TICKET_APPROVE` **và** là người được giao **và** `revision_count < 3` | Mở **SCR-54-M3** | Xem SCR-54-M3 | Đã đủ 3 lần → nút vẫn hiện nhưng cảnh báo trước rằng đơn sẽ tự chuyển sang bị từ chối (BR-62) |
 | **Chuyển tiếp / Trình cấp trên** | `TICKET_FORWARD` **và** là người được giao | Mở **SCR-54-M4** | Xem SCR-54-M4 | — |
 | **Ghi đè người xử lý** | `TICKET_REASSIGN` **và** là trưởng đơn vị của người đang giữ bước | Mở **SCR-54-M5** | Xem SCR-54-M5 | — |
-| **Thu hồi đơn** | Là người gửi **và** `status = PENDING` **và** **chưa bước nào được xử lý** | Mở **SCR-54-M6** | Xem SCR-54-M6 | Đã có bước được duyệt → nút không render, thay bằng nút *Đề nghị huỷ* (FR-47 kịch bản 2, BR-54) |
-| **Đề nghị huỷ đơn** | `TICKET_CANCEL` **và** là người gửi **và** `status = PENDING` **và** đã có ít nhất một bước được xử lý | Mở **SCR-54-M7** | Xem SCR-54-M7 | — |
-| **Xin chuyển việc được giao** | Là người được giao bước hiện tại | Mở **SCR-54-M8** | Xem SCR-54-M8 | — |
+| **Thu hồi đơn** | Là người gửi **và** `status = PENDING` **và** **chưa bước nào được xử lý** | Mở **SCR-54-M6** | Xem SCR-54-M6 | Đã có bước được duyệt → nút không render (FR-47 kịch bản 2, BR-54) |
 | **Sửa và gửi lại** | Là người gửi **và** `status = REVISION_REQUESTED` | Mở SCR-55 | Mở SCR-55 | — |
 | **Nhận việc** | Bước hiện tại ở **hàng đợi chung** **và** người dùng thuộc nhóm ứng viên | Đặt `assignee_user_id` = người này, `status = IN_PROGRESS`, ghi `started_at` | Việc thuộc về người này; những người khác không còn thấy trong hàng đợi | Người khác đã nhận trước → **MSG-97** |
 | **Tải tệp đính kèm** | Xem được đơn | Trả tệp về | Tải tệp về đúng nội dung | Đường dẫn tệp của tenant khác → từ chối truy cập (FR-57 kịch bản 3, NFR-10) |
@@ -6800,8 +6630,8 @@ Trên điện thoại, khối hành động **neo cố định ở đáy màn h�
 
 | Chiều | Màn hình |
 |---|---|
-| **Đến từ** | SCR-53 · SCR-07 khi nhấp thông báo · SCR-29 · SCR-52 sau khi gửi · SCR-55 sau khi gửi lại · SCR-56 · SCR-58 sau khi nhận việc · ô tìm kiếm toàn cục trên SCR-08 |
-| **Đi tới** | SCR-55 · SCR-52 · SCR-53 · 8 popup SCR-54-M1 → M8 · SCR-64-M1 từ khối *Tài liệu liên quan* |
+| **Đến từ** | SCR-53 · SCR-07 khi nhấp thông báo · SCR-29 · SCR-52 sau khi gửi · SCR-55 sau khi gửi lại · SCR-58 sau khi nhận việc · ô tìm kiếm toàn cục trên SCR-08 |
+| **Đi tới** | SCR-55 · SCR-52 · SCR-53 · 6 popup SCR-54-M1 → M6 · SCR-64-M1 từ khối *Tài liệu liên quan* |
 
 ---
 
@@ -6899,7 +6729,7 @@ Trên điện thoại, khối hành động **neo cố định ở đáy màn h�
 
 | Hành động | Xử lý | Thành công | Thất bại |
 |---|---|---|---|
-| **Xác nhận ghi đè** | Cập nhật `ticket_steps.assignee_user_id`; ghi `ticket_approval_logs` hành động `REASSIGN` kèm người cũ, người mới và lý do | Người nhận mới thấy việc trong danh sách chờ; **dòng thời gian ghi nhận hành động ghi đè và người thực hiện** (FR-54 kịch bản 1); người nhận nhận **NOTI-01**; người bị ghi đè nhận thông báo | Người nhận không thuộc đơn vị mình phụ trách → **MSG-100** (BR-66) |
+| **Xác nhận ghi đè** | Cập nhật `ticket_steps.assignee_user_id`; ghi `ticket_approval_logs` hành động `REASSIGN` kèm người cũ, người mới và lý do | Người nhận mới thấy việc trong danh sách chờ; **dòng thời gian ghi nhận hành động ghi đè và người thực hiện** (FR-54 kịch bản 1); người nhận nhận **NOTI-01**; người bị ghi đè nhận **NOTI-11** | Người nhận không thuộc đơn vị mình phụ trách → **MSG-100** (BR-66) |
 
 ---
 
@@ -6917,50 +6747,9 @@ Trên điện thoại, khối hành động **neo cố định ở đáy màn h�
 
 | Hành động | Xử lý | Thành công | Thất bại |
 |---|---|---|---|
-| **Xác nhận thu hồi** | Xoá các `ticket_steps` chưa xử lý; đặt `tickets.status = RECALLED`; giữ `ticket_code` đã sinh; ghi `ticket_approval_logs` hành động `RECALL` | Đơn chuyển sang trạng thái **đã thu hồi**; **người được giao không còn thấy trong danh sách chờ** (FR-47 kịch bản 1) | Bước 1 đã được duyệt → **MSG-101**: *"Đơn đã được xử lý nên không thu hồi được. Bạn có thể gửi **đề nghị huỷ** để người đang giữ đơn quyết định."* kèm nút mở SCR-54-M7 (FR-47 kịch bản 2, BR-54) |
+| **Xác nhận thu hồi** | Xoá các `ticket_steps` chưa xử lý; đặt `tickets.status = RECALLED`; giữ `ticket_code` đã sinh; ghi `ticket_approval_logs` hành động `RECALL` | Đơn chuyển sang trạng thái **đã thu hồi**; **người được giao không còn thấy trong danh sách chờ** (FR-47 kịch bản 1) | Bước 1 đã được duyệt → **MSG-101**: *"Đơn đã được xử lý nên không thu hồi được."* (FR-47 kịch bản 2, BR-54) |
 
 > **Trạng thái `RECALLED`** *(CH-17)*. Đơn ở trạng thái này người gửi **vẫn sửa và gửi lại được** như đơn nháp, nhưng lọc riêng được ở SCR-53 và đếm riêng được ở báo cáo SCR-59 — thứ mà phương án dùng lại `DRAFT` không làm được.
-
----
-
-#### SCR-54-M7 — Đề nghị huỷ đơn 📱
-
-| | |
-|---|---|
-| **Mở từ** | SCR-54 · SCR-54-M6 khi không thu hồi được · **FR** FR-58 · BR-54 · quyền `TICKET_CANCEL` (CH-05) |
-| **Điều kiện hiển thị** | Là người gửi · `status = PENDING` · **đã có ít nhất một bước được xử lý** |
-
-| Trường | Control | Bắt buộc | Validation | Nguồn |
-|---|---|:---:|---|---|
-| Nội dung | Khối chỉ đọc | 🔒 | *"Đơn đã qua {N} bước nên không thu hồi được. Bạn gửi **đề nghị huỷ** để **{tên người đang giữ đơn}** quyết định. Trong lúc chờ, đơn vẫn chạy bình thường."* | — |
-| Lý do đề nghị huỷ | Ô nhập nhiều dòng | ✅ | **Bắt buộc**, 5–2000 ký tự | `ticket_cancel_requests.reason` |
-
-| Hành động | Xử lý | Thành công | Thất bại |
-|---|---|---|---|
-| **Gửi đề nghị huỷ** | Ghi một dòng `ticket_cancel_requests` trạng thái `PENDING` gắn với đơn; ghi `ticket_approval_logs` hành động `CANCEL_REQUEST` | **Người đang giữ đơn nhận NOTI-10** (FR-58 kịch bản 1) và thấy đề nghị ở SCR-56 | Đã có một đề nghị huỷ đang chờ → **MSG-102**; đơn hoá ra chưa bước nào được xử lý → **MSG-114** gợi ý thu hồi; đơn vừa đổi trạng thái → **MSG-34** |
-
-> Bảng `ticket_cancel_requests` (`06` §3.3.26). Trong lúc chờ, **trạng thái đơn vẫn là `PENDING`** — không thêm giá trị *đang chờ quyết định huỷ* vào `TicketStatus`, vì đơn vẫn chạy bình thường như câu nội dung ở trên đã hứa. Mỗi đơn chỉ có tối đa một đề nghị huỷ đang chờ, ràng buộc ngay ở cơ sở dữ liệu.
-
----
-
-#### SCR-54-M8 — Xin chuyển việc được giao 📱
-
-| | |
-|---|---|
-| **Mở từ** | SCR-54 · **FR** FR-55 · UC-F10 |
-| **Điều kiện hiển thị** | Là người được giao bước hiện tại |
-
-| Trường | Control | Bắt buộc | Validation | Nguồn |
-|---|---|:---:|---|---|
-| Nội dung | Khối chỉ đọc | 🔒 | *"Gửi đề nghị chuyển việc này cho người khác. **{tên trưởng đơn vị}** sẽ quyết định chấp thuận hay không. Trong lúc chờ, việc vẫn thuộc về bạn."* | — |
-| Người đề xuất nhận | Ô tìm người có gợi ý | ⬜ | Người trong cùng đơn vị; đang `ACTIVE`; khác chính mình. Bỏ trống nghĩa là để trưởng đơn vị tự chọn | `ticket_transfer_requests.proposed_user_id` |
-| Lý do | Ô nhập nhiều dòng | ✅ | **Bắt buộc**, 5–2000 ký tự | `ticket_transfer_requests.reason` |
-
-| Hành động | Xử lý | Thành công | Thất bại |
-|---|---|---|---|
-| **Gửi đề nghị** | Ghi một dòng `ticket_transfer_requests` trạng thái `PENDING` gắn với bước, người đề nghị, người đề xuất nhận và lý do; ghi `ticket_approval_logs` hành động `TRANSFER_REQUEST` | **Trưởng đơn vị nhận NOTI-09** (FR-55 kịch bản 1) và thấy ở SCR-56 | Bước đã có đề nghị chuyển việc đang chờ → **MSG-115**. Đơn vị chưa gán trưởng → **MSG-103**: *"Đơn vị của bạn chưa có trưởng đơn vị nên chưa ai quyết định được đề nghị này. Vui lòng liên hệ quản trị viên doanh nghiệp."* |
-
-> Bảng `ticket_transfer_requests` (`06` §3.3.25) lưu đủ bước liên quan · người đề nghị · người đề xuất nhận · lý do · người quyết định · người nhận thực tế · kết quả · lý do từ chối · thời điểm. Mỗi bước chỉ có tối đa một đề nghị đang chờ, ràng buộc ngay ở cơ sở dữ liệu.
 
 ---
 
@@ -7053,111 +6842,6 @@ Hai khối đặc thù của màn hình này: **lý do yêu cầu hiệu chỉnh
 **g. Phân trang, sắp xếp, tìm kiếm** — không áp dụng.
 
 **h. Điều hướng** — Đến từ SCR-53, SCR-54, SCR-07. Đi tới SCR-54 sau khi gửi lại, SCR-53 khi huỷ.
-
----
-
-### SCR-56 — Đề nghị chờ tôi quyết định 📱
-
-**a. Thông tin chung**
-
-| | |
-|---|---|
-| **ID** | SCR-56 · **Role** Người dùng nội bộ · **Quyền** `TICKET_REASSIGN` cho đề nghị chuyển việc, `TICKET_CANCEL` cho đề nghị huỷ đơn · **FR / UC** FR-55, FR-58 · UC-F10, UC-F03 mở rộng |
-| **Mục đích** | Gom **hai loại đề nghị cần một người quyết định** vào một nơi, thay vì để chúng lạc trong danh sách thông báo: *đề nghị chuyển việc* (nhân viên xin chuyển việc được giao, trưởng đơn vị quyết) và *đề nghị huỷ đơn* (người gửi xin huỷ, người đang giữ đơn quyết) |
-
-**b. Điều kiện truy cập**
-
-1. Đã đăng nhập.
-2. Có `TICKET_REASSIGN` hoặc `TICKET_CANCEL`. Chỉ có một trong hai → chỉ thấy tab tương ứng.
-3. **Chỉ thấy đề nghị mà mình là người có thẩm quyền quyết định**: là trưởng đơn vị của người đề nghị (chuyển việc), hoặc là người đang giữ đơn (huỷ đơn).
-
-**c. Bố cục**
-
-```
-┌──────────────────────────────────────────────────────────────────┐
-│ Đề nghị chờ tôi quyết định                                       │
-├──────────────────────────────────────────────────────────────────┤
-│ [Chờ quyết định (3)]  [Đã quyết định]                            │
-├──────────────────────────────────────────────────────────────────┤
-│ 🔄 XIN CHUYỂN VIỆC                            gửi 2 giờ trước    │
-│    Lê Văn C xin chuyển việc NGHIPHEP-202609-0038                 │
-│    Bước: Bước 2 Kiểm tra hồ sơ                                   │
-│    Đề xuất giao cho: Phạm Thị D (đang giữ 2 việc)                │
-│    💬 "Em đang xử lý 5 đơn gấp, không kịp hạn 16h hôm nay."      │
-│                          [✓ Chấp thuận]  [✕ Từ chối]            │
-│                                                                  │
-│ 🚫 ĐỀ NGHỊ HUỶ ĐƠN                            gửi hôm qua        │
-│    Lê Thị Linh đề nghị huỷ TAMUNG-202609-0015                    │
-│    Đơn đã qua 1 bước · bạn đang giữ bước 2                       │
-│    💬 "Chuyến công tác đã bị huỷ nên không cần tạm ứng nữa."     │
-│                          [✓ Chấp thuận]  [✕ Từ chối]            │
-└──────────────────────────────────────────────────────────────────┘
-```
-
-**d. Bảng trường dữ liệu**
-
-| Tên hiển thị | Control | Bắt buộc | Kiểu | Validation | Mặc định | Nguồn dữ liệu |
-|---|---|:---:|---|---|---|---|
-| Tab đang chọn | Dải tab kèm số đếm | ✅ | Liệt kê | *Chờ quyết định* · *Đã quyết định* | *Chờ quyết định* | — |
-| Loại đề nghị | Biểu tượng kèm nhãn | 🔒 | Liệt kê | *Xin chuyển việc* hoặc *Đề nghị huỷ đơn* | — | *(dẫn xuất — dòng thuộc `ticket_transfer_requests` hay `ticket_cancel_requests`)* |
-| Người đề nghị | Nhãn kèm ảnh nhỏ | 🔒 | Chuỗi | — | — | `users.full_name` |
-| Đơn liên quan | Nhãn mã đơn, nhấp được | 🔒 | Chuỗi | — | — | `tickets.ticket_code` |
-| Bước liên quan | Nhãn | 🔒 | Chuỗi | Chỉ với đề nghị chuyển việc | — | `ticket_steps.step_name` |
-| Người đề xuất nhận | Nhãn kèm số việc đang tồn | 🔒 | Chuỗi | Chỉ với đề nghị chuyển việc; rỗng → *"Để bạn chọn"* | — | `users.full_name` qua `ticket_transfer_requests.proposed_user_id` |
-| Số bước đã qua | Nhãn phụ | 🔒 | Số | Chỉ với đề nghị huỷ đơn | — | Đếm `ticket_steps` có `status = DONE` *(dẫn xuất)* |
-| Lý do đề nghị | Nhãn trích dẫn | 🔒 | Chuỗi | **Luôn hiển thị đầy đủ** | — | `reason` của bảng đề nghị tương ứng |
-| Thời điểm gửi đề nghị | Nhãn | 🔒 | Ngày giờ | Dạng tương đối dưới 7 ngày | — | `created_at` của bảng đề nghị tương ứng |
-| Trạng thái đề nghị | Thẻ trạng thái | 🔒 | Liệt kê | *Chờ quyết định* · *Đã chấp thuận* · *Đã từ chối* | Chờ quyết định | `status` của bảng đề nghị: `PENDING` · `APPROVED` · `REJECTED` *(giá trị thứ tư `CANCELLED` — đề nghị tự đóng vì bước đã xong hoặc đơn đã kết thúc trước khi được quyết — không hiện ở màn hình này)* |
-| Người quyết định và lý do | Nhãn, chỉ ở tab *Đã quyết định* | 🔒 | Chuỗi | — | — | `users.full_name` qua `decided_by_user_id`; `decision_note` |
-
-> Màn hình dựa trên hai bảng `ticket_transfer_requests` (`06` §3.3.25) và `ticket_cancel_requests` (`06` §3.3.26). Hai bảng dùng chung bốn trạng thái `RequestStatus` (§9.1).
-
-**e. Bảng hành động**
-
-| Nút / sự kiện | Điều kiện hiển thị | Xử lý | Kết quả thành công | Kết quả thất bại |
-|---|---|---|---|---|
-| **Chấp thuận** | Là người có thẩm quyền quyết định đề nghị đó | Mở **SCR-56-M1** | Xem SCR-56-M1 | Đề nghị đã được quyết bởi người khác → **MSG-105** |
-| **Từ chối** | Như trên | Mở **SCR-56-M2** | Xem SCR-56-M2 | Như trên |
-| **Nhấp mã đơn** | Xem được đơn | Mở SCR-54 | Mở SCR-54 | — |
-| **Chuyển tab** | Luôn | Đổi bộ lọc trạng thái đề nghị | Danh sách và số đếm cập nhật | — |
-
-**f. Trạng thái màn hình**
-
-| Trạng thái | Hiển thị |
-|---|---|
-| Đang tải | Khung xương 3 thẻ |
-| Rỗng — tab *Chờ quyết định* | ✅ *"Không có đề nghị nào chờ bạn quyết định."* |
-| Rỗng — tab *Đã quyết định* | *"Bạn chưa quyết định đề nghị nào."* |
-| Lỗi tải | **MSG-50** |
-| Không có quyền nào trong hai quyền | SCR-09 với **MSG-30**; mục menu cũng không render trên SCR-08 |
-
-**g. Phân trang, sắp xếp, tìm kiếm** — 20 dòng mỗi trang. Sắp xếp cố định theo thời điểm gửi đề nghị tăng dần ở tab *Chờ quyết định* (đề nghị chờ lâu nhất lên đầu), và giảm dần ở tab *Đã quyết định*. Không có ô tìm kiếm.
-
-**h. Điều hướng** — Đến từ SCR-08, SCR-29, SCR-07. Đi tới SCR-54, SCR-56-M1, SCR-56-M2.
-
----
-
-#### SCR-56-M1 — Chấp thuận đề nghị
-
-| | |
-|---|---|
-| **Mở từ** | SCR-56 · **FR** FR-55, FR-58 |
-
-| Biến thể | Trường | Xử lý | Kết quả |
-|---|---|---|---|
-| **Chấp thuận chuyển việc** | *Người nhận* — bắt buộc; điền sẵn người được đề xuất, đổi được; **chỉ chọn trong đơn vị mình phụ trách** (BR-66). *Ghi chú* — tuỳ chọn, ≤ 500 ký tự | Trong **một giao dịch**: cập nhật `ticket_steps.assignee_user_id`; đề nghị sang `APPROVED`, ghi người nhận thực tế vào `assigned_user_id`; ghi `ticket_approval_logs` hành động `REASSIGN` | **Việc chuyển sang người mới** (FR-55 kịch bản 2); người nhận mới nhận **NOTI-01**; người đề nghị nhận **NOTI-11** |
-| **Chấp thuận huỷ đơn** | Khối cảnh báo: *"Chấp thuận huỷ đơn **{mã đơn}**? Đơn sẽ kết thúc ngay, **{N} bước còn lại sẽ không được kích hoạt**. Thao tác này không hoàn tác được."* *Ghi chú* — tuỳ chọn | Trong **một giao dịch**: đặt `tickets.status = CANCELLED`, ghi `completed_at`; các bước còn lại chuyển `SKIPPED`; đề nghị sang `APPROVED`; ghi `ticket_approval_logs` hành động `CANCEL` | **Đơn chuyển trạng thái đã huỷ, các bước còn lại không kích hoạt, dòng thời gian ghi đủ đề nghị và quyết định** (FR-58 kịch bản 2); người gửi nhận **NOTI-11** |
-
----
-
-#### SCR-56-M2 — Từ chối đề nghị kèm lý do
-
-| | |
-|---|---|
-| **Mở từ** | SCR-56 · **FR** FR-55, FR-58 |
-| **Trường** | *Lý do từ chối* — **bắt buộc**, 5–2000 ký tự |
-| **Xử lý** | Đề nghị sang `REJECTED`, lưu lý do vào `decision_note`; ghi `ticket_approval_logs` hành động `REQUEST_DECLINED` |
-| **Kết quả** | Đề nghị chuyển việc: **việc vẫn thuộc người cũ**, người đề nghị nhận **NOTI-11** kèm lý do (FR-55 kịch bản 2). Đề nghị huỷ đơn: **đơn chạy tiếp bình thường**, người gửi nhận **NOTI-11** kèm lý do (FR-58 kịch bản 3, BR-54) |
 
 ---
 
@@ -7412,91 +7096,6 @@ Hai khối đặc thù của màn hình này: **lý do yêu cầu hiệu chỉnh
 | Gói không bật mô-đun báo cáo | SCR-09 với **MSG-31**; mục menu không render |
 
 **g. Phân trang, sắp xếp, tìm kiếm** — bảng chi tiết: 20 dòng mỗi trang, mặc định sắp theo tổng số đơn giảm dần; nhấp tiêu đề cột để đổi. Không có ô tìm kiếm tự do.
-
-**h. Điều hướng** — Đến từ SCR-08, SCR-29. Đi tới SCR-53.
-
----
-
-### SCR-60 — Báo cáo thời gian xử lý
-
-**a. Thông tin chung**
-
-| | |
-|---|---|
-| **ID** | SCR-60 · **Role** Tenant Admin, người có `REPORT_VIEW` · **Quyền** `REPORT_VIEW`, thêm `REPORT_EXPORT` để xuất tệp · **FR / UC** FR-64, FR-67 · UC-H03, UC-H06 |
-| **Mục đích** | Trả lời vấn đề số 3 ở §1.3 — *không biết bước nào tắc, ai xử lý chậm*. Thống kê **theo người xử lý** và **theo tổng thời gian đơn**, **không thống kê theo số thứ tự bước** (BR-72, FR-64 kịch bản 2) vì các đơn có số bước khác nhau do điều kiện áp dụng |
-
-**b. Điều kiện truy cập** — Như SCR-59.
-
-**c. Bố cục**
-
-```
-┌──────────────────────────────────────────────────────────────────┐
-│ Báo cáo thời gian xử lý                            [Xuất tệp]    │
-│ Khoảng: [01/09/2026] – [30/09/2026]   [Mẫu đơn ▾] [Đơn vị ▾]    │
-├──────────────────────────────────────────────────────────────────┤
-│ ┌───────────────┐┌───────────────┐┌───────────────┐             │
-│ │ TB toàn đơn   ││ Tỷ lệ từ chối ││ Tỷ lệ yêu cầu │             │
-│ │ 2 ngày 4 giờ  ││    4,1%       ││ hiệu chỉnh:   │             │
-│ │ (268 đơn xong)││               ││    11,8%      │             │
-│ └───────────────┘└───────────────┘└───────────────┘             │
-├──────────────────────────────────────────────────────────────────┤
-│ THEO NGƯỜI XỬ LÝ                                                 │
-│ Người xử lý   │Đơn vị    │Số bước│TB giữ bước│Quá hạn│Tỷ lệ QH  │
-│ Nguyễn Văn A  │Khối KD   │  84   │ 1 ngày 6h │  12   │ 14,3% 🔴 │
-│ Trần Thị B    │Phòng KD  │ 126   │ 4 giờ 20p │   3   │  2,4%    │
-│ Phạm Văn D    │Khối KD   │  62   │ 8 giờ 10p │   5   │  8,1%    │
-├──────────────────────────────────────────────────────────────────┤
-│ PHÂN BỐ THỜI GIAN XỬ LÝ TOÀN ĐƠN                                 │
-│ Dưới 1 ngày  ████████ 112                                        │
-│ 1–3 ngày     ██████ 94                                           │
-│ 3–7 ngày     ███ 48                                              │
-│ Trên 7 ngày  █ 14                                                │
-└──────────────────────────────────────────────────────────────────┘
-```
-
-**d. Bảng trường dữ liệu**
-
-| Tên hiển thị | Control | Bắt buộc | Kiểu | Validation | Mặc định | Nguồn dữ liệu |
-|---|---|:---:|---|---|---|---|
-| Khoảng thời gian | Chọn khoảng ngày kèm nút nhanh | ✅ | Ngày | Ngày đầu ≤ ngày cuối; ≤ 24 tháng | Tháng hiện tại | `tickets.completed_at` |
-| Bộ lọc mẫu đơn | Danh sách chọn nhiều | ⬜ | Tham chiếu | — | Tất cả | `tickets.form_id` |
-| Bộ lọc đơn vị | Cây chọn nhiều | ⬜ | Tham chiếu | Chỉ đơn vị trong phạm vi quyền | Tất cả trong phạm vi | `users.department_id` |
-| Thời gian xử lý trung bình toàn đơn | Thẻ số lớn | 🔒 | Chuỗi | Trung bình của `completed_at − submitted_at`, **chỉ tính đơn đã kết thúc**; hiển thị dạng *N ngày M giờ* | — | *(dẫn xuất)* |
-| Số đơn đã hoàn tất | Nhãn phụ | 🔒 | Số | — | — | Đếm `tickets` có `completed_at` khác rỗng *(dẫn xuất)* |
-| Tỷ lệ từ chối | Thẻ phần trăm | 🔒 | Phần trăm | = đơn `REJECTED` ÷ đơn đã kết thúc | — | *(dẫn xuất)* |
-| Tỷ lệ yêu cầu hiệu chỉnh | Thẻ phần trăm | 🔒 | Phần trăm | = đơn có `revision_count > 0` ÷ tổng số đơn trong khoảng | — | `tickets.revision_count` *(dẫn xuất)* |
-| Người xử lý | Cột trong bảng, nhấp được | 🔒 | Chuỗi | — | — | `users.full_name` qua `ticket_steps.assignee_user_id` |
-| Đơn vị của người xử lý | Cột trong bảng | 🔒 | Chuỗi | — | — | `departments.dept_name` |
-| Số bước đã xử lý | Cột trong bảng | 🔒 | Số | Đếm `ticket_steps` có `status = DONE` giao cho người đó | — | *(dẫn xuất)* |
-| Thời gian giữ bước trung bình | Cột trong bảng | 🔒 | Chuỗi | Trung bình `completed_at − started_at` của các bước người đó xử lý | — | *(dẫn xuất)* |
-| Số bước quá hạn | Cột trong bảng | 🔒 | Số | Đếm bước có `completed_at > due_date` | — | *(dẫn xuất)* |
-| Tỷ lệ quá hạn | Cột trong bảng kèm màu | 🔒 | Phần trăm | Từ 10% trở lên → đánh dấu cảnh báo | — | *(dẫn xuất)* |
-| Người xử lý theo uỷ quyền | Chú giải trong ô người xử lý | 🔒 | Chuỗi | Bước xử lý theo uỷ quyền tính cho **người thực hiện thật**, chú giải ghi thêm *"thay mặt {tên}"* | — | `ticket_steps.delegated_from_user_id` |
-| Phân bố thời gian xử lý | Biểu đồ thanh ngang | 🔒 | Chuỗi số | Bốn khoảng: dưới 1 ngày · 1–3 ngày · 3–7 ngày · trên 7 ngày | — | *(dẫn xuất)* |
-
-> **Không có bảng thống kê theo số thứ tự bước.** Đơn nghỉ 2 ngày có 1 bước, đơn nghỉ 10 ngày có 2 bước — *bước 2* của hai đơn này là hai việc khác nhau, gộp lại sẽ ra số vô nghĩa (BR-72, FR-64 kịch bản 2).
-
-**e. Bảng hành động**
-
-| Nút / sự kiện | Điều kiện hiển thị | Xử lý | Kết quả thành công | Kết quả thất bại |
-|---|---|---|---|---|
-| **Áp dụng bộ lọc** | Luôn | Tính lại số liệu trong phạm vi quyền | Thẻ, bảng, biểu đồ cập nhật | Khoảng không hợp lệ → lỗi dưới ô |
-| **Nhấp tên người xử lý** | `TICKET_VIEW_*` | Mở SCR-53 đã lọc các đơn người đó từng xử lý trong khoảng | Mở SCR-53 | — |
-| **Nhấp một thanh phân bố** | Luôn | Mở SCR-53 đã lọc theo khoảng thời gian xử lý đó | Mở SCR-53 | — |
-| **Xuất tệp bảng tính** | `REPORT_EXPORT` | Xuất đúng dữ liệu đang hiển thị | Tải tệp về gồm 3 trang tính: tổng hợp · theo người xử lý · phân bố | Không có quyền → từ chối ở tầng máy chủ |
-
-**f. Trạng thái màn hình**
-
-| Trạng thái | Hiển thị |
-|---|---|
-| Đang tải | Khung xương thẻ và bảng |
-| Rỗng — chưa có đơn nào hoàn tất trong khoảng | *"Chưa có đơn nào hoàn tất trong khoảng thời gian đã chọn. Báo cáo thời gian xử lý chỉ tính trên đơn đã kết thúc."* |
-| Rỗng — bảng người xử lý trống | *"Chưa có bước nào được xử lý trong khoảng này."* |
-| Lỗi tải | **MSG-50** |
-| Không có `REPORT_VIEW` | SCR-09 với **MSG-30** |
-
-**g. Phân trang, sắp xếp, tìm kiếm** — bảng người xử lý: 20 dòng mỗi trang, mặc định sắp theo tỷ lệ quá hạn giảm dần để người tắc việc nhất lên đầu; nhấp tiêu đề cột để đổi.
 
 **h. Điều hướng** — Đến từ SCR-08, SCR-29. Đi tới SCR-53.
 
@@ -7864,7 +7463,7 @@ Màn hình hỏi đáp có các trạng thái mà màn hình nhập liệu thôn
 |---|---|:---:|---|---|
 | Tên tài liệu | Tiêu đề popup | 🔒 | — | `knowledge_documents.doc_name` |
 | Vị trí | Nhãn dưới tiêu đề | 🔒 | *Chương › Mục › Điều* và **trang N** với PDF; DOCX và TXT không có trang; bảng tính ghi tên trang tính | `knowledge_chunks.section_path`, `page_from` |
-| Đoạn trích | Khối văn bản, phần được dùng để trả lời được tô sáng | 🔒 | Tối đa 1.500 ký tự. Mở từ một câu trả lời → là **bản chụp tại thời điểm trả lời**, không đổi khi tài liệu được thay sau đó. Mở từ khối gợi ý → là đoạn hiện hành | `chat_messages.sources` — bản chụp `excerpt`, `highlight`, `fileGeneration` (`06` §3.3.31); mở từ khối gợi ý thì `knowledge_chunks.content` |
+| Đoạn trích | Khối văn bản, phần được dùng để trả lời được tô sáng | 🔒 | Tối đa 1.500 ký tự. Mở từ một câu trả lời → là **bản chụp tại thời điểm trả lời**, không đổi khi tài liệu được thay sau đó. Mở từ khối gợi ý → là đoạn hiện hành | `chat_messages.sources` — bản chụp `excerpt`, `highlight`, `fileGeneration` (`06` §3.3.29); mở từ khối gợi ý thì `knowledge_chunks.content` |
 | Phạm vi tài liệu | Thẻ | 🔒 | Như SCR-61 | `knowledge_documents.scope_type` |
 
 | Hành động | Xử lý | Thành công | Thất bại |
@@ -8135,7 +7734,7 @@ Trên điện thoại, popup mở toàn màn hình.
 
 | Nội dung | Quy ước |
 |---|---|
-| **Mã** | **121 mã**, đánh số `MSG-01` → `MSG-137` theo nhóm. Mỗi nhóm chừa sẵn khoảng trống để bổ sung về sau, nên **dãy số có ngắt quãng**. Mã **không tái sử dụng** |
+| **Mã** | **116 mã**, đánh số `MSG-01` → `MSG-137` theo nhóm. Mỗi nhóm chừa sẵn khoảng trống để bổ sung về sau, nên **dãy số có ngắt quãng**. Mã **không tái sử dụng** |
 | **Nhóm** | 01–09 thành công · 10–19 xác thực · 20–29 mật khẩu · 30–39 quyền và truy cập · 40–49 hạn mức · 50–59 lỗi hệ thống và dịch vụ ngoài · 60–69 ràng buộc dữ liệu nền tảng · 70–89 ràng buộc dữ liệu tenant · 90–117 ràng buộc nghiệp vụ quy trình và đơn từ *(kéo dài qua 109 từ CH-21)* · 118–137 tri thức và trợ lý ảo *(mục 15.11)* |
 | **Kiểu hiển thị** | **Thành công** dải xanh tự ẩn sau 4 giây · **Cảnh báo** dải vàng, người dùng tự đóng · **Lỗi** dải đỏ, người dùng tự đóng · **Chặn** hộp thoại, phải bấm nút mới đóng · **Tại chỗ** hiện ngay dưới ô nhập gây lỗi |
 | **Ngôn ngữ** | Mọi thông điệp có bản tiếng Việt và tiếng Anh, đổi theo `users.language` (FR-78, NFR-25) |
@@ -8191,9 +7790,9 @@ Trên điện thoại, popup mở toàn màn hình.
 | **MSG-31** | Chặn | *"Gói dịch vụ của doanh nghiệp không bao gồm mô-đun **{tên mô-đun}**. Vui lòng liên hệ bộ phận hỗ trợ để nâng gói."* (NT-23) | SCR-09 |
 | **MSG-32** | Chặn | *"Không tìm thấy nội dung bạn yêu cầu. Nội dung có thể đã bị xoá hoặc bạn không có quyền xem."* | SCR-09 |
 | **MSG-33** | Cảnh báo | *"Nội dung của thông báo này không còn truy cập được."* | SCR-07 |
-| **MSG-34** | Cảnh báo | *"{Đối tượng} **{tên}** đang ở trạng thái **{trạng thái}** nên không thực hiện được thao tác này. Tải lại trang để xem trạng thái mới."* — **mã chung** khi người khác vừa đổi trạng thái bản ghi hoặc thao tác không áp dụng cho trạng thái hiện tại | Khuôn chuẩn §13.4 · SCR-18, SCR-19, SCR-51, SCR-52, SCR-54-M7, SCR-66 |
+| **MSG-34** | Cảnh báo | *"{Đối tượng} **{tên}** đang ở trạng thái **{trạng thái}** nên không thực hiện được thao tác này. Tải lại trang để xem trạng thái mới."* — **mã chung** khi người khác vừa đổi trạng thái bản ghi hoặc thao tác không áp dụng cho trạng thái hiện tại | Khuôn chuẩn §13.4 · SCR-18, SCR-19, SCR-51, SCR-52, SCR-66 |
 
-> ⚠️ **MSG-32 dùng chung cho ba trường hợp**: đối tượng không tồn tại · đối tượng đã bị xoá · đối tượng thuộc tenant khác. **Phân biệt ba trường hợp này là một lỗ hổng cô lập** — người dùng tenant A sẽ dò được định danh nào tồn tại ở tenant B (NT-02, FR-76 kịch bản 2).
+> ⚠️ **MSG-32 dùng chung cho ba trường hợp**: đối tượng không tồn tại · đối tượng đã bị xoá · đối tượng thuộc tenant khác. **Phân biệt ba trường hợp này là một lỗ hổng cô lập** — người dùng tenant A sẽ dò được định danh nào tồn tại ở tenant B (NT-02, NFR-10).
 
 ## 15.5. Nhóm hạn mức — MSG-40 → MSG-49
 
@@ -8276,11 +7875,8 @@ Trên điện thoại, popup mở toàn màn hình.
 | **MSG-98** | Chặn | *"Không chuyển tiếp cho **{họ tên}** được vì người này đã xử lý đơn ở bước {tên bước} trước đó. Quy tắc này ngăn tình trạng đơn bị đùn đẩy vòng tròn."* (BR-59, NT-16) | SCR-54-M4 |
 | **MSG-99** | Chặn | *"Không chuyển tiếp cho **{họ tên}** được vì người này có thứ bậc chức danh thấp hơn bạn và không phải cấp trên của bạn trong cây tổ chức."* (BR-60) | SCR-54-M4 |
 | **MSG-100** | Chặn | *"Không ghi đè được cho **{họ tên}** vì người này không thuộc đơn vị bạn phụ trách."* (BR-66) | SCR-54-M5 |
-| **MSG-101** | Chặn | *"Đơn đã được xử lý nên không thu hồi được. Bạn có thể gửi **đề nghị huỷ** để **{họ tên người đang giữ đơn}** quyết định."* Kèm nút mở SCR-54-M7 (BR-54, FR-47 kịch bản 2) | SCR-54-M6 |
-| **MSG-102** | Chặn | *"Đơn này đã có một đề nghị huỷ đang chờ **{họ tên}** quyết định."* | SCR-54-M7 |
-| **MSG-103** | Chặn | *"Đơn vị của bạn chưa có trưởng đơn vị nên chưa ai quyết định được đề nghị này. Vui lòng liên hệ quản trị viên doanh nghiệp."* | SCR-54-M8 |
+| **MSG-101** | Chặn | *"Đơn đã được xử lý nên không thu hồi được."* (BR-54, FR-47 kịch bản 2) | SCR-54-M6 |
 | **MSG-104** | Cảnh báo | *"Đơn này không còn ở trạng thái cần hiệu chỉnh. Trạng thái hiện tại: {trạng thái}."* | SCR-55 |
-| **MSG-105** | Cảnh báo | *"Đề nghị này vừa được **{họ tên}** {chấp thuận / từ chối} lúc {thời điểm}."* | SCR-56 |
 | **MSG-106** | Tại chỗ | *"Bạn không thể uỷ quyền cho chính mình."* | SCR-57 |
 | **MSG-107** | Tại chỗ | *"Ngày kết thúc phải bằng hoặc sau ngày bắt đầu."* | SCR-57 |
 | **MSG-108** | Chặn | *"Khoảng thời gian này chồng lấn với uỷ quyền đang có ({từ ngày} – {đến ngày}, uỷ quyền cho {họ tên}). Mỗi khoảng thời gian chỉ uỷ quyền cho một người."* | SCR-57 |
@@ -8289,8 +7885,6 @@ Trên điện thoại, popup mở toàn màn hình.
 | **MSG-111** | Chặn | *"Tệp vượt giới hạn: tối đa **500 dòng** và **2 MB** cho một lần nhập. Hãy chia thành nhiều tệp nhỏ hơn."* | SCR-65 |
 | **MSG-112** | Chặn | *"Tệp có **{X}** dòng hợp lệ nhưng gói dịch vụ của bạn chỉ còn **{K}** suất người dùng (đang dùng {N}/{M}). **Chưa tài khoản nào được tạo.** Hãy giảm số dòng hoặc nâng gói dịch vụ."* (FR-80 kịch bản 3, FR-74) | SCR-65 |
 | **MSG-113** | Chặn | *"{Đối tượng} chưa đủ điều kiện {thao tác}: còn {N} mục chưa đạt."* Kèm danh sách từng mục chưa đạt và liên kết sửa | SCR-40-M1, SCR-46-M1 |
-| **MSG-114** | Chặn | *"Đơn chưa được ai xử lý nên bạn có thể **thu hồi** trực tiếp thay vì gửi đề nghị huỷ."* Kèm nút mở SCR-54-M6 *(chiều ngược của MSG-101)* | SCR-54-M7 |
-| **MSG-115** | Chặn | *"Bước này đã có một đề nghị chuyển việc đang chờ **{họ tên}** quyết định."* | SCR-54-M8 |
 | **MSG-116** | Chặn | *"Loại đơn **{tên mẫu đơn}** đã dùng hết 9.999 số thứ tự của tháng {tháng/năm}. Vui lòng liên hệ quản trị viên doanh nghiệp."* (BR-49) | SCR-52 |
 | **MSG-117** | Chặn | *"Huỷ đơn **{mã đơn}**? Đơn sẽ chuyển sang *đã huỷ* và không gửi lại được nữa. **{họ tên}** — người yêu cầu hiệu chỉnh — sẽ nhận thông báo."* Hai nút **Huỷ đơn** · **Quay lại** *(UC-F08 A2)* | SCR-55 |
 
@@ -8648,7 +8242,7 @@ Một đơn bạn đang giữ đã quá hạn xử lý.
 
     [ XỬ LÝ NGAY ]
 
-Nếu bạn không thể xử lý, hãy dùng chức năng xin chuyển việc
+Nếu bạn không thể xử lý, hãy báo trưởng đơn vị để giao lại
 hoặc khai uỷ quyền.
 
 Trân trọng,
@@ -8659,7 +8253,7 @@ Trân trọng,
 
 ## 16.3. Danh mục thông báo trong ứng dụng — NOTI-01 → NOTI-13
 
-Ánh xạ một–một với 13 giá trị `NotificationType` ở mục 9.1. Người nhận và nơi phát sinh của NOTI-09 → NOTI-13 ở §16.4.
+Ánh xạ một–một với 11 giá trị `NotificationType` ở mục 9.1 — NOTI-09, NOTI-10 đã bỏ cùng đề nghị chuyển việc, đề nghị huỷ đơn; mã không tái sử dụng. Người nhận và nơi phát sinh của NOTI-11 → NOTI-13 ở §16.4.
 
 | Mã | `notifications.type` | Tiêu đề | Nội dung | Liên kết tới | Thư kèm theo |
 |---|---|---|---|---|---|
@@ -8671,32 +8265,28 @@ Trân trọng,
 | **NOTI-06** | `TICKET_OVERDUE` | *Đơn {mã đơn} {sắp / đã} quá hạn* | *"Bước {tên bước} · hạn {thời điểm} · {còn N giờ / quá hạn N ngày}"* | SCR-54 | MAIL-09 |
 | **NOTI-07** | `ACCOUNT_CREATED` | *Tài khoản của bạn đã sẵn sàng* | *"Chào mừng bạn tới {tên doanh nghiệp}. Hãy đổi mật khẩu trong lần đăng nhập đầu tiên."* | SCR-06 | MAIL-07 |
 | **NOTI-08** | `INVOICE_CREATED` | *Hoá đơn {số hoá đơn} — hạn thanh toán {ngày}* | *"Gói {tên gói} · {số tiền} VND · kỳ {từ ngày} – {đến ngày}"* | SCR-19 | MAIL-08 |
-| **NOTI-09** | `TRANSFER_REQUESTED` | *{họ tên} xin chuyển việc đơn {mã đơn}* | *"Bước {tên bước} · đề xuất giao cho {họ tên người được đề xuất / Để bạn chọn} · Lý do: {trích 100 ký tự đầu}"* | SCR-56 | — |
-| **NOTI-10** | `CANCEL_REQUESTED` | *{họ tên} đề nghị huỷ đơn {mã đơn}* | *"Đơn đã qua {N} bước. Lý do: {trích 100 ký tự đầu}. Trong lúc chờ bạn quyết định, đơn vẫn chạy bình thường."* | SCR-56 | — |
-| **NOTI-11** | `REQUEST_DECIDED` | *Đề nghị {chuyển việc / huỷ} đơn {mã đơn} đã được {chấp thuận / từ chối}* | Chấp thuận chuyển việc: *"{họ tên} đã giao việc này cho {họ tên người nhận}."* · Chấp thuận huỷ: *"Đơn đã được huỷ."* · Từ chối: *"{họ tên} từ chối. Lý do: {trích 100 ký tự đầu}"* | SCR-54 | — |
+| **NOTI-11** | `REQUEST_DECIDED` | *Việc ở đơn {mã đơn} đã được giao cho người khác* | *"{họ tên} đã giao việc này cho {họ tên người nhận}."* | SCR-54 | — |
 | **NOTI-12** | `CONFIG_WARNING` | *Cảnh báo cấu hình — đơn {mã đơn} cần bạn xử lý* | Không giải được người xử lý (BR-46): *"Bước {tên bước} của quy trình {tên quy trình} không tìm được người xử lý hợp lệ nên được giao cho bạn. Hãy kiểm tra người duyệt và người nhận dự phòng của bước."* · Chạm trần 7 bước (BR-51): *"Đơn đã chạm giới hạn 7 bước nên dừng lại chờ bạn can thiệp."* | SCR-54 | — |
 | **NOTI-13** | `TICKET_CANCELLED` | *Đơn {mã đơn} đã bị người gửi huỷ* | *"{họ tên người gửi} huỷ đơn thay vì sửa theo yêu cầu hiệu chỉnh của bạn lúc {thời điểm}."* — gửi người đã yêu cầu hiệu chỉnh (UC-F08 A2, SCR-55 *Huỷ đơn*) | SCR-54 | — |
 
-> **`INVOICE_CREATED`** *(CH-23, BR-88)*. Bảng `notifications` (`06` §3.3.27) lưu số hoá đơn ở cột `ref_code` **dạng chuỗi** — hai vùng dữ liệu khác nhau không đặt khoá ngoại với nhau được.
+> **`INVOICE_CREATED`** *(CH-23, BR-88)*. Bảng `notifications` (`06` §3.3.25) lưu số hoá đơn ở cột `ref_code` **dạng chuỗi** — hai vùng dữ liệu khác nhau không đặt khoá ngoại với nhau được.
 >
 > **NOTI-08 do chính phiên làm việc của tenant sinh ra**, không phải do phạm vi nền tảng ghi vào: khi Tenant Admin đăng nhập, phiên đó tra Master DB xem có hoá đơn nào chưa được báo rồi tự ghi thông báo vào vùng dữ liệu của mình. Cơ chế đầy đủ ở **thuật toán §5.8**. Hệ quả: thông báo xuất hiện ở **lần truy cập kế tiếp** của Tenant Admin, còn thư MAIL-08 vẫn gửi ngay lúc lập hoá đơn.
 
-## 16.4. Người nhận và nơi phát sinh — NOTI-09 → NOTI-13
+## 16.4. Người nhận và nơi phát sinh — NOTI-11 → NOTI-13
 
-Bốn tình huống dưới đây **cần thông báo trong ứng dụng theo FR-59 và BR-68**:
+Hai tình huống dưới đây **cần thông báo trong ứng dụng theo FR-59 và BR-68**:
 
 | Mã | Tình huống | Người nhận | Nơi phát sinh | FR / BR |
 |---|---|---|---|---|
-| **NOTI-09** | Nhận đề nghị chuyển việc chờ quyết định | Trưởng đơn vị của người đề nghị | SCR-54-M8 *Gửi đề nghị* | FR-55 |
-| **NOTI-10** | Nhận đề nghị huỷ đơn chờ quyết định | Người đang giữ đơn | SCR-54-M7 *Gửi đề nghị huỷ* | FR-58 |
-| **NOTI-11** | Đề nghị của mình đã được quyết định | Người đã gửi đề nghị | SCR-56-M1, SCR-56-M2 | FR-55, FR-58 |
+| **NOTI-11** | Việc mình đang giữ bị ghi đè sang người khác | Người giữ bước trước khi ghi đè | SCR-54-M5 *Xác nhận ghi đè* | FR-54 |
 | **NOTI-12** | Đơn được đẩy lên Tenant Admin kèm cảnh báo cấu hình | Tenant Admin | Phân công không giải được ai (§5.2 `duPhong`) · đơn chạm trần 7 bước (SCR-52 *Gửi đơn*) | BR-46, BR-51 |
 
 > **NOTI-12 không lẫn vào NOTI-01.** Khi đơn rơi về Tenant Admin vì lỗi cấu hình, Tenant Admin nhận **NOTI-12 thay vì NOTI-01** — đây là cảnh báo cần sửa cấu hình quy trình, không phải một việc được giao thông thường.
 >
-> **NOTI-13** *(UC-F08 A2)*: người gửi tự huỷ đơn đang chờ hiệu chỉnh ở SCR-55 → người đã yêu cầu hiệu chỉnh nhận NOTI-13. Không loại nào trong 12 loại cũ khớp *"đơn bị người gửi huỷ"* — NOTI-11 chỉ nói về đề nghị đã được quyết định. Cũng chỉ có bản trong ứng dụng.
+> **NOTI-13** *(UC-F08 A2)*: người gửi tự huỷ đơn đang chờ hiệu chỉnh ở SCR-55 → người đã yêu cầu hiệu chỉnh nhận NOTI-13. Không loại nào khác khớp *"đơn bị người gửi huỷ"* — NOTI-11 chỉ nói về việc bị ghi đè. Cũng chỉ có bản trong ứng dụng.
 >
-> **Không có mẫu thư riêng.** Năm sự kiện NOTI-09 → NOTI-13 chỉ có bản trong ứng dụng; BR-68 chỉ bắt buộc chiều *có thư thì phải có thông báo trong ứng dụng*, không bắt buộc chiều ngược lại (§16.0).
+> **Không có mẫu thư riêng.** Ba sự kiện NOTI-11 → NOTI-13 chỉ có bản trong ứng dụng; BR-68 chỉ bắt buộc chiều *có thư thì phải có thông báo trong ứng dụng*, không bắt buộc chiều ngược lại (§16.0).
 
 ---
 
@@ -8734,7 +8324,7 @@ Bốn tình huống dưới đây **cần thông báo trong ứng dụng theo FR
 | FR | Tên | Màn hình chính | Màn hình liên quan |
 |---|---|---|---|
 | FR-12 | Đăng nhập phạm vi nền tảng | **SCR-01** | SCR-03, SCR-10 |
-| FR-13 | Đăng nhập phạm vi tenant và xác lập ngữ cảnh | **SCR-02** | SCR-03, SCR-05, SCR-09, SCR-29, SCR-28 |
+| FR-13 | Đăng nhập phạm vi tenant và xác lập ngữ cảnh | **SCR-02** | SCR-03, SCR-05, SCR-09, SCR-29 |
 | FR-15 | Đổi mật khẩu | **SCR-05** | SCR-08, SCR-02 |
 | FR-16 | Quên mật khẩu và đặt lại | **SCR-03**, **SCR-04** | SCR-01, SCR-02, MAIL-02 |
 | FR-17 | Xem và cập nhật hồ sơ cá nhân | **SCR-06** | SCR-08 |
@@ -8784,23 +8374,21 @@ Bốn tình huống dưới đây **cần thông báo trong ứng dụng theo FR
 |---|---|---|---|
 | FR-43 | Tạo và lưu nháp đơn | **SCR-51**, **SCR-52** | SCR-53, SCR-29 |
 | FR-44 | Gửi đơn và sinh mã đơn | **SCR-52** | SCR-54, SCR-53 |
-| FR-47 | Thu hồi đơn đã gửi | **SCR-54-M6** | SCR-54, SCR-53, SCR-54-M7 |
+| FR-47 | Thu hồi đơn đã gửi | **SCR-54-M6** | SCR-54, SCR-53 |
 | FR-48 | Danh sách đơn, tìm kiếm và lọc | **SCR-53** | SCR-54, SCR-29, SCR-08 |
 | FR-49 | Dòng thời gian tiến độ đơn | **SCR-54** tab *Tiến độ xử lý* | SCR-53 |
 | FR-50 | Xử lý bước: duyệt / từ chối / yêu cầu hiệu chỉnh | **SCR-54-M1**, **SCR-54-M2**, **SCR-54-M3** | SCR-54, SCR-53, SCR-55 |
 | FR-52 | Chuyển tiếp hoặc trình cấp trên | **SCR-54-M4** | SCR-54 |
 | FR-53 | Hiệu chỉnh và gửi lại | **SCR-55** | SCR-54, SCR-53, SCR-54-M3 |
 | FR-54 | Ghi đè người xử lý | **SCR-54-M5** | SCR-54, SCR-53 |
-| FR-55 | Xin chuyển việc được giao | **SCR-54-M8**, **SCR-56** | SCR-56-M1, SCR-56-M2, SCR-29 |
 | FR-56 | Uỷ quyền phê duyệt | **SCR-57** | SCR-54, SCR-53 |
 | FR-57 | Đính kèm, tải xuống và gỡ tệp | **SCR-52**, **SCR-54** tab *Tệp đính kèm* | SCR-55 |
-| FR-58 | Đề nghị huỷ đơn đang xử lý | **SCR-54-M7**, **SCR-56** | SCR-56-M1, SCR-56-M2, SCR-54-M6 |
 
 ### Phân hệ G — Thông báo
 
 | FR | Tên | Màn hình chính | Màn hình liên quan |
 |---|---|---|---|
-| FR-59 | Thông báo trong ứng dụng | **SCR-07** | SCR-08 *(chuông)*, SCR-54, SCR-56 |
+| FR-59 | Thông báo trong ứng dụng | **SCR-07** | SCR-08 *(chuông)*, SCR-54 |
 
 ### Phân hệ H — Báo cáo và thống kê
 
@@ -8808,10 +8396,8 @@ Bốn tình huống dưới đây **cần thông báo trong ứng dụng theo FR
 |---|---|---|---|
 | FR-62 | Bảng điều khiển theo vai trò | **SCR-10** *(nền tảng)*, **SCR-29** *(tenant)* | SCR-53, SCR-21, SCR-26 |
 | FR-63 | Báo cáo đơn theo đơn vị, lĩnh vực, trạng thái | **SCR-59** | SCR-53 |
-| FR-64 | Báo cáo thời gian xử lý | **SCR-60** | SCR-53 |
 | FR-65 | Báo cáo doanh thu nền tảng | **SCR-26** | SCR-17, SCR-18, SCR-10 |
-| FR-66 | Báo cáo tăng trưởng tenant | **SCR-27** | SCR-13 |
-| FR-67 | Xuất báo cáo ra tệp bảng tính | **SCR-26**, **SCR-27**, **SCR-59**, **SCR-60** *(nút Xuất tệp)* | SCR-17, SCR-21, SCR-24, SCR-35, SCR-38, SCR-53 |
+| FR-67 | Xuất báo cáo ra tệp bảng tính | **SCR-26**, **SCR-59** *(nút Xuất tệp)* | SCR-17, SCR-21, SCR-24, SCR-35, SCR-38, SCR-53 |
 
 ### Phân hệ I — Tri thức và RAG
 
@@ -8832,7 +8418,6 @@ Bốn tình huống dưới đây **cần thông báo trong ứng dụng theo FR
 
 | FR | Tên | Màn hình chính | Màn hình liên quan |
 |---|---|---|---|
-| FR-76 | Màn hình kiểm chứng cô lập dữ liệu | **SCR-28** | SCR-08 |
 | FR-77 | Nhật ký hoạt động trong phạm vi tenant | **SCR-38** | SCR-36, SCR-40, SCR-45, SCR-31 |
 | FR-78 | Chuyển đổi ngôn ngữ giao diện | **SCR-06**, **SCR-08** | Mọi màn hình · mục 16 mẫu thư |
 
@@ -8861,15 +8446,15 @@ Bốn tình huống dưới đây **cần thông báo trong ứng dụng theo FR
 
 | Chỉ số | Giá trị |
 |---|---|
-| Tổng số FR trong `docs/01-requirements.md` | **86** |
-| FR có màn hình chính *(bảng 17.1)* | **73** |
+| Tổng số FR trong `docs/01-requirements.md` | **81** |
+| FR có màn hình chính *(bảng 17.1)* | **68** |
 | FR có xử lý nền kèm mô tả trigger *(bảng 17.2)* | **14** |
 | FR nằm ở **cả hai** bảng | **1** — FR-35 vừa có màn hình SCR-44 *(xem lịch sử phiên bản)*, vừa có xử lý nền *(sinh phiên bản mới khi xuất bản lại)* |
-| **Tổng không trùng lặp** | 73 + 14 − 1 = **86 — đạt** |
+| **Tổng không trùng lặp** | 68 + 14 − 1 = **81 — đạt** |
 | FR không có màn hình **và** không có trigger | **0 — đạt** |
-| Tổng số màn hình | **68** |
+| Tổng số màn hình | **64** |
 | Màn hình không truy vết về FR nào | **0 — đạt** |
-| Tổng số popup có mã riêng | **32** |
+| Tổng số popup có mã riêng | **28** |
 | Popup không truy vết về FR nào | **0 — đạt** |
 
 ## 17.4. Truy vết ngược — màn hình ↔ FR
@@ -8879,16 +8464,16 @@ Bốn tình huống dưới đây **cần thông báo trong ứng dụng theo FR
 | Nhóm | Màn hình | FR truy vết về |
 |---|---|---|
 | 0 | SCR-01 → SCR-09 | FR-12, FR-13, FR-16, FR-15, FR-17, FR-59, FR-61, FR-78, FR-75, FR-27, FR-14, FR-28, FR-74 |
-| A | SCR-10 → SCR-28, **SCR-66** | FR-01 → FR-11, FR-62, FR-65, FR-66, FR-67, FR-76 |
+| A | SCR-10 → SCR-26, **SCR-66** | FR-01 → FR-11, FR-62, FR-65, FR-67 |
 | C | SCR-29 → SCR-38, **SCR-65** | FR-19 → FR-27, FR-62, FR-61, FR-77, **FR-79**, **FR-80** |
 | D | SCR-39 → SCR-44 | FR-29 → FR-35, FR-40 |
 | E | SCR-45 → SCR-49 | FR-36 → FR-42 |
-| F | SCR-51 → SCR-58 | FR-43 → FR-58, FR-39, FR-46, FR-61, FR-81 |
-| H | SCR-59, SCR-60 | FR-63, FR-64, FR-67 |
+| F | SCR-51 → SCR-55, SCR-57, SCR-58 | FR-43 → FR-54, FR-56, FR-57, FR-39, FR-46, FR-61, FR-81 |
+| H | SCR-59 | FR-63, FR-67 |
 | I | SCR-61 → SCR-64, **SCR-67 → SCR-69** | FR-68 → FR-73, FR-74, **FR-81 → FR-85** |
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 13/10/2026 — Bổ sung đặc tả màn hình tri thức và RAG; 21/10/2026 — Phần I tri thức và RAG: luồng UC-I04, UC-I06, UC-I07, trạng thái xử lý tài liệu (§4.6), thuật toán truy xuất có lọc quyền, chia đoạn, đánh chỉ mục (§5.9 → §5.11), 45 thực thể, kiểu liệt kê; Phần II thay các trường chờ cơ sở dữ liệu bằng cột thật; 29/10/2026 — §9.1 `IndexRunResult` bỏ `CANCELLED`. 11/11/2026 — §5.8 đệm mã thông báo ghi đúng Redis; 15/11/2026 — khớp hệ thống đang chạy: khởi tạo tenant dựng cụm cơ sở dữ liệu riêng (UC khởi tạo, bước 4 → 6), bể kết nối trỏ PostgreSQL và tối đa 2 kết nối mỗi tiến trình (§2.2.3), ô CPU millicore và RAM của gói là trần thật (SCR-12), số kết nối ở trang kiểm chứng cô lập.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 13/10/2026 — Bổ sung đặc tả màn hình tri thức và RAG; 21/10/2026 — Phần I tri thức và RAG: luồng UC-I04, UC-I06, UC-I07, trạng thái xử lý tài liệu (§4.6), thuật toán truy xuất có lọc quyền, chia đoạn, đánh chỉ mục (§5.9 → §5.11), 45 thực thể, kiểu liệt kê; Phần II thay các trường chờ cơ sở dữ liệu bằng cột thật; 29/10/2026 — §9.1 `IndexRunResult` bỏ `CANCELLED`. 11/11/2026 — §5.8 đệm mã thông báo ghi đúng Redis; 15/11/2026 — khớp hệ thống đang chạy: khởi tạo tenant dựng cụm cơ sở dữ liệu riêng (UC khởi tạo, bước 4 → 6), bể kết nối trỏ PostgreSQL và tối đa 2 kết nối mỗi tiến trình (§2.2.3), ô CPU millicore và RAM của gói là trần thật (SCR-12), số kết nối ở trang kiểm chứng cô lập. · v1.2 — 15/11/2026 — Thu gọn phạm vi: bỏ SCR-27 báo cáo tăng trưởng tenant, SCR-28 kiểm chứng cô lập dữ liệu, SCR-56 đề nghị chờ tôi quyết định (kèm SCR-56-M1, M2), SCR-54-M7 đề nghị huỷ đơn, SCR-54-M8 xin chuyển việc, SCR-60 báo cáo thời gian xử lý; còn 64 màn hình, 28 popup, 116 mã thông báo; NOTI-11 dùng cho người bị ghi đè việc.
 
-*Hết tài liệu SPEC-MTA-01 v1.1.*
+*Hết tài liệu SPEC-MTA-01 v1.2.*

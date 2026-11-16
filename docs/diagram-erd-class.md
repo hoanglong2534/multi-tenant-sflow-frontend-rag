@@ -5,11 +5,11 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Tài liệu Sơ đồ thực thể và Sơ đồ lớp (Entity–Relationship and Class Diagrams) — DIA-MTA-01 |
-| **Phiên bản** | v1.1 |
-| **Ngày** | 15/11/2026 |
-| **Trạng thái** | Approved |
+| **Phiên bản** | v1.2 |
+| **Ngày** | 16/11/2026 |
+| **Trạng thái** | Draft |
 
-> **Phạm vi.** Hình vẽ của mô hình dữ liệu **45 bảng** — Master DB 10, Tenant DB 35 — ở dạng sơ đồ thực thể (ERD) và sơ đồ lớp, cùng sơ đồ lớp của cơ chế đa người thuê. Đặc tả từng cột, kiểu, ràng buộc và hành vi khi xoá của **83 khoá ngoại** ở `06-database-design.md` §3, §4; tài liệu này không lặp lại.
+> **Phạm vi.** Hình vẽ của mô hình dữ liệu **43 bảng** — Master DB 10, Tenant DB 33 — ở dạng sơ đồ thực thể (ERD) và sơ đồ lớp, cùng sơ đồ lớp của cơ chế đa người thuê. Đặc tả từng cột, kiểu, ràng buộc và hành vi khi xoá của **75 khoá ngoại** ở `06-database-design.md` §3, §4; tài liệu này không lặp lại.
 >
 > **Nguồn hình.** Mọi ERD và sơ đồ lớp thực thể (§2, §3.1 → §3.9) sinh tự động từ cùng tệp đặc tả với `06` (`docs/tools/db06/dbspec.py`) bằng `docs/tools/diagrams/build_diagrams.py`, nên **khớp 100%** với DDL đã chạy. Ảnh SVG và PNG để in nằm ở `docs/diagrams/`.
 
@@ -586,9 +586,9 @@ erDiagram
 - `tickets.form_id` trỏ thẳng vào **bản ghi phiên bản** của mẫu đơn — **không có cột** `form_version`.
 - `ticket_steps.workflow_step_id` rỗng khi bước do chuyển tiếp thủ công sinh ra.
 
-## 2.8. Tenant DB — Nhật ký phê duyệt, đề nghị, uỷ quyền, thông báo (7 bảng)
+## 2.8. Tenant DB — Nhật ký phê duyệt, uỷ quyền, thông báo (5 bảng)
 
-`ticket_approval_logs` · `ticket_transfer_requests` · `ticket_cancel_requests` · `approval_delegations` · `notifications` · `tenant_audit_logs` · `code_sequences`
+`ticket_approval_logs` · `approval_delegations` · `notifications` · `tenant_audit_logs` · `code_sequences`
 
 ```mermaid
 erDiagram
@@ -603,34 +603,6 @@ erDiagram
         varchar action
         text comment
         timestamptz action_date
-    }
-    ticket_transfer_requests {
-        bigint id PK
-        bigint ticket_step_id FK
-        bigint requester_user_id FK
-        bigint proposed_user_id FK
-        varchar reason
-        varchar status
-        bigint decided_by_user_id FK
-        bigint assigned_user_id FK
-        varchar decision_note
-        timestamptz decided_at
-        bigint pending_step_id
-        timestamptz created_at
-        timestamptz updated_at
-    }
-    ticket_cancel_requests {
-        bigint id PK
-        bigint ticket_id FK
-        bigint requester_user_id FK
-        varchar reason
-        varchar status
-        bigint decided_by_user_id FK
-        varchar decision_note
-        timestamptz decided_at
-        bigint pending_ticket_id
-        timestamptz created_at
-        timestamptz updated_at
     }
     approval_delegations {
         bigint id PK
@@ -677,21 +649,12 @@ erDiagram
     ticket_steps |o--o{ ticket_approval_logs : "ticket_step_id"
     users ||--o{ ticket_approval_logs : "actor_user_id"
     users |o--o{ ticket_approval_logs : "on_behalf_of_user_id"
-    ticket_steps ||--o{ ticket_transfer_requests : "ticket_step_id"
-    users ||--o{ ticket_transfer_requests : "requester_user_id"
-    users |o--o{ ticket_transfer_requests : "proposed_user_id"
-    users |o--o{ ticket_transfer_requests : "decided_by_user_id"
-    users |o--o{ ticket_transfer_requests : "assigned_user_id"
-    tickets ||--o{ ticket_cancel_requests : "ticket_id"
-    users ||--o{ ticket_cancel_requests : "requester_user_id"
-    users |o--o{ ticket_cancel_requests : "decided_by_user_id"
     users ||--o{ approval_delegations : "from_user_id"
     users ||--o{ approval_delegations : "to_user_id"
     users ||--o{ notifications : "user_id"
     users |o--o{ tenant_audit_logs : "actor_user_id"
 ```
 
-- Tối đa **một** đề nghị chuyển việc đang chờ mỗi bước và **một** đề nghị huỷ đang chờ mỗi đơn — ép bằng UNIQUE trên cột sinh (`06` §3).
 - `ticket_approval_logs` ghi mọi hành động trên đơn; `on_behalf_of_user_id` có giá trị khi người thực hiện xử lý thay theo uỷ quyền. Bảng chỉ ghi thêm, không sửa (`BR-52`).
 - `code_sequences` **không có khoá ngoại nào**: khoá là chuỗi `<FORM_CODE>-<yyyyMM>`, không trỏ vào `form_templates`.
 
@@ -834,14 +797,14 @@ flowchart LR
         G2_1["<b>§2.1 Gói dịch vụ, hợp đồng, hoá đơn</b><br/>service_packages<br/>tenants<br/>tenant_subscriptions<br/>invoices<br/>payment_transactions<br/>tenant_usages"]
         G2_2["<b>§2.2 Quản trị và vận hành nền tảng</b><br/>system_admins<br/>system_audit_logs<br/>tenant_schema_upgrades<br/>tenant_backups"]
     end
-    subgraph TENANT["TENANT DB — 35 bảng, một bản cho mỗi tenant"]
+    subgraph TENANT["TENANT DB — 33 bảng, một bản cho mỗi tenant"]
         direction TB
         G2_3["<b>§2.3 Cơ cấu tổ chức</b><br/>org_levels<br/>departments<br/>positions<br/>users<br/>tenant_settings"]
         G2_4["<b>§2.4 Phân quyền</b><br/>roles<br/>permissions<br/>role_permissions<br/>user_roles<br/>position_roles"]
         G2_5["<b>§2.5 Mẫu đơn</b><br/>form_categories<br/>form_templates<br/>form_fields<br/>validation_rules"]
         G2_6["<b>§2.6 Quy trình</b><br/>workflows<br/>workflow_steps<br/>workflow_step_conditions"]
         G2_7["<b>§2.7 Đơn và bước xử lý</b><br/>tickets<br/>ticket_steps<br/>ticket_field_values<br/>ticket_attachments"]
-        G2_8["<b>§2.8 Nhật ký phê duyệt, đề nghị, uỷ quyền, thông báo</b><br/>ticket_approval_logs<br/>ticket_transfer_requests<br/>ticket_cancel_requests<br/>approval_delegations<br/>notifications<br/>tenant_audit_logs<br/>code_sequences"]
+        G2_8["<b>§2.8 Nhật ký phê duyệt, uỷ quyền, thông báo</b><br/>ticket_approval_logs<br/>approval_delegations<br/>notifications<br/>tenant_audit_logs<br/>code_sequences"]
         G2_9["<b>§2.9 Trợ lý ảo</b><br/>knowledge_documents<br/>knowledge_files<br/>knowledge_chunks<br/>knowledge_index_runs<br/>chat_sessions<br/>chat_messages<br/>llm_usage_logs"]
     end
     G2_1 ---|3| G2_2
@@ -849,14 +812,14 @@ flowchart LR
     G2_3 ---|1| G2_5
     G2_3 ---|5| G2_6
     G2_3 ---|5| G2_7
-    G2_3 ---|12| G2_8
+    G2_3 ---|6| G2_8
     G2_3 ---|5| G2_9
     G2_4 ---|1| G2_6
     G2_4 ---|1| G2_9
     G2_5 ---|3| G2_7
     G2_6 ---|1| G2_5
     G2_6 ---|2| G2_7
-    G2_7 ---|4| G2_8
+    G2_7 ---|2| G2_8
 ```
 
 ---
@@ -1355,9 +1318,9 @@ classDiagram
     TicketAttachment "0..*" --> "1" User : uploadedBy
 ```
 
-## 3.8. Tenant DB — Nhật ký phê duyệt, đề nghị, uỷ quyền, thông báo
+## 3.8. Tenant DB — Nhật ký phê duyệt, uỷ quyền, thông báo
 
-`TicketApprovalLog` · `TicketTransferRequest` · `TicketCancelRequest` · `ApprovalDelegation` · `Notification` · `TenantAuditLog` · `CodeSequence`
+`TicketApprovalLog` · `ApprovalDelegation` · `Notification` · `TenantAuditLog` · `CodeSequence`
 
 ```mermaid
 classDiagram
@@ -1368,26 +1331,6 @@ classDiagram
         +ApprovalAction action
         +String comment
         +Instant actionDate
-    }
-    class TicketTransferRequest {
-        +Long id
-        +String reason
-        +RequestStatus status
-        +String decisionNote
-        +Instant decidedAt
-        +Long pendingStepId
-        +Instant createdAt
-        +Instant updatedAt
-    }
-    class TicketCancelRequest {
-        +Long id
-        +String reason
-        +RequestStatus status
-        +String decisionNote
-        +Instant decidedAt
-        +Long pendingTicketId
-        +Instant createdAt
-        +Instant updatedAt
     }
     class ApprovalDelegation {
         +Long id
@@ -1433,14 +1376,6 @@ classDiagram
     TicketApprovalLog "0..*" --> "0..1" TicketStep : ticketStep
     TicketApprovalLog "0..*" --> "1" User : actorUser
     TicketApprovalLog "0..*" --> "0..1" User : onBehalfOfUser
-    TicketTransferRequest "0..*" --> "1" TicketStep : ticketStep
-    TicketTransferRequest "0..*" --> "1" User : requesterUser
-    TicketTransferRequest "0..*" --> "0..1" User : proposedUser
-    TicketTransferRequest "0..*" --> "0..1" User : decidedByUser
-    TicketTransferRequest "0..*" --> "0..1" User : assignedUser
-    TicketCancelRequest "0..*" --> "1" Ticket : ticket
-    TicketCancelRequest "0..*" --> "1" User : requesterUser
-    TicketCancelRequest "0..*" --> "0..1" User : decidedByUser
     ApprovalDelegation "0..*" --> "1" User : fromUser
     ApprovalDelegation "0..*" --> "1" User : toUser
     Notification "0..*" --> "1" User : user
@@ -1611,7 +1546,7 @@ classDiagram
     TenantDataSourceRegistry ..> TenantRegistryPort : thông số kết nối
 ```
 
-## 3.11. Cơ chế đa người thuê — vòng đời vùng dữ liệu và kiểm chứng
+## 3.11. Cơ chế đa người thuê — vòng đời vùng dữ liệu
 
 ```mermaid
 classDiagram
@@ -1631,16 +1566,8 @@ classDiagram
     class TenantPoolHealthIndicator {
         +health() Health
     }
-    class IsolationProbeService {
-        +describeCurrentDataArea()
-    }
-    class TenantContext {
-        <<ThreadLocal>>
-        +current() String
-    }
     ProvisioningService ..> SchemaMigrationService : chạy nhánh tenant/
     TenantPoolHealthIndicator ..> TenantDataSourceRegistry : liệt kê bể
-    IsolationProbeService ..> TenantContext : vùng đang phục vụ
 ```
 
 - `TenantContext` **bắt buộc** xoá trong khối `finally` của `TenantFilter` — quên là rò dữ liệu sang yêu cầu kế tiếp (`RR-01`).
@@ -1656,12 +1583,12 @@ classDiagram
 
 | # | Phép kiểm | Kỳ vọng | Thực tế | Kết quả |
 |---:|---|---:|---:|:---:|
-| 1 | Bảng có mặt trong đúng một nhóm | 45 | 45 | ✅ |
+| 1 | Bảng có mặt trong đúng một nhóm | 43 | 43 | ✅ |
 | 2 | Bảng trong nhóm khớp `dbspec.py` | khớp | khớp | ✅ |
 | 3 | Nhóm không trộn Master DB với Tenant DB | 0 | 0 | ✅ |
-| 4 | Khoá ngoại vẽ trên ERD nhóm (mỗi khoá đúng một lần) | 83 | 83 | ✅ |
-| 5 | Lớp thực thể trên sơ đồ lớp | 45 | 45 | ✅ |
-| 6 | Liên kết trên sơ đồ lớp | 83 | 83 | ✅ |
+| 4 | Khoá ngoại vẽ trên ERD nhóm (mỗi khoá đúng một lần) | 75 | 75 | ✅ |
+| 5 | Lớp thực thể trên sơ đồ lớp | 43 | 43 | ✅ |
+| 6 | Liên kết trên sơ đồ lớp | 75 | 75 | ✅ |
 | 7 | Đường nối giữa Master DB và Tenant DB | 0 | 0 | ✅ |
 | 8 | Bảng Tenant DB có cột `tenant_id` | 0 | 0 | ✅ |
 | 9 | Bảng đã loại khỏi phạm vi (`workflow_edge`, `skill`, `user_skill`, bảng luật phân công cấp đơn vị) | 0 | 0 | ✅ |
@@ -1678,31 +1605,30 @@ Cỡ chữ khi in: đo bằng `docs/tools/mermaid/check_mermaid.py` — thu hìn
 
 | Mục | Rộng × cao (px) | A4 dọc | A4 ngang | Kết luận |
 |---|---:|---:|---:|---|
-| §2.1 | 921 × 3882 | 8.4pt | 12.0pt | in dọc được |
+| §2.1 | 921 × 3925 | 8.4pt | 12.0pt | in dọc được |
 | §2.2 | 942 × 2177 | 8.2pt | 12.0pt | in dọc được |
 | §2.3 | 1009 × 2627 | 7.6pt | 11.6pt | in dọc được |
 | §2.4 | 733 × 1290 | 10.5pt | 12.0pt | in dọc được |
 | §2.5 | 802 × 2542 | 9.6pt | 12.0pt | in dọc được |
 | §2.6 | 1292 × 1984 | 6.0pt | 9.0pt | cần khổ ngang |
 | §2.7 | 1208 × 1864 | 6.4pt | 9.6pt | cần khổ ngang |
-| §2.8 | 842 × 3580 | 9.1pt | 12.0pt | in dọc được |
+| §2.8 | 842 × 2546 | 9.1pt | 12.0pt | in dọc được |
 | §2.9 | 1556 × 2684 | 5.0pt | 7.5pt | cần khổ ngang |
-| §2.10 | 810 × 2346 | 9.5pt | 12.0pt | in dọc được |
-| §3.1 | 729 × 2496 | 10.6pt | 12.0pt | in dọc được |
+| §2.10 | 805 × 2274 | 9.6pt | 12.0pt | in dọc được |
+| §3.1 | 729 × 2520 | 10.6pt | 12.0pt | in dọc được |
 | §3.2 | 759 × 1328 | 10.2pt | 12.0pt | in dọc được |
 | §3.3 | 801 × 1340 | 9.6pt | 12.0pt | in dọc được |
 | §3.4 | 554 × 874 | 12.0pt | 12.0pt | in dọc được |
 | §3.5 | 509 × 1654 | 12.0pt | 12.0pt | in dọc được |
 | §3.6 | 896 × 1234 | 8.6pt | 12.0pt | in dọc được |
 | §3.7 | 1043 × 1330 | 7.4pt | 11.2pt | in dọc được |
-| §3.8 | 559 × 2278 | 12.0pt | 12.0pt | in dọc được |
+| §3.8 | 559 × 1535 | 12.0pt | 12.0pt | in dọc được |
 | §3.9 | 1628 × 1594 | 4.7pt | 7.2pt | cần khổ ngang |
 | §3.10 | 1495 × 856 | 5.2pt | 7.8pt | cần khổ ngang |
-| §3.11 | 1138 × 414 | 6.8pt | 10.2pt | cần khổ ngang |
-
+| §3.11 | 810 × 414 | 9.5pt | 12.0pt | in dọc được |
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 21/10/2026 — Kiểu PostgreSQL; nhóm Trợ lý ảo 7 bảng; 15/11/2026 — `service_packages.cpu_limit_millicores`, `tenants.db_host` là khoá duy nhất vì mỗi tenant một cụm.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 21/10/2026 — Kiểu PostgreSQL; nhóm Trợ lý ảo 7 bảng; 15/11/2026 — `service_packages.cpu_limit_millicores`, `tenants.db_host` là khoá duy nhất vì mỗi tenant một cụm. · v1.2 — 16/11/2026 — Thu gọn phạm vi: bỏ bảng `ticket_transfer_requests`, `ticket_cancel_requests` và lớp kiểm chứng cô lập; còn 43 bảng, 75 khoá ngoại.
 
-*Hết tài liệu DIA-MTA-01 v1.1.*
+*Hết tài liệu DIA-MTA-01 v1.2.*

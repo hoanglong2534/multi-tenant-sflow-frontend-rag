@@ -5,15 +5,15 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Tài liệu Thiết kế cơ sở dữ liệu (Database Design) — DBD-MTA-01 |
-| **Phiên bản** | v1.1 |
+| **Phiên bản** | v1.2 |
 | **Ngày** | 15/11/2026 |
-| **Trạng thái** | Approved |
+| **Trạng thái** | Draft |
 
-> **Phạm vi.** Thiết kế logic và vật lý cho **45 bảng** — Master DB 10, Tenant DB 35 — trên **PostgreSQL 18** chạy bằng CloudNativePG, kèm phần mở rộng **`pgvector`** cho kho véc-tơ của trợ lý ảo (`03` §3.3, `ADR-09`, `ADR-13`): quyết định mô hình và chuẩn hoá, đặc tả từng cột, hành vi khoá ngoại, trạng thái, chỉ mục, sở hữu module, ma trận CRUD, dữ liệu seed, migration, sao lưu và DDL chạy được.
+> **Phạm vi.** Thiết kế logic và vật lý cho **43 bảng** — Master DB 10, Tenant DB 33 — trên **PostgreSQL 18** chạy bằng CloudNativePG, kèm phần mở rộng **`pgvector`** cho kho véc-tơ của trợ lý ảo (`03` §3.3, `ADR-09`, `ADR-13`): quyết định mô hình và chuẩn hoá, đặc tả từng cột, hành vi khoá ngoại, trạng thái, chỉ mục, sở hữu module, ma trận CRUD, dữ liệu seed, migration, sao lưu và DDL chạy được.
 
-> **DDL đã chạy thật.** Toàn bộ §11 và seed §9 đã chạy trên **đúng ảnh của cụm** `ghcr.io/cloudnative-pg/postgresql:18.6-system-trixie` *(PostgreSQL 18.6, pgvector 0.8.7)*, Tenant DB chạy bằng **vai trò của tenant, không phải siêu người dùng**: tạo đủ **10 + 35 bảng, 83 khoá ngoại, 119 ràng buộc CHECK, 39 UNIQUE, 34 trigger**, nạp seed không lỗi, **21/21 ca vi phạm cố ý bị CSDL từ chối đúng ràng buộc** và **7/7 ca hợp lệ chạy đúng**. Kết quả chi tiết ở §11.3.
+> **DDL đã chạy thật.** Toàn bộ §11 và seed §9 đã chạy trên **đúng ảnh của cụm** `ghcr.io/cloudnative-pg/postgresql:18.6-system-trixie` *(PostgreSQL 18.6, pgvector 0.8.7)*, Tenant DB chạy bằng **vai trò của tenant, không phải siêu người dùng**: tạo đủ **10 + 33 bảng, 75 khoá ngoại, 112 ràng buộc CHECK, 37 UNIQUE, 32 trigger**, nạp seed không lỗi, **19/19 ca vi phạm cố ý bị CSDL từ chối đúng ràng buộc** và **5/5 ca hợp lệ chạy đúng**. Kết quả chi tiết ở §11.3.
 
-> **Quy ước dẫn chiếu.** Mọi nhận định trỏ tới một mã cụ thể — `FR-44`, `BR-49`, `NFR-47`, `SCR-52`, `MSG-102`, `ADR-19`, `CH-17`. Mục của tài liệu khác ghi dạng `02` §4.2.
+> **Quy ước dẫn chiếu.** Mọi nhận định trỏ tới một mã cụ thể — `FR-44`, `BR-49`, `NFR-47`, `SCR-52`, `MSG-101`, `ADR-19`, `CH-17`. Mục của tài liệu khác ghi dạng `02` §4.2.
 
 ---
 
@@ -41,15 +41,14 @@ Ba giá trị dưới đây có thể lưu thành cột, nhưng cố ý **suy ra
 
 | Giá trị | Cách suy ra | Vì sao không lưu |
 |---|---|---|
-| **Lần giao gần nhất** của một người — dùng cho luật cân tải phá hoà | `MAX(ticket_steps.started_at)` theo người được giao, có chỉ mục `(assignee_user_id, started_at)` | Cột riêng là **dữ liệu dẫn xuất** — phải cập nhật đồng bộ ở mọi chỗ giao việc (gửi đơn, chuyển bước, tính lại, nhận từ hàng đợi, ghi đè, chuyển việc); quên một chỗ là phá hoà sai. Suy ra từ dữ liệu gốc thì luôn đúng, và đúng 3NF |
-| **Đơn đang có đề nghị huỷ** | Tồn tại dòng `PENDING` ở `ticket_cancel_requests`; trạng thái đơn vẫn `PENDING` | SCR-54-M7 ghi *"Trong lúc chờ, **đơn vẫn chạy bình thường**"*. Một trạng thái đơn riêng sẽ **chặn** người xử lý duyệt đơn trong lúc chờ — trái đặc tả và phải sửa máy trạng thái ở `02` §4.2 |
+| **Lần giao gần nhất** của một người — dùng cho luật cân tải phá hoà | `MAX(ticket_steps.started_at)` theo người được giao, có chỉ mục `(assignee_user_id, started_at)` | Cột riêng là **dữ liệu dẫn xuất** — phải cập nhật đồng bộ ở mọi chỗ giao việc (gửi đơn, chuyển bước, tính lại, nhận từ hàng đợi, ghi đè); quên một chỗ là phá hoà sai. Suy ra từ dữ liệu gốc thì luôn đúng, và đúng 3NF |
 | **Số bước của đơn** — trần 7 bước lúc chạy (`BR-51`, `04` §6.2.6 nhánh A2) | Đếm `ticket_steps` của đơn trong cùng giao dịch khi gửi và khi chuyển tiếp | Số bước là dẫn xuất của chính bảng `ticket_steps`; UNIQUE `(ticket_id, step_no)` cho truy vấn đếm dùng chỉ mục |
 
 Cùng nguyên tắc, **số đoạn bị gắn cờ** của một tài liệu (SCR-61) đếm từ `knowledge_chunks.flagged`, không lưu cột.
 
 ## 1.2. Bản số quan hệ
 
-Bảng đầy đủ 83 khoá ngoại kèm bản số ở §4.2. Bốn quan hệ cần lưu ý:
+Bảng đầy đủ 75 khoá ngoại kèm bản số ở §4.2. Bốn quan hệ cần lưu ý:
 
 | Quan hệ | Bản số | Vì sao đúng |
 |---|---|---|
@@ -174,7 +173,7 @@ erDiagram
     system_admins |o--o{ tenant_backups : "created_by_admin_id"
 ```
 
-## 2.2. Tenant DB — 35 bảng
+## 2.2. Tenant DB — 33 bảng
 
 ```mermaid
 erDiagram
@@ -321,22 +320,6 @@ erDiagram
         bigint id PK
         varchar seq_key UK
     }
-    ticket_transfer_requests {
-        bigint id PK
-        bigint ticket_step_id FK
-        bigint requester_user_id FK
-        bigint proposed_user_id FK
-        varchar status
-        bigint decided_by_user_id FK
-        bigint assigned_user_id FK
-    }
-    ticket_cancel_requests {
-        bigint id PK
-        bigint ticket_id FK
-        bigint requester_user_id FK
-        varchar status
-        bigint decided_by_user_id FK
-    }
     notifications {
         bigint id PK
         bigint user_id FK
@@ -432,14 +415,6 @@ erDiagram
     users ||--o{ ticket_attachments : "uploaded_by"
     users ||--o{ approval_delegations : "from_user_id"
     users ||--o{ approval_delegations : "to_user_id"
-    ticket_steps ||--o{ ticket_transfer_requests : "ticket_step_id"
-    users ||--o{ ticket_transfer_requests : "requester_user_id"
-    users |o--o{ ticket_transfer_requests : "proposed_user_id"
-    users |o--o{ ticket_transfer_requests : "decided_by_user_id"
-    users |o--o{ ticket_transfer_requests : "assigned_user_id"
-    tickets ||--o{ ticket_cancel_requests : "ticket_id"
-    users ||--o{ ticket_cancel_requests : "requester_user_id"
-    users |o--o{ ticket_cancel_requests : "decided_by_user_id"
     users ||--o{ notifications : "user_id"
     users |o--o{ tenant_audit_logs : "actor_user_id"
     departments |o--o{ knowledge_documents : "scope_dept_id"
@@ -480,15 +455,15 @@ erDiagram
 | **Mật khẩu và mã bí mật** | Chỉ lưu băm: BCrypt cho mật khẩu, SHA-256 cho mã đặt lại. Khoá kết nối và khoá mô hình ngôn ngữ **mã hoá AES-256-GCM**, khoá giải mã ở biến môi trường | NFR-15, NFR-16 |
 | **Bộ ký tự** | Mã hoá `UTF8`. Tìm tên tiếng Việt **không phân biệt dấu và hoa thường** bằng `unaccent(lower(…))` (`huong` khớp `Hương`) | `03` §3.3 |
 | **JSON** | `JSONB` cho ba cột chỉ đọc trọn (§1.3) | — |
-| **Cột sinh** | `GENERATED ALWAYS AS (…) STORED`. Bốn chỗ ép **"tối đa một dòng thoả điều kiện"** qua UNIQUE — `form_templates`, `ticket_transfer_requests`, `ticket_cancel_requests`, `knowledge_files`. PostgreSQL có chỉ mục một phần `WHERE …`, nhưng giữ cột sinh để ràng buộc có **tên, có cột** hiện ở §3 và giống nhau ở cả bốn chỗ. Một chỗ sinh `tsvector` cho tìm kiếm từ khoá (§1.4) | §1.4 |
+| **Cột sinh** | `GENERATED ALWAYS AS (…) STORED`. Hai chỗ ép **"tối đa một dòng thoả điều kiện"** qua UNIQUE — `form_templates`, `knowledge_files`. PostgreSQL có chỉ mục một phần `WHERE …`, nhưng giữ cột sinh để ràng buộc có **tên, có cột** hiện ở §3 và giống nhau ở cả hai chỗ. Một chỗ sinh `tsvector` cho tìm kiếm từ khoá (§1.4) | §1.4 |
 | **Véc-tơ** | `VECTOR(768)` của `pgvector`, khoảng cách cô-sin. Số chiều nằm trong kiểu cột — đổi là một migration | `03` ADR-13 |
 
 **Trường chuẩn — áp cho bảng nào:**
 
 | Trường | Áp dụng | Không áp dụng, và vì sao |
 |---|---|---|
-| `created_at` | **Mọi bảng** — 42 bảng dùng đúng tên này | 3 bảng giữ tên cũ mang nghĩa nghiệp vụ: `user_roles.assigned_at`, `ticket_approval_logs.action_date`, `ticket_attachments.uploaded_at` |
-| `updated_at` | **34 bảng có thao tác sửa**, tự ghi bằng trigger `set_updated_at` (`BEFORE UPDATE`) — PostgreSQL không có `ON UPDATE CURRENT_TIMESTAMP` | **11 bảng không bao giờ sửa**: hai bảng nhật ký, `ticket_approval_logs` *(chỉ ghi thêm — NFR-17)*, `permissions` *(chỉ migration đổi)*, ba bảng nối `role_permissions`, `user_roles`, `position_roles` *(chỉ thêm và xoá)*, `ticket_attachments` *(gỡ tệp là xoá dòng)*, `knowledge_chunks` *(đánh chỉ mục lại sinh đoạn mới)*, `knowledge_index_runs` *(ghi kết quả đúng một lần)*, `llm_usage_logs` *(chỉ ghi thêm)* |
+| `created_at` | **Mọi bảng** — 40 bảng dùng đúng tên này | 3 bảng giữ tên cũ mang nghĩa nghiệp vụ: `user_roles.assigned_at`, `ticket_approval_logs.action_date`, `ticket_attachments.uploaded_at` |
+| `updated_at` | **32 bảng có thao tác sửa**, tự ghi bằng trigger `set_updated_at` (`BEFORE UPDATE`) — PostgreSQL không có `ON UPDATE CURRENT_TIMESTAMP` | **11 bảng không bao giờ sửa**: hai bảng nhật ký, `ticket_approval_logs` *(chỉ ghi thêm — NFR-17)*, `permissions` *(chỉ migration đổi)*, ba bảng nối `role_permissions`, `user_roles`, `position_roles` *(chỉ thêm và xoá)*, `ticket_attachments` *(gỡ tệp là xoá dòng)*, `knowledge_chunks` *(đánh chỉ mục lại sinh đoạn mới)*, `knowledge_index_runs` *(ghi kết quả đúng một lần)*, `llm_usage_logs` *(chỉ ghi thêm)* |
 | `created_by` | **Chỉ nơi người tạo là thông tin nghiệp vụ**: `form_templates.created_by`, `workflows.created_by`, `tickets.creator_user_id`, `knowledge_documents.uploaded_by`, `knowledge_files.uploaded_by`, `ticket_attachments.uploaded_by`, `tenant_backups.created_by_admin_id`, `tenant_schema_upgrades.triggered_by_admin_id` | Ở các bảng khác, *ai đã làm gì* đã nằm trong hai bảng nhật ký — thêm `created_by` khắp nơi là lưu trùng |
 | **Xoá mềm** `deleted_at` | **Chỉ `users`** — người dùng bị tham chiếu từ đơn, nhật ký, cấu hình quy trình; xoá cứng là mất chứng cứ | Bảng khác dùng **trạng thái** (`ARCHIVED`, `INACTIVE`, `TERMINATED`) hoặc **xoá cứng có `RESTRICT`** bảo vệ. Thêm `deleted_at` khắp nơi buộc mọi truy vấn phải nhớ lọc — nguồn lỗi kinh điển |
 
@@ -661,7 +636,7 @@ Nhật ký thao tác cấp nền tảng — **chỉ ghi thêm** (FR-10, BR-52, N
 | `id` | BIGINT | PK | ✗ | — | IDENTITY | Khoá chính, tự tăng |
 | `actor_admin_id` | BIGINT | FK → `system_admins` | ✓ | — | — | Người thực hiện; NULL = hệ thống tự làm (bộ định thời) |
 | `tenant_id` | BIGINT | FK → `tenants` | ✓ | — | — | Doanh nghiệp bị tác động |
-| `action` | VARCHAR(50) |  | ✗ | — | — | Danh mục mở, thực thi bằng enum Java — không CHECK. Giá trị ở §5.12 |
+| `action` | VARCHAR(50) |  | ✗ | — | — | Danh mục mở, thực thi bằng enum Java — không CHECK. Giá trị ở §5.11 |
 | `target_type` | VARCHAR(50) |  | ✓ | — | — | Loại đối tượng |
 | `target_id` | VARCHAR(50) |  | ✓ | — | — | Định danh đối tượng, dạng chuỗi |
 | `detail` | TEXT |  | ✓ | — | — | Nội dung thay đổi, trạng thái trước–sau (FR-10 kịch bản 1) |
@@ -716,7 +691,7 @@ Bản ghi sao lưu theo tenant (FR-09, NFR-41, SCR-23). · **Module** MOD-03 · 
 
 - **CHECK** `ck_tenant_backups_success_file` `status <> 'SUCCESS' OR (file_path IS NOT NULL AND file_size_bytes IS NOT NULL AND checksum_sha256 IS NOT NULL)` — Bản SUCCESS phải đủ tệp, kích thước, băm
 
-## 3.3. Tenant DB — 35 bảng
+## 3.3. Tenant DB — 33 bảng
 
 ### 3.3.1. `org_levels`
 
@@ -780,7 +755,7 @@ Tài khoản kiêm hồ sơ nhân viên. **Không có cột vai trò**. · **Mod
 | `avatar_url` | VARCHAR(500) |  | ✓ | — | — | Ảnh đại diện |
 | `department_id` | BIGINT | FK → `departments` | ✓ | — | — | Đơn vị trực thuộc |
 | `position_id` | BIGINT | FK → `positions` | ✓ | — | — | Chức danh |
-| `status` | VARCHAR(20) |  | ✗ | 'ACTIVE' | CHECK IN ACTIVE · INACTIVE · LOCKED | §5.10 |
+| `status` | VARCHAR(20) |  | ✗ | 'ACTIVE' | CHECK IN ACTIVE · INACTIVE · LOCKED | §5.9 |
 | `language` | VARCHAR(5) |  | ✗ | 'vi' | CHECK IN vi · en | Ngôn ngữ giao diện và thư (BR-69) |
 | `must_change_password` | BOOLEAN |  | ✗ | TRUE | — | Ép đổi mật khẩu lần đầu (UC-B02 E6) |
 | `reset_token_hash` | CHAR(64) |  | ✓ | — | — | SHA-256 của mã đặt lại — không lưu mã thô |
@@ -809,7 +784,7 @@ Vai trò do tenant tự tạo (FR-22). · **Module** MOD-05 · **CSDL** Tenant
 
 ### 3.3.6. `permissions`
 
-Danh mục **38 quyền cố định**, nạp khi khởi tạo tenant (RB-11, BR-27). · **Module** MOD-05 · **CSDL** Tenant
+Danh mục **37 quyền cố định**, nạp khi khởi tạo tenant (RB-11, BR-27). · **Module** MOD-05 · **CSDL** Tenant
 
 | Cột | Kiểu | PK/FK | Null | Default | Ràng buộc | Mô tả |
 |---|---|---|:---:|---|---|---|
@@ -1026,7 +1001,7 @@ Ràng buộc của trường — **1–1** với `form_fields` (FR-32). · **Mod
 
 ### 3.3.18. `tickets`
 
-Đơn từ (FR-43 → FR-58). · **Module** MOD-08 · **CSDL** Tenant
+Đơn từ (FR-43 → FR-54, FR-56, FR-57). · **Module** MOD-08 · **CSDL** Tenant
 
 | Cột | Kiểu | PK/FK | Null | Default | Ràng buộc | Mô tả |
 |---|---|---|:---:|---|---|---|
@@ -1042,7 +1017,7 @@ Ràng buộc của trường — **1–1** với `form_fields` (FR-32). · **Mod
 | `revision_count` | SMALLINT |  | ✗ | 0 | CHECK 0–3 | Số lần bị yêu cầu hiệu chỉnh. **CHECK 0–3 thực thi RB-09**; lần thứ 4 chuyển thẳng `REJECTED` (BR-62) |
 | `due_date` | TIMESTAMPTZ |  | ✓ | — | — | Hạn của bước hiện tại — lưu trùng để sắp xếp SCR-53 (§1) |
 | `version` | INTEGER |  | ✗ | 0 | — | **Khoá lạc quan** — người trước thắng, người sau nhận 409 (UC-F06 E3) |
-| `submitted_at` | TIMESTAMPTZ |  | ✓ | — | — | Mốc gửi — gốc tính thời gian xử lý (FR-64) |
+| `submitted_at` | TIMESTAMPTZ |  | ✓ | — | — | Mốc gửi — gốc tính thời gian xử lý của đơn (FR-63) |
 | `completed_at` | TIMESTAMPTZ |  | ✓ | — | — | Mốc kết thúc |
 | `created_at` | TIMESTAMPTZ |  | ✗ | CURRENT_TIMESTAMP | — | Mốc bắt đầu soạn |
 | `updated_at` | TIMESTAMPTZ |  | ✗ | CURRENT_TIMESTAMP | Trigger `set_updated_at` | Mốc sửa gần nhất — trigger `set_updated_at` tự ghi |
@@ -1103,7 +1078,7 @@ Nhật ký phê duyệt — **chỉ ghi thêm, giữ vĩnh viễn** (FR-49, NFR-
 | `submission_round` | INTEGER |  | ✗ | — | CHECK ≥ 1 | Vòng nộp — nhóm nhật ký khi có hiệu chỉnh |
 | `actor_user_id` | BIGINT | FK → `users` | ✗ | — | — | Người thực hiện |
 | `on_behalf_of_user_id` | BIGINT | FK → `users` | ✓ | — | — | Người được thay mặt (BR-57) |
-| `action` | VARCHAR(30) |  | ✗ | — | CHECK IN SUBMIT · RESUBMIT · APPROVE · REJECT · REQUEST_REVISION · FORWARD · REASSIGN · RECALL · CANCEL · AUTO_ASSIGN · CLAIM · TRANSFER_REQUEST · CANCEL_REQUEST · REQUEST_DECLINED · RELEASE | 15 giá trị — gồm `CLAIM`, `TRANSFER_REQUEST`, `CANCEL_REQUEST`, `REQUEST_DECLINED` và `RELEASE` *(trả việc về hàng đợi, SCR-58)* |
+| `action` | VARCHAR(30) |  | ✗ | — | CHECK IN SUBMIT · RESUBMIT · APPROVE · REJECT · REQUEST_REVISION · FORWARD · REASSIGN · RECALL · CANCEL · AUTO_ASSIGN · CLAIM · RELEASE | 12 giá trị — gồm `CLAIM` và `RELEASE` *(trả việc về hàng đợi, SCR-58)* |
 | `comment` | TEXT |  | ✓ | — | — | Ý kiến hoặc lý do; bắt buộc với REJECT, REQUEST_REVISION, FORWARD (BR-55, BR-61). Với `CLAIM` ghi danh sách ứng viên lúc nhận (CH-19) |
 | `action_date` | TIMESTAMPTZ |  | ✗ | CURRENT_TIMESTAMP | — | Thời điểm — đóng vai `created_at`, giữ tên cũ |
 
@@ -1157,54 +1132,7 @@ Bộ đếm sinh mã đơn — **khoá bi quan** (FR-44, BR-49, `02` §5.6). · 
 
 - Đọc bằng `SELECT … FOR UPDATE` theo `seq_key` — chỉ mục UNIQUE làm khoá chỉ rơi vào đúng một dòng.
 
-### 3.3.25. `ticket_transfer_requests`
-
-Đề nghị chuyển việc — trưởng đơn vị quyết (FR-55, UC-F10). · **Module** MOD-08 · **CSDL** Tenant
-
-| Cột | Kiểu | PK/FK | Null | Default | Ràng buộc | Mô tả |
-|---|---|---|:---:|---|---|---|
-| `id` | BIGINT | PK | ✗ | — | IDENTITY | Khoá chính, tự tăng |
-| `ticket_step_id` | BIGINT | FK → `ticket_steps` | ✗ | — | — | Bước đang giữ việc |
-| `requester_user_id` | BIGINT | FK → `users` | ✗ | — | — | Người đề nghị = người được giao bước |
-| `proposed_user_id` | BIGINT | FK → `users` | ✓ | — | — | Người đề xuất nhận; NULL = để trưởng đơn vị chọn (SCR-54-M8) |
-| `reason` | VARCHAR(2000) |  | ✗ | — | CHECK 5–2000 ký tự | Lý do đề nghị |
-| `status` | VARCHAR(20) |  | ✗ | 'PENDING' | CHECK IN PENDING · APPROVED · REJECTED · CANCELLED | §5.9. `CANCELLED` = bước đã xong trước khi được quyết |
-| `decided_by_user_id` | BIGINT | FK → `users` | ✓ | — | — | Người quyết định |
-| `assigned_user_id` | BIGINT | FK → `users` | ✓ | — | — | Người nhận **thực tế** khi chấp thuận — có thể khác người đề xuất (SCR-56-M1) |
-| `decision_note` | VARCHAR(2000) |  | ✓ | — | — | Ghi chú chấp thuận hoặc **lý do từ chối** (bắt buộc khi từ chối) |
-| `decided_at` | TIMESTAMPTZ |  | ✓ | — | — | Mốc quyết định |
-| `pending_step_id` | BIGINT |  | ✓ | — | Cột sinh STORED | Cột sinh để ép **một đề nghị đang chờ mỗi bước** |
-| `created_at` | TIMESTAMPTZ |  | ✗ | CURRENT_TIMESTAMP | — | Mốc gửi đề nghị |
-| `updated_at` | TIMESTAMPTZ |  | ✗ | CURRENT_TIMESTAMP | Trigger `set_updated_at` | Mốc sửa gần nhất — trigger `set_updated_at` tự ghi |
-
-- **UNIQUE** `uq_ticket_transfer_requests_pending` `(pending_step_id)` — Không cho hai đề nghị chờ cùng một bước
-- **CHECK** `ck_ticket_transfer_requests_decided` `(status IN ('PENDING', 'CANCELLED')) OR (decided_at IS NOT NULL)` — Đã quyết thì có mốc
-- **CHECK** `ck_ticket_transfer_requests_reject_note` `status <> 'REJECTED' OR decision_note IS NOT NULL` — Từ chối phải có lý do (SCR-56-M2)
-
-### 3.3.26. `ticket_cancel_requests`
-
-Đề nghị huỷ đơn đang xử lý — người giữ đơn quyết (FR-58, BR-54, CH-05). · **Module** MOD-08 · **CSDL** Tenant
-
-| Cột | Kiểu | PK/FK | Null | Default | Ràng buộc | Mô tả |
-|---|---|---|:---:|---|---|---|
-| `id` | BIGINT | PK | ✗ | — | IDENTITY | Khoá chính, tự tăng |
-| `ticket_id` | BIGINT | FK → `tickets` | ✗ | — | — | Đơn |
-| `requester_user_id` | BIGINT | FK → `users` | ✗ | — | — | Người gửi đơn |
-| `reason` | VARCHAR(2000) |  | ✗ | — | CHECK 5–2000 ký tự | Lý do đề nghị huỷ |
-| `status` | VARCHAR(20) |  | ✗ | 'PENDING' | CHECK IN PENDING · APPROVED · REJECTED · CANCELLED | §5.9. `CANCELLED` = đơn đã kết thúc trước khi được quyết |
-| `decided_by_user_id` | BIGINT | FK → `users` | ✓ | — | — | Người quyết = người đang giữ đơn |
-| `decision_note` | VARCHAR(2000) |  | ✓ | — | — | Ghi chú hoặc lý do từ chối |
-| `decided_at` | TIMESTAMPTZ |  | ✓ | — | — | Mốc quyết định |
-| `pending_ticket_id` | BIGINT |  | ✓ | — | Cột sinh STORED | Cột sinh ép **một đề nghị huỷ đang chờ mỗi đơn** → MSG-102 |
-| `created_at` | TIMESTAMPTZ |  | ✗ | CURRENT_TIMESTAMP | — | Mốc gửi đề nghị |
-| `updated_at` | TIMESTAMPTZ |  | ✗ | CURRENT_TIMESTAMP | Trigger `set_updated_at` | Mốc sửa gần nhất — trigger `set_updated_at` tự ghi |
-
-- **UNIQUE** `uq_ticket_cancel_requests_pending` `(pending_ticket_id)` — MSG-102 — đã có một đề nghị huỷ đang chờ
-- **CHECK** `ck_ticket_cancel_requests_decided` `(status IN ('PENDING', 'CANCELLED')) OR (decided_at IS NOT NULL)` — Đã quyết thì có mốc
-- **CHECK** `ck_ticket_cancel_requests_reject_note` `status <> 'REJECTED' OR decision_note IS NOT NULL` — Từ chối phải có lý do
-- **Không thêm trạng thái đơn *chờ huỷ*.** SCR-54-M7 ghi *"Trong lúc chờ, đơn vẫn chạy bình thường"* — trạng thái đơn vẫn là `PENDING`; "đang có đề nghị huỷ" suy ra từ dòng `PENDING` ở bảng này (§1).
-
-### 3.3.27. `notifications`
+### 3.3.25. `notifications`
 
 Thông báo trong ứng dụng; cờ gửi lại thư (FR-59, FR-60). · **Module** MOD-09 · **CSDL** Tenant
 
@@ -1212,7 +1140,7 @@ Thông báo trong ứng dụng; cờ gửi lại thư (FR-59, FR-60). · **Modul
 |---|---|---|:---:|---|---|---|
 | `id` | BIGINT | PK | ✗ | — | IDENTITY | Khoá chính, tự tăng |
 | `user_id` | BIGINT | FK → `users` | ✗ | — | — | Người nhận |
-| `type` | VARCHAR(50) |  | ✗ | — | CHECK IN TICKET_ASSIGNED · TICKET_APPROVED · TICKET_REJECTED · TICKET_REVISION · TICKET_OVERDUE · DELEGATION_RECEIVED · ACCOUNT_CREATED · INVOICE_CREATED · TRANSFER_REQUESTED · CANCEL_REQUESTED · REQUEST_DECIDED · CONFIG_WARNING · TICKET_CANCELLED | 13 giá trị, ánh xạ 1–1 `NOTI-01` → `NOTI-13` (`02` §16.3) |
+| `type` | VARCHAR(50) |  | ✗ | — | CHECK IN TICKET_ASSIGNED · TICKET_APPROVED · TICKET_REJECTED · TICKET_REVISION · TICKET_OVERDUE · DELEGATION_RECEIVED · ACCOUNT_CREATED · INVOICE_CREATED · REQUEST_DECIDED · CONFIG_WARNING · TICKET_CANCELLED | 11 giá trị, ánh xạ 1–1 với các mã NOTI ở `02` §16.3 (NOTI-09, NOTI-10 đã bỏ) |
 | `ref_code` | VARCHAR(50) |  | ✓ | — | — | Mã đối tượng **ngoài vùng dữ liệu tenant** (số hoá đơn) — chuỗi, không khoá ngoại (BR-88) |
 | `title` | VARCHAR(200) |  | ✗ | — | — | Tiêu đề |
 | `content` | VARCHAR(1000) |  | ✗ | — | — | Nội dung |
@@ -1224,7 +1152,7 @@ Thông báo trong ứng dụng; cờ gửi lại thư (FR-59, FR-60). · **Modul
 
 - **UNIQUE** `uq_notifications_type_ref` `(type, ref_code)` — **Chống sinh trùng khi tenant tự kéo** (`02` §5.8 "không sinh trùng"): mỗi hoá đơn một thông báo. `ref_code` NULL ở mọi loại khác nên không bị ràng
 
-### 3.3.28. `tenant_audit_logs`
+### 3.3.26. `tenant_audit_logs`
 
 Nhật ký hoạt động trong tenant — **chỉ ghi thêm** (FR-77, NFR-17). · **Module** MOD-02 · **CSDL** Tenant
 
@@ -1232,14 +1160,14 @@ Nhật ký hoạt động trong tenant — **chỉ ghi thêm** (FR-77, NFR-17). 
 |---|---|---|:---:|---|---|---|
 | `id` | BIGINT | PK | ✗ | — | IDENTITY | Khoá chính, tự tăng |
 | `actor_user_id` | BIGINT | FK → `users` | ✓ | — | — | Người thực hiện; NULL = hệ thống |
-| `action` | VARCHAR(50) |  | ✗ | — | — | Danh mục mở, thực thi bằng enum Java — không CHECK. Giá trị ở §5.12 |
+| `action` | VARCHAR(50) |  | ✗ | — | — | Danh mục mở, thực thi bằng enum Java — không CHECK. Giá trị ở §5.11 |
 | `target_type` | VARCHAR(50) |  | ✓ | — | — | Loại đối tượng |
 | `target_id` | VARCHAR(50) |  | ✓ | — | — | Định danh đối tượng |
 | `detail` | TEXT |  | ✓ | — | — | Nội dung thay đổi |
 | `ip_address` | VARCHAR(45) |  | ✓ | — | — | Địa chỉ truy cập |
 | `created_at` | TIMESTAMPTZ |  | ✗ | CURRENT_TIMESTAMP | — | Thời điểm |
 
-### 3.3.29. `knowledge_documents`
+### 3.3.27. `knowledge_documents`
 
 Tài liệu tri thức — tên, phạm vi đọc và **tệp đang phục vụ** (FR-68, FR-69). Từng tệp và tiến trình xử lý ở `knowledge_files`. · **Module** MOD-11 · **CSDL** Tenant
 
@@ -1251,7 +1179,7 @@ Tài liệu tri thức — tên, phạm vi đọc và **tệp đang phục vụ*
 | `scope_type` | VARCHAR(20) |  | ✗ | 'ALL' | CHECK IN ALL · DEPARTMENT · ROLE | Phạm vi được đọc — lọc **ngay trong câu truy vấn véc-tơ** (BR-92) |
 | `scope_dept_id` | BIGINT | FK → `departments` | ✓ | — | — | Khi `DEPARTMENT` — gồm cả các đơn vị con |
 | `scope_role_id` | BIGINT | FK → `roles` | ✓ | — | — | Khi `ROLE` |
-| `status` | VARCHAR(20) |  | ✗ | 'UPLOADED' | CHECK IN UPLOADED · PROCESSING · INDEXED · FAILED | §5.11 — `INDEXED` khi đã có tệp đang phục vụ; trạng thái của tệp đang thay nằm ở `knowledge_files` |
+| `status` | VARCHAR(20) |  | ✗ | 'UPLOADED' | CHECK IN UPLOADED · PROCESSING · INDEXED · FAILED | §5.10 — `INDEXED` khi đã có tệp đang phục vụ; trạng thái của tệp đang thay nằm ở `knowledge_files` |
 | `active_file_id` | BIGINT | FK → `knowledge_files` | ✓ | — | — | Tệp đang phục vụ câu trả lời; NULL khi chưa tệp nào dùng được. Đổi **trong một giao dịch** khi tệp mới kích hoạt (BR-98) |
 | `chunk_count` | INTEGER |  | ✓ | — | — | Số đoạn của tệp đang phục vụ — lưu trùng có chủ đích để kiểm trần số đoạn và hiện SCR-61 không phải đếm (§1.3) |
 | `indexed_at` | TIMESTAMPTZ |  | ✓ | — | — | Mốc tệp đang phục vụ bắt đầu dùng được |
@@ -1262,7 +1190,7 @@ Tài liệu tri thức — tên, phạm vi đọc và **tệp đang phục vụ*
 - Quy tắc `scope_type = DEPARTMENT` ⇔ `scope_dept_id` có giá trị **cố ý không đặt CHECK**: khi đơn vị bị xoá, `SET NULL` sẽ vi phạm CHECK đó và chặn luôn việc xoá đơn vị. Tầng nghiệp vụ kiểm lúc ghi; khi `SET NULL` xảy ra thì tài liệu **đóng lại** (không phạm vi nào khớp), không mở ra.
 - Không còn cột `vector_collection`: véc-tơ nằm trong chính Tenant DB (`03` ADR-13), không có kho theo tenant để ghi tên.
 
-### 3.3.30. `chat_sessions`
+### 3.3.28. `chat_sessions`
 
 Phiên hỏi đáp (FR-71). · **Module** MOD-11 · **CSDL** Tenant
 
@@ -1274,7 +1202,7 @@ Phiên hỏi đáp (FR-71). · **Module** MOD-11 · **CSDL** Tenant
 | `created_at` | TIMESTAMPTZ |  | ✗ | CURRENT_TIMESTAMP | — | Mốc tạo bản ghi |
 | `updated_at` | TIMESTAMPTZ |  | ✗ | CURRENT_TIMESTAMP | Trigger `set_updated_at` | Mốc sửa gần nhất — trigger `set_updated_at` tự ghi |
 
-### 3.3.31. `chat_messages`
+### 3.3.29. `chat_messages`
 
 Tin nhắn trong phiên (FR-71, FR-72, FR-73). · **Module** MOD-11 · **CSDL** Tenant
 
@@ -1294,7 +1222,7 @@ Tin nhắn trong phiên (FR-71, FR-72, FR-73). · **Module** MOD-11 · **CSDL** 
 | `created_at` | TIMESTAMPTZ |  | ✗ | CURRENT_TIMESTAMP | — | Mốc tạo bản ghi |
 | `updated_at` | TIMESTAMPTZ |  | ✗ | CURRENT_TIMESTAMP | Trigger `set_updated_at` | Mốc sửa gần nhất — trigger `set_updated_at` tự ghi |
 
-### 3.3.32. `knowledge_files`
+### 3.3.30. `knowledge_files`
 
 Một tệp của tài liệu tri thức, **kiêm hàng đợi đánh chỉ mục** — mỗi lần tải lên hoặc thay tệp một dòng (FR-68, FR-83, FR-86, `rag-decisions.md` RAD-07). · **Module** MOD-11 · **CSDL** Tenant
 
@@ -1309,7 +1237,7 @@ Một tệp của tài liệu tri thức, **kiêm hàng đợi đánh chỉ mụ
 | `file_size` | BIGINT |  | ✗ | — | CHECK ≥ 0 | Byte, tính vào hạn mức lưu trữ |
 | `page_count` | INTEGER |  | ✓ | — | CHECK NULL hoặc 1–300 | Số trang — chỉ với PDF (BR-89: ≤ 300) |
 | `content_hash` | CHAR(64) |  | ✓ | — | — | SHA-256 của nội dung — trùng tệp đang phục vụ thì bỏ bước nhúng (lũy đẳng) |
-| `status` | VARCHAR(20) |  | ✗ | 'UPLOADED' | CHECK IN UPLOADED · PROCESSING · INDEXED · FAILED | §5.11 — `UPLOADED` là **đang chờ trong hàng đợi** |
+| `status` | VARCHAR(20) |  | ✗ | 'UPLOADED' | CHECK IN UPLOADED · PROCESSING · INDEXED · FAILED | §5.10 — `UPLOADED` là **đang chờ trong hàng đợi** |
 | `current_stage` | VARCHAR(20) |  | ✓ | — | CHECK NULL hoặc IN EXTRACT · CHUNK · EMBED · INDEX · ACTIVATE | Giai đoạn đang chạy, hoặc giai đoạn đã dừng khi đang chờ thử lại / đã lỗi; NULL khi chưa chạy hoặc đã xong |
 | `attempt_count` | SMALLINT |  | ✗ | 0 | CHECK 0–3 | Số lần đã thử. **CHECK 0–3 thực thi BR-99**; nút *Xử lý lại* đặt lại về 0 |
 | `next_attempt_at` | TIMESTAMPTZ |  | ✓ | — | — | Mốc được nhận lại sau lỗi tạm thời — lùi 1 / 5 / 15 phút |
@@ -1328,7 +1256,7 @@ Một tệp của tài liệu tri thức, **kiêm hàng đợi đánh chỉ mụ
 - **UNIQUE** `uq_knowledge_files_pending` `(pending_document_id)` — Không cho hai tệp chưa dùng được cùng một tài liệu
 - Tệp cũ bị **xoá dòng** ngay trong giao dịch kích hoạt tệp mới — đoạn của nó xoá theo `CASCADE`, nên không lúc nào có hai thế hệ cùng phục vụ (BR-98).
 
-### 3.3.33. `knowledge_chunks`
+### 3.3.31. `knowledge_chunks`
 
 Đoạn tri thức kèm **véc-tơ nhúng** — kho véc-tơ của tenant nằm ngay trong Tenant DB (`03` ADR-13, BR-78). · **Module** MOD-11 · **CSDL** Tenant
 
@@ -1351,7 +1279,7 @@ Một tệp của tài liệu tri thức, **kiêm hàng đợi đánh chỉ mụ
 - **Không có `updated_at`:** đoạn không bao giờ sửa — đánh chỉ mục lại sinh tệp và đoạn mới.
 - Số chiều `768` nằm trong kiểu cột. Đổi số chiều là một migration Tenant DB (FR-08) kèm đánh chỉ mục lại mọi tệp (BR-97).
 
-### 3.3.34. `knowledge_index_runs`
+### 3.3.32. `knowledge_index_runs`
 
 Lịch sử **từng lần thử** đánh chỉ mục một tệp — bảng *Lịch sử xử lý* SCR-67 (FR-83, BR-99). · **Module** MOD-11 · **CSDL** Tenant
 
@@ -1370,7 +1298,7 @@ Lịch sử **từng lần thử** đánh chỉ mục một tệp — bảng *L�
 - **UNIQUE** `uq_knowledge_index_runs_file_started` `(file_id, started_at)` — SCR-67 lịch sử mới nhất trước; một tệp không có hai lần thử bắt đầu cùng lúc
 - **Không có `updated_at`:** dòng được cập nhật đúng một lần khi lần thử kết thúc — ghi `finished_at`, `result`.
 
-### 3.3.35. `llm_usage_logs`
+### 3.3.33. `llm_usage_logs`
 
 Nhật ký **mỗi lượt gọi** dịch vụ mô hình và dịch vụ nhúng — đo token, độ trễ (FR-85, NFR-60, RAD-11). · **Module** MOD-11 · **CSDL** Tenant
 
@@ -1478,30 +1406,22 @@ Cột *Bản số* đọc theo chiều **cha – con**: `1 – 0..n` = một cha
 | 44 | `ticket_attachments` | `uploaded_by` | `users` | 1 – 0..n | **RESTRICT** | Người tải chỉ xoá mềm |
 | 45 | `approval_delegations` | `from_user_id` | `users` | 1 – 0..n | **CASCADE** | Uỷ quyền thuộc về người uỷ quyền; chỉ chạy khi xoá cứng — không xảy ra vì xoá mềm. Dấu vết uỷ quyền đã nằm ở `ticket_approval_logs.on_behalf_of_user_id` |
 | 46 | `approval_delegations` | `to_user_id` | `users` | 1 – 0..n | **RESTRICT** | Giữ dấu vết người được uỷ quyền |
-| 47 | `ticket_transfer_requests` | `ticket_step_id` | `ticket_steps` | 1 – 0..n | **RESTRICT** | Bước có đề nghị không bị xoá — đề nghị là lịch sử. **Thu hồi đơn** xoá bước chưa xử lý nên **xoá trước** đề nghị của những bước đó trong cùng giao dịch — lịch sử còn ở `ticket_approval_logs` |
-| 48 | `ticket_transfer_requests` | `requester_user_id` | `users` | 1 – 0..n | **RESTRICT** | Người dùng chỉ xoá mềm |
-| 49 | `ticket_transfer_requests` | `proposed_user_id` | `users` | 0..1 – 0..n | **RESTRICT** | Như trên |
-| 50 | `ticket_transfer_requests` | `decided_by_user_id` | `users` | 0..1 – 0..n | **RESTRICT** | Như trên |
-| 51 | `ticket_transfer_requests` | `assigned_user_id` | `users` | 0..1 – 0..n | **RESTRICT** | Như trên |
-| 52 | `ticket_cancel_requests` | `ticket_id` | `tickets` | 1 – 0..n | **RESTRICT** | Đề nghị là chứng cứ trên dòng thời gian (FR-58 kịch bản 2) |
-| 53 | `ticket_cancel_requests` | `requester_user_id` | `users` | 1 – 0..n | **RESTRICT** | Người dùng chỉ xoá mềm |
-| 54 | `ticket_cancel_requests` | `decided_by_user_id` | `users` | 0..1 – 0..n | **RESTRICT** | Như trên |
-| 55 | `notifications` | `user_id` | `users` | 1 – 0..n | **CASCADE** | Thông báo thuộc về người nhận; chỉ chạy khi xoá cứng — không xảy ra |
-| 56 | `tenant_audit_logs` | `actor_user_id` | `users` | 0..1 – 0..n | **SET NULL** | Nhật ký sống lâu hơn tài khoản |
-| 57 | `knowledge_documents` | `scope_dept_id` | `departments` | 0..1 – 0..n | **SET NULL** | Mất đơn vị → tài liệu thành không ai xem được cho tới khi cấu hình lại (an toàn) |
-| 58 | `knowledge_documents` | `scope_role_id` | `roles` | 0..1 – 0..n | **SET NULL** | Như trên |
-| 59 | `knowledge_documents` | `active_file_id` | `knowledge_files` | 0..1 – 0..n | **SET NULL** | Tệp đang phục vụ chỉ bị xoá khi tệp khác thay trong cùng giao dịch, hoặc khi xoá cả tài liệu |
-| 60 | `knowledge_documents` | `uploaded_by` | `users` | 1 – 0..n | **RESTRICT** | Người nạp chỉ xoá mềm |
-| 61 | `chat_sessions` | `user_id` | `users` | 1 – 0..n | **CASCADE** | Phiên thuộc về người dùng; chỉ chạy khi xoá cứng |
-| 62 | `chat_messages` | `session_id` | `chat_sessions` | 1 – 0..n | **CASCADE** | Tin nhắn là thành phần của phiên |
-| 63 | `chat_messages` | `reply_to_message_id` | `chat_messages` | 0..1 – 0..n *(tự tham chiếu)* | **SET NULL** | Câu hỏi bị xoá cùng phiên — tin nhắn trả lời cũng xoá theo phiên |
-| 64 | `knowledge_files` | `document_id` | `knowledge_documents` | 1 – 0..n | **CASCADE** | Tệp là thành phần của tài liệu; xoá tài liệu kéo theo tệp, đoạn và lịch sử xử lý trong **một giao dịch** (BR-96) |
-| 65 | `knowledge_files` | `uploaded_by` | `users` | 1 – 0..n | **RESTRICT** | Người tải chỉ xoá mềm |
-| 66 | `knowledge_chunks` | `file_id` | `knowledge_files` | 1 – 0..n | **CASCADE** | Đoạn là thành phần của tệp — thay hoặc xoá tệp gỡ đoạn trong cùng giao dịch |
-| 67 | `knowledge_index_runs` | `file_id` | `knowledge_files` | 1 – 0..n | **CASCADE** | Lịch sử thuộc về tệp; tệp bị thay thì lịch sử của nó không còn ý nghĩa |
-| 68 | `llm_usage_logs` | `user_id` | `users` | 0..1 – 0..n | **SET NULL** | Số liệu sống lâu hơn tài khoản |
-| 69 | `llm_usage_logs` | `chat_message_id` | `chat_messages` | 0..1 – 0..n | **SET NULL** | Xoá phiên hỏi đáp không xoá số liệu token |
-| 70 | `llm_usage_logs` | `file_id` | `knowledge_files` | 0..1 – 0..n | **SET NULL** | Xoá tài liệu không xoá số liệu token |
+| 47 | `notifications` | `user_id` | `users` | 1 – 0..n | **CASCADE** | Thông báo thuộc về người nhận; chỉ chạy khi xoá cứng — không xảy ra |
+| 48 | `tenant_audit_logs` | `actor_user_id` | `users` | 0..1 – 0..n | **SET NULL** | Nhật ký sống lâu hơn tài khoản |
+| 49 | `knowledge_documents` | `scope_dept_id` | `departments` | 0..1 – 0..n | **SET NULL** | Mất đơn vị → tài liệu thành không ai xem được cho tới khi cấu hình lại (an toàn) |
+| 50 | `knowledge_documents` | `scope_role_id` | `roles` | 0..1 – 0..n | **SET NULL** | Như trên |
+| 51 | `knowledge_documents` | `active_file_id` | `knowledge_files` | 0..1 – 0..n | **SET NULL** | Tệp đang phục vụ chỉ bị xoá khi tệp khác thay trong cùng giao dịch, hoặc khi xoá cả tài liệu |
+| 52 | `knowledge_documents` | `uploaded_by` | `users` | 1 – 0..n | **RESTRICT** | Người nạp chỉ xoá mềm |
+| 53 | `chat_sessions` | `user_id` | `users` | 1 – 0..n | **CASCADE** | Phiên thuộc về người dùng; chỉ chạy khi xoá cứng |
+| 54 | `chat_messages` | `session_id` | `chat_sessions` | 1 – 0..n | **CASCADE** | Tin nhắn là thành phần của phiên |
+| 55 | `chat_messages` | `reply_to_message_id` | `chat_messages` | 0..1 – 0..n *(tự tham chiếu)* | **SET NULL** | Câu hỏi bị xoá cùng phiên — tin nhắn trả lời cũng xoá theo phiên |
+| 56 | `knowledge_files` | `document_id` | `knowledge_documents` | 1 – 0..n | **CASCADE** | Tệp là thành phần của tài liệu; xoá tài liệu kéo theo tệp, đoạn và lịch sử xử lý trong **một giao dịch** (BR-96) |
+| 57 | `knowledge_files` | `uploaded_by` | `users` | 1 – 0..n | **RESTRICT** | Người tải chỉ xoá mềm |
+| 58 | `knowledge_chunks` | `file_id` | `knowledge_files` | 1 – 0..n | **CASCADE** | Đoạn là thành phần của tệp — thay hoặc xoá tệp gỡ đoạn trong cùng giao dịch |
+| 59 | `knowledge_index_runs` | `file_id` | `knowledge_files` | 1 – 0..n | **CASCADE** | Lịch sử thuộc về tệp; tệp bị thay thì lịch sử của nó không còn ý nghĩa |
+| 60 | `llm_usage_logs` | `user_id` | `users` | 0..1 – 0..n | **SET NULL** | Số liệu sống lâu hơn tài khoản |
+| 61 | `llm_usage_logs` | `chat_message_id` | `chat_messages` | 0..1 – 0..n | **SET NULL** | Xoá phiên hỏi đáp không xoá số liệu token |
+| 62 | `llm_usage_logs` | `file_id` | `knowledge_files` | 0..1 – 0..n | **SET NULL** | Xoá tài liệu không xoá số liệu token |
 
 ## 4.3. Năm điểm cần biết khi hiện thực
 
@@ -1513,7 +1433,7 @@ Cột *Bản số* đọc theo chiều **cha – con**: `1 – 0..n` = một cha
 
 | Điểm | Thử | Hệ quả thiết kế |
 |---|---|---|
-| PostgreSQL **không tự tạo chỉ mục** cho cột khoá ngoại (InnoDB thì có) | Đếm catalog | Bộ sinh tạo **53 chỉ mục khoá ngoại** cho mọi khoá ngoại chưa có chỉ mục nào đứng đầu bằng cột đó (§6.2) — thiếu chúng thì xoá dòng cha phải quét cả bảng con |
+| PostgreSQL **không tự tạo chỉ mục** cho cột khoá ngoại (InnoDB thì có) | Đếm catalog | Bộ sinh tạo **47 chỉ mục khoá ngoại** cho mọi khoá ngoại chưa có chỉ mục nào đứng đầu bằng cột đó (§6.2) — thiếu chúng thì xoá dòng cha phải quét cả bảng con |
 | CHECK **được** tham chiếu cột có khoá ngoại `ON DELETE SET NULL` (MySQL lỗi 3823) | — | Vẫn **không** đặt CHECK *"phạm vi DEPARTMENT ⇔ có `scope_dept_id`"* ở `knowledge_documents`, nhưng lý do nay là ngữ nghĩa: khi đơn vị bị xoá, `SET NULL` sẽ vi phạm CHECK đó và **chặn luôn việc xoá đơn vị** |
 | Phần mở rộng `vector` **không** thuộc loại *trusted*: chủ CSDL không phải siêu người dùng không `CREATE EXTENSION vector` được (`unaccent` thì được) | Lỗi *"permission denied to create extension"* | Cụm của mỗi tenant tạo `vector`, `unaccent` ngay sau khi khởi tạo bằng `postInitApplicationSQL` của CloudNativePG (chạy bằng siêu người dùng trong cơ sở dữ liệu `tenant`). `V1` vẫn ghi `CREATE EXTENSION IF NOT EXISTS` để chạy được trên cơ sở dữ liệu đã có (§10.2) |
 | DDL **nằm trong giao dịch** — Flyway bọc mỗi tệp migration một giao dịch | — | Một tệp migration lỗi giữa chừng thì cả tệp rollback, tenant giữ **đúng** phiên bản trước (BR-06) — không còn cần quy tắc *"mỗi tệp một câu DDL"* của bản MySQL (§10.3) |
@@ -1589,7 +1509,7 @@ Sơ đồ và bảng chuyển trạng thái: `02` §4.2 — gồm `RECALLED` (CH
 | Trạng thái | Cột đi kèm |
 |---|---|
 | `DRAFT` | `ticket_code` NULL, `submitted_at` NULL — CHECK ép |
-| `PENDING` | `ticket_code`, `submitted_at`, `current_step_id` có giá trị. **Đang có đề nghị huỷ vẫn là `PENDING`** (§1.1) |
+| `PENDING` | `ticket_code`, `submitted_at`, `current_step_id` có giá trị. |
 | `RECALLED` | **Giữ `ticket_code` đã sinh** (SCR-54-M6); bước chưa xử lý bị xoá |
 | `REVISION_REQUESTED` | `revision_count` 1–3; bước hiện tại **giữ nguyên, không đóng** |
 | `APPROVED`, `REJECTED`, `CANCELLED` | `completed_at` có giá trị |
@@ -1644,19 +1564,7 @@ stateDiagram-v2
 
 *(Tiền tố `B_` chỉ để sơ đồ phân biệt hai máy trạng thái; giá trị lưu trong cột là `RUNNING`, `SUCCESS`, `FAILED`, `PURGED`.)* Chạy lại một tenant lỗi ở SCR-22 **tạo dòng mới**, không sửa dòng cũ — lịch sử lỗi giữ nguyên.
 
-## 5.9. `ticket_transfer_requests.status` và `ticket_cancel_requests.status` — 4 giá trị
-
-```mermaid
-stateDiagram-v2
-    [*] --> PENDING : gửi đề nghị · SCR-54-M7, SCR-54-M8
-    PENDING --> APPROVED : người có thẩm quyền chấp thuận · SCR-56-M1
-    PENDING --> REJECTED : từ chối kèm lý do · SCR-56-M2
-    PENDING --> CANCELLED : bước đã xong hoặc đơn đã kết thúc trước khi được quyết
-```
-
-Chấp thuận chuyển việc → cập nhật `ticket_steps.assignee_user_id` và ghi `assigned_user_id` trên đề nghị. Chấp thuận huỷ → `tickets.status = CANCELLED`, bước còn lại `SKIPPED`. Cả ba việc trong **một giao dịch** cùng dòng `ticket_approval_logs`.
-
-## 5.10. `users.status` và `system_admins.status`
+## 5.9. `users.status` và `system_admins.status`
 
 ```mermaid
 stateDiagram-v2
@@ -1670,7 +1578,7 @@ stateDiagram-v2
 
 Ba khái niệm **độc lập** với `status`, đừng gộp: **khoá tạm do sai mật khẩu** là `locked_until` (tự hết sau 15 phút, BR-18); **xoá mềm** là `deleted_at`; **ẩn danh** (FR-79) là cập nhật tại chỗ các cột cá nhân. `system_admins` chỉ có `ACTIVE` ↔ `INACTIVE`, và BR-12 chặn làm số tài khoản `ACTIVE` về 0. Với `users`, **khoá là `LOCKED`** *(mở lại được)*, **nghỉ việc là `INACTIVE` cùng `deleted_at`** *(không mở lại)* — `02` SCR-35-M1, `07` EP-05-27 theo đúng hai giá trị này.
 
-## 5.11. `knowledge_files.status` và `knowledge_documents.status` — 4 giá trị
+## 5.10. `knowledge_files.status` và `knowledge_documents.status` — 4 giá trị
 
 Trạng thái xử lý nằm ở **từng tệp** (`knowledge_files`) — bảng này đồng thời là hàng đợi đánh chỉ mục (`rag-decisions.md` RAD-07). `UPLOADED` nghĩa là **đang chờ trong hàng đợi**, kể cả chờ thử lại.
 
@@ -1689,7 +1597,7 @@ Trong `PROCESSING`, cột `current_stage` đi qua năm giai đoạn **EXTRACT �
 
 **Trạng thái của tài liệu** suy từ tệp: `INDEXED` khi đã có `active_file_id`, và **giữ `INDEXED`** trong lúc một tệp thay thế đang xử lý hoặc vừa lỗi — bản cũ vẫn phục vụ (BR-98). Tài liệu chưa có tệp nào dùng được thì mang trạng thái của tệp đầu tiên: `UPLOADED`, `PROCESSING` hoặc `FAILED`.
 
-## 5.12. Danh mục `action` của hai bảng nhật ký
+## 5.11. Danh mục `action` của hai bảng nhật ký
 
 Không có vòng đời — ghi ở đây vì là danh mục giá trị. **Không đặt CHECK** (§3.1): thực thi bằng enum Java, thêm loại mới không cần migration.
 
@@ -1715,7 +1623,7 @@ Không có vòng đời — ghi ở đây vì là danh mục giá trị. **Khôn
 
 ## 6.2. Danh sách chỉ mục
 
-**34 B-tree khai báo · 53 chỉ mục khoá ngoại · 2 chỉ mục HNSW và GIN · 19 UNIQUE mức bảng.** Ngoài các dòng dưới đây còn **20 UNIQUE một cột** khai ngay trên cột ở §3 (`username`, `email`, `tenant_code`, `invoice_no`, `txn_ref`, `ticket_code`…) — mỗi cái vừa là ràng buộc vừa là chỉ mục tra cứu theo mã.
+**30 B-tree khai báo · 47 chỉ mục khoá ngoại · 2 chỉ mục HNSW và GIN · 17 UNIQUE mức bảng.** Ngoài các dòng dưới đây còn **20 UNIQUE một cột** khai ngay trên cột ở §3 (`username`, `email`, `tenant_code`, `invoice_no`, `txn_ref`, `ticket_code`…) — mỗi cái vừa là ràng buộc vừa là chỉ mục tra cứu theo mã.
 
 | # | Bảng | Cột | Loại | Phục vụ truy vấn / SCR |
 |---|---|---|---|---|
@@ -1767,7 +1675,7 @@ Không có vòng đời — ghi ở đây vì là danh mục giá trị. **Khôn
 | 46 | `form_templates` | `(created_by)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
 | 47 | `form_fields` | `(form_id, field_key)` | UNIQUE nhiều cột | Mã trường duy nhất trong phiên bản; cũng là chỉ mục dựng biểu mẫu |
 | 48 | `tickets` | `(creator_user_id, status, created_at)` | B-tree | SCR-53 tab *Đơn của tôi* lọc trạng thái, sắp mới nhất; FR-79 xuất dữ liệu cá nhân. Thay chỉ mục khoá ngoại `creator_user_id` |
-| 49 | `tickets` | `(status, submitted_at)` | B-tree | SCR-59 báo cáo theo khoảng thời gian gửi; SCR-29 bảng điều khiển; đếm hạn mức đơn/tháng (BR-53). SCR-60 lọc theo `completed_at`, không theo `submitted_at` — đo riêng ở §6.4 |
+| 49 | `tickets` | `(status, submitted_at)` | B-tree | SCR-59 báo cáo theo khoảng thời gian gửi; SCR-29 bảng điều khiển; đếm hạn mức đơn/tháng (BR-53). |
 | 50 | `tickets` | `(form_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
 | 51 | `tickets` | `(workflow_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
 | 52 | `tickets` | `(current_step_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
@@ -1781,7 +1689,7 @@ Không có vòng đời — ghi ở đây vì là danh mục giá trị. **Khôn
 | 60 | `ticket_field_values` | `(ticket_id, field_id)` | UNIQUE nhiều cột | Một giá trị mỗi trường; cũng là chỉ mục hiển thị nội dung đơn |
 | 61 | `ticket_field_values` | `(field_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
 | 62 | `ticket_approval_logs` | `(ticket_id, action_date)` | B-tree | Dòng thời gian SCR-54, SCR-55 (bản ghi `REQUEST_REVISION` mới nhất). Thay chỉ mục khoá ngoại `ticket_id` |
-| 63 | `ticket_approval_logs` | `(actor_user_id, action_date)` | B-tree | FR-64 thời gian xử lý theo người; FR-79 xuất dữ liệu cá nhân của một người. Thay chỉ mục khoá ngoại `actor_user_id` |
+| 63 | `ticket_approval_logs` | `(actor_user_id, action_date)` | B-tree | FR-79 xuất dữ liệu cá nhân của một người. Thay chỉ mục khoá ngoại `actor_user_id` |
 | 64 | `ticket_approval_logs` | `(ticket_step_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
 | 65 | `ticket_approval_logs` | `(on_behalf_of_user_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
 | 66 | `ticket_attachments` | `(ticket_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
@@ -1789,44 +1697,32 @@ Không có vòng đời — ghi ở đây vì là danh mục giá trị. **Khôn
 | 68 | `ticket_attachments` | `(uploaded_by)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
 | 69 | `approval_delegations` | `(from_user_id, is_active, from_date, to_date)` | B-tree | Thuật toán uỷ quyền chạy **mỗi lần giao việc** (`02` §5.4); SCR-57 danh sách của tôi. Thay chỉ mục khoá ngoại `from_user_id` |
 | 70 | `approval_delegations` | `(to_user_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
-| 71 | `ticket_transfer_requests` | `(pending_step_id)` | UNIQUE | Không cho hai đề nghị chờ cùng một bước |
-| 72 | `ticket_transfer_requests` | `(status, created_at)` | B-tree | SCR-56 tab *Chờ quyết định* — cũ nhất lên đầu; tab *Đã quyết định*; SCR-29 thẻ đề nghị |
-| 73 | `ticket_transfer_requests` | `(requester_user_id, created_at)` | B-tree | SCR-54 hiện đề nghị của tôi; FR-79 xuất dữ liệu cá nhân. Thay chỉ mục khoá ngoại `requester_user_id` |
-| 74 | `ticket_transfer_requests` | `(ticket_step_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
-| 75 | `ticket_transfer_requests` | `(proposed_user_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
-| 76 | `ticket_transfer_requests` | `(decided_by_user_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
-| 77 | `ticket_transfer_requests` | `(assigned_user_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
-| 78 | `ticket_cancel_requests` | `(pending_ticket_id)` | UNIQUE | MSG-102 — đã có một đề nghị huỷ đang chờ |
-| 79 | `ticket_cancel_requests` | `(status, created_at)` | B-tree | SCR-56 hai tab, sắp theo thời điểm gửi |
-| 80 | `ticket_cancel_requests` | `(requester_user_id, created_at)` | B-tree | FR-79 xuất dữ liệu cá nhân. Thay chỉ mục khoá ngoại `requester_user_id` |
-| 81 | `ticket_cancel_requests` | `(ticket_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
-| 82 | `ticket_cancel_requests` | `(decided_by_user_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
-| 83 | `notifications` | `(type, ref_code)` | UNIQUE nhiều cột | **Chống sinh trùng khi tenant tự kéo** (`02` §5.8 "không sinh trùng"): mỗi hoá đơn một thông báo. `ref_code` NULL ở mọi loại khác nên không bị ràng |
-| 84 | `notifications` | `(user_id, is_read, created_at)` | B-tree | Đếm chưa đọc **mỗi 60 giây** (ADR-11) và danh sách SCR-07 sắp mới nhất. Thay chỉ mục khoá ngoại `user_id` |
-| 85 | `tenant_audit_logs` | `(created_at)` | B-tree | SCR-38 lọc thời gian; dọn nhật ký > 12 tháng (NFR-42) |
-| 86 | `tenant_audit_logs` | `(actor_user_id, created_at)` | B-tree | SCR-38 lọc theo người; FR-79. Thay chỉ mục khoá ngoại `actor_user_id` |
-| 87 | `tenant_audit_logs` | `(action, created_at)` | B-tree | SCR-38 lọc theo loại thao tác |
-| 88 | `knowledge_documents` | `(status, created_at)` | B-tree | SCR-61 lọc trạng thái, sắp mới nhất; số liệu đầu trang theo trạng thái |
-| 89 | `knowledge_documents` | `(scope_dept_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
-| 90 | `knowledge_documents` | `(scope_role_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
-| 91 | `knowledge_documents` | `(active_file_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
-| 92 | `knowledge_documents` | `(uploaded_by)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
-| 93 | `chat_sessions` | `(user_id, updated_at)` | B-tree | SCR-64 danh sách phiên của tôi, mới nhất trên cùng. Thay chỉ mục khoá ngoại `user_id` |
-| 94 | `chat_messages` | `(session_id, created_at)` | B-tree | SCR-64 nạp lô 50 tin mới nhất trước (EP-11-17), tải tin cũ hơn khi cuộn. Thay chỉ mục khoá ngoại `session_id` |
-| 95 | `chat_messages` | `(reply_to_message_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
-| 96 | `knowledge_files` | `(document_id, generation)` | UNIQUE nhiều cột | Một thế hệ mỗi số; cũng là chỉ mục đọc tệp của tài liệu |
-| 97 | `knowledge_files` | `(pending_document_id)` | UNIQUE | Không cho hai tệp chưa dùng được cùng một tài liệu |
-| 98 | `knowledge_files` | `(status, next_attempt_at)` | B-tree | Nhận việc `FOR UPDATE SKIP LOCKED` và bộ quét bù mỗi 2 phút (RAD-07); SCR-61 lọc giai đoạn |
-| 99 | `knowledge_files` | `(uploaded_by)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
-| 100 | `knowledge_chunks` | `(file_id, seq)` | UNIQUE nhiều cột | SCR-67 danh sách đoạn theo thứ tự; tra đoạn theo số khi mở nguồn trích dẫn |
-| 101 | `knowledge_chunks` | `embedding vector_cosine_ops` | HNSW | Tìm theo nghĩa top-20 (`02` §5.9). Truy vấn bật `hnsw.iterative_scan` để bộ lọc phạm vi không làm hụt kết quả |
-| 102 | `knowledge_chunks` | `search_text` | GIN | Tìm theo từ khoá top-20 của tìm kiếm lai, hợp nhất bằng RRF (`02` §5.9) |
-| 103 | `knowledge_index_runs` | `(file_id, started_at)` | UNIQUE nhiều cột | SCR-67 lịch sử mới nhất trước; một tệp không có hai lần thử bắt đầu cùng lúc |
-| 104 | `llm_usage_logs` | `(created_at)` | B-tree | SCR-69 tổng token và lượt theo ngày của một tháng |
-| 105 | `llm_usage_logs` | `(operation, created_at)` | B-tree | SCR-69 token trung bình mỗi lượt hỏi (NFR-60) |
-| 106 | `llm_usage_logs` | `(user_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
-| 107 | `llm_usage_logs` | `(chat_message_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
-| 108 | `llm_usage_logs` | `(file_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
+| 71 | `notifications` | `(type, ref_code)` | UNIQUE nhiều cột | **Chống sinh trùng khi tenant tự kéo** (`02` §5.8 "không sinh trùng"): mỗi hoá đơn một thông báo. `ref_code` NULL ở mọi loại khác nên không bị ràng |
+| 72 | `notifications` | `(user_id, is_read, created_at)` | B-tree | Đếm chưa đọc **mỗi 60 giây** (ADR-11) và danh sách SCR-07 sắp mới nhất. Thay chỉ mục khoá ngoại `user_id` |
+| 73 | `tenant_audit_logs` | `(created_at)` | B-tree | SCR-38 lọc thời gian; dọn nhật ký > 12 tháng (NFR-42) |
+| 74 | `tenant_audit_logs` | `(actor_user_id, created_at)` | B-tree | SCR-38 lọc theo người; FR-79. Thay chỉ mục khoá ngoại `actor_user_id` |
+| 75 | `tenant_audit_logs` | `(action, created_at)` | B-tree | SCR-38 lọc theo loại thao tác |
+| 76 | `knowledge_documents` | `(status, created_at)` | B-tree | SCR-61 lọc trạng thái, sắp mới nhất; số liệu đầu trang theo trạng thái |
+| 77 | `knowledge_documents` | `(scope_dept_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
+| 78 | `knowledge_documents` | `(scope_role_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
+| 79 | `knowledge_documents` | `(active_file_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
+| 80 | `knowledge_documents` | `(uploaded_by)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
+| 81 | `chat_sessions` | `(user_id, updated_at)` | B-tree | SCR-64 danh sách phiên của tôi, mới nhất trên cùng. Thay chỉ mục khoá ngoại `user_id` |
+| 82 | `chat_messages` | `(session_id, created_at)` | B-tree | SCR-64 nạp lô 50 tin mới nhất trước (EP-11-17), tải tin cũ hơn khi cuộn. Thay chỉ mục khoá ngoại `session_id` |
+| 83 | `chat_messages` | `(reply_to_message_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
+| 84 | `knowledge_files` | `(document_id, generation)` | UNIQUE nhiều cột | Một thế hệ mỗi số; cũng là chỉ mục đọc tệp của tài liệu |
+| 85 | `knowledge_files` | `(pending_document_id)` | UNIQUE | Không cho hai tệp chưa dùng được cùng một tài liệu |
+| 86 | `knowledge_files` | `(status, next_attempt_at)` | B-tree | Nhận việc `FOR UPDATE SKIP LOCKED` và bộ quét bù mỗi 2 phút (RAD-07); SCR-61 lọc giai đoạn |
+| 87 | `knowledge_files` | `(uploaded_by)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
+| 88 | `knowledge_chunks` | `(file_id, seq)` | UNIQUE nhiều cột | SCR-67 danh sách đoạn theo thứ tự; tra đoạn theo số khi mở nguồn trích dẫn |
+| 89 | `knowledge_chunks` | `embedding vector_cosine_ops` | HNSW | Tìm theo nghĩa top-20 (`02` §5.9). Truy vấn bật `hnsw.iterative_scan` để bộ lọc phạm vi không làm hụt kết quả |
+| 90 | `knowledge_chunks` | `search_text` | GIN | Tìm theo từ khoá top-20 của tìm kiếm lai, hợp nhất bằng RRF (`02` §5.9) |
+| 91 | `knowledge_index_runs` | `(file_id, started_at)` | UNIQUE nhiều cột | SCR-67 lịch sử mới nhất trước; một tệp không có hai lần thử bắt đầu cùng lúc |
+| 92 | `llm_usage_logs` | `(created_at)` | B-tree | SCR-69 tổng token và lượt theo ngày của một tháng |
+| 93 | `llm_usage_logs` | `(operation, created_at)` | B-tree | SCR-69 token trung bình mỗi lượt hỏi (NFR-60) |
+| 94 | `llm_usage_logs` | `(user_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
+| 95 | `llm_usage_logs` | `(chat_message_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
+| 96 | `llm_usage_logs` | `(file_id)` | B-tree khoá ngoại | Kiểm khoá ngoại khi xoá hoặc sửa dòng cha, nối bảng — PostgreSQL không tự tạo |
 
 ## 6.3. Cố ý không tạo
 
@@ -1859,23 +1755,20 @@ Không có vòng đời — ghi ở đây vì là danh mục giá trị. **Khôn
 | 11 | SCR-07 danh sách thông báo, mới nhất trước | `ix_notifications_user_read_created` · *sắp xếp thêm* | Bitmap | 372 | 0,62 | |
 | 12 | Nạp tập quyền mỗi yêu cầu (ADR-19) | *quét tuần tự* | Seq Scan | 1 | 0,20 | `uq_user_roles_user_role` · 0,23 |
 | 13 | SCR-54 dòng thời gian một đơn | `ix_ticket_approval_logs_ticket_date` | Index Scan | 3 | 0,07 | |
-| 14 | SCR-56 đề nghị chờ quyết định | *quét tuần tự* | Seq Scan | 37 | 0,08 | `ix_ticket_transfer_requests_status_created` · 0,10 |
-| 15 | SCR-23 bảy bản sao lưu gần nhất | `ix_tenant_backups_tenant_status_started` | Index Scan | 7 | 0,06 | |
-| 16 | SCR-24 nhật ký một doanh nghiệp trong tháng | `ix_system_audit_logs_tenant_created` | Index Scan | 160 | 0,22 | |
-| 17 | SCR-60 thời gian xử lý theo khoảng `completed_at` (`07` EP-10-09) | *không có chỉ mục riêng* | Seq Scan | 174 | 0,42 | |
-| 18 | SCR-53 tìm theo mã đơn **và nội dung trường** — FR-48, `07` §12.2 `q` | `ix_tickets_creator_status_created` · *sắp xếp thêm* | Bitmap | 61 | 0,83 | |
-| 19 | **Tìm theo nghĩa top-20, lọc phạm vi đọc** — người hỏi được đọc ~30% kho (`02` §5.9) | `uq_knowledge_chunks_file_seq` — lọc tệp được phép, tính khoảng cách chính xác · *sắp xếp* | Bitmap | 5.719 | 80,86 | |
-| 20 | Cùng câu, buộc tìm chính xác — mốc so sánh | `uq_knowledge_chunks_file_seq` · *sắp xếp* | Bitmap | 5.719 | 56,24 | |
-| 21 | **Tìm theo nghĩa top-20, không lọc phạm vi** — người có `KNOWLEDGE_MANAGE` | *quét tuần tự* · *sắp xếp* | Seq Scan | 19.890 | 81,70 | `ix_knowledge_chunks_embedding` (HNSW, quét lặp) · **12,41** |
-| 22 | Tìm từ khoá top-20 của tìm kiếm lai, *"nghi phep nam"* khớp *"nghỉ phép năm"* | `ix_knowledge_chunks_search_text` | Bitmap | 1 | 3,07 | |
-| 23 | Nhận việc đánh chỉ mục `FOR UPDATE SKIP LOCKED` (RAD-07) | *quét tuần tự* | Seq Scan | 5 | 0,11 | `ix_knowledge_files_status_next` · 0,07 |
+| 14 | SCR-23 bảy bản sao lưu gần nhất | `ix_tenant_backups_tenant_status_started` | Index Scan | 7 | 0,06 | |
+| 15 | SCR-24 nhật ký một doanh nghiệp trong tháng | `ix_system_audit_logs_tenant_created` | Index Scan | 160 | 0,22 | |
+| 16 | SCR-53 tìm theo mã đơn **và nội dung trường** — FR-48, `07` §12.2 `q` | `ix_tickets_creator_status_created` · *sắp xếp thêm* | Bitmap | 61 | 0,83 | |
+| 17 | **Tìm theo nghĩa top-20, lọc phạm vi đọc** — người hỏi được đọc ~30% kho (`02` §5.9) | `uq_knowledge_chunks_file_seq` — lọc tệp được phép, tính khoảng cách chính xác · *sắp xếp* | Bitmap | 5.719 | 80,86 | |
+| 18 | Cùng câu, buộc tìm chính xác — mốc so sánh | `uq_knowledge_chunks_file_seq` · *sắp xếp* | Bitmap | 5.719 | 56,24 | |
+| 19 | **Tìm theo nghĩa top-20, không lọc phạm vi** — người có `KNOWLEDGE_MANAGE` | *quét tuần tự* · *sắp xếp* | Seq Scan | 19.890 | 81,70 | `ix_knowledge_chunks_embedding` (HNSW, quét lặp) · **12,41** |
+| 20 | Tìm từ khoá top-20 của tìm kiếm lai, *"nghi phep nam"* khớp *"nghỉ phép năm"* | `ix_knowledge_chunks_search_text` | Bitmap | 1 | 3,07 | |
+| 21 | Nhận việc đánh chỉ mục `FOR UPDATE SKIP LOCKED` (RAD-07) | *quét tuần tự* | Seq Scan | 5 | 0,11 | `ix_knowledge_files_status_next` · 0,07 |
 
 **Kết luận.**
-- **17 truy vấn nghiệp vụ nóng (1–16, 18) chậm nhất 0,83 ms.** Năm truy vấn trên bảng vài chục dòng *(1, 5, 12, 14, 23)* được PostgreSQL chọn **quét tuần tự** — đúng, vì đọc vài chục dòng rẻ hơn tra chỉ mục. Cột cuối chứng minh chỉ mục thiết kế **dùng được** khi bảng lớn lên: cấm quét tuần tự thì cả năm đều đi đúng chỉ mục, dưới 0,25 ms.
-- **Tìm theo nghĩa ở 19.980 đoạn chậm nhất 82 ms** — dưới xa ngưỡng 1 giây của `NFR-55`. Khi người hỏi chỉ được đọc một phần kho *(dòng 19)*, PostgreSQL **lọc theo danh sách tệp được phép trước, rồi tính khoảng cách chính xác** trên phần còn lại — đúng *"lọc trước khi xếp hạng"* (BR-92) và không mất kết quả nào. Khi tập được phép rộng *(dòng 21)*, HNSW có quét lặp nhanh gấp 6,6 lần quét tuần tự nhưng bộ lập kế hoạch vẫn chọn quét tuần tự — `rag-service` đặt `SET LOCAL enable_seqscan = off` cho câu tìm của người có `KNOWLEDGE_MANAGE`, và kiểm lại khi đo bằng véc-tơ thật (`rag-decisions.md` §9 việc 8).
-- Dòng 17 quét cả bảng `tickets` nhưng 2.001 dòng chỉ mất 0,42 ms nên **chưa thêm chỉ mục** theo `completed_at`.
+- **16 truy vấn nghiệp vụ nóng (1–16) chậm nhất 0,83 ms.** Bốn truy vấn trên bảng vài chục dòng *(1, 5, 12, 21)* được PostgreSQL chọn **quét tuần tự** — đúng, vì đọc vài chục dòng rẻ hơn tra chỉ mục. Cột cuối chứng minh chỉ mục thiết kế **dùng được** khi bảng lớn lên: cấm quét tuần tự thì cả bốn đều đi đúng chỉ mục, dưới 0,25 ms.
+- **Tìm theo nghĩa ở 19.980 đoạn chậm nhất 82 ms** — dưới xa ngưỡng 1 giây của `NFR-55`. Khi người hỏi chỉ được đọc một phần kho *(dòng 17)*, PostgreSQL **lọc theo danh sách tệp được phép trước, rồi tính khoảng cách chính xác** trên phần còn lại — đúng *"lọc trước khi xếp hạng"* (BR-92) và không mất kết quả nào. Khi tập được phép rộng *(dòng 19)*, HNSW có quét lặp nhanh gấp 6,6 lần quét tuần tự nhưng bộ lập kế hoạch vẫn chọn quét tuần tự — `rag-service` đặt `SET LOCAL enable_seqscan = off` cho câu tìm của người có `KNOWLEDGE_MANAGE`, và kiểm lại khi đo bằng véc-tơ thật (`rag-decisions.md` §9 việc 8).
 
-> **Năm truy vấn còn sắp xếp thêm** *(dòng 7, 8, 9, 11, 18)* vì cột sắp xếp không nằm ngay sau cột lọc trong chỉ mục. **Cố ý chưa thêm chỉ mục:** số dòng phải sắp nhỏ và mỗi truy vấn dưới 1 ms. Nếu đo tải ở Giai đoạn 4 thấy chậm, ứng viên đầu tiên là `notifications (user_id, created_at)` cho SCR-07, vì bảng thông báo là bảng duy nhất tăng không giới hạn theo thời gian.
+> **Năm truy vấn còn sắp xếp thêm** *(dòng 7, 8, 9, 11, 16)* vì cột sắp xếp không nằm ngay sau cột lọc trong chỉ mục. **Cố ý chưa thêm chỉ mục:** số dòng phải sắp nhỏ và mỗi truy vấn dưới 1 ms. Nếu đo tải ở Giai đoạn 4 thấy chậm, ứng viên đầu tiên là `notifications (user_id, created_at)` cho SCR-07, vì bảng thông báo là bảng duy nhất tăng không giới hạn theo thời gian.
 >
 > **Tải đồng thời** theo các NFR hiệu năng đo bằng k6 khi có ứng dụng chạy thật, ở Giai đoạn 4 (`03` §3.6).
 
@@ -1883,7 +1776,7 @@ Không có vòng đời — ghi ở đây vì là danh mục giá trị. **Khôn
 
 # 7. BẢNG → MODULE
 
-Mỗi bảng thuộc đúng một module sở hữu; phân bổ 45 bảng cho các module ở `05` §7.1, trách nhiệm và giao diện công khai của từng module ở `05` §2. Module sở hữu của từng bảng cũng ghi ở đầu mỗi bảng tại §3. Ba module **không sở hữu bảng nào**: MOD-01 Tenancy *(cơ chế thuần)*, MOD-04 Auth *(chính sách, đọc ghi `users` và `system_admins` qua dịch vụ hẹp)*, MOD-10 Report *(chỉ đọc)*.
+Mỗi bảng thuộc đúng một module sở hữu; phân bổ 43 bảng cho các module ở `05` §7.1, trách nhiệm và giao diện công khai của từng module ở `05` §2. Module sở hữu của từng bảng cũng ghi ở đầu mỗi bảng tại §3. Ba module **không sở hữu bảng nào**: MOD-01 Tenancy *(cơ chế thuần)*, MOD-04 Auth *(chính sách, đọc ghi `users` và `system_admins` qua dịch vụ hẹp)*, MOD-10 Report *(chỉ đọc)*.
 
 ---
 
@@ -1915,8 +1808,6 @@ Mỗi bảng thuộc đúng một module sở hữu; phân bổ 45 bảng cho c�
 | **SCR-24** Nhật ký nền tảng | — | *system_audit_logs*, *system_admins*, *tenants* | — | — |
 | **SCR-25** Tài khoản quản trị nền tảng | *system_admins*, *system_audit_logs* | *system_admins* | *system_admins* | — |
 | **SCR-26** Báo cáo doanh thu | — | *invoices*, *payment_transactions*, *tenants*, *service_packages* | — | — |
-| **SCR-27** Báo cáo tăng trưởng | — | *tenants*, *tenant_subscriptions* | — | — |
-| **SCR-28** Kiểm chứng cô lập | — | *tenants* · Tenant DB đang phục vụ *(chỉ đọc)* | — | — |
 
 ## 8.2. Phạm vi tenant — Tenant DB
 
@@ -1926,14 +1817,14 @@ Mỗi bảng thuộc đúng một module sở hữu; phân bổ 45 bảng cho c�
 | **SCR-06** Hồ sơ cá nhân | — | users, departments, positions | users *(điện thoại, ảnh, ngôn ngữ, privacy_notice_ack_at)* | — |
 | **SCR-07** Trung tâm thông báo | — | notifications | notifications *(is_read)* | — |
 | **SCR-08** Khung ứng dụng | *system_audit_logs*, tenant_audit_logs *(đăng xuất `LOGOUT` — FR-14)* | tenant_settings, users, user_roles, role_permissions, notifications · *service_packages* | — | — |
-| **SCR-29** Bảng điều khiển tenant | — | tickets, ticket_steps, notifications, ticket_transfer_requests, ticket_cancel_requests | — | — |
+| **SCR-29** Bảng điều khiển tenant | — | tickets, ticket_steps, notifications | — | — |
 | **SCR-30** Cấp tổ chức | org_levels, tenant_audit_logs | org_levels | org_levels | org_levels |
 | **SCR-31** Sơ đồ tổ chức | departments, tenant_audit_logs | departments, org_levels, users | departments | departments |
 | **SCR-32** Chức danh | positions, position_roles | positions, position_roles, roles | positions | positions, position_roles |
 | **SCR-33** Danh sách vai trò | — | roles, user_roles | — | roles |
 | **SCR-34** Cấu hình vai trò | roles, role_permissions, tenant_audit_logs | roles, permissions, role_permissions | roles | role_permissions |
 | **SCR-35** Danh sách nhân viên | tenant_audit_logs | users, departments, positions | users *(khoá `LOCKED`, mở khoá)* | — |
-| **SCR-36** Hồ sơ nhân viên *(kể cả M1 → M5)* | users, user_roles, notifications, tenant_audit_logs | users, position_roles, roles · **FR-79 xuất**: tickets, ticket_approval_logs, notifications, chat_sessions, chat_messages, ticket_transfer_requests, ticket_cancel_requests | users *(hồ sơ, đặt lại mật khẩu, **ẩn danh tại chỗ** FR-79)* | user_roles |
+| **SCR-36** Hồ sơ nhân viên *(kể cả M1 → M5)* | users, user_roles, notifications, tenant_audit_logs | users, position_roles, roles · **FR-79 xuất**: tickets, ticket_approval_logs, notifications, chat_sessions, chat_messages | users *(hồ sơ, đặt lại mật khẩu, **ẩn danh tại chỗ** FR-79)* | user_roles |
 | **SCR-37** Nhận diện doanh nghiệp | tenant_audit_logs | tenant_settings | tenant_settings | — |
 | **SCR-38** Nhật ký tenant | — | tenant_audit_logs, users | — | — |
 | **SCR-39** Danh mục lĩnh vực | form_categories | form_categories | form_categories | form_categories |
@@ -1950,13 +1841,11 @@ Mỗi bảng thuộc đúng một module sở hữu; phân bổ 45 bảng cho c�
 | **SCR-51** Chọn mẫu đơn | — | form_templates, form_categories | — | — |
 | **SCR-52** Soạn và gửi đơn | tickets, ticket_field_values, ticket_attachments · **khi gửi**: ticket_steps, ticket_approval_logs, notifications, code_sequences | form_templates, form_fields, validation_rules, workflow_steps, workflow_step_conditions, users, departments, positions, user_roles, approval_delegations · knowledge_documents, knowledge_chunks *(khối tài liệu liên quan — FR-81)* | tickets, ticket_field_values, code_sequences, workflow_steps *(last_assigned_user_id)* | tickets, ticket_field_values, ticket_attachments *(chỉ nháp)* |
 | **SCR-53** Danh sách đơn | — | tickets, ticket_steps, form_templates, users, ticket_approval_logs *(tab "liên quan")* | — | — |
-| **SCR-54** Chi tiết đơn *(kể cả M1 → M8)* | ticket_steps *(chuyển tiếp)*, ticket_approval_logs, notifications, ticket_attachments, ticket_transfer_requests, ticket_cancel_requests | tickets, ticket_steps, ticket_field_values, ticket_approval_logs, ticket_attachments, form_fields · knowledge_documents, knowledge_chunks *(tài liệu liên quan — FR-81)* | tickets, ticket_steps | ticket_steps *(thu hồi)*, ticket_transfer_requests *(thu hồi — xoá đề nghị của bước bị xoá)*, ticket_attachments *(gỡ tệp)* |
+| **SCR-54** Chi tiết đơn *(kể cả M1 → M6)* | ticket_steps *(chuyển tiếp)*, ticket_approval_logs, notifications, ticket_attachments | tickets, ticket_steps, ticket_field_values, ticket_approval_logs, ticket_attachments, form_fields · knowledge_documents, knowledge_chunks *(tài liệu liên quan — FR-81)* | tickets, ticket_steps | ticket_steps *(thu hồi)*, ticket_attachments *(gỡ tệp)* |
 | **SCR-55** Hiệu chỉnh và gửi lại | ticket_steps, ticket_attachments, ticket_approval_logs, notifications, ticket_field_values | tickets, ticket_field_values, ticket_approval_logs, ticket_steps | tickets *(kể cả tự huỷ → CANCELLED)*, ticket_field_values, ticket_steps *(tự huỷ → SKIPPED)* | ticket_steps *(WAITING sinh từ quy tắc)*, ticket_attachments, ticket_field_values |
-| **SCR-56** Đề nghị chờ tôi quyết định *(M1, M2)* | ticket_approval_logs, notifications | ticket_transfer_requests, ticket_cancel_requests, tickets, ticket_steps, users | ticket_transfer_requests, ticket_cancel_requests, ticket_steps, tickets | — |
 | **SCR-57** Uỷ quyền | approval_delegations, notifications | approval_delegations, users | approval_delegations | approval_delegations *(sắp tới, chưa phát sinh bước)* |
 | **SCR-58** Hàng đợi việc chung | ticket_approval_logs *(CLAIM)* | ticket_steps, workflow_steps, tickets | ticket_steps *(nhận việc)* | — |
 | **SCR-59** Báo cáo đơn theo đơn vị | — | tickets, departments, form_templates, form_categories | — | — |
-| **SCR-60** Báo cáo thời gian xử lý | — | tickets, ticket_steps, ticket_approval_logs | — | — |
 | **SCR-61** Kho tri thức | knowledge_files *(thay tệp)* | knowledge_documents, knowledge_files, knowledge_chunks *(đếm cờ nghi vấn)*, users · *tenant_usages*, *service_packages* | knowledge_documents *(phạm vi)*, knowledge_files *(xử lý lại)* | knowledge_documents *(kéo theo tệp, đoạn, lịch sử — BR-96)* |
 | **SCR-62** Tải lên và phân quyền | knowledge_documents, knowledge_files | knowledge_documents, knowledge_files, departments, roles · *service_packages* | — | — |
 | **SCR-63** Khoá mô hình ngôn ngữ | tenant_audit_logs, llm_usage_logs *(gửi thử khoá)* | tenant_settings · *tenant_usages* | tenant_settings | — |
@@ -1995,7 +1884,7 @@ Mỗi bảng thuộc đúng một module sở hữu; phân bổ 45 bảng cho c�
 ## 8.4. Phép kiểm bao phủ
 
 - **Màn hình:** 68/68 — 22 ở §8.1 *(gộp 03, 04 và 11, 12 thành một dòng)* + 44 ở §8.2 = 66 dòng phủ 68 mã.
-- **Mọi bảng có ít nhất một nơi tạo và một nơi đọc** — đã dò từng bảng trong 45 bảng. Bảng chỉ seed tạo: `permissions` *(V2 migration)*; bảng tạo bởi xử lý nền: `code_sequences`, `tenant_usages`, `tenant_backups` *(cũng có SCR-23)*, `knowledge_chunks`, `knowledge_index_runs` *(FR-86)*.
+- **Mọi bảng có ít nhất một nơi tạo và một nơi đọc** — đã dò từng bảng trong 43 bảng. Bảng chỉ seed tạo: `permissions` *(V2 migration)*; bảng tạo bởi xử lý nền: `code_sequences`, `tenant_usages`, `tenant_backups` *(cũng có SCR-23)*, `knowledge_chunks`, `knowledge_index_runs` *(FR-86)*.
 - **Không bảng nào bị bỏ rơi** — bảng không có chức năng nào đọc sẽ là dấu hiệu thừa, và không có trường hợp nào như vậy.
 
 ---
@@ -2006,7 +1895,7 @@ Mỗi bảng thuộc đúng một module sở hữu; phân bổ 45 bảng cho c�
 
 | Lớp | Nơi đặt | Chạy ở | Nội dung |
 |---|---|---|---|
-| **Danh mục cố định** | `db/migration/master/V2__seed_packages.sql` · `db/migration/tenant/V2__seed_catalog.sql` | **Mọi môi trường**, là migration Flyway bình thường | 3 gói dịch vụ · 38 quyền · 3 vai trò mẫu và tổ hợp quyền · cấp tổ chức mặc định · 1 dòng `tenant_settings` |
+| **Danh mục cố định** | `db/migration/master/V2__seed_packages.sql` · `db/migration/tenant/V2__seed_catalog.sql` | **Mọi môi trường**, là migration Flyway bình thường | 3 gói dịch vụ · 37 quyền · 3 vai trò mẫu và tổ hợp quyền · cấp tổ chức mặc định · 1 dòng `tenant_settings` |
 | **Dữ liệu chạy lúc khởi tạo** | Mã Java — `ProvisioningService` | Mỗi lần tạo tenant (FR-02) | Đơn vị gốc mang tên doanh nghiệp · tài khoản quản trị đầu tiên *(mật khẩu ngẫu nhiên, băm BCrypt, gửi MAIL-01)* · gán vai trò `TENANT_ADMIN` |
 | **Dữ liệu demo** | `db/seed/dev/*.sql` — **không** nằm trong đường dẫn Flyway của production | **Chỉ hồ sơ `dev`** | 3 tenant của `01` Phụ lục F · 4 quy trình mẫu của Phụ lục E · người dùng demo · một đơn đã gửi (NFR-52) |
 
@@ -2020,7 +1909,7 @@ Mỗi bảng thuộc đúng một module sở hữu; phân bổ 45 bảng cho c�
 -- Không chứa dữ liệu riêng của doanh nghiệp nào. Đơn vị gốc và tài khoản quản trị đầu tiên
 -- do ProvisioningService tạo lúc chạy vì mang tên và email của từng doanh nghiệp.
 
--- 38 quyền — 01-requirements.md Phụ lục A.1
+-- 37 quyền — 01-requirements.md Phụ lục A.1
 INSERT INTO permissions (perm_code, perm_name, module) VALUES
 ('ORG_VIEW', 'Xem cây tổ chức; xuất sơ đồ tổ chức', 'ORGANIZATION'),
 ('ORG_EDIT', 'Thêm, sửa, xoá đơn vị', 'ORGANIZATION'),
@@ -2051,8 +1940,7 @@ INSERT INTO permissions (perm_code, perm_name, module) VALUES
 ('TICKET_APPROVE', 'Duyệt, từ chối, yêu cầu hiệu chỉnh', 'TICKET'),
 ('TICKET_PROCESS', 'Thực hiện bước xử lý', 'TICKET'),
 ('TICKET_FORWARD', 'Chuyển tiếp, trình cấp trên', 'TICKET'),
-('TICKET_REASSIGN', 'Ghi đè người xử lý; quyết định đề nghị chuyển việc', 'TICKET'),
-('TICKET_CANCEL', 'Huỷ đơn', 'TICKET'),
+('TICKET_REASSIGN', 'Ghi đè người xử lý', 'TICKET'),
 ('DELEGATION_MANAGE', 'Thiết lập uỷ quyền phê duyệt', 'TICKET'),
 ('REPORT_VIEW', 'Xem báo cáo', 'REPORT'),
 ('REPORT_EXPORT', 'Xuất báo cáo ra tệp', 'REPORT'),
@@ -2062,7 +1950,7 @@ INSERT INTO permissions (perm_code, perm_name, module) VALUES
 ('BRANDING_EDIT', 'Cấu hình nhận diện doanh nghiệp', 'SYSTEM');
 
 -- 3 vai trò mẫu — Phụ lục A.2. Chỉ TENANT_ADMIN là is_system (BR-26).
--- Quản lý 16 quyền, Nhân viên 7 quyền — gồm TICKET_CANCEL (đề nghị huỷ đơn của mình) theo ma trận 02 §11.2
+-- Quản lý 15 quyền, Nhân viên 6 quyền
 INSERT INTO roles (role_code, role_name, description, is_system) VALUES
 ('TENANT_ADMIN', 'Quản trị doanh nghiệp', 'Vai trò hệ thống — không sửa, không xoá, không gỡ quyền', TRUE),
 ('MANAGER', 'Quản lý', 'Dữ liệu mẫu — tenant sửa hoặc xoá tuỳ ý', FALSE),
@@ -2075,12 +1963,12 @@ INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r JOIN permissions p ON p.perm_code IN
  ('ORG_VIEW','USER_VIEW','FORM_VIEW','WORKFLOW_VIEW','TICKET_CREATE','TICKET_VIEW_OWN','TICKET_VIEW_DEPT',
   'TICKET_APPROVE','TICKET_PROCESS','TICKET_FORWARD','TICKET_REASSIGN','DELEGATION_MANAGE','REPORT_VIEW',
-  'REPORT_EXPORT','KNOWLEDGE_QUERY','TICKET_CANCEL')
+  'REPORT_EXPORT','KNOWLEDGE_QUERY')
 WHERE r.role_code = 'MANAGER';
 
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id FROM roles r JOIN permissions p ON p.perm_code IN
- ('ORG_VIEW','FORM_VIEW','TICKET_CREATE','TICKET_VIEW_OWN','TICKET_PROCESS','KNOWLEDGE_QUERY','TICKET_CANCEL')
+ ('ORG_VIEW','FORM_VIEW','TICKET_CREATE','TICKET_VIEW_OWN','TICKET_PROCESS','KNOWLEDGE_QUERY')
 WHERE r.role_code = 'STAFF';
 
 -- Cấp tổ chức mặc định — đơn vị gốc mang tên doanh nghiệp sẽ đặt ở cấp này (02 §3 UC-A02 bước 9)
@@ -2322,8 +2210,8 @@ src/main/resources/db/
 │   │   ├── V1__init.sql              10 bảng — §11.1
 │   │   └── V2__seed_packages.sql     3 gói dịch vụ, 7 hạn mức — §9.3
 │   └── tenant/                       chạy CHO TỪNG tenant — khi khởi tạo (FR-02) và nâng cấp (FR-08)
-│       ├── V1__init.sql              phần mở rộng, cấu hình tìm kiếm sflow_vi, 35 bảng — §11.2
-│       └── V2__seed_catalog.sql      38 quyền, 3 vai trò, cấp mặc định, 1 dòng cấu hình — §9.2
+│       ├── V1__init.sql              phần mở rộng, cấu hình tìm kiếm sflow_vi, 33 bảng — §11.2
+│       └── V2__seed_catalog.sql      37 quyền, 3 vai trò, cấp mặc định, 1 dòng cấu hình — §9.2
 └── seed/dev/                         KHÔNG phải vị trí Flyway; nạp bằng kịch bản dev
     ├── master_demo.sql
     └── tenant_anphat.sql · tenant_minhlong.sql · tenant_daiviet.sql
@@ -2796,7 +2684,7 @@ CREATE TABLE roles (
 );
 CREATE TRIGGER trg_roles_updated_at BEFORE UPDATE ON roles FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
--- permissions · MOD-05 — Danh mục 38 quyền cố định, nạp khi khởi tạo tenant (RB-11, BR-27)
+-- permissions · MOD-05 — Danh mục 37 quyền cố định, nạp khi khởi tạo tenant (RB-11, BR-27)
 CREATE TABLE permissions (
   id BIGINT GENERATED ALWAYS AS IDENTITY,
   perm_code VARCHAR(50) NOT NULL,
@@ -3040,7 +2928,7 @@ CREATE TABLE validation_rules (
 );
 CREATE TRIGGER trg_validation_rules_updated_at BEFORE UPDATE ON validation_rules FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
--- tickets · MOD-08 — Đơn từ (FR-43 → FR-58)
+-- tickets · MOD-08 — Đơn từ (FR-43 → FR-54, FR-56, FR-57)
 CREATE TABLE tickets (
   id BIGINT GENERATED ALWAYS AS IDENTITY,
   ticket_code VARCHAR(50) NULL,
@@ -3146,7 +3034,7 @@ CREATE TABLE ticket_approval_logs (
   action_date TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT pk_ticket_approval_logs PRIMARY KEY (id),
   CONSTRAINT ck_ticket_approval_logs_round CHECK (submission_round >= 1),
-  CONSTRAINT ck_ticket_approval_logs_action CHECK (action IN ('SUBMIT', 'RESUBMIT', 'APPROVE', 'REJECT', 'REQUEST_REVISION', 'FORWARD', 'REASSIGN', 'RECALL', 'CANCEL', 'AUTO_ASSIGN', 'CLAIM', 'TRANSFER_REQUEST', 'CANCEL_REQUEST', 'REQUEST_DECLINED', 'RELEASE')),
+  CONSTRAINT ck_ticket_approval_logs_action CHECK (action IN ('SUBMIT', 'RESUBMIT', 'APPROVE', 'REJECT', 'REQUEST_REVISION', 'FORWARD', 'REASSIGN', 'RECALL', 'CANCEL', 'AUTO_ASSIGN', 'CLAIM', 'RELEASE')),
   CONSTRAINT fk_ticket_approval_logs_ticket_id FOREIGN KEY (ticket_id) REFERENCES tickets (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
   CONSTRAINT fk_ticket_approval_logs_ticket_step_id FOREIGN KEY (ticket_step_id) REFERENCES ticket_steps (id) ON DELETE SET NULL ON UPDATE RESTRICT,
   CONSTRAINT fk_ticket_approval_logs_actor_user_id FOREIGN KEY (actor_user_id) REFERENCES users (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
@@ -3212,70 +3100,6 @@ CREATE TABLE code_sequences (
 );
 CREATE TRIGGER trg_code_sequences_updated_at BEFORE UPDATE ON code_sequences FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
--- ticket_transfer_requests · MOD-08 — Đề nghị chuyển việc — trưởng đơn vị quyết (FR-55, UC-F10)
-CREATE TABLE ticket_transfer_requests (
-  id BIGINT GENERATED ALWAYS AS IDENTITY,
-  ticket_step_id BIGINT NOT NULL,
-  requester_user_id BIGINT NOT NULL,
-  proposed_user_id BIGINT NULL,
-  reason VARCHAR(2000) NOT NULL,
-  status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
-  decided_by_user_id BIGINT NULL,
-  assigned_user_id BIGINT NULL,
-  decision_note VARCHAR(2000) NULL,
-  decided_at TIMESTAMPTZ NULL,
-  pending_step_id BIGINT GENERATED ALWAYS AS (CASE WHEN status = 'PENDING' THEN ticket_step_id END) STORED,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT pk_ticket_transfer_requests PRIMARY KEY (id),
-  CONSTRAINT uq_ticket_transfer_requests_pending UNIQUE (pending_step_id),
-  CONSTRAINT ck_ticket_transfer_requests_reason CHECK (CHAR_LENGTH(reason) >= 5),
-  CONSTRAINT ck_ticket_transfer_requests_status CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED')),
-  CONSTRAINT ck_ticket_transfer_requests_decided CHECK ((status IN ('PENDING', 'CANCELLED')) OR (decided_at IS NOT NULL)),
-  CONSTRAINT ck_ticket_transfer_requests_reject_note CHECK (status <> 'REJECTED' OR decision_note IS NOT NULL),
-  CONSTRAINT fk_ticket_transfer_requests_ticket_step_id FOREIGN KEY (ticket_step_id) REFERENCES ticket_steps (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT fk_ticket_transfer_requests_requester_user_id FOREIGN KEY (requester_user_id) REFERENCES users (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT fk_ticket_transfer_requests_proposed_user_id FOREIGN KEY (proposed_user_id) REFERENCES users (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT fk_ticket_transfer_requests_decided_by_user_id FOREIGN KEY (decided_by_user_id) REFERENCES users (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT fk_ticket_transfer_requests_assigned_user_id FOREIGN KEY (assigned_user_id) REFERENCES users (id) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
-CREATE INDEX ix_ticket_transfer_requests_status_created ON ticket_transfer_requests (status, created_at);
-CREATE INDEX ix_ticket_transfer_requests_requester ON ticket_transfer_requests (requester_user_id, created_at);
-CREATE INDEX ix_ticket_transfer_requests_ticket_step_id ON ticket_transfer_requests (ticket_step_id);
-CREATE INDEX ix_ticket_transfer_requests_proposed_user_id ON ticket_transfer_requests (proposed_user_id);
-CREATE INDEX ix_ticket_transfer_requests_decided_by_user_id ON ticket_transfer_requests (decided_by_user_id);
-CREATE INDEX ix_ticket_transfer_requests_assigned_user_id ON ticket_transfer_requests (assigned_user_id);
-CREATE TRIGGER trg_ticket_transfer_requests_updated_at BEFORE UPDATE ON ticket_transfer_requests FOR EACH ROW EXECUTE FUNCTION set_updated_at();
-
--- ticket_cancel_requests · MOD-08 — Đề nghị huỷ đơn đang xử lý — người giữ đơn quyết (FR-58, BR-54, CH-05)
-CREATE TABLE ticket_cancel_requests (
-  id BIGINT GENERATED ALWAYS AS IDENTITY,
-  ticket_id BIGINT NOT NULL,
-  requester_user_id BIGINT NOT NULL,
-  reason VARCHAR(2000) NOT NULL,
-  status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
-  decided_by_user_id BIGINT NULL,
-  decision_note VARCHAR(2000) NULL,
-  decided_at TIMESTAMPTZ NULL,
-  pending_ticket_id BIGINT GENERATED ALWAYS AS (CASE WHEN status = 'PENDING' THEN ticket_id END) STORED,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT pk_ticket_cancel_requests PRIMARY KEY (id),
-  CONSTRAINT uq_ticket_cancel_requests_pending UNIQUE (pending_ticket_id),
-  CONSTRAINT ck_ticket_cancel_requests_reason CHECK (CHAR_LENGTH(reason) >= 5),
-  CONSTRAINT ck_ticket_cancel_requests_status CHECK (status IN ('PENDING', 'APPROVED', 'REJECTED', 'CANCELLED')),
-  CONSTRAINT ck_ticket_cancel_requests_decided CHECK ((status IN ('PENDING', 'CANCELLED')) OR (decided_at IS NOT NULL)),
-  CONSTRAINT ck_ticket_cancel_requests_reject_note CHECK (status <> 'REJECTED' OR decision_note IS NOT NULL),
-  CONSTRAINT fk_ticket_cancel_requests_ticket_id FOREIGN KEY (ticket_id) REFERENCES tickets (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT fk_ticket_cancel_requests_requester_user_id FOREIGN KEY (requester_user_id) REFERENCES users (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT fk_ticket_cancel_requests_decided_by_user_id FOREIGN KEY (decided_by_user_id) REFERENCES users (id) ON DELETE RESTRICT ON UPDATE RESTRICT
-);
-CREATE INDEX ix_ticket_cancel_requests_status_created ON ticket_cancel_requests (status, created_at);
-CREATE INDEX ix_ticket_cancel_requests_requester ON ticket_cancel_requests (requester_user_id, created_at);
-CREATE INDEX ix_ticket_cancel_requests_ticket_id ON ticket_cancel_requests (ticket_id);
-CREATE INDEX ix_ticket_cancel_requests_decided_by_user_id ON ticket_cancel_requests (decided_by_user_id);
-CREATE TRIGGER trg_ticket_cancel_requests_updated_at BEFORE UPDATE ON ticket_cancel_requests FOR EACH ROW EXECUTE FUNCTION set_updated_at();
-
 -- notifications · MOD-09 — Thông báo trong ứng dụng; cờ gửi lại thư (FR-59, FR-60)
 CREATE TABLE notifications (
   id BIGINT GENERATED ALWAYS AS IDENTITY,
@@ -3291,7 +3115,7 @@ CREATE TABLE notifications (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT pk_notifications PRIMARY KEY (id),
   CONSTRAINT uq_notifications_type_ref UNIQUE (type, ref_code),
-  CONSTRAINT ck_notifications_type CHECK (type IN ('TICKET_ASSIGNED', 'TICKET_APPROVED', 'TICKET_REJECTED', 'TICKET_REVISION', 'TICKET_OVERDUE', 'DELEGATION_RECEIVED', 'ACCOUNT_CREATED', 'INVOICE_CREATED', 'TRANSFER_REQUESTED', 'CANCEL_REQUESTED', 'REQUEST_DECIDED', 'CONFIG_WARNING', 'TICKET_CANCELLED')),
+  CONSTRAINT ck_notifications_type CHECK (type IN ('TICKET_ASSIGNED', 'TICKET_APPROVED', 'TICKET_REJECTED', 'TICKET_REVISION', 'TICKET_OVERDUE', 'DELEGATION_RECEIVED', 'ACCOUNT_CREATED', 'INVOICE_CREATED', 'REQUEST_DECIDED', 'CONFIG_WARNING', 'TICKET_CANCELLED')),
   CONSTRAINT fk_notifications_user_id FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE ON UPDATE RESTRICT
 );
 CREATE INDEX ix_notifications_user_read_created ON notifications (user_id, is_read, created_at);
@@ -3514,21 +3338,20 @@ ALTER TABLE knowledge_documents ADD CONSTRAINT fk_knowledge_documents_active_fil
 
 | Chỉ số đếm từ catalog | Master | Tenant | Tổng | Khớp thiết kế |
 |---|---:|---:|---:|:---:|
-| Bảng | 10 | 35 | **45** | ✅ |
-| Khoá ngoại | 13 | 70 | **83** | ✅ §4.2 |
-| CHECK | 38 | 81 | **119** | ✅ |
-| UNIQUE *(kể cả UNIQUE một cột)* | 8 | 31 | **39** | ✅ §6 |
-| Chỉ mục *(kể cả khoá chính, UNIQUE)* | 35 | 138 | **173** | ✅ §6 |
-| Trigger `set_updated_at` | 9 | 25 | **34** | ✅ §3.1 |
-| Cột | 141 | 363 | **504** | ✅ |
+| Bảng | 10 | 33 | **43** | ✅ |
+| Khoá ngoại | 13 | 62 | **75** | ✅ §4.2 |
+| CHECK | 39 | 73 | **112** | ✅ |
+| UNIQUE *(kể cả UNIQUE một cột)* | 8 | 29 | **37** | ✅ §6 |
+| Chỉ mục *(kể cả khoá chính, UNIQUE)* | 35 | 124 | **159** | ✅ §6 |
+| Trigger `set_updated_at` | 9 | 23 | **32** | ✅ §3.1 |
+| Cột | 142 | 339 | **481** | ✅ |
 | Cột `tenant_id` | 6 | **0** | | ✅ `ADR-01` |
 
-*Số đếm theo lần chạy DDL ở trên. Sau lần chạy đó Master DB thêm cột `service_packages.cpu_limit_millicores` cùng một ràng buộc `CHECK` (còn 505 cột, 120 `CHECK`) — chưa chạy lại trên ảnh của cụm.*
-| Sau seed | 3 gói · 3 tenant · 1 hoá đơn · `features_json` đọc đủ ba khoá `ai`, `report`, `tickets` | 38 quyền · 38 quyền của `TENANT_ADMIN` · 16 / 7 quyền của *Quản lý* / *Nhân viên* · 16 người dùng · 11 bước quy trình · 1 đơn với 2 bước | | ✅ |
+| Sau seed | 3 gói · 3 tenant · 1 hoá đơn · `features_json` đọc đủ ba khoá `ai`, `report`, `tickets` | 37 quyền · 37 quyền của `TENANT_ADMIN` · 15 / 6 quyền của *Quản lý* / *Nhân viên* · 16 người dùng · 11 bước quy trình · 1 đơn với 2 bước | | ✅ |
 
 **Phần mở rộng:** vai trò của tenant tự `CREATE EXTENSION unaccent` được, **`CREATE EXTENSION vector` thì không** *(cần siêu người dùng)* — lý do cụm phải cài sẵn vào `template1` (§4.3, §10.2).
 
-**28 ca thử — 21 ca CSDL phải từ chối và 7 ca phải chạy đúng; đạt cả 28:**
+**24 ca thử — 19 ca CSDL phải từ chối và 5 ca phải chạy đúng; đạt cả 24** *(chạy lại 15/11/2026)*:
 
 | # | Ca thử | Ràng buộc / kết quả kỳ vọng | Quy tắc được bảo vệ |
 |---|---|---|---|
@@ -3539,32 +3362,28 @@ ALTER TABLE knowledge_documents ADD CONSTRAINT fk_knowledge_documents_active_fil
 | 5 | Hai phiên bản `PUBLISHED` cùng `form_code` | `uq_form_templates_published` | BR-31 |
 | 6 | Cấp tổ chức thứ 6 | `ck_org_levels_order` | BR-20 |
 | 7 | `revision_count = 4` | `ck_tickets_revision` | RB-09 |
-| 8 | Hai đề nghị huỷ đang chờ cùng một đơn | `uq_ticket_cancel_requests_pending` | MSG-102 |
-| 9 | Tự uỷ quyền cho chính mình | `ck_approval_delegations_not_self` | FR-56 |
-| 10 | `tenant_code = 'abc; DROP'` | `ck_tenants_code` | BR-01, chống chèn lệnh khi ghép mã vào tên namespace, tên cụm, tên tài khoản |
-| 11 | `code_sequences.last_number = 10000` | `ck_code_sequences_last` | BR-49 — 4 chữ số |
-| 12 | Xoá vai trò đang được gán | `fk_user_roles_role_id` | BR-25 |
-| 13 | Xoá đơn vị còn đơn vị con | `fk_departments_parent_id` | BR-22 |
-| 14 | Hai tệp chưa dùng được cùng một tài liệu tri thức | `uq_knowledge_files_pending` | Không xếp chồng hai lần thay tệp |
-| 15 | Lần thử thứ 4 | `ck_knowledge_files_attempts` | BR-99 |
-| 16 | Véc-tơ 767 chiều | lỗi *"expected 768 dimensions"* | Số chiều cố định (BR-97) |
-| 17 | Tài liệu 301 trang | `ck_knowledge_files_pages` | BR-89 |
-| 18 | **Vai trò của tenant An Phát mở CSDL của tenant Minh Long** | lỗi *"permission denied for database"* | `ADR-01`, `REVOKE CONNECT` (`12` §6.2) |
-| 19 | `system_admins.must_change_password = NULL` | lỗi *"null value in column"* | Cột bắt buộc |
-| 20 | `ticket_approval_logs.action = 'UNCLAIM'` | `ck_ticket_approval_logs_action` | Miền giá trị |
-| 21 | Xoá bước đang có đề nghị chuyển việc mà chưa xoá đề nghị | `fk_ticket_transfer_requests_ticket_step_id` | §4.3, thu hồi đơn |
-| 22 | Xoá tài liệu tri thức có hai đoạn | còn **0** tệp, **0** đoạn | BR-96 |
-| 23 | Tìm theo nghĩa có lọc phạm vi, bỏ đoạn gắn cờ, HNSW quét lặp | trả đúng đoạn gần nhất | BR-92, BR-95 |
-| 24 | Tìm từ khoá *"nghi phep"* | khớp đoạn *"nghỉ phép"* | §1.4 |
-| 25 | Sửa `tenant_settings` | trigger ghi `updated_at` mới | §3.1 |
-| 26 | `ticket_approval_logs.action = 'RELEASE'` | được nhận | SCR-58 |
-| 27 | Thu hồi: xoá đề nghị rồi xoá bước, trong một giao dịch | còn đúng 1 bước | §4.3 |
-| 28 | Đề nghị huỷ **mới** sau khi đề nghị cũ bị từ chối | được nhận — cột sinh chỉ ràng dòng `PENDING` | MSG-102 |
+| 8 | Tự uỷ quyền cho chính mình | `ck_approval_delegations_not_self` | FR-56 |
+| 9 | `tenant_code = 'abc; DROP'` | `ck_tenants_code` | BR-01, chống chèn lệnh khi ghép mã vào tên namespace, tên cụm, tên tài khoản |
+| 10 | `code_sequences.last_number = 10000` | `ck_code_sequences_last` | BR-49 — 4 chữ số |
+| 11 | Xoá vai trò đang được gán | `fk_user_roles_role_id` | BR-25 |
+| 12 | Xoá đơn vị còn đơn vị con | `fk_departments_parent_id` | BR-22 |
+| 13 | Hai tệp chưa dùng được cùng một tài liệu tri thức | `uq_knowledge_files_pending` | Không xếp chồng hai lần thay tệp |
+| 14 | Lần thử thứ 4 | `ck_knowledge_files_attempts` | BR-99 |
+| 15 | Véc-tơ 767 chiều | lỗi *"expected 768 dimensions"* | Số chiều cố định (BR-97) |
+| 16 | Tài liệu 301 trang | `ck_knowledge_files_pages` | BR-89 |
+| 17 | **Vai trò của tenant An Phát mở CSDL của tenant Minh Long** | lỗi *"permission denied for database"* | `ADR-01`, `REVOKE CONNECT` (`12` §6.2) |
+| 18 | `system_admins.must_change_password = NULL` | lỗi *"null value in column"* | Cột bắt buộc |
+| 19 | `ticket_approval_logs.action = 'UNCLAIM'` | `ck_ticket_approval_logs_action` | Miền giá trị |
+| 20 | Xoá tài liệu tri thức có hai đoạn | còn **0** tệp, **0** đoạn | BR-96 |
+| 21 | Tìm theo nghĩa có lọc phạm vi, bỏ đoạn gắn cờ, HNSW quét lặp | trả đúng đoạn gần nhất | BR-92, BR-95 |
+| 22 | Tìm từ khoá *"nghi phep"* | khớp đoạn *"nghỉ phép"* | §1.4 |
+| 23 | Sửa `tenant_settings` | trigger ghi `updated_at` mới | §3.1 |
+| 24 | `ticket_approval_logs.action = 'RELEASE'` | được nhận | SCR-58 |
 
 **Tái lập:** `PYTHONIOENCODING=utf-8 python pgtest.py` trong thư mục bộ sinh — dựng container từ ảnh của cụm, chạy toàn bộ các bước trên, in hai bảng này rồi xoá container.
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 21/10/2026 — Chuyển sang PostgreSQL 18 theo hạ tầng `12`; thêm phần tri thức và RAG: 4 bảng `knowledge_files`, `knowledge_chunks`, `knowledge_index_runs`, `llm_usage_logs`, cột mới của `knowledge_documents`, `chat_messages`, `service_packages`, `tenant_usages`; đo lại chỉ mục và chạy lại DDL trên ảnh của cụm; 29/10/2026 — `knowledge_index_runs.result` bỏ `CANCELLED` (không thao tác nào sinh ra); 15/11/2026 — khớp hệ thống đang chạy: mỗi tenant một cụm riêng (`tenants.db_host` thay `db_name` làm khoá duy nhất, `db_name` luôn là `tenant`), `service_packages.cpu_limit_millicores` và trần RAM áp thật, phần mở rộng tạo bằng `postInitApplicationSQL` của cụm tenant, seed ba gói theo tên và giá đang bán.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 21/10/2026 — Chuyển sang PostgreSQL 18 theo hạ tầng `12`; thêm phần tri thức và RAG: 4 bảng `knowledge_files`, `knowledge_chunks`, `knowledge_index_runs`, `llm_usage_logs`, cột mới của `knowledge_documents`, `chat_messages`, `service_packages`, `tenant_usages`; đo lại chỉ mục và chạy lại DDL trên ảnh của cụm; 29/10/2026 — `knowledge_index_runs.result` bỏ `CANCELLED` (không thao tác nào sinh ra); 15/11/2026 — khớp hệ thống đang chạy: mỗi tenant một cụm riêng (`tenants.db_host` thay `db_name` làm khoá duy nhất, `db_name` luôn là `tenant`), `service_packages.cpu_limit_millicores` và trần RAM áp thật, phần mở rộng tạo bằng `postInitApplicationSQL` của cụm tenant, seed ba gói theo tên và giá đang bán. · v1.2 — 15/11/2026 — Thu gọn phạm vi: bỏ bảng `ticket_transfer_requests`, `ticket_cancel_requests` (§3.3.25, §3.3.26 cũ — các mục sau lùi hai số), §5.9 cũ, quyền `TICKET_CANCEL`, ba giá trị `ticket_approval_logs.action` và hai giá trị `notifications.type`; còn 43 bảng, 75 khoá ngoại, 37 quyền; DDL và seed chạy lại trên ảnh của cụm, 24/24 ca đạt.
 
-*Hết tài liệu DBD-MTA-01 v1.1.*
+*Hết tài liệu DBD-MTA-01 v1.2.*

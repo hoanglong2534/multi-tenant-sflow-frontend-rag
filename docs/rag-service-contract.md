@@ -37,7 +37,7 @@
 
 | Bên | Sở hữu | Bên kia lấy bằng cách |
 |---|---|---|
-| `rag-service` | 7 bảng tri thức trong Tenant DB — `knowledge_documents`, `knowledge_files`, `knowledge_chunks`, `knowledge_index_runs`, `chat_sessions`, `chat_messages`, `llm_usage_logs` (`06` §3.3.29 → §3.3.35) — cộng bảng ghi phiên bản cấu trúc `rag_schema_version`, thư mục tệp tri thức, các khoá Redis tiền tố `rag:` | §6 |
+| `rag-service` | 7 bảng tri thức trong Tenant DB — `knowledge_documents`, `knowledge_files`, `knowledge_chunks`, `knowledge_index_runs`, `chat_sessions`, `chat_messages`, `llm_usage_logs` (`06` §3.3.27 → §3.3.33) — cộng bảng ghi phiên bản cấu trúc `rag_schema_version`, thư mục tệp tri thức, các khoá Redis tiền tố `rag:` | §6 |
 | Service Java | Mọi bảng còn lại của Master DB và Tenant DB, tệp đính kèm đơn, các khoá Redis khác | §4, §5 |
 
 Bốn điều suy ra:
@@ -348,7 +348,7 @@ Kiểu B. `rag-service` gọi **ngay sau khi lưu** thao tác của mình (`05` 
 }
 ```
 
-- `action` chỉ nhận `LLM_KEY_CHANGE`, `LLM_KEY_INVALID` (`06` §5.12); giá trị khác → 400 `MSG-58`.
+- `action` chỉ nhận `LLM_KEY_CHANGE`, `LLM_KEY_INVALID` (`06` §5.11); giá trị khác → 400 `MSG-58`.
 - `actorUserId` lấy từ mã thông báo đã kiểm ở `rag-service`; `null` khi do việc nền phát hiện khoá hỏng. `detail` **không bao giờ** chứa giá trị khoá.
 - Phản hồi `201`, `data: { "id": 9812 }`.
 - `LLM_KEY_INVALID` do hệ thống phát hiện (lúc trả lời câu hỏi, đánh chỉ mục, tìm tài liệu liên quan) gửi **tối đa một dòng mỗi 10 phút** cho một tenant; người quản trị bấm thử khoá đang lưu thì luôn gửi, kèm `actorUserId`, `ipAddress`.
@@ -436,7 +436,7 @@ Mỗi tenant một CSDL PostgreSQL 18 riêng (`03` ADR-01, `12` §6.2). `rag-ser
 | 4 | **Không tạo** 7 bảng tri thức, bảng `rag_schema_version`, cấu hình tìm kiếm `sflow_vi` trong migration của service Java — tên trùng sẽ làm migration của `rag-service` dừng | Nhóm backend |
 | 5 | Bể kết nối của `rag-service`: tối đa **2 kết nối mỗi tenant**, mở lười, đóng sau 30 phút nhàn rỗi — tính vào trần `max_connections` của cụm riêng của tenant, cùng mức 2 kết nối với mỗi service Java (`01` NFR-05) | `rag-service` |
 
-`rag-service` tự áp cấu trúc 7 bảng lần đầu chạm một tenant: khoá `pg_advisory_xact_lock`, so bảng `rag_schema_version`, áp phần còn thiếu. Cấu trúc theo `06` §3.3.29 → §3.3.35 và §11.2, **trừ** khoá ngoại sang bảng của module khác (§1 điều 3).
+`rag-service` tự áp cấu trúc 7 bảng lần đầu chạm một tenant: khoá `pg_advisory_xact_lock`, so bảng `rag_schema_version`, áp phần còn thiếu. Cấu trúc theo `06` §3.3.27 → §3.3.33 và §11.2, **trừ** khoá ngoại sang bảng của module khác (§1 điều 3).
 
 **Với DDL tenant ở `06` §11.2:** tệp này hiện liệt kê cả cấu hình `sflow_vi` và 7 bảng tri thức trong `V1__init.sql`. Khi chép vào nhánh `db/migration/tenant/` của org-service, **bỏ phần đó** — cấu hình `sflow_vi`, các bảng `knowledge_*`, `chat_*`, `llm_usage_logs` cùng chỉ mục và khoá ngoại của chúng. Phần còn lại giữ nguyên.
 

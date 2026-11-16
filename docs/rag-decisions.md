@@ -5,9 +5,9 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Tài liệu Quyết định kiến trúc RAG (RAG Architecture Decisions) — RAD-MTA-01 |
-| **Phiên bản** | v1.1 |
-| **Ngày** | 15/11/2026 |
-| **Trạng thái** | Approved |
+| **Phiên bản** | v1.2 |
+| **Ngày** | 16/11/2026 |
+| **Trạng thái** | Draft |
 
 > **Phạm vi.** Mười bốn quyết định kiến trúc cho phần truy xuất tăng cường sinh (RAG) của phân hệ I — trợ lý ảo, MOD-11, chạy ở `rag-service`. Tài liệu chốt *chọn gì, vì sao, phải gánh hệ quả gì*. Cột, điểm cuối, màn hình cụ thể thuộc `06`, `07`, `02`; tài liệu này ghi lý do và nơi mỗi quyết định đã được tiếp nhận (§10).
 >
@@ -129,10 +129,10 @@ Tra cứu ngày 13/10/2026; C5, C6, C12, C14 tra lại ngày 21/10/2026. Cột *
 |---|---|
 | FR-68 tài liệu tri thức · FR-69 phân quyền tài liệu · FR-71 hỏi đáp có trích dẫn · FR-86 đánh chỉ mục chạy nền | **M** |
 | FR-70 khoá riêng · FR-72 bốn hàm tra cứu · FR-73 đánh giá · FR-81 gợi ý tài liệu ở bước quy trình · FR-82 tải nhiều tệp · FR-83 theo dõi xử lý · FR-84 lịch sử hỏi đáp · FR-85 mức dùng trợ lý | **S** |
-| FR-41 sơ đồ quy trình tự sinh · FR-66 | Giữ **C**, là **phần cắt đầu tiên** thay vai trò cũ của phân hệ I trong `RR-14` |
+| FR-41 sơ đồ quy trình tự sinh | Giữ **C**, là **phần cắt đầu tiên** thay vai trò cũ của phân hệ I trong `RR-14` |
 
 - **Lộ trình:** phân hệ I làm ngay sau Giai đoạn 2 — **đổi chỗ Giai đoạn 3 và Giai đoạn 4** trong `01` C.2. Giai đoạn 3 là *Trợ lý ảo*; Giai đoạn 4 là *Thương mại và báo cáo*, kèm đo tải k6.
-- FR-41 và FR-66 chỉ chuyển sang danh mục ngoài phạm vi (`OS-xx`) khi tiến độ thật sự buộc phải cắt.
+- FR-41 chỉ chuyển sang danh mục ngoài phạm vi (`OS-xx`) khi tiến độ thật sự buộc phải cắt.
 
 **Lý do.**
 - Không có RAG chạy được thì tên đề tài không đứng vững.
@@ -219,7 +219,7 @@ Tra cứu ngày 13/10/2026; C5, C6, C12, C14 tra lại ngày 21/10/2026. Cột *
 5. **Kiểm thử chứng minh:**
    - **Canary:** nạp vào tenant A tài liệu chứa một chuỗi độc nhất; hỏi từ tenant B 1.000 lần, một nửa song song trên bể luồng dùng lại (`01` NFR-57). Kỳ vọng 0 đoạn của A trong kết quả và 0 lần chuỗi xuất hiện trong câu trả lời.
    - **Nạp đồng thời** A và B → mỗi đoạn nằm đúng Tenant DB.
-   - Bộ kiểm thử cô lập của `rag-service` (`11` §6) và ca nhóm *tài liệu* ở màn kiểm chứng cô lập SCR-28.
+   - Bộ kiểm thử cô lập của `rag-service` (`11` §6) và ca nhóm *tài liệu* trong bộ kiểm thử cô lập của service Java (`04` §4.7).
 
 **Lý do.** Đồ án lấy cô lập dữ liệu làm trọng tâm học thuật (`01` §1.4). Đặt véc-tơ trong Tenant DB thì chứng minh cô lập **bằng đúng một cơ chế** cho mọi loại dữ liệu, thay vì hai cơ chế song song (cơ sở dữ liệu riêng + collection riêng) như phương án Qdrant.
 
@@ -373,7 +373,7 @@ Tra cứu ngày 13/10/2026; C5, C6, C12, C14 tra lại ngày 21/10/2026. Cột *
 - Bộ quét đi qua mọi tenant có trợ lý → thêm tải nhẹ và mở bể kết nối lười.
 - Nếu Google tính mỗi đoạn trong một lô là một lượt, một kho lớn mất nhiều ngày mới đánh chỉ mục xong bằng khoá nền tảng (§9).
 
-**Căn cứ.** `01` FR-86, BR-98, BR-99; `03` ADR-11; `06` §5.11; `07` phép kiểm 6, EP-11-02, EP-11-06, EP-11-07; `11` §4.10.
+**Căn cứ.** `01` FR-86, BR-98, BR-99; `03` ADR-11; `06` §5.10; `07` phép kiểm 6, EP-11-02, EP-11-06, EP-11-07; `11` §4.10.
 
 ## RAD-08 — Phân quyền ở tầng truy xuất
 
@@ -763,6 +763,6 @@ Tám việc thăm dò để chốt các con số của trợ lý bằng số đo
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu. · v1.1 — 21/10/2026 — Theo hạ tầng `12`: kho véc-tơ pgvector trong Tenant DB, chạy ở `rag-service`; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API (RAD-02); 05/11/2026 — §9 thêm kết quả đo bằng Gemini thật; 11/11/2026 — biên tập gọn: nêu thẳng quyết định hiện hành, bỏ lời kể theo ngày. 15/11/2026 — nền hạ tầng: sáu service, mỗi tenant một cụm cơ sở dữ liệu riêng.
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu. · v1.1 — 21/10/2026 — Theo hạ tầng `12`: kho véc-tơ pgvector trong Tenant DB, chạy ở `rag-service`; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API (RAD-02); 05/11/2026 — §9 thêm kết quả đo bằng Gemini thật; 11/11/2026 — biên tập gọn: nêu thẳng quyết định hiện hành, bỏ lời kể theo ngày. 15/11/2026 — nền hạ tầng: sáu service, mỗi tenant một cụm cơ sở dữ liệu riêng. · v1.2 — 16/11/2026 — Thu gọn phạm vi: RAD-01 bỏ FR-66 khỏi nhóm mức C; RAD-03 bỏ màn kiểm chứng cô lập, ca nhóm tài liệu nằm trong bộ kiểm thử cô lập.
 
-*Hết tài liệu RAD-MTA-01 v1.1.*
+*Hết tài liệu RAD-MTA-01 v1.2.*
