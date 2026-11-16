@@ -21,12 +21,12 @@ def test_ba_doanh_nghiep_mau_dung_goi_va_so_cap_to_chuc() -> None:
     assert len(seed.tenants["minhlong"].org_levels) == MAX_ORG_LEVELS
 
 
-def test_danh_muc_co_du_38_quyen_va_quan_tri_giu_du_ca_38() -> None:
-    """Vai trò quản trị doanh nghiệp giữ đủ 38 quyền; Quản lý 16, Nhân viên 7."""
+def test_danh_muc_co_du_37_quyen_va_quan_tri_giu_du_ca_37() -> None:
+    """Vai trò quản trị doanh nghiệp giữ đủ 37 quyền; Quản lý 15, Nhân viên 6."""
     seed = load_seed()
-    assert len(set(seed.catalog.permissions)) == 38
+    assert len(set(seed.catalog.permissions)) == 37
     counts = {role.code: len(role.permissions) for role in seed.catalog.template_roles}
-    assert counts == {"TENANT_ADMIN": 38, "MANAGER": 16, "STAFF": 7}
+    assert counts == {"TENANT_ADMIN": 37, "MANAGER": 15, "STAFF": 6}
 
 
 def test_moi_doanh_nghiep_co_dung_mot_quan_tri_va_mot_don_vi_goc() -> None:
@@ -37,7 +37,7 @@ def test_moi_doanh_nghiep_co_dung_mot_quan_tri_va_mot_don_vi_goc() -> None:
         assert len(roots) == 1
         admin_profile = build_access_profile(seed, tenant, 1)
         assert admin_profile is not None
-        assert len(admin_profile.permissions) == 38
+        assert len(admin_profile.permissions) == 37
 
 
 def test_chuoi_don_vi_cua_truong_ca_minh_long_di_du_5_cap_len_goc() -> None:

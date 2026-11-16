@@ -40,7 +40,7 @@ class TemplateRole(CamelModel):
 
 
 class Catalog(CamelModel):
-    """Danh mục cố định: 38 quyền và 3 vai trò mẫu."""
+    """Danh mục cố định: 37 quyền và 3 vai trò mẫu."""
 
     permissions: list[str]
     template_roles: list[TemplateRole]

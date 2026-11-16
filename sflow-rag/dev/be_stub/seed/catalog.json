@@ -1,5 +1,5 @@
 {
-  "_note": "Danh mục cố định của mọi doanh nghiệp: 38 quyền, 3 vai trò mẫu — theo tài liệu CSDL mục seed.",
+  "_note": "Danh mục cố định của mọi doanh nghiệp: 37 quyền, 3 vai trò mẫu — theo tài liệu CSDL mục seed.",
   "permissions": [
     "ORG_VIEW",
     "ORG_EDIT",
@@ -31,7 +31,6 @@
     "TICKET_PROCESS",
     "TICKET_FORWARD",
     "TICKET_REASSIGN",
-    "TICKET_CANCEL",
     "DELEGATION_MANAGE",
     "REPORT_VIEW",
     "REPORT_EXPORT",
@@ -76,7 +75,6 @@
         "TICKET_PROCESS",
         "TICKET_FORWARD",
         "TICKET_REASSIGN",
-        "TICKET_CANCEL",
         "DELEGATION_MANAGE",
         "REPORT_VIEW",
         "REPORT_EXPORT",
@@ -105,8 +103,7 @@
         "DELEGATION_MANAGE",
         "REPORT_VIEW",
         "REPORT_EXPORT",
-        "KNOWLEDGE_QUERY",
-        "TICKET_CANCEL"
+        "KNOWLEDGE_QUERY"
       ]
     },
     {
@@ -119,8 +116,7 @@
         "TICKET_CREATE",
         "TICKET_VIEW_OWN",
         "TICKET_PROCESS",
-        "KNOWLEDGE_QUERY",
-        "TICKET_CANCEL"
+        "KNOWLEDGE_QUERY"
       ]
     }
   ]
