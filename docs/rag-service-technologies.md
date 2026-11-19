@@ -5,9 +5,9 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Danh mục công nghệ `rag-service` (RAG Service Technology Catalog) — TEC-MTA-02 |
-| **Phiên bản** | v1.0 |
-| **Ngày** | 15/11/2026 |
-| **Trạng thái** | Approved |
+| **Phiên bản** | v1.1 |
+| **Ngày** | 19/11/2026 |
+| **Trạng thái** | Draft |
 
 > **Phạm vi.** Mỗi thư viện, công cụ mà mã `sflow-rag/` — `rag-service` viết bằng Python — dùng, được ghi một mục gồm: **tên · công dụng · cách dùng trong dự án** (tệp nào, gọi hàm nào, quy tắc gì) · lưu ý · tài liệu. Lý do *chọn* công nghệ thuộc `03-tech-stack.md` §3.2.1 và `ADR-25`; tài liệu này trả lời *đang dùng nó ở đâu và như thế nào*.
 >
@@ -59,6 +59,7 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 | 19 | `threading` · `concurrent.futures` *(thư viện chuẩn)* | Kỹ thuật | Bộ chạy nền đánh chỉ mục trong tiến trình | Đang dùng |
 | 20 | Docker — `Dockerfile` hai tầng, uv trong ảnh | Công cụ | Dựng ảnh chạy thật `rag-service` | Đang dùng |
 | 21 | Kubernetes (K3s) · Kustomize · kubeconform | Công cụ | Manifest nháp cho cụm K3s; kiểm lược đồ, thử trên K3s dùng một lần | Đang dùng |
+| 22 | `contextvars` · `logging.Filter` *(thư viện chuẩn)* | Kỹ thuật | Mã tương quan `X-Request-Id` của từng yêu cầu, chèn vào nhật ký | Đang dùng |
 
 ---
 
@@ -113,7 +114,7 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 | **Tên / Loại** | `python-multipart` 0.0.32 — Apache-2.0 |
 | **Công dụng** | Bộ đọc thân `multipart/form-data`; FastAPI cần nó để nhận tham số `File()`, `Form()` |
 | **Cách dùng trong dự án** | Không gọi trực tiếp — chỉ cài để FastAPI đọc được yêu cầu tải tài liệu lên (phần `file` + phần `meta`). Starlette ghi phần tệp ra bộ nhớ hoặc tệp tạm (`SpooledTemporaryFile`) trước khi hàm điểm cuối chạy |
-| **Lưu ý** | Thiếu thư viện này FastAPI báo lỗi ngay lúc khai điểm cuối có `File()` |
+| **Lưu ý** | Thiếu thư viện này FastAPI báo lỗi ngay lúc khai điểm cuối có `File()`. Starlette nhận **trọn** thân yêu cầu và ghi ra tệp tạm trước cả bước kiểm mã thông báo, không có trần cỡ — nên `knowledge/upload_limit.py` gắn một lớp chặn ASGI (`UploadSizeLimitMiddleware`, đăng ký bằng `app.add_middleware` ở `main.py`): yêu cầu `multipart/form-data` khai `Content-Length` quá 21 MB (tệp 20 MB + 1 MB phần ngoài tệp) bị trả ngay 400 "Tệp không hợp lệ…"; yêu cầu gửi từng khúc không khai cỡ thì bọc hàm `receive` để đếm byte, vượt trần thì ném lỗi khiến FastAPI dừng đọc và báo thân yêu cầu hỏng. Viết dạng ASGI thuần (không dùng `BaseHTTPMiddleware`) để không phải đọc trước thân yêu cầu |
 | **Tài liệu** | https://github.com/Kludex/python-multipart · https://fastapi.tiangolo.com/tutorial/request-files/ |
 
 ## 2.6. `threading` · `concurrent.futures` *(thư viện chuẩn)*
@@ -125,6 +126,16 @@ Trạng thái: **Đang dùng** — có trong mã đang chạy · **Đã chọn**
 | **Cách dùng trong dự án** | `indexing/worker.py` lớp `IndexingWorker`: **một luồng điều phối** (`threading.Thread`) chờ trên `threading.Event` — được đánh thức khi có tài liệu tải lên (`wake(mã doanh nghiệp)`) hoặc tới chu kỳ quét bù 2 phút; **một bể 2 luồng làm việc** (`ThreadPoolExecutor(max_workers=2)`). Hai tập `_pending`, `_running` bảo vệ bằng `threading.Lock` bảo đảm **mỗi doanh nghiệp tối đa một luồng** — doanh nghiệp tải nhiều tài liệu không chiếm hết chỗ của doanh nghiệp khác. Lúc khởi động xếp lại mọi tệp đang xử lý dở; khi chạy, tệp nhận quá 15 phút chưa xong cũng được xếp lại. Lần chạy bị cắt ngang **vẫn tính một lần thử** (tệp làm sập tiến trình mà không tính thì bị xử lý lại mãi) và dòng lịch sử *đang chạy* của nó được đóng; đã hết lượt thì tệp thất bại vì hết số lần thử. Việc đang chạy làm mới mốc nhận việc ở mỗi giai đoạn và sau mỗi lô nhúng, nên việc dài không bị coi là bỏ dở. Luồng làm việc nhận từng việc trong giao dịch riêng rồi gọi hàm xử lý được truyền vào (`JobHandler`); lỗi bất ngờ chỉ ghi nhật ký. Khởi động và dừng theo vòng đời ứng dụng FastAPI (`lifespan` → `AppContext.start_background()` / `close()`). Hàm xử lý là `indexing/pipeline.py` lớp `IndexingPipeline` (năm giai đoạn bóc chữ → chia đoạn → nhúng → ghi chỉ mục → kích hoạt): mỗi giai đoạn và mỗi lần thử ghi ngay vào CSDL bằng giao dịch ngắn; lỗi cố định → tệp thất bại; lỗi tạm thời và cả lỗi bất ngờ → về hàng đợi chờ 1 rồi 5 phút, lần thứ 3 vẫn lỗi → thất bại vì hết số lần thử (lỗi bất ngờ cũng tính lần thử để không treo mãi); gặp quá tốc độ giữa chừng thì lùi 2 rồi 4 giây gọi lại lô đó |
 | **Lưu ý** | Hàng đợi bền là bảng `knowledge_files`, không phải bộ nhớ của luồng — tiến trình tắt thì việc vẫn còn trong CSDL. Lúc khởi động xếp lại **mọi** tệp đang xử lý: đúng khi chạy một bản sao; chạy nhiều bản sao thì phải chỉ dựa vào mốc 15 phút |
 | **Tài liệu** | https://docs.python.org/3/library/threading.html · https://docs.python.org/3/library/concurrent.futures.html |
+
+## 2.7. `contextvars` · `logging.Filter` *(thư viện chuẩn)* — mã tương quan
+
+| | |
+|---|---|
+| **Tên / Loại** | `contextvars.ContextVar`, `logging.Filter` — thư viện chuẩn Python 3.13 |
+| **Công dụng** | Giữ một giá trị riêng cho từng yêu cầu đang chạy song song, và chèn giá trị đó vào mọi dòng nhật ký |
+| **Cách dùng trong dự án** | `common/request_id.py`: lớp chặn ASGI `RequestIdMiddleware` (gắn ở `main.py`, ngoài cùng) lấy `X-Request-Id` của người gọi nếu đúng dạng, không thì sinh `uuid4`; ghi mã vào tiêu đề yêu cầu (điểm cuối và lời gọi sang service Java đọc lại qua `Header()`), vào `ContextVar` `current_request_id`, và thêm vào tiêu đề phản hồi. `RequestIdLogFilter` gắn vào mọi bộ ghi của logger gốc, đặt `record.request_id`; khuôn dòng `LOG_FORMAT` in `requestId=%(request_id)s` |
+| **Lưu ý** | Điểm cuối viết dạng `def` chạy trong luồng phụ — `run_in_threadpool` của Starlette chép ngữ cảnh nên `ContextVar` vẫn đọc được ở đó. Bộ chạy nền (đánh chỉ mục) không thuộc yêu cầu nào, nhật ký ghi `requestId=-`. Mã nhận từ ngoài bị lọc theo `[A-Za-z0-9._:-]{1,128}` để không chèn được xuống dòng hay chữ lạ vào nhật ký |
+| **Tài liệu** | https://docs.python.org/3/library/contextvars.html · https://docs.python.org/3/library/logging.html#filter-objects |
 
 ---
 
@@ -348,6 +359,6 @@ Khi mã `sflow-rag/` bắt đầu dùng một thư viện, công cụ chưa có 
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 28/10/2026 — Bản nháp đầu, lập cùng quyết định viết `rag-service` bằng Python; từ đó bổ sung dần theo từng phần của service: nền dùng chung, bóc tách và chia đoạn, tải lên và hàng đợi, đánh chỉ mục, truy xuất có lọc quyền, hỏi đáp và gọi hàm, khoá riêng và mức dùng, bộ đánh giá, đóng gói (03/11/2026). 11/11/2026 — biên tập gọn: bỏ nhãn tiến độ và nhật ký thay đổi, sửa các ghi chú đã lỗi thời theo mã đang chạy. 15/11/2026 — địa chỉ điểm cuối nền tảng là org-service; ghi rõ máy dev dùng một PostgreSQL cho mọi tenant.
+**Lịch sử phiên bản:** v1.0 — 28/10/2026 — Bản nháp đầu, lập cùng quyết định viết `rag-service` bằng Python; từ đó bổ sung dần theo từng phần của service: nền dùng chung, bóc tách và chia đoạn, tải lên và hàng đợi, đánh chỉ mục, truy xuất có lọc quyền, hỏi đáp và gọi hàm, khoá riêng và mức dùng, bộ đánh giá, đóng gói (03/11/2026). 11/11/2026 — biên tập gọn: bỏ nhãn tiến độ và nhật ký thay đổi, sửa các ghi chú đã lỗi thời theo mã đang chạy. 15/11/2026 — địa chỉ điểm cuối nền tảng là org-service; ghi rõ máy dev dùng một PostgreSQL cho mọi tenant. · v1.1 — 19/11/2026 — Lớp chặn cỡ thân yêu cầu tải tệp viết dạng ASGI thuần (§2.5); mã tương quan `X-Request-Id` bằng `contextvars` và bộ lọc nhật ký (§2.7).
 
-*Hết tài liệu TEC-MTA-02 v1.0.*
+*Hết tài liệu TEC-MTA-02 v1.1.*

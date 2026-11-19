@@ -5,9 +5,9 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Hợp đồng tích hợp `rag-service` (RAG Service Integration Contract) — INT-MTA-01 |
-| **Phiên bản** | v1.0 |
-| **Ngày** | 15/11/2026 |
-| **Trạng thái** | Approved |
+| **Phiên bản** | v1.1 |
+| **Ngày** | 19/11/2026 |
+| **Trạng thái** | Draft |
 
 > **Phạm vi.** Mọi lời gọi **giữa `rag-service` (Python) và năm service Java**: bí mật dùng chung, quy ước gọi, API công khai mà `rag-service` gọi, điểm cuối nội bộ mỗi bên phải làm, yêu cầu với Tenant DB, định tuyến, cách đổi đích khi nối. Điểm cuối trình duyệt gọi `rag-service` (`EP-11-01` → `EP-11-24`) **không** chép lại ở đây — nguồn là `07` §14.
 >
@@ -141,7 +141,7 @@ Dùng cho `tenants.db_password_encrypted` (`06` §3.2.3) và `tenant_settings.ll
 | Mục tiêu phía service Java | §5.1 và §5.2.1 — hai điểm cuối gọi ở mọi yêu cầu — dưới **200 ms** ở p95 |
 | Thử lại | `rag-service` thử lại **một lần** với `GET` khi lỗi mạng hoặc 5xx. **Không** thử lại `POST`; `PUT` ở §5.1.4 đặt giá trị tuyệt đối nên thử lại an toàn |
 | Đệm phía `rag-service` | Thông số tenant (§5.1.1) 5 phút trên Redis · hồ sơ quyền (§5.2.1) 30 giây · khoá mô hình (§5.2.3) 30 giây trên Redis, **bản đã mã hoá**, `rag-service` xoá ngay khi chính nó lưu hay gỡ khoá · mức dùng tháng hiện tại (§5.1.5) 30 giây trên Redis, xoá khi giữ chỗ hay hoàn lượt (§5.1.3) · không đệm phần còn lại |
-| Mã tương quan | `X-Request-Id` do Traefik sinh, `rag-service` chuyển tiếp nguyên văn — ghi vào nhật ký kỹ thuật của hai bên để dò một yêu cầu xuyên service |
+| Mã tương quan | `X-Request-Id`: service nhận yêu cầu dùng mã người gọi gửi, thiếu (Traefik không tự sinh) hoặc sai dạng thì tự sinh; trả lại mã trong tiêu đề phản hồi; chuyển tiếp nguyên văn khi gọi service khác; ghi vào mọi dòng nhật ký kỹ thuật (`requestId=…`) để dò một yêu cầu xuyên service. Mã hợp lệ: chữ, số, `._:-`, tối đa 128 ký tự |
 
 ## 3.4. `rag-service` đổi lỗi của service Java thế nào
 
@@ -517,6 +517,6 @@ Thứ tự gợi ý theo chức năng của trợ lý dùng tới trước:
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 28/10/2026 — Bản đầu: bí mật dùng chung kèm bộ số kiểm, hai kiểu gọi nội bộ, API đơn mà trợ lý gọi, 13 điểm cuối nội bộ phía service Java, 3 điểm cuối nội bộ phía `rag-service`, yêu cầu với Tenant DB, định tuyến, đổi đích khi nối, bộ kiểm hợp đồng; số mẫu của gói *Nâng cao* sửa theo `BR-84` (500 lượt/tháng, 5 GB). 02/11/2026 — theo `rag-service` đã dựng phần khoá riêng: đệm khoá mô hình 30 giây trên Redis có xoá khi lưu, đệm mức dùng tháng hiện tại; giới hạn độ dài khoá rõ để bản mã hoá vừa cột lưu; nhật ký khoá bị từ chối tối đa một dòng mỗi 10 phút. 15/11/2026 — khớp hệ thống đang chạy: điểm cuối nền tảng ở org-service (§5.1, §8), mỗi tenant một cụm cơ sở dữ liệu riêng, phần mở rộng tạo khi dựng cụm, bể 2 kết nối như service Java (§7).
+**Lịch sử phiên bản:** v1.0 — 28/10/2026 — Bản đầu: bí mật dùng chung kèm bộ số kiểm, hai kiểu gọi nội bộ, API đơn mà trợ lý gọi, 13 điểm cuối nội bộ phía service Java, 3 điểm cuối nội bộ phía `rag-service`, yêu cầu với Tenant DB, định tuyến, đổi đích khi nối, bộ kiểm hợp đồng; số mẫu của gói *Nâng cao* sửa theo `BR-84` (500 lượt/tháng, 5 GB). 02/11/2026 — theo `rag-service` đã dựng phần khoá riêng: đệm khoá mô hình 30 giây trên Redis có xoá khi lưu, đệm mức dùng tháng hiện tại; giới hạn độ dài khoá rõ để bản mã hoá vừa cột lưu; nhật ký khoá bị từ chối tối đa một dòng mỗi 10 phút. 15/11/2026 — khớp hệ thống đang chạy: điểm cuối nền tảng ở org-service (§5.1, §8), mỗi tenant một cụm cơ sở dữ liệu riêng, phần mở rộng tạo khi dựng cụm, bể 2 kết nối như service Java (§7). · v1.1 — 19/11/2026 — Mã tương quan: service tự sinh khi thiếu, trả lại trong phản hồi, ghi vào nhật ký — như hai bên đang làm (§3.3).
 
-*Hết tài liệu INT-MTA-01 v1.0.*
+*Hết tài liệu INT-MTA-01 v1.1.*

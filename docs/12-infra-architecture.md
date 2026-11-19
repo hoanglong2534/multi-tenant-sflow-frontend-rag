@@ -5,11 +5,11 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Tài liệu Kiến trúc và Đặc tả Triển khai Hạ tầng — INF-MTA-01 |
-| **Phiên bản** | v3.1 |
-| **Ngày** | 16/11/2026 |
+| **Phiên bản** | v3.2 |
+| **Ngày** | 19/11/2026 |
 | **Trạng thái** | Draft |
 
-> **Nguồn số liệu.** Namespace, tên service, giới hạn tài nguyên lấy từ manifest trong `infra/` của repo backend (`multi-tenant-sflow-backend-infra`, commit `d2936dc`, 13/11/2026) và cụm đang chạy `sflow.io.vn`. Số RAM thực đo ở §4 đo bằng `kubectl top` ngày 13/10/2026, chỉ gồm phần hạ tầng nền.
+> **Nguồn số liệu.** Namespace, tên service, giới hạn tài nguyên lấy từ manifest trong `infra/` của repo backend (`multi-tenant-sflow-backend-infra`, commit `7d6b13f`, 18/11/2026, và `79e032c`, 19/11/2026) và cụm đang chạy `sflow.io.vn`. Số RAM thực đo ở §4 đo bằng `kubectl top` ngày 13/10/2026, chỉ gồm phần hạ tầng nền.
 >
 > **Quan hệ với bộ tài liệu.** Tài liệu này là nguồn chân lý về **hạ tầng chạy thật**. Module nào chạy ở service nào và các service nói chuyện với nhau thế nào chốt ở `05` §9; đường dẫn API và luật định tuyến Traefik sinh ở `07` §1.14; lựa chọn công nghệ ở `03`; kiến trúc logic ở `04`.
 
@@ -109,7 +109,7 @@ flannel-iface: "sflow"
 | Redis 7 | Đang chạy | namespace `sflow-shared-infra` |
 | Redpanda | Đang chạy, chưa dùng | namespace `sflow-shared-infra` |
 | Metrics Server | Đang chạy | `kubectl top pods -A` |
-| Promtail + Loki + Grafana | Đang chạy | namespace `sflow-observability`, xem qua `/admin/grafana` |
+| Promtail + Loki + Grafana | Đang chạy | namespace `sflow-observability`, xem qua `/admin/grafana` (§6.5) |
 
 ### 3.2. Ứng dụng
 
@@ -239,7 +239,7 @@ Giao diện và API **dùng chung một tên miền** `sflow.io.vn`, nên trình
 | Đường dẫn | Đích | Ghi chú |
 |---|---|---|
 | `/api/**` | sáu service | **Theo tiền tố đường dẫn của `07`** — bảng tiền tố và luật Traefik **sinh tự động ở `07` §1.14** (`infra/apps/backend-ingress-route.yaml`) |
-| `/admin/grafana` | Grafana | Giám sát nhật ký; mục *Giám sát log hệ thống* ở thanh bên quản trị nền tảng mở trang này ở thẻ mới (`infra/observability/grafana-ingress-route.yaml`) |
+| `/admin/grafana` | Grafana | Giám sát nhật ký; mục *Giám sát log hệ thống* ở thanh bên quản trị nền tảng mở trang này ở thẻ mới. Tuyến đang chạy trên cụm nhưng manifest đã bỏ khỏi repo backend — xem §6.5 |
 | `/` *(mọi đường còn lại)* | `sflow-frontend:80` | Tệp tĩnh của giao diện React; đường không khớp tệp nào trả `index.html` để định tuyến phía trình duyệt chạy |
 
 Ba điều phải giữ khi viết manifest:
@@ -278,15 +278,15 @@ Ba điều phải giữ khi viết manifest:
 
 - **Khởi tạo** (`FR-02`, do `org-service` điều phối — `TenantClusterProvisioner`):
   1. Đọc trần CPU (millicore), RAM, dung lượng từ gói dịch vụ.
-  2. Tạo namespace `tenant-<mã>`, Secret `tenant-db-credentials` (mật khẩu sinh ngẫu nhiên) và `Cluster` tên `<mã>` hai bản, cơ sở dữ liệu `tenant` do `tenant_<mã>_app` làm chủ, yêu cầu = giới hạn tài nguyên theo gói.
-  3. **Tạo phần mở rộng `vector`, `unaccent`** trong cơ sở dữ liệu `tenant` bằng `postInitApplicationSQL` của `Cluster` — chạy bằng siêu người dùng ngay sau khi tạo. `vector` không phải phần mở rộng *trusted*, tài khoản của tenant không tự tạo được; thiếu bước này thì `rag-service` không áp được cấu trúc tri thức.
+  2. Tạo namespace `tenant-<mã>`, Secret `tenant-db-credentials` (mật khẩu sinh ngẫu nhiên), Secret `tenant-db-superuser` (mật khẩu siêu người dùng `postgres`, sinh ngẫu nhiên) và `Cluster` tên `<mã>` gắn nhãn `sflow.io/tenant=<mã>`, hai bản, ảnh `ghcr.io/cloudnative-pg/postgresql:18.6-system-trixie` như cụm nền tảng, cơ sở dữ liệu `tenant` do `tenant_<mã>_app` làm chủ, yêu cầu = giới hạn tài nguyên theo gói.
+  3. **Tạo phần mở rộng `vector`, `unaccent`** trong cơ sở dữ liệu `tenant` bằng `postInitApplicationSQL` của `Cluster` — chạy bằng siêu người dùng ngay sau khi tạo. `vector` không phải phần mở rộng *trusted*, tài khoản của tenant không tự tạo được; thiếu bước này thì `rag-service` không áp được cấu trúc tri thức. Sau khi cụm sẵn sàng, `org-service` nối bằng `postgres` để kiểm `pg_available_extensions` có đủ hai phần mở rộng (ảnh thiếu thì khởi tạo báo lỗi, tenant không lên `ACTIVE`) và chạy lại `CREATE EXTENSION IF NOT EXISTS` — bước này cũng vá cụm tạo trước khi có `postInitApplicationSQL`.
   4. Chờ `status.readyInstances = 2`, ghi địa chỉ `<mã>-rw.tenant-<mã>.svc.cluster.local` và mật khẩu đã mã hoá AES-256-GCM vào `public.tenants` của Master DB.
   5. Chạy Flyway nhánh tenant trên cơ sở dữ liệu `tenant`, nạp danh mục, tạo tài khoản quản trị tenant, chuyển tenant sang `ACTIVE`.
 - **Nâng cấp cấu trúc** (`FR-08`): chỉ `org-service` chạy Flyway nhánh tenant cho từng cụm đã cấp. Service khác không chạy migration tenant khi khởi động.
-- **Xoá tenant:** sau khi tenant chuyển `TERMINATED` và qua hạn giữ dữ liệu, `org-service` xoá `Cluster` và namespace (kèm Service, Secret, PVC theo chính sách thu hồi). Không ảnh hưởng tenant khác vì không dùng chung Pod.
+- **Xoá tenant:** sau khi tenant chuyển `TERMINATED` và qua hạn giữ dữ liệu, `org-service` xoá `Cluster` và namespace (kèm Service, Secret, PVC theo chính sách thu hồi); chỉ xoá `Cluster` mang đúng nhãn `sflow.io/tenant=<mã>`. Không ảnh hưởng tenant khác vì không dùng chung Pod.
 - **Sao lưu, phục hồi** (`FR-09`): `pg_dump` / `pg_restore` trên cơ sở dữ liệu `tenant` qua địa chỉ `<mã>-rw` của đúng namespace.
 
-**Kết nối:** mỗi service giữ một bể kết nối cho mỗi tenant, tối đa **2 kết nối**, mở lười, thu hồi sau 30 phút nhàn rỗi (`01` NFR-05, NFR-06, `02` §2.2.3). Năm service Java × 2 = 10 kết nối tới cụm của một tenant, dưới trần `max_connections` của chính cụm đó; tenant khác có cụm và trần riêng.
+**Kết nối:** mỗi service giữ một bể HikariCP cho mỗi tenant (`libs/common` `TenantDatabaseDataSource`), tối đa **2 kết nối**, `minimumIdle = 0` nên mở lười, kết nối nhàn rỗi quá 30 phút bị thu hồi, bể rỗng không dùng quá 60 phút bị đóng hẳn; thông số kết nối của tenant đổi thì bể cũ bị đóng và dựng lại (`01` NFR-05, NFR-06, `02` §2.2.3). Số bể đang mở và số kết nối từng bể xem ở khối `tenantPools` của `/actuator/health`. Năm service Java × 2 = 10 kết nối tới cụm của một tenant, dưới trần `max_connections` của chính cụm đó; tenant khác có cụm và trần riêng.
 
 ---
 
@@ -302,8 +302,8 @@ Ba điều phải giữ khi viết manifest:
 
 **Chức năng:**
 - Bộ đếm giới hạn tần suất theo IP và nhóm điểm cuối — chặn dò mật khẩu khi đăng nhập (`07` §1.8, `auth-service`).
-- Thiết kế đặt thêm ở đây đệm tập quyền của người dùng (TTL 30–60 giây, xoá ngay khi phân quyền thay đổi — `ADR-19`) và đệm thông số, trạng thái, hạn mức gói của tenant (`05` §9.3). Bản đang chạy (`d2936dc`) của các service Java mới dùng Redis cho giới hạn tần suất; hai bộ đệm này chưa chuyển sang Redis.
-- Đệm của `rag-service` (khoá tiền tố `rag:`): thông số chạy của tenant 5 phút, hồ sơ quyền 30 giây, bộ đếm trần ngày của trợ lý (`05` §9.5).
+- Thiết kế đặt thêm ở đây đệm tập quyền của người dùng (TTL 30–60 giây, xoá ngay khi phân quyền thay đổi — `ADR-19`) và đệm thông số, trạng thái, hạn mức gói của tenant (`05` §9.3). Bản đang chạy (`7d6b13f`) của các service Java mới dùng Redis cho giới hạn tần suất; đệm tập quyền nằm trong bộ nhớ từng tiến trình (Caffeine, 60 giây, xoá khi đổi vai trò hay chức danh), đệm thông số tenant chưa chuyển sang Redis.
+- Đệm của `rag-service` (khoá tiền tố `rag:`): thông số chạy của tenant 5 phút, hồ sơ quyền 30 giây, bộ đếm trần ngày của trợ lý (`05` §9.5). `org-service` xoá khoá `rag:runtime:<mã>` ngay khi đổi trạng thái hoặc gói của tenant, nên trợ lý nhận thay đổi ở yêu cầu kế tiếp (đo 19/11/2026: dưới 1 giây).
 
 ---
 
@@ -334,9 +334,11 @@ Ba điều phải giữ khi viết manifest:
 |---|---|---|
 | Promtail | Đọc nhật ký đầu ra chuẩn của mọi Pod trên nút, đẩy sang Loki | DaemonSet |
 | Loki | Lưu nhật ký trên PVC `local-path` 10 Gi | Giữ 7 ngày (`retention_period: 168h`) |
-| Grafana 11.1 | Có sẵn Loki làm nguồn dữ liệu mặc định; cấu hình lưu trên PVC | Mở ở `https://sflow.io.vn/admin/grafana`, đăng nhập `admin` với mật khẩu trong Secret `grafana-admin` |
+| Grafana 11.6.16 | Có sẵn Loki làm nguồn dữ liệu mặc định; cấu hình lưu trên PVC | Mở ở `https://sflow.io.vn/admin/grafana`, đăng nhập `admin` với mật khẩu trong Secret `grafana-admin` |
 
 Mỗi dòng nhật ký của service Java mang `requestId` (mã `X-Request-Id`), nên tra một yêu cầu xuyên nhiều service chỉ cần lọc theo mã này trong Grafana.
+
+**Đường vào Grafana.** Cụm đang chạy vẫn mở tuyến công khai `/admin/grafana` (đo ngày 19/11/2026: `/admin/grafana/api/health` trả 200, Grafana 11.6.16). Repo backend thì đã bỏ tệp `grafana-ingress-route.yaml`, `install.sh` xoá tuyến này và `grafana.yaml` đặt địa chỉ gốc về `http://localhost:3000/` — cài lại bộ giám sát từ repo sẽ làm mất đường vào, chỉ còn xem được bằng `kubectl port-forward` trên máy chạy cụm. Lớp chặn duy nhất hiện nay là trang đăng nhập của Grafana với một tài khoản `admin` dùng chung. Phương án giữ được đường vào cho cả nhóm: đưa lại tuyến vào repo kèm một lớp chặn phía trước (Cloudflare Access gói miễn phí, hoặc middleware `basicAuth` / `ipAllowList` của Traefik) và tạo tài khoản Grafana vai *Viewer* riêng cho từng người xem.
 
 ---
 
@@ -408,7 +410,7 @@ multi-tenant-sflow-backend-infra/infra/
 │   └── reset-all-tenants.sql      # dọn dữ liệu tenant khi dựng lại môi trường thử
 ├── redis/                         # Deployment + Service redis
 ├── redpanda/                      # Deployment + Service redpanda
-├── observability/                 # Promtail, Loki, Grafana + IngressRoute /admin/grafana
+├── observability/                 # Promtail, Loki, Grafana (tuyến /admin/grafana hiện không còn trong repo)
 ├── apps/
 │   ├── namespace.yaml             # sflow-app
 │   ├── backend-config.yaml        # biến không bí mật: địa chỉ Master DB, Redis, thư
@@ -441,6 +443,6 @@ Manifest của `rag-service` nằm ở `sflow-rag/deploy/k8s/` của repo tài l
 
 ---
 
-**Lịch sử phiên bản:** v2.0 — 13/10/2026 — Cập nhật theo trạng thái thực tế cụm K3s. · v2.1 — 15/10/2026 — Đồng bộ với bộ tài liệu: mỗi tenant một cơ sở dữ liệu, định tuyến theo `07` §1.14, thêm `platform-service`, `notification-service`, `sflow-web`; 21/10/2026 — phần mở rộng `vector`, `unaccent` phải cài vào `template1` của cụm; 28/10/2026 — `rag-service` viết bằng Python ở repo tài liệu; 03/11/2026 — giới hạn RAM `rag-service` theo số đo khi đóng gói. · v3.0 — 11/11/2026 — Mỗi tenant một cụm PostgreSQL riêng do `org-service` tạo (§2.3, §6.2); 15/11/2026 — đối chiếu toàn bộ với repo backend `d2936dc` và cụm đang chạy: sáu service — phần nền tảng ở `org-service`, thông báo ở `ticket-service` —, thư qua bảng hàng đợi, giám sát nhật ký (§6.5), giới hạn tài nguyên từng thành phần (§4), cây `infra/` (§8), các mốc (§9). · v3.1 — 16/11/2026 — Mô tả đệm quyền ở Redis không ghi cứng số quyền (danh mục còn 37 quyền sau khi thu gọn phạm vi).
+**Lịch sử phiên bản:** v2.0 — 13/10/2026 — Cập nhật theo trạng thái thực tế cụm K3s. · v2.1 — 15/10/2026 — Đồng bộ với bộ tài liệu: mỗi tenant một cơ sở dữ liệu, định tuyến theo `07` §1.14, thêm `platform-service`, `notification-service`, `sflow-web`; 21/10/2026 — phần mở rộng `vector`, `unaccent` phải cài vào `template1` của cụm; 28/10/2026 — `rag-service` viết bằng Python ở repo tài liệu; 03/11/2026 — giới hạn RAM `rag-service` theo số đo khi đóng gói. · v3.0 — 11/11/2026 — Mỗi tenant một cụm PostgreSQL riêng do `org-service` tạo (§2.3, §6.2); 15/11/2026 — đối chiếu toàn bộ với repo backend `d2936dc` và cụm đang chạy: sáu service — phần nền tảng ở `org-service`, thông báo ở `ticket-service` —, thư qua bảng hàng đợi, giám sát nhật ký (§6.5), giới hạn tài nguyên từng thành phần (§4), cây `infra/` (§8), các mốc (§9). · v3.1 — 16/11/2026 — Mô tả đệm quyền ở Redis không ghi cứng số quyền (danh mục còn 37 quyền sau khi thu gọn phạm vi). · v3.2 — 19/11/2026 — Theo repo backend `7d6b13f`, `79e032c`: cụm của tenant thêm Secret siêu người dùng, bước kiểm phần mở rộng sau khi cụm sẵn sàng, chỉ xoá cụm đúng nhãn; bể HikariCP mỗi tenant (thu hồi 30 phút, đóng bể 60 phút, khối `tenantPools`); đệm quyền trong tiến trình và xoá đệm thông số chạy của trợ lý khi đổi gói; Grafana 11.6.16 và tình trạng đường vào `/admin/grafana`.
 
-*Hết tài liệu INF-MTA-01 v3.1.*
+*Hết tài liệu INF-MTA-01 v3.2.*

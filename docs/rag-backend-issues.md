@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Việc backend cần làm để nối `rag-service` (trợ lý và kho tri thức) |
-| **Phiên bản** | v1.5 |
-| **Ngày** | 18/11/2026 |
+| **Phiên bản** | v1.4 |
+| **Ngày** | 19/11/2026 |
 | **Trạng thái** | Draft — gửi nhóm backend |
 
 ## Mục lục
@@ -33,11 +33,9 @@
   - Đọc mã các điểm cuối nội bộ, lớp kiểm `X-Internal-Token`, migration tenant, tiến trình khởi tạo cụm PostgreSQL của doanh nghiệp.
   - Bản deploy, doanh nghiệp `ptit` (quản trị, trưởng phòng, nhân viên) và một doanh nghiệp QA: bật trợ lý cho gói của `ptit` theo hai cách — sửa tạm gói *Tiêu chuẩn* và đổi `ptit` sang *Gói Chuyên nghiệp* — rồi trả lại như cũ. `rag-service` đọc được thông số chạy nhưng không vào được CSDL của doanh nghiệp (RBE-20), nên tải tài liệu, hỏi đáp, tra cứu đơn **chưa kiểm được trên bản deploy**.
   - Thêm bước vào quy trình luôn lỗi (BE-50 ở `docs/qa-backend-issues.md`) nên không có đơn nào để kiểm bốn hàm tra cứu đơn.
-- **Kiểm E2E ngày 18/11/2026** trên tenant `ptit` đã provision lại:
-  - Với tài khoản QA có quyền `KNOWLEDGE_MANAGE` và `KNOWLEDGE_QUERY`, tạm bật gói *Chuyên nghiệp*: `GET /api/t/knowledge/documents` trả 200, `GET /api/t/ai/sessions` trả 200, tạo session trả 201. CSDL tenant và các extension cần thiết đã hoạt động cho tenant này (cập nhật RBE-20).
-  - Câu hỏi thử trả `503 MSG-57`; log xác định Google Embedding API từ chối request của `gemini-embedding-2` vì có `task_type`. Đã sửa source: model v2 dùng tiền tố hướng dẫn trong nội dung, model `gemini-embedding-001` vẫn giữ `task_type`. Unit/contract tests RAG (650 tests), Ruff và mypy đạt.
-  - Image `0.1.2` đã build/push nhưng không khởi động được vì Kubernetes Secret `GEMINI_API_KEY` đang là placeholder. Đã rollback deployment về image `0.1.0`; pod Ready. Bản sửa `0.1.2` **chưa được kiểm live**. Manifest và ví dụ deploy hiện giữ `0.1.0` để không áp nhầm image lỗi khởi động.
-  - Đã trả gói tenant về *Tiêu chuẩn*. Vì gói này tắt AI, hiện `GET /api/t/ai/*` và `/api/t/knowledge/*` trả `403 MSG-31` là đúng theo quyền gói; không dùng kết quả 403 này để kết luận lỗi RAG.
+- **Kiểm lại 19/11/2026** với backend `main` commit `7d6b13f` (18/11/2026) và `79e032c` (19/11/2026, đọc trên GitHub), bản deploy chạy ảnh `2026.11.19.1`:
+  - Bộ đối chiếu lời gọi: 20/20 đường `rag-service` gọi đều có controller; Traefik đưa `/api/t/(ai|knowledge)` tới `rag-service` giữ nguyên đường dẫn.
+  - Doanh nghiệp `ptit` (BE khởi tạo lại CSDL ngày 18/11, có một đơn `TK-2026-000001`): tạm bật trợ lý ở gói *Tiêu chuẩn*, tải một tài liệu `QA_TEST_`, hỏi sáu câu (tài liệu, ngoài phạm vi, ba câu tra đơn), rồi xoá tài liệu, phiên hỏi đáp và trả gói như cũ. `rag-service` vào được CSDL của doanh nghiệp, tạo đủ bảng tri thức; **mọi lời gọi Gemini trên bản deploy đều lỗi** (RBE-23) nên đánh chỉ mục và hỏi đáp chưa chạy được tới cuối.
 - **Quy ước phân loại:**
   - **Chặn**: còn việc này thì trợ lý không chạy được ở bất kỳ màn nào.
   - **Hợp đồng**: thiếu điểm cuối, hoặc phản hồi khác hợp đồng; trợ lý báo *"Không tải được dữ liệu"* ở chức năng dùng tới.
@@ -48,29 +46,31 @@
 
 Khớp hợp đồng: **mã thông báo** (§2.1 — HS256, `sub` là chuỗi id, claim `tenant`, 8 giờ, cùng tên biến `SFLOW_JWT_SECRET_BASE64`) và **khuôn bốn khoá** (§3.2). Mọi phần khác chưa có hoặc lệch.
 
-| Mã | Mức độ | Loại | Nội dung | Hợp đồng | Kiểm lại 15/11 |
+| Mã | Mức độ | Loại | Nội dung | Hợp đồng | Kiểm lại 19/11 |
 |---|---|---|---|---|---|
 | RBE-01 | Critical | Chặn | Traefik viết lại `/api/t/(ai\|knowledge)` sang `/api/assistant` và đưa tới rag-service Java | §8 | **Đã hết** |
 | RBE-02 | Critical | Chặn | Mỗi tenant một schema trong một CSDL `sflow`, không phải mỗi tenant một CSDL; bảng tenant trùng tên ở schema `public` có thể bị đọc nhầm | §5.1.1, §7 | **Đã hết** |
-| RBE-03 | Critical | Chặn | Migration của backend tạo trước các bảng tri thức trùng tên, khác cấu trúc | §1, §7 | Đã hết trong mã |
+| RBE-03 | Critical | Chặn | Migration của backend tạo trước các bảng tri thức trùng tên, khác cấu trúc | §1, §7 | **Đã hết** |
 | RBE-04 | Critical | Chặn | Chưa có `SFLOW_APP_AES_KEY_BASE64`, `SFLOW_INTERNAL_TOKEN`; chưa có lớp kiểm `X-Internal-Token` cho `/internal/**` | §2.2, §2.3, §3.1 | **Đã hết** |
-| RBE-05 | Critical | Chặn | Thông số runtime, hiệu lực cache và chọn kỳ hiện hành | §5.1.1 | Đã sửa mã 17/11; cần kiểm trên cụm |
-| RBE-06 | Critical | Chặn | Chưa có hồ sơ quyền `GET /internal/users/me/access-profile` | §5.2.1 | Đã hết trong mã |
-| RBE-07 | High | Hợp đồng | Chưa có 4 điểm cuối nền tảng còn lại (danh sách tenant có trợ lý, giữ chỗ / hoàn lượt hỏi, số đoạn tri thức, mức dùng tháng) | §5.1.2 → §5.1.5 | Đã hết trong mã |
-| RBE-08 | High | Hợp đồng | Chưa có `directory`, khoá mô hình riêng, ghi nhật ký tenant | §5.2.2 → §5.2.4 | Đã hết trong mã |
-| RBE-09 | High | Hợp đồng | Chưa có dung lượng tệp đính kèm `GET /internal/storage/ticket-attachments`; bảng thiếu cột dung lượng | §5.3.1 | Đã hết trong mã |
+| RBE-05 | Critical | Chặn | Chưa có thông số chạy của tenant `GET /internal/tenants/{mã}/runtime` | §5.1.1 | **Đã hết** |
+| RBE-06 | Critical | Chặn | Chưa có hồ sơ quyền `GET /internal/users/me/access-profile` | §5.2.1 | **Đã hết** |
+| RBE-07 | High | Hợp đồng | Chưa có 4 điểm cuối nền tảng còn lại (danh sách tenant có trợ lý, giữ chỗ / hoàn lượt hỏi, số đoạn tri thức, mức dùng tháng) | §5.1.2 → §5.1.5 | Đã hết phần gọi được |
+| RBE-08 | High | Hợp đồng | Chưa có `directory`, khoá mô hình riêng, ghi nhật ký tenant | §5.2.2 → §5.2.4 | Đã hết phần gọi được |
+| RBE-09 | High | Hợp đồng | Chưa có dung lượng tệp đính kèm `GET /internal/storage/ticket-attachments`; bảng thiếu cột dung lượng | §5.3.1 | **Đã hết** |
 | RBE-10 | High | Hợp đồng | Master DB thiếu cột, bảng mà các điểm cuối trên cần | §5.1 | **Đã hết** |
-| RBE-11 | High | Hợp đồng | API đơn trả hàng SQL phẳng, thiếu trường bốn hàm tra cứu đơn đọc | §4 | Đã sửa trong mã, chưa kiểm được |
+| RBE-11 | High | Hợp đồng | API đơn trả hàng SQL phẳng, thiếu trường bốn hàm tra cứu đơn đọc | §4 | Còn một phần — chi tiết đơn thiếu `form.category` |
 | RBE-12 | High | Hợp đồng | API đơn bỏ qua `status` lặp, `sort`, `departmentId` | §4 | **Đã hết** |
-| RBE-13 | High | Hợp đồng | Cấu trúc mẫu đơn trả `name`, thiếu `formCode`, `category` | §4 | Đã sửa trong mã, chưa kiểm được |
-| RBE-14 | Medium | Hợp đồng | Chưa có danh mục quyền seed, vai trò quản trị không có `KNOWLEDGE_MANAGE`, `KNOWLEDGE_QUERY`; thiếu `position_roles` | §5.2.1 | Đã sửa phần hợp quyền theo chức danh; seed/chạy thật cần xác minh |
+| RBE-13 | High | Hợp đồng | Cấu trúc mẫu đơn trả `name`, thiếu `formCode`, `category` | §4 | **Đã hết** |
+| RBE-14 | Medium | Hợp đồng | Chưa có danh mục quyền seed, vai trò quản trị không có `KNOWLEDGE_MANAGE`, `KNOWLEDGE_QUERY`; thiếu `position_roles` | §5.2.1 | **Đã hết** (BE kiểm) |
 | RBE-15 | Medium | Hợp đồng | Chưa có platform-service — cần chốt các điểm cuối nền tảng đặt ở service nào | §8, §9 | **Đã chốt** |
 | RBE-16 | Medium | Hợp đồng | Service Java chưa gọi 3 điểm cuối nội bộ của `rag-service` (xuất, ẩn danh dữ liệu cá nhân, dung lượng tệp tri thức) | §6.2 | Đã có trong mã, chưa kiểm |
 | RBE-17 | Low | Nhỏ | `error.fields` bị bỏ khi rỗng, hợp đồng cần luôn là mảng | §3.2 | **Đã hết** |
 | RBE-18 | Low | Nhỏ | Không sinh, không ghi `X-Request-Id` — không lần theo được một yêu cầu đi qua nhiều service | §3.3 | **Đã hết** |
 | RBE-19 | High | Hợp đồng | `GET /api/tickets/related` luôn trả 500 — trợ lý không tra được chi tiết đơn theo mã cho người không có quyền xem mọi đơn | §4 | **Đã hết** |
-| RBE-20 | Critical | Chặn | CSDL riêng của doanh nghiệp thiếu phần mở rộng `vector`, `unaccent` — mọi yêu cầu trợ lý trả `503 MSG-51` | §7 | **Đã xác nhận hoạt động trên `ptit` (18/11); tenant khác chưa kiểm** |
-| RBE-21 | Critical | Chặn | Gemini Embedding 2 từ chối request do gửi `task_type`; bản sửa chưa rollout được vì Secret `GEMINI_API_KEY` là placeholder | §5.1, §7 | Source đã sửa, tests đạt; chờ cập nhật Secret qua kênh an toàn rồi rollout và kiểm live |
+| RBE-20 | Critical | Chặn | CSDL riêng của doanh nghiệp thiếu phần mở rộng `vector`, `unaccent` — mọi yêu cầu trợ lý trả `503 MSG-51` | §7 | **Đã hết** |
+| RBE-21 | Medium | Hợp đồng | Mã đơn `TK-<năm>-<6 chữ số>` không theo định dạng tài liệu — hàm xem chi tiết đơn của trợ lý luôn báo không tìm thấy | §4 | Mới |
+| RBE-22 | High | Hợp đồng | `79e032c`: kustomization và `release.sh` trỏ `rag-service.yaml`, `rag-service-secrets.env.example` chưa đưa vào repo; Service `rag-service` bị gỡ | §8 | Mới |
+| RBE-23 | Critical | Chặn | `rag-service` trên bản deploy không gọi được Gemini — đánh chỉ mục thất bại, mọi câu hỏi trả `503 MSG-57` | §2 | Mới |
 
 **Kiểm lại 06/11/2026 (`f9dee1e`):**
 - **Vẫn còn:** RBE-01, RBE-02 (`TenantSchemaDataSource` vẫn đặt `search_path`), RBE-03 (`db/tenant/V1__tenant_schema.sql` vẫn tạo bảng tri thức), RBE-05 → RBE-09.
@@ -78,14 +78,19 @@ Khớp hợp đồng: **mã thông báo** (§2.1 — HS256, `sub` là chuỗi id
 - **Chưa kiểm lại chi tiết:** RBE-10 → RBE-18. Bảy commit từ `c712d1d` chạm hợp đồng tổ chức, quy trình, mẫu đơn. Soát lại khi doanh nghiệp có dữ liệu (BE-37, BE-38 chặn việc tạo dữ liệu).
 - **Mới:** RBE-19.
 
+**Kiểm lại 19/11/2026 (`7d6b13f`, `79e032c`):**
+- **Đã hết:** RBE-03, RBE-05, RBE-06, RBE-09, RBE-13, RBE-14, RBE-20 (cùng chín việc đã hết từ 15/11).
+- **Còn một phần:** RBE-11 — chi tiết đơn thiếu `form.category`, khối *Tài liệu liên quan* ở trang chi tiết đơn trả 500 (kiểm đợt 2 cùng ngày).
+- **Đã hết phần gọi được:** RBE-07 (giữ chỗ / hoàn lượt hỏi, mức dùng tháng), RBE-08 (`directory`). Đặt số đoạn tri thức, khoá mô hình riêng, ghi nhật ký doanh nghiệp chưa gọi tới vì đánh chỉ mục dừng ở bước nhúng (RBE-23).
+- **Chưa kiểm:** RBE-16.
+- **Mới:** RBE-21 (định dạng mã đơn), RBE-22 (manifest `rag-service` của repo backend), RBE-23 — **chặn** toàn bộ hỏi đáp và đánh chỉ mục trên bản deploy.
+
 **Kiểm lại 15/11/2026 (`d2936dc`):**
 - **Đã hết:** RBE-01, RBE-02, RBE-04, RBE-10, RBE-12, RBE-15 (chốt đặt ở org-service), RBE-17, RBE-18, RBE-19.
 - **Đã hết trong mã, chưa gọi thật được** (chờ RBE-20): RBE-03, RBE-06, RBE-07, RBE-08, RBE-09, RBE-16.
 - **Đã sửa trong mã, chưa kiểm được** (chờ BE-50 — chưa có đơn): RBE-11, RBE-13.
 - **Còn một phần:** RBE-05 (không xoá khoá đệm runtime khi đổi gói; chọn kỳ hợp đồng tương lai — BE-51), RBE-14 (kiểm quyền ở service Java bỏ qua vai trò theo chức danh — BE-49).
 - **Mới:** RBE-20 — chặn toàn bộ trợ lý trên bản deploy.
-
-**Rà soát 17/11/2026:** phần chọn kỳ hiệu lực/cache trong RBE-05 và hợp quyền từ `position_roles` trong RBE-14 đã được sửa ở source; backend reactor tests đạt. RBE-20 có bước ensure extension idempotent khi provision, bao gồm cụm hiện hữu được provision lại. Cụm `tenant-ptit` và `tenant-qa-test-1236` đã bị xoá theo yêu cầu; cụm Master không bị thay đổi. Tenant registry trong Master vẫn còn, nên sau khi deploy backend cần gọi `POST /api/admin/tenants/{id}/reset-provision` với `confirmCode` đúng để tạo CSDL trắng; chỉ đóng RBE-20 sau khi bước provision và API tri thức trả 200.
 
 ## 3. Chi tiết từng việc
 
@@ -157,6 +162,8 @@ Khớp hợp đồng: **mã thông báo** (§2.1 — HS256, `sub` là chuỗi id
 
 **Kiểm lại 15/11/2026 (`d2936dc`):** **đã hết trong mã** — migration tenant không còn bảng tri thức (`V4`, `V5` đã bỏ, `V1` không còn `knowledge_*`, `chat_*`); `services/rag-service/` cùng migration riêng đã gỡ. Chưa xác nhận trên CSDL thật vì `sflow-rag` dừng ở bước kiểm phần mở rộng trước khi kiểm bảng — RBE-20. Phần mở rộng: `postInitTemplateSQL` đã thêm ở `infra/database/cluster-postgres.yaml:91-93`, nhưng chỉ áp cho cụm dùng chung.
 
+**Kiểm lại 19/11/2026 (`7d6b13f`, bản deploy):** **đã hết** — lần chạm đầu sau khi bật trợ lý cho `ptit`, `rag-service` tạo bảng tri thức và `rag_schema_version` trong CSDL `tenant` của cụm `ptit` mà không gặp bảng trùng tên; danh sách tài liệu trả 200, tải lên ghi được.
+
 ### RBE-04 — Hai bí mật dùng chung và lớp kiểm lời gọi nội bộ · Critical · Chặn
 
 **Hợp đồng §2:** ba bí mật **cùng giá trị** ở mọi service: `SFLOW_JWT_SECRET_BASE64`, `SFLOW_APP_AES_KEY_BASE64`, `SFLOW_INTERNAL_TOKEN`. Mọi yêu cầu tới `/internal/**` mang `X-Internal-Token`; sai hoặc thiếu → `403 MSG-30`. Kiểu gọi B (`/internal/tenants/{mã}/…`) đặt ngữ cảnh tenant theo mã trên đường **chỉ khi** mã nội bộ đúng.
@@ -199,6 +206,8 @@ Phụ thuộc RBE-02 (thông số CSDL), RBE-04 (mã hoá mật khẩu), RBE-10 
 1. **Không xoá khoá Redis `rag:runtime:<mã>` khi đổi gói / trạng thái** (cần làm 4). Đo trên bản deploy: tắt trợ lý ở gói *Tiêu chuẩn* → 140 giây sau `sflow-rag` mới báo `MSG-31`; đổi `ptit` sang *Gói Chuyên nghiệp* → `/api/t/me` trả `modules.ai: true` ngay (menu trợ lý hiện) nhưng `sflow-rag` vẫn báo "gói không có trợ lý" thêm khoảng 5 phút.
 2. **Chọn kỳ hợp đồng theo `start_date` lớn nhất, không lọc trạng thái lẫn ngày** (`OrganizationService.java:259-261`). Gia hạn tạo kỳ tương lai `ACTIVE` thì runtime trả `effectiveDate` tương lai và gói của kỳ đó — trợ lý có thể coi doanh nghiệp chưa hiệu lực. Ghi đủ ở BE-51 của `docs/qa-backend-issues.md`; `reserveAiCall`, `internalAiEnabledTenants` dùng cùng mẫu câu.
 
+**Kiểm lại 19/11/2026 (`7d6b13f`, bản deploy):** **đã hết** — đổi gói *Tiêu chuẩn* sang có trợ lý thì lời gọi kế tiếp (ngay giây đầu) đã nhận gói mới; tắt lại thì lời gọi kế tiếp trả `403 MSG-31` ngay — trước đây chờ 140 giây đến 5 phút. Chọn kỳ hợp đồng nay lọc `start_date <= current_date <= end_date` (BE-51).
+
 ### RBE-06 — Hồ sơ quyền của người hỏi · Critical · Chặn
 
 **Hợp đồng §5.2.1:** `GET /internal/users/me/access-profile` (kiểu A, chuyển tiếp mã thông báo người hỏi) trả `userId`, `status`, `departmentId`, `departmentChain` (đơn vị và các cấp trên), `managedDepartmentIds`, `roleIds`, `permissions`. Trợ lý dùng để lọc tài liệu theo phạm vi **trước** khi xếp hạng — thiếu thì không câu hỏi nào trả lời được.
@@ -208,6 +217,8 @@ Phụ thuộc RBE-02 (thông số CSDL), RBE-04 (mã hoá mật khẩu), RBE-10 
 **Cần làm:** làm điểm cuối ở org-service: chuỗi đơn vị theo `departments.parent_id`; đơn vị phụ trách theo `departments.manager_user_id`; `roleIds` = vai trò gán trực tiếp ∪ vai trò mặc định của chức danh; người đã xoá hoặc ẩn danh → `status` không hoạt động. Sửa luôn `managedDepartmentIds` của `/api/t/me` (frontend dùng để hiện menu trưởng đơn vị). Mục tiêu p95 dưới **200 ms** (hợp đồng §3.3).
 
 **Kiểm lại 15/11/2026 (`d2936dc`):** **đã hết trong mã** — `internalAccessProfile()` (`OrganizationService.java:201-238`) trả đủ trường, `roleIds` hợp vai trò trực tiếp với vai trò mặc định của chức danh, `departmentChain` đệ quy theo `parent_id`. `/api/t/me` của trưởng đơn vị QA trả `managedDepartmentIds: [5]`. Chưa thấy trợ lý dùng thật (RBE-20). **Lưu ý:** service Java lại chỉ tính quyền từ `user_roles` — cùng một người, trợ lý và service Java thấy hai tập quyền khác nhau (BE-49).
+
+**Kiểm lại 19/11/2026 (`7d6b13f`, bản deploy):** **đã hết** — quản trị `ptit` mở được kho tri thức và tải tài liệu (cần `KNOWLEDGE_MANAGE` lấy từ hồ sơ quyền). Phần vai trò theo chức danh do nhóm backend kiểm (BE-49); chưa có tài khoản nhân viên thường để kiểm từ phía trợ lý.
 
 ### RBE-07 — Bốn điểm cuối nền tảng còn lại · High · Hợp đồng
 
@@ -226,6 +237,8 @@ Phụ thuộc RBE-02 (thông số CSDL), RBE-04 (mã hoá mật khẩu), RBE-10 
 
 **Kiểm lại 15/11/2026 (`d2936dc`):** **đã hết trong mã** — đủ 4 nhóm ở org-service; giữ chỗ nguyên tử bằng `update … where ai_call_count < hạn mức returning`, hết lượt trả `granted: false`; `PUT knowledge-chunks` ghi giá trị tuyệt đối. Chưa gọi thật được (RBE-20).
 
+**Kiểm lại 19/11/2026 (`7d6b13f`, bản deploy):** **đã hết phần gọi được** — `GET /api/t/ai/usage` trả hạn mức 50 lượt, trần 2.000 đoạn theo gói; sáu câu hỏi lỗi đều được hoàn lượt (`aiCallUsed` vẫn `0`), tức giữ chỗ / hoàn lượt chạy đúng. `PUT …/usage/knowledge-chunks` chưa gọi tới vì tài liệu không qua được bước nhúng (RBE-23).
+
 ### RBE-08 — Tên theo id, khoá mô hình riêng, nhật ký tenant · High · Hợp đồng
 
 **Hợp đồng §5.2.2 → §5.2.4**, đều chưa có:
@@ -238,6 +251,8 @@ Phụ thuộc RBE-02 (thông số CSDL), RBE-04 (mã hoá mật khẩu), RBE-10 
 
 **Kiểm lại 15/11/2026 (`d2936dc`):** **đã hết trong mã** — `directory`, `settings/llm-key` (GET / PUT / DELETE trên `tenant_settings`), `audit-logs` (chỉ nhận `LLM_KEY_CHANGE`, `LLM_KEY_INVALID`, trả `201 { id }`). Chưa gọi thật được (RBE-20).
 
+**Kiểm lại 19/11/2026 (`7d6b13f`, bản deploy):** **đã hết phần gọi được** — `directory` trả tên người tải (`uploadedBy.name: "PTIT Admin"`) và tên đơn vị khi đổi phạm vi tài liệu sang một đơn vị (`scope.department.name: "PTIT CORP"`). Lưu khoá mô hình riêng chưa thử được: `rag-service` thử khoá với Gemini trước khi lưu, mà pod chưa ra được Internet (RBE-23); nhật ký doanh nghiệp đi cùng thao tác đó.
+
 ### RBE-09 — Dung lượng tệp đính kèm đơn · High · Hợp đồng
 
 **Hợp đồng §5.3.1:** `GET /internal/storage/ticket-attachments` (kiểu A) trả `{ totalBytes }` của tenant. Trợ lý cộng với dung lượng tệp tri thức để chặn tải lên vượt hạn mức dung lượng của gói.
@@ -247,6 +262,8 @@ Phụ thuộc RBE-02 (thông số CSDL), RBE-04 (mã hoá mật khẩu), RBE-10 
 **Cần làm:** thêm cột `file_size BIGINT` (ghi lúc tải lên, điền bù cho tệp cũ) rồi trả `SUM(file_size)`.
 
 **Kiểm lại 15/11/2026 (`d2936dc`):** **đã hết trong mã** — cột `file_size` thêm ở `db/tenant/V10__ticket_frontend_contract.sql:26`, ghi lúc tải lên; `GET /internal/storage/ticket-attachments` trả `SUM(file_size)`.
+
+**Kiểm lại 19/11/2026 (`7d6b13f`, bản deploy):** **đã hết** — tải tài liệu 42 KB vào `ptit` qua được bước kiểm dung lượng (cộng dung lượng tệp đính kèm đơn từ `ticket-service`).
 
 ### RBE-10 — Master DB thiếu cột, bảng · High · Hợp đồng
 
@@ -288,6 +305,10 @@ Trợ lý **không đọc** `values`, `attachments` của đơn.
 
 **Kiểm lại 15/11/2026 (`d2936dc`):** **đã sửa trong mã, chưa kiểm được** — `TicketApplicationService` nay dựng `currentStep`, `assignee`, `creator`, `form`, `priority`, `dueDate`, `overdue`, `currentStepId`, `steps[].stepName`, `delegatedFrom`. Chưa so với phản hồi thật vì không tạo được quy trình nên không có đơn nào (BE-50).
 
+**Kiểm lại 19/11/2026 (`7d6b13f`, bản deploy):** **đã hết** — so với đơn thật `TK-2026-000001`: danh sách đơn có `form.formName`, `currentStep`, `assignee`, `dueDate`, `overdue`, `creator`, `priority`; chi tiết có `form { formCode, formName }`, `creator`, `submittedAt`, `steps[] { stepNo, stepName, status, assignee, delegatedFrom, completedAt, dueDate }`. Lệch phụ: đơn đã duyệt có `completedAt: null` (BE-69 ở `docs/qa-backend-issues.md`) — trợ lý sẽ nói đơn đã duyệt nhưng không nêu được ngày.
+
+**Kiểm lại đợt 2 cùng ngày (nạp phản hồi thật vào mô hình dữ liệu của `rag-service`):** **còn một phần** — danh sách đơn và cấu trúc mẫu đơn khớp; **chi tiết đơn thiếu hẳn khoá `form.category`** (`form` chỉ có `id`, `formCode`, `formName`, `version`, `archiveReason`). Hợp đồng §4 cần `form.category` luôn có mặt, `null` khi mẫu đơn chưa phân loại. Hậu quả đo được: khối *Tài liệu liên quan* ở trang chi tiết đơn gọi `GET /api/t/ai/related-documents?ticketId=1` nhận `500 MSG-50` (mã tham chiếu `C22F2E0A`); hàm xem chi tiết đơn của trợ lý cũng sẽ trả 500 khi mã đơn đúng khuôn (RBE-21). **Cần làm:** thêm `category { id, categoryName }` (hoặc `null`) vào khối `form` của `GET /api/tickets/{id}` — dữ liệu đã có ở `form-catalog/{formId}`.
+
 ### RBE-12 — API đơn bỏ qua tham số · High · Hợp đồng
 
 `services/ticket-service/.../ticket/api/AdditionalTicketContractController.java`:
@@ -312,12 +333,16 @@ Trợ lý **không đọc** `values`, `attachments` của đơn.
 
 **Kiểm lại 15/11/2026 (`d2936dc`):** **đã sửa trong mã, chưa kiểm được** — truy vấn mẫu đơn trả `formCode`, `formName`, `category { id, categoryName }`; `GET /api/t/tickets/form-catalog/999999` trả `404 MSG-32`. Chưa có mẫu đơn xuất bản để so (BE-50); danh sách `form-catalog` đang 500 (BE-52).
 
+**Kiểm lại 19/11/2026 (`7d6b13f`, bản deploy):** **đã hết** — `GET /api/t/tickets/form-catalog/2` trả `formCode`, `formName`, `category { id, categoryName }`; `GET /api/t/ai/related-documents?formId=2` trả 200.
+
 ### RBE-14 — Danh mục quyền và vai trò mặc định của chức danh · Medium · Hợp đồng
 
 - Không có danh mục 37 quyền seed *(danh mục còn 37 từ khi bỏ `TICKET_CANCEL` — `qa-backend-issues.md` BE-64)*: danh sách quyền là `select distinct permission_code from role_permissions` (`services/org-service/.../OrganizationService.java:3162-3166`). Không tệp SQL nào có `KNOWLEDGE_MANAGE`, `KNOWLEDGE_QUERY` → vai trò *Quản trị doanh nghiệp* không có hai quyền này, không mở được kho tri thức và trợ lý. Seed đủ 38 quyền (`01` Phụ lục A) và gán đủ cho vai trò hệ thống.
 - Không có bảng `position_roles` — hồ sơ quyền (RBE-06) cần vai trò mặc định theo chức danh để tính `roleIds`.
 
 **Kiểm lại 15/11/2026 (`d2936dc`):** **còn một phần** — danh mục quyền có 39 mã theo nhóm, vai trò *Quản trị doanh nghiệp* có `KNOWLEDGE_MANAGE`, `KNOWLEDGE_QUERY`; có bảng `position_roles` (`V9`). Còn: kiểm quyền ở service Java bỏ qua `position_roles` (BE-49).
+
+**Kiểm lại 19/11/2026 (`7d6b13f`, bản deploy):** **đã hết** — nhóm backend kiểm ngày 19/11: nhân viên chỉ giữ chức danh nhận đủ quyền của vai trò mặc định ở cả `/api/t/me` lẫn thao tác đơn (BE-49). Danh mục quyền còn 37 mã.
 
 ### RBE-15 — Điểm cuối nền tảng đặt ở service nào · Medium · Hợp đồng
 
@@ -391,20 +416,47 @@ Trợ lý **không đọc** `values`, `attachments` của đơn.
 
 **Kiểm:** `psql -U postgres -d tenant -c '\dx'` trên cụm `ptit` có `vector`, `unaccent`; `GET /api/t/knowledge/documents` với mã thông báo quản trị `ptit` (gói có trợ lý) trả 200; sau lần chạm đầu CSDL có đủ 7 bảng tri thức + `rag_schema_version`.
 
-**Cập nhật mã nguồn 17/11/2026:** `TenantClusterProvisioner.provision()` khai báo `postInitApplicationSQL` cho cụm mới, bật quyền quản trị CNPG bằng secret riêng của cụm, rồi sau khi cụm sẵn sàng kiểm tra `pg_available_extensions` và chạy `CREATE EXTENSION IF NOT EXISTS` cho cả hai extension. Bước kiểm tra cũng chạy lại khi provision một cụm đã tồn tại; thiếu extension trong image làm provisioning báo lỗi thay vì trả thành công. Việc chờ sẵn sàng nay kiểm tra đúng tên cụm tenant, không fallback sang cụm tên `postgres`.
+**Kiểm lại 19/11/2026 (`7d6b13f`, bản deploy):** **đã hết** — `TenantClusterProvisioner` thêm `postInitApplicationSQL` tạo `vector`, `unaccent`, sau khi cụm sẵn sàng nối bằng `postgres` kiểm `pg_available_extensions` rồi `CREATE EXTENSION IF NOT EXISTS` (vá cả cụm cũ), ảnh đổi sang `18.6-system-trixie` như cụm nền tảng. Trên bản deploy `rag-service` mở được bể kết nối và áp cấu trúc tri thức cho `ptit`.
 
-**Giới hạn xác minh tại thời điểm 17/11/2026:** chưa có bằng chứng cụm `ptit` đã được provision lại hay endpoint tri thức trả 200; vì vậy khi viết bản v1.4 RBE-20 vẫn **mở ở mức deploy/runtime**. Kết quả kiểm live ngày 18/11 được ghi riêng bên dưới.
+### RBE-21 — Định dạng mã đơn làm trợ lý không tra được đơn · Medium · Hợp đồng
 
-**Cập nhật 18/11/2026:** sau khi provision lại tenant `ptit`, với gói tạm bật AI, `GET /api/t/knowledge/documents` trả 200. Đây là bằng chứng runtime cho CSDL tenant `ptit` và RBE-20 được xác nhận hoạt động tại tenant này; không khẳng định mọi cụm tenant đã được kiểm. Sau đó đã trả tenant về gói *Tiêu chuẩn*.
+**Hợp đồng §4, tài liệu đặc tả mục mã đơn:** mã đơn dạng `<MÃ_MẪU>-<yyyyMM>-<4 chữ số>` (ví dụ `NGHI_PHEP-202611-0001`). Hàm *xem chi tiết đơn theo mã* của trợ lý kiểm mã theo đúng khuôn này trước khi dò các danh sách đơn (`sflow-rag/src/sflow_rag/tools/declarations.py`, `TICKET_CODE_PATTERN`) — khuôn cũng được gửi cho mô hình trong khai báo hàm.
 
-### RBE-21 — Gemini Embedding 2 không nhận `task_type`; bản sửa chưa rollout được · Critical · Chặn
+**Đang làm:** backend sinh `TK-<năm>-<6 chữ số>` theo khoá đơn (`TicketApplicationService.java:182`), đơn đầu tiên của `ptit` là `TK-2026-000001`. Mã này không khớp khuôn (khúc giữa 4 chữ số, khúc cuối 6 chữ số), nên câu "Đơn TK-2026-000001 đang ở bước nào?" luôn được trả lời là không tìm thấy đơn — trợ lý không gọi backend. Ba hàm danh sách (đơn của tôi, việc chờ tôi, đơn của đơn vị) không phụ thuộc định dạng mã. Phía giao diện chịu được mã hiện tại.
 
-- **Phạm vi:** hỏi đáp trong Trợ lý trên `rag-service`.
-- **Response thực tế:** câu hỏi E2E ngày 18/11/2026 trả `503 MSG-57`. Log runtime cho thấy Google Embedding API trả HTTP 400 cho request model `gemini-embedding-2`.
-- **Nguyên nhân:** request gửi `task_type`, tham số không được model Embedding 2 hỗ trợ.
-- **Sửa source:** với Embedding 2, thêm hướng dẫn `task: search result | query: ...` hoặc `title: ... | text: ...` vào nội dung và không gửi `task_type`; model `gemini-embedding-001` giữ hành vi cũ. Unit/contract tests đạt.
-- **Trạng thái deploy:** image `0.1.2` đã được build/push nhưng pod rơi vào `CrashLoopBackOff` vì Kubernetes Secret `GEMINI_API_KEY` chứa placeholder, không phải khoá hợp lệ. Đã rollback về `0.1.0` và xác nhận pod Ready. `deployment.yaml` hiện trỏ `0.1.0`; không rollout lại `0.1.2` trước khi quản trị viên cập nhật Secret trực tiếp qua kênh bảo mật. Không gửi khoá qua chat.
-- **Cần kiểm tiếp:** sau khi Secret hợp lệ, rollout `0.1.2`, xác nhận pod Ready; bật gói AI bằng API nếu được phép; kiểm danh sách kho tri thức, tạo session, hỏi một câu không nhạy cảm và nhận câu trả lời thành công. Gói tenant `ptit` hiện là *Tiêu chuẩn* nên AI đang bị tắt theo thiết kế.
+**Cần làm:** sinh mã theo tài liệu qua bảng `code_sequences` — chi tiết ở BE-66 của `docs/qa-backend-issues.md`. `rag-service` không đổi khuôn.
+
+**Kiểm:** gửi một đơn mới, hỏi trợ lý "Đơn <mã vừa nhận> đang ở bước nào?" — trả lời đúng bước, kèm liên kết mở đơn.
+
+### RBE-22 — Manifest `rag-service` của repo backend chưa đầy đủ · High · Hợp đồng
+
+**Hợp đồng §8:** Service `rag-service` cổng 8086 trong namespace `sflow-app`; service Java gọi `rag-service:8086` cho ba điểm cuối nội bộ (§6.2).
+
+**Đang làm (`79e032c`):**
+- `infra/apps/kustomization.yaml` thêm `rag-service.yaml` vào `resources`, `build-and-deploy-all.sh` chạy `kubectl apply -f infra/apps/rag-service.yaml`, `release.sh` nhắc `infra/apps/rag-service-secrets.env.example` — **hai tệp này không có trong repo** (soát cây Git của commit). Người clone repo chạy `deploy.sh` (`kubectl kustomize infra/apps`) sẽ lỗi ngay, mọi service không triển khai được.
+- `backend-deployments.yaml` bỏ Service `rag-service` — nếu tệp manifest mới chỉ nằm trên máy của thành viên backend, cài lại từ repo sẽ không còn Service này và lời gọi nội bộ từ `org-service`, `ticket-service` tới `rag-service:8086` hỏng.
+- `deploy.sh` thay thẻ ảnh `docker.io/hoanglong2534/sflow-rag-service:0.1.0`, còn `sflow-rag/deploy/k8s/deployment.yaml` đang ghi `0.1.1` — lệnh thay sẽ không khớp nếu dùng manifest của repo tài liệu.
+
+**Cần làm:** đưa `rag-service.yaml` và `rag-service-secrets.env.example` vào repo (hoặc trỏ thẳng `kubectl apply -k <RAG_ROOT>/deploy/k8s` — manifest ở repo tài liệu đã có Deployment, Service, ConfigMap, PVC); thống nhất thẻ ảnh. Cách script phát hành dùng `RAG_ROOT` và `.env.rag` đã ghi vào `sflow-rag/deploy/k8s/README.md`.
+
+**Kiểm:** clone mới repo backend, `kubectl kustomize infra/apps` chạy được; `kubectl -n sflow-app get svc rag-service` có cổng 8086 sau khi cài lại.
+
+### RBE-23 — `rag-service` trên bản deploy không gọi được Gemini · Critical · Chặn
+
+**Hợp đồng §2:** khoá Gemini của nền tảng nằm ở Secret `rag-service-secrets` (`GEMINI_API_KEY`); `rag-service` gọi `gemini-embedding-2` và `gemini-flash-lite-latest` qua Internet.
+
+**Kết quả trên bản deploy (19/11/2026, `ptit`):**
+- Tải *Quy chế nghỉ phép 2026.pdf* (3 trang): bước bóc tách, chia đoạn qua được; **bước nhúng** lỗi tạm thời cả ba lần thử (14:54, 14:55, 15:01 UTC) → `FAILED`, lý do `RETRY_EXHAUSTED`, hai lần đầu ghi `SERVICE_BUSY`.
+- Sáu câu hỏi, kể cả câu ngoài phạm vi "Thời tiết Hà Nội hôm nay thế nào?", đều trả `503 MSG-57` "Trợ lý ảo hiện không trả lời được. Vui lòng thử lại sau ít phút." sau 0,1 – 4,2 giây; mức dùng ghi 0 token.
+- `rag-service` xếp lỗi này vào nhóm *tạm thời* (quá tốc độ, lỗi máy chủ Gemini, hết thời gian chờ, không kết nối được) — khoá sai hẳn sẽ ra lỗi khác. Hạn mức ngày của chính nền tảng chưa chạm (`platformDailyLimitReached: false`).
+
+**Vì sao chặn:** không tài liệu nào đánh chỉ mục được, không câu hỏi nào được trả lời trên bản deploy.
+
+**Cần làm:** xem nhật ký `kubectl -n sflow-app logs deploy/rag-service` quanh các mốc trên — dòng lỗi nêu mã HTTP của Gemini hoặc lỗi kết nối. Ba khả năng cần loại trừ lần lượt: (1) `GEMINI_API_KEY` trong `rag-service-secrets` rỗng, là khoá cũ đã thu hồi, hoặc hết hạn mức ngày (từ `79e032c`, `release.sh` dựng lại Secret từ `.env.rag` mỗi lần phát hành nếu tệp có khoá — khoá trong tệp phải là khoá đang dùng được; tệp mẫu do `create-dev-secrets-env.sh` tạo để trống khoá); (2) pod không ra được Internet (DNS, chính sách mạng); (3) ảnh `rag-service` đang chạy cũ hơn mã hiện tại. Thử nhanh: `kubectl -n sflow-app exec deploy/rag-service -- python -c "import os,httpx; print(httpx.get('https://generativelanguage.googleapis.com/v1beta/models', params={'key': os.environ['GEMINI_API_KEY']}).status_code)"` — 200 là khoá và đường mạng đều tốt.
+
+**Chẩn đoán thêm (đợt 2 cùng ngày):** gọi *Thử khoá* ở màn khoá riêng (`POST /api/t/ai/config/test`) — `rag-service` gọi Gemini **từ trong pod** bằng khoá gửi lên, không lưu. Khoá đang dùng tốt ở máy phát triển (nhúng và sinh câu trả lời đều 200) lẫn một khoá sai cố ý đều nhận **cùng** `503 MSG-57`; khoá sai lẽ ra phải bị Google từ chối và báo khoá không hợp lệ. Vậy pod **không tới được** `generativelanguage.googleapis.com` — lỗi đường mạng ra Internet của cụm (DNS, chính sách mạng, tường lửa của máy chạy cụm), **không phải** do khoá trong Secret. Kiểm trong pod: `kubectl -n sflow-app exec deploy/rag-service -- python -c "import socket; print(socket.getaddrinfo('generativelanguage.googleapis.com', 443)[0][4])"` rồi lệnh `httpx.get` ở trên.
+
+**Kiểm:** tải lại một tài liệu thử → `INDEXED`; hỏi "Mỗi năm nhân viên được nghỉ phép bao nhiêu ngày?" → câu trả lời có trích dẫn.
 
 ---
 
@@ -417,6 +469,9 @@ Trợ lý **không đọc** `values`, `attachments` của đơn.
 | Bảng tri thức trùng tên | Lần chạm đầu gặp bảng do service khác tạo thì trả `503 MSG-51` và ghi rõ tên bảng ở nhật ký | Trước đó lỗi giữa chừng thành `500` khó dò |
 | Luật Traefik, địa chỉ nền tảng | Ghi rõ trong `sflow-rag/deploy/k8s/README.md` | RBE-01, RBE-15 |
 | `meta.sort` của danh sách *(06/11/2026)* | Trả chuỗi `trường,chiều` (nhiều cặp nối bằng `;`) thay vì mảng | Cùng kiểu `String` với `PageMeta` của `libs/common` và kiểu trang của frontend |
+| Mã tương quan *(19/11/2026)* | `rag-service` tự sinh `X-Request-Id` khi người gọi không gửi, trả lại trong phản hồi, ghi `requestId=…` vào mọi dòng nhật ký | Khớp cách service Java làm từ RBE-18; trước đó chỉ chuyển tiếp mã có sẵn, mà Traefik không sinh mã |
+| Chặn cỡ thân yêu cầu tải tệp *(19/11/2026)* | Yêu cầu multipart quá 21 MB bị trả 400 "Tệp không hợp lệ…" trước khi Starlette nhận trọn thân | Trước đó thân yêu cầu được nhận hết và ghi ra tệp tạm trước cả bước kiểm mã thông báo — một yêu cầu rất lớn, kể cả chưa đăng nhập, chiếm đĩa của pod |
+| Hướng dẫn triển khai *(19/11/2026)* | `sflow-rag/deploy/k8s/README.md` ghi thêm cách script phát hành của repo backend dựng ảnh từ `RAG_ROOT` và tạo `rag-service-secrets` từ `.env.rag` | Repo backend bắt đầu dựng ảnh `rag-service` cùng các service Java (`79e032c`) |
 | Cổng thử giao diện *(06/11/2026, chỉ lúc dev)* | Backend giả lập có thêm đăng nhập, `/me`, ô chọn phạm vi và chuyển tiếp `/api/t/(ai|knowledge)` sang `rag-service` | Để kiểm cả giao diện thật với `rag-service` khi chưa nối được backend thật. Không ảnh hưởng hợp đồng |
 
 Không đổi: kiểm mã thông báo (đã khớp), đọc lỗi (không đòi `fields`), mô hình **mỗi tenant một CSDL**.
@@ -436,17 +491,21 @@ uv run pytest -m contract \
 
 Ca trượt nêu tên điểm cuối và trường lệch.
 
-**Trên bản deploy**, với `TOKEN` là mã thông báo quản trị của một doanh nghiệp mà gói **có trợ lý** (`ptit` đang ở gói *Tiêu chuẩn*, tắt trợ lý — `/api/t/ai/*` trả `403 MSG-31` là đúng). Cập nhật Secret hợp lệ và rollout image có bản sửa trước khi kiểm hỏi đáp (RBE-21):
+**Trên bản deploy**, với `TOKEN` là mã thông báo quản trị của một doanh nghiệp mà gói **có trợ lý** (`ptit` đang ở gói *Tiêu chuẩn*, tắt trợ lý — `/api/t/ai/*` trả `403 MSG-31` là đúng). Làm RBE-23 trước:
 
 ```bash
 # Đơn của tôi — mỗi dòng phải có form.formName, currentStep, assignee, dueDate, overdue (RBE-11)
 curl -s -H "Authorization: Bearer $TOKEN" "https://sflow.io.vn/api/t/tickets/mine?size=2"
 # Trợ lý — phải là phản hồi của rag-service (RBE-01), danh sách phiên hỏi đáp
 curl -s -H "Authorization: Bearer $TOKEN" "https://sflow.io.vn/api/t/ai/sessions"
-# Kho tri thức — 200 với người có KNOWLEDGE_MANAGE (RBE-05, RBE-06, RBE-14, RBE-20); 503 MSG-51 nghĩa là chưa vào được CSDL doanh nghiệp
+# Kho tri thức — 200 với người có KNOWLEDGE_MANAGE (đã đạt 19/11); 503 MSG-51 nghĩa là chưa vào được CSDL doanh nghiệp
 curl -s -H "Authorization: Bearer $TOKEN" "https://sflow.io.vn/api/t/knowledge/documents"
+# Hỏi đáp — phải có câu trả lời, không phải 503 MSG-57 (RBE-23); hỏi theo mã đơn mới (RBE-21)
+curl -s -X POST -H "Authorization: Bearer $TOKEN" "https://sflow.io.vn/api/t/ai/sessions"
+curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"question":"Mỗi năm nhân viên được nghỉ phép bao nhiêu ngày?"}' "https://sflow.io.vn/api/t/ai/sessions/<id>/messages"
 ```
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 05/11/2026 — Bản đầu: đối chiếu backend `c712d1d` với hợp đồng tích hợp `rag-service`, 17 việc RBE-01 → RBE-17, phần `rag-service` đã chỉnh, cách kiểm lại. Cùng ngày, soát lại từng mục hợp đồng: thêm RBE-18 (mã tương quan); RBE-02 thêm rủi ro bảng tenant ở schema `public` và quyền tạo bảng của tài khoản tenant; RBE-03 thêm `rag_schema_version`, `sflow_vi`; RBE-05 thêm quy tắc trạng thái, nguồn cờ trợ lý, mục tiêu 200 ms; sửa RBE-10 (cờ trợ lý đọc `features_json.ai`); RBE-13 lưu ý khoá phiên bản mẫu đơn. · v1.1 — 06/11/2026 — Kiểm lại với backend `main` `f9dee1e`: RBE-04 xong một phần, các việc chặn vẫn còn; thêm RBE-19 (đơn liên quan tới tôi trả 500); `rag-service` chỉnh `meta.sort` và thêm cổng thử giao diện ở backend giả lập. · v1.2 — 15/11/2026 — Kiểm lại với backend `main` `d2936dc` và bản deploy: 9 việc đã hết, 6 việc đã có trong mã chờ gọi thật, 2 việc chờ có đơn, RBE-05 và RBE-14 còn một phần; thêm RBE-20 (CSDL riêng của doanh nghiệp thiếu `vector`, `unaccent`). · v1.3 — 16/11/2026 — Đối chiếu lại sau khi thu gọn phạm vi đặc tả: lời gọi của `rag-service` không chạm phần đã gỡ, không thêm việc RBE; danh mục quyền còn 37. · v1.4 — 17/11/2026 — Đối chiếu source/runtime và cập nhật trạng thái RBE-05, RBE-14, RBE-20; tenant DB vẫn chờ provision lại để kiểm live. · v1.5 — 18/11/2026 — E2E trên `ptit`: RBE-20 runtime đạt cho tenant này; thêm RBE-21 (Embedding 2 và blocker Secret); sửa Gemini request ở source, nhưng image `0.1.2` chưa rollout được.
+**Lịch sử phiên bản:** v1.0 — 05/11/2026 — Bản đầu: đối chiếu backend `c712d1d` với hợp đồng tích hợp `rag-service`, 17 việc RBE-01 → RBE-17, phần `rag-service` đã chỉnh, cách kiểm lại. Cùng ngày, soát lại từng mục hợp đồng: thêm RBE-18 (mã tương quan); RBE-02 thêm rủi ro bảng tenant ở schema `public` và quyền tạo bảng của tài khoản tenant; RBE-03 thêm `rag_schema_version`, `sflow_vi`; RBE-05 thêm quy tắc trạng thái, nguồn cờ trợ lý, mục tiêu 200 ms; sửa RBE-10 (cờ trợ lý đọc `features_json.ai`); RBE-13 lưu ý khoá phiên bản mẫu đơn. · v1.1 — 06/11/2026 — Kiểm lại với backend `main` `f9dee1e`: RBE-04 xong một phần, các việc chặn vẫn còn; thêm RBE-19 (đơn liên quan tới tôi trả 500); `rag-service` chỉnh `meta.sort` và thêm cổng thử giao diện ở backend giả lập. · v1.2 — 15/11/2026 — Kiểm lại với backend `main` `d2936dc` và bản deploy: 9 việc đã hết, 6 việc đã có trong mã chờ gọi thật, 2 việc chờ có đơn, RBE-05 và RBE-14 còn một phần; thêm RBE-20 (CSDL riêng của doanh nghiệp thiếu `vector`, `unaccent`). · v1.3 — 16/11/2026 — Đối chiếu lại sau khi thu gọn phạm vi đặc tả: lời gọi của `rag-service` không chạm phần đã gỡ, không thêm việc RBE; danh mục quyền còn 37. · v1.4 — 19/11/2026 — Kiểm lại với backend `7d6b13f`, `79e032c` và bản deploy: RBE-03, 05, 06, 09, 11, 13, 14, 20 đã hết, RBE-07, 08 hết phần gọi được, RBE-11 còn thiếu `form.category` ở chi tiết đơn; RBE-23 chẩn đoán là pod không ra được Internet; thêm RBE-21 (định dạng mã đơn), RBE-22 (manifest `rag-service` chưa đưa vào repo backend), RBE-23 (bản deploy không gọi được Gemini — chặn hỏi đáp và đánh chỉ mục).
