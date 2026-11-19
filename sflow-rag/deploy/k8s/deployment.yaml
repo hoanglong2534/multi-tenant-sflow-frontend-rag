@@ -31,7 +31,7 @@ spec:
       containers:
         - name: rag-service
           # Ảnh đã được dựng và đẩy lên registry; đổi tag khi phát hành bản mới.
-          image: docker.io/hoanglong2534/sflow-rag-service:0.1.1
+          image: docker.io/hoanglong2534/sflow-rag-service:0.1.0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http

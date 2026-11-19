@@ -121,8 +121,8 @@ def probe_tokens(client: genai.Client) -> list[Row]:
             rows.append({"lượt": label, "lỗi": f"{error.code} {error.message}"})
     embed = client.models.embed_content(
         model=EMBEDDING_MODEL,
-        contents=[types.Content(parts=[types.Part(text=prompt)])],
-        config=types.EmbedContentConfig(task_type="RETRIEVAL_QUERY", output_dimensionality=DIMENSIONS),
+        contents=[types.Content(parts=[types.Part(text=f"task: search result | query: {prompt}")])],
+        config=types.EmbedContentConfig(output_dimensionality=DIMENSIONS),
     )
     statistics = (embed.embeddings or [types.ContentEmbedding()])[0].statistics
     rows.append({
@@ -181,10 +181,12 @@ def probe_chat_rpm(client: genai.Client) -> list[Row]:
 def probe_embed_batch(client: genai.Client) -> list[Row]:
     """Nhúng liên tục các lô 20 đoạn: bị chặn khi số **đoạn** chạm hạn mức phút → mỗi đoạn tính một lượt; qua hết
     200 đoạn mà không bị chặn → mỗi lô tính một lượt."""
-    config = types.EmbedContentConfig(task_type="RETRIEVAL_DOCUMENT", output_dimensionality=DIMENSIONS)
+    config = types.EmbedContentConfig(output_dimensionality=DIMENSIONS)
 
     def embed_lot(number: int) -> None:
-        texts = [f"Điều {number}.{index}. Đoạn thử số {index} của lô {number}." for index in range(BATCH_SIZE)]
+        texts = [
+            f"title: Điều {number}.{index} | text: Đoạn thử số {index} của lô {number}." for index in range(BATCH_SIZE)
+        ]
         contents = [types.Content(parts=[types.Part(text=text)]) for text in texts]
         client.models.embed_content(model=EMBEDDING_MODEL, contents=contents, config=config)
 

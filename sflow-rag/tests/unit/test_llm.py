@@ -52,15 +52,16 @@ def test_phien_ban_chi_muc_ghep_mo_hinh_so_chieu_bo_chia_doan() -> None:
     assert index_version("gemini-embedding-2", "c1") == "gemini-embedding-2@768/c1"
 
 
-def _gemini(handler: Callable[[httpx.Request], httpx.Response]) -> GeminiEmbeddingProvider:
+def _gemini(
+    handler: Callable[[httpx.Request], httpx.Response], model: str = "gemini-embedding-2"
+) -> GeminiEmbeddingProvider:
     """Bộ nhúng Gemini thật nối máy chủ giả trả lời bằng `handler`."""
     transport = httpx.MockTransport(handler)
-    return GeminiEmbeddingProvider("khoa-thu", "gemini-embedding-2", http_client=httpx.Client(transport=transport))
+    return GeminiEmbeddingProvider("khoa-thu", model, http_client=httpx.Client(transport=transport))
 
 
-def test_gemini_mot_lan_goi_cho_ca_lo_dung_loai_tac_vu_va_so_chieu_vec_to_duoc_chuan_hoa() -> None:
-    """Hai đoạn → một lần gọi `batchEmbedContents` kèm khoá, loại tác vụ tài liệu, 768 chiều; véc-tơ trả về được
-    chuẩn hoá độ dài 1."""
+def test_gemini_2_nhung_lo_tai_lieu_dung_tien_to_va_so_chieu_vec_to_duoc_chuan_hoa() -> None:
+    """Gemini Embedding 2 nhận tên tài liệu trong nội dung, không nhận trường task_type."""
     requests: list[httpx.Request] = []
 
     def answer(request: httpx.Request) -> httpx.Response:
@@ -68,19 +69,23 @@ def test_gemini_mot_lan_goi_cho_ca_lo_dung_loai_tac_vu_va_so_chieu_vec_to_duoc_c
         values = [3.0, 4.0] + [0.0] * (EMBEDDING_DIMENSIONS - 2)
         return httpx.Response(200, json={"embeddings": [{"values": values}, {"values": values}]})
 
-    batch = _gemini(answer).embed_documents(["Điều 1. Phạm vi", "Điều 2. Giải thích"])
+    batch = _gemini(answer).embed_documents(["Quy chế › Điều 1\nPhạm vi", "Quy chế › Điều 2\nGiải thích"])
     assert len(requests) == 1
     assert str(requests[0].url) == GEMINI_BATCH_URL
     assert requests[0].headers["x-goog-api-key"] == "khoa-thu"
     sent = json.loads(requests[0].content)["requests"]
-    assert [item["taskType"] for item in sent] == ["RETRIEVAL_DOCUMENT"] * 2
+    assert [item["content"]["parts"][0]["text"] for item in sent] == [
+        "title: Quy chế › Điều 1 | text: Phạm vi",
+        "title: Quy chế › Điều 2 | text: Giải thích",
+    ]
+    assert all("taskType" not in item for item in sent)
     assert {item["outputDimensionality"] for item in sent} == {EMBEDDING_DIMENSIONS}
     assert batch.vectors[0][:2] == [0.6, 0.8]
     assert batch.input_tokens > 0
 
 
-def test_gemini_nhung_cau_hoi_dung_loai_tac_vu_cau_hoi() -> None:
-    """Câu hỏi nhúng bằng loại tác vụ "câu hỏi" (khác loại "tài liệu" của đoạn), một véc-tơ 768 chiều đã chuẩn hoá."""
+def test_gemini_2_nhung_cau_hoi_dung_tien_to_truy_van() -> None:
+    """Gemini Embedding 2 dùng tiền tố tìm kiếm thay cho trường task_type."""
     sent: list[dict[str, object]] = []
 
     def answer(request: httpx.Request) -> httpx.Response:
@@ -89,8 +94,24 @@ def test_gemini_nhung_cau_hoi_dung_loai_tac_vu_cau_hoi() -> None:
         return httpx.Response(200, json={"embeddings": [{"values": values}]})
 
     batch = _gemini(answer).embed_query("Nghỉ phép năm được bao nhiêu ngày?")
-    assert [item["taskType"] for item in sent] == ["RETRIEVAL_QUERY"]
+    assert sent[0]["content"]["parts"][0]["text"] == ("task: search result | query: Nghỉ phép năm được bao nhiêu ngày?")
+    assert "taskType" not in sent[0]
     assert batch.vectors == [[0.0, 1.0] + [0.0] * (EMBEDDING_DIMENSIONS - 2)]
+
+
+def test_gemini_001_keeps_task_type_configuration() -> None:
+    """Mô hình Gemini Embedding 1 tiếp tục dùng trường task_type."""
+    sent: list[dict[str, object]] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        sent.extend(json.loads(request.content)["requests"])
+        values = [1.0] + [0.0] * (EMBEDDING_DIMENSIONS - 1)
+        return httpx.Response(200, json={"embeddings": [{"values": values}]})
+
+    _gemini(answer, model="gemini-embedding-001").embed_query("câu hỏi thử")
+
+    assert sent[0]["taskType"] == "RETRIEVAL_QUERY"
+    assert sent[0]["content"]["parts"][0]["text"] == "câu hỏi thử"
 
 
 def test_bo_nhung_gia_nhung_cau_hoi_cung_cach_voi_doan() -> None:

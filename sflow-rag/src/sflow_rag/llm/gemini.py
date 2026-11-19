@@ -1,9 +1,10 @@
 """Bộ nhúng và mô hình trả lời gọi Gemini qua SDK chính thức `google-genai`.
 
 Véc-tơ cắt còn 768 chiều rồi chuẩn hoá về độ dài 1 — bản cắt ngắn của Gemini không tự chuẩn hoá, mà so khoảng cách
-cô-sin cần véc-tơ cùng thang. Loại tác vụ "tài liệu" cho đoạn tri thức, "câu hỏi" cho câu người dùng hỏi. Mô hình
-trả lời gọi một lượt `generate_content`, trần 800 token ra, chờ tối đa 20 giây để kịp trần 30 giây của giao diện;
-khi được khai báo hàm thì mô hình có thể trả yêu cầu gọi hàm, máy chủ tự chạy rồi gửi kết quả ở lượt sau.
+cô-sin cần véc-tơ cùng thang. Với `gemini-embedding-2`, loại tác vụ được ghi thành tiền tố trong nội dung; các mô
+hình cũ dùng trường `task_type`. Mô hình trả lời gọi một lượt `generate_content`, trần 800 token ra, chờ tối đa 20
+giây để kịp trần 30 giây của giao diện; khi được khai báo hàm thì mô hình có thể trả yêu cầu gọi hàm, máy chủ tự chạy
+rồi gửi kết quả ở lượt sau.
 """
 
 import math
@@ -68,8 +69,14 @@ class GeminiEmbeddingProvider:
         return self._embed([text], QUERY_TASK)
 
     def _embed(self, texts: list[str], task_type: str) -> EmbeddingBatch:
-        config = types.EmbedContentConfig(task_type=task_type, output_dimensionality=EMBEDDING_DIMENSIONS)
-        contents = [types.Content(parts=[types.Part(text=text)]) for text in texts]
+        is_embedding_2 = self._model.removeprefix("models/") == "gemini-embedding-2"
+        if is_embedding_2:
+            inputs = [_embedding_2_input(text, task_type) for text in texts]
+            config = types.EmbedContentConfig(output_dimensionality=EMBEDDING_DIMENSIONS)
+        else:
+            inputs = texts
+            config = types.EmbedContentConfig(task_type=task_type, output_dimensionality=EMBEDDING_DIMENSIONS)
+        contents = [types.Content(parts=[types.Part(text=text)]) for text in inputs]
         try:
             response = self._client.models.embed_content(model=self._model, contents=contents, config=config)
         except (errors.APIError, httpx.TransportError) as error:
@@ -79,6 +86,16 @@ class GeminiEmbeddingProvider:
             raise LlmTemporaryError(f"Gemini trả {len(embeddings)} véc-tơ cho {len(texts)} đoạn")
         vectors = [_normalize(embedding.values or []) for embedding in embeddings]
         return EmbeddingBatch(vectors=vectors, input_tokens=_token_count(embeddings, texts))
+
+
+def _embedding_2_input(text: str, task_type: str) -> str:
+    """Gemini Embedding 2 uses prompt instructions instead of the unsupported `task_type` field."""
+    if task_type == DOCUMENT_TASK:
+        title, separator, content = text.partition("\n")
+        if not separator:
+            title, content = "none", text
+        return f"title: {title} | text: {content}"
+    return f"task: search result | query: {text}"
 
 
 class GeminiChatProvider:
