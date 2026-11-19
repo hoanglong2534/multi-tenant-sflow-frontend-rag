@@ -14,12 +14,14 @@ from fastapi.openapi.utils import get_openapi
 
 from sflow_rag.chat import api as chat_api
 from sflow_rag.common.errors import install_error_handlers
+from sflow_rag.common.request_id import RequestIdLogFilter, RequestIdMiddleware
 from sflow_rag.config import AppEnv, get_settings
 from sflow_rag.context import AppContext, build_context
 from sflow_rag.devtools import retrieve, whoami
 from sflow_rag.internal import api as internal_api
 from sflow_rag.knowledge import ai_api
 from sflow_rag.knowledge import api as knowledge_api
+from sflow_rag.knowledge.upload_limit import UploadSizeLimitMiddleware
 
 SERVICE_TITLE = "SFLOW rag-service"
 """Tên service hiện ở trang Swagger."""
@@ -30,8 +32,8 @@ SERVICE_VERSION = "0.1.0"
 BEARER_SCHEME = "bearerAuth"
 """Tên cách xác thực bằng mã thông báo trong đặc tả OpenAPI — để Swagger có nút Authorize."""
 
-LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s — %(message)s"
-"""Khuôn một dòng nhật ký kỹ thuật."""
+LOG_FORMAT = "%(asctime)s %(levelname)s %(name)s requestId=%(request_id)s — %(message)s"
+"""Khuôn một dòng nhật ký kỹ thuật; `requestId` là mã tương quan của yêu cầu, `-` với việc chạy nền."""
 
 
 def health() -> dict[str, str]:
@@ -66,6 +68,8 @@ def create_app(context: AppContext | None = None) -> FastAPI:
     Kiểm thử truyền `context` dựng sẵn; chạy thật để trống thì dựng từ cấu hình.
     """
     logging.basicConfig(level=logging.INFO, format=LOG_FORMAT)
+    for handler in logging.getLogger().handlers:
+        handler.addFilter(RequestIdLogFilter())
     settings = get_settings()
     app_context = context or build_context(settings)
 
@@ -83,6 +87,9 @@ def create_app(context: AppContext | None = None) -> FastAPI:
     )
     app.state.context = app_context
     install_error_handlers(app)
+    app.add_middleware(UploadSizeLimitMiddleware)
+    # Thêm sau cùng nên nằm ngoài cùng: cả câu trả lời của lớp chặn cỡ tệp cũng mang mã tương quan
+    app.add_middleware(RequestIdMiddleware)
     app.add_api_route("/health", health, methods=["GET"], tags=["Vận hành"], summary="Kiểm tra sức khoẻ")
     app.include_router(knowledge_api.router)
     app.include_router(chat_api.router)

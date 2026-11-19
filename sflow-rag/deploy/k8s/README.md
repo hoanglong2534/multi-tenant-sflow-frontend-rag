@@ -54,6 +54,8 @@ kubectl -n sflow-app rollout status deploy/rag-service
 
 Thiếu biến, khoá sai độ dài, hay thiếu `GEMINI_API_KEY` thì pod dừng ngay lúc khởi động và nhật ký (`kubectl -n sflow-app logs deploy/rag-service`) nói rõ biến nào.
 
+**Phát hành cùng các service Java.** Các script trong `infra/apps/` của repo backend (`build-images.sh`, `release.sh`, `build-and-deploy-all.sh`) cũng dựng ảnh này: chúng đọc thư mục `sflow-rag/` theo biến `RAG_ROOT` (mặc định là bản sao repo tài liệu đặt cạnh repo backend, `../SaaS-Multi-tenant-SFLOW/sflow-rag`), đặt tên ảnh `<kho ảnh>/sflow-rag-service:<thẻ>`, và tạo Secret `rag-service-secrets` từ tệp `.env.rag` (một dòng `GEMINI_API_KEY=…`, tệp do `create-dev-secrets-env.sh` tạo, không vào Git). Ba bí mật dùng chung vẫn lấy từ `sflow-backend-secrets` như bước 2. Đi theo đường này thì bỏ qua bước 1 và lệnh tạo `rag-service-secrets` ở bước 2.
+
 ## Vì sao một bản sao
 
 - Lớp `local-path` của K3s chỉ cho một pod gắn ổ tệp tri thức.

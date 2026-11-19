@@ -123,6 +123,11 @@ def _check_length(file_name: str, file_type: FileType, content: bytes) -> int | 
     return None
 
 
+def oversize_error(size_bytes: int) -> AppError:
+    """Lỗi "Tệp không hợp lệ…" khi chỉ biết cỡ thân yêu cầu, chưa đọc được tệp nên chưa biết loại."""
+    return _invalid_file("", UNKNOWN_LABEL, size_bytes)
+
+
 def _too_long(file_name: str, amount: Message) -> AppError:
     return AppError(400, "MSG-120", {"ten_tep": file_name, "so_luong": amount})
 

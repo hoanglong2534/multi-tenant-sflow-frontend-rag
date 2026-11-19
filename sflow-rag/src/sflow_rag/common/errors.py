@@ -131,6 +131,11 @@ def _response(request: Request, error: AppError, reference: str | None = None) -
     return JSONResponse(status_code=error.status_code, content=body, headers=headers)
 
 
+def error_response(request: Request, error: AppError) -> JSONResponse:
+    """Phản hồi khuôn bốn khoá cho một lỗi có chủ đích — cho lớp chặn đứng ngoài bộ xử lý lỗi của FastAPI dùng."""
+    return _response(request, error)
+
+
 def server_error_response(request: Request, reference: str) -> JSONResponse:
     """500 với câu báo theo thao tác đọc hay ghi, kèm mã tham chiếu."""
     code = "MSG-50" if request.method in READ_METHODS else "MSG-59"
