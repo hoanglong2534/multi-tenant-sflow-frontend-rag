@@ -19,8 +19,11 @@ JWT_KEY_MIN_BYTES = 32
 AES_KEY_BYTES = 32
 """Khoá AES-256 dài đúng 32 byte."""
 
-GEMINI_KEY_PLACEHOLDERS = frozenset({"YOUR_ACTUAL_GEMINI_KEY", "REPLACE_WITH_GEMINI_API_KEY"})
-"""Chuỗi giữ chỗ trong tệp mẫu và Secret mẫu — coi như chưa có khoá, không gửi tới Gemini."""
+GEMINI_KEY_PLACEHOLDERS = frozenset(
+    {"YOUR_ACTUAL_GEMINI_KEY", "REPLACE_WITH_GEMINI_API_KEY", "REPLACE_WITH_PLATFORM_GEMINI_API_KEY"}
+)
+"""Chuỗi giữ chỗ trong tệp mẫu và Secret mẫu (kể cả tệp mẫu Secret của repo backend) — coi như chưa có khoá, không gửi
+tới Gemini."""
 
 
 class BackendService(StrEnum):

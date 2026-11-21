@@ -232,7 +232,9 @@ def test_chon_bo_mo_hinh_theo_khoa_va_moi_truong() -> None:
     assert _settings(llm_provider="fake", gemini_api_key="khoa").resolved_llm_provider() is LlmProvider.FAKE
 
 
-@pytest.mark.parametrize("placeholder", ["YOUR_ACTUAL_GEMINI_KEY", " REPLACE_WITH_GEMINI_API_KEY "])
+@pytest.mark.parametrize(
+    "placeholder", ["YOUR_ACTUAL_GEMINI_KEY", " REPLACE_WITH_GEMINI_API_KEY ", "REPLACE_WITH_PLATFORM_GEMINI_API_KEY"]
+)
 def test_khoa_giu_cho_coi_nhu_chua_co_khoa(placeholder: str) -> None:
     """Chuỗi giữ chỗ chép từ tệp mẫu: ở dev dùng bộ giả; đòi Gemini hoặc chạy thật thì dừng như khi thiếu khoá."""
     assert _settings(llm_provider=None, gemini_api_key=placeholder).resolved_llm_provider() is LlmProvider.FAKE
