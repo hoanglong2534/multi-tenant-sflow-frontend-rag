@@ -78,16 +78,23 @@ export interface TicketActions {
 /** Câu kết luận của đơn đã kết thúc hoặc đã thu hồi; `null` khi đơn còn đang chạy. */
 function useConclusion(ticket: TicketDetail, entries: TimelineEntry[], now: number): string | null {
   const { t } = useTranslation('f_ticket');
-  const completedDate = ticket.completedAt ? formatDate(ticket.completedAt) : '';
+  // Máy chủ có lúc chưa ghi mốc kết thúc, dòng thời gian có lúc thiếu người từ chối — khi đó dùng câu ngắn
+  // thay vì in "ngày ." hay "bởi  ngày"
+  const completedDate = ticket.completedAt ? formatDate(ticket.completedAt) : null;
   if (ticket.status === 'APPROVED' && ticket.submittedAt) {
+    if (!completedDate) return t('detail.approvedConclusionShort');
     const total = durationBetween(ticket.submittedAt, ticket.completedAt, now);
     return t('detail.approvedConclusion', { date: completedDate, duration: t(total.key, { d: total.d, h: total.h, m: total.m }) });
   }
   if (ticket.status === 'REJECTED') {
     const reject = [...entries].reverse().find((entry) => entry.action === 'REJECT' || entry.action === 'REQUEST_REVISION');
-    return t('detail.rejectedConclusion', { name: reject?.actor?.fullName ?? '', date: completedDate, reason: reject?.comment ?? '' });
+    const rejecterName = reject?.actor?.fullName;
+    if (!completedDate || !rejecterName) return t('detail.rejectedConclusionShort');
+    return t('detail.rejectedConclusion', { name: rejecterName, date: completedDate, reason: reject?.comment ?? '' });
   }
-  if (ticket.status === 'CANCELLED') return t('detail.cancelledConclusion', { date: completedDate });
+  if (ticket.status === 'CANCELLED') {
+    return completedDate ? t('detail.cancelledConclusion', { date: completedDate }) : t('detail.cancelledConclusionShort');
+  }
   if (ticket.status === 'RECALLED') return t('detail.recalledConclusion');
   return null;
 }
