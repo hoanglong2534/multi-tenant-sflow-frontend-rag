@@ -4,6 +4,7 @@ lỗi tạm thời / vĩnh viễn, bộ giới hạn tốc độ, chọn bộ m�
 import json
 import math
 from collections.abc import Callable
+from typing import Any
 
 import httpx
 import pytest
@@ -86,7 +87,7 @@ def test_gemini_2_nhung_lo_tai_lieu_dung_tien_to_va_so_chieu_vec_to_duoc_chuan_h
 
 def test_gemini_2_nhung_cau_hoi_dung_tien_to_truy_van() -> None:
     """Gemini Embedding 2 dùng tiền tố tìm kiếm thay cho trường task_type."""
-    sent: list[dict[str, object]] = []
+    sent: list[dict[str, Any]] = []
 
     def answer(request: httpx.Request) -> httpx.Response:
         sent.extend(json.loads(request.content)["requests"])
@@ -99,9 +100,9 @@ def test_gemini_2_nhung_cau_hoi_dung_tien_to_truy_van() -> None:
     assert batch.vectors == [[0.0, 1.0] + [0.0] * (EMBEDDING_DIMENSIONS - 2)]
 
 
-def test_gemini_001_keeps_task_type_configuration() -> None:
+def test_gemini_001_van_gui_truong_task_type() -> None:
     """Mô hình Gemini Embedding 1 tiếp tục dùng trường task_type."""
-    sent: list[dict[str, object]] = []
+    sent: list[dict[str, Any]] = []
 
     def answer(request: httpx.Request) -> httpx.Response:
         sent.extend(json.loads(request.content)["requests"])

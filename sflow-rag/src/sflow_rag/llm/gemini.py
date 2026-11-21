@@ -89,7 +89,8 @@ class GeminiEmbeddingProvider:
 
 
 def _embedding_2_input(text: str, task_type: str) -> str:
-    """Gemini Embedding 2 uses prompt instructions instead of the unsupported `task_type` field."""
+    """Nội dung gửi Gemini Embedding 2: loại tác vụ ghi thành tiền tố vì mô hình này không nhận trường `task_type`.
+    Đoạn tài liệu lấy dòng đầu làm tiêu đề (không có thì ghi `none`)."""
     if task_type == DOCUMENT_TASK:
         title, separator, content = text.partition("\n")
         if not separator:
