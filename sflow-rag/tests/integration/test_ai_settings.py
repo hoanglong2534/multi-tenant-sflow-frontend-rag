@@ -186,13 +186,11 @@ def test_trang_khoa_va_muc_dung_can_quyen_quan_ly_kho(client: TestClient) -> Non
     [
         ("AIzaNgan", "Cần ít nhất 20 ký tự."),
         ("AIza khoa co khoang trang 000000", "Không được chứa khoảng trắng."),
-        ("A" * 501, "Tối đa 500 ký tự."),
-        ("A" * 400, "Khoá quá dài để lưu — tối đa 347 ký tự."),
+        ("A" * 341, "Tối đa 340 ký tự."),
     ],
 )
 def test_luu_khoa_sai_dang_bi_tu_choi(client: TestClient, api_key: str, field_message: str) -> None:
-    """Khoá ngắn, có khoảng trắng, quá dài, hay bản mã hoá vượt cột lưu → 400 kèm lỗi ô `apiKey`; không lưu, không ghi
-    nhật ký."""
+    """Khoá ngắn, có khoảng trắng hay quá dài → 400 kèm lỗi ô `apiKey`; không lưu, không ghi nhật ký."""
     status_code, body = _call(client, "PUT", CONFIG, json={"apiKey": api_key})
     assert (status_code, body["error"]["code"]) == (400, "MSG-58")
     assert body["error"]["fields"] == [{"key": "apiKey", "message": field_message}]

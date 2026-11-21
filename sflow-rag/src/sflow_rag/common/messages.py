@@ -190,9 +190,6 @@ FIELD_MESSAGES: dict[str, Message] = {
     "missing_ref": Message("Không còn tồn tại — hãy chọn lại.", "No longer exists — choose again."),
     "json": Message("Phải là một đối tượng JSON.", "Must be a JSON object."),
     "no_spaces": Message("Không được chứa khoảng trắng.", "Must not contain spaces."),
-    "key_too_long": Message(
-        "Khoá quá dài để lưu — tối đa {max} ký tự.", "The key is too long to store — at most {max} characters."
-    ),
     "no_saved_key": Message(
         "Chưa có khoá riêng nào được lưu — nhập khoá để thử.", "No private key is saved — enter a key to test."
     ),

@@ -33,7 +33,7 @@ def get_config(_profile: ManagerDep, tenant: TenantDep, context: ContextDep) -> 
     "/config",
     summary="Lưu khoá riêng của doanh nghiệp",
     description=(
-        'Thân `{"apiKey": "…"}` 20–500 ký tự, không khoảng trắng. Mã hoá AES-256-GCM rồi lưu ở org-service; ghi nhật '
+        'Thân `{"apiKey": "…"}` 20–340 ký tự, không khoảng trắng. Mã hoá AES-256-GCM rồi lưu ở org-service; ghi nhật '
         "ký hoạt động không kèm giá trị khoá. Từ câu hỏi kế tiếp lượt gọi không trừ hạn mức gói; tài liệu đánh chỉ mục "
         "sau đó cũng nhúng bằng khoá riêng. Lỗi: 400 MSG-58."
     ),

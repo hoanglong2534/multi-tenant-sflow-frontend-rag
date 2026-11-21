@@ -14,16 +14,13 @@ from sflow_rag.knowledge import usage_logs
 from sflow_rag.knowledge.ai_schemas import AiKeyConfig, AiKeyTestResult
 from sflow_rag.llm.embedding import EmbeddingProvider, LlmPermanentError, LlmTemporaryError
 from sflow_rag.llm.keys import KeySource
-from sflow_rag.security.crypto import NONCE_BYTES, TAG_BYTES, DecryptionError, decrypt_text, encrypt_text
+from sflow_rag.security.crypto import DecryptionError, decrypt_text, encrypt_text
 
 KEY_MIN_CHARS = 20
 """Khoá ngắn nhất."""
 
-KEY_MAX_CHARS = 500
-"""Khoá dài nhất."""
-
-ENCRYPTED_MAX_CHARS = 500
-"""Bản mã hoá dài nhất mà cột lưu khoá chứa được."""
+KEY_MAX_CHARS = 340
+"""Khoá dài nhất. Chọn để bản mã hoá (nonce 12 + khoá + thẻ 16 byte, base64) vừa cột lưu 500 ký tự: 340 ký tự → 492."""
 
 MASK_VISIBLE = 4
 """Số ký tự đầu và cuối của khoá được hiện trong bản che."""
@@ -62,13 +59,11 @@ def save_key(
     """Lưu khoá riêng: kiểm dạng, mã hoá, gửi org-service cất, xoá bản đệm, ghi nhật ký "đặt" hay "đổi" khoá.
 
     Raises:
-        AppError: 400 khoá ngoài 20–500 ký tự, có khoảng trắng, hoặc bản mã hoá quá cột lưu.
+        AppError: 400 khoá ngoài 20–340 ký tự hoặc có khoảng trắng.
     """
     api_key = raw_key.strip()
     _check_key_format(api_key)
     encrypted = encrypt_text(api_key, context.settings.aes_key)
-    if len(encrypted) > ENCRYPTED_MAX_CHARS:
-        raise bad_request([FieldProblem(API_KEY_FIELD, "key_too_long", {"max": _longest_storable_key()})])
     had_key = context.models.key_source(tenant.tenant_code) is KeySource.TENANT_KEY
     saved = context.org.put_llm_key(tenant.tenant_code, encrypted)
     context.models.forget(tenant.tenant_code)
@@ -160,11 +155,6 @@ def _check_key_format(api_key: str) -> None:
         raise bad_request([FieldProblem(API_KEY_FIELD, "min_length", {"min": KEY_MIN_CHARS})])
     if len(api_key) > KEY_MAX_CHARS:
         raise bad_request([FieldProblem(API_KEY_FIELD, "max_length", {"max": KEY_MAX_CHARS})])
-
-
-def _longest_storable_key() -> int:
-    """Khoá dài nhất (ký tự một byte) mà bản mã hoá còn vừa cột lưu: 4 ký tự base64 chứa 3 byte, trừ nonce và thẻ."""
-    return ENCRYPTED_MAX_CHARS // 4 * 3 - NONCE_BYTES - TAG_BYTES
 
 
 def _platform_config() -> AiKeyConfig:
