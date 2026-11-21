@@ -39,12 +39,13 @@ class LlmProvider(StrEnum):
 
 
 DEFAULT_MIN_SIMILARITY: dict[LlmProvider, float] = {
-    LlmProvider.GEMINI: 0.70,
+    LlmProvider.GEMINI: 0.75,
     LlmProvider.FAKE: 0.05,
 }
 """Ngưỡng có căn cứ mặc định theo bộ mô hình khi chưa khai `RETRIEVAL_MIN_SIMILARITY`. Số của Gemini chọn bằng bộ câu
-hỏi vàng (`gemini-embedding-2` @768: ở 0,70 vẫn trả lời được 92 % câu có đáp án và từ chối đúng 94 % câu không căn cứ);
-đổi mô hình nhúng thì phải quét lại. Số của bộ giả nghĩa là "câu hỏi và đoạn có chung ít nhất một từ"."""
+hỏi vàng (`gemini-embedding-2` @768, loại tác vụ ghi thành tiền tố trong nội dung — đo 21/11/2026: ở 0,75 từ chối đúng
+100 % câu không căn cứ và trả lời kèm nguồn 93 % câu có đáp án; ở 0,70 chỉ từ chối đúng 88 %). Đổi mô hình nhúng hoặc
+cách gửi nội dung nhúng thì phải quét lại. Số của bộ giả nghĩa là "câu hỏi và đoạn có chung ít nhất một từ"."""
 
 
 class AppEnv(StrEnum):
