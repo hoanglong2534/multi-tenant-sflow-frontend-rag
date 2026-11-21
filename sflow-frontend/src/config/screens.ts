@@ -342,7 +342,7 @@ export function pathOf(code: ScreenCode, params: Params = {}, tree?: Tree): stri
   return pattern.replace(/:([A-Za-z]+)/g, (_match, name: string) => encodeURIComponent(String(params[name])));
 }
 
-/** Đường dẫn trang chặn thông báo xử lý dữ liệu cá nhân ở lần đăng nhập đầu — tài liệu đặc tả chưa cấp mã màn cho trang này. */
+/** Đường dẫn trang chặn thông báo xử lý dữ liệu cá nhân ở lần đăng nhập đầu — trang chặn nên khai riêng, không nằm trong danh mục màn ở trên. */
 export const PRIVACY_NOTICE_PATH = 'first-login/privacy-notice';
 /** Đường dẫn trang đổi mật khẩu BẮT BUỘC ở lần đăng nhập đầu — toàn màn, không có khung trang. */
 export const FORCED_CHANGE_PASSWORD_PATH = 'first-login/change-password';

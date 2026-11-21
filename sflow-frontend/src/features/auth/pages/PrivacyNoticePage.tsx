@@ -1,7 +1,7 @@
 /**
  * Trang chặn THÔNG BÁO XỬ LÝ DỮ LIỆU CÁ NHÂN ở lần đăng nhập đầu: người dùng đọc và xác nhận rồi mới dùng tiếp.
  *
- * ⚠ Tài liệu đặc tả chưa có màn này nên trang chưa có mã màn; nội dung là bản NHÁP chờ người dùng duyệt.
+ * Nội dung là bản NHÁP, chờ nhóm duyệt câu chữ.
  * Hiện SAU bước đổi mật khẩu bắt buộc, vì máy chủ chặn thao tác xác nhận khi người dùng còn phải đổi mật khẩu.
  */
 import { Alert, Button, Checkbox, Flex, Tag, theme, Typography } from 'antd';

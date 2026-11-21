@@ -28,7 +28,7 @@ import { usagePercent } from '../utils/knowledgeStatus';
 
 /** Độ dài khoá riêng hợp lệ, ký tự. */
 const KEY_MIN = 20;
-const KEY_MAX = 500;
+const KEY_MAX = 340;
 const KEY_INPUT_WIDTH = 420;
 
 /** Giá trị biểu mẫu khoá riêng. */

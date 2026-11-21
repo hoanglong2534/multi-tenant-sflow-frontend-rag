@@ -232,7 +232,7 @@ test('Khoá riêng của dịch vụ mô hình ngôn ngữ: lưu khoá chỉ hi�
   const keyInput = page.getByLabel('Khoá truy cập');
   await keyInput.fill('ngan-qua');
   await page.getByRole('button', { name: 'Lưu khoá riêng' }).click();
-  await expect(page.getByText('Khoá cần từ 20 đến 500 ký tự, không có khoảng trắng.')).toBeVisible();
+  await expect(page.getByText('Khoá cần từ 20 đến 340 ký tự, không có khoảng trắng.')).toBeVisible();
 
   const validKey = `AIza${'B'.repeat(31)}x9Zk`;
   await keyInput.fill(validKey);

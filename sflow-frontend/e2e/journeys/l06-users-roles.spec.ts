@@ -311,6 +311,8 @@ test('Đặt mật khẩu cụ thể: mật khẩu hiện đúng một lần; nh
 });
 
 test('Xoá trưởng đơn vị bị chặn; xoá người thường biến khỏi danh sách; xuất dữ liệu cá nhân; ẩn danh hiện tên vô danh ở nhật ký', async ({ page }) => {
+  // Bốn luồng trong một ca: trên Firefox mất khoảng 35–40 giây, vượt hạn 30 giây mặc định
+  test.slow();
   await loginTenantAdmin(page, 'bcphong');
   const dialog = page.getByRole('dialog');
   await page.goto('/t/bcphong/users/2');

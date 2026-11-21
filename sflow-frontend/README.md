@@ -86,7 +86,7 @@ Doanh nghiệp nạp tài liệu nội bộ (quy chế, sổ tay…). Nhân viê
 
 | Hạng mục | Tình trạng                                                                             |
 | -------- | -------------------------------------------------------------------------------------- |
-| Màn hình | **Đủ 64/64 màn và 28 popup**                                                           |
+| Màn hình | **Đủ 65/65 màn và 28 popup**                                                           |
 | Dữ liệu  | Chạy bằng **dữ liệu mock** (dữ liệu giả ngay trong trình duyệt), chưa nối backend thật |
 | Thiết bị | Chỉ làm và kiểm cho **máy tính** (màn từ 1280 px). Giao diện điện thoại để sau         |
 | Ngôn ngữ | Tiếng Việt và tiếng Anh, đổi ngay không tải lại trang                                  |
@@ -236,7 +236,7 @@ Tình huống khác:
 | **Quy trình**             | Chuỗi bước duyệt gắn với mẫu đơn. Mỗi bước nói ai duyệt và khi nào bỏ qua                                                            |
 | **Mock**                  | Dữ liệu và máy chủ giả chạy ngay trong trình duyệt, để làm giao diện khi chưa có backend                                             |
 | **Bộ điều hợp**           | Mỗi nhóm API có hai bản cùng hình dạng: bản `Http` gọi máy chủ thật, bản `Mock` gọi máy chủ giả. Chỉ một chỗ quyết định dùng bản nào |
-| **Mã màn `SCR-xx`**       | Mã của từng màn hình trong tài liệu đặc tả. Trong mã nguồn, `src/config/screens.ts` liệt kê đủ 64 mã                                 |
+| **Mã màn `SCR-xx`**       | Mã của từng màn hình trong tài liệu đặc tả. Trong mã nguồn, `src/config/screens.ts` liệt kê 64 mã; trang thông báo xử lý dữ liệu cá nhân ở lần đăng nhập đầu (SCR-72) là trang chặn, khai riêng bằng `PRIVACY_NOTICE_PATH`                                 |
 | **Mã thông báo `MSG-xx`** | Mã của từng câu báo cho người dùng. Câu chữ nằm trong tệp ngôn ngữ, khoá `msg.MSG-xx`                                                |
 | **Trang giữ chỗ**         | Trang đã có đường dẫn và kiểm quyền nhưng chưa có nội dung                                                                           |
 

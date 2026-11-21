@@ -302,7 +302,7 @@
     "anonymizeTitle": "Ẩn danh dữ liệu cá nhân",
     "anonymizeBody": "Ẩn danh dữ liệu cá nhân của <b>{{name}}</b>. Thao tác này <b>không thể hoàn tác</b>.",
     "anonymizeLose": "Sẽ bị xoá trắng",
-    "anonymizeLoseList": "Họ tên (thay bằng định danh vô danh) · thư điện tử · điện thoại · ảnh đại diện · ngày sinh",
+    "anonymizeLoseList": "Họ tên (thay bằng định danh vô danh) · thư điện tử · điện thoại · ảnh đại diện · ngày sinh · phiên hỏi đáp trợ lý",
     "anonymizeKeep": "Sẽ giữ nguyên",
     "anonymizeKeepList": "{{logs}} bản ghi nhật ký phê duyệt · {{tickets}} đơn đã gửi · mọi bước đã xử lý",
     "anonymizeReason": "Lý do (ví dụ số văn bản yêu cầu của người lao động)",

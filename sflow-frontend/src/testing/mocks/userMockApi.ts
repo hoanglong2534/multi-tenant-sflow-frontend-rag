@@ -524,6 +524,10 @@ export const userMockApi: UserApi = {
     removeAvatar(tenant.code, target.id);
     target.status = 'INACTIVE';
     target.deletedAt = new Date().toISOString();
+    // Câu hỏi gửi trợ lý có thể chứa thông tin cá nhân — xoá mọi phiên hỏi đáp của người này như máy chủ thật
+    const sessionIds = new Set(db.chatSessions.filter((chat) => chat.userId === target.id).map((chat) => chat.id));
+    db.chatSessions = db.chatSessions.filter((chat) => !sessionIds.has(chat.id));
+    db.chatMessages = db.chatMessages.filter((message) => !sessionIds.has(message.sessionId));
     recordAudit(db, {
       actorUserId: user.id,
       action: 'USER_ANONYMIZE',

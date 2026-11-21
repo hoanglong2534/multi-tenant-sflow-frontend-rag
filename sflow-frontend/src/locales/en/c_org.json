@@ -302,7 +302,7 @@
     "anonymizeTitle": "Anonymize personal data",
     "anonymizeBody": "Anonymize the personal data of <b>{{name}}</b>. This action <b>cannot be undone</b>.",
     "anonymizeLose": "Will be erased",
-    "anonymizeLoseList": "Full name (replaced by an anonymous identifier) · email · phone · photo · date of birth",
+    "anonymizeLoseList": "Full name (replaced by an anonymous identifier) · email · phone · photo · date of birth · assistant chat sessions",
     "anonymizeKeep": "Will be kept",
     "anonymizeKeepList": "{{logs}} approval log entries · {{tickets}} submitted requests · every processed step",
     "anonymizeReason": "Reason (for example the reference of the employee’s request)",

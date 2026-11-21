@@ -21,7 +21,7 @@ import { packageOf, tenantSession } from './tenantContext';
 const MB = 1024 * 1024;
 /** Độ dài khoá riêng hợp lệ, ký tự. */
 const KEY_MIN = 20;
-const KEY_MAX = 500;
+const KEY_MAX = 340;
 /** Số ký tự đầu và cuối của khoá được hiện trong bản che. */
 const MASK_VISIBLE = 4;
 const MASK_DOTS = '••••••••••••';
