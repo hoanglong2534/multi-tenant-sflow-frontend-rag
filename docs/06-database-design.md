@@ -6,7 +6,7 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Thiết kế cơ sở dữ liệu (Database Design) — DBD-MTA-01 |
 | **Phiên bản** | v1.2 |
-| **Ngày** | 15/11/2026 |
+| **Ngày** | 19/11/2026 |
 | **Trạng thái** | Draft |
 
 > **Phạm vi.** Thiết kế logic và vật lý cho **43 bảng** — Master DB 10, Tenant DB 33 — trên **PostgreSQL 18** chạy bằng CloudNativePG, kèm phần mở rộng **`pgvector`** cho kho véc-tơ của trợ lý ảo (`03` §3.3, `ADR-09`, `ADR-13`): quyết định mô hình và chuẩn hoá, đặc tả từng cột, hành vi khoá ngoại, trạng thái, chỉ mục, sở hữu module, ma trận CRUD, dữ liệu seed, migration, sao lưu và DDL chạy được.
@@ -87,6 +87,36 @@ Véc-tơ nhúng của trợ lý ảo lưu ở **`knowledge_chunks.embedding`** k
 | **Lọc phạm vi đọc ngay trong câu truy vấn xếp hạng** | Phạm vi là cột của `knowledge_documents`, nối tới đoạn qua `active_file_id` — không phải đồng bộ siêu dữ liệu sang kho khác (BR-92, `02` §5.9) |
 
 **Tìm kiếm lai.** Cột sinh `search_text` kiểu `tsvector` + chỉ mục GIN phục vụ phần tìm theo từ khoá. PostgreSQL không có từ điển tiếng Việt, nên migration `V1` tạo cấu hình tìm kiếm **`sflow_vi`**: tách theo khoảng trắng như cấu hình `simple`, rồi bỏ dấu bằng phần mở rộng `unaccent` — *"nghi phep"* khớp *"nghỉ phép"*. Hàm `to_tsvector('sflow_vi', …)` với tên cấu hình cố định là IMMUTABLE nên dùng được trong cột sinh. Hai phần mở rộng `vector`, `unaccent` cài sẵn trong `template1` của cụm (§10.2).
+
+## 1.5. Đối chiếu với bản backend đang chạy
+
+So với migration doanh nghiệp `V1` → `V14` của repo backend (`libs/common/src/main/resources/db/tenant/`, commit `7d6b13f`) ngày 19/11/2026. **Thiết kế ở tài liệu này là chuẩn**; mục này ghi chỗ bản đang chạy khác, chia hai loại.
+
+**Bất biến thiết kế — bản backend phải sửa theo tài liệu:**
+
+| Bất biến | Tài liệu | Bản backend đang chạy |
+|---|---|---|
+| Mẫu đơn đánh phiên bản: mỗi phiên bản một dòng, đơn trỏ thẳng phiên bản, mỗi mã tối đa một bản đang dùng | `form_templates.version`, cột sinh `published_form_code` + `UNIQUE`; `tickets.form_id` trỏ dòng phiên bản | Bảng phụ `form_versions` + `form_templates.current_version`; `tickets.form_version_id` |
+| Mẫu đơn trỏ quy trình; quy trình độc lập, không đánh phiên bản | `form_templates.workflow_id` | `workflows.form_id` — quy trình trỏ mẫu đơn, xuất bản quy trình đòi mẫu đơn đã xuất bản |
+| Mã đơn `<MÃ_MẪU>-<yyyyMM>-<4 chữ số>`, đánh số theo mẫu và tháng, sinh có khoá dòng | Bảng `code_sequences` | Không có bảng — mã `TK-<năm>-<khoá đơn 6 chữ số>` |
+| Đơn trỏ bước đang xử lý | `tickets.current_step_id` → `ticket_steps` | Không có cột — suy ra khi đọc |
+| Luật chia đều khoá dòng định nghĩa bước và ghi người nhận gần nhất | `workflow_steps.last_assigned_user_id`, cập nhật trong `SELECT … FOR UPDATE` | Không có cột |
+
+**Khác cách lưu nhưng giữ được ý thiết kế** — điều kiện áp dụng bước lưu mảng đối tượng `fieldKey` / `operator` / `value` trong cột JSONB `workflow_steps.conditions` thay vì bảng `workflow_step_conditions`; giá trị trường của đơn trong cột JSONB `tickets.data` thay vì bảng `ticket_field_values`; lịch sử xử lý ở `ticket_submission_history` và cột `ticket_steps.comment`, `action_at` thay vì `ticket_approval_logs`; danh mục quyền nằm trong mã, `role_permissions.permission_code` thay cho khoá ngoại sang bảng `permissions`. Điều kiện vẫn có cấu trúc, không phải chuỗi biểu thức tự do.
+
+**Chỉ khác tên** — tài liệu giữ tên của mình; khi đọc mã backend thì tra bảng này:
+
+| Bảng | Tên trong tài liệu → tên ở backend |
+|---|---|
+| `departments` | `dept_code` → `code` · `dept_name` → `name` · `manager_id` → `manager_user_id` · `deputy_manager_id` → `deputy_manager_user_id` |
+| `positions` · `roles` · `workflows` | `position_name` · `role_name` · `workflow_name` → `name` |
+| `workflow_steps` | `step_name` → `name` · `assignment_rule_type` → `assignment_strategy` *(cách xác định nhóm ứng viên ở `assignment_type` + `assignment_value`)* |
+| `form_templates` · `form_categories` | `form_name` · `category_name` → `name` · `order_index` → `sort_order` |
+| `form_fields` | `field_label` → `label` · `order_index` → `sort_order` |
+| `tickets` · `ticket_steps` | `creator_user_id` → `submitter_id` · `version` → `current_version` · `step_no` → `step_order` |
+| `users` | `dob` → `birth_date` · `privacy_notice_ack_at` → `privacy_notice_ack` |
+| `notifications` · `tenant_audit_logs` | `content` → `body` · `target_type` → `entity_type` |
+| `approval_delegations` | tên bảng → `delegations` |
 
 ---
 
@@ -1240,7 +1270,7 @@ Một tệp của tài liệu tri thức, **kiêm hàng đợi đánh chỉ mụ
 | `status` | VARCHAR(20) |  | ✗ | 'UPLOADED' | CHECK IN UPLOADED · PROCESSING · INDEXED · FAILED | §5.10 — `UPLOADED` là **đang chờ trong hàng đợi** |
 | `current_stage` | VARCHAR(20) |  | ✓ | — | CHECK NULL hoặc IN EXTRACT · CHUNK · EMBED · INDEX · ACTIVATE | Giai đoạn đang chạy, hoặc giai đoạn đã dừng khi đang chờ thử lại / đã lỗi; NULL khi chưa chạy hoặc đã xong |
 | `attempt_count` | SMALLINT |  | ✗ | 0 | CHECK 0–3 | Số lần đã thử. **CHECK 0–3 thực thi BR-99**; nút *Xử lý lại* đặt lại về 0 |
-| `next_attempt_at` | TIMESTAMPTZ |  | ✓ | — | — | Mốc được nhận lại sau lỗi tạm thời — lùi 1 / 5 / 15 phút |
+| `next_attempt_at` | TIMESTAMPTZ |  | ✓ | — | — | Mốc được nhận lại sau lỗi tạm thời — lùi 1 rồi 5 phút |
 | `claimed_at` | TIMESTAMPTZ |  | ✓ | — | — | Mốc một tiến trình nhận việc — bộ quét bù xếp lại việc treo quá 15 phút |
 | `failure_reason` | VARCHAR(30) |  | ✓ | — | CHECK NULL hoặc IN SCANNED · CHUNK_LIMIT · RETRY_EXHAUSTED · TOO_LARGE · UNREADABLE | Loại lỗi — quyết câu báo và nút gỡ ở SCR-61, SCR-67 |
 | `error_detail` | VARCHAR(1000) |  | ✓ | — | — | Chi tiết kỹ thuật cho nhật ký; **không** hiện cho người dùng (NFR-27) |
@@ -1814,7 +1844,8 @@ Mỗi bảng thuộc đúng một module sở hữu; phân bổ 43 bảng cho c�
 | Màn hình | C | R | U | D |
 |---|---|---|---|---|
 | **SCR-02** Đăng nhập tenant | tenant_audit_logs | *tenants* · tenant_settings, users, user_roles, role_permissions, permissions | users *(bộ đếm sai, last_login_at)* | — |
-| **SCR-06** Hồ sơ cá nhân | — | users, departments, positions | users *(điện thoại, ảnh, ngôn ngữ, privacy_notice_ack_at)* | — |
+| **SCR-06** Hồ sơ cá nhân | — | users, departments, positions | users *(điện thoại, ảnh, ngôn ngữ)* | — |
+| **SCR-72** Thông báo xử lý dữ liệu cá nhân | — | — | users *(privacy_notice_ack_at)* | — |
 | **SCR-07** Trung tâm thông báo | — | notifications | notifications *(is_read)* | — |
 | **SCR-08** Khung ứng dụng | *system_audit_logs*, tenant_audit_logs *(đăng xuất `LOGOUT` — FR-14)* | tenant_settings, users, user_roles, role_permissions, notifications · *service_packages* | — | — |
 | **SCR-29** Bảng điều khiển tenant | — | tickets, ticket_steps, notifications | — | — |
@@ -3384,6 +3415,6 @@ ALTER TABLE knowledge_documents ADD CONSTRAINT fk_knowledge_documents_active_fil
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 21/10/2026 — Chuyển sang PostgreSQL 18 theo hạ tầng `12`; thêm phần tri thức và RAG: 4 bảng `knowledge_files`, `knowledge_chunks`, `knowledge_index_runs`, `llm_usage_logs`, cột mới của `knowledge_documents`, `chat_messages`, `service_packages`, `tenant_usages`; đo lại chỉ mục và chạy lại DDL trên ảnh của cụm; 29/10/2026 — `knowledge_index_runs.result` bỏ `CANCELLED` (không thao tác nào sinh ra); 15/11/2026 — khớp hệ thống đang chạy: mỗi tenant một cụm riêng (`tenants.db_host` thay `db_name` làm khoá duy nhất, `db_name` luôn là `tenant`), `service_packages.cpu_limit_millicores` và trần RAM áp thật, phần mở rộng tạo bằng `postInitApplicationSQL` của cụm tenant, seed ba gói theo tên và giá đang bán. · v1.2 — 15/11/2026 — Thu gọn phạm vi: bỏ bảng `ticket_transfer_requests`, `ticket_cancel_requests` (§3.3.25, §3.3.26 cũ — các mục sau lùi hai số), §5.9 cũ, quyền `TICKET_CANCEL`, ba giá trị `ticket_approval_logs.action` và hai giá trị `notifications.type`; còn 43 bảng, 75 khoá ngoại, 37 quyền; DDL và seed chạy lại trên ảnh của cụm, 24/24 ca đạt.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 21/10/2026 — Chuyển sang PostgreSQL 18 theo hạ tầng `12`; thêm phần tri thức và RAG: 4 bảng `knowledge_files`, `knowledge_chunks`, `knowledge_index_runs`, `llm_usage_logs`, cột mới của `knowledge_documents`, `chat_messages`, `service_packages`, `tenant_usages`; đo lại chỉ mục và chạy lại DDL trên ảnh của cụm; 29/10/2026 — `knowledge_index_runs.result` bỏ `CANCELLED` (không thao tác nào sinh ra); 15/11/2026 — khớp hệ thống đang chạy: mỗi tenant một cụm riêng (`tenants.db_host` thay `db_name` làm khoá duy nhất, `db_name` luôn là `tenant`), `service_packages.cpu_limit_millicores` và trần RAM áp thật, phần mở rộng tạo bằng `postInitApplicationSQL` của cụm tenant, seed ba gói theo tên và giá đang bán. · v1.2 — 15/11/2026 — Thu gọn phạm vi: bỏ bảng `ticket_transfer_requests`, `ticket_cancel_requests` (§3.3.25, §3.3.26 cũ — các mục sau lùi hai số), §5.9 cũ, quyền `TICKET_CANCEL`, ba giá trị `ticket_approval_logs.action` và hai giá trị `notifications.type`; còn 43 bảng, 75 khoá ngoại, 37 quyền; DDL và seed chạy lại trên ảnh của cụm, 24/24 ca đạt; 19/11/2026 — `knowledge_files.next_attempt_at` lùi 1 rồi 5 phút; §1.5 đối chiếu với bản backend đang chạy — bất biến backend phải sửa, chỗ chỉ khác tên; ma trận CRUD thêm SCR-72.
 
 *Hết tài liệu DBD-MTA-01 v1.2.*

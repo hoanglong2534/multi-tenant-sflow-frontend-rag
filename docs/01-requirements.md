@@ -6,7 +6,7 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Yêu cầu phần mềm (Software Requirements Specification) — REQ-MTA-01 |
 | **Phiên bản** | v1.2 |
-| **Ngày** | 15/11/2026 |
+| **Ngày** | 19/11/2026 |
 | **Trạng thái** | Draft |
 
 > **Về công nghệ.** Theo chuẩn IEEE 830, tài liệu này chỉ mô tả **hệ thống phải làm gì**, không nêu framework, cơ sở dữ liệu hay nhà cung cấp cụ thể. Toàn bộ lựa chọn công nghệ đã chốt nằm ở `docs/03-tech-stack.md`.
@@ -886,7 +886,7 @@ Ràng buộc là điều kiện **không thương lượng được**, giới h�
 |---|---|---|---|
 | **RB-01** | Chiến lược cô lập bắt buộc là **mỗi tenant một vùng dữ liệu riêng biệt**. **Không** dùng cột phân biệt tenant bên trong vùng dữ liệu nghiệp vụ | Quyết định kiến trúc đã chốt — là trọng tâm học thuật của đề tài (§1.4) | NFR-10 → NFR-12; FR-02 |
 | **RB-02** | Hệ thống phải **cấp phát được vùng dữ liệu mới lúc chạy**, do đó tài khoản vận hành phải có quyền tạo vùng dữ liệu | Hệ quả trực tiếp của RB-01 | FR-02; NFR-03; NFR-48. **Rủi ro cao nhất của đề tài** — xem Phụ lục D |
-| **RB-03** | **Ngân sách hạ tầng bằng 0.** Mọi thư viện và dịch vụ sử dụng phải miễn phí hoặc có gói miễn phí đủ dùng | Điều kiện của đồ án | Loại OS-05 (chữ ký số); chi phối mục 9; chi phối NFR-20 |
+| **RB-03** | **Ngân sách hạ tầng bằng 0.** Mọi thư viện và dịch vụ sử dụng phải miễn phí hoặc có gói miễn phí đủ dùng. Tên miền `sflow.io.vn` do một thành viên nhóm tự có, không tính vào ngân sách; thiếu tên miền thì dùng địa chỉ miễn phí do Cloudflare Tunnel cấp | Điều kiện của đồ án | Loại OS-05 (chữ ký số); chi phối mục 9; chi phối NFR-20 |
 | **RB-04** | Tệp tải lên lưu trên ổ đĩa của máy chủ ứng dụng, do đó môi trường triển khai **bắt buộc có ổ đĩa bền**, không dùng nền tảng có ổ đĩa tạm | Hệ quả của RB-03 | FR-57; NFR-40 |
 | **RB-05** | Dịch vụ thanh toán yêu cầu **địa chỉ công khai** để gọi ngược báo kết quả, do đó môi trường triển khai phải có địa chỉ công khai | Yêu cầu của dịch vụ thanh toán | FR-06; mục 9.1 |
 | **RB-06** | Mỗi tenant chạy trên **một cụm cơ sở dữ liệu riêng có trần CPU, RAM theo gói**, nhằm kiểm soát bộ nhớ trên hạ tầng miễn phí và để một tenant tải nặng không làm chậm tenant khác | Hệ quả của RB-01 + RB-03 | NFR-05; NFR-06; NFR-08 |
@@ -1510,6 +1510,6 @@ Dữ liệu mẫu phục vụ NFR-52: cài xong là chạy thử được ngay, 
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 13/10/2026 — Bổ sung phân hệ Tri thức và RAG; 21/10/2026 — kho tra cứu ngữ nghĩa nằm trong cơ sở dữ liệu của tenant; 15/11/2026 — khớp hệ thống đang chạy: mỗi tenant một cụm cơ sở dữ liệu riêng có trần CPU, RAM theo gói (NFR-05, RB-06, OS-08, BR-84), tên ba gói mẫu. · v1.2 — 15/11/2026 — Thu gọn phạm vi: bỏ báo cáo tăng trưởng tenant (FR-66), báo cáo thời gian xử lý (FR-64), màn hình kiểm chứng cô lập (FR-76, NFR-13, NT-03), xin chuyển việc và đề nghị huỷ đơn (FR-55, FR-58, quyền `TICKET_CANCEL`); 81 FR, 64 use case, 37 quyền.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 13/10/2026 — Bổ sung phân hệ Tri thức và RAG; 21/10/2026 — kho tra cứu ngữ nghĩa nằm trong cơ sở dữ liệu của tenant; 15/11/2026 — khớp hệ thống đang chạy: mỗi tenant một cụm cơ sở dữ liệu riêng có trần CPU, RAM theo gói (NFR-05, RB-06, OS-08, BR-84), tên ba gói mẫu. · v1.2 — 15/11/2026 — Thu gọn phạm vi: bỏ báo cáo tăng trưởng tenant (FR-66), báo cáo thời gian xử lý (FR-64), màn hình kiểm chứng cô lập (FR-76, NFR-13, NT-03), xin chuyển việc và đề nghị huỷ đơn (FR-55, FR-58, quyền `TICKET_CANCEL`); 81 FR, 64 use case, 37 quyền; 19/11/2026 — RB-03 nói rõ tên miền do thành viên nhóm tự có, không tính vào ngân sách.
 
 *Hết tài liệu REQ-MTA-01 v1.2.*

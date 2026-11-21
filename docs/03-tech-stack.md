@@ -6,7 +6,7 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Lựa chọn ngăn xếp công nghệ (Technology Stack) — TSD-MTA-01 |
 | **Phiên bản** | v1.2 |
-| **Ngày** | 15/11/2026 |
+| **Ngày** | 19/11/2026 |
 | **Trạng thái** | Draft |
 
 > **Phạm vi.** Chọn công nghệ, công cụ, hạ tầng triển khai. Không đặc tả nghiệp vụ.
@@ -288,7 +288,7 @@ Nguyên tắc phân bổ công sức cho nhóm 2 người: **kiểm thử dày �
 | Frontend (bản dựng tĩnh) | Pod `sflow-frontend` trong **cùng cụm K3s** | 0đ |
 | Backend | Năm Pod Spring Boot trong **cùng cụm K3s** | 0đ |
 | PostgreSQL, Redis, Redpanda | Pod trong **cùng cụm K3s** | 0đ |
-| Tên miền + TLS | `sflow.io.vn` qua Cloudflare Tunnel | 0đ |
+| Tên miền + TLS | `sflow.io.vn` qua Cloudflare Tunnel, TLS do Cloudflare cấp | 0đ — tên miền do một thành viên nhóm tự có, không tính vào ngân sách hạ tầng của đồ án; mất tên miền thì dùng địa chỉ miễn phí do Cloudflare Tunnel cấp (§3.8.4) |
 | Máy chạy cụm | Máy tính cá nhân của nhóm, Ubuntu, 16 GB RAM (`12` §4) | 0đ |
 
 **Vì sao tất cả trên một cụm do nhóm quản:** `TD-01` đòi ứng dụng tự tạo cụm cơ sở dữ liệu cho tenant lúc chạy; điều đó chỉ xảy ra khi cụm Kubernetes do nhóm quản và ứng dụng được cấp quyền. Khi cơ sở dữ liệu đã nằm trong cụm thì đặt ứng dụng cạnh nó loại bỏ luôn độ trễ mạng và bài toán CORS. Đây không phải sự tiện tay — đó là hệ quả trực tiếp của `TD-01`.
@@ -332,12 +332,14 @@ Nguyên tắc phân bổ công sức cho nhóm 2 người: **kiểm thử dày �
 | **DuckDNS** | 0đ | Chỉ là tên miền con |
 | **Cloudflare Tunnel** | 0đ | Mở địa chỉ công khai **mà không cần mở cổng**; cũng là cách để cổng thanh toán gọi được vào máy cục bộ khi đang phát triển `FR-06` |
 
+**Đang dùng:** `sflow.io.vn` — tên miền do một thành viên nhóm tự có, không tính vào ngân sách hạ tầng của đồ án; mất tên miền thì dùng địa chỉ miễn phí do Cloudflare Tunnel cấp (địa chỉ IPN đăng ký với cổng thanh toán đổi theo).
+
 ### 3.8.5. Ngân sách tổng
 
 | Hạng mục | Tháng |
 |---|---|
 | Máy chạy cụm | 0đ |
-| Tên miền | 0đ (năm đầu) |
+| Tên miền | 0đ — `sflow.io.vn` do thành viên nhóm tự có, không tính vào ngân sách (§3.8.4) |
 | CI/CD, kho ảnh, giám sát, sao lưu, gửi thư, cổng thanh toán sandbox, dịch vụ mô hình ngôn ngữ | 0đ (đều trong gói miễn phí) |
 | **Tổng** | **0đ/tháng — đúng `RB-03`, không có khoản dự phòng trả phí nào** |
 
@@ -424,7 +426,7 @@ Mục này trả lời câu hỏi *"CSDL đã thiết kế có tương thích v�
 | **IDE — Python** *(`rag-service`)* | **Visual Studio Code** + Python, Pylance, Ruff | 0đ | Pylance hiện lỗi kiểu ngay khi gõ, cùng luật với mypy chạy trong CI |
 | **IDE — Frontend** | **Visual Studio Code** + ESLint, Prettier, i18n Ally | 0đ | i18n Ally hiện luôn bản dịch ngay trên mã — hữu ích khi phải duy trì kho chuỗi song ngữ của `TD-41` |
 | **Quản lý dự án** | **GitHub Projects** (bảng Kanban) + Issues | 0đ | Chọn thay Trello/Jira vì issue liên kết thẳng tới commit và PR → lịch sử công việc trở thành bằng chứng tiến độ trong báo cáo, không phải chép tay lại |
-| **Thiết kế giao diện** | **Figma** (gói miễn phí) | 0đ | Đủ cho ~10 màn hình lõi trong tổng **64 màn hình**. Gói miễn phí giới hạn số tệp thiết kế — gom tất cả vào một tệp |
+| **Thiết kế giao diện** | **Figma** (gói miễn phí) | 0đ | Đủ cho ~10 màn hình lõi trong tổng **65 màn hình**. Gói miễn phí giới hạn số tệp thiết kế — gom tất cả vào một tệp |
 | **Vẽ nhanh, phác thảo** | **Excalidraw** | 0đ | Nhanh hơn Figma cho sơ đồ kiến trúc trong lúc thảo luận |
 | **Kiểm thử API** | **Bruno** | 0đ | Chọn thay Postman vì bộ sưu tập lưu **thành tệp trong chính kho mã** → có phiên bản, có rà soát qua PR, không cần đăng nhập tài khoản đám mây. **Dự phòng:** Postman (gói miễn phí) |
 | **Duyệt API trực tiếp** | **Swagger UI** (từ springdoc; `rag-service` từ FastAPI) | 0đ | Hội đồng bấm thử được API ngay khi bảo vệ |
@@ -521,7 +523,7 @@ Xếp theo mức độ **không thể đảo ngược nếu phát hiện muộn*
 
 ## ADR-07: TanStack Query + Zustand thay cho Redux Toolkit
 
-- **Bối cảnh.** Cần chiến lược quản lý trạng thái cho ứng dụng có **64 màn hình và 28 popup**.
+- **Bối cảnh.** Cần chiến lược quản lý trạng thái cho ứng dụng có **65 màn hình và 28 popup**.
 - **Quyết định.** TanStack Query cho trạng thái máy chủ; Zustand cho phiên và trạng thái giao diện.
 - **Hệ quả.** (+) Khoảng 90% trạng thái là dữ liệu máy chủ — Query lo sẵn bộ đệm, làm mới sau khi ghi và phân trang (`FR-48`); `refetchInterval` là **toàn bộ** phần hiện thực của thông báo (`TD-16`); ít mã khuôn mẫu, quan trọng với nhóm 2 người. (−) Hai thư viện thay vì một — ranh giới rõ nên không gây nhầm lẫn.
 
@@ -721,6 +723,6 @@ Chấm theo cùng tiêu chí chi phí của `RB-03`. Phân tích đầy đủ, k
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Đồng bộ với hạ tầng `12`: tám service, PostgreSQL 18, Redis, Redpanda, K3s, Cloudflare Tunnel, pgvector; 21/10/2026 — trợ lý ảo ở Giai đoạn 3: mô hình nhúng, SDK chính thức, ADR-13 viết lại, ADR-25 → ADR-29, RR-08 và RR-14 viết lại, §3.10 đối chiếu với PostgreSQL 18, Phụ lục A.2; 28/10/2026 — `rag-service` viết bằng Python và lấy dữ liệu module khác qua API: ADR-25 viết lại, thêm §3.2.1, RR-20, dòng *Nơi hiện thực* ở Phụ lục A.2, bổ sung §3.6, §3.7, §4, RR-01, RR-04, ADR-02, ADR-03, ADR-26, dòng *Dữ liệu kiểm thử* ở §3.2.1; python-multipart ở dòng *Khung ứng dụng* của §3.2.1. 11/11/2026 — §3.1 khớp mã giao diện đang chạy: React Router 7, thư viện chuyển động Motion, sơ đồ tự vẽ thay React Flow + dagre, jsPDF 4; sửa ba chỗ còn nhắc MySQL như hiện trạng; 15/11/2026 — khớp hệ thống đang chạy: mỗi tenant một cụm PostgreSQL riêng do `org-service` tạo (`TD-01`, `TD-04`, `ADR-01`, `ADR-09`, `RR-02`, `RR-18`), sáu service — phần nền tảng ở `org-service`, thông báo ở `ticket-service` (`ADR-02`), thư qua bảng hàng đợi thay Redpanda (`ADR-12`), giới hạn 512 MiB mỗi Pod Java, ảnh `sflow-frontend`. · v1.2 — 16/11/2026 — Thu gọn phạm vi: bỏ báo cáo tăng trưởng tenant, báo cáo thời gian xử lý, màn kiểm chứng cô lập, đề nghị huỷ và xin chuyển việc — `TD-11`, `TD-28` viết lại, `RR-14`, `RR-18` sửa, §3.10 còn 43 bảng.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Đồng bộ với hạ tầng `12`: tám service, PostgreSQL 18, Redis, Redpanda, K3s, Cloudflare Tunnel, pgvector; 21/10/2026 — trợ lý ảo ở Giai đoạn 3: mô hình nhúng, SDK chính thức, ADR-13 viết lại, ADR-25 → ADR-29, RR-08 và RR-14 viết lại, §3.10 đối chiếu với PostgreSQL 18, Phụ lục A.2; 28/10/2026 — `rag-service` viết bằng Python và lấy dữ liệu module khác qua API: ADR-25 viết lại, thêm §3.2.1, RR-20, dòng *Nơi hiện thực* ở Phụ lục A.2, bổ sung §3.6, §3.7, §4, RR-01, RR-04, ADR-02, ADR-03, ADR-26, dòng *Dữ liệu kiểm thử* ở §3.2.1; python-multipart ở dòng *Khung ứng dụng* của §3.2.1. 11/11/2026 — §3.1 khớp mã giao diện đang chạy: React Router 7, thư viện chuyển động Motion, sơ đồ tự vẽ thay React Flow + dagre, jsPDF 4; sửa ba chỗ còn nhắc MySQL như hiện trạng; 15/11/2026 — khớp hệ thống đang chạy: mỗi tenant một cụm PostgreSQL riêng do `org-service` tạo (`TD-01`, `TD-04`, `ADR-01`, `ADR-09`, `RR-02`, `RR-18`), sáu service — phần nền tảng ở `org-service`, thông báo ở `ticket-service` (`ADR-02`), thư qua bảng hàng đợi thay Redpanda (`ADR-12`), giới hạn 512 MiB mỗi Pod Java, ảnh `sflow-frontend`. · v1.2 — 16/11/2026 — Thu gọn phạm vi: bỏ báo cáo tăng trưởng tenant, báo cáo thời gian xử lý, màn kiểm chứng cô lập, đề nghị huỷ và xin chuyển việc — `TD-11`, `TD-28` viết lại, `RR-14`, `RR-18` sửa, §3.10 còn 43 bảng; 19/11/2026 — tên miền `sflow.io.vn` do thành viên nhóm tự có, không tính vào ngân sách hạ tầng (§3.3, §3.8.4, §3.8.5); 65 màn hình sau khi cấp mã màn thông báo xử lý dữ liệu cá nhân.
 
 *Hết tài liệu TSD-MTA-01 v1.2.*

@@ -6,7 +6,7 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Kiến trúc hệ thống (Architecture Document) — ARC-MTA-01 |
 | **Phiên bản** | v1.2 |
-| **Ngày** | 15/11/2026 |
+| **Ngày** | 19/11/2026 |
 | **Trạng thái** | Draft |
 
 > **Phạm vi.** Kiến trúc hệ thống: C4 Level 1–2, kiến trúc nội bộ frontend và backend, luồng tương tác, tích hợp ngoài, vấn đề xuyên suốt, kiến trúc triển khai. Thiết kế cơ sở dữ liệu ở `06-database-design.md`; đặc tả từng điểm cuối API ở `07-api-specification.md`.
@@ -55,7 +55,7 @@ Ba mệnh đề tạo nên lựa chọn này, mỗi mệnh đề có một căn 
 flowchart TD
     subgraph CLIENT["TRÌNH DUYỆT — React 18 SPA"]
         direction LR
-        UI["Màn hình<br/>64 SCR · 28 popup"]
+        UI["Màn hình<br/>65 SCR · 28 popup"]
         RT["Định tuyến và chặn tuyến<br/>React Router 7"]
         ST["Trạng thái<br/>TanStack Query · Zustand"]
         AX["Tầng gọi API<br/>Axios + bộ chặn"]
@@ -288,7 +288,7 @@ Toàn bộ hệ thống chạy trong **một cụm K3s do nhóm tự quản**, v
 
 | Container | Công nghệ | Trách nhiệm | Vì sao tồn tại | Căn cứ |
 |---|---|---|---|---|
-| **sflow-frontend** | React 18.3.1 · TypeScript 5 · Vite 6, bản dựng tĩnh do nginx phục vụ | Kết xuất 64 màn hình và 28 popup; chặn tuyến theo quyền; dựng biểu mẫu động từ siêu dữ liệu | Không có kết xuất phía máy chủ vì toàn hệ thống nằm sau đăng nhập, không FR nào đòi SEO | `ADR-05`, `TD-26` |
+| **sflow-frontend** | React 18.3.1 · TypeScript 5 · Vite 6, bản dựng tĩnh do nginx phục vụ | Kết xuất 65 màn hình và 28 popup; chặn tuyến theo quyền; dựng biểu mẫu động từ siêu dữ liệu | Không có kết xuất phía máy chủ vì toàn hệ thống nằm sau đăng nhập, không FR nào đòi SEO | `ADR-05`, `TD-26` |
 | **Traefik** | Traefik v3, đi kèm K3s | Phục vụ tĩnh, chuyển `/api/**` tới sáu service theo luật sinh ở `07` §1.14, gắn header bảo mật | Một origin cho giao diện và API; mỗi service triển khai độc lập sau cùng một cửa | `RB-05`, `TD-06`, `03` §3.7 |
 | **Sáu service** | Năm service Spring Boot 4.1 · JVM 21 · `libs/common`; `rag-service` Python 3.13 · FastAPI (`03` §3.2.1) | Nghiệp vụ chia theo `05` §9.1 — phần nền tảng và cấp phát tenant ở `org-service`, thông báo ở `ticket-service`; mỗi service tự dựng `TenantContext` từ mã thông báo và tự giữ sổ đăng ký bể kết nối; bộ định thời nằm ở service sở hữu bảng | Module giữ nguyên ranh giới, mỗi module trọn trong một service (`ADR-02`) | `ADR-02`, `TD-02`, `TD-07` |
 | **PostgreSQL** | PostgreSQL 18, CloudNativePG, bản chính + bản sao | Master DB 10 bảng + N Tenant DB 33 bảng *(chốt ở `06-database-design.md`)*; véc-tơ nhúng bằng `pgvector` | `SELECT … FOR UPDATE` cho xoay vòng và sinh mã đơn; tài khoản quản trị có quyền tạo cơ sở dữ liệu lúc chạy | `ADR-01`, `ADR-09`, `ADR-13`, `TD-01`, `TD-20` |
@@ -1381,7 +1381,7 @@ sequenceDiagram
         IP->>RD: Xin lượt theo bộ giới hạn tốc độ của khoá nền tảng
         IP->>EMB: NHÚNG theo lô
         alt Lỗi tạm thời — 429, 5xx, hết thời gian chờ
-            IP->>TDB: Về UPLOADED, mốc thử lại +1 / 5 / 15 phút · ghi knowledge_index_runs RETRY · BR-99
+            IP->>TDB: Về UPLOADED, mốc thử lại +1 / 5 phút · ghi knowledge_index_runs RETRY · BR-99
         else Có véc-tơ
             IP->>TDB: GHI CHỈ MỤC — chèn đoạn và véc-tơ của tệp mới · chưa ai tìm thấy
             IP->>TDB: KÍCH HOẠT — MỘT GIAO DỊCH: xoá tệp cũ (đoạn xoá theo) · active_file_id = tệp mới · INDEXED · chunk_count
@@ -1697,6 +1697,6 @@ Một máy chạy cụm là **điểm hỏng duy nhất**, không có dự phòn
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Tám service trên cụm K3s theo `12`: kiểu kiến trúc, C4 mức 2, triển khai, PostgreSQL, Redis, Redpanda, pgvector; 21/10/2026 — trợ lý ảo: §6.2.9 vẽ lại theo lọc quyền trước khi xếp hạng và hậu kiểm trích dẫn, thêm §6.2.10 đánh chỉ mục chạy nền, viết lại §7.3, §7.4, cô lập tầng tri thức ở §4.7, tác vụ nền ở §8.1; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: §1.1, §3.1, §3.2, §4.2, §4.3, §4.6, sơ đồ và lời giải thích §6.2.9, §7.3, §8.1. 11/11/2026 — hai sơ đồ frontend ghi đúng React Router 7; 15/11/2026 — khớp hệ thống đang chạy: sáu service (§1.1, §3.1, §3.2, §4.2), mỗi tenant một cụm cơ sở dữ liệu riêng (§3.1, §6.2.2, §9.2), thư qua bảng hàng đợi thay Redpanda (§3.3, §8), namespace `tenant-<mã>` và `sflow-observability` (§9.2). · v1.2 — 16/11/2026 — Thu gọn phạm vi: bỏ màn kiểm chứng cô lập (§4.7 viết lại thành ba bằng chứng cô lập), báo cáo thời gian xử lý, xin chuyển việc; 37 quyền, 43 bảng, 64 màn hình.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Tám service trên cụm K3s theo `12`: kiểu kiến trúc, C4 mức 2, triển khai, PostgreSQL, Redis, Redpanda, pgvector; 21/10/2026 — trợ lý ảo: §6.2.9 vẽ lại theo lọc quyền trước khi xếp hạng và hậu kiểm trích dẫn, thêm §6.2.10 đánh chỉ mục chạy nền, viết lại §7.3, §7.4, cô lập tầng tri thức ở §4.7, tác vụ nền ở §8.1; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: §1.1, §3.1, §3.2, §4.2, §4.3, §4.6, sơ đồ và lời giải thích §6.2.9, §7.3, §8.1. 11/11/2026 — hai sơ đồ frontend ghi đúng React Router 7; 15/11/2026 — khớp hệ thống đang chạy: sáu service (§1.1, §3.1, §3.2, §4.2), mỗi tenant một cụm cơ sở dữ liệu riêng (§3.1, §6.2.2, §9.2), thư qua bảng hàng đợi thay Redpanda (§3.3, §8), namespace `tenant-<mã>` và `sflow-observability` (§9.2). · v1.2 — 16/11/2026 — Thu gọn phạm vi: bỏ màn kiểm chứng cô lập (§4.7 viết lại thành ba bằng chứng cô lập), báo cáo thời gian xử lý, xin chuyển việc; 37 quyền, 43 bảng, 64 màn hình; 19/11/2026 — sơ đồ đánh chỉ mục: mốc thử lại 1 rồi 5 phút; 65 màn hình.
 
 *Hết tài liệu ARC-MTA-01 v1.2.*

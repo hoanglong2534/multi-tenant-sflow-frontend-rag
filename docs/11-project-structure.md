@@ -6,7 +6,7 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Cấu trúc dự án (Project Structure) — PRS-MTA-01 |
 | **Phiên bản** | v1.2 |
-| **Ngày** | 15/11/2026 |
+| **Ngày** | 19/11/2026 |
 | **Trạng thái** | Draft |
 
 > **Phạm vi.** Cây thư mục của hai repo: repo tài liệu + giao diện và repo backend + hạ tầng (§2). Phần hạ tầng chạy thật ở `12-infra-architecture.md`. Tài liệu trả lời *tệp nào nằm ở đâu và vì sao*. Ranh giới module (ai sở hữu bảng nào, ai được gọi ai) vẫn ở `05-module-structure.md` §1 → §3; cột và kiểu dữ liệu ở `06`; điểm cuối ở `07`.
@@ -853,7 +853,7 @@ sflow-rag/tests/
 ├── unit/                                ─── KHÔNG CẦN DOCKER
 │   ├── test_citation.py                 02 §5.9 hậu kiểm trích dẫn — phần lọc phạm vi kiểm ở isolation/
 │   ├── test_chunker.py                  02 §5.10 chia đoạn theo Chương / Mục / Điều, bảng tính theo nhóm dòng
-│   ├── test_ingestion_state.py          02 §5.11 chuyển trạng thái, lịch thử lại 1 / 5 / 15 phút, tối đa 3 lần
+│   ├── test_ingestion_state.py          02 §5.11 chuyển trạng thái, lịch thử lại 1 rồi 5 phút, tối đa 3 lần thử
 │   └── …                                khuôn phản hồi, phân trang, mã thông báo, giải mã, bóc tách từng định dạng
 ├── integration/                         ─── PostgreSQL thật — từng điểm cuối EP-11-* theo 07 §14
 │   ├── test_activation_atomicity.py     thay tệp: trước commit chỉ thấy bản cũ, sau commit chỉ thấy bản mới (BR-98)
@@ -1452,6 +1452,6 @@ Tra cứu ngày 07/10/2026. Cột *Cảnh báo* ghi rõ nguồn nào không kh�
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Bản nháp đầu. · v1.1 — 15/10/2026 — Hai repo, tám service, hạ tầng K3s theo `12`; 21/10/2026 — `rag-service` khai triển đầy đủ, trợ lý lên Giai đoạn 3; 28/10/2026 — `rag-service` viết bằng Python ở `sflow-rag/`, lấy dữ liệu module khác qua API; từ đó tới 03/11/2026 cây §4.8 được cập nhật dần cho khớp mã đã dựng (bóc tách, hàng đợi, truy xuất, hỏi đáp, khoá riêng, bộ đánh giá, đóng gói). 11/11/2026 — §7.1 cây thư mục frontend khớp mã đang chạy; dòng lịch sử rút gọn; 15/11/2026 — khớp hệ thống đang chạy: sáu service — phần nền tảng gộp vào `org-service`, MOD-09 vào `ticket-service` (§2, §3, §4.1, §4.3), cấp phát cụm cơ sở dữ liệu riêng cho tenant, thư qua bảng hàng đợi, `infra/observability/`, ảnh `sflow-frontend` (§8). · v1.2 — 16/11/2026 — Thu gọn phạm vi: bỏ `infra/isolation/`, `features/tenancy/`, phần đề nghị huỷ, xin chuyển việc của `f_ticket` và `features/ticket`, báo cáo thời gian xử lý, tăng trưởng tenant; §11 còn 81 FR, 64 màn, 28 popup, 43 bảng, 231 điểm cuối.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Bản nháp đầu. · v1.1 — 15/10/2026 — Hai repo, tám service, hạ tầng K3s theo `12`; 21/10/2026 — `rag-service` khai triển đầy đủ, trợ lý lên Giai đoạn 3; 28/10/2026 — `rag-service` viết bằng Python ở `sflow-rag/`, lấy dữ liệu module khác qua API; từ đó tới 03/11/2026 cây §4.8 được cập nhật dần cho khớp mã đã dựng (bóc tách, hàng đợi, truy xuất, hỏi đáp, khoá riêng, bộ đánh giá, đóng gói). 11/11/2026 — §7.1 cây thư mục frontend khớp mã đang chạy; dòng lịch sử rút gọn; 15/11/2026 — khớp hệ thống đang chạy: sáu service — phần nền tảng gộp vào `org-service`, MOD-09 vào `ticket-service` (§2, §3, §4.1, §4.3), cấp phát cụm cơ sở dữ liệu riêng cho tenant, thư qua bảng hàng đợi, `infra/observability/`, ảnh `sflow-frontend` (§8). · v1.2 — 16/11/2026 — Thu gọn phạm vi: bỏ `infra/isolation/`, `features/tenancy/`, phần đề nghị huỷ, xin chuyển việc của `f_ticket` và `features/ticket`, báo cáo thời gian xử lý, tăng trưởng tenant; §11 còn 81 FR, 64 màn, 28 popup, 43 bảng, 231 điểm cuối; 19/11/2026 — lịch thử lại khi đánh chỉ mục 1 rồi 5 phút.
 
 *Hết tài liệu PRS-MTA-01 v1.2.*

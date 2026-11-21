@@ -6,7 +6,7 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Quyết định kiến trúc RAG (RAG Architecture Decisions) — RAD-MTA-01 |
 | **Phiên bản** | v1.2 |
-| **Ngày** | 16/11/2026 |
+| **Ngày** | 19/11/2026 |
 | **Trạng thái** | Draft |
 
 > **Phạm vi.** Mười bốn quyết định kiến trúc cho phần truy xuất tăng cường sinh (RAG) của phân hệ I — trợ lý ảo, MOD-11, chạy ở `rag-service`. Tài liệu chốt *chọn gì, vì sao, phải gánh hệ quả gì*. Cột, điểm cuối, màn hình cụ thể thuộc `06`, `07`, `02`; tài liệu này ghi lý do và nơi mỗi quyết định đã được tiếp nhận (§10).
@@ -357,7 +357,7 @@ Tra cứu ngày 13/10/2026; C5, C6, C12, C14 tra lại ngày 21/10/2026. Cột *
    | ACTIVATE | **Một giao dịch:** đặt `active_file_id` của tài liệu = tệp mới, tài liệu `INDEXED`, `chunk_count`, `indexed_at`; tệp mới `INDEXED`; **xoá dòng tệp cũ** — đoạn của nó xoá theo khoá ngoại `CASCADE` | Rollback; tài liệu vẫn phục vụ tệp cũ |
 
    Từ lúc giao dịch kích hoạt **commit**, câu hỏi kế tiếp chỉ thấy đoạn mới; trước đó chỉ thấy đoạn cũ (`BR-98`). Không có khoảnh khắc lẫn hai bản.
-4. **Thử lại.** Lỗi tạm thời *(429, 5xx, hết thời gian chờ)* → tệp về `UPLOADED` với `next_attempt_at` lùi 1 / 5 / 15 phút, **tối đa 3 lần** (`BR-99`). Quá 3 lần → *thất bại* `RETRY_EXHAUSTED`. Mỗi lần thử một dòng `knowledge_index_runs` *(lần, bắt đầu, kết thúc, giai đoạn dừng, kết quả, lý do)* — nguồn của bảng *Lịch sử xử lý* SCR-67. Nút *Xử lý lại* (EP-11-07) đặt lại số lần thử.
+4. **Thử lại.** Lỗi tạm thời *(429, 5xx, hết thời gian chờ)* → tệp về `UPLOADED` với `next_attempt_at` lùi 1 rồi 5 phút, **tối đa 3 lần thử** (`BR-99`). Quá 3 lần → *thất bại* `RETRY_EXHAUSTED`. Mỗi lần thử một dòng `knowledge_index_runs` *(lần, bắt đầu, kết thúc, giai đoạn dừng, kết quả, lý do)* — nguồn của bảng *Lịch sử xử lý* SCR-67. Nút *Xử lý lại* (EP-11-07) đặt lại số lần thử.
 5. **Lũy đẳng.** Trùng `content_hash` và `index_version` với tệp đang phục vụ thì bỏ qua EMBED — chép véc-tơ sẵn có.
 6. **Bộ quét bù** mỗi 2 phút trong `rag-service`, đi qua các tenant có bật trợ lý, mỗi tenant tự mở kết nối riêng, nhặt việc chờ và việc `PROCESSING` treo quá 15 phút (`claimed_at`). Lúc khởi động, việc dở **được xếp lại hàng** thay vì chuyển thẳng *thất bại*.
 7. **Giới hạn tốc độ.** Bộ giới hạn tốc độ nhúng cho khoá nền tảng nằm trên **Redis**, dùng chung mọi bản sao; lùi dần khi gặp 429. Mỗi tenant tối đa 1 việc cùng lúc; bộ thực thi 2 luồng mỗi bản sao. Tenant có khoá riêng thì nhúng bằng khoá riêng.
@@ -763,6 +763,6 @@ Tám việc thăm dò để chốt các con số của trợ lý bằng số đo
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu. · v1.1 — 21/10/2026 — Theo hạ tầng `12`: kho véc-tơ pgvector trong Tenant DB, chạy ở `rag-service`; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API (RAD-02); 05/11/2026 — §9 thêm kết quả đo bằng Gemini thật; 11/11/2026 — biên tập gọn: nêu thẳng quyết định hiện hành, bỏ lời kể theo ngày. 15/11/2026 — nền hạ tầng: sáu service, mỗi tenant một cụm cơ sở dữ liệu riêng. · v1.2 — 16/11/2026 — Thu gọn phạm vi: RAD-01 bỏ FR-66 khỏi nhóm mức C; RAD-03 bỏ màn kiểm chứng cô lập, ca nhóm tài liệu nằm trong bộ kiểm thử cô lập.
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu. · v1.1 — 21/10/2026 — Theo hạ tầng `12`: kho véc-tơ pgvector trong Tenant DB, chạy ở `rag-service`; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API (RAD-02); 05/11/2026 — §9 thêm kết quả đo bằng Gemini thật; 11/11/2026 — biên tập gọn: nêu thẳng quyết định hiện hành, bỏ lời kể theo ngày. 15/11/2026 — nền hạ tầng: sáu service, mỗi tenant một cụm cơ sở dữ liệu riêng. · v1.2 — 16/11/2026 — Thu gọn phạm vi: RAD-01 bỏ FR-66 khỏi nhóm mức C; RAD-03 bỏ màn kiểm chứng cô lập, ca nhóm tài liệu nằm trong bộ kiểm thử cô lập; 19/11/2026 — lịch thử lại 1 rồi 5 phút, tối đa 3 lần thử.
 
 *Hết tài liệu RAD-MTA-01 v1.2.*

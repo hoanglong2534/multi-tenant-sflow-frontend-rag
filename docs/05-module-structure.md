@@ -6,7 +6,7 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Cấu trúc module (Module Structure) — MOD-MTA-01 |
 | **Phiên bản** | v1.2 |
-| **Ngày** | 15/11/2026 |
+| **Ngày** | 19/11/2026 |
 | **Trạng thái** | Draft |
 
 > **Phạm vi.** Ranh giới module: ai sở hữu bảng nào, ai gọi được gì của ai, cây thư mục, quy ước đặt tên, ma trận bao phủ, thứ tự phát triển. Đặc tả cột và kiểu dữ liệu ở `06-database-design.md`; đặc tả điểm cuối API ở `07-api-specification.md`.
@@ -260,6 +260,7 @@ Mỗi module viết theo cùng bảy phần. Phần **KHÔNG làm** quan trọng
 - Chống dò mật khẩu: sai 5 lần liên tiếp khoá tạm 15 phút, đăng nhập đúng đặt lại bộ đếm (`FR-18`, `BR-18`)
 - Đổi mật khẩu `SCR-05` gồm biến thể ép đổi ở lần đăng nhập đầu; quên và đặt lại mật khẩu với liên kết hạn 30 phút dùng một lần (`BR-17`)
 - Hồ sơ cá nhân `SCR-06`: điện thoại, ảnh, ngôn ngữ
+- Thông báo xử lý dữ liệu cá nhân `SCR-72` ở lần đăng nhập đầu, ghi mốc xác nhận đã đọc (`NFR-47`)
 
 **KHÔNG làm**
 - **Không sở hữu bảng `users` hay `system_admins`.** Đọc ghi qua dịch vụ hẹp của MOD-05 và MOD-03
@@ -273,7 +274,7 @@ Mỗi module viết theo cùng bảy phần. Phần **KHÔNG làm** quan trọng
 |---|---|
 | FR | `FR-12` → `FR-18` *(7 FR)* |
 | UC | `UC-B01` → `UC-B06` *(6 UC)* |
-| SCR | `SCR-01`, `SCR-02`, `SCR-03`, `SCR-04`, `SCR-05`, `SCR-06` *(6 màn)* |
+| SCR | `SCR-01`, `SCR-02`, `SCR-03`, `SCR-04`, `SCR-05`, `SCR-06`, `SCR-72` *(7 màn)* |
 
 **Bảng sở hữu.** *Không có.* Ghi rõ để không bị coi là thiếu sót: cột đăng nhập nằm trên `users` (MOD-05) và `system_admins` (MOD-03), nhưng **chính sách** — hạn 8 giờ, 5 lần khoá 15 phút, liên kết 30 phút — nằm ở đây. Tách được vì hai bên nói chuyện qua một dịch vụ hẹp.
 
@@ -883,15 +884,15 @@ Phần lớn kế thừa từ `06` §3.1, `02` §2.2.4 và `ADR-18` — **không
 
 0 + 4 + 11 + 7 + 12 + 7 + 7 + 15 + 2 + 4 + 12 = **81**. Dải `FR-01` → `FR-86` có năm chỗ ngắt — `FR-55`, `FR-58`, `FR-64`, `FR-66`, `FR-76` đã bỏ, mã không cấp lại; **không mã nào bị phân hai lần, không mã nào bị bỏ sót**.
 
-**Màn hình — 64/64**
+**Màn hình — 65/65**
 
 | Module | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | 09 | 10 | 11 | Tổng |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Số SCR | 0 | 3 | 16 | 6 | 9 | 6 | 5 | 7 | 1 | 4 | 7 | **64** |
+| Số SCR | 0 | 3 | 16 | 7 | 9 | 6 | 5 | 7 | 1 | 4 | 7 | **65** |
 
-0 + 3 + 16 + 6 + 9 + 6 + 5 + 7 + 1 + 4 + 7 = **64**. Mã màn hình không tái sử dụng nên dãy `SCR-*` có năm chỗ ngắt *(`SCR-27`, `SCR-28`, `SCR-50`, `SCR-56`, `SCR-60`)*.
+0 + 3 + 16 + 7 + 9 + 6 + 5 + 7 + 1 + 4 + 7 = **65**. Mã màn hình không tái sử dụng nên dãy `SCR-*` có năm chỗ ngắt *(`SCR-27`, `SCR-28`, `SCR-50`, `SCR-56`, `SCR-60`)*.
 
-> **Chín màn dùng chung tính một lần cho module chủ đạo.** Sáu màn dùng chung **cả ba vai trò** — `SCR-03`, `SCR-04`, `SCR-05`, `SCR-07`, `SCR-08`, `SCR-09`; ba màn dùng chung **hai vai trò** — `SCR-02`, `SCR-06`, `SCR-29`. Chúng chỉ xuất hiện **một lần** trong bảng §7.1, thuộc module sở hữu nghiệp vụ chính. Số màn hình theo vai trò và phép kiểm cộng lại ở `02` §13.5.
+> **Mười màn dùng chung tính một lần cho module chủ đạo.** Sáu màn dùng chung **cả ba vai trò** — `SCR-03`, `SCR-04`, `SCR-05`, `SCR-07`, `SCR-08`, `SCR-09`; bốn màn dùng chung **hai vai trò** — `SCR-02`, `SCR-06`, `SCR-29`, `SCR-72`. Chúng chỉ xuất hiện **một lần** trong bảng §7.1, thuộc module sở hữu nghiệp vụ chính. Số màn hình theo vai trò và phép kiểm cộng lại ở `02` §13.5.
 
 **Popup — 28/28**
 
@@ -1053,6 +1054,6 @@ Một bảng hàng đợi là đủ cho đợt đầu: dòng ghi cùng giao dị
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Thêm ánh xạ module → service và luật giao tiếp giữa service (§9); 21/10/2026 — MOD-11 viết lại theo tri thức và RAG: 12 FR, 7 màn, 7 bảng; đổi chỗ Giai đoạn 3 và 4; ma trận bao phủ 86 FR, 68 màn, 32 popup, 45 bảng, 67 UC; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: thêm §9.5, sửa MOD-11, §9.1 → §9.3; khoá mô hình và nhật ký ở §9.5 gọi theo mã tenant trên đường dẫn, khớp `rag-service-contract.md`. 11/11/2026 — §6 ví dụ tên tệp frontend lấy từ tệp có thật; 15/11/2026 — khớp hệ thống đang chạy: sáu service — phần nền tảng gộp vào `org-service`, MOD-09 vào `ticket-service` (§9.1, §9.3, §9.5); bể kết nối trỏ cụm cơ sở dữ liệu riêng của tenant (§2 MOD-01); thư qua bảng hàng đợi thay Redpanda (§9.2, §9.4). · v1.2 — 16/11/2026 — Thu gọn phạm vi: MOD-01 không còn FR và màn hình riêng (bỏ kiểm chứng cô lập); MOD-08 bỏ đề nghị huỷ, xin chuyển việc và hai bảng; MOD-10 bỏ báo cáo thời gian xử lý, tăng trưởng tenant; ma trận §7 còn 81 FR, 64 màn, 28 popup, 43 bảng, 64 use case.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Thêm ánh xạ module → service và luật giao tiếp giữa service (§9); 21/10/2026 — MOD-11 viết lại theo tri thức và RAG: 12 FR, 7 màn, 7 bảng; đổi chỗ Giai đoạn 3 và 4; ma trận bao phủ 86 FR, 68 màn, 32 popup, 45 bảng, 67 UC; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: thêm §9.5, sửa MOD-11, §9.1 → §9.3; khoá mô hình và nhật ký ở §9.5 gọi theo mã tenant trên đường dẫn, khớp `rag-service-contract.md`. 11/11/2026 — §6 ví dụ tên tệp frontend lấy từ tệp có thật; 15/11/2026 — khớp hệ thống đang chạy: sáu service — phần nền tảng gộp vào `org-service`, MOD-09 vào `ticket-service` (§9.1, §9.3, §9.5); bể kết nối trỏ cụm cơ sở dữ liệu riêng của tenant (§2 MOD-01); thư qua bảng hàng đợi thay Redpanda (§9.2, §9.4). · v1.2 — 16/11/2026 — Thu gọn phạm vi: MOD-01 không còn FR và màn hình riêng (bỏ kiểm chứng cô lập); MOD-08 bỏ đề nghị huỷ, xin chuyển việc và hai bảng; MOD-10 bỏ báo cáo thời gian xử lý, tăng trưởng tenant; ma trận §7 còn 81 FR, 64 màn, 28 popup, 43 bảng, 64 use case; 19/11/2026 — MOD-04 thêm màn thông báo xử lý dữ liệu cá nhân `SCR-72`; độ phủ màn hình 65/65.
 
 *Hết tài liệu MOD-MTA-01 v1.2.*

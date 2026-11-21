@@ -6,7 +6,7 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Ngôn ngữ chuyển động giao diện (Motion Language) — MOT-MTA-01 |
 | **Phiên bản** | v1.1 |
-| **Ngày** | 13/10/2026 |
+| **Ngày** | 19/11/2026 |
 | **Trạng thái** | Draft |
 
 > **Phạm vi.** Hiệu ứng chuyển động của giao diện web `sflow-frontend/`, cho cả phạm vi nền tảng (System Admin) và phạm vi tenant. Tài liệu ghi: hiệu ứng nào được chọn và vì sao, mỗi hiệu ứng hoạt động thế nào, **muốn chỉnh thì sửa ở đâu**, quy tắc khi thêm hiệu ứng mới, và kết quả đo.
@@ -61,7 +61,7 @@ SFLOW là **ứng dụng nghiệp vụ**: người dùng duyệt đơn, cấu h�
 |---|---|
 | Cuộn mượt (Lenis) | Xung đột với con lăn phóng to sơ đồ SCR-31, SCR-49, bảng có thanh cuộn riêng, danh sách thả xuống của antd. Mỗi vùng cuộn lồng nhau phải gắn `data-lenis-prevent`, quên một chỗ là lăn chuột cuộn nhầm cả trang |
 | Ẩn thanh trên khi cuộn xuống | Trái `02` SCR-08 mục c: chuông và menu tài khoản luôn nhìn thấy |
-| Parallax, hero thu nhỏ khi cuộn, gallery ngang ghim, marquee logo, card chồng nhau, đổi màu nền theo section, kể chuyện ghim theo cuộn, chữ mờ → đậm theo cuộn, thanh tiến trình đọc bài, biến dạng ảnh WebGL | Không có màn nào để gắn: 64 màn đều là danh sách, biểu mẫu, bảng điều khiển, sơ đồ, hội thoại |
+| Parallax, hero thu nhỏ khi cuộn, gallery ngang ghim, marquee logo, card chồng nhau, đổi màu nền theo section, kể chuyện ghim theo cuộn, chữ mờ → đậm theo cuộn, thanh tiến trình đọc bài, biến dạng ảnh WebGL | Không có màn nào để gắn: 65 màn đều là danh sách, biểu mẫu, bảng điều khiển, sơ đồ, hội thoại |
 | Nút hút theo chuột, thẻ nghiêng 3D, con trỏ tuỳ biến | Ở màn thao tác nhiều (duyệt đơn, cấu hình), nút và thẻ trôi theo chuột làm bấm trượt; con trỏ riêng che con trỏ nhập chữ |
 | Nhãn nổi trong ô nhập | Figma mẫu dùng nhãn cố định phía trên ô; antd đặt dấu `*` bắt buộc ở nhãn |
 
@@ -519,6 +519,6 @@ Hiệu ứng nào đổi thì cập nhật §3 (nơi dùng), §5 (cách chạy),
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: quyết định, token và ba hiệu ứng nền; 20–21/10/2026 dựng nốt chín hiệu ứng còn lại (chữ, vi tương tác, hình, bố cục); 29/10/2026 gắn tiêu đề trượt cho mọi màn sau đăng nhập; 05/11/2026 thêm chuyển động riêng của trang giới thiệu. 11/11/2026 — biên tập gọn: bỏ dấu vết quá trình làm, gộp kết quả đo, §10 chỉ còn giới hạn hiện tại. · v1.1 — 16/11/2026 — Bỏ HU-11 cùng màn kiểm chứng cô lập; còn 11 hiệu ứng, mã HU-11 không cấp lại.
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu: quyết định, token và ba hiệu ứng nền; 20–21/10/2026 dựng nốt chín hiệu ứng còn lại (chữ, vi tương tác, hình, bố cục); 29/10/2026 gắn tiêu đề trượt cho mọi màn sau đăng nhập; 05/11/2026 thêm chuyển động riêng của trang giới thiệu. 11/11/2026 — biên tập gọn: bỏ dấu vết quá trình làm, gộp kết quả đo, §10 chỉ còn giới hạn hiện tại. · v1.1 — 16/11/2026 — Bỏ HU-11 cùng màn kiểm chứng cô lập; còn 11 hiệu ứng, mã HU-11 không cấp lại; 19/11/2026 — 65 màn sau khi cấp mã màn thông báo xử lý dữ liệu cá nhân.
 
 *Hết tài liệu MOT-MTA-01 v1.1.*

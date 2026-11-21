@@ -6,14 +6,14 @@
 |---|---|
 | **Tên tài liệu** | Tài liệu Đặc tả thiết kế và Đặc tả màn hình (Software Design Specification + Screen Specification) — SPEC-MTA-01 |
 | **Phiên bản** | v1.2 |
-| **Ngày** | 15/11/2026 |
+| **Ngày** | 19/11/2026 |
 | **Trạng thái** | Draft |
 
 > **Tài liệu này gồm hai phần.**
 >
 > **Phần I — Thiết kế kỹ thuật (mục 1 → 9).** Trả lời *"hệ thống chạy như thế nào"*: định tuyến dữ liệu theo tenant, luồng use case, máy trạng thái, thuật toán nghiệp vụ, danh sách 43 thực thể dữ liệu. Yêu cầu gốc ở `docs/01-requirements.md`.
 >
-> **Phần II — Đặc tả màn hình (mục 10 → 17).** Trả lời *"người dùng nhìn thấy gì và bấm được gì"*: 64 màn hình và 28 popup, mỗi màn hình có bảng trường kèm ràng buộc cụ thể và nguồn dữ liệu, bảng hành động, trạng thái màn hình, điều hướng. Viết đủ chi tiết để lập trình viên code và người kiểm thử viết kịch bản mà **không phải hỏi lại**.
+> **Phần II — Đặc tả màn hình (mục 10 → 17).** Trả lời *"người dùng nhìn thấy gì và bấm được gì"*: 65 màn hình và 28 popup, mỗi màn hình có bảng trường kèm ràng buộc cụ thể và nguồn dữ liệu, bảng hành động, trạng thái màn hình, điều hướng. Viết đủ chi tiết để lập trình viên code và người kiểm thử viết kịch bản mà **không phải hỏi lại**.
 >
 > **Quy ước về công nghệ.** Phần I nêu tên thành phần kỹ thuật vì đó là bản chất của thiết kế. **Phần II cố ý không nhắc framework, thư viện hay điểm cuối** — nó mô tả hành vi quan sát được trên màn hình. Lựa chọn công nghệ nằm ở `docs/03-tech-stack.md`, đặc tả điểm cuối ở `docs/07-api-specification.md`.
 
@@ -606,7 +606,7 @@ Các use case dạng thêm – sửa – xoá – xem danh sách (UC-A01, UC-A10
 |---|---|---|
 | A1 | Thay tệp của tài liệu đang dùng được | Bản cũ **vẫn phục vụ** câu trả lời cho tới bước 4; SCR-61 hiện *đang thay tệp* cạnh trạng thái *dùng được* |
 | A2 | Nội dung tệp mới trùng hệt tệp đang phục vụ, cùng phiên bản chỉ mục | Bỏ bước nhúng, dùng lại véc-tơ — không tốn lượt gọi dịch vụ |
-| A3 | Lỗi tạm thời của dịch vụ tạo véc-tơ *(quá tải, hết thời gian chờ)* | Tự thử lại sau 1 / 5 / 15 phút, tối đa 3 lần (BR-99) |
+| A3 | Lỗi tạm thời của dịch vụ tạo véc-tơ *(quá tải, hết thời gian chờ)* | Tự thử lại sau 1 rồi 5 phút, tối đa 3 lần thử (BR-99) |
 | A4 | Ứng dụng khởi động lại khi tài liệu đang chờ hoặc đang xử lý | Tài liệu được **xếp lại hàng**, không chuyển lỗi (FR-86) |
 
 **Luồng ngoại lệ**
@@ -1263,7 +1263,7 @@ function xuLy(tep):
         lanThu.kếtQuả = THÀNH_CÔNG
     catch LoiTamThoi:                                           # quá tải, hết thời gian chờ
         if tep.sốLầnThử < 3:
-            tep.trạngThái = CHỜ_XỬ_LÝ; tep.mốcThửLại = bây giờ + [1, 5, 15][tep.sốLầnThử - 1] phút
+            tep.trạngThái = CHỜ_XỬ_LÝ; tep.mốcThửLại = bây giờ + [1, 5][tep.sốLầnThử - 1] phút
             lanThu.kếtQuả = SẼ_THỬ_LẠI
         else:
             tep.trạngThái = LỖI; tep.lýDo = HẾT_SỐ_LẦN_THỬ
@@ -1454,7 +1454,7 @@ Quy ước chung, danh mục 249 điểm cuối, đặc tả chi tiết theo mod
 | BR-92 Lọc quyền trước khi xếp hạng | Thuật toán 5.9 — một câu truy vấn |
 | BR-93, BR-94 Lời từ chối thống nhất, trích dẫn do Hệ thống kiểm | Thuật toán 5.9 — `hauKiemTrichDan` |
 | BR-98 Chỉ truy xuất đoạn đã kích hoạt | Thuật toán 5.11 — kích hoạt trong một giao dịch |
-| BR-99 Thử lại có giới hạn | Thuật toán 5.11 — 1 / 5 / 15 phút, tối đa 3 lần |
+| BR-99 Thử lại có giới hạn | Thuật toán 5.11 — chờ 1 rồi 5 phút, tối đa 3 lần thử |
 
 ---
 
@@ -1694,6 +1694,7 @@ Ba persona dưới đây là công cụ thiết kế, không phải actor mới.
 | Đổi mật khẩu của mình | SCR-05 | Đã đăng nhập | S | S | S | S |
 | Quên và đặt lại mật khẩu | SCR-03, SCR-04 | — | S | S | S | S |
 | Hồ sơ cá nhân | SCR-06 | Đã đăng nhập | — | X S | X S | X S |
+| Xác nhận đã đọc thông báo xử lý dữ liệu cá nhân | SCR-72 | Lần đăng nhập đầu | — | X | X | X |
 | Đổi ngôn ngữ giao diện | SCR-06, SCR-08 | Đã đăng nhập | S | S | S | S |
 
 > Ở SCR-06, hai trường **đơn vị** và **chức danh** luôn ở chế độ chỉ đọc với mọi vai trò — sửa được chúng là thẩm quyền của `USER_EDIT` trên màn hình SCR-36 (BR-24).
@@ -1913,6 +1914,8 @@ flowchart TD
     B02["SCR-02 Đăng nhập tenant"] --> B29["SCR-29 Bảng điều khiển tenant"]
     B02 -.-> B03["SCR-03 Quên mật khẩu"] --> B04["SCR-04 Đặt lại mật khẩu"] --> B02
     B02 -.-> B05["SCR-05 Đổi mật khẩu bắt buộc lần đầu"] --> B29
+    B02 -.-> B72["SCR-72 Thông báo xử lý dữ liệu cá nhân lần đầu"] --> B29
+    B05 -.-> B72
 
     B29 --> N1["Tổ chức"]
     B29 --> N2["Mẫu đơn"]
@@ -1968,6 +1971,7 @@ Người dùng nội bộ chỉ thấy phần menu tương ứng quyền đượ
 ```mermaid
 flowchart TD
     U02["SCR-02 Đăng nhập tenant"] --> U29["SCR-29 Bảng điều khiển"]
+    U02 -.-> U72["SCR-72 Thông báo xử lý dữ liệu cá nhân lần đầu"] --> U29
 
     U29 --> U51["SCR-51 Chọn mẫu đơn"]
     U29 --> U53["SCR-53 Danh sách đơn"]
@@ -2086,7 +2090,7 @@ flowchart TD
 | **Role** | SA = System Admin · TA = Tenant Admin · NDNB = Người dùng nội bộ |
 | **Mức đặc tả** | **Đầy đủ** = viết đủ 8 mục a→h · **Rút gọn** = theo Khuôn CRUD chuẩn ở mục 13.4 |
 
-## 13.2. Bảng liệt kê 64 màn hình
+## 13.2. Bảng liệt kê 65 màn hình
 
 ### Nhóm 0 — Chung và xác thực
 
@@ -2101,6 +2105,7 @@ flowchart TD
 | SCR-07 | Trung tâm thông báo | Tất cả | FR-59, FR-61 | Danh sách, số chưa đọc, nhấp mở thẳng đối tượng liên quan | List | Đầy đủ |
 | SCR-08 | Khung ứng dụng và thanh điều hướng | Tất cả | FR-78, FR-75, FR-27, FR-14, FR-59 | Menu theo quyền và theo mô-đun của gói, chuông thông báo, đổi ngôn ngữ, đăng xuất, nhận diện tenant | Layout | Đầy đủ |
 | SCR-09 | Trang trạng thái hệ thống | Tất cả | FR-28, FR-75, FR-74, FR-13 | Không đủ quyền · không tìm thấy · mô-đun ngoài gói · vượt hạn mức · doanh nghiệp bị khoá | Detail | Đầy đủ |
+| SCR-72 | Thông báo xử lý dữ liệu cá nhân | TA, NDNB | FR-13 | Lần đăng nhập đầu: đọc thông báo xử lý dữ liệu cá nhân và xác nhận đã đọc trước khi dùng Hệ thống (NFR-47) | Form | Rút gọn |
 
 ### Nhóm A — Quản trị nền tảng
 
@@ -2284,33 +2289,33 @@ Biểu mẫu Thêm và Sửa mở dưới dạng panel trượt bên phải ho�
 | Role | Số màn hình | Danh sách |
 |---|---|---|
 | **System Admin** | **22** | SCR-01, 03, 04, 05, 07, 08, 09, 10, 11, 12, 13, 14, 15, 16, 17, 18, 21, 22, 23, 24, 25, 26 |
-| **Tenant Admin** | **39** | SCR-02, 03, 04, 05, 06, 07, 08, 09, 19, 20, **65**, **66**, và toàn bộ nhóm C (29→38), D (39→44), E (45→49), H (59), I (61→63, **67**, **69**) |
-| **Người dùng nội bộ** | **18** | SCR-02, 03, 04, 05, 06, 07, 08, 09, 29, 51, 52, 53, 54, 55, 57, 58, 64, **68** |
+| **Tenant Admin** | **40** | SCR-02, 03, 04, 05, 06, 07, 08, 09, **72**, 19, 20, **65**, **66**, và toàn bộ nhóm C (29→38), D (39→44), E (45→49), H (59), I (61→63, **67**, **69**) |
+| **Người dùng nội bộ** | **19** | SCR-02, 03, 04, 05, 06, 07, 08, 09, **72**, 29, 51, 52, 53, 54, 55, 57, 58, 64, **68** |
 
 > ⚠️ **Cách đọc con số của Tenant Admin.** Cột *Role* ở bảng 13.2 ghi **actor chủ đạo** của màn hình, không phải danh sách đầy đủ người truy cập được. Vai trò *Quản trị doanh nghiệp* giữ **đủ 37 quyền**, trong đó có `TICKET_CREATE`, `TICKET_VIEW_ALL`, `TICKET_PROCESS`… nên **Tenant Admin truy cập được cả 9 màn hình ghi Role = NDNB** (SCR-51 → SCR-55, SCR-57, SCR-58, SCR-64 và SCR-68). Tính theo quyền thực tế: **Tenant Admin dùng được 48/64 màn hình**. Điều kiện hiển thị thật của từng nút luôn phát biểu theo **mã quyền**, không theo tên vai trò — xem mục 11.2.
 >
-> Ba con số 22 · 39 · 18 **không cộng lại thành 64** vì 6 màn hình dùng chung cả ba role (SCR-03, 04, 05, 07, 08, 09) — mỗi màn thừa 2 lượt đếm — cộng thêm 3 màn hình dùng chung đúng hai role: **SCR-02, SCR-06, SCR-29** (TA và NDNB). Phép kiểm: 22 + 39 + 18 = 79; 79 − 64 = 15 = 6×2 + 3×1. Các màn hình nhóm F (SCR-51 → SCR-58) ở bảng 13.2 chỉ ghi Role = NDNB, không tính vào cột Tenant Admin.
+> Ba con số 22 · 40 · 19 **không cộng lại thành 65** vì 6 màn hình dùng chung cả ba role (SCR-03, 04, 05, 07, 08, 09) — mỗi màn thừa 2 lượt đếm — cộng thêm 4 màn hình dùng chung đúng hai role: **SCR-02, SCR-06, SCR-29, SCR-72** (TA và NDNB). Phép kiểm: 22 + 40 + 19 = 81; 81 − 65 = 16 = 6×2 + 4×1. Các màn hình nhóm F (SCR-51 → SCR-58) ở bảng 13.2 chỉ ghi Role = NDNB, không tính vào cột Tenant Admin.
 
 **Theo loại màn hình**
 
 | Loại | Số lượng | Màn hình |
 |---|---|---|
 | List | 25 | Danh sách có lọc và phân trang |
-| Form | 23 | Biểu mẫu nhập liệu |
+| Form | 24 | Biểu mẫu nhập liệu |
 | Detail | 6 | SCR-09, 15, 18, 20, 54, 67 |
 | Dashboard | 5 | SCR-10, 26, 29, 59, 69 |
 | Diagram | 2 | SCR-31 sơ đồ tổ chức · SCR-49 sơ đồ quy trình |
 | Builder | 1 | SCR-42 trình dựng bố cục mẫu đơn |
 | Chat | 1 | SCR-64 hỏi đáp trợ lý ảo |
 | Layout | 1 | SCR-08 khung ứng dụng dùng chung |
-| **Tổng** | **64** | Cộng thêm **28 popup** có mã riêng |
+| **Tổng** | **65** | Cộng thêm **28 popup** có mã riêng |
 
 **Theo mức đặc tả**
 
 | Mức | Số lượng | Màn hình |
 |---|---|---|
 | **Đầy đủ 8 mục a→h** | **49** | Toàn bộ màn hình còn lại |
-| **Rút gọn theo Khuôn CRUD chuẩn** *(mục 13.4)* | **15** | SCR-03, 04, 05, 06, 11, 20, 24, 25, 32, 33, 37, 38, 39, 45, 63 |
+| **Rút gọn theo Khuôn CRUD chuẩn** *(mục 13.4)* | **16** | SCR-03, 04, 05, 06, 11, 20, 24, 25, 32, 33, 37, 38, 39, 45, 63, 72 |
 
 > Màn hình mức **Rút gọn** vẫn viết đủ mục **a** (thông tin chung), **d** (bảng trường dữ liệu), **e** (bảng hành động) và **h** (điều hướng). Bốn mục **b, c, f, g** lấy theo Khuôn CRUD chuẩn ở mục 13.4, và mỗi màn hình ghi rõ phần **ngoại lệ** của riêng nó.
 
@@ -2318,7 +2323,7 @@ Biểu mẫu Thêm và Sửa mở dưới dạng panel trượt bên phải ho�
 
 | Phân hệ | Số màn hình | Ưu tiên chủ đạo |
 |---|---|---|
-| 0 — Chung và xác thực | 9 | M |
+| 0 — Chung và xác thực | 10 | M |
 | A — Quản trị nền tảng | 18 | M, một phần S *(gồm SCR-66 của Tenant Admin)* |
 | C — Tổ chức và phân quyền | 11 | M |
 | D — Mẫu đơn động | 6 | M |
@@ -2519,7 +2524,7 @@ Logo, tên và màu chủ đạo lấy theo nhận diện của đúng tenant tr
 | Chiều | Màn hình |
 |---|---|
 | **Đến từ** | Địa chỉ trực tiếp · liên kết trong thư thông báo tài khoản (MAIL-07) · SCR-04 · SCR-08 sau khi đăng xuất |
-| **Đi tới** | SCR-29 khi thành công · SCR-05 khi buộc đổi mật khẩu lần đầu · SCR-03 khi quên mật khẩu · SCR-09 khi mã tenant sai |
+| **Đi tới** | SCR-29 khi thành công · SCR-05 khi buộc đổi mật khẩu lần đầu · SCR-72 khi chưa xác nhận thông báo xử lý dữ liệu cá nhân · SCR-03 khi quên mật khẩu · SCR-09 khi mã tenant sai |
 
 ---
 
@@ -2905,6 +2910,37 @@ Dưới 768 px: menu bên thu thành nút ba gạch, mở ra dạng ngăn kéo p
 |---|---|
 | **Đến từ** | Bất kỳ màn hình nào khi máy chủ từ chối · SCR-02 khi mã tenant sai · SCR-07 khi đối tượng không còn |
 | **Đi tới** | Màn hình trước đó · SCR-10 hoặc SCR-29 tuỳ phạm vi · SCR-01 hoặc SCR-02 khi phải đăng nhập lại |
+
+---
+
+### SCR-72 — Thông báo xử lý dữ liệu cá nhân *(Rút gọn)*
+
+**a. Thông tin chung**
+
+| | |
+|---|---|
+| **ID** | SCR-72 |
+| **Role truy cập** | Tenant Admin, Người dùng nội bộ |
+| **Quyền yêu cầu** | Chỉ cần đã đăng nhập |
+| **FR / UC** | FR-13 · NFR-47 · UC-B02 |
+| **Mục đích** | Ở lần đăng nhập đầu, người dùng đọc thông báo về việc xử lý dữ liệu cá nhân của mình theo Nghị định 13/2023/NĐ-CP — doanh nghiệp là bên kiểm soát, nhà vận hành nền tảng là bên xử lý (NFR-44) — rồi xác nhận đã đọc trước khi dùng Hệ thống. Mốc xác nhận là chứng cứ nghiệm thu của NFR-47 |
+
+**Ngoại lệ so với khuôn chuẩn:** hiện toàn màn hình như biến thể bắt buộc của SCR-05 — **không có** thanh điều hướng SCR-08, **không có** nút Huỷ; mọi cố gắng đi tới màn hình khác đều bị đưa trở lại đây cho tới khi xác nhận. Màn hiện **sau** bước đổi mật khẩu bắt buộc, vì máy chủ chặn thao tác xác nhận khi người dùng còn phải đổi mật khẩu.
+
+**d. Bảng trường dữ liệu**
+
+| Tên hiển thị | Control | Bắt buộc | Kiểu | Validation | Mặc định | Nguồn dữ liệu |
+|---|---|:---:|---|---|---|---|
+| Nội dung thông báo | Năm khối chữ | 🔒 | Văn bản | — | Năm mục: *Ai chịu trách nhiệm* · *Dữ liệu được xử lý* · *Mục đích* · *Thời gian lưu* · *Quyền của bạn*; tên doanh nghiệp điền theo tenant | Nội dung cố định của Hệ thống |
+| Tôi đã đọc và hiểu thông báo này | Hộp kiểm | ✅ | Có / không | Phải chọn mới bấm được nút xác nhận | Không chọn | — |
+
+**e. Bảng hành động**
+
+| Nút / sự kiện | Điều kiện hiển thị | Xử lý | Kết quả thành công | Kết quả thất bại |
+|---|---|---|---|---|
+| **Xác nhận và tiếp tục** | Luôn; vô hiệu tới khi chọn hộp kiểm | Ghi `users.privacy_notice_ack_at` = hiện tại **một lần**; gọi lại không đổi mốc | Chuyển SCR-29 | Lỗi máy chủ → **MSG-59**, ở lại màn hình |
+
+**h. Điều hướng** — Đến từ SCR-02 khi đăng nhập thành công mà `privacy_notice_ack_at` còn rỗng, hoặc từ SCR-05 biến thể bắt buộc sau khi đổi mật khẩu. Đi tới SCR-29.
 
 ---
 
@@ -4281,7 +4317,7 @@ Bước 3 hiển thị tiến trình theo từng bước con, cập nhật liên
 | **Quyền yêu cầu** | Chỉ cần đã đăng nhập. **Nội dung thay đổi theo quyền và theo vị trí quản lý**, không theo một danh sách vai trò cứng (BR-74) |
 | **Mục đích** | Màn hình đầu tiên sau khi đăng nhập tenant. Mỗi người thấy đúng nhóm số liệu tương ứng quyền của mình, **không hơn** |
 
-**b. Điều kiện truy cập** — Đã đăng nhập phạm vi tenant; tenant `ACTIVE`; nếu `must_change_password = true` thì bị chặn ở SCR-05 trước.
+**b. Điều kiện truy cập** — Đã đăng nhập phạm vi tenant; tenant `ACTIVE`; nếu `must_change_password = true` thì bị chặn ở SCR-05 trước, rồi ở SCR-72 nếu chưa xác nhận thông báo xử lý dữ liệu cá nhân.
 
 **c. Bố cục — ba biến thể cộng dồn**
 
@@ -5027,7 +5063,7 @@ Khối chú thích về vị trí trưởng đơn vị là **có chủ ý**: nó
 | Trường | Control | Bắt buộc | Validation | Nguồn |
 |---|---|:---:|---|---|
 | Cảnh báo | Khối nổi bật | 🔒 | *"Thao tác này **không thể hoàn tác**."* Kèm bảng hai cột liệt kê rõ **cái gì mất** và **cái gì giữ lại** | — |
-| Sẽ bị xoá trắng | Danh sách chỉ đọc | 🔒 | Họ tên *(thay bằng định danh vô danh)* · thư điện tử · điện thoại · ảnh đại diện · ngày sinh | `users.*` |
+| Sẽ bị xoá trắng | Danh sách chỉ đọc | 🔒 | Họ tên *(thay bằng định danh vô danh)* · thư điện tử · điện thoại · ảnh đại diện · ngày sinh · phiên hỏi đáp trợ lý *(câu hỏi có thể chứa thông tin cá nhân; mức dùng và người tải tài liệu giữ nguyên)* | `users.*`, `chat_sessions`, `chat_messages` |
 | Sẽ giữ nguyên | Danh sách chỉ đọc | 🔒 | Toàn bộ **{N} bản ghi nhật ký phê duyệt** · **{M} đơn đã gửi** · mọi bước đã xử lý — vẫn truy vết được bằng mã định danh nội bộ | `ticket_approval_logs`, `tickets`, `ticket_steps` |
 | Gõ lại họ tên để xác nhận | Ô nhập | ✅ | Phải khớp **chính xác** họ tên của người bị ẩn danh | — |
 | Lý do | Ô nhập nhiều dòng | ✅ | 5–500 ký tự, ví dụ số văn bản yêu cầu của người lao động | `tenant_audit_logs` |
@@ -7316,7 +7352,7 @@ Hai khối đặc thù của màn hình này: **lý do yêu cầu hiệu chỉnh
 | Tên hiển thị | Control | Bắt buộc | Kiểu | Validation | Mặc định | Nguồn dữ liệu |
 |---|---|:---:|---|---|---|---|
 | Nguồn khoá | Nhóm nút chọn một | ✅ | Liệt kê | *Dùng khoá của nền tảng* hoặc *Dùng khoá riêng của doanh nghiệp* | Dùng khoá nền tảng | *(dẫn xuất từ việc khoá riêng có rỗng hay không)* |
-| Khoá truy cập riêng | Ô nhập mật khẩu | ✅ khi chọn khoá riêng | Chuỗi | 20–500 ký tự. **Sau khi lưu, hiển thị dạng che** `AIza••••••••••••3f7K` — chỉ hiện 4 ký tự đầu và 4 ký tự cuối, **không bao giờ hiện giá trị đầy đủ** (NFR-15, FR-70 kịch bản 2) | Rỗng | `tenant_settings.llm_api_key_encrypted` |
+| Khoá truy cập riêng | Ô nhập mật khẩu | ✅ khi chọn khoá riêng | Chuỗi | 20–340 ký tự *(bản mã hoá vừa cột lưu 500 ký tự)*. **Sau khi lưu, hiển thị dạng che** `AIza••••••••••••3f7K` — chỉ hiện 4 ký tự đầu và 4 ký tự cuối, **không bao giờ hiện giá trị đầy đủ** (NFR-15, FR-70 kịch bản 2) | Rỗng | `tenant_settings.llm_api_key_encrypted` |
 | Số lượt gọi đã dùng trong tháng | Thanh tiến trình dạng *hiện tại/hạn mức*, kèm liên kết *Xem mức dùng chi tiết* sang SCR-69 | 🔒 | Số | Chỉ áp dụng khi dùng khoá nền tảng; dùng khoá riêng → hiển thị *"Không tính vào hạn mức gói"* | — | `tenant_usages.ai_call_count` / `service_packages.max_ai_calls_per_month` |
 | Trạng thái kiểm tra khoá | Chỉ báo kèm nút *Kiểm tra* | 🔒 | Liệt kê | *Hợp lệ* · *Không hợp lệ* · *Chưa kiểm tra* | Chưa kiểm tra | *(dẫn xuất)* |
 
@@ -8452,7 +8488,7 @@ Hai tình huống dưới đây **cần thông báo trong ứng dụng theo FR-5
 | FR nằm ở **cả hai** bảng | **1** — FR-35 vừa có màn hình SCR-44 *(xem lịch sử phiên bản)*, vừa có xử lý nền *(sinh phiên bản mới khi xuất bản lại)* |
 | **Tổng không trùng lặp** | 68 + 14 − 1 = **81 — đạt** |
 | FR không có màn hình **và** không có trigger | **0 — đạt** |
-| Tổng số màn hình | **64** |
+| Tổng số màn hình | **65** |
 | Màn hình không truy vết về FR nào | **0 — đạt** |
 | Tổng số popup có mã riêng | **28** |
 | Popup không truy vết về FR nào | **0 — đạt** |
@@ -8463,7 +8499,7 @@ Hai tình huống dưới đây **cần thông báo trong ứng dụng theo FR-5
 
 | Nhóm | Màn hình | FR truy vết về |
 |---|---|---|
-| 0 | SCR-01 → SCR-09 | FR-12, FR-13, FR-16, FR-15, FR-17, FR-59, FR-61, FR-78, FR-75, FR-27, FR-14, FR-28, FR-74 |
+| 0 | SCR-01 → SCR-09, **SCR-72** | FR-12, FR-13, FR-16, FR-15, FR-17, FR-59, FR-61, FR-78, FR-75, FR-27, FR-14, FR-28, FR-74 |
 | A | SCR-10 → SCR-26, **SCR-66** | FR-01 → FR-11, FR-62, FR-65, FR-67 |
 | C | SCR-29 → SCR-38, **SCR-65** | FR-19 → FR-27, FR-62, FR-61, FR-77, **FR-79**, **FR-80** |
 | D | SCR-39 → SCR-44 | FR-29 → FR-35, FR-40 |
@@ -8474,6 +8510,6 @@ Hai tình huống dưới đây **cần thông báo trong ứng dụng theo FR-5
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 13/10/2026 — Bổ sung đặc tả màn hình tri thức và RAG; 21/10/2026 — Phần I tri thức và RAG: luồng UC-I04, UC-I06, UC-I07, trạng thái xử lý tài liệu (§4.6), thuật toán truy xuất có lọc quyền, chia đoạn, đánh chỉ mục (§5.9 → §5.11), 45 thực thể, kiểu liệt kê; Phần II thay các trường chờ cơ sở dữ liệu bằng cột thật; 29/10/2026 — §9.1 `IndexRunResult` bỏ `CANCELLED`. 11/11/2026 — §5.8 đệm mã thông báo ghi đúng Redis; 15/11/2026 — khớp hệ thống đang chạy: khởi tạo tenant dựng cụm cơ sở dữ liệu riêng (UC khởi tạo, bước 4 → 6), bể kết nối trỏ PostgreSQL và tối đa 2 kết nối mỗi tiến trình (§2.2.3), ô CPU millicore và RAM của gói là trần thật (SCR-12), số kết nối ở trang kiểm chứng cô lập. · v1.2 — 15/11/2026 — Thu gọn phạm vi: bỏ SCR-27 báo cáo tăng trưởng tenant, SCR-28 kiểm chứng cô lập dữ liệu, SCR-56 đề nghị chờ tôi quyết định (kèm SCR-56-M1, M2), SCR-54-M7 đề nghị huỷ đơn, SCR-54-M8 xin chuyển việc, SCR-60 báo cáo thời gian xử lý; còn 64 màn hình, 28 popup, 116 mã thông báo; NOTI-11 dùng cho người bị ghi đè việc.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 13/10/2026 — Bổ sung đặc tả màn hình tri thức và RAG; 21/10/2026 — Phần I tri thức và RAG: luồng UC-I04, UC-I06, UC-I07, trạng thái xử lý tài liệu (§4.6), thuật toán truy xuất có lọc quyền, chia đoạn, đánh chỉ mục (§5.9 → §5.11), 45 thực thể, kiểu liệt kê; Phần II thay các trường chờ cơ sở dữ liệu bằng cột thật; 29/10/2026 — §9.1 `IndexRunResult` bỏ `CANCELLED`. 11/11/2026 — §5.8 đệm mã thông báo ghi đúng Redis; 15/11/2026 — khớp hệ thống đang chạy: khởi tạo tenant dựng cụm cơ sở dữ liệu riêng (UC khởi tạo, bước 4 → 6), bể kết nối trỏ PostgreSQL và tối đa 2 kết nối mỗi tiến trình (§2.2.3), ô CPU millicore và RAM của gói là trần thật (SCR-12), số kết nối ở trang kiểm chứng cô lập. · v1.2 — 15/11/2026 — Thu gọn phạm vi: bỏ SCR-27 báo cáo tăng trưởng tenant, SCR-28 kiểm chứng cô lập dữ liệu, SCR-56 đề nghị chờ tôi quyết định (kèm SCR-56-M1, M2), SCR-54-M7 đề nghị huỷ đơn, SCR-54-M8 xin chuyển việc, SCR-60 báo cáo thời gian xử lý; còn 64 màn hình, 28 popup, 116 mã thông báo; NOTI-11 dùng cho người bị ghi đè việc; 19/11/2026 — thử lại khi đánh chỉ mục chờ 1 rồi 5 phút, tối đa 3 lần thử (§5.11, A3, BR-99); khoá riêng 20–340 ký tự (SCR-63); popup ẩn danh nêu phiên hỏi đáp trợ lý bị xoá (SCR-36-M5); cấp mã SCR-72 cho màn thông báo xử lý dữ liệu cá nhân ở lần đăng nhập đầu (NFR-47) — bảng 13.2, đặc tả mức rút gọn, hai sơ đồ trang, ma trận phân quyền, thống kê §13.5 và §17.3: 65 màn hình, TA 40, NDNB 19, Form 24, rút gọn 16.
 
 *Hết tài liệu SPEC-MTA-01 v1.2.*

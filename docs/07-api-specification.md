@@ -6,7 +6,7 @@
 |---|---|
 | **Tên tài liệu** | Đặc tả giao diện lập trình (API Specification) — API-MTA-01 |
 | **Phiên bản** | v1.2 |
-| **Ngày** | 15/11/2026 |
+| **Ngày** | 19/11/2026 |
 | **Trạng thái** | Draft |
 
 > **Phạm vi.** Hợp đồng giữa trình duyệt và máy chủ: quy ước chung, danh mục **đủ mọi điểm cuối**, đặc tả từng điểm cuối theo module, truy vết FR ↔ điểm cuối. Màn hình đặc tả ở `02` Phần II; mô hình dữ liệu ở `06`.
@@ -446,7 +446,7 @@ Cột **Quyền**: mã quyền trong 37 quyền (`01` Phụ lục A.1), hoặc m
 | EP-04-18 | `PUT` | `/api/t/profile/avatar` | Tải ảnh đại diện | AUTH ⚙ SELF | FR-17 | SCR-06 |
 | EP-04-19 | `DELETE` | `/api/t/profile/avatar` | Xoá ảnh đại diện | AUTH ⚙ SELF | FR-17 | SCR-06 |
 | EP-04-20 | `PUT` | `/api/t/profile/language` | Đổi ngôn ngữ giao diện và thư — áp dụng ngay | AUTH ⚙ SELF | FR-78 | SCR-08, SCR-06 |
-| EP-04-21 | `POST` | `/api/t/profile/privacy-notice-ack` | Ghi nhận đã đọc thông báo xử lý dữ liệu cá nhân | AUTH ⚙ SELF | — | SCR-06 |
+| EP-04-21 | `POST` | `/api/t/profile/privacy-notice-ack` | Ghi nhận đã đọc thông báo xử lý dữ liệu cá nhân | AUTH ⚙ SELF | — | SCR-72 |
 
 ### MOD-07 · Workflow — 20 điểm cuối
 
@@ -598,7 +598,7 @@ Mười phép kiểm đối chiếu danh mục §2 với số liệu của các 
 
 | # | Phép kiểm | Phạm vi | Lệch |
 |---|---|---|---:|
-| 1 | Mỗi ô C/U/D của `06` §8.1–8.2 có điểm cuối ghi; điểm cuối ghi gì thì `06` §8 cũng ghi | 197 ô C/U/D | **0** |
+| 1 | Mỗi ô C/U/D của `06` §8.1–8.2 có điểm cuối ghi; điểm cuối ghi gì thì `06` §8 cũng ghi | 198 ô C/U/D | **0** |
 | 2 | 37 quyền đều được kiểm; mỗi cặp quyền–màn ở `02` §11.3 có điểm cuối | 37/37 quyền | **0** |
 | 3 | Mọi FR có màn hình (`02` §17.1) có điểm cuối | 68 FR · 14/14 FR nền có điểm cuối | **0** |
 | 4 | Không đường dẫn phạm vi tenant nào chứa mã tenant, trừ nhóm trước đăng nhập (không nhận mã thông báo) | — | **0** |
@@ -1900,7 +1900,7 @@ Năm điều bất biến đi thẳng vào điểm cuối:
 | Mã | Thân | Phản hồi | Lỗi riêng |
 |---|---|---|---|
 | **EP-11-10** | — | `{ "mode": "TENANT_KEY", "maskedKey": "AIza••••••••••••3f7K", "updatedAt": "…" }` hoặc `mode: "PLATFORM_KEY"`. **Chỉ 4 ký tự đầu và 4 ký tự cuối** — không đường nào trả giá trị đầy đủ, kể cả với người vừa nhập (`FR-70` kịch bản 2, `NFR-15`) | — |
-| **EP-11-11** | `{ "apiKey": "…" }` — 20–500 ký tự | Mã hoá **AES-256-GCM** rồi lưu `tenant_settings.llm_api_key_encrypted` **trong Tenant DB** qua điểm cuối nội bộ của org-service — không ở Master (`CH-15`); ghi `LLM_KEY_CHANGE` **không kèm giá trị khoá**. Từ câu hỏi kế tiếp lượt gọi **không trừ hạn mức gói**; tài liệu đánh chỉ mục sau đó cũng nhúng bằng khoá riêng | 400 `MSG-58` sai định dạng |
+| **EP-11-11** | `{ "apiKey": "…" }` — 20–340 ký tự (bản mã hoá phải vừa cột 500 ký tự) | Mã hoá **AES-256-GCM** rồi lưu `tenant_settings.llm_api_key_encrypted` **trong Tenant DB** qua điểm cuối nội bộ của org-service — không ở Master (`CH-15`); ghi `LLM_KEY_CHANGE` **không kèm giá trị khoá**. Từ câu hỏi kế tiếp lượt gọi **không trừ hạn mức gói**; tài liệu đánh chỉ mục sau đó cũng nhúng bằng khoá riêng | 400 `MSG-58` sai định dạng |
 | **EP-11-12** | — | Xoá khoá riêng, quay về khoá nền tảng — lượt gọi lại trừ vào hạn mức (`FR-70` kịch bản 1) | — |
 | **EP-11-13** | `{ "apiKey": "…" }` tuỳ chọn — rỗng thì thử khoá đang lưu | `{ "valid": true, "latencyMs": 640 }` hoặc `{ "valid": false, "latencyMs": null }` — **không trả thông điệp lỗi thô** của dịch vụ (`NFR-27`). Khoá gửi thử **không được lưu**; lượt gọi ghi `llm_usage_logs` `KEY_TEST` | — |
 | **EP-11-21** | `month` *(`yyyy-MM`, mặc định tháng hiện tại)* | `month`, `months[]` *(các tháng có số liệu)*, `hasData`, `keyMode`, `packageName`, `aiCallUsed` / `aiCallLimit`, `resetDate`, `chunkUsed` / `chunkLimit`, `documentTotal`, `documentIndexed`, `documentProcessing`, `documentFailed`, `knowledgeStorageMb`, `storageLimitGb`, `tokenTotal`, `tokenAveragePerCall` *(từ `llm_usage_logs` — chỉ theo dõi, không chặn, `NFR-60`)*, `daily[]` `{ date, calls }`, `platformDailyLimitReached`, `platformResetAt` *(trần ngày toàn nền tảng — `BR-91`)* | — |
@@ -2101,6 +2101,6 @@ Những điểm dưới đây không có sẵn ở `01` → `06`; tài liệu n�
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Định tuyến tới tám service backend; giới hạn tần suất và bộ đệm quyền dùng Redis; sửa căn cứ đo `NFR-14` ở phép kiểm 2 (`02` §11.2); 21/10/2026 — tri thức và trợ lý ảo chạy ở `rag-service`: thêm `EP-11-20` → `EP-11-24`, viết lại §14 theo kho véc-tơ trong Tenant DB, 4 quyết định mới; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: §1.3, §1.10, mở đầu và ba chỗ của §14; `EP-08-02`, `EP-08-14` ghi rõ trường mẫu đơn kèm lĩnh vực theo `rag-service-contract.md` §4; 29/10/2026 — §14.1 theo `rag-service` đã dựng: sửa, đổi phạm vi, thay tệp, xử lý lại trả chi tiết tài liệu; xoá chặn khi đang xử lý; xử lý lại bản quét báo `MSG-127`; bảng tham số câu báo lỗi; kết quả `WAITING` của lịch sử; cách tìm và sắp. 11/11/2026 — §1.3 ghi rõ `error.message` đã điền sẵn tham số, khuôn lỗi không có `error.params`; `EP-07-11` không còn nêu tên thư viện vẽ sơ đồ; 15/11/2026 — khớp hệ thống đang chạy: định tuyến tới sáu service — phần nền tảng ở `org-service`, thông báo ở `ticket-service` (§1.14); kiểm chứng cô lập so tên cụm của kết nối với cụm ghi ở Master (`EP-01-01`); gói có `cpuLimitMillicores`. · v1.2 — 15/11/2026 — Thu gọn phạm vi: bỏ 18 điểm cuối — kiểm chứng cô lập (EP-01-01 → EP-01-05), đề nghị huỷ và xin chuyển việc (EP-08-24 → EP-08-26, EP-08-31 → EP-08-36), báo cáo tăng trưởng tenant (EP-10-04, EP-10-05), báo cáo thời gian xử lý (EP-10-09, EP-10-10); còn 231 điểm cuối, 37 quyền.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 15/10/2026 — Định tuyến tới tám service backend; giới hạn tần suất và bộ đệm quyền dùng Redis; sửa căn cứ đo `NFR-14` ở phép kiểm 2 (`02` §11.2); 21/10/2026 — tri thức và trợ lý ảo chạy ở `rag-service`: thêm `EP-11-20` → `EP-11-24`, viết lại §14 theo kho véc-tơ trong Tenant DB, 4 quyết định mới; 28/10/2026 — `rag-service` viết bằng Python, lấy dữ liệu module khác qua API: §1.3, §1.10, mở đầu và ba chỗ của §14; `EP-08-02`, `EP-08-14` ghi rõ trường mẫu đơn kèm lĩnh vực theo `rag-service-contract.md` §4; 29/10/2026 — §14.1 theo `rag-service` đã dựng: sửa, đổi phạm vi, thay tệp, xử lý lại trả chi tiết tài liệu; xoá chặn khi đang xử lý; xử lý lại bản quét báo `MSG-127`; bảng tham số câu báo lỗi; kết quả `WAITING` của lịch sử; cách tìm và sắp. 11/11/2026 — §1.3 ghi rõ `error.message` đã điền sẵn tham số, khuôn lỗi không có `error.params`; `EP-07-11` không còn nêu tên thư viện vẽ sơ đồ; 15/11/2026 — khớp hệ thống đang chạy: định tuyến tới sáu service — phần nền tảng ở `org-service`, thông báo ở `ticket-service` (§1.14); kiểm chứng cô lập so tên cụm của kết nối với cụm ghi ở Master (`EP-01-01`); gói có `cpuLimitMillicores`. · v1.2 — 15/11/2026 — Thu gọn phạm vi: bỏ 18 điểm cuối — kiểm chứng cô lập (EP-01-01 → EP-01-05), đề nghị huỷ và xin chuyển việc (EP-08-24 → EP-08-26, EP-08-31 → EP-08-36), báo cáo tăng trưởng tenant (EP-10-04, EP-10-05), báo cáo thời gian xử lý (EP-10-09, EP-10-10); còn 231 điểm cuối, 37 quyền; 19/11/2026 — EP-11-11 khoá riêng 20–340 ký tự để bản mã hoá vừa cột lưu; EP-04-21 thuộc màn SCR-72.
 
 *Hết tài liệu API-MTA-01 v1.2.*

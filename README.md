@@ -21,7 +21,7 @@ SFLOW là nền tảng quản lý quy trình và đơn từ nội bộ, phục v
 |---:|---|---|---|
 | 1 | [`01-requirements.md`](docs/01-requirements.md) | 81 yêu cầu chức năng (FR) có tiêu chí Given/When/Then, 98 quy tắc nghiệp vụ (BR), 63 yêu cầu phi chức năng (NFR), ma trận truy vết, 29 quyết định thiết kế kèm lý do | Cả nhóm — đọc đầu tiên |
 | 2 | [`diagram-use-case.md`](docs/diagram-use-case.md) | Sơ đồ của 64 use case và 3 sơ đồ hoạt động | Cả nhóm |
-| 3 | [`02-specification.md`](docs/02-specification.md) | Phần I: luồng use case, máy trạng thái, 11 thuật toán lõi. Phần II: đặc tả 64 màn hình, 116 thông báo, 9 mẫu thư | Người làm nghiệp vụ và giao diện |
+| 3 | [`02-specification.md`](docs/02-specification.md) | Phần I: luồng use case, máy trạng thái, 11 thuật toán lõi. Phần II: đặc tả 65 màn hình, 116 thông báo, 9 mẫu thư | Người làm nghiệp vụ và giao diện |
 | 4 | [`03-tech-stack.md`](docs/03-tech-stack.md) | Lựa chọn công nghệ, hạ tầng, 29 quyết định kiến trúc (ADR), rủi ro | Người phụ trách hạ tầng |
 | 5 | [`04-architecture.md`](docs/04-architecture.md) | Kiến trúc C4, vòng đời một yêu cầu, 11 sơ đồ tuần tự, kiến trúc triển khai | Mọi người viết mã |
 | 6 | [`05-module-structure.md`](docs/05-module-structure.md) | 11 module, đồ thị phụ thuộc, thứ tự phát triển | Mọi người viết mã |

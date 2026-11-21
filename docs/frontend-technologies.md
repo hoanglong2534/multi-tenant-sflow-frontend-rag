@@ -6,7 +6,7 @@
 |---|---|
 | **Tên tài liệu** | Danh mục công nghệ frontend (Frontend Technology Catalog) — TEC-MTA-01 |
 | **Phiên bản** | v1.1 |
-| **Ngày** | 16/11/2026 |
+| **Ngày** | 19/11/2026 |
 | **Trạng thái** | Draft |
 
 > **Phạm vi.** Mỗi công nghệ mà mã `sflow-frontend/` thật sự dùng — thư viện, API của trình duyệt, tính năng CSS, công cụ kiểm thử — được ghi một mục gồm: **tên · công dụng · cách dùng trong dự án** (tệp nào, gọi API nào, quy tắc gì). Lý do *chọn* công nghệ vẫn thuộc `03-tech-stack.md`; tài liệu này trả lời *đang dùng nó ở đâu và như thế nào*.
@@ -373,7 +373,7 @@ Trang demo ghi đè tạm được: `setReducedMotionOverride()`, `setMotionTime
 
 | Tên | Công dụng | Vì sao không dùng |
 |---|---|---|
-| **GSAP** (kèm ScrollTrigger, SplitText, Flip, DrawSVG) | Bộ hoạt cảnh mạnh nhất cho chuỗi phức tạp theo thời gian và theo cuộn. Miễn phí từ 2025 theo giấy phép riêng của Webflow | Trùng việc với Motion; Motion khớp React hơn ở phần thêm, bớt, sắp xếp lại. Các hiệu ứng cần ScrollTrigger (ghim section, kể chuyện theo cuộn) không có chỗ dùng trong 64 màn |
+| **GSAP** (kèm ScrollTrigger, SplitText, Flip, DrawSVG) | Bộ hoạt cảnh mạnh nhất cho chuỗi phức tạp theo thời gian và theo cuộn. Miễn phí từ 2025 theo giấy phép riêng của Webflow | Trùng việc với Motion; Motion khớp React hơn ở phần thêm, bớt, sắp xếp lại. Các hiệu ứng cần ScrollTrigger (ghim section, kể chuyện theo cuộn) không có chỗ dùng trong 65 màn |
 | **Lenis** | Cuộn mượt toàn trang | Xung đột với con lăn phóng to sơ đồ SCR-31, SCR-49, bảng có thanh cuộn riêng, danh sách thả xuống của antd; mỗi vùng cuộn lồng nhau phải gắn `data-lenis-prevent` |
 | **Three.js / OGL** | Biến dạng ảnh bằng WebGL khi hover | Không có ảnh lớn để biến dạng; tốn GPU |
 
@@ -1024,6 +1024,6 @@ Khi mã bắt đầu dùng một thư viện, API trình duyệt, tính năng CS
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu, lập cùng lúc dựng chuyển động nền; từ đó bổ sung dần theo từng nhóm màn hình: dữ liệu và tệp, kéo thả và sơ đồ, biểu đồ, giao diện đáp ứng, đóng gói và chạy với máy chủ thật. 11/11/2026 — biên tập gọn: bỏ dấu vết quá trình làm, cập nhật Vite 6.4.5 (§5.24) và cách nạp bản dịch theo nhóm chức năng (§5.25). 15/11/2026 — bộ định dạng tên gói của i18next (§5.35); ảnh giao diện đổi tên `sflow-frontend`. · v1.1 — 16/11/2026 — Bỏ các chỗ dùng của những màn đã gỡ (kiểm chứng cô lập, báo cáo tăng trưởng, báo cáo thời gian xử lý, đề nghị chờ quyết định); `useAnimate` không còn dùng; `performance.now()` ghi lại chỗ dùng thật.
+**Lịch sử phiên bản:** v1.0 — 13/10/2026 — Bản nháp đầu, lập cùng lúc dựng chuyển động nền; từ đó bổ sung dần theo từng nhóm màn hình: dữ liệu và tệp, kéo thả và sơ đồ, biểu đồ, giao diện đáp ứng, đóng gói và chạy với máy chủ thật. 11/11/2026 — biên tập gọn: bỏ dấu vết quá trình làm, cập nhật Vite 6.4.5 (§5.24) và cách nạp bản dịch theo nhóm chức năng (§5.25). 15/11/2026 — bộ định dạng tên gói của i18next (§5.35); ảnh giao diện đổi tên `sflow-frontend`. · v1.1 — 16/11/2026 — Bỏ các chỗ dùng của những màn đã gỡ (kiểm chứng cô lập, báo cáo tăng trưởng, báo cáo thời gian xử lý, đề nghị chờ quyết định); `useAnimate` không còn dùng; `performance.now()` ghi lại chỗ dùng thật; 19/11/2026 — 65 màn sau khi cấp mã màn thông báo xử lý dữ liệu cá nhân.
 
 *Hết tài liệu TEC-MTA-01 v1.1.*
