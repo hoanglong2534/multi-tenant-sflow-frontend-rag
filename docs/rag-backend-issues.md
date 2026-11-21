@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Việc backend cần làm để nối `rag-service` (trợ lý và kho tri thức) |
-| **Phiên bản** | v1.4 |
-| **Ngày** | 19/11/2026 |
+| **Phiên bản** | v1.5 |
+| **Ngày** | 21/11/2026 |
 | **Trạng thái** | Draft — gửi nhóm backend |
 
 ## Mục lục
@@ -33,6 +33,11 @@
   - Đọc mã các điểm cuối nội bộ, lớp kiểm `X-Internal-Token`, migration tenant, tiến trình khởi tạo cụm PostgreSQL của doanh nghiệp.
   - Bản deploy, doanh nghiệp `ptit` (quản trị, trưởng phòng, nhân viên) và một doanh nghiệp QA: bật trợ lý cho gói của `ptit` theo hai cách — sửa tạm gói *Tiêu chuẩn* và đổi `ptit` sang *Gói Chuyên nghiệp* — rồi trả lại như cũ. `rag-service` đọc được thông số chạy nhưng không vào được CSDL của doanh nghiệp (RBE-20), nên tải tài liệu, hỏi đáp, tra cứu đơn **chưa kiểm được trên bản deploy**.
   - Thêm bước vào quy trình luôn lỗi (BE-50 ở `docs/qa-backend-issues.md`) nên không có đơn nào để kiểm bốn hàm tra cứu đơn.
+- **Kiểm E2E ngày 18/11/2026 (nhóm backend)** trên `ptit` đã khởi tạo lại:
+  - Tài khoản QA có `KNOWLEDGE_MANAGE`, `KNOWLEDGE_QUERY`, tạm bật gói *Chuyên nghiệp*: `GET /api/t/knowledge/documents` 200, `GET /api/t/ai/sessions` 200, tạo phiên 201 — CSDL doanh nghiệp và hai phần mở rộng đã chạy (RBE-20).
+  - Câu hỏi thử trả `503 MSG-57`; nhật ký pod cho thấy Google Embedding API trả 400 cho `gemini-embedding-2` vì yêu cầu gửi `task_type` — xem RBE-23.
+  - Ảnh `0.1.2` (có bản sửa) dựng và đẩy được nhưng không khởi động vì Secret `GEMINI_API_KEY` là chuỗi giữ chỗ; đã quay về `0.1.0`, pod sẵn sàng. `deployment.yaml` giữ `0.1.0` tới khi có khoá thật.
+  - Đã trả `ptit` về gói *Tiêu chuẩn*; vì gói này tắt trợ lý, `/api/t/ai/*`, `/api/t/knowledge/*` trả `403 MSG-31` là đúng.
 - **Kiểm lại 19/11/2026** với backend `main` commit `7d6b13f` (18/11/2026) và `79e032c` (19/11/2026, đọc trên GitHub), bản deploy chạy ảnh `2026.11.19.1`:
   - Bộ đối chiếu lời gọi: 20/20 đường `rag-service` gọi đều có controller; Traefik đưa `/api/t/(ai|knowledge)` tới `rag-service` giữ nguyên đường dẫn.
   - Doanh nghiệp `ptit` (BE khởi tạo lại CSDL ngày 18/11, có một đơn `TK-2026-000001`): tạm bật trợ lý ở gói *Tiêu chuẩn*, tải một tài liệu `QA_TEST_`, hỏi sáu câu (tài liệu, ngoài phạm vi, ba câu tra đơn), rồi xoá tài liệu, phiên hỏi đáp và trả gói như cũ. `rag-service` vào được CSDL của doanh nghiệp, tạo đủ bảng tri thức; **mọi lời gọi Gemini trên bản deploy đều lỗi** (RBE-23) nên đánh chỉ mục và hỏi đáp chưa chạy được tới cuối.
@@ -70,7 +75,7 @@ Khớp hợp đồng: **mã thông báo** (§2.1 — HS256, `sub` là chuỗi id
 | RBE-20 | Critical | Chặn | CSDL riêng của doanh nghiệp thiếu phần mở rộng `vector`, `unaccent` — mọi yêu cầu trợ lý trả `503 MSG-51` | §7 | **Đã hết** |
 | RBE-21 | Medium | Hợp đồng | Mã đơn `TK-<năm>-<6 chữ số>` không theo định dạng tài liệu — hàm xem chi tiết đơn của trợ lý luôn báo không tìm thấy | §4 | Mới |
 | RBE-22 | High | Hợp đồng | `79e032c`: kustomization và `release.sh` trỏ `rag-service.yaml`, `rag-service-secrets.env.example` chưa đưa vào repo; Service `rag-service` bị gỡ | §8 | Mới |
-| RBE-23 | Critical | Chặn | `rag-service` trên bản deploy không gọi được Gemini — đánh chỉ mục thất bại, mọi câu hỏi trả `503 MSG-57` | §2 | Mới |
+| RBE-23 | Critical | Chặn | `rag-service` trên bản deploy không gọi được Gemini — `gemini-embedding-2` từ chối `task_type` (400), Secret `GEMINI_API_KEY` là chuỗi giữ chỗ | §2 | Mã đã sửa — chờ đặt khoá thật và triển khai ảnh mới |
 
 **Kiểm lại 06/11/2026 (`f9dee1e`):**
 - **Vẫn còn:** RBE-01, RBE-02 (`TenantSchemaDataSource` vẫn đặt `search_path`), RBE-03 (`db/tenant/V1__tenant_schema.sql` vẫn tạo bảng tri thức), RBE-05 → RBE-09.
@@ -416,6 +421,8 @@ Trợ lý **không đọc** `values`, `attachments` của đơn.
 
 **Kiểm:** `psql -U postgres -d tenant -c '\dx'` trên cụm `ptit` có `vector`, `unaccent`; `GET /api/t/knowledge/documents` với mã thông báo quản trị `ptit` (gói có trợ lý) trả 200; sau lần chạm đầu CSDL có đủ 7 bảng tri thức + `rag_schema_version`.
 
+**Kiểm của nhóm backend 18/11/2026:** sau khi khởi tạo lại `ptit` và tạm bật gói có trợ lý, `GET /api/t/knowledge/documents` trả 200 — CSDL của `ptit` đã có hai phần mở rộng.
+
 **Kiểm lại 19/11/2026 (`7d6b13f`, bản deploy):** **đã hết** — `TenantClusterProvisioner` thêm `postInitApplicationSQL` tạo `vector`, `unaccent`, sau khi cụm sẵn sàng nối bằng `postgres` kiểm `pg_available_extensions` rồi `CREATE EXTENSION IF NOT EXISTS` (vá cả cụm cũ), ảnh đổi sang `18.6-system-trixie` như cụm nền tảng. Trên bản deploy `rag-service` mở được bể kết nối và áp cấu trúc tri thức cho `ptit`.
 
 ### RBE-21 — Định dạng mã đơn làm trợ lý không tra được đơn · Medium · Hợp đồng
@@ -452,9 +459,11 @@ Trợ lý **không đọc** `values`, `attachments` của đơn.
 
 **Vì sao chặn:** không tài liệu nào đánh chỉ mục được, không câu hỏi nào được trả lời trên bản deploy.
 
-**Cần làm:** xem nhật ký `kubectl -n sflow-app logs deploy/rag-service` quanh các mốc trên — dòng lỗi nêu mã HTTP của Gemini hoặc lỗi kết nối. Ba khả năng cần loại trừ lần lượt: (1) `GEMINI_API_KEY` trong `rag-service-secrets` rỗng, là khoá cũ đã thu hồi, hoặc hết hạn mức ngày (từ `79e032c`, `release.sh` dựng lại Secret từ `.env.rag` mỗi lần phát hành nếu tệp có khoá — khoá trong tệp phải là khoá đang dùng được; tệp mẫu do `create-dev-secrets-env.sh` tạo để trống khoá); (2) pod không ra được Internet (DNS, chính sách mạng); (3) ảnh `rag-service` đang chạy cũ hơn mã hiện tại. Thử nhanh: `kubectl -n sflow-app exec deploy/rag-service -- python -c "import os,httpx; print(httpx.get('https://generativelanguage.googleapis.com/v1beta/models', params={'key': os.environ['GEMINI_API_KEY']}).status_code)"` — 200 là khoá và đường mạng đều tốt.
+**Nguyên nhân (nhóm backend đọc nhật ký pod, 18/11/2026):** Google Embedding API trả **400** cho `gemini-embedding-2` vì yêu cầu gửi trường `task_type` mà mô hình này không nhận. Thêm vào đó, Secret `GEMINI_API_KEY` trên cụm đang là **chuỗi giữ chỗ**, không phải khoá thật. Ảnh `0.1.0` đang chạy là bản cũ nên lỗi hiện ra thành "không trả lời được" — vì vậy phép *Thử khoá* ngày 19/11 với khoá đúng hay khoá sai đều nhận cùng `503`, chứ không phải do pod không ra được Internet.
 
-**Chẩn đoán thêm (đợt 2 cùng ngày):** gọi *Thử khoá* ở màn khoá riêng (`POST /api/t/ai/config/test`) — `rag-service` gọi Gemini **từ trong pod** bằng khoá gửi lên, không lưu. Khoá đang dùng tốt ở máy phát triển (nhúng và sinh câu trả lời đều 200) lẫn một khoá sai cố ý đều nhận **cùng** `503 MSG-57`; khoá sai lẽ ra phải bị Google từ chối và báo khoá không hợp lệ. Vậy pod **không tới được** `generativelanguage.googleapis.com` — lỗi đường mạng ra Internet của cụm (DNS, chính sách mạng, tường lửa của máy chạy cụm), **không phải** do khoá trong Secret. Kiểm trong pod: `kubectl -n sflow-app exec deploy/rag-service -- python -c "import socket; print(socket.getaddrinfo('generativelanguage.googleapis.com', 443)[0][4])"` rồi lệnh `httpx.get` ở trên.
+**Đã sửa mã (`sflow-rag/src/sflow_rag/llm/gemini.py`):** với `gemini-embedding-2`, loại tác vụ ghi thành tiền tố trong nội dung (`task: search result | query: …` cho câu hỏi, `title: … | text: …` cho đoạn tài liệu) và không gửi `task_type`; mô hình nhúng đời cũ (`gemini-embedding-001`) giữ `task_type`. Kiểm 21/11/2026: gọi Gemini thật bằng khoá của nhóm, câu hỏi và đoạn tài liệu đều nhúng ra 768 chiều; toàn bộ 809 ca kiểm thử `sflow-rag` đạt.
+
+**Cần làm (phía cụm):** đặt khoá Gemini thật vào Secret `rag-service-secrets` qua kênh an toàn (không gửi khoá qua trò chuyện); dựng ảnh từ mã mới nhất (`0.1.2` trở lên), cập nhật `deployment.yaml`, triển khai; rồi kiểm lại như dưới.
 
 **Kiểm:** tải lại một tài liệu thử → `INDEXED`; hỏi "Mỗi năm nhân viên được nghỉ phép bao nhiêu ngày?" → câu trả lời có trích dẫn.
 
@@ -508,4 +517,4 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 05/11/2026 — Bản đầu: đối chiếu backend `c712d1d` với hợp đồng tích hợp `rag-service`, 17 việc RBE-01 → RBE-17, phần `rag-service` đã chỉnh, cách kiểm lại. Cùng ngày, soát lại từng mục hợp đồng: thêm RBE-18 (mã tương quan); RBE-02 thêm rủi ro bảng tenant ở schema `public` và quyền tạo bảng của tài khoản tenant; RBE-03 thêm `rag_schema_version`, `sflow_vi`; RBE-05 thêm quy tắc trạng thái, nguồn cờ trợ lý, mục tiêu 200 ms; sửa RBE-10 (cờ trợ lý đọc `features_json.ai`); RBE-13 lưu ý khoá phiên bản mẫu đơn. · v1.1 — 06/11/2026 — Kiểm lại với backend `main` `f9dee1e`: RBE-04 xong một phần, các việc chặn vẫn còn; thêm RBE-19 (đơn liên quan tới tôi trả 500); `rag-service` chỉnh `meta.sort` và thêm cổng thử giao diện ở backend giả lập. · v1.2 — 15/11/2026 — Kiểm lại với backend `main` `d2936dc` và bản deploy: 9 việc đã hết, 6 việc đã có trong mã chờ gọi thật, 2 việc chờ có đơn, RBE-05 và RBE-14 còn một phần; thêm RBE-20 (CSDL riêng của doanh nghiệp thiếu `vector`, `unaccent`). · v1.3 — 16/11/2026 — Đối chiếu lại sau khi thu gọn phạm vi đặc tả: lời gọi của `rag-service` không chạm phần đã gỡ, không thêm việc RBE; danh mục quyền còn 37. · v1.4 — 19/11/2026 — Kiểm lại với backend `7d6b13f`, `79e032c` và bản deploy: RBE-03, 05, 06, 09, 11, 13, 14, 20 đã hết, RBE-07, 08 hết phần gọi được, RBE-11 còn thiếu `form.category` ở chi tiết đơn; RBE-23 chẩn đoán là pod không ra được Internet; thêm RBE-21 (định dạng mã đơn), RBE-22 (manifest `rag-service` chưa đưa vào repo backend), RBE-23 (bản deploy không gọi được Gemini — chặn hỏi đáp và đánh chỉ mục).
+**Lịch sử phiên bản:** v1.0 — 05/11/2026 — Bản đầu: đối chiếu backend `c712d1d` với hợp đồng tích hợp `rag-service`, 17 việc RBE-01 → RBE-17, phần `rag-service` đã chỉnh, cách kiểm lại. Cùng ngày, soát lại từng mục hợp đồng: thêm RBE-18 (mã tương quan); RBE-02 thêm rủi ro bảng tenant ở schema `public` và quyền tạo bảng của tài khoản tenant; RBE-03 thêm `rag_schema_version`, `sflow_vi`; RBE-05 thêm quy tắc trạng thái, nguồn cờ trợ lý, mục tiêu 200 ms; sửa RBE-10 (cờ trợ lý đọc `features_json.ai`); RBE-13 lưu ý khoá phiên bản mẫu đơn. · v1.1 — 06/11/2026 — Kiểm lại với backend `main` `f9dee1e`: RBE-04 xong một phần, các việc chặn vẫn còn; thêm RBE-19 (đơn liên quan tới tôi trả 500); `rag-service` chỉnh `meta.sort` và thêm cổng thử giao diện ở backend giả lập. · v1.2 — 15/11/2026 — Kiểm lại với backend `main` `d2936dc` và bản deploy: 9 việc đã hết, 6 việc đã có trong mã chờ gọi thật, 2 việc chờ có đơn, RBE-05 và RBE-14 còn một phần; thêm RBE-20 (CSDL riêng của doanh nghiệp thiếu `vector`, `unaccent`). · v1.3 — 16/11/2026 — Đối chiếu lại sau khi thu gọn phạm vi đặc tả: lời gọi của `rag-service` không chạm phần đã gỡ, không thêm việc RBE; danh mục quyền còn 37. · v1.4 — 19/11/2026 — Kiểm lại với backend `7d6b13f`, `79e032c` và bản deploy: RBE-03, 05, 06, 09, 11, 13, 14, 20 đã hết, RBE-07, 08 hết phần gọi được, RBE-11 còn thiếu `form.category` ở chi tiết đơn; RBE-23 chẩn đoán là pod không ra được Internet; thêm RBE-21 (định dạng mã đơn), RBE-22 (manifest `rag-service` chưa đưa vào repo backend), RBE-23 (bản deploy không gọi được Gemini — chặn hỏi đáp và đánh chỉ mục). · v1.5 — 21/11/2026 — RBE-23 ghi đúng nguyên nhân theo nhật ký pod của nhóm backend (`gemini-embedding-2` từ chối `task_type`, Secret khoá Gemini là chuỗi giữ chỗ) — mã đã sửa, chờ đặt khoá thật và triển khai; thêm kết quả kiểm E2E 18/11 của nhóm backend (RBE-20 chạy trên `ptit`).
