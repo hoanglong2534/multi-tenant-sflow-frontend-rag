@@ -166,7 +166,7 @@ test('Hộp đăng nhập có liên kết sang trang đăng nhập quản trị 
   await page.getByRole('contentinfo').getByRole('button', { name: 'Chính sách bảo mật' }).click();
   const privacy = page.getByRole('dialog', { name: 'Chính sách bảo mật' });
   await expect(privacy).toContainText('Bản nháp');
-  await expect(privacy).toContainText('lienhe@sflow.io.vn');
+  await expect(privacy).toContainText('sflow@gmail.com');
   await privacy.getByRole('button', { name: 'Đã hiểu' }).click();
   await expect(privacy).toBeHidden();
 
