@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Việc backend cần làm để nối `rag-service` (trợ lý và kho tri thức) |
-| **Phiên bản** | v1.5 |
+| **Phiên bản** | v1.6 |
 | **Ngày** | 21/11/2026 |
 | **Trạng thái** | Draft — gửi nhóm backend |
 
@@ -73,15 +73,19 @@ Khớp hợp đồng: **mã thông báo** (§2.1 — HS256, `sub` là chuỗi id
 | RBE-18 | Low | Nhỏ | Không sinh, không ghi `X-Request-Id` — không lần theo được một yêu cầu đi qua nhiều service | §3.3 | **Đã hết** |
 | RBE-19 | High | Hợp đồng | `GET /api/tickets/related` luôn trả 500 — trợ lý không tra được chi tiết đơn theo mã cho người không có quyền xem mọi đơn | §4 | **Đã hết** |
 | RBE-20 | Critical | Chặn | CSDL riêng của doanh nghiệp thiếu phần mở rộng `vector`, `unaccent` — mọi yêu cầu trợ lý trả `503 MSG-51` | §7 | **Đã hết** |
-| RBE-21 | Medium | Hợp đồng | Mã đơn `TK-<năm>-<6 chữ số>` không theo định dạng tài liệu — hàm xem chi tiết đơn của trợ lý luôn báo không tìm thấy | §4 | Mới |
-| RBE-22 | High | Hợp đồng | `79e032c`: kustomization và `release.sh` trỏ `rag-service.yaml`, `rag-service-secrets.env.example` chưa đưa vào repo; Service `rag-service` bị gỡ | §8 | Mới |
-| RBE-23 | Critical | Chặn | `rag-service` trên bản deploy không gọi được Gemini — `gemini-embedding-2` từ chối `task_type` (400), Secret `GEMINI_API_KEY` là chuỗi giữ chỗ | §2 | Mã đã sửa — chờ đặt khoá thật và triển khai ảnh mới |
+| RBE-21 | Medium | Hợp đồng | Mã đơn `TK-<năm>-<6 chữ số>` không theo định dạng tài liệu — hàm xem chi tiết đơn của trợ lý luôn báo không tìm thấy | §4 | Còn (21/11) |
+| RBE-22 | High | Hợp đồng | `79e032c`: kustomization và `release.sh` trỏ `rag-service.yaml`, `rag-service-secrets.env.example` chưa đưa vào repo; Service `rag-service` bị gỡ | §8 | Đã hết (21/11, `02386e3`) |
+| RBE-23 | Critical | Chặn | `rag-service` trên bản deploy không gọi được Gemini — `gemini-embedding-2` từ chối `task_type` (400), Secret `GEMINI_API_KEY` là chuỗi giữ chỗ | §2 | Đã hết (21/11) |
 
 **Kiểm lại 06/11/2026 (`f9dee1e`):**
 - **Vẫn còn:** RBE-01, RBE-02 (`TenantSchemaDataSource` vẫn đặt `search_path`), RBE-03 (`db/tenant/V1__tenant_schema.sql` vẫn tạo bảng tri thức), RBE-05 → RBE-09.
 - **Xong một phần:** RBE-04 — đã có `SFLOW_APP_AES_KEY_BASE64` ở `infra/apps/backend-deployments.yaml:55` và `backend-secrets.env.example`. Vẫn thiếu `SFLOW_INTERNAL_TOKEN` và lớp kiểm `X-Internal-Token` cho `/internal/**`.
 - **Chưa kiểm lại chi tiết:** RBE-10 → RBE-18. Bảy commit từ `c712d1d` chạm hợp đồng tổ chức, quy trình, mẫu đơn. Soát lại khi doanh nghiệp có dữ liệu (BE-37, BE-38 chặn việc tạo dữ liệu).
 - **Mới:** RBE-19.
+
+**Kiểm lại 21/11/2026 (`02386e3`, `9a9bf00`, `d6c591c`, bản deploy):**
+- **Đã hết:** RBE-22 (đã có `rag-service.yaml` gồm Deployment, Service cổng 8086, ConfigMap, PVC; có `rag-service-secrets.env.example`; `deploy.sh` thay cả hai thẻ ảnh), RBE-23 (khoá Gemini thật đã đặt, ảnh mới đã triển khai — tài liệu thử đánh chỉ mục xong, câu hỏi tài liệu trả lời kèm trích dẫn).
+- **Còn:** RBE-21 — hai câu hỏi theo mã `TK-2026-000001` đều được trả lời "Không tìm thấy đơn phù hợp.".
 
 **Kiểm lại 19/11/2026 (`7d6b13f`, `79e032c`):**
 - **Đã hết:** RBE-03, RBE-05, RBE-06, RBE-09, RBE-13, RBE-14, RBE-20 (cùng chín việc đã hết từ 15/11).
@@ -435,6 +439,8 @@ Trợ lý **không đọc** `values`, `attachments` của đơn.
 
 **Kiểm:** gửi một đơn mới, hỏi trợ lý "Đơn <mã vừa nhận> đang ở bước nào?" — trả lời đúng bước, kèm liên kết mở đơn.
 
+**Kiểm lại 21/11/2026 (bản deploy, trợ lý đã gọi được Gemini):** **còn** — "Đơn TK-2026-000001 đang ở bước nào?" và "Cho tôi xem chi tiết đơn TK-2026-000001" đều chọn đúng hàm xem chi tiết đơn nhưng trả "Không tìm thấy đơn phù hợp." vì mã không khớp khuôn; hàm *đơn của tôi*, *việc chờ tôi* chạy bình thường.
+
 ### RBE-22 — Manifest `rag-service` của repo backend chưa đầy đủ · High · Hợp đồng
 
 **Hợp đồng §8:** Service `rag-service` cổng 8086 trong namespace `sflow-app`; service Java gọi `rag-service:8086` cho ba điểm cuối nội bộ (§6.2).
@@ -447,6 +453,8 @@ Trợ lý **không đọc** `values`, `attachments` của đơn.
 **Cần làm:** đưa `rag-service.yaml` và `rag-service-secrets.env.example` vào repo (hoặc trỏ thẳng `kubectl apply -k <RAG_ROOT>/deploy/k8s` — manifest ở repo tài liệu đã có Deployment, Service, ConfigMap, PVC); thống nhất thẻ ảnh. Cách script phát hành dùng `RAG_ROOT` và `.env.rag` đã ghi vào `sflow-rag/deploy/k8s/README.md`.
 
 **Kiểm:** clone mới repo backend, `kubectl kustomize infra/apps` chạy được; `kubectl -n sflow-app get svc rag-service` có cổng 8086 sau khi cài lại.
+
+**Kiểm lại 21/11/2026 (`02386e3`):** **đã hết** — repo có `infra/apps/rag-service.yaml` (ConfigMap, PVC 10 Gi, Deployment, Service `rag-service` cổng 8086) và `rag-service-secrets.env.example`; `kustomization.yaml` liệt kê tệp này; `deploy.sh` thay cả thẻ `ghcr.io/doan/sflow-rag-service:0.0.1` lẫn `docker.io/hoanglong2534/sflow-rag-service:0.1.0`; `release.sh` chỉ tạo Secret khi `GEMINI_API_KEY` khác rỗng. Lưu ý: chuỗi giữ chỗ trong tệp mẫu là `REPLACE_WITH_PLATFORM_GEMINI_API_KEY` — `rag-service` đã nhận ra chuỗi này và dừng ngay lúc khởi động với lời báo thiếu khoá, thay vì chạy rồi trả 503.
 
 ### RBE-23 — `rag-service` trên bản deploy không gọi được Gemini · Critical · Chặn
 
@@ -466,6 +474,15 @@ Trợ lý **không đọc** `values`, `attachments` của đơn.
 **Cần làm (phía cụm):** đặt khoá Gemini thật vào Secret `rag-service-secrets` qua kênh an toàn (không gửi khoá qua trò chuyện); dựng ảnh từ mã mới nhất (`0.1.2` trở lên), cập nhật `deployment.yaml`, triển khai; rồi kiểm lại như dưới.
 
 **Kiểm:** tải lại một tài liệu thử → `INDEXED`; hỏi "Mỗi năm nhân viên được nghỉ phép bao nhiêu ngày?" → câu trả lời có trích dẫn.
+
+**Kiểm lại 21/11/2026 (bản deploy, `ptit`, tạm bật trợ lý ở gói *Tiêu chuẩn* rồi tắt lại):** **đã hết** — nhóm backend đã đặt khoá thật vào Secret và triển khai ảnh có bản sửa.
+- `sflow-rag` nhận gói mới ngay (dưới 1 giây).
+- Tải *Quy chế nghỉ phép 2026.pdf* → `INDEXED`, 14 đoạn, lần thử đầu.
+- "Mỗi năm nhân viên được nghỉ phép bao nhiêu ngày?" → trả lời đúng (14 ngày làm việc, cộng 1 ngày mỗi 5 năm) kèm trích dẫn `[1]`, 1,9 giây.
+- "Thời tiết Hà Nội hôm nay thế nào?" → từ chối đúng (`MSG-123`), 1,3 giây.
+- Ba câu tra đơn chọn đúng hàm (chi tiết đơn, việc chờ tôi, đơn của tôi), 2,1 – 2,3 giây; câu theo mã đơn vướng RBE-21.
+- Mức dùng ghi 6 lượt gọi, 14 đoạn, 15.514 token, chế độ khoá nền tảng.
+- Đã xoá tài liệu, phiên hỏi đáp thử và trả gói *Tiêu chuẩn* về tắt trợ lý (`/api/t/ai/*` lại trả `403 MSG-31`).
 
 ---
 
@@ -517,4 +534,4 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 05/11/2026 — Bản đầu: đối chiếu backend `c712d1d` với hợp đồng tích hợp `rag-service`, 17 việc RBE-01 → RBE-17, phần `rag-service` đã chỉnh, cách kiểm lại. Cùng ngày, soát lại từng mục hợp đồng: thêm RBE-18 (mã tương quan); RBE-02 thêm rủi ro bảng tenant ở schema `public` và quyền tạo bảng của tài khoản tenant; RBE-03 thêm `rag_schema_version`, `sflow_vi`; RBE-05 thêm quy tắc trạng thái, nguồn cờ trợ lý, mục tiêu 200 ms; sửa RBE-10 (cờ trợ lý đọc `features_json.ai`); RBE-13 lưu ý khoá phiên bản mẫu đơn. · v1.1 — 06/11/2026 — Kiểm lại với backend `main` `f9dee1e`: RBE-04 xong một phần, các việc chặn vẫn còn; thêm RBE-19 (đơn liên quan tới tôi trả 500); `rag-service` chỉnh `meta.sort` và thêm cổng thử giao diện ở backend giả lập. · v1.2 — 15/11/2026 — Kiểm lại với backend `main` `d2936dc` và bản deploy: 9 việc đã hết, 6 việc đã có trong mã chờ gọi thật, 2 việc chờ có đơn, RBE-05 và RBE-14 còn một phần; thêm RBE-20 (CSDL riêng của doanh nghiệp thiếu `vector`, `unaccent`). · v1.3 — 16/11/2026 — Đối chiếu lại sau khi thu gọn phạm vi đặc tả: lời gọi của `rag-service` không chạm phần đã gỡ, không thêm việc RBE; danh mục quyền còn 37. · v1.4 — 19/11/2026 — Kiểm lại với backend `7d6b13f`, `79e032c` và bản deploy: RBE-03, 05, 06, 09, 11, 13, 14, 20 đã hết, RBE-07, 08 hết phần gọi được, RBE-11 còn thiếu `form.category` ở chi tiết đơn; RBE-23 chẩn đoán là pod không ra được Internet; thêm RBE-21 (định dạng mã đơn), RBE-22 (manifest `rag-service` chưa đưa vào repo backend), RBE-23 (bản deploy không gọi được Gemini — chặn hỏi đáp và đánh chỉ mục). · v1.5 — 21/11/2026 — RBE-23 ghi đúng nguyên nhân theo nhật ký pod của nhóm backend (`gemini-embedding-2` từ chối `task_type`, Secret khoá Gemini là chuỗi giữ chỗ) — mã đã sửa, chờ đặt khoá thật và triển khai; thêm kết quả kiểm E2E 18/11 của nhóm backend (RBE-20 chạy trên `ptit`).
+**Lịch sử phiên bản:** v1.0 — 05/11/2026 — Bản đầu: đối chiếu backend `c712d1d` với hợp đồng tích hợp `rag-service`, 17 việc RBE-01 → RBE-17, phần `rag-service` đã chỉnh, cách kiểm lại. Cùng ngày, soát lại từng mục hợp đồng: thêm RBE-18 (mã tương quan); RBE-02 thêm rủi ro bảng tenant ở schema `public` và quyền tạo bảng của tài khoản tenant; RBE-03 thêm `rag_schema_version`, `sflow_vi`; RBE-05 thêm quy tắc trạng thái, nguồn cờ trợ lý, mục tiêu 200 ms; sửa RBE-10 (cờ trợ lý đọc `features_json.ai`); RBE-13 lưu ý khoá phiên bản mẫu đơn. · v1.1 — 06/11/2026 — Kiểm lại với backend `main` `f9dee1e`: RBE-04 xong một phần, các việc chặn vẫn còn; thêm RBE-19 (đơn liên quan tới tôi trả 500); `rag-service` chỉnh `meta.sort` và thêm cổng thử giao diện ở backend giả lập. · v1.2 — 15/11/2026 — Kiểm lại với backend `main` `d2936dc` và bản deploy: 9 việc đã hết, 6 việc đã có trong mã chờ gọi thật, 2 việc chờ có đơn, RBE-05 và RBE-14 còn một phần; thêm RBE-20 (CSDL riêng của doanh nghiệp thiếu `vector`, `unaccent`). · v1.3 — 16/11/2026 — Đối chiếu lại sau khi thu gọn phạm vi đặc tả: lời gọi của `rag-service` không chạm phần đã gỡ, không thêm việc RBE; danh mục quyền còn 37. · v1.4 — 19/11/2026 — Kiểm lại với backend `7d6b13f`, `79e032c` và bản deploy: RBE-03, 05, 06, 09, 11, 13, 14, 20 đã hết, RBE-07, 08 hết phần gọi được, RBE-11 còn thiếu `form.category` ở chi tiết đơn; RBE-23 chẩn đoán là pod không ra được Internet; thêm RBE-21 (định dạng mã đơn), RBE-22 (manifest `rag-service` chưa đưa vào repo backend), RBE-23 (bản deploy không gọi được Gemini — chặn hỏi đáp và đánh chỉ mục). · v1.5 — 21/11/2026 — RBE-23 ghi đúng nguyên nhân theo nhật ký pod của nhóm backend (`gemini-embedding-2` từ chối `task_type`, Secret khoá Gemini là chuỗi giữ chỗ) — mã đã sửa, chờ đặt khoá thật và triển khai; thêm kết quả kiểm E2E 18/11 của nhóm backend (RBE-20 chạy trên `ptit`). · v1.6 — 21/11/2026 — RBE-22, RBE-23 đã hết: manifest `rag-service` đủ trong repo backend, khoá Gemini thật đã đặt — trợ lý trên bản deploy đánh chỉ mục và trả lời kèm trích dẫn; RBE-21 còn.
