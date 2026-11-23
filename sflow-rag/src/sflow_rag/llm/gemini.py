@@ -102,11 +102,15 @@ def _embedding_2_input(text: str, task_type: str) -> str:
 class GeminiChatProvider:
     """Trả lời bằng một khoá Gemini. An toàn đa luồng."""
 
-    def __init__(self, api_key: str, model: str, http_client: httpx.Client | None = None) -> None:
-        """`http_client` chỉ để kiểm thử gắn bộ trả lời giả; chạy thật để trống."""
+    def __init__(
+        self, api_key: str, model: str, http_client: httpx.Client | None = None, thinking_level: str | None = None
+    ) -> None:
+        """`http_client` chỉ để kiểm thử gắn bộ trả lời giả; chạy thật để trống. `thinking_level` (`minimal`, `low`,
+        `medium`, `high`) đặt mức suy nghĩ của mô hình có suy nghĩ; `None` = mặc định của mô hình."""
         options = types.HttpOptions(timeout=CHAT_TIMEOUT_MS, httpx_client=http_client)
         self._client = genai.Client(api_key=api_key, http_options=options)
         self._model = model
+        self._thinking_level = thinking_level
 
     @property
     def model_id(self) -> str:
@@ -123,6 +127,10 @@ class GeminiChatProvider:
         config = types.GenerateContentConfig(
             system_instruction=system, max_output_tokens=MAX_OUTPUT_TOKENS, temperature=CHAT_TEMPERATURE
         )
+        if self._thinking_level is not None:
+            config.thinking_config = types.ThinkingConfig(
+                thinking_level=types.ThinkingLevel(self._thinking_level.upper())
+            )
         if functions is not None:
             contents.extend(_round_contents(functions))
             config.tools = [types.Tool(function_declarations=[_declaration(spec) for spec in functions.specs])]

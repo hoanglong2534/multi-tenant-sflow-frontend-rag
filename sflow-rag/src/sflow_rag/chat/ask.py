@@ -1,6 +1,7 @@
 """Luồng hỏi trợ lý: kiểm câu hỏi → câu chào, câu nhờ làm thay trả câu cố định → giữ chỗ lượt hỏi (khoá nền tảng) →
 ghi câu hỏi → truy xuất có lọc quyền → mô hình trả lời, có thể qua tối đa hai vòng gọi hàm tra cứu đơn → lọc định dạng
-→ hậu kiểm trích dẫn → ghi câu trả lời kèm bản chụp nguồn, hàm đã gọi và các mã đơn nhắc tới.
+→ sửa số trích dẫn trỏ nhầm đoạn → hậu kiểm trích dẫn → ghi câu trả lời kèm bản chụp nguồn, hàm đã gọi và các mã đơn
+nhắc tới.
 
 Danh tính và quyền của người hỏi luôn lấy từ mã thông báo, không bao giờ từ nội dung câu hỏi; hàm tra cứu đơn gọi API
 đơn bằng chính mã thông báo đó. Câu hỏi được xác nhận vào CSDL trước khi gọi mô hình, để mô hình lỗi thì câu hỏi vẫn còn
@@ -32,6 +33,7 @@ from sflow_rag.llm.chat import ChatReply, FunctionOptions, FunctionRound
 from sflow_rag.llm.embedding import LlmPermanentError, LlmTemporaryError
 from sflow_rag.llm.keys import ModelSet
 from sflow_rag.retrieval.citation import check_citations
+from sflow_rag.retrieval.citation_support import align_citations
 from sflow_rag.retrieval.retriever import RetrievalResult
 from sflow_rag.tenancy.pools import TenantConnection
 from sflow_rag.tools.declarations import TICKET_FUNCTIONS
@@ -195,9 +197,14 @@ def _answer(turn: _Turn) -> MessageRecord:
     previous = repository.previous_question(turn.connection, turn.session.id, turn.question.id)
     search_text = retrieval_text(turn.question.content, previous)
     result = _retrieve(turn, search_text)
+    if not result.grounded and search_text != turn.question.content:
+        # Câu nối tiếp được ghép với câu trước để hiểu "còn … thì sao"; câu trước không liên quan (ví dụ "1 + 1 bằng
+        # mấy") thì phần ghép làm loãng câu hỏi — tìm lại bằng chính câu hỏi này
+        result = _retrieve(turn, turn.question.content)
     chunks = result.chunks if result.grounded else []
     conversation = _converse(turn, chunks)
-    checked = check_citations(sanitize_answer(conversation.text), len(chunks))
+    aligned = align_citations(sanitize_answer(conversation.text), [chunk.content for chunk in chunks])
+    checked = check_citations(aligned, len(chunks))
     function = next((outcome.function for outcome in conversation.outcomes if outcome.function is not None), None)
     if checked.text.strip() == "" or (function is None and not checked.has_citation):
         return _save_refusal(turn)

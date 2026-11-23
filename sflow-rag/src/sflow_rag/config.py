@@ -93,6 +93,9 @@ class Settings(BaseSettings):
     )
     embedding_model: str = Field(default="gemini-embedding-2", description="Mô hình nhúng của Gemini")
     chat_model: str = Field(default="gemini-flash-lite-latest", description="Mô hình trả lời của Gemini")
+    chat_thinking_level: str | None = Field(
+        default=None, description="Mức suy nghĩ của mô hình trả lời: minimal, low, medium, high; trống = mặc định"
+    )
     ai_daily_call_cap: int = Field(
         default=800,
         ge=1,

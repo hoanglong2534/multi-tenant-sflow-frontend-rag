@@ -163,7 +163,9 @@ def build_chat_model(settings: Settings) -> ChatProvider:
     """Mô hình trả lời theo cấu hình: Gemini bằng khoá nền tảng, hoặc bộ giả khi máy phát triển chưa có khoá."""
     if settings.resolved_llm_provider() is LlmProvider.FAKE or settings.gemini_api_key is None:
         return FakeChatProvider()
-    return GeminiChatProvider(settings.gemini_api_key.get_secret_value(), settings.chat_model)
+    return GeminiChatProvider(
+        settings.gemini_api_key.get_secret_value(), settings.chat_model, thinking_level=settings.chat_thinking_level
+    )
 
 
 def build_keyed_models(settings: Settings, platform_models: ModelPair) -> Callable[[str], ModelPair]:
@@ -181,7 +183,9 @@ def build_keyed_models(settings: Settings, platform_models: ModelPair) -> Callab
 
     def gemini_for_key(api_key: str) -> ModelPair:
         embedder = GeminiEmbeddingProvider(api_key, settings.embedding_model)
-        return ModelPair(embedder, GeminiChatProvider(api_key, settings.chat_model))
+        return ModelPair(
+            embedder, GeminiChatProvider(api_key, settings.chat_model, thinking_level=settings.chat_thinking_level)
+        )
 
     return gemini_for_key
 

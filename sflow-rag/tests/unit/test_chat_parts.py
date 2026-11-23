@@ -114,6 +114,12 @@ def test_lich_su_gui_mo_hinh_chi_6_tin_cuoi() -> None:
     assert history[1].role is ChatRole.MODEL
 
 
+def test_lich_su_bo_dau_trich_dan_cu_cua_tro_ly_giu_nguyen_cau_hoi() -> None:
+    """Số [n] của câu trả lời cũ trỏ đoạn của lượt trước — bỏ đi; câu hỏi của người dùng giữ nguyên chữ."""
+    history = build_history([("USER", "Mục [1] nói gì?"), ("ASSISTANT", "Được nghỉ 14 ngày [1][2]. Thêm 1 ngày [3].")])
+    assert [turn.text for turn in history] == ["Mục [1] nói gì?", "Được nghỉ 14 ngày. Thêm 1 ngày."]
+
+
 @pytest.mark.parametrize(
     ("question", "expected"),
     [

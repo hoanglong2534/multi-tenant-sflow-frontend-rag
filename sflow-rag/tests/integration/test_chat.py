@@ -18,6 +18,7 @@ from sflow_rag.llm.daily_cap import DailyCallCap
 from sflow_rag.llm.embedding import LlmPermanentError, LlmTemporaryError
 from sflow_rag.llm.fake import FakeChatProvider, FakeEmbeddingProvider
 from sflow_rag.main import create_app
+from sflow_rag.retrieval.retriever import RetrievalResult
 from sflow_rag.storage.file_store import FileStore
 from tests.conftest import BuiltFiles
 from tests.db_server import DbServer
@@ -424,6 +425,34 @@ def test_lich_su_gui_kem_va_cau_noi_tiep(client: TestClient, context: AppContext
     history = _model(context).last_history
     assert history[0].text == LEAVE_QUESTION
     assert len(history) == 2
+    leave_id = library.document_id("minhlong", "quy-che-nghi-phep")
+    assert any(source["documentId"] == leave_id for source in body["data"]["answer"]["sources"])
+
+
+def test_cau_noi_tiep_sau_cau_khong_lien_quan_van_tim_dung_tai_lieu(
+    client: TestClient, context: AppContext, library: Library, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Câu ghép với câu trước không đạt ngưỡng (câu trước không liên quan làm loãng) → tìm lại bằng chính câu hỏi nối
+    tiếp và trả lời có nguồn."""
+    previous = "Thời tiết Hà Nội hôm nay thế nào?"
+    follow_up = "Vậy nghỉ phép năm thì sao?"
+    session_id = _new_session(client)
+    _ask(client, session_id, previous)
+    real_retrieve = context.retriever.retrieve
+    searched: list[str] = []
+
+    def retrieve(connection: Any, profile: Any, question: str, embedder: Any = None) -> RetrievalResult:
+        searched.append(question)
+        result = real_retrieve(connection, profile, question, embedder)
+        if previous in question:  # câu ghép: giả như bị loãng, không đạt ngưỡng
+            return RetrievalResult([], 0.1, result.threshold, result.query_tokens)
+        return result
+
+    monkeypatch.setattr(context.retriever, "retrieve", retrieve)
+    status_code, body = _ask(client, session_id, follow_up)
+    assert status_code == 200, body
+    assert searched == [f"{previous} {follow_up}", follow_up]
+    assert body["data"]["answer"]["answerKind"] == "SOURCED"
     leave_id = library.document_id("minhlong", "quy-che-nghi-phep")
     assert any(source["documentId"] == leave_id for source in body["data"]["answer"]["sources"])
 
