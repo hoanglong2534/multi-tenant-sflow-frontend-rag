@@ -21,7 +21,7 @@ from sflow_rag.llm.chat import FunctionCall, FunctionOptions, FunctionRound
 from sflow_rag.llm.fake import FakeChatProvider
 from sflow_rag.llm.gemini import GeminiChatProvider
 from sflow_rag.tools.declarations import TICKET_FUNCTIONS, TicketFunction
-from sflow_rag.tools.runner import TicketLookup
+from sflow_rag.tools.runner import TICKET_CODE, TicketLookup
 from tests.conftest import TEST_INTERNAL_TOKEN
 from tests.support import sign_token
 
@@ -171,6 +171,37 @@ def test_truong_nhom_xem_chi_tiet_don_cua_nhan_vien_nhom_minh(ticket_client: Tic
 
 
 @pytest.mark.parametrize(
+    "code",
+    [
+        "NGHI_PHEP-202611-0001",
+        "NGHI-PHEP-202611-0001",
+        "2026_X-202611-0001",
+        "qa-test-1551-202611-0001",
+        "AB-202611-9999",
+    ],
+)
+def test_khuon_ma_don_nhan_moi_ma_mau_hop_le(code: str) -> None:
+    """Mã mẫu đơn được chứa gạch nối, gạch dưới, bắt đầu bằng chữ số — nhận đúng như service mẫu đơn cho phép."""
+    assert TICKET_CODE.match(code) is not None
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "TK-2026-000013",
+        "X-202611-0001",
+        "-202611-0001",
+        "NGHI PHEP-202611-0001",
+        "NGHI_PHEP-2026-0001",
+        "A" * 31 + "-202611-0001",
+    ],
+)
+def test_khuon_ma_don_tu_choi_ma_sai_dang(code: str) -> None:
+    """Mã thiếu khúc tháng 6 chữ số, mã mẫu một ký tự, quá 30 ký tự hoặc có khoảng trắng đều không phải mã đơn."""
+    assert TICKET_CODE.match(code) is None
+
+
+@pytest.mark.parametrize(
     "arguments", [{}, {"ticketCode": 42}, {"ticketCode": "không phải mã"}, {"ticketCode": "X-1-2"}]
 )
 def test_ma_don_sai_dang_tra_rong(ticket_client: TicketClient, arguments: dict[str, object]) -> None:
@@ -242,6 +273,7 @@ def test_nhan_cau_nho_lam_thay(question: str, expected: bool) -> None:
     ("question", "function"),
     [
         ("Đơn NGHI_PHEP-202610-0001 tới đâu rồi?", "TICKET_DETAIL"),
+        ("Đơn NGHI-PHEP-202611-0001 đang ở bước nào?", "TICKET_DETAIL"),
         ("Có việc gì đang chờ tôi duyệt không?", "MY_PENDING_STEPS"),
         ("Đơn của nhân viên phòng tôi thế nào?", "DEPARTMENT_TICKETS"),
         ("Đơn của tôi đã duyệt chưa?", "MY_TICKETS"),

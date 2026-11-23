@@ -21,8 +21,9 @@ class TicketFunction(StrEnum):
 TICKET_STATUSES = ("DRAFT", "PENDING", "REVISION_REQUESTED", "APPROVED", "REJECTED", "CANCELLED", "RECALLED")
 """Bảy trạng thái đơn mô hình được dùng để lọc."""
 
-TICKET_CODE_PATTERN = r"^[A-Za-z][A-Za-z0-9_]*-[0-9]{6}-[0-9]{4}$"
-"""Mã đơn dạng `<MÃ_MẪU>-<yyyyMM>-<4 chữ số>`."""
+TICKET_CODE_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9_-]{1,29}-[0-9]{6}-[0-9]{4}$"
+"""Mã đơn dạng `<MÃ_MẪU>-<yyyyMM>-<4 chữ số>`. Mã mẫu theo đúng luật của service mẫu đơn: 2–30 ký tự chữ, số, `_`, `-`,
+được bắt đầu bằng chữ số — ví dụ `NGHI-PHEP-202611-0001`."""
 
 _STATUS_FILTER = {
     "type": "array",

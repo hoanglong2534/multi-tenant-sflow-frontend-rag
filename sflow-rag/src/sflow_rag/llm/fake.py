@@ -173,8 +173,8 @@ class FakeChatProvider:
         return ChatReply(text=text, input_tokens=tokens_in, output_tokens=len(text) // CHARS_PER_TOKEN)
 
 
-TICKET_CODE = re.compile(r"\b[A-Z][A-Z0-9_]*-\d{6}-\d{4}\b", re.IGNORECASE)
-"""Mã đơn dạng `<MÃ_MẪU>-<yyyyMM>-<4 chữ số>`."""
+TICKET_CODE = re.compile(r"\b[A-Z0-9][A-Z0-9_-]{1,29}-\d{6}-\d{4}\b", re.IGNORECASE)
+"""Mã đơn dạng `<MÃ_MẪU>-<yyyyMM>-<4 chữ số>`; mã mẫu có thể chứa `-` và bắt đầu bằng chữ số."""
 
 PENDING_PHRASES = ("cho toi xu ly", "cho toi duyet", "viec dang cho", "viec cho toi", "can toi duyet", "dang cho toi")
 """Cụm (đã bỏ dấu) của câu hỏi việc đang chờ mình."""
