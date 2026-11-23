@@ -15,6 +15,7 @@ import pytest
 
 from dev.be_stub.seed import load_seed
 from eval.environment import EvalEnv
+from eval.judge import Judge, Verdict
 from eval.metrics import percentile
 from eval.pacing import total_wait_seconds
 from eval.report import Report
@@ -54,13 +55,23 @@ class AnswerRun:
     """Kết quả mọi câu hỏi."""
 
     results: dict[str, AnswerResult]
+    verdicts: dict[str, Verdict]
+    """Kết quả chấm của câu có đáp án được trả lời có nguồn — rỗng khi không chọn mô hình chấm."""
 
 
 @pytest.fixture(scope="session")
-def answer_run(eval_env: EvalEnv, retrieval_run: RetrievalRun, report: Report) -> AnswerRun:
-    """Hỏi lần lượt mọi câu vàng (câu nối tiếp hỏi trong cùng phiên với câu trước) ở ngưỡng đã chọn."""
+def answer_run(
+    eval_env: EvalEnv,
+    retrieval_run: RetrievalRun,
+    report: Report,
+    judge: Judge | None,
+    answer_threshold: float | None,
+) -> AnswerRun:
+    """Hỏi lần lượt mọi câu vàng (câu nối tiếp hỏi trong cùng phiên với câu trước) ở ngưỡng đặt tay hoặc ngưỡng quét;
+    có mô hình chấm thì chấm các câu có đáp án được trả lời có nguồn."""
     context = eval_env.context
-    settings = RetrievalSettings(top_k=5, candidates=20, min_similarity=retrieval_run.chosen_threshold, hybrid=False)
+    threshold = retrieval_run.chosen_threshold if answer_threshold is None else answer_threshold
+    settings = RetrievalSettings(top_k=5, candidates=20, min_similarity=threshold, hybrid=False)
     context.retriever = Retriever(context.embedder, context.retriever.index_version, settings)
     sessions: dict[str, int] = {}
     results: dict[str, AnswerResult] = {}
@@ -68,9 +79,66 @@ def answer_run(eval_env: EvalEnv, retrieval_run: RetrievalRun, report: Report) -
         session_id = sessions.get(question.follows_up or "") or _new_session(eval_env, question)
         sessions[question.id] = session_id
         results[question.id] = _ask(eval_env, question, session_id)
-    run = AnswerRun(results)
-    _report(eval_env, run, retrieval_run.chosen_threshold, report)
+    verdicts = {} if judge is None else _grade(judge, results)
+    run = AnswerRun(results, verdicts)
+    _report(eval_env, run, threshold, report)
+    if judge is not None:
+        _report_judged(run, judge, report)
     return run
+
+
+def _grade(judge: Judge, results: dict[str, AnswerResult]) -> dict[str, Verdict]:
+    """Chấm mọi câu có ý chính kỳ vọng mà trợ lý trả lời có nguồn."""
+    verdicts: dict[str, Verdict] = {}
+    for question_id, result in results.items():
+        expected = result.question.expected_answer
+        if expected is None or result.answer.get("answerKind") != "SOURCED":
+            continue
+        verdicts[question_id] = judge.grade(
+            result.question.question, expected, result.answer["content"], result.answer["sources"]
+        )
+    return verdicts
+
+
+def _report_judged(run: AnswerRun, judge: Judge, report: Report) -> None:
+    """Bảng chấm: đúng ý chính trên mọi câu có đáp án (bị từ chối tính là chưa đúng), tỉ lệ dấu `[n]` được đúng đoạn
+    chứng minh, và chi tiết từng câu có vấn đề."""
+    answerable = [item for item in run.results.values() if item.question.kind is QuestionKind.ANSWERABLE]
+    graded = [run.verdicts[item.question.id] for item in answerable if item.question.id in run.verdicts]
+    correct = sum(1 for verdict in graded if verdict.correctness == "CORRECT")
+    partial = sum(1 for verdict in graded if verdict.correctness == "PARTIAL")
+    all_verdicts = [verdict for verdict in run.verdicts.values() if verdict.correctness is not None]
+    marks = sum(verdict.marks for verdict in all_verdicts)
+    supported = sum(verdict.supported_marks for verdict in all_verdicts)
+    with_bad_mark = sum(1 for verdict in all_verdicts if verdict.marks and verdict.supported_marks < verdict.marks)
+    report.add(
+        "Chấm câu trả lời",
+        {
+            "mô hình chấm": judge.model,
+            "câu có đáp án": len(answerable),
+            "đúng đủ ý (trên mọi câu có đáp án)": _rate([True] * correct + [False] * (len(answerable) - correct)),
+            "đúng một phần": partial,
+            "dấu [n] được đúng đoạn chứng minh": supported / marks if marks else 0.0,
+            "dấu [n] đã chấm": marks,
+            "câu có ít nhất một dấu [n] sai": with_bad_mark,
+            "câu không chấm được": sum(1 for verdict in run.verdicts.values() if verdict.error),
+        },
+    )
+    rows = []
+    for question_id, verdict in run.verdicts.items():
+        wrong = [item for item in verdict.citations if item.get("supported") is not True]
+        if verdict.correctness == "CORRECT" and not wrong and not verdict.error:
+            continue
+        rows.append(
+            {
+                "câu": question_id,
+                "chấm": verdict.correctness,
+                "dấu sai": "; ".join(f"[{item.get('n')}] {str(item.get('claim'))[:80]}" for item in wrong),
+                "ghi chú": verdict.error,
+                "trả lời": " ".join(run.results[question_id].answer["content"].split())[:300],
+            }
+        )
+    report.add("Câu trả lời có vấn đề (mô hình chấm)", rows)
 
 
 def _new_session(env: EvalEnv, question: GoldenQuestion) -> int:

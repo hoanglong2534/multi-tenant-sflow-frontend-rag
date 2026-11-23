@@ -19,6 +19,7 @@ from psycopg import sql
 from dev.be_stub.app import create_stub_app
 from eval.bge_m3 import BgeM3EmbeddingProvider
 from eval.environment import EvalEnv
+from eval.judge import Judge
 from eval.pacing import PacedChat, PacedEmbedder
 from eval.report import Report
 from eval.retrieval_run import retrieval_run
@@ -55,8 +56,15 @@ RESULTS_DIR = Path(__file__).parent / "results"
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
-    """Tham số chọn bộ nhúng của lần đánh giá."""
+    """Tham số của lần đánh giá: bộ nhúng, mô hình trả lời, ngưỡng của luồng hỏi đáp, mô hình chấm, tên tệp kết quả."""
     parser.addoption("--embedder", default="fake", choices=EMBEDDERS, help="bộ nhúng đem đánh giá")
+    parser.addoption("--chat-model", default=GEMINI_CHAT_MODEL, help="mô hình trả lời (chỉ khi dùng Gemini)")
+    parser.addoption(
+        "--answer-threshold", type=float, default=None, help="ngưỡng của luồng hỏi đáp; trống = ngưỡng quét"
+    )
+    parser.addoption("--chat-thinking", default=None, help="mức suy nghĩ: minimal, low, medium, high")
+    parser.addoption("--judge-model", default=None, help="mô hình Gemini chấm câu trả lời; bỏ trống = không chấm")
+    parser.addoption("--run-name", default=None, help="tên tệp kết quả trong eval/results/; bỏ trống = tên bộ nhúng")
 
 
 @pytest.fixture(scope="session")
@@ -67,7 +75,24 @@ def embedder_name(request: pytest.FixtureRequest) -> str:
 
 
 @pytest.fixture(scope="session")
-def models(embedder_name: str) -> ModelPair:
+def judge(request: pytest.FixtureRequest) -> Judge | None:
+    """Mô hình chấm câu trả lời; `None` khi không chọn hoặc thiếu khoá."""
+    model: str | None = request.config.getoption("--judge-model")
+    key = os.environ.get("EVAL_GEMINI_API_KEY", "").strip()
+    if not model or not key:
+        return None
+    return Judge(key, model)
+
+
+@pytest.fixture(scope="session")
+def answer_threshold(request: pytest.FixtureRequest) -> float | None:
+    """Ngưỡng có căn cứ đặt tay cho luồng hỏi đáp; `None` thì dùng ngưỡng chọn từ phép quét truy xuất."""
+    value: float | None = request.config.getoption("--answer-threshold")
+    return value
+
+
+@pytest.fixture(scope="session")
+def models(embedder_name: str, request: pytest.FixtureRequest) -> ModelPair:
     """Bộ nhúng và mô hình trả lời của lần đánh giá. Chỉ Gemini có mô hình trả lời thật; còn lại dùng bộ giả."""
     if embedder_name == "bge-m3":
         return ModelPair(BgeM3EmbeddingProvider(), FakeChatProvider())
@@ -78,7 +103,13 @@ def models(embedder_name: str) -> ModelPair:
         # Giữ nhịp theo hạn mức gói miễn phí, gọi lại khi 429 / 503 — thời gian chờ được trừ khỏi số đo giây / câu
         return ModelPair(
             PacedEmbedder(GeminiEmbeddingProvider(key, GEMINI_EMBEDDING_MODEL)),
-            PacedChat(GeminiChatProvider(key, GEMINI_CHAT_MODEL)),
+            PacedChat(
+                GeminiChatProvider(
+                    key,
+                    request.config.getoption("--chat-model"),
+                    thinking_level=request.config.getoption("--chat-thinking"),
+                )
+            ),
         )
     return ModelPair(FakeEmbeddingProvider(), FakeChatProvider())
 
@@ -104,7 +135,7 @@ def eval_env(
 
 
 @pytest.fixture(scope="session")
-def report(embedder_name: str, models: ModelPair) -> Iterator[Report]:
+def report(embedder_name: str, models: ModelPair, request: pytest.FixtureRequest) -> Iterator[Report]:
     """Báo cáo của lần chạy — ghi ra tệp khi cả bộ chạy xong."""
     settings = get_settings()
     configuration = {
@@ -114,7 +145,7 @@ def report(embedder_name: str, models: ModelPair) -> Iterator[Report]:
         "topK": settings.retrieval_top_k,
         "candidates": settings.retrieval_candidates,
     }
-    collected = Report(embedder_name, configuration)
+    collected = Report(request.config.getoption("--run-name") or embedder_name, configuration)
     yield collected
     collected.write(RESULTS_DIR)
 
