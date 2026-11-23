@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Lỗi backend phát hiện khi kiểm thử tích hợp frontend ↔ backend `sflow.io.vn` |
-| **Phiên bản** | v1.10 |
-| **Ngày** | 21/11/2026 |
+| **Phiên bản** | v1.11 |
+| **Ngày** | 23/11/2026 |
 | **Trạng thái** | Draft — gửi nhóm backend |
 
 ## Mục lục
@@ -20,7 +20,7 @@
 
 ## 1. Phạm vi và môi trường
 
-Tài liệu gom kết quả của năm đợt kiểm thử.
+Tài liệu gom kết quả của bảy đợt kiểm thử.
 
 | | Đợt 1 — 04/11/2026 | Đợt 2 — 05/11/2026 | Đợt 3 — 06/11/2026 | Đợt 4 — 15/11/2026 |
 |---|---|---|---|---|
@@ -30,6 +30,7 @@ Tài liệu gom kết quả của năm đợt kiểm thử.
 
 - **Đợt 5 — 19/11/2026:** backend `main` commit `7d6b13f` (18/11/2026) cùng `79e032c` (19/11/2026, đọc trên GitHub), bản deploy chạy ảnh `2026.11.19.1`; frontend mới nhất ở máy (`npm run dev:http`). Kiểm lại các mục nhóm backend tự đóng ngày 19/11: gọi thẳng điểm cuối, so trường 23 điểm cuối đọc phía nền tảng và 54 điểm cuối đọc khu doanh nghiệp với kiểu frontend, mở 50 màn doanh nghiệp `ptit` (có đơn `TK-2026-000001` do nhóm backend tạo ngày 18/11) và F5 từng màn, tạm bật trợ lý cho gói *Tiêu chuẩn* để thử kho tri thức rồi trả lại. Tài khoản: `system_admin`; quản trị `ptit_admin` của `ptit` sau lần khởi tạo lại. Cùng ngày, **kiểm theo vai trò**: dựng trong `ptit` một đơn vị, hai chức danh (vai trò mặc định `MANAGER`, `STAFF`), ba nhân viên `QA_TEST_` (Trưởng phòng; Nhân viên gửi đơn; Nhân viên xử lý — cả hai nhân viên chỉ có quyền qua chức danh), một quy trình hai bước (Trưởng phòng duyệt → nhân viên thực hiện, chia đều) và một mẫu đơn; gửi ba đơn, thử duyệt, uỷ quyền, ghi đè người xử lý, yêu cầu hiệu chỉnh → gửi lại → từ chối, thu hồi; mở 23 màn bằng từng vai qua giao diện (`npm run dev:http`); gọi các điểm cuối đọc bằng tài khoản nhân viên để soát quyền.
 - **Đợt 6 — 21/11/2026:** backend `main` commit `d6c591c` (20/11/2026, đọc trên GitHub), bản deploy đang chạy; frontend mới nhất ở máy (`npm run dev:http`). Kiểm lại **toàn bộ** BE-01 → BE-78, không dựa vào trạng thái đã ghi: soát tĩnh 244 lời gọi của giao diện (219 tới service Java khớp controller và luật Traefik); gọi thật đủ 108 điểm cuối đọc với khoá thật và so trường với kiểu frontend; mọi thao tác ghi phía nền tảng và phía doanh nghiệp trên dữ liệu `QA_TEST_`; luồng đơn theo bốn vai (quản trị doanh nghiệp, Trưởng phòng, hai nhân viên — quyền nhận qua chức danh): gửi, duyệt, yêu cầu hiệu chỉnh, gửi lại, từ chối, thu hồi, tự huỷ, uỷ quyền, ghi đè người xử lý, chuyển tiếp, tệp đính kèm; mở mọi tuyến của 65 màn với bốn vai (quản trị nền tảng, quản trị doanh nghiệp, Trưởng phòng, nhân viên) và xem ảnh. Không làm: khởi tạo doanh nghiệp mới (dựng cả một cụm CSDL trên máy chạy cụm), phục hồi và nâng cấp cấu trúc trên `ptit`. Cụm ngắt từ 05:32 tới 08:08 UTC; sau khi bật lại, quét lại 108 điểm cuối đọc cho kết quả y hệt.
+- **Đợt 7 — 23/11/2026:** backend `main` commit `6d83ae1` (22/11/2026; bốn commit sau `d6c591c`: `d89ba06` migration V15, V16 và lỗi 401, `69c3a9d` xác thực / tổ chức / mẫu đơn, `40725d1` đơn / quy trình / uỷ quyền / nhật ký, `6d83ae1` thư); bản deploy đã chạy mã này (`GET /api/admin/schema/versions` báo đích `16`, `ptit` ở `16`). Hai bước: (1) đọc toàn bộ thay đổi của bốn commit và đối chiếu với từng lỗi còn mở; (2) gọi thật trên `ptit` bằng dữ liệu `QA_TEST_` — hai đơn vị, ba chức danh, ba vai trò, năm nhân viên (Trưởng phòng, Phó phòng, ba nhân viên; quyền qua chức danh), ba quy trình, ba mẫu đơn — và phía nền tảng; trợ lý hỏi thật (gói *Chuyên nghiệp* của `ptit` có trợ lý). Nhánh `long/refactor-jpa` (đổi JDBC sang JPA, chưa gộp) không soát. Luồng duyệt / từ chối / chuyển tiếp / dòng thời gian **không chạy được trên bản deploy** vì không mẫu đơn mới nào xuất bản được (BE-98) và mọi lần gửi đơn trả 500 (BE-97) — các mục đó ghi theo đọc mã.
 - **Tài khoản kiểm:** `system_admin` (quản trị nền tảng) ở đợt 1, 2, 4; `admin` — quản trị doanh nghiệp `bcphong` (gói *Doanh nghiệp*, đủ 39 quyền) ở đợt 3. Đợt 4 dùng doanh nghiệp `ptit` (gói *Tiêu chuẩn*) với ba vai: `ptit_admin` (quản trị doanh nghiệp), `long` (trưởng phòng, vai trò `MANAGER`), `phong` (nhân viên, vai trò `STAFF` qua chức danh), cộng hai nhân viên QA tạo trong đợt. `bcphong` không còn sau lần dựng lại dữ liệu.
 - **Ghi nhận trong lúc kiểm:** lỗi console, request 4xx/5xx, request gửi trùng, request chậm hơn 2 giây.
 - **Đường dẫn tệp và số dòng của backend** ở BE-01 → BE-36 tính theo commit `c712d1d`; ở BE-37 → BE-48 tính theo commit `f9dee1e`; ở BE-49 → BE-64 và các dòng *Kiểm lại 15/11/2026* tính theo commit `d2936dc`.
@@ -45,14 +46,14 @@ Tài liệu gom kết quả của năm đợt kiểm thử.
 
 | Mức độ | Quản trị nền tảng | Khu doanh nghiệp | Chung | Tổng |
 |---|---:|---:|---:|---:|
-| Critical | 1 | 7 | 0 | **8** |
+| Critical | 1 | 9 | 0 | **10** |
 | High | 13 | 17 | 1 | **31** |
-| Medium | 11 | 14 | 7 | **32** |
+| Medium | 11 | 16 | 7 | **34** |
 | Low | 9 | 8 | 5 | **22** |
 | Info | 0 | 1 | 2 | **3** |
-| **Tổng** | **34** | **47** | **15** | **96** |
+| **Tổng** | **34** | **51** | **15** | **100** |
 
-Đếm mọi mã đã cấp BE-01 → BE-96, kể cả mã đã hết hoặc bỏ.
+Đếm mọi mã đã cấp BE-01 → BE-100, kể cả mã đã hết hoặc bỏ.
 
 **Bảng lịch sử sau kiểm lại 15/11/2026** (backend `d2936dc`; không phản ánh các thay đổi mã nguồn sau mốc này):
 
@@ -123,24 +124,6 @@ Backend `d6c591c`, bản deploy. Mỗi mục được gọi lại bằng điểm
 | Đạt phần gọi được | 2 | BE-25 *(trừ sao lưu — BE-06)*, BE-26 *(`mailSent: true`; không xem được hộp thư `example.com`)* |
 | Còn hoặc còn một phần | 18 | BE-06, BE-10, BE-11, BE-17, BE-18, BE-28, BE-55, BE-66 → BE-70, BE-72 → BE-77 |
 | Phần 1 hết, phần 2 còn | 1 | BE-78 |
-| BE-79 | High | BE | Nền tảng | Doanh nghiệp đã chấm dứt chuyển lại được về *Đang hoạt động* | Mới (21/11) |
-| BE-80 | High | BE | Nền tảng | Hoá đơn đã huỷ vẫn đánh dấu đã thu được, kỳ hợp đồng được gia hạn theo | Mới (21/11) |
-| BE-81 | High | BE · Hợp đồng | Nền tảng | Trang thanh toán công khai không dùng được: liên kết không có chữ ký, tạo giao dịch đòi đăng nhập | Mới (21/11) |
-| BE-82 | High | BE | Doanh nghiệp | Chuyển tiếp bước luôn trả 500 | Mới (21/11) |
-| BE-83 | High | BE | Doanh nghiệp | Quy trình nhận quá 7 bước | Mới (21/11) |
-| BE-84 | High | BE · Hợp đồng | Doanh nghiệp | Nhập nhân viên hàng loạt hỏng: tệp mẫu là JSON, xem trước trả 500 | Mới (21/11) |
-| BE-85 | Medium | BE | Doanh nghiệp | Tạo vai trò, chức danh, quy trình trùng mã trả 500 | Mới (21/11) |
-| BE-86 | Medium | BE | Doanh nghiệp | Vai trò nhận mã quyền không tồn tại | Mới (21/11) |
-| BE-87 | Medium | BE | Doanh nghiệp | Tải ảnh đại diện luôn trả 500 | Mới (21/11) |
-| BE-88 | Medium | BE | Doanh nghiệp | Tệp đính kèm vượt cỡ trả 500 thay vì 400 `MSG-84` | Mới (21/11) |
-| BE-89 | Medium | BE | Doanh nghiệp | Nhật ký doanh nghiệp thiếu phần lớn thao tác | Mới (21/11) |
-| BE-90 | Medium | BE · Hợp đồng | Doanh nghiệp | Dòng thời gian của đơn thiếu các sự kiện gửi, thu hồi, hiệu chỉnh, từ chối | Mới (21/11) |
-| BE-91 | Low | BE | Doanh nghiệp | `allowedActions` lặp `APPROVE`; đơn đã thu hồi báo `RESUBMIT` nhưng thao tác 409 | Mới (21/11) |
-| BE-92 | Medium | BE | Doanh nghiệp | Xuất dữ liệu cá nhân chỉ có hồ sơ | Mới (21/11) |
-| BE-93 | Low | BE | Doanh nghiệp | Bảng điều khiển luôn báo chưa xuất bản quy trình | Mới (21/11) |
-| BE-94 | Low | BE | Doanh nghiệp | Hồ sơ nhận ngày sinh tương lai; vài câu báo lỗi nêu sai đối tượng | Mới (21/11) |
-| BE-95 | Low | BE | Nền tảng | Danh sách hoá đơn lọc theo doanh nghiệp: số tổng vẫn tính mọi doanh nghiệp | Mới (21/11) |
-| BE-96 | Medium | Bảo mật | Chung | Mật khẩu thật của ba tài khoản quản trị nằm trong `THONG_TIN_DANG_NHAP.md` của repo | Mới (21/11) |
 | Không kiểm được | 3 | BE-07, BE-23 *(sao lưu hỏng — BE-06)*, BE-14 *(không có doanh nghiệp khởi tạo lỗi)* |
 | Không tái hiện | 1 | BE-71 *(35/35 lần đăng nhập trả 200, cả sau khi cụm khởi động lại)* |
 | Repo đã khớp bản deploy, chưa có lớp chặn | 1 | BE-60 |
@@ -150,22 +133,39 @@ Backend `d6c591c`, bản deploy. Mỗi mục được gọi lại bằng điểm
 
 Nặng nhất trong lỗi mới: doanh nghiệp đã chấm dứt mở lại được (BE-79); hoá đơn đã huỷ vẫn đánh dấu đã thu và gia hạn kỳ (BE-80); trang thanh toán công khai không dùng được (BE-81); chuyển tiếp bước trả 500 (BE-82); quy trình nhận quá 7 bước (BE-83); nhập nhân viên hàng loạt hỏng (BE-84); mật khẩu thật nằm trong repo (BE-96).
 
+### 2.1.5. Kiểm lại ngày 23/11/2026
+
+Backend `6d83ae1`, bản deploy. Mỗi mục được đọc mã và gọi lại bằng điểm cuối thật khi gọi được. Lỗi nhỏ, giao diện tự chịu được, ghi ở hàng *Bỏ qua* — không đòi backend sửa.
+
+| Trạng thái sau 23/11 | Số lỗi | Mã |
+|---|---:|---|
+| Đã hết — kiểm trên bản deploy đạt | 17 | BE-28, BE-67, BE-70, BE-72, BE-77, BE-78, BE-79, BE-83, BE-84, BE-85, BE-86, BE-89 *(phần gọi được)*, BE-93, BE-94, BE-95; BE-75 *(phần uỷ quyền — phần trả bước, ghi đè chờ kiểm)*; BE-68 *(kiểm điều kiện xuất bản, kiểm quy trình, tham chiếu trường — lịch sử phiên bản, dòng thời gian chờ kiểm)* |
+| Đã sửa trong mã — **chưa kiểm được** vì không gửi được đơn (BE-97, BE-98) hoặc không lập được hoá đơn (BE-81) | 5 | BE-66, BE-69, BE-80, BE-82, BE-91 |
+| Còn hoặc lỗi mới trong chính bản sửa | 8 | BE-73 *(một quy trình chỉ gắn một mẫu đơn; sửa bản đã xuất bản kèm quy trình trả 409)*, BE-74 *(giao người cho mọi bước ngay lúc gửi)*, BE-76 *(thông báo lúc gửi ghi "đang là nháp", mã `#id`)*, BE-81 *(ký liên kết bằng khoá rỗng → 500; lập hoá đơn cũng 500)*, BE-87 + BE-88 *(tệp trên 1 MB trả 500)*, BE-90 *(mọi lần duyệt ghi thành yêu cầu hiệu chỉnh)*, BE-92 *(xuất dữ liệu cá nhân 500)* |
+| Không đổi | 12 | BE-06 *(danh sách sao lưu 500)*, BE-07, BE-23 *(không kiểm được — BE-06)*, BE-10 *(0/50 dòng có `targetType`)*, BE-17 *(`userCount` 8 / `null` / 16)*, BE-18 *(lọc gói bị bỏ qua, hết 500)*, BE-30, BE-31, BE-32, BE-35, BE-60, BE-96 *(tệp mật khẩu còn ở gốc repo)* |
+| Bỏ qua — nhỏ, giao diện chịu được | 3 | BE-11 *(nhân viên trùng tên `400` không kèm ô)*, BE-14, BE-55 *(doanh nghiệp đã chấm dứt báo 404 — backend chủ ý)* |
+| **Mới** | **4** | **BE-97** gửi đơn luôn 500 · **BE-98** mẫu đơn mới không xuất bản được · **BE-99** bước đầu không giải được người xử lý → đơn treo · **BE-100** xoá vai trò / chức danh / đơn vị gỡ dữ liệu của người đang bị khoá |
+
+Chặn lớn nhất: **BE-97** và **BE-98** — doanh nghiệp không tạo được mẫu đơn mới, và mọi mẫu đơn có quy trình giải ra người xử lý đều không gửi được đơn. Toàn bộ nghiệp vụ đơn từ dừng ở bước gửi.
+
+Nhỏ, ghi để biết, không đòi sửa (đọc mã): xuất bản lần đầu ghi phiên bản 2 trong lịch sử phiên bản (mẫu đơn tạo mới đặt `current_version = 1` rồi xuất bản cộng 1 — `FormService.java:307`); phép kiểm hạn mức mẫu đơn xuất bản luôn đạt; ghi đè người xử lý đòi `TICKET_APPROVE` cả với bước thực hiện; dòng thời gian gắn mọi dòng vào lượt gửi hiện tại; chia đều mất con trỏ khi giải lại người ở bước sau (truy vấn định nghĩa bước không lấy `id`); huỷ đơn đang chờ hiệu chỉnh không ghi `completedAt`; danh sách mẫu đơn cho nhân viên thường gồm cả bản nháp; bảng điều khiển cảnh báo "thiếu luật chọn" cho bước *Trưởng đơn vị duyệt* (luôn giải ra một người).
+
 ### 2.2. Khu doanh nghiệp — số lỗi theo nhóm màn
 
-Ảnh chụp lỗi **còn mở** sau kiểm lại 21/11/2026. Một lỗi chạm nhiều nhóm màn thì đếm ở mỗi nhóm.
+Ảnh chụp lỗi **còn mở** sau kiểm lại 23/11/2026. Một lỗi chạm nhiều nhóm màn thì đếm ở mỗi nhóm. Cột cuối là mục đã sửa trong mã nhưng chưa kiểm được vì BE-97, BE-98.
 
-| Nhóm màn (Doanh nghiệp > …) | Critical | High | Medium | Low | Mã lỗi |
-|---|---:|---:|---:|---:|---|
-| Đăng nhập, hồ sơ cá nhân | 0 | 0 | 2 | 1 | BE-55, BE-87, BE-94 |
-| Bảng điều khiển, thông báo | 0 | 0 | 1 | 1 | BE-76, BE-93 |
-| Tổ chức — cấp, đơn vị, chức danh, vai trò, nhân viên | 0 | 2 | 3 | 1 | BE-77, BE-78, BE-84, BE-85, BE-86, BE-92 |
-| Mẫu đơn | 1 | 1 | 0 | 0 | BE-68, BE-73 |
-| Quy trình | 2 | 1 | 2 | 0 | BE-69, BE-73, BE-74, BE-83, BE-85 |
-| Đơn từ — tạo, danh sách, chi tiết | 1 | 2 | 4 | 2 | BE-66, BE-67, BE-68, BE-69, BE-74, BE-78, BE-88, BE-90, BE-91 |
-| Xử lý đơn — hàng đợi, uỷ quyền, ghi đè, chuyển tiếp | 0 | 3 | 0 | 1 | BE-67, BE-75, BE-82, BE-91 |
-| Báo cáo | 0 | 0 | 1 | 0 | BE-69 *(đơn đã kết thúc thiếu ngày hoàn tất)* |
-| Hệ thống — nhật ký, thương hiệu, gói dịch vụ và hoá đơn | 0 | 0 | 1 | 0 | BE-89 |
-| Tri thức và trợ lý | — | — | — | — | RBE-11, RBE-16, RBE-21, RBE-24, RBE-25 ở `docs/rag-backend-issues.md` |
+| Nhóm màn (Doanh nghiệp > …) | Critical | High | Medium | Low | Mã lỗi còn | Chờ kiểm |
+|---|---:|---:|---:|---:|---|---|
+| Đăng nhập, hồ sơ cá nhân | 0 | 0 | 1 | 0 | BE-87 | — |
+| Bảng điều khiển, thông báo | 0 | 0 | 1 | 0 | BE-76 | — |
+| Tổ chức — cấp, đơn vị, chức danh, vai trò, nhân viên | 0 | 0 | 2 | 0 | BE-92, BE-100 | — |
+| Mẫu đơn | 2 | 0 | 0 | 0 | BE-73, BE-98 | BE-68 *(lịch sử phiên bản)* |
+| Quy trình | 1 | 0 | 1 | 0 | BE-74, BE-99 | BE-69 |
+| Đơn từ — tạo, danh sách, chi tiết | 2 | 0 | 2 | 0 | BE-74, BE-97, BE-88, BE-90 | BE-66, BE-68 *(dòng thời gian)*, BE-69, BE-91 |
+| Xử lý đơn — hàng đợi, uỷ quyền, ghi đè, chuyển tiếp | 0 | 0 | 1 | 0 | BE-99 | BE-75 *(trả bước khi huỷ uỷ quyền, ghi đè)*, BE-82 |
+| Báo cáo | 0 | 0 | 0 | 0 | — | BE-69 |
+| Hệ thống — nhật ký, thương hiệu, gói dịch vụ và hoá đơn | 0 | 0 | 0 | 0 | — | BE-89 *(thao tác trên đơn)* |
+| Tri thức và trợ lý | — | — | — | — | RBE-16 ở `docs/rag-backend-issues.md` | RBE-21 |
 
 Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm, chưa đếm ở trên. Kiểm theo vai trò cùng ngày: phần hiển thị theo quyền ở giao diện khớp tập quyền của từng vai (Trưởng phòng bị chặn ở vai trò, nhật ký, thương hiệu, gói dịch vụ; nhân viên bị chặn ở uỷ quyền, báo cáo, nhân viên, quy trình) — lỗi nằm ở phía API (BE-77).
 
@@ -178,19 +178,19 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 | BE-03 | High | BE | Nền tảng | Danh sách ghi doanh nghiệp *Đang hoạt động* trong khi tiến trình khởi tạo báo lỗi; ngày hiệu lực, hết hạn rỗng | **Đã hết** (15/11) |
 | BE-04 | High | Hợp đồng | Nền tảng | Chi tiết doanh nghiệp trả một dòng SQL phẳng, không theo kiểu `TenantDetail` | **Đã hết** (21/11 kiểm lại) |
 | BE-05 | High | Hợp đồng | Nền tảng | Danh sách kỳ hợp đồng không theo kiểu `Subscription` | **Đã hết** (21/11 kiểm lại) |
-| BE-06 | High | Hợp đồng | Nền tảng | Danh sách bản sao lưu bọc hai lớp, tên trường snake_case, thiếu `startedAt` | Còn (21/11) — danh sách 500, tạo sao lưu 503 |
+| BE-06 | High | Hợp đồng | Nền tảng | Danh sách bản sao lưu bọc hai lớp, tên trường snake_case, thiếu `startedAt` | Còn (23/11) — danh sách sao lưu vẫn 500 |
 | BE-07 | High | BE | Nền tảng | Danh sách bản sao lưu trả kèm toàn bộ nội dung tệp sao lưu | Không kiểm được (21/11) — danh sách sao lưu 500 |
 | BE-08 | High | Hợp đồng | Doanh nghiệp | Phản hồi của khu doanh nghiệp lệch kiểu ở phần lớn phân hệ | **Mở lại** (19/11) — tách thành BE-67, BE-68 |
 | BE-09 | Medium | BE | Nền tảng | Tham số sai dạng gây lỗi 500 thay vì 400 hoặc 404 | **Đã hết** (15/11) |
-| BE-10 | Medium | BE | Nền tảng | Nhật ký nền tảng thiếu thao tác | Còn một phần (21/11) — đối tượng chỉ nằm trong `detail` |
-| BE-11 | Low | Hợp đồng | Nền tảng | Lỗi "đã tồn tại" dùng mã chung `MSG-61`, không kèm ô lỗi, không kèm tham số | Còn một phần (21/11) — phía doanh nghiệp |
+| BE-10 | Medium | BE | Nền tảng | Nhật ký nền tảng thiếu thao tác | Còn một phần (23/11) — 0/50 dòng có `targetType` ở cấp đầu |
+| BE-11 | Low | Hợp đồng | Nền tảng | Lỗi "đã tồn tại" dùng mã chung `MSG-61`, không kèm ô lỗi, không kèm tham số | Bỏ qua (23/11) — phía doanh nghiệp nhân viên trùng tên `400` không kèm ô; giao diện hiện câu của máy chủ |
 | BE-12 | Low | BE | Nền tảng | Tìm doanh nghiệp phân biệt dấu ("Phòng" không khớp "Phong") | **Đã hết** (21/11 kiểm lại) |
 | BE-13 | Low | BE | Nền tảng | Dữ liệu mẫu có hoá đơn thanh toán trước ngày lập | **Đã hết** (15/11) |
 | BE-14 | Low | Hợp đồng | Nền tảng | Lý do khởi tạo lỗi kết thúc bằng dấu chấm | Không kiểm được (21/11) |
 | BE-15 | Info | BE | Chung | Vẫn một CSDL `sflow` chung, mỗi doanh nghiệp một schema; bể kết nối dùng chung `shared-schema-pool` | **Đã hết** (15/11) |
 | BE-16 | Info | Triển khai | Chung | Bản frontend trên deploy cũ hơn nhánh hiện tại | Không kiểm |
-| BE-17 | High | BE | Nền tảng | Danh sách doanh nghiệp bỏ qua mọi bộ lọc trừ ô tìm, bỏ qua sắp xếp, không trả số người dùng | Còn một phần (21/11) — `userCount` sai, ba con số người dùng khác nhau |
-| BE-18 | High | BE | Nền tảng | Danh sách hoá đơn, giám sát mức dùng bỏ qua bộ lọc; nhật ký lọc theo doanh nghiệp trả 500 | Còn (21/11) — lọc mức dùng theo gói / trạng thái trả 500 |
+| BE-17 | High | BE | Nền tảng | Danh sách doanh nghiệp bỏ qua mọi bộ lọc trừ ô tìm, bỏ qua sắp xếp, không trả số người dùng | Còn một phần (23/11) — `userCount` danh sách 8, chi tiết `null`, giám sát 16 |
+| BE-18 | High | BE | Nền tảng | Danh sách hoá đơn, giám sát mức dùng bỏ qua bộ lọc; nhật ký lọc theo doanh nghiệp trả 500 | Còn một phần (23/11) — lọc mức dùng theo gói bị bỏ qua (hết 500) |
 | BE-19 | High | BE | Nền tảng | Đổi mật khẩu sai mật khẩu hiện tại trả 401 — người dùng bị đăng xuất | **Đã hết** (15/11) |
 | BE-20 | High | BE | Nền tảng | Tạo kỳ hợp đồng luôn trả 500 | **Đã hết** (15/11) |
 | BE-21 | Medium | BE | Nền tảng | Xoá dữ liệu doanh nghiệp chấm dứt chưa đủ 90 ngày trả 500 thay vì 422 `MSG-65` | **Đã hết** (15/11) |
@@ -200,7 +200,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 | BE-25 | Medium | Hợp đồng | Nền tảng | Thêm 5 điểm cuối phía nền tảng lệch kiểu frontend | Đạt phần gọi được (21/11) — trừ sao lưu |
 | BE-26 | Medium | BE | Nền tảng | Không gửi được thư thông tin tài khoản quản trị | Đạt phần gọi được (21/11) |
 | BE-27 | Medium | BE | Nền tảng | Chưa có điểm cuối trang giới thiệu và yêu cầu tư vấn | **Đã hết** (15/11) |
-| BE-28 | Low | BE | Chung | Câu báo lỗi tiếng Anh, thiếu khuôn phản hồi, sai mã khi thiếu mã đăng nhập | Còn một phần (21/11) — mã thông báo hỏng trả 401 thân rỗng |
+| BE-28 | Low | BE | Chung | Câu báo lỗi tiếng Anh, thiếu khuôn phản hồi, sai mã khi thiếu mã đăng nhập | **Đã hết** (23/11) — mã thông báo hỏng trả 401 kèm `MSG-16` ở cả hai phía |
 | BE-29 | Low | BE | Nền tảng | Tệp xuất báo cáo dùng tên trường thô làm tiêu đề cột | **Đã hết** (15/11) |
 | BE-30 | High | Bảo mật | Chung | Token Cloudflare Tunnel còn trong lịch sử Git — cần xác nhận đã thu hồi | Cần xác nhận — xem thêm BE-96 |
 | BE-31 | High | Hợp đồng | Doanh nghiệp | Bảng của Tenant DB lệch tài liệu CSDL (tổ chức, vai trò, quy trình, mẫu đơn, đơn từ) | Chờ backend (quyết định 19/11) |
@@ -227,30 +227,52 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 | BE-52 | High | BE | Doanh nghiệp | Danh mục mẫu đơn, thương hiệu, gói và hoá đơn phía doanh nghiệp trả 500 | **Đã hết** (19/11) |
 | BE-53 | Medium | BE | Chung | Trang kiểm chứng cô lập còn so theo schema — báo không khớp; dò thử, bể kết nối trả 500 | **Bỏ** (16/11) — chức năng đã gỡ |
 | BE-54 | Medium | BE | Chung | Không chặn trùng mã đơn vị, mã doanh nghiệp | **Đã hết** (21/11 kiểm lại) |
-| BE-55 | Medium | BE | Doanh nghiệp | Đăng nhập doanh nghiệp tạm khoá / hết hạn báo "Không tìm thấy tổ chức" thay vì `MSG-13` / `MSG-14` | Còn một phần (21/11) — doanh nghiệp đã chấm dứt báo 404 |
+| BE-55 | Medium | BE | Doanh nghiệp | Đăng nhập doanh nghiệp tạm khoá / hết hạn báo "Không tìm thấy tổ chức" thay vì `MSG-13` / `MSG-14` | Bỏ qua (23/11) — backend chủ ý coi doanh nghiệp đã chấm dứt là không tồn tại |
 | BE-56 | Low | Hợp đồng | Nền tảng | Tạo tài khoản quản trị nền tảng trả phẳng, thiếu khối `admin` | **Đã hết** (19/11 — BE kiểm) |
 | BE-57 | Medium | Hợp đồng | Doanh nghiệp | Nhật ký doanh nghiệp trả `detail` dạng đối tượng JDBC, thiếu người làm và đối tượng | **Đã hết** (19/11) |
 | BE-58 | Low | BE | Doanh nghiệp | Ẩn danh nhân viên không kết thúc uỷ quyền, vẫn tính vào số người giữ chức danh | **Đã hết** (21/11 frontend kiểm) |
 | BE-59 | Medium | BE | Chung | Kết nối tới CSDL doanh nghiệp không có bể — mỗi truy vấn mở một kết nối mới | **Đã hết** (19/11 — BE kiểm) |
-| BE-60 | Medium | BE | Chung | Grafana mở ra tên miền công khai, dùng chung một tài khoản `admin` | Repo đã khớp bản deploy (21/11, `9a9bf00`) — chưa có lớp chặn |
+| BE-60 | Medium | BE | Chung | Grafana mở ra tên miền công khai, dùng chung một tài khoản `admin` | Không đổi (23/11) — tuyến `/admin/grafana` vẫn công khai, không có lớp chặn |
 | BE-61 | Low | Đặc tả đổi | Doanh nghiệp | Gỡ đề nghị huỷ đơn và xin chuyển việc: 9 điểm cuối, hai bảng, `pendingRequests`, khối `requests` của bảng điều khiển | **Đã hết** (19/11) |
 | BE-62 | Low | Đặc tả đổi | Doanh nghiệp | Gỡ báo cáo thời gian xử lý và bộ lọc danh sách đơn chỉ trang đó dùng | **Đã hết** (19/11) |
 | BE-63 | Low | Đặc tả đổi | Chung | Gỡ kiểm chứng cô lập (5 điểm cuối) và báo cáo tăng trưởng doanh nghiệp (2 điểm cuối) ở `org-service` | **Đã hết** (19/11) |
 | BE-64 | Low | Đặc tả đổi | Chung | Bỏ quyền `TICKET_CANCEL` (còn 37 quyền) và hai nhóm đường thừa trong luật Traefik | **Đã hết** (19/11) |
 | BE-65 | Critical | BE | Doanh nghiệp | Gửi đơn trả 500 khi siêu dữ liệu bước `assigned_by_rule` là null | **Đã hết** (18/11) |
-| BE-66 | Medium | Hợp đồng | Doanh nghiệp | Mã đơn sinh dạng `TK-<năm>-<6 chữ số>` theo khoá đơn, không theo `<MÃ_MẪU>-<yyyyMM>-<4 chữ số>` — trợ lý không tra được đơn theo mã | Còn (21/11) |
-| BE-67 | High | BE | Doanh nghiệp | *Hàng đợi việc chung* luôn trả 500 | Còn (21/11) — lộ cả ở màn danh sách đơn |
-| BE-68 | High | Hợp đồng | Doanh nghiệp | Lịch sử phiên bản mẫu đơn, hai phép kiểm mẫu đơn, dòng thời gian của đơn lệch kiểu — trang lịch sử phiên bản báo lỗi tải | Còn (21/11) |
-| BE-69 | Medium | BE | Doanh nghiệp | Đơn đã duyệt có `completedAt` rỗng; quy trình đếm đơn đã duyệt là *đang chạy* | Còn (21/11) |
-| BE-70 | Medium | BE | Nền tảng | Kỳ hợp đồng của doanh nghiệp lặp dòng khi kỳ có hai hoá đơn; số thứ tự kỳ là khoá | Còn (21/11) — kỳ có ba hoá đơn lặp ba dòng |
+| BE-66 | Medium | Hợp đồng | Doanh nghiệp | Mã đơn sinh dạng `TK-<năm>-<6 chữ số>` theo khoá đơn, không theo `<MÃ_MẪU>-<yyyyMM>-<4 chữ số>` — trợ lý không tra được đơn theo mã | Đã sửa trong mã (23/11) — chưa kiểm được: gửi đơn 500 (BE-97) |
+| BE-67 | High | BE | Doanh nghiệp | *Hàng đợi việc chung* luôn trả 500 | **Đã hết** (23/11) |
+| BE-68 | High | Hợp đồng | Doanh nghiệp | Lịch sử phiên bản mẫu đơn, hai phép kiểm mẫu đơn, dòng thời gian của đơn lệch kiểu — trang lịch sử phiên bản báo lỗi tải | Phần lớn hết (23/11) — ba điểm cuối mẫu đơn đúng kiểu; lịch sử phiên bản, dòng thời gian chưa có dữ liệu để kiểm |
+| BE-69 | Medium | BE | Doanh nghiệp | Đơn đã duyệt có `completedAt` rỗng; quy trình đếm đơn đã duyệt là *đang chạy* | Đã sửa trong mã (23/11) — chưa kiểm được |
+| BE-70 | Medium | BE | Nền tảng | Kỳ hợp đồng của doanh nghiệp lặp dòng khi kỳ có hai hoá đơn; số thứ tự kỳ là khoá | **Đã hết** (23/11) |
 | BE-71 | Medium | BE | Nền tảng | Đăng nhập quản trị nền tảng thỉnh thoảng trả `500 MSG-59` | Không tái hiện (21/11) — 35/35 lần 200 |
-| BE-72 | Low | BE | Nền tảng | Phiên bản cấu trúc đích (`13`) thấp hơn phiên bản doanh nghiệp đang chạy (`14`) | Còn (21/11) |
-| BE-73 | Critical | BE · Hợp đồng | Doanh nghiệp | Từ giao diện không dựng được mẫu đơn + quy trình chạy được: quy trình chỉ xuất bản khi đã trỏ mẫu đơn (trường giao diện không gửi), mẫu đơn chỉ gắn quy trình đã xuất bản và không sửa được sau khi xuất bản | Còn (21/11) — thêm: sửa mẫu đơn đã xuất bản trả 409 |
-| BE-74 | Critical | BE | Doanh nghiệp | Bước sau giao cho chính người gửi và tự đánh dấu xong ngay lúc gửi — bước thực hiện bị bỏ qua | Còn (21/11) |
-| BE-75 | High | BE | Doanh nghiệp | Uỷ quyền nhận người không đủ quyền → đơn kẹt; `allowedActions` báo duyệt được nhưng thao tác 403; quản trị doanh nghiệp không ghi đè được người xử lý | Còn (21/11) |
-| BE-76 | Medium | BE · Hợp đồng | Doanh nghiệp | Thông báo: đường dẫn theo mã đơn nên bấm vào báo không tìm thấy; nội dung dùng mã trạng thái thô, không nêu mã đơn | Còn (21/11) |
-| BE-77 | High | Bảo mật | Doanh nghiệp | Tám điểm cuối đọc không kiểm quyền — nhân viên thường đọc được hồ sơ mọi nhân viên, vai trò, quyền, chức danh, quy trình, uỷ quyền | Còn (21/11) |
-| BE-78 | Low | BE | Doanh nghiệp | Người từng được giao bước thấy đơn ở danh sách *liên quan* nhưng mở ra 404; chức danh, đơn vị chỉ còn người đã ẩn danh không xoá được | Phần 1 hết; phần 2 còn, mở rộng (21/11) |
+| BE-72 | Low | BE | Nền tảng | Phiên bản cấu trúc đích (`13`) thấp hơn phiên bản doanh nghiệp đang chạy (`14`) | **Đã hết** (23/11) — đích `16` |
+| BE-73 | Critical | BE · Hợp đồng | Doanh nghiệp | Từ giao diện không dựng được mẫu đơn + quy trình chạy được: quy trình chỉ xuất bản khi đã trỏ mẫu đơn (trường giao diện không gửi), mẫu đơn chỉ gắn quy trình đã xuất bản và không sửa được sau khi xuất bản | Còn (23/11) — xuất bản quy trình độc lập đã được; một quy trình chỉ gắn một mẫu đơn; sửa bản đã xuất bản kèm quy trình trả 409 (theo mã); xem thêm BE-98 |
+| BE-74 | Critical | BE | Doanh nghiệp | Bước sau giao cho chính người gửi và tự đánh dấu xong ngay lúc gửi — bước thực hiện bị bỏ qua | Còn một phần (23/11) — theo mã: đã loại người gửi, bước sau chờ đúng lượt; nhưng giao người cho mọi bước ngay lúc gửi |
+| BE-75 | High | BE | Doanh nghiệp | Uỷ quyền nhận người không đủ quyền → đơn kẹt; `allowedActions` báo duyệt được nhưng thao tác 403; quản trị doanh nghiệp không ghi đè được người xử lý | Phần lớn hết (23/11) — uỷ quyền chỉ nhận người có quyền duyệt; trả bước khi huỷ, ghi đè chưa kiểm được |
+| BE-76 | Medium | BE · Hợp đồng | Doanh nghiệp | Thông báo: đường dẫn theo mã đơn nên bấm vào báo không tìm thấy; nội dung dùng mã trạng thái thô, không nêu mã đơn | Còn một phần (23/11) — đường dẫn theo khoá đơn, câu bằng lời (theo mã); thông báo lúc gửi ghi "đang là nháp" |
+| BE-77 | High | Bảo mật | Doanh nghiệp | Tám điểm cuối đọc không kiểm quyền — nhân viên thường đọc được hồ sơ mọi nhân viên, vai trò, quyền, chức danh, quy trình, uỷ quyền | **Đã hết** (23/11) |
+| BE-78 | Low | BE | Doanh nghiệp | Người từng được giao bước thấy đơn ở danh sách *liên quan* nhưng mở ra 404; chức danh, đơn vị chỉ còn người đã ẩn danh không xoá được | **Đã hết** (23/11) |
+| BE-79 | High | BE | Nền tảng | Doanh nghiệp đã chấm dứt chuyển lại được về *Đang hoạt động* | **Đã hết** (23/11) — `409 MSG-34` |
+| BE-80 | High | BE | Nền tảng | Hoá đơn đã huỷ vẫn đánh dấu đã thu được, kỳ hợp đồng được gia hạn theo | Đã sửa trong mã (23/11) — chưa kiểm được: lập hoá đơn 500 (BE-81) |
+| BE-81 | High | BE · Hợp đồng | Nền tảng | Trang thanh toán công khai không dùng được: liên kết không có chữ ký, tạo giao dịch đòi đăng nhập | Còn (23/11) — ký bằng khoá rỗng: liên kết thanh toán và lập hoá đơn đều 500 |
+| BE-82 | High | BE | Doanh nghiệp | Chuyển tiếp bước luôn trả 500 | Đã sửa trong mã (23/11) — chưa kiểm được |
+| BE-83 | High | BE | Doanh nghiệp | Quy trình nhận quá 7 bước | **Đã hết** (23/11) — bước 8 trả `422 MSG-90` |
+| BE-84 | High | BE · Hợp đồng | Doanh nghiệp | Nhập nhân viên hàng loạt hỏng: tệp mẫu là JSON, xem trước trả 500 | **Đã hết** (23/11) |
+| BE-85 | Medium | BE | Doanh nghiệp | Tạo vai trò, chức danh, quy trình trùng mã trả 500 | **Đã hết** (23/11) — `409 MSG-61` kèm ô |
+| BE-86 | Medium | BE | Doanh nghiệp | Vai trò nhận mã quyền không tồn tại | **Đã hết** (23/11) — `400 MSG-58` kèm ô |
+| BE-87 | Medium | BE | Doanh nghiệp | Tải ảnh đại diện luôn trả 500 | Còn một phần (23/11) — ảnh nhỏ được; ảnh 1,5 MB trả 500 (giới hạn 1 MB — BE-88) |
+| BE-88 | Medium | BE | Doanh nghiệp | Tệp đính kèm vượt cỡ trả 500 thay vì 400 `MSG-84` | Còn (23/11) — mọi tệp trên 1 MB trả 500; cỡ, đuôi riêng của trường bị bỏ qua (theo mã) |
+| BE-89 | Medium | BE | Doanh nghiệp | Nhật ký doanh nghiệp thiếu phần lớn thao tác | Phần lớn hết (23/11) — có đăng nhập, tổ chức, vai trò, quyền, mẫu đơn, quy trình |
+| BE-90 | Medium | BE · Hợp đồng | Doanh nghiệp | Dòng thời gian của đơn thiếu các sự kiện gửi, thu hồi, hiệu chỉnh, từ chối | Còn (23/11) — theo mã: mọi lần duyệt ghi thành yêu cầu hiệu chỉnh |
+| BE-91 | Low | BE | Doanh nghiệp | `allowedActions` lặp `APPROVE`; đơn đã thu hồi báo `RESUBMIT` nhưng thao tác 409 | Đã sửa trong mã (23/11) — chưa kiểm được |
+| BE-92 | Medium | BE | Doanh nghiệp | Xuất dữ liệu cá nhân chỉ có hồ sơ | Còn, nặng hơn (23/11) — xuất dữ liệu cá nhân 500 |
+| BE-93 | Low | BE | Doanh nghiệp | Bảng điều khiển luôn báo chưa xuất bản quy trình | **Đã hết** (23/11) |
+| BE-94 | Low | BE | Doanh nghiệp | Hồ sơ nhận ngày sinh tương lai; vài câu báo lỗi nêu sai đối tượng | **Đã hết** (23/11) — ngày sinh tương lai `400` |
+| BE-95 | Low | BE | Nền tảng | Danh sách hoá đơn lọc theo doanh nghiệp: số tổng vẫn tính mọi doanh nghiệp | **Đã hết** (23/11) |
+| BE-96 | Medium | Bảo mật | Chung | Mật khẩu thật của ba tài khoản quản trị nằm trong `THONG_TIN_DANG_NHAP.md` của repo | Còn (23/11) — tệp vẫn ở gốc repo |
+| BE-97 | Critical | BE | Doanh nghiệp | Gửi đơn luôn trả 500 — câu SQL kiểm người đủ điều kiện thiếu `FROM` | Mới (23/11) |
+| BE-98 | Critical | BE | Doanh nghiệp | Mẫu đơn mới không xuất bản được — phép kiểm đọc trạng thái quy trình đã bị xoá khỏi kết quả | Mới (23/11) |
+| BE-99 | Medium | BE | Doanh nghiệp | Bước đầu không giải được người xử lý → đơn treo không người giữ, quản trị không ghi đè được | Mới (23/11) |
+| BE-100 | Medium | BE | Doanh nghiệp | Xoá vai trò / chức danh / đơn vị coi người bị khoá như đã nghỉ — gỡ dữ liệu của họ | Mới (23/11) |
 
 ## 3. Chi tiết từng lỗi
 
@@ -378,6 +400,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Rà soát mã nguồn 17/11/2026:** đã đổi danh sách sang `data` một lớp, camelCase, phân trang có `meta`, `schemaVersion`, `startedAt`, `createdBy`; API tạo bản sao lưu cũng trả `BackupRow`. Migration `V18` thêm siêu dữ liệu người tạo và phiên bản schema. Cần xác minh Flyway áp dụng migration trên đúng Master DB và kiểm API sau khi triển khai.
 - **Kiểm lại 19/11/2026 (`7d6b13f`, `79e032c`, bản deploy):** **mở lại** — `GET /api/admin/tenants/{id}/backups?page=0&size=20` trả `500 MSG-50` ở cả `ptit` (id 7, mã tham chiếu `2df3c399-42cc-40d5-9265-35c9b7d12785`) lẫn `qa-test-1236` (id 8, `a8fe417e-0382-4a3e-9334-79ac7cb6a06e`, `d91cad6b-aecb-413b-8ed8-d7d6be30d5ca`). Trang *Sao lưu* và tab sao lưu của chi tiết doanh nghiệp báo "Không tải được dữ liệu". Nghi do migration `V18` (cột người tạo, phiên bản cấu trúc của bản sao lưu) chưa chạy trên Master DB đang dùng — câu chọn đọc cột chưa có. Nhóm backend tra nhật ký theo mã tham chiếu.
 - **Kiểm lại 21/11/2026 (`d6c591c`, bản deploy):** **còn** — `GET /api/admin/tenants/7/backups` vẫn `500 MSG-50`; `POST /api/admin/tenants/7/backups` trả `503 MSG-51` "Không tạo được bản sao lưu" (thử lại sau khi cụm khởi động lại, vẫn vậy). Toàn bộ sao lưu, tải tệp, xem trước phục hồi không dùng được; trang *Sao lưu* và tab sao lưu của chi tiết doanh nghiệp không có dữ liệu.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **còn** — `GET /api/admin/tenants/7/backups` vẫn `500 MSG-50` (mã tham chiếu `db85d1de-1316-48c5-8ebb-21033bdc8909`). Bốn commit mới không chạm phần sao lưu.
 
 ### BE-07 — Danh sách bản sao lưu trả kèm nội dung tệp · High
 
@@ -427,6 +450,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Rà soát mã nguồn 17/11/2026:** mã nguồn hiện đã ghi nhật ký cho tạo/cập nhật gói, trạng thái doanh nghiệp, tạo kỳ, tạo/cập nhật hoá đơn, bản sao lưu/phục hồi và khoá/mở khoá admin; hàm nhật ký cũng làm giàu `targetId`, `targetType`, `tenantId`. BE-10 vẫn mở cho tới khi kiểm lại các loại sự kiện, bộ lọc và liên kết đối tượng qua API/UI sau khi triển khai.
 - **Kiểm lại 19/11/2026 (`7d6b13f`, `79e032c`, bản deploy):** **còn một phần** — 100 dòng nhật ký nền tảng mới nhất có thêm `LOGIN_FAILED`, `TENANT_UPDATE`, `TENANT_DATA_DELETE`, `ADMIN_CREATE`; chỉ 2/100 dòng có `tenant`, **0/100** dòng có `targetType` (đa số là `LOGIN`, nhưng cả `TENANT_TERMINATE`, `SERVICE_PACKAGE_UPDATE` cũng chưa có đối tượng). Lọc `tenantId=8` trả 200 nhưng rỗng dù doanh nghiệp 8 có dòng khởi tạo, chấm dứt.
 - **Kiểm lại 21/11/2026 (`d6c591c`, bản deploy):** **còn một phần** — 100 dòng mới nhất có thêm `PACKAGE_CREATE`, `PACKAGE_UPDATE`, `INVOICE_CREATE`, `INVOICE_CANCEL`, `PAYMENT_RECONCILE`, `TENANT_RESUME`, `ADMIN_LOCK`, `SECURITY_ALERT`; nhưng **0/100** dòng có `targetType` / `targetId` ở cấp đầu — đối tượng nằm trong chuỗi `detail` (ví dụ `{"targetId":"3","targetType":"INVOICE"}`), giao diện không đọc được để dẫn sang đối tượng; 7/100 dòng có `tenant`.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **còn một phần** — 0/50 dòng nhật ký nền tảng mới nhất có `targetType` ở cấp đầu, 6/50 có `tenant`; lọc `tenantId=8` đã ra đúng các dòng của doanh nghiệp 8. Mã đọc nhật ký không đổi.
 
 ### BE-11 — Lỗi "đã tồn tại" thiếu ô và tham số · Low · Hợp đồng
 
@@ -438,6 +462,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Kiểm lại 15/11/2026 (`d2936dc`):** **còn một phần** — gói trùng mã trả đúng `409 MSG-63` kèm ô `packageCode`. Tài khoản quản trị trùng tên trả `400 MSG-61` không kèm ô lỗi (kỳ vọng 409 có `fields`). Đơn vị, doanh nghiệp trùng mã không bị chặn — BE-54.
 - **Rà soát mã nguồn 17/11/2026:** tạo tài khoản quản trị trùng tên/thư hiện trả `409 MSG-61` và đưa lỗi vào đúng ô `username` / `email`; mã doanh nghiệp và đơn vị trùng cũng được chặn ở mã nguồn. Cần xác minh phản hồi trên DB sau khi triển khai.
 - **Kiểm lại 21/11/2026 (`d6c591c`, bản deploy):** **còn một phần** — phía nền tảng đã đúng (gói trùng `409 MSG-63` kèm ô `packageCode`; quản trị trùng `409 MSG-61` kèm ô `username`; đơn vị trùng `409` kèm ô `deptCode`, kể cả khác hoa thường). Phía doanh nghiệp: nhân viên trùng `400 MSG-61` không ô; lĩnh vực trùng `409 MSG-61` không ô; mẫu đơn trùng `400 MSG-86` không ô; vai trò / chức danh / quy trình trùng trả 500 — BE-85.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** phía doanh nghiệp, nhân viên trùng tên đăng nhập vẫn `400 MSG-61` không kèm ô (vai trò, chức danh, quy trình trùng nay `409` kèm ô — BE-85). **Bỏ qua**: giao diện hiện câu của máy chủ, không chặn người dùng.
 
 ### BE-12 — Tìm doanh nghiệp phân biệt dấu · Low
 
@@ -499,6 +524,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Rà soát mã nguồn 17/11/2026:** lọc và tổng hợp trạng thái đã quy đổi `DELETED` sang `TERMINATED`; danh sách trả `schemaVersion` và đếm người dùng theo doanh nghiệp. Khi không truy cập được DB doanh nghiệp, lỗi được ghi nhật ký và số lượng không còn giả thành `0`; cần kiểm các giá trị trên môi trường có doanh nghiệp DB.
 - **Kiểm lại 19/11/2026 (`7d6b13f`, `79e032c`, bản deploy):** **còn một phần** — lọc `status` lặp (cả `TERMINATED`), lọc `packageId`, `sort=tenantName,desc` đều đúng. `userCount` vẫn **`null`** ở cả danh sách lẫn chi tiết của `ptit` (giám sát mức dùng cùng lúc đếm được 3 người) — CSDL của `ptit` truy cập được, nên không phải trường hợp "không vào được DB doanh nghiệp".
 - **Kiểm lại 21/11/2026 (`d6c591c`, bản deploy):** **còn một phần** — lọc trạng thái (nhiều giá trị), lọc gói, sắp xếp tên, tìm không dấu đều đúng. `userCount` của `ptit` là `3`; cùng lúc bảng điều khiển doanh nghiệp ghi `users.used: 6`, mức dùng nền tảng ghi `maxUsers.used: 11`, danh sách nhân viên đang hoạt động chỉ có 1 người — ba con số đếm theo ba cách khác nhau. Kỳ vọng: một định nghĩa duy nhất (nhân viên chưa xoá, chưa ẩn danh) dùng ở cả ba chỗ.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **còn một phần** — `ptit`: danh sách doanh nghiệp ghi `userCount: 8`, chi tiết (`info.userCount`) `null`, giám sát mức dùng `maxUsers.used: 16` (đếm cả nhân viên đã ẩn danh).
 
 ### BE-18 — Danh sách hoá đơn, giám sát bỏ qua bộ lọc; nhật ký lọc theo doanh nghiệp lỗi 500 · High
 
@@ -522,6 +548,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Kiểm lại 15/11/2026 (`d2936dc`):** **còn một phần** — hoá đơn lọc đúng theo `status`, `tenantId`, có `meta.summary`; giám sát lọc đúng theo `q`. Nhật ký lọc theo doanh nghiệp `?tenantId=8` vẫn trả `500 MSG-50` (mã tham chiếu `0dd188c1-2d22-4d01-97e8-95963b91b35c`).
 - **Kiểm lại 19/11/2026 (`7d6b13f`, `79e032c`, bản deploy):** **còn một phần** — hoá đơn lọc `status`, `tenantId` đúng; nhật ký lọc doanh nghiệp không còn 500. Giám sát mức dùng `GET /api/admin/usages?month=2026-11&packageId=5` vẫn trả `ptit` (gói 4) — bỏ qua `packageId`.
 - **Kiểm lại 21/11/2026 (`d6c591c`, bản deploy):** **còn, nặng hơn** — `GET /api/admin/usages?month=2026-11&packageId=5` và `…&status=TERMINATED` trả `500 MSG-50` (trước đây bỏ qua lọc, nay lỗi hẳn). Lọc hoá đơn theo trạng thái, lọc nhật ký theo doanh nghiệp đúng.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **còn một phần** — lọc mức dùng theo trạng thái, theo gói hết 500, nhưng `?packageId=4` vẫn trả `ptit` đang ở gói 5 (bộ lọc gói bị bỏ qua).
 
 ### BE-19 — Đổi mật khẩu sai mật khẩu hiện tại trả 401, người dùng bị đăng xuất · High
 
@@ -709,6 +736,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Ghi chú:** cùng gốc với BE-33 (`libs/common` thiếu 4 điểm so với tài liệu API).
 - **Kiểm lại 15/11/2026 (`d2936dc`):** **còn một phần** — lỗi kiểm dữ liệu có câu tiếng Việt (`"Không được để trống"`); thiếu mã đăng nhập trả `401 MSG-16`. Còn: `GET /api/admin/me` với mã đăng nhập hỏng vẫn trả 401 **thân rỗng**.
 - **Kiểm lại 21/11/2026 (`d6c591c`, bản deploy):** **còn một phần** — mã thông báo hỏng trả `401` thân rỗng (không theo khuôn `{success, error}`); thiếu mã thông báo trả đúng `401 MSG-16`.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **đã hết** — `GET /api/t/me`, `GET /api/admin/me` với `Bearer abc` trả `401 MSG-16` kèm thân lỗi đầy đủ (`d89ba06` thêm bộ xử lý lỗi xác thực).
 
 ### BE-29 — Tệp xuất báo cáo dùng tên trường thô làm tiêu đề · Low
 
@@ -1133,6 +1161,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Đề xuất:** sinh mã theo tài liệu qua `code_sequences` (`SELECT … FOR UPDATE` theo mã mẫu và tháng); đơn đã có giữ mã cũ.
 - **Kiểm theo vai trò 19/11/2026:** ba đơn mới mang mã `TK-2026-000002`, `000003`, `000004` — đánh số tăng theo khoá đơn của cả doanh nghiệp, không theo mẫu đơn và tháng.
 - **Kiểm lại 21/11/2026 (`d6c591c`, bản deploy):** **còn** — đơn mới vẫn mang mã `TK-2026-000005` → `TK-2026-000013`.
+- **Soát mã 23/11/2026 (`6d83ae1`):** **đã sửa** — `nextTicketCode` sinh `<MÃ_MẪU>-<yyyyMM>-<4 chữ số>` qua `code_sequences` (migration `V16`, khoá dòng `FOR UPDATE`). **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **chưa kiểm được** — mọi lần gửi đơn trả 500 (BE-97), không đơn mới nào có mã.
 
 ### BE-67 — *Hàng đợi việc chung* luôn trả 500 · High
 
@@ -1142,6 +1171,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Kỳ vọng:** 200 — danh sách rỗng khi không có bước nào thuộc hàng đợi chung.
 - **Ảnh hưởng tới FE:** màn báo "Không tải được dữ liệu"; luật chọn *hàng đợi chung* không dùng được.
 - **Kiểm lại 21/11/2026 (`d6c591c`, bản deploy):** **còn** — `GET /api/t/tickets/queue` trả `500 MSG-50` với cả bốn vai. Trang *Đơn từ* cũng gọi `queue?size=1` để đếm việc chung, nên lỗi lộ ra (hai lỗi đỏ trong console) ngay ở màn danh sách đơn chính của mọi người.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **đã hết** — `GET /api/t/tickets/queue` trả 200 (danh sách rỗng) với quản trị và nhân viên.
 
 ### BE-68 — Bốn điểm cuối mẫu đơn và đơn lệch kiểu · High · Hợp đồng
 
@@ -1158,6 +1188,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Ảnh hưởng tới FE:** trang *Lịch sử phiên bản mẫu đơn* báo "Không tải được dữ liệu"; tab *Tiến độ xử lý* của đơn chỉ dựng được từ danh sách bước — thiếu thời điểm gửi, thời điểm duyệt và ý kiến duyệt "E2E QA approval"; hộp kiểm trước khi gắn quy trình / xuất bản mẫu đơn không hiện được điều kiện nào đạt, điều kiện nào trượt.
 - **Đề xuất:** trả đúng kiểu ở `sflow-frontend/src/features/form-template/types/form.ts` (`FormVersion`, `WorkflowCheck`, `PublishCheck`) và `sflow-frontend/src/features/ticket/types/ticket.ts` (`TimelineEntry`); giải cột JSONB thành giá trị JSON như đã làm ở BE-57.
 - **Kiểm lại 21/11/2026 (`d6c591c`, bản deploy):** **còn** — trang *Lịch sử phiên bản mẫu đơn* vẫn báo "Không tải được dữ liệu" với cả ba vai; `GET /api/t/forms/{id}/versions` bọc `{versions}` và `fieldsSnapshot` là đối tượng PGobject (`{"null":false,"type":"jsonb","value":"…"}`); `workflow-check` trả `{workflowLinked, workflowCount}`, `publish-check` trả `{publishable, issues}`, tham chiếu trường trả `{references}`, dòng thời gian bọc `{timeline}` — đều khác kiểu frontend.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **phần lớn hết** — `publish-check` trả mảng `{no, passed, message, missing?}`, `workflow-check?workflowId=` trả `{resolvable, missing, workflowId}`, tham chiếu trường trả mảng — khớp kiểu frontend. Lịch sử phiên bản (mảng, `fieldsSnapshot` đã giải) và dòng thời gian (mảng `TimelineEntry`) đúng kiểu theo mã nhưng chưa có dữ liệu để kiểm (BE-97, BE-98).
 
 ### BE-69 — Đơn đã duyệt có `completedAt` rỗng; quy trình đếm sai đơn đang chạy · Medium
 
@@ -1168,6 +1199,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Đề xuất:** ghi `completed_at` ở mọi nhánh chuyển sang `APPROVED` / `REJECTED` / `CANCELLED`, điền bù cho đơn cũ; đếm đơn đang chạy theo `status = 'PENDING'`; bỏ khoá snake_case khỏi phản hồi.
 - **Kiểm theo vai trò 19/11/2026:** đơn `TK-2026-000002` (`APPROVED`) và `TK-2026-000003` (`REJECTED`, `revisionCount: 1`) đều `completedAt: null`. Nguyên nhân `runningTicketCount` đọc được ở mã: đếm đơn có trạng thái khác `DRAFT`, `CANCELLED` (`WorkflowService.java:99`) — tính cả đơn đã duyệt, bị từ chối.
 - **Kiểm lại 21/11/2026 (`d6c591c`, bản deploy):** **còn** — đơn `APPROVED`, `REJECTED`, `CANCELLED` mới tạo đều có `completedAt: null`. Phía frontend đã chịu được (không còn in "ngày ."), nhưng thời gian xử lý, ngày kết thúc vẫn không hiện được.
+- **Soát mã 23/11/2026 (`6d83ae1`):** **đã sửa** — `completed_at` ghi ở mọi nhánh kết thúc, `V16` điền bù cho đơn cũ; đếm đơn đang chạy theo `status = 'PENDING'`; chi tiết đơn bỏ khoá snake_case. Còn: huỷ đơn đang chờ hiệu chỉnh không ghi `completedAt` (nhỏ, bỏ qua). Chưa kiểm được trên bản deploy (BE-97).
 
 ### BE-70 — Kỳ hợp đồng của doanh nghiệp lặp dòng khi có hai hoá đơn · Medium
 
@@ -1176,6 +1208,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Kỳ vọng:** mỗi kỳ một dòng, hoá đơn hiện hành (chưa huỷ) gắn vào `invoice`; `no` đếm từ 1 theo thời điểm tạo.
 - **Ảnh hưởng tới FE:** tab *Hợp đồng* của chi tiết doanh nghiệp hiện hai dòng cùng một kỳ, cột *Kỳ số* nhảy số.
 - **Kiểm lại 21/11/2026 (`d6c591c`, bản deploy):** **còn, nặng hơn** — kỳ id 12 của `qa-test-1236` nay lặp **ba** dòng (thêm hoá đơn id 3); `no` vẫn bằng khoá kỳ (`ptit`: 15, 16, 13, 14, 10).
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **đã hết** — doanh nghiệp 7, 8 mỗi kỳ một dòng, `no` đếm 1 → 6 và 1 → 3, có `meta`.
 
 ### BE-71 — Đăng nhập quản trị nền tảng thỉnh thoảng trả 500 · Medium
 
@@ -1192,6 +1225,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Kỳ vọng:** phiên bản đích lấy từ migration doanh nghiệp mới nhất có trong mã (`V14`).
 - **Ảnh hưởng tới FE:** trang *Nâng cấp cấu trúc* và tab kết nối hiện doanh nghiệp "mới hơn bản đích"; doanh nghiệp tạo mới sẽ bị coi là cần nâng cấp nhầm chiều nếu đích được dùng để so.
 - **Kiểm lại 21/11/2026 (`d6c591c`, bản deploy):** **còn** — `targetVersion: "13"`, `ptit` ở `14`.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **đã hết** — `targetVersion: "16"`, `ptit` ở `16`.
 
 ### BE-73 — Không dựng được mẫu đơn + quy trình chạy được từ giao diện · Critical · BE · Hợp đồng
 
@@ -1205,6 +1239,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Ảnh hưởng tới FE:** quản trị doanh nghiệp tự cấu hình qua giao diện **không bao giờ** có được mẫu đơn nào gửi được — chặn toàn bộ nghiệp vụ đơn từ của doanh nghiệp mới.
 - **Đề xuất:** bỏ điều kiện *quy trình phải có mẫu đơn* khỏi phép kiểm xuất bản; dùng `form_templates.workflow_id` làm liên kết; cho sửa mẫu đơn đã xuất bản theo cơ chế phiên bản (BE-31).
 - **Kiểm lại 21/11/2026 (`d6c591c`, bản deploy):** **còn** — dựng lại từ đầu: tạo quy trình → thêm bước → xuất bản trả `422 MSG-82`; tạo mẫu đơn kèm `workflowId` của quy trình nháp trả `422 MSG-81`; sửa quy trình đúng như giao diện gửi (không có `formId`) rồi xuất bản vẫn `422`. Chỉ đường vòng `PUT /api/t/workflows/{id}` kèm `formId` mới xuất bản được. **Thêm:** sửa mẫu đơn đã xuất bản (`PUT /api/t/forms/{id}`, `PUT …/fields`) và khôi phục phiên bản (`POST …/restore-version`) đều trả `409 MSG-34` "Chỉ có thể sửa mẫu đơn ở trạng thái DRAFT". Tài liệu API (mục *Sao chép khi sửa*) chốt: sửa bản `PUBLISHED` thì sinh bản nháp `version + 1`, trả kèm `redirectedFromId` — nên hiện mẫu đơn đã xuất bản không có cách nào sửa.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **còn** — đã sửa phần chính: quy trình xuất bản độc lập, không cần mẫu đơn (phép kiểm 1 → 7 nay về bước); mẫu đơn trỏ quy trình qua `form_templates.workflow_id` (`V15`); sửa bản đã xuất bản sinh bản nháp phiên bản mới (`editableVersion`). Còn: (1) **một quy trình chỉ gắn được một mẫu đơn** — tạo mẫu đơn thứ hai cùng quy trình trả `409 MSG-34` "Quy trình đã được gán cho mẫu đơn khác" (`FormService.java:942`), trong khi tài liệu cho quy trình dùng chung (danh sách mẫu đơn của quy trình); (2) theo mã, **sửa mẫu đơn đã xuất bản kèm `workflowId` vẫn hỏng**: bản nháp mới chép `workflow_id`, rồi phép kiểm trên so theo **khoá dòng** nên đụng chính bản đã xuất bản cùng mã → `409`. Giao diện luôn gửi `workflowId` khi lưu thông tin mẫu đơn. Nên so theo mã mẫu đơn (`form_code`), hoặc bỏ hẳn ràng buộc một-một. Xuất bản mẫu đơn mới bị chặn hoàn toàn — BE-98.
 
 ### BE-74 — Bước sau giao cho chính người gửi và tự đánh dấu xong ngay lúc gửi · Critical
 
@@ -1214,6 +1249,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Kỳ vọng:** thứ tự phân công bốn giai đoạn — giải nhóm → thay người đang uỷ quyền → **loại người gửi**, người bị khoá, người đã xử lý đơn → áp luật chọn; bước chưa tới lượt ở trạng thái chờ, không tự xong.
 - **Ảnh hưởng tới FE:** mọi quy trình có bước giao theo vai trò, bộ phận, cấp bậc mà nhóm có người gửi đều bị bỏ bước; tiến độ đơn hiện "Hoàn tất" cho bước chưa ai làm.
 - **Kiểm lại 21/11/2026 (`d6c591c`, bản deploy):** **còn** — quy trình hai bước (Trưởng phòng duyệt → nhân viên thực hiện theo vai trò, luật chia đều): lúc gửi, bước 2 đã giao cho chính người gửi và ở `COMPLETED`; Trưởng phòng duyệt bước 1 là đơn thành `APPROVED`, nhân viên thực hiện không nhận được việc.
+- **Soát mã 23/11/2026 (`6d83ae1`):** **còn một phần** — `resolveAssignee` (`TicketApplicationService.java:1885`) đã loại người gửi, người bị khoá, người đã xử lý đơn; bước chưa tới lượt để `WAITING`, không tự xong. Nhưng người cho **mọi bước được chọn ngay lúc gửi**, nên phép loại *người đã xử lý đơn* không bao giờ có tác dụng (ví dụ Trưởng phòng duyệt bước 1 vẫn có thể được chia việc bước 2 theo vai trò), và uỷ quyền bắt đầu sau lúc gửi không áp vào bước sau. Đề xuất: chỉ chọn người khi bước tới lượt. Chưa kiểm được trên bản deploy (BE-97).
 
 ### BE-75 — Uỷ quyền nhận người không đủ quyền; quản trị không ghi đè được người xử lý · High
 
@@ -1225,6 +1261,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Kỳ vọng:** chỉ nhận người uỷ quyền nằm trong danh sách ứng viên (đủ quyền xử lý bước); quản trị doanh nghiệp ghi đè được ở mọi đơn vị; `allowedActions` khớp đúng kiểm quyền của thao tác, không lặp.
 - **Ảnh hưởng tới FE:** người dùng tạo được uỷ quyền làm kẹt đơn, mà người quản trị không gỡ được qua giao diện.
 - **Kiểm lại 21/11/2026 (`d6c591c`, bản deploy):** **còn** — Trưởng phòng uỷ quyền cho nhân viên không có `TICKET_APPROVE`: ba đơn mới đều tới người nhận uỷ quyền, `allowedActions` của người đó là `["APPROVE"]` nhưng duyệt trả `403 MSG-30`. Quản trị doanh nghiệp: `reassign-candidates` trả rỗng, ghi đè sang Trưởng phòng trả `422 MSG-100` "Người nhận ngoài đơn vị bạn phụ trách". **Thêm:** huỷ uỷ quyền không trả bước đang treo về người uỷ quyền — ba đơn (`TK-2026-000005` → `000007`) kẹt hẳn.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **phần lớn hết** — ứng viên uỷ quyền chỉ gồm người có `TICKET_APPROVE`; uỷ quyền cho nhân viên không có quyền duyệt trả `400 MSG-58` "Người được uỷ quyền phải đang hoạt động và có quyền xử lý bước"; huỷ uỷ quyền chạy. Theo mã: huỷ uỷ quyền trả bước đang treo về người uỷ quyền; quản trị doanh nghiệp ghi đè được ở mọi đơn vị; `allowedActions` không lặp. Hai phần sau chưa kiểm được (BE-97).
 
 ### BE-76 — Thông báo trỏ đơn theo mã, nội dung dùng mã trạng thái thô · Medium · Hợp đồng
 
@@ -1233,6 +1270,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Kỳ vọng:** `link` theo khoá đơn (`/tickets/{id}`; yêu cầu hiệu chỉnh `/tickets/{id}/revise`) như giao diện dựng; nội dung theo mẫu thông báo trong tài liệu đặc tả (nêu mã đơn, tên trạng thái bằng lời).
 - **Ảnh hưởng tới FE:** bấm thông báo nào về đơn cũng ra trang không tìm thấy; người nhận không biết đơn nào.
 - **Kiểm lại 21/11/2026 (`d6c591c`, bản deploy):** **còn** — thông báo `link` vẫn `/tickets/TK-2026-000009`, nội dung "Đơn của bạn đã chuyển sang trạng thái REJECTED" (mã trạng thái thô, không nêu mã đơn).
+- **Soát mã 23/11/2026 (`6d83ae1`):** **còn một phần** — đường dẫn theo khoá đơn (`/tickets/{id}`, hiệu chỉnh `/tickets/{id}/revise`), câu nêu mã đơn và trạng thái bằng lời. Nhưng thông báo giao bước lúc **gửi đơn** được ghi trước khi đơn có mã và đổi trạng thái (`TicketApplicationService.java:164` gọi trước `:167`) → người duyệt nhận "Đơn #15 đang là nháp — có bước mới chờ bạn xử lý". Chưa kiểm được trên bản deploy (BE-97).
 
 ### BE-77 — Tám điểm cuối đọc không kiểm quyền · High · Bảo mật
 
@@ -1251,6 +1289,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Kỳ vọng:** `403 MSG-30` khi thiếu quyền, đúng cột quyền của tài liệu API. Chỗ nào giao diện cần danh bạ người (ô chọn người) thì dùng điểm cuối danh bạ rút gọn, không trả hồ sơ đầy đủ.
 - **Ảnh hưởng:** bất kỳ nhân viên nào cũng đọc được hồ sơ cá nhân của toàn doanh nghiệp — trái quy định bảo vệ dữ liệu cá nhân mà hệ thống cam kết ở thông báo quyền riêng tư.
 - **Kiểm lại 21/11/2026 (`d6c591c`, bản deploy):** **còn** — nhân viên thường (chỉ có quyền của vai *Nhân viên*) đọc được: danh sách và hồ sơ nhân viên khác (`/api/t/users`, `/api/t/users/{id}` — có thư, điện thoại, ngày sinh), vai trò và quyền, chức danh, quy trình, danh sách mẫu đơn mọi trạng thái, cây đơn vị. Xuất danh sách nhân viên và dữ liệu cá nhân thì chặn đúng (403).
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **đã hết** — nhân viên thường gọi `/api/t/users`, `/api/t/users/{id}`, `/api/t/roles`, `/api/t/roles/{id}`, `/api/t/permissions`, `/api/t/positions`, `/api/t/workflows`, `/api/t/workflows/{id}`, `/api/t/tickets/delegations` đều `403 MSG-30` nêu đúng quyền thiếu. Giao diện chỉ gọi `/api/t/users` ở các màn tổ chức nên không vỡ màn nào.
 
 ### BE-78 — Danh sách *liên quan* lệch quyền xem chi tiết; không xoá được chức danh, đơn vị chỉ còn người đã ẩn danh · Low
 
@@ -1259,6 +1298,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
   - Sau khi ẩn danh cả ba nhân viên QA: chức danh ghi `holderCount: 0` nhưng `DELETE /api/t/positions/{id}` → `409 MSG-34` "Chức vụ đang được sử dụng"; `DELETE /api/t/departments/{id}` → `422 MSG-77` "đang có nhân viên".
 - **Kỳ vọng:** danh sách *liên quan* và quyền xem chi tiết dùng cùng một điều kiện; người đã ẩn danh không giữ chức danh, không tính là thành viên đơn vị khi xoá.
 - **Kiểm lại 21/11/2026 (`d6c591c`, bản deploy):** **phần 1 đã hết** — Trưởng phòng mở chi tiết các đơn đã xử lý xong trong danh sách *liên quan* đều 200. **Phần 2 còn, mở rộng:** chức danh, đơn vị chỉ còn người đã ẩn danh vẫn không xoá được (`409 MSG-34`, `422 MSG-77`); vai trò có `holderCount: 0` (đã gỡ hết khỏi nhân viên) vẫn `409` "Vai trò đang được gán cho nhân viên"; quy trình đã lưu trữ không xoá được (câu báo "Không thể xóa quy trình đang hoạt động"); mẫu đơn đã lưu trữ không xoá được (câu báo "Chỉ có thể sửa mẫu đơn ở trạng thái DRAFT") nên lĩnh vực chứa nó cũng không xoá được.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **đã hết** — xoá được chức danh, đơn vị chỉ còn người đã ẩn danh, quy trình đã lưu trữ, mẫu đơn nháp. Lưu ý: cách sửa coi cả người **đang bị khoá** như người đã nghỉ — BE-100.
 
 ### BE-79 — Doanh nghiệp đã chấm dứt chuyển lại được về *Đang hoạt động* · High
 
@@ -1267,6 +1307,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Tái hiện:** `qa-test-1236` (id 8, `TERMINATED` từ 15/11/2026) — gửi `{"targetStatus":"ACTIVE","reason":"QA_TEST_"}`.
 - **Thực tế:** `200`, doanh nghiệp về `ACTIVE`, nhật ký ghi `TENANT_RESUME`. Sau đó gia hạn kỳ hợp đồng cũng được (`201`). Khi chấm dứt lại, `terminatedAt` bị ghi mốc mới — đồng hồ 90 ngày trước khi được xoá dữ liệu tính lại từ đầu.
 - **Kỳ vọng:** `TERMINATED` là trạng thái cuối theo máy trạng thái doanh nghiệp của tài liệu đặc tả — chỉ còn thao tác xoá dữ liệu sau 90 ngày; chuyển khác trả `409`.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **đã hết** — `qa-test-1236` (`TERMINATED`) chuyển `ACTIVE` trả `409 MSG-34` "Doanh nghiệp đã chấm dứt; chỉ có thể xoá dữ liệu sau 90 ngày".
 
 ### BE-80 — Hoá đơn đã huỷ vẫn đánh dấu đã thu được · High
 
@@ -1275,6 +1316,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Tái hiện:** lập hoá đơn cho kỳ id 12 của `qa-test-1236` → `POST …/cancel` (200) → `POST …/mark-paid {"note":"QA_TEST_"}`.
 - **Thực tế:** `200 {"paidAt":"…","newExpireDate":"2028-11-15","gatewayCheck":"SKIPPED"}` — hoá đơn `INV-20261121687D9090` đã huỷ thành đã thu, hạn dùng doanh nghiệp bị gia hạn, nhật ký ghi `PAYMENT_RECONCILE`; báo cáo doanh thu tính thêm khoản này.
 - **Kỳ vọng:** chỉ hoá đơn `PENDING` / `FAILED` đánh dấu đã thu được; hoá đơn `CANCELLED` trả `409 MSG-34`.
+- **Soát mã 23/11/2026 (`6d83ae1`):** **đã sửa** — chỉ hoá đơn `PENDING` / `FAILED` đổi trạng thái được, còn lại `409 MSG-34`; câu `UPDATE` có điều kiện trạng thái. **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** chưa kiểm được: lập hoá đơn mới trả 500 (BE-81).
 
 ### BE-81 — Trang thanh toán công khai không dùng được · High · Hợp đồng
 
@@ -1286,6 +1328,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
   - `POST …/create-url` không mã thông báo → `401 MSG-16` "Cần đăng nhập" — khách bấm *Thanh toán* từ thư không đăng nhập nên không bao giờ tới được cổng.
   - Trang `/pay/<số hoá đơn>` và `/pay/<số hoá đơn>/result` trên giao diện báo "Không tìm thấy".
 - **Kỳ vọng:** `payment-link` trả địa chỉ trang đầy đủ `https://sflow.io.vn/pay/<invoiceNo>?exp=…&sig=…` (cũng là liên kết trong thư hoá đơn); `create-url` nhận chữ ký thay cho đăng nhập; chữ ký sai hay hết hạn trả `404` / `410`, không 500.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **còn** — mã đã làm đúng hướng (`paymentLink` trả `https://sflow.io.vn/pay/<số>?exp=…&sig=…`; `create-url` công khai, kiểm chữ ký; chữ ký sai `404`, hết hạn `410`; thư hoá đơn dùng cùng liên kết). Nhưng trên bản deploy `GET /api/admin/invoices/3/payment-link` trả `500 MSG-50` (`4ec1663e-f417-437f-bf4e-926a2bfb150e`) và **lập hoá đơn** `POST /api/admin/invoices` cũng `500 MSG-59` (`dc36f67b-abe1-40c1-881e-c8545a8203ae`, kỳ 12 — ngày 21/11 vẫn lập được). Nguyên nhân theo mã: khoá ký `sflow.payment.vnpay-secret` mặc định rỗng (`OrganizationService.java:135`) và không có trong `infra/`; `signSha256` (`:2592`) dựng `SecretKeySpec` từ chuỗi rỗng → `IllegalArgumentException`. Lập hoá đơn nay gọi `signedPaymentPageUrl` để ghi liên kết vào thư (`:1655`) nên hỏng theo. Cần: đặt khoá VNPay sandbox vào Secret của `org-service`, và báo lỗi cấu hình rõ ràng khi khoá trống thay vì 500.
 
 ### BE-82 — Chuyển tiếp bước luôn trả 500 · High
 
@@ -1294,6 +1337,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Tái hiện:** Trưởng phòng đang giữ bước 1 của `TK-2026-000010`.
 - **Thực tế:** `forward-candidates?mode=ANY` → `500 MSG-50`; `mode=ESCALATE` → `{"candidates":[]}` (bọc đối tượng, rỗng dù có cấp trên); `POST …/forward {"mode":"ANY","toUserId":10,…}` → `500 MSG-59`.
 - **Kỳ vọng:** danh sách ứng viên dạng trang của kiểu `CandidatePerson`; chuyển tiếp thành công, ghi vào dòng thời gian; quá 7 bước thì từ chối như tài liệu đặc tả.
+- **Soát mã 23/11/2026 (`6d83ae1`):** **đã sửa** — câu ứng viên chuyển tiếp không còn dùng bí danh cột trong `WHERE`; trả mảng `CandidatePerson` (khớp `getPage` của giao diện); chuyển tiếp ghi dòng thời gian và nhật ký. Chưa kiểm được (BE-97).
 
 ### BE-83 — Quy trình nhận quá 7 bước · High
 
@@ -1301,6 +1345,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Endpoint:** `POST /api/t/workflows/{id}/steps` (EP-07-12).
 - **Thực tế:** quy trình nháp thêm liền tới bước thứ 8 đều `200`.
 - **Kỳ vọng:** quy tắc tối đa 7 bước mỗi quy trình (BR-51) — bước thứ 8 trả `422`. Giao diện đã khoá nút ở 7 bước, nhưng gọi thẳng API thì lọt.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **đã hết** — bước thứ 8 trả `422 MSG-90` "Đã đạt giới hạn 7 bước mỗi quy trình".
 
 ### BE-84 — Nhập nhân viên hàng loạt hỏng · High · Hợp đồng
 
@@ -1308,18 +1353,21 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Endpoint:** `GET /api/t/users/import/template` (EP-05-35), `POST /api/t/users/import/preview` (EP-05-36).
 - **Thực tế:** tệp mẫu trả `200` với thân JSON `{"format":"json","columns":["username","fullName","email","departmentCode","roleCodes"]}` (137 byte) — giao diện lưu thành `mau-nhap-nhan-vien.xlsx` mở không được. Xem trước với tệp `.xlsx` hay `.txt` đều `500 MSG-59`.
 - **Kỳ vọng:** tệp mẫu là `.xlsx` thật; xem trước đọc `.xlsx`, trả kết quả từng dòng; tệp sai loại trả `400 MSG-84`.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **đã hết** — tệp mẫu là `.xlsx` thật (3.466 byte, ba trang tính: nhân viên, mã đơn vị, mã vai trò); xem trước bằng chính tệp mẫu trả từng dòng; tệp `.txt` trả `400 MSG-84` "Chỉ nhận tệp XLSX".
 
 ### BE-85 — Tạo vai trò, chức danh, quy trình trùng mã trả 500 · Medium
 
 - **Endpoint:** `POST /api/t/roles` (EP-05-18), `POST /api/t/positions` (EP-05-13), `POST /api/t/workflows` (EP-07-03).
 - **Thực tế:** gửi lại đúng thân vừa tạo thành công → `500 MSG-59` ở cả ba (đơn vị, lĩnh vực, mẫu đơn trùng mã thì được chặn).
 - **Kỳ vọng:** `409 MSG-61` kèm ô lỗi `roleCode` / `positionCode` / `workflowCode`.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **đã hết** — vai trò, chức danh, quy trình trùng mã trả `409 MSG-61` kèm ô `roleCode` / `positionCode` / `workflowCode`.
 
 ### BE-86 — Vai trò nhận mã quyền không tồn tại · Medium
 
 - **Endpoint:** `POST /api/t/roles` (EP-05-18), `PUT /api/t/roles/{id}` (EP-05-19).
 - **Thực tế:** `permissionCodes: ["KHONG_CO"]` → `200`, vai trò lưu nguyên mã đó (`permissionCount: 1`).
 - **Kỳ vọng:** chỉ nhận mã trong 37 quyền có sẵn; mã lạ trả `400 MSG-58` kèm ô `permissionCodes`.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **đã hết** — tạo hoặc sửa vai trò với `KHONG_CO` trả `400 MSG-58` kèm ô `permissionCodes`; vai trò giữ nguyên quyền cũ.
 
 ### BE-87 — Tải ảnh đại diện luôn trả 500 · Medium
 
@@ -1327,12 +1375,14 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Endpoint:** `PUT /api/t/profile/avatar` (EP-04-18).
 - **Thực tế:** ảnh PNG 1×1 hợp lệ → `500 MSG-59`; tệp chữ → cũng `500`. Cùng ảnh đó tải làm logo doanh nghiệp (`PUT /api/orgs/branding/logo`) thì được.
 - **Kỳ vọng:** ảnh hợp lệ lưu được, trả `avatarUrl`; tệp không phải ảnh trả `400 MSG-84`.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **còn một phần** — ảnh PNG nhỏ lưu được (trả `avatarUrl` dạng `data:image/png;base64,…`), tệp chữ trả `400 MSG-84`; nhưng ảnh PNG hợp lệ 1,5 MB (dưới trần 2 MB của mã) trả `500 MSG-59` (`92ed8e3d-f22b-49d1-8ed1-c3334b8e5a78`) — cùng nguyên nhân BE-88.
 
 ### BE-88 — Tệp đính kèm vượt cỡ trả 500 · Medium
 
 - **Endpoint:** `POST /api/t/tickets/{id}/attachments` (EP-08-43).
 - **Thực tế:** trường tệp đặt `maxSizeMb: 1`; tệp 1 MB + 19 byte → `500 MSG-59`. Đuôi không cho phép thì đúng `400 MSG-84`; tải về, xoá tệp đúng. Tải tệp đã xoá → `404` với câu "Không tìm thấy đơn" (nên là "không tìm thấy tệp").
 - **Kỳ vọng:** vượt cỡ trả `400 MSG-84` nêu cỡ tối đa.
+- **Soát mã 23/11/2026 (`6d83ae1`):** **còn** — không service nào đặt `spring.servlet.multipart.max-file-size` (mặc định 1 MB) và `GlobalExceptionHandler` không bắt `MaxUploadSizeExceededException`, nên **mọi tệp trên 1 MB** (đính kèm, ảnh đại diện, tệp nhập nhân viên, logo) trả 500 thay vì `400 MSG-84` — đã thấy trên bản deploy ở ảnh đại diện 1,5 MB (BE-87). Thêm: cỡ và đuôi riêng của trường tệp (`maxSizeMb`, `allowedExtensions`) bị bỏ qua vì cột `validation_rules` kiểu `jsonb` đọc ra `PGobject`, không phải `String` (`TicketApplicationService.java:594`) — chỉ còn trần chung 10 MB và danh sách đuôi chung. Câu "Không tìm thấy đơn" khi tải tệp đã xoá đã sửa thành "Không tìm thấy tệp đính kèm".
 
 ### BE-89 — Nhật ký doanh nghiệp thiếu phần lớn thao tác · Medium
 
@@ -1340,47 +1390,90 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Endpoint:** `GET /api/audit-logs` (EP-02-01).
 - **Thực tế:** sau một đợt tạo / sửa / xoá cấp tổ chức, đơn vị, chức danh, vai trò, lĩnh vực, mẫu đơn, quy trình, thương hiệu, đăng nhập của nhiều người, nhật ký chỉ có `USER_CREATE`, `USER_DELETE`, `USER_RESET_PASSWORD`, `USER_ANONYMIZE`, `USER_EXPORT_DATA`, `LOGOUT`, `LLM_KEY_CHANGE`.
 - **Kỳ vọng:** đủ các thao tác quan trọng theo tài liệu yêu cầu (đăng nhập, phân quyền, cấu hình tổ chức, mẫu đơn, quy trình, thương hiệu, ghi đè người xử lý).
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **phần lớn hết** — sau một lượt thao tác, nhật ký có `LOGIN`, `ORG_CHANGE`, `ROLE_CHANGE`, `PERMISSION_CHANGE`, `FORM_CREATE`, `FORM_EDIT`, `WORKFLOW_CHANGE`, `USER_*`. Thương hiệu, ghi đè người xử lý, chuyển tiếp có trong mã, chưa kiểm được.
 
 ### BE-90 — Dòng thời gian của đơn thiếu sự kiện · Medium · Hợp đồng
 
 - **Endpoint:** `GET /api/t/tickets/{id}/timeline` (EP-08-15).
 - **Thực tế:** dòng thời gian chỉ là danh sách bước (`workflowStepId`, `assigneeUserId`, `status`). Đơn đã thu hồi (`TK-2026-000004`, `TK-2026-000011` trước khi gửi lại) trả `{"timeline":[]}`; đơn bị từ chối có bước 1 `COMPLETED` (không phải từ chối) và không có dòng gửi, yêu cầu hiệu chỉnh, gửi lại. Giao diện vì vậy không biết ai từ chối, lý do gì.
 - **Kỳ vọng:** mỗi hành động (`SUBMIT`, `APPROVE`, `REJECT`, `REQUEST_REVISION`, `RESUBMIT`, `RECALL`, `FORWARD`, `REASSIGN`) một dòng kiểu `TimelineEntry` (người làm, thay mặt ai, ý kiến, thời điểm) — gộp xử lý cùng BE-68.
+- **Soát mã 23/11/2026 (`6d83ae1`):** **còn** — dòng thời gian nay đọc bảng `ticket_approval_logs` (`V16`) và trả mảng `TimelineEntry`; gửi, gửi lại, thu hồi, từ chối, hiệu chỉnh, chuyển tiếp, ghi đè đều ghi dòng. Nhưng **mọi lần duyệt được ghi thành `REQUEST_REVISION`**: `TicketApplicationService.java:1756` so `"APPROVE".equals(action)` trong khi điểm cuối duyệt truyền `"APPROVED"`. Giao diện sẽ hiện "Yêu cầu hiệu chỉnh" cho mọi bước đã duyệt. Sửa: so với `"APPROVED"`. Chưa kiểm được trên bản deploy (BE-97).
 
 ### BE-91 — `allowedActions` lặp và báo thao tác không làm được · Low
 
 - **Thực tế:** người giữ bước nhận `["APPROVE","REJECT","REQUEST_REVISION","APPROVE","FORWARD","REASSIGN"]` (lặp `APPROVE`). Đơn `RECALLED` báo `["RESUBMIT"]` nhưng `POST …/resubmit` trả `409 MSG-104` "Đơn không còn ở trạng thái yêu cầu hiệu chỉnh" — đường đúng là sửa như nháp rồi gửi (đã chạy được).
 - **Kỳ vọng:** mỗi thao tác một lần; đơn đã thu hồi không báo `RESUBMIT`.
+- **Soát mã 23/11/2026 (`6d83ae1`):** **đã sửa** — `allowedActions` khử lặp; đơn đã thu hồi không còn báo `RESUBMIT`. Chưa kiểm được (BE-97).
 
 ### BE-92 — Xuất dữ liệu cá nhân chỉ có hồ sơ · Medium
 
 - **Endpoint:** `GET /api/t/users/{id}/personal-data` (EP-05-33).
 - **Thực tế:** chỉ có `exportedAt`, `user` — không có đơn đã gửi, bước đã xử lý, uỷ quyền, thông báo, phiên hỏi đáp trợ lý (phần trợ lý xem RBE-16).
 - **Kỳ vọng:** tài liệu yêu cầu đòi kết xuất **toàn bộ** dữ liệu cá nhân của một người; mỗi phân hệ góp một phần như khuôn `sections` của hợp đồng tích hợp trợ lý.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **còn, nặng hơn** — mã đã dựng đủ khuôn `PersonalData` của giao diện (định danh, liên hệ, tổ chức, vai trò, đơn, số bước đã xử lý, uỷ quyền, thông báo, phần trợ lý), nhưng `GET /api/t/users/{id}/personal-data` trả `500 MSG-50` với cả nhân viên QA lẫn quản trị (`868b6d3f-00b6-49e7-9b9c-9bb449e8c8bd`, `6857a8f4-bbfb-46bb-8812-b7a6f1c28c58`, `ecd553bf-865e-4f44-9216-1ade7328aec7`). Nguyên nhân theo mã: các khối được dựng bằng `Map.of(...)` (`OrganizationService.java:4551` trở đi) với giá trị có thể `null` (giới tính, ngày sinh, đơn vị, chức danh) — `Map.of` ném `NullPointerException`. Dùng `HashMap` / `LinkedHashMap`.
 
 ### BE-93 — Bảng điều khiển luôn báo chưa xuất bản quy trình · Low
 
 - **Endpoint:** `GET /api/reports/dashboard` (EP-10-06).
 - **Thực tế:** `configWarnings.setup` có `{"key":"workflows","done":false}` trong khi `ptit` có hai quy trình `PUBLISHED` — mục *Tạo và xuất bản quy trình* trên bảng điều khiển không bao giờ được tích.
 - **Kỳ vọng:** `done: true` khi có ít nhất một quy trình đã xuất bản.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **đã hết** — mục *Tạo và xuất bản quy trình* `done: true`.
 
 ### BE-94 — Kiểm dữ liệu và câu báo nhỏ · Low
 
 - `PUT /api/t/profile` nhận ngày sinh `2999-01-01`.
 - Xoá quy trình đã lưu trữ báo "Không thể xóa quy trình đang hoạt động"; xoá mẫu đơn đã lưu trữ báo "Chỉ có thể sửa mẫu đơn ở trạng thái DRAFT"; tải tệp đính kèm đã xoá báo "Không tìm thấy đơn".
 - **Kỳ vọng:** ngày sinh không ở tương lai; câu báo nói đúng đối tượng và lý do.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **đã hết** — `PUT /api/t/profile` với `birthDate: 2999-01-01` trả `400 MSG-58` "Ngày sinh không được ở tương lai"; câu báo xoá quy trình / mẫu đơn / tải tệp đã xoá nói đúng đối tượng (theo mã).
 
 ### BE-95 — Danh sách hoá đơn lọc theo doanh nghiệp: số tổng vẫn tính mọi doanh nghiệp · Low
 
 - **Endpoint:** `GET /api/admin/invoices?tenantId=7` (EP-03-24).
 - **Thực tế:** `data: []` nhưng `meta.summary.paidAmount: 2000` — số tổng của doanh nghiệp khác.
 - **Kỳ vọng:** `summary` tính theo đúng bộ lọc.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **đã hết** — lọc `tenantId=10` (không có hoá đơn) trả `summary` toàn số 0.
 
 ### BE-96 — Mật khẩu thật của ba tài khoản quản trị nằm trong repo · Medium · Bảo mật
 
 - **Vị trí:** `THONG_TIN_DANG_NHAP.md` ở gốc repo backend (commit `9a9bf00`, 19/11/2026).
 - **Thực tế:** tệp ghi chữ thường tên đăng nhập và mật khẩu đang dùng của quản trị nền tảng `system_admin`, quản trị doanh nghiệp `ptit` và tài khoản `admin` của Grafana, kèm lệnh đọc Secret. Repo để riêng tư, nhưng mọi người có quyền đọc, mọi bản sao và lịch sử Git đều giữ các mật khẩu này.
 - **Kỳ vọng:** gỡ tệp khỏi repo **và** khỏi lịch sử (`git filter-repo`), đổi cả ba mật khẩu, trao đổi mật khẩu qua kênh riêng. Cùng loại với BE-30.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **còn** — `THONG_TIN_DANG_NHAP.md` vẫn ở gốc repo tại `6d83ae1`.
+
+### BE-97 — Gửi đơn luôn trả 500 · Critical
+
+- **Phân hệ / Màn hình:** Đơn từ > Tạo đơn > *Gửi*; gửi lại đơn đã thu hồi.
+- **Endpoint:** `POST /api/t/tickets/{id}/submit` (EP-08-06).
+- **Tái hiện (23/11/2026, `ptit`):** nhân viên lập nháp trên mẫu đơn đã xuất bản `E2E_20261118` (nháp tạo được, `201`) rồi gửi.
+- **Thực tế:** `500 MSG-59` cả ba lần (mã tham chiếu `48ac810e-6adf-40c4-8cf6-f511d51c8a10`, `0e1ada1d-5092-489c-9db7-ad75428a14d4`, `724939fe-c66c-4931-bbf3-15f956f42767`); đơn ở lại `DRAFT`, chưa có mã.
+- **Nguyên nhân (đọc mã):** câu kiểm người đủ điều kiện trong `resolveAssignee` (`TicketApplicationService.java:1897`) là `select u.status='ACTIVE' and (u.locked_until …) and not exists(…)` — **không có `FROM users u WHERE u.id = ?`**, và truyền hai tham số cho một dấu `?`. PostgreSQL báo lỗi cú pháp ở mọi bước có ít nhất một ứng viên, nên gửi đơn nào có quy trình giải ra người xử lý cũng 500.
+- **Kỳ vọng:** gửi thành công, đơn sang `PENDING`, có mã mới.
+- **Đề xuất:** `select u.status='ACTIVE' and (…) and not exists(…) from users u where u.id=?` với hai tham số `ticketId`, `candidate` đúng thứ tự; thêm kiểm thử tích hợp chạy thật trên PostgreSQL cho luồng gửi đơn.
+
+### BE-98 — Mẫu đơn mới không xuất bản được · Critical
+
+- **Phân hệ / Màn hình:** Mẫu đơn > Thiết kế mẫu đơn > *Xuất bản*.
+- **Endpoint:** `GET /api/t/forms/{id}/publish-check` (EP-06-14), `POST /api/t/forms/{id}/publish` (EP-06-15).
+- **Tái hiện (23/11/2026):** tạo quy trình hai bước, xuất bản (`PUBLISHED`); tạo mẫu đơn gắn quy trình đó, thêm trường, xuất bản.
+- **Thực tế:** phép kiểm số 3 "Quy trình phải ở trạng thái đang dùng" luôn `passed: false`; xuất bản trả `422 MSG-81` "Mẫu đơn chưa đủ điều kiện xuất bản: Quy trình phải ở trạng thái đang dùng" — với cả hai mẫu đơn thử, quy trình đều `PUBLISHED`.
+- **Nguyên nhân (đọc mã):** `publishCheck` đọc `f.get("workflowStatus")` (`FormService.java:447`) từ kết quả của `detail()`, nhưng hàm dựng phản hồi đã gói trạng thái vào khối `workflow.status` rồi **xoá** khoá phẳng `workflowStatus` (`:846`). Giá trị luôn `null`.
+- **Ảnh hưởng:** doanh nghiệp không tạo được mẫu đơn mới nào dùng được; cộng BE-97 là không gửi được đơn nào.
+- **Đề xuất:** đọc `((Map) f.get("workflow")).get("status")`, hoặc truy vấn thẳng `workflows.status` theo `form_templates.workflow_id`.
+
+### BE-99 — Bước đầu không giải được người xử lý → đơn treo · Medium
+
+- **Phân hệ / Màn hình:** Gửi đơn; Chi tiết đơn — ghi đè người xử lý; Bảng điều khiển — *Đơn chưa có người xử lý*.
+- **Thực tế (đọc mã):** trước đợt sửa, bước duyệt không giải được người trả `422 MSG-82` lúc gửi. Nay `resolveAssignee` trả `null` (nhóm ứng viên rỗng hoặc mọi ứng viên bị loại, không có người dự phòng) và đơn vẫn sang `PENDING` với bước không người giữ. Không chỗ nào còn giao cho quản trị dự phòng (`created_from = 'ADMIN_FALLBACK'` chỉ còn ở truy vấn bảng điều khiển), nên bảng điều khiển không báo; còn ghi đè người xử lý đòi bước đã có người giữ (`TicketApplicationService.java:864`, `409 MSG-34` "Bước chưa được giao cho người xử lý") — đơn kẹt vĩnh viễn. Gặp ngay trên `ptit`: quy trình của mẫu đơn `E2E_20261118` giao cho một tài khoản đã khoá.
+- **Kỳ vọng:** theo tài liệu đặc tả — không giải được người thì giao người dự phòng / quản trị doanh nghiệp và hiện ở *Đơn chưa có người xử lý*; hoặc chặn gửi với câu báo rõ. Quản trị ghi đè được bước chưa có người.
+- **Chưa kiểm được trên bản deploy:** gửi đơn 500 (BE-97).
+
+### BE-100 — Xoá vai trò, chức danh, đơn vị gỡ dữ liệu của người đang bị khoá · Medium
+
+- **Phân hệ / Màn hình:** Tổ chức > Vai trò / Chức danh / Đơn vị > *Xoá*.
+- **Tái hiện (23/11/2026, `ptit`):** nhân viên QA thuộc một đơn vị, giữ một chức danh và một vai trò gán thẳng; khoá nhân viên (`LOCKED`, lý do tạm thời); xoá vai trò, chức danh, đơn vị.
+- **Thực tế:** cả ba `200`; hồ sơ nhân viên sau đó `departmentId: null`, `positionId: null`, mất vai trò; mở khoá lại vẫn mất.
+- **Nguyên nhân (đọc mã):** bản sửa BE-78 đếm người giữ theo `status = 'ACTIVE'` và gỡ dữ liệu của mọi người `status <> 'ACTIVE'` (`OrganizationService.java:5312`, `:5454`, `:5589`) — gồm cả `LOCKED`, `INACTIVE`, không chỉ `ANONYMIZED`.
+- **Kỳ vọng:** chỉ bỏ qua người đã ẩn danh (`ANONYMIZED`); người bị khoá vẫn tính là đang giữ, chặn xoá như trước.
 
 ### BE-51 — Ngày hiệu lực lấy theo kỳ hợp đồng mới tạo, kể cả kỳ chưa tới · High
 
@@ -1457,6 +1550,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Rà soát mã nguồn 17/11/2026:** truy vấn login-info/login đã được cập nhật theo trạng thái doanh nghiệp; kiểm thử auth-service kiểm tra trạng thái `ACTIVE` chạy đạt. Cần kiểm trực tiếp phản hồi khi doanh nghiệp `SUSPENDED`/hết hạn sau khi triển khai.
 - **Kiểm trên bản deploy 19/11/2026 (ảnh `2026.11.19.1`):** tạm đặt `qa-test-1236` sang `SUSPENDED` rồi trả lại `DELETED`: `GET /api/t/qa-test-1236/auth/login-info` trả `200` kèm tên doanh nghiệp; đăng nhập trả `403 MSG-13` "đang tạm khoá". Đặt `EXPIRED`: đăng nhập trả `403 MSG-14` kèm ngày hết hạn. Doanh nghiệp đã chấm dứt vẫn trả `404 MSG-32` (đúng chủ đích).
 - **Kiểm lại 21/11/2026 (`d6c591c`, bản deploy):** **còn một phần** — đăng nhập doanh nghiệp `qa-test-1236` (đã chấm dứt, **chưa** xoá dữ liệu) trả `404 MSG-32` "Không tìm thấy tổ chức". Tài liệu API: chỉ doanh nghiệp đã xoá dữ liệu mới coi như không tồn tại; còn dữ liệu thì mật khẩu sai trả `401 MSG-10`, mật khẩu đúng trả `403 MSG-15`.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** giữ như 21/11 — mã (`AuthService.requireTenantUsableForLogin`) ghi rõ doanh nghiệp đã chấm dứt coi như không tồn tại. **Bỏ qua**: lựa chọn có chủ ý, giao diện hiện đúng câu "không tìm thấy doanh nghiệp".
 
 ### BE-56 — Tạo tài khoản quản trị nền tảng trả phẳng · Low · Hợp đồng
 
@@ -1524,6 +1618,7 @@ Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm,
 - **Kiểm trên bản deploy 19/11/2026:** ảnh `grafana/grafana:11.6.16` (bản vá mới nhất dòng 11) đã triển khai, `/api/health` trong cụm báo `version: 11.6.16`. Không còn `IngressRoute` nào trong `sflow-observability`; mở `https://sflow.io.vn/admin/grafana/` và `/admin/grafana/api/health` từ Internet chỉ nhận trang SPA của frontend (`content-type: text/html`), không tới Grafana.
 - **Kiểm lại 19/11/2026 (`7d6b13f`, `79e032c`, bản deploy):** **mở lại** — hai bên đang khác nhau: **bản deploy vẫn mở công khai** (`https://sflow.io.vn/admin/grafana/api/health` trả `200` Grafana `11.6.16`, `appSubUrl=/admin/grafana`, `/admin/grafana/` chuyển sang trang đăng nhập Grafana), còn **repo đã gỡ tuyến** (`grafana-ingress-route.yaml` xoá, `install.sh` xoá IngressRoute, `grafana.yaml` đặt `GF_SERVER_ROOT_URL=http://localhost:3000/`, `GF_SERVER_SERVE_FROM_SUB_PATH=false`). Dòng *Kiểm trên bản deploy 19/11/2026* phía trên vì vậy không đúng với bản đang chạy. Nhóm cần giữ đường vào Grafana từ `sflow.io.vn` cho thành viên không giữ máy chạy cụm, nên **chọn phương án 1**: đưa lại tuyến `/admin/grafana` vào repo **kèm lớp chặn** (Cloudflare Access gói miễn phí theo danh sách thư của nhóm, hoặc middleware `basicAuth` / `ipAllowList` của Traefik) và tài khoản Grafana vai *Viewer* riêng cho từng người — để lần cài lại sau không làm mất đường vào và Grafana không chỉ dựa vào trang đăng nhập với một tài khoản `admin` dùng chung. Phía frontend đã trả lại mục *Giám sát log hệ thống* (thành viên backend đặt hằng địa chỉ Grafana về `null` trong mã frontend ngày 19/11, khiến mục bị ẩn dù Grafana vẫn mở).
 - **Kiểm lại 21/11/2026 (`d6c591c`, bản deploy):** repo đã đưa lại tuyến `infra/observability/grafana-ingress-route.yaml` (`9a9bf00`) — repo và bản deploy nay khớp, `/admin/grafana/api/health` trả 200 (Grafana 11.6.16). Chưa có lớp chặn riêng (basicAuth / danh sách IP / Cloudflare Access); đăng nhập vẫn chung tài khoản `admin`, mật khẩu ghi trong repo — BE-96.
+- **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **không đổi** — `infra/observability/grafana-ingress-route.yaml` vẫn khớp `Host(sflow.io.vn) && PathPrefix(/admin/grafana)` mà không có lớp chặn (middleware).
 
 ### BE-61 — Gỡ đề nghị huỷ đơn và xin chuyển việc ở `ticket-service` · Low · Đặc tả đổi
 
@@ -1681,6 +1776,9 @@ Toàn bộ dữ liệu sinh ra khi kiểm thử đều mang tiền tố `QA_TEST
 | Đợt 6 — đơn trong `ptit` | `TK-2026-000005` → `000013` (id 5 → 13); id 5, 6, 7, 10, 11 còn chờ xử lý, người giữ bước đã ẩn danh; nháp id 12, 14 đã xoá | 21/11/2026 | Xoá bằng SQL |
 | Đợt 6 — kho tri thức, trợ lý | Tài liệu id 3 → 9, phiên hỏi đáp id 5 → 11 | 21/11/2026 — **đã xoá**, trừ phiên id 9 của nhân viên đã ẩn danh (chờ `rag-service` xoá khi ẩn danh — RBE-16) | Không cần dọn |
 | Đợt 6 — gói *Tiêu chuẩn* (id 4), thương hiệu `ptit` | Tạm bật trợ lý hai lần; sửa thương hiệu rồi đặt lại | 21/11/2026 — **đã trả đúng giá trị cũ** | Không cần dọn |
+| Đợt 7 — tổ chức trong `ptit` | Đơn vị id 5, 6; chức danh id 8, 9, 10; vai trò id 8, 10; quy trình id 8, 9, 10; mẫu đơn id 10, 12; nháp id 15, 16; uỷ quyền id 6 | 23/11/2026 — **đã xoá** qua API (uỷ quyền đã huỷ) | Không cần dọn |
+| Đợt 7 — nhân viên trong `ptit` | id 13 → 17 (`qa_test_*_1551`) | 23/11/2026 — **đã ẩn danh** (`deleted-13` → `deleted-17`); API không có xoá hẳn | Xoá năm dòng `users` |
+| Đợt 7 — kho tri thức, trợ lý | Tài liệu id 11 → 15, phiên hỏi đáp id 15 → 20 | 23/11/2026 — **đã xoá** | Không cần dọn |
 
 ## 6. Cách kiểm lại sau khi sửa
 
@@ -1697,6 +1795,7 @@ Các lỗi đã hết không ghi lại ở đây. Mỗi bước dưới đây �
 8. **BE-23, BE-25, BE-26, BE-28, BE-11, BE-14:** chưa kiểm lại đợt này — kiểm cùng lần sau: sao lưu rồi phục hồi một doanh nghiệp QA; so trường 5 điểm cuối phía nền tảng; tạo tài khoản quản trị bằng hộp thư thật; `GET /api/admin/me` với mã đăng nhập hỏng; tạo tài khoản quản trị trùng tên; lý do khởi tạo lỗi.
 9. **BE-30:** báo lại token Cloudflare Tunnel cũ đã thu hồi.
 10. Báo lại để phía frontend chạy lại bộ kiểm với backend thật, kèm một tài khoản nhân viên thường của `ptit` để kiểm quyền theo chức danh (BE-49) từ phía frontend.
+12. **Làm trước (đợt 7):** BE-97 — gửi một đơn trên mẫu `E2E_20261118` trả 200, có mã `E2E_20261118-<yyyyMM>-0001`; BE-98 — tạo quy trình, xuất bản, tạo mẫu đơn gắn quy trình, xuất bản được; rồi chạy lại toàn bộ luồng ở bước 0 (duyệt hai bước, uỷ quyền + huỷ, ghi đè, chuyển tiếp, hiệu chỉnh, từ chối, thu hồi) và xem dòng thời gian ghi đúng *Duyệt* (BE-90), thông báo lúc gửi nêu mã đơn (BE-76). BE-81 — đặt khoá VNPay sandbox, lập hoá đơn, mở liên kết thanh toán không đăng nhập. BE-88 — tải tệp 1,5 MB lên trường giới hạn 1 MB trả `400 MSG-84`; ảnh đại diện 1,5 MB lưu được. BE-92 — xuất dữ liệu cá nhân của nhân viên chưa có giới tính, ngày sinh trả 200. BE-100 — xoá vai trò chỉ người bị khoá giữ trả `409`.
 11. **BE-79 → BE-96 (đợt 6):** chuyển doanh nghiệp `TERMINATED` sang `ACTIVE` bị chặn; `mark-paid` hoá đơn đã huỷ bị chặn; mở liên kết thanh toán sao chép từ chi tiết hoá đơn trên trình duyệt không đăng nhập → thấy hoá đơn, bấm *Thanh toán* tới được cổng; chuyển tiếp một bước thành công; bước thứ 8 bị chặn; tải tệp mẫu nhập nhân viên mở được bằng Excel, xem trước chạy; tạo trùng mã vai trò / chức danh / quy trình trả 409; tải ảnh đại diện được; tệp vượt cỡ trả 400; nhật ký doanh nghiệp có thao tác tổ chức, mẫu đơn, quy trình; dòng thời gian có đủ sự kiện; xuất dữ liệu cá nhân đủ phần; `THONG_TIN_DANG_NHAP.md` không còn trong repo và lịch sử, ba mật khẩu đã đổi.
 
 ### Cập nhật 19/11/2026 — trạng thái xác minh phần còn mở
@@ -1712,4 +1811,4 @@ Các lỗi đã hết không ghi lại ở đây. Mỗi bước dưới đây �
 
 ---
 
-**Lịch sử phiên bản:** v1.0 (04/11/2026) — 16 lỗi của đợt kiểm bản deploy · v1.1 (05/11/2026) — kiểm tích hợp frontend ở máy với backend thật: kiểm lại 16 lỗi cũ, thêm BE-17 → BE-29, bảng tổng hợp theo mức độ và phân hệ, phần frontend đã xử lý đợt 2, dữ liệu QA đợt 2; bổ sung 7 việc tồn đọng BE-30 → BE-36 và thiết kế đầy đủ cho BE-27. · v1.2 (06/11/2026) — kiểm khu doanh nghiệp `bcphong` với backend `f9dee1e`: BE-01 đã hết, BE-08 tách theo màn, thêm BE-37 → BE-48, bảng lỗi theo nhóm màn doanh nghiệp, phần frontend đã xử lý đợt 3. · v1.3 (15/11/2026) — kiểm lại cả 48 lỗi với backend `d2936dc` trên doanh nghiệp `ptit` và một doanh nghiệp QA: 28 lỗi đã hết, BE-48 chuyển sang RBE-20, thêm BE-49 → BE-58, bảng trạng thái sau kiểm lại, dữ liệu QA đợt 4, cách kiểm lại viết lại theo lỗi còn mở; cùng ngày — thêm BE-59, BE-60 khi đối chiếu tài liệu với mã backend. · v1.4 (16/11/2026) — thu gọn phạm vi đặc tả (bỏ đề nghị huỷ đơn, xin chuyển việc, báo cáo thời gian xử lý, báo cáo tăng trưởng, kiểm chứng cô lập): BE-24, BE-53 bỏ; thêm BE-61 → BE-64 liệt kê phần backend cần gỡ. · v1.5 (18/11/2026) — kiểm E2E trực tiếp trên `ptit`: BE-50 đã kiểm trên bản deploy đạt, phát hiện/sửa BE-65, thêm kết quả tạo và duyệt đơn; cập nhật trạng thái tài khoản QA và gói doanh nghiệp. · v1.6 (19/11/2026) — kiểm trên bản deploy ảnh `2026.11.19.1`: đóng BE-08, BE-49, BE-51, BE-52, BE-54 → BE-64 (trừ BE-30 chờ Cloudflare); ghi bằng chứng từng mục, bổ sung sửa 404 cho đường đã gỡ, `tenantPools` trong health và `holderCount` chỉ đếm người hoạt động; cập nhật dữ liệu QA đợt 5. · v1.7 (19/11/2026) — phía frontend kiểm lại với backend `7d6b13f`, `79e032c` và ảnh `2026.11.19.1`: đồng ý đóng 17 mục, mở lại BE-06, BE-08, BE-60; còn một phần BE-10, BE-17, BE-18; thêm BE-66 → BE-72 (mã đơn, hàng đợi chung, bốn điểm cuối lệch kiểu, đơn đã duyệt thiếu ngày hoàn tất, kỳ hợp đồng lặp dòng, đăng nhập nền tảng lúc lỗi, phiên bản cấu trúc đích); đối chiếu bảng Tenant DB cho BE-31; chuẩn hoá cách viết các mục bổ sung 17 → 19/11; §6 viết lại theo lỗi còn mở. · v1.8 (19/11/2026) — kiểm khu doanh nghiệp theo vai trò (Trưởng phòng, hai nhân viên nhận quyền qua chức danh): quyền theo chức danh đạt, thêm BE-73 → BE-78 (không dựng được mẫu đơn + quy trình từ giao diện, bước sau giao cho người gửi và tự xong, uỷ quyền làm kẹt đơn và quản trị không ghi đè được, thông báo trỏ sai, tám điểm cuối đọc không kiểm quyền, danh sách liên quan lệch chi tiết); dữ liệu QA đợt 5. · v1.9 (21/11/2026) — ghi quyết định BE-31 (tài liệu CSDL là chuẩn cho năm bất biến); BE-67 lỗi với mọi vai. · v1.10 (21/11/2026) — kiểm lại toàn bộ với `d6c591c` (mọi lời gọi của giao diện, mọi thao tác ghi, luồng đơn bốn vai, 65 màn bốn vai): thêm §2.1.4, cập nhật §2.2, §2.3 và các mục còn mở; thêm BE-79 → BE-96.
+**Lịch sử phiên bản:** v1.0 (04/11/2026) — 16 lỗi của đợt kiểm bản deploy · v1.1 (05/11/2026) — kiểm tích hợp frontend ở máy với backend thật: kiểm lại 16 lỗi cũ, thêm BE-17 → BE-29, bảng tổng hợp theo mức độ và phân hệ, phần frontend đã xử lý đợt 2, dữ liệu QA đợt 2; bổ sung 7 việc tồn đọng BE-30 → BE-36 và thiết kế đầy đủ cho BE-27. · v1.2 (06/11/2026) — kiểm khu doanh nghiệp `bcphong` với backend `f9dee1e`: BE-01 đã hết, BE-08 tách theo màn, thêm BE-37 → BE-48, bảng lỗi theo nhóm màn doanh nghiệp, phần frontend đã xử lý đợt 3. · v1.3 (15/11/2026) — kiểm lại cả 48 lỗi với backend `d2936dc` trên doanh nghiệp `ptit` và một doanh nghiệp QA: 28 lỗi đã hết, BE-48 chuyển sang RBE-20, thêm BE-49 → BE-58, bảng trạng thái sau kiểm lại, dữ liệu QA đợt 4, cách kiểm lại viết lại theo lỗi còn mở; cùng ngày — thêm BE-59, BE-60 khi đối chiếu tài liệu với mã backend. · v1.4 (16/11/2026) — thu gọn phạm vi đặc tả (bỏ đề nghị huỷ đơn, xin chuyển việc, báo cáo thời gian xử lý, báo cáo tăng trưởng, kiểm chứng cô lập): BE-24, BE-53 bỏ; thêm BE-61 → BE-64 liệt kê phần backend cần gỡ. · v1.5 (18/11/2026) — kiểm E2E trực tiếp trên `ptit`: BE-50 đã kiểm trên bản deploy đạt, phát hiện/sửa BE-65, thêm kết quả tạo và duyệt đơn; cập nhật trạng thái tài khoản QA và gói doanh nghiệp. · v1.6 (19/11/2026) — kiểm trên bản deploy ảnh `2026.11.19.1`: đóng BE-08, BE-49, BE-51, BE-52, BE-54 → BE-64 (trừ BE-30 chờ Cloudflare); ghi bằng chứng từng mục, bổ sung sửa 404 cho đường đã gỡ, `tenantPools` trong health và `holderCount` chỉ đếm người hoạt động; cập nhật dữ liệu QA đợt 5. · v1.7 (19/11/2026) — phía frontend kiểm lại với backend `7d6b13f`, `79e032c` và ảnh `2026.11.19.1`: đồng ý đóng 17 mục, mở lại BE-06, BE-08, BE-60; còn một phần BE-10, BE-17, BE-18; thêm BE-66 → BE-72 (mã đơn, hàng đợi chung, bốn điểm cuối lệch kiểu, đơn đã duyệt thiếu ngày hoàn tất, kỳ hợp đồng lặp dòng, đăng nhập nền tảng lúc lỗi, phiên bản cấu trúc đích); đối chiếu bảng Tenant DB cho BE-31; chuẩn hoá cách viết các mục bổ sung 17 → 19/11; §6 viết lại theo lỗi còn mở. · v1.8 (19/11/2026) — kiểm khu doanh nghiệp theo vai trò (Trưởng phòng, hai nhân viên nhận quyền qua chức danh): quyền theo chức danh đạt, thêm BE-73 → BE-78 (không dựng được mẫu đơn + quy trình từ giao diện, bước sau giao cho người gửi và tự xong, uỷ quyền làm kẹt đơn và quản trị không ghi đè được, thông báo trỏ sai, tám điểm cuối đọc không kiểm quyền, danh sách liên quan lệch chi tiết); dữ liệu QA đợt 5. · v1.9 (21/11/2026) — ghi quyết định BE-31 (tài liệu CSDL là chuẩn cho năm bất biến); BE-67 lỗi với mọi vai. · v1.10 (21/11/2026) — kiểm lại toàn bộ với `d6c591c` (mọi lời gọi của giao diện, mọi thao tác ghi, luồng đơn bốn vai, 65 màn bốn vai): thêm §2.1.4, cập nhật §2.2, §2.3 và các mục còn mở; thêm BE-79 → BE-96. · v1.11 (23/11/2026) — soát mã bốn commit tới `6d83ae1` và kiểm trên bản deploy: thêm §2.1.5, viết lại §2.2, cập nhật §2.3 (chuyển dòng BE-79 → BE-96 về đúng bảng) và các mục bị chạm; thêm BE-97 → BE-100 (gửi đơn 500, mẫu đơn mới không xuất bản được, bước không người xử lý làm treo đơn, xoá tổ chức gỡ dữ liệu người bị khoá); ghi các lỗi nhỏ được bỏ qua.
