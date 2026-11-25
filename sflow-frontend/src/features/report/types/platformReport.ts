@@ -46,12 +46,6 @@ export interface OverQuotaAlert extends TenantRef {
   items: QuotaAlertItem[];
 }
 
-/** Doanh nghiệp còn ở phiên bản cấu trúc dữ liệu cũ. */
-export interface OutdatedSchemaAlert extends TenantRef {
-  /** Phiên bản hiện tại; `null` khi chưa khởi tạo xong. */
-  schemaVersion: string | null;
-}
-
 /** Doanh nghiệp sắp hết hạn hợp đồng. */
 export interface ExpiringAlert extends TenantRef {
   /** Ngày hết hạn, `yyyy-MM-dd`. */
@@ -96,14 +90,12 @@ export interface PlatformDashboard {
   outstanding: { count: number; amount: number };
   /** Số doanh nghiệp theo gói đang dùng — biểu đồ tròn. Tài liệu API chưa có (EP-10-01). */
   tenantsByPackage: PackageTenantCount[];
-  /** Bốn danh sách cảnh báo — luôn phản ánh hiện tại, không đổi theo kỳ. */
+  /** Ba danh sách cảnh báo — luôn phản ánh hiện tại, không đổi theo kỳ. */
   alerts: {
     /** Khởi tạo lỗi. */
     provisionFailed: ProvisionFailedAlert[];
     /** Vượt hoặc sắp chạm hạn mức, vượt trước. */
     overQuota: OverQuotaAlert[];
-    /** Phiên bản cấu trúc cũ. */
-    outdatedSchema: OutdatedSchemaAlert[];
     /** Hết hạn trong 30 ngày tới, gần hạn trước. */
     expiringSoon: ExpiringAlert[];
   };

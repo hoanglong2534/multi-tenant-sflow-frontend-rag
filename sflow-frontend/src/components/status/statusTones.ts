@@ -1,6 +1,6 @@
 /**
  * Sắc thái nhãn `StatusTag` cho các trạng thái dùng ở nhiều màn — một bảng, để cùng trạng thái luôn cùng màu.
- * Gồm trạng thái doanh nghiệp, kỳ hợp đồng, hoá đơn, giao dịch, nâng cấp cấu trúc, sao lưu, tài khoản quản trị nền tảng,
+ * Gồm trạng thái doanh nghiệp, kỳ hợp đồng, hoá đơn, giao dịch, sao lưu, tài khoản quản trị nền tảng,
  * tài khoản nhân viên, quy trình, mẫu đơn, đơn và bước của đơn, độ ưu tiên, tài liệu tri thức.
  */
 import type {
@@ -10,7 +10,6 @@ import type {
   InvoiceStatus,
   PaymentStatus,
   Priority,
-  SchemaUpgradeStatus,
   SubscriptionStatus,
   SystemAdminStatus,
   TenantStatus,
@@ -56,13 +55,6 @@ export const PAYMENT_STATUS_TONE: Record<PaymentStatus, StatusTone> = {
   SUCCESS: 'success',
   FAILED: 'neutral',
   SUSPICIOUS: 'error',
-};
-
-/** Sắc thái của 3 trạng thái nâng cấp cấu trúc: đang chạy xanh dương · xong xanh lá · lỗi đỏ. */
-export const SCHEMA_UPGRADE_STATUS_TONE: Record<SchemaUpgradeStatus, StatusTone> = {
-  RUNNING: 'info',
-  SUCCESS: 'success',
-  FAILED: 'error',
 };
 
 /** Sắc thái của 4 trạng thái bản sao lưu — bản đã dọn tô xám vì không còn tệp để tải. */

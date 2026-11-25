@@ -1,5 +1,5 @@
 /**
- * Danh mục 70 màn hình (68 màn của tài liệu đặc tả, thêm trang giới thiệu và màn yêu cầu tư vấn) — một nguồn cho tuyến,
+ * Danh mục 65 màn hình (63 màn của tài liệu đặc tả, thêm trang giới thiệu và màn yêu cầu tư vấn) — một nguồn cho tuyến,
  * menu và mọi liên kết chéo. Khoá là mã màn `SCR-xx`; tên màn hai ngôn ngữ ở khoá dịch `common:screens.SCR-xx`
  * (nằm trong tệp dịch nạp sẵn, vì menu và thanh trên cần tên của mọi màn).
  * Không viết chuỗi đường dẫn rải rác trong feature: dựng bằng `pathOf()`.
@@ -103,8 +103,7 @@ export const SCREENS = {
   'SCR-19': { routes: [pub('/pay/:invoiceNo')], mobile: true },
   'SCR-20': { routes: [pub('/pay/:invoiceNo/result')], mobile: true },
   'SCR-21': { routes: [adm('monitoring')], menu: { admin: { group: 'operations', order: 1 } } },
-  'SCR-22': { routes: [adm('schema-upgrades')], menu: { admin: { group: 'operations', order: 2 } } },
-  'SCR-23': { routes: [adm('backups')], menu: { admin: { group: 'operations', order: 3 } } },
+  'SCR-23': { routes: [adm('backups')], menu: { admin: { group: 'operations', order: 2 } } },
   'SCR-24': { routes: [adm('audit-logs')], menu: { admin: { group: 'platformSystem', order: 1 } } },
   'SCR-25': { routes: [adm('accounts')], menu: { admin: { group: 'platformSystem', order: 2 } } },
   'SCR-26': { routes: [adm('reports/revenue')], menu: { admin: { group: 'platformReports', order: 1 } } },

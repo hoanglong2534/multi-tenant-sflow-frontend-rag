@@ -1,6 +1,6 @@
 /**
- * Cảnh báo nền tảng của quản trị viên nền tảng (chuông và trang Trung tâm thông báo) — TÍNH TẠI CHỖ từ năm nguồn thật của
- * Master: doanh nghiệp khởi tạo lỗi, giao dịch `SUSPICIOUS`, nhật ký `SECURITY_ALERT`, lần nâng cấp lỗi, bản sao lưu lỗi.
+ * Cảnh báo nền tảng của quản trị viên nền tảng (chuông và trang Trung tâm thông báo) — TÍNH TẠI CHỖ từ bốn nguồn thật của
+ * Master: doanh nghiệp khởi tạo lỗi, giao dịch `SUSPICIOUS`, nhật ký `SECURITY_ALERT`, bản sao lưu lỗi.
  * Master không có bảng thông báo nên cảnh báo không có trạng thái đã đọc.
  */
 import viNotify from '@/locales/vi/g_notify.json';
@@ -8,7 +8,6 @@ import type { PlatformAlertType } from '@/types/enums';
 import type { PlatformAlert } from '@/types/notification';
 
 import type { MasterDb } from './model';
-import { visibleUpgrades } from './operations';
 
 const ALERT_TITLES = viNotify.alertTitle as Record<PlatformAlertType, string>;
 
@@ -53,21 +52,6 @@ function securityAlerts(master: MasterDb): PlatformAlert[] {
     });
 }
 
-/** Mỗi lần nâng cấp có ít nhất một tenant lỗi → một cảnh báo, mốc là lúc dòng lỗi muộn nhất kết thúc. */
-function upgradeAlerts(master: MasterDb, now: number): PlatformAlert[] {
-  const latestFailureByRun = new Map<string, { finishedAt: string; targetVersion: string }>();
-  for (const row of visibleUpgrades(master, now)) {
-    if (row.status !== 'FAILED' || !row.finishedAt) continue;
-    const known = latestFailureByRun.get(row.runCode);
-    if (!known || row.finishedAt > known.finishedAt) {
-      latestFailureByRun.set(row.runCode, { finishedAt: row.finishedAt, targetVersion: row.targetVersion });
-    }
-  }
-  return [...latestFailureByRun.values()].map((failure) =>
-    alertOf('SCHEMA_UPGRADE_FAILED', `V${failure.targetVersion}`, failure.finishedAt, '/schema-upgrades'),
-  );
-}
-
 /** Cảnh báo bản sao lưu lỗi — liên kết mở trang Sao lưu và phục hồi đã chọn sẵn đúng doanh nghiệp. */
 function backupAlerts(master: MasterDb): PlatformAlert[] {
   return master.backups
@@ -79,12 +63,11 @@ function backupAlerts(master: MasterDb): PlatformAlert[] {
 }
 
 /** Mọi cảnh báo xảy ra từ `since` (chuỗi ISO) tới nay, mới nhất trước. */
-export function platformAlertsSince(master: MasterDb, since: string, now = Date.now()): PlatformAlert[] {
+export function platformAlertsSince(master: MasterDb, since: string): PlatformAlert[] {
   const all = [
     ...provisionAlerts(master),
     ...suspiciousPaymentAlerts(master),
     ...securityAlerts(master),
-    ...upgradeAlerts(master, now),
     ...backupAlerts(master),
   ];
   return all.filter((alert) => alert.occurredAt >= since).sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));

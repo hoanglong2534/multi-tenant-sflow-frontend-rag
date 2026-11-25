@@ -152,11 +152,6 @@ export const PLATFORM_AUDIT_ACTIONS = [
 /** Một loại thao tác của nhật ký nền tảng, lấy từ `PLATFORM_AUDIT_ACTIONS`. */
 export type PlatformAuditAction = (typeof PLATFORM_AUDIT_ACTIONS)[number];
 
-/** Trạng thái một lần nâng cấp cấu trúc dữ liệu của một doanh nghiệp. */
-export const SCHEMA_UPGRADE_STATUSES = ['RUNNING', 'SUCCESS', 'FAILED'] as const;
-/** Một trạng thái nâng cấp cấu trúc, lấy từ `SCHEMA_UPGRADE_STATUSES`. */
-export type SchemaUpgradeStatus = (typeof SCHEMA_UPGRADE_STATUSES)[number];
-
 /** Loại bản sao lưu: hằng ngày · bấm tay ở trang Sao lưu và phục hồi · tự sao lưu ngay trước khi phục hồi. */
 export const BACKUP_TYPES = ['SCHEDULED', 'MANUAL', 'PRE_RESTORE'] as const;
 /** Một loại bản sao lưu, lấy từ `BACKUP_TYPES`. */

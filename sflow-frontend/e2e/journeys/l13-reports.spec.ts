@@ -56,16 +56,9 @@ test.describe('Bảng điều khiển và báo cáo nền tảng', () => {
     await page.goto('/admin?month=2026-08');
     await expect(page.getByTestId('card-revenue')).toContainText('3.500.000');
     await expect(page.getByTestId('alert-provision')).toContainText('Công ty TNHH Minh Khang');
-    await expect(page.getByTestId('alert-schema')).toContainText('Công ty TNHH Sắp Mở');
 
     await page.getByTestId('alert-provision').getByRole('link', { name: /Minh Khang/ }).click();
     await expect(page).toHaveURL(/\/admin\/tenants\/9$/);
-  });
-
-  test('Bảng điều khiển nền tảng: dòng phiên bản cấu trúc cũ mở trang nâng cấp đã chọn sẵn doanh nghiệp đó', async ({ page }) => {
-    await loginPlatform(page);
-    await page.getByTestId('alert-schema').getByRole('link', { name: /Sắp Mở/ }).click();
-    await expect(page).toHaveURL(/\/admin\/schema-upgrades\?tenantId=7$/);
   });
 
   test('Báo cáo doanh thu: chỉ cộng hoá đơn đã thu; bảng chưa thu quá hạn lâu nhất trước, bấm dòng mở chi tiết hoá đơn; xuất tệp tải về', async ({ page }) => {

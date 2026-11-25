@@ -105,7 +105,7 @@ export function TenantDetailPage() {
   const tenant = useTenant(parsedId);
   // Các tab chỉ dựng khi đã tải được doanh nghiệp, lúc đó khoá chắc chắn hợp lệ
   const tenantId = parsedId ?? 0;
-  // Tab đang mở đọc từ `?tab=` — trang giám sát mở thẳng tab Mức sử dụng, trang nâng cấp mở tab Kết nối dữ liệu
+  // Tab đang mở đọc từ `?tab=` — trang giám sát mở thẳng tab Mức sử dụng
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab') ?? '';
   const activeTab = TAB_KEYS.includes(tabParam) ? tabParam : 'info';

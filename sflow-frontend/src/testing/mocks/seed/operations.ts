@@ -1,12 +1,12 @@
 /**
- * Seed LỊCH SỬ VẬN HÀNH của Master DB (giám sát, nâng cấp, sao lưu, nhật ký nền tảng, cảnh báo): một lần nâng cấp V3 → V4
- * ba ngày trước (một doanh nghiệp lỗi), sao lưu hằng ngày của ba doanh nghiệp demo, nhật ký nền tảng mẫu. Các dòng lỗi ở đây
- * chính là nguồn cảnh báo của quản trị viên nền tảng — số cảnh báo trong 7 / 30 ngày phải khớp kiểm thử e2e thông báo (4 / 6).
+ * Seed LỊCH SỬ VẬN HÀNH của Master DB (giám sát, sao lưu, nhật ký nền tảng, cảnh báo): sao lưu hằng ngày của ba doanh
+ * nghiệp demo, nhật ký nền tảng mẫu. Các dòng lỗi ở đây chính là nguồn cảnh báo của quản trị viên nền tảng — số cảnh báo
+ * trong 7 / 30 ngày phải khớp kiểm thử e2e thông báo (3 / 5).
  * Chạy SAU khi vùng dữ liệu tenant đã có thông báo, nhật ký — bản sao lưu chụp lại vùng dữ liệu lúc đó.
  */
 import { recordPlatformAudit } from '../audit';
 import type { MasterDb, MockTenant, TenantDb } from '../model';
-import { advanceUpgrades, createBackup, createFailedBackup, planUpgradeRun } from '../operations';
+import { createBackup, createFailedBackup } from '../operations';
 
 import { minutesAgo } from './random';
 
@@ -14,10 +14,6 @@ const DAY_MS = 86_400_000;
 const HOUR_MS = 3_600_000;
 /** Giờ chạy sao lưu hằng ngày: 02:00 giờ Việt Nam = 19:00 UTC ngày hôm trước. */
 const DAILY_BACKUP_UTC_HOUR = 19;
-/** Phiên bản trước lần nâng cấp mẫu. */
-const VERSION_BEFORE_SEED_RUN = '3';
-/** Mã lần nâng cấp mẫu — cố định để kiểm thử, tài liệu tra được. */
-const SEED_RUN_CODE = '6f1c2a9e-3b7d-4c51-9a20-5e8d4b1f0c37';
 
 /** Tìm tenant theo mã; seed sai mã là lỗi lập trình nên ném lỗi nêu rõ mã. */
 function tenantByCode(master: MasterDb, code: string): MockTenant {
@@ -30,18 +26,6 @@ function tenantByCode(master: MasterDb, code: string): MockTenant {
 function dailyBackupAt(now: number, daysAgo: number): number {
   const today = new Date(now);
   return Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - daysAgo, DAILY_BACKUP_UTC_HOUR);
-}
-
-/**
- * Lần nâng cấp V3 → V4 ba ngày trước cho ba doanh nghiệp demo và `matketnoi`. Đặt các doanh nghiệp đó về V3 rồi để chính
- * lần chạy đưa lên V4 — phiên bản hiện tại là KẾT QUẢ của lịch sử, không ghi tay hai nơi. `matketnoi` không kết nối được
- * nên lỗi, giữ V3.
- */
-function seedUpgradeHistory(master: MasterDb, now: number): void {
-  const tenants = ['bcphong', 'hoanglong', 'congphong', 'matketnoi'].map((code) => tenantByCode(master, code));
-  for (const tenant of tenants) tenant.schemaVersion = VERSION_BEFORE_SEED_RUN;
-  planUpgradeRun(master, { runCode: SEED_RUN_CODE, tenants, adminId: 1, startAt: now - 3 * DAY_MS });
-  advanceUpgrades(master, now);
 }
 
 /**
@@ -159,9 +143,8 @@ function seedPlatformAuditLogs(master: MasterDb, now: number): void {
   for (const row of rows) recordPlatformAudit(master, row);
 }
 
-/** Seed lịch sử vận hành của Master: nâng cấp, sao lưu, nhật ký nền tảng. */
+/** Seed lịch sử vận hành của Master: sao lưu, nhật ký nền tảng. */
 export function seedOperations(master: MasterDb, tenantDbs: Record<string, TenantDb>, now = Date.now()): void {
   seedPlatformAuditLogs(master, now);
-  seedUpgradeHistory(master, now);
   seedBackupHistory(master, tenantDbs, now);
 }

@@ -172,7 +172,7 @@ export interface TenantConnection {
   dbUser: string;
   /** Phiên bản cấu trúc đang có; `null` khi khởi tạo chưa xong. */
   schemaVersion: string | null;
-  /** Phiên bản cấu trúc mới nhất của nền tảng — khác thì đánh dấu và mời sang trang Nâng cấp cấu trúc dữ liệu. */
+  /** Phiên bản cấu trúc mới nhất của nền tảng — khác thì tab Kết nối dữ liệu ghi chú doanh nghiệp đang ở bản cũ. */
   latestSchemaVersion: string;
 }
 

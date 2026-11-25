@@ -1,5 +1,5 @@
 /**
- * Kiểu dữ liệu của phần vận hành nền tảng, viết tay theo tài liệu API: giám sát mức sử dụng, nâng cấp cấu trúc dữ liệu,
+ * Kiểu dữ liệu của phần vận hành nền tảng, viết tay theo tài liệu API: giám sát mức sử dụng,
  * sao lưu và phục hồi, nhật ký nền tảng, tài khoản quản trị nền tảng.
  */
 import type { Page, PageQuery } from '@/lib/api/pagination';
@@ -7,9 +7,7 @@ import type {
   BackupStatus,
   BackupType,
   PlatformAuditAction,
-  SchemaUpgradeStatus,
   SystemAdminStatus,
-  TenantStatus,
 } from '@/types/enums';
 
 import type { QuotaKey } from './package';
@@ -69,60 +67,6 @@ export interface UsageQuery extends UsageFilter, Pick<PageQuery, 'page' | 'size'
 export interface UsagePage extends Page<UsageRow> {
   /** Số đếm chân bảng. Không có khi máy chủ chưa trả khối này. */
   summary?: UsageSummary;
-}
-
-// ─── Nâng cấp cấu trúc dữ liệu ─────────────────────────────────────────────────────────────────────
-
-/** Kết quả của một doanh nghiệp trong một lần nâng cấp. */
-export interface SchemaUpgradeRow {
-  /** Khoá dòng. */
-  id: number;
-  /** Mã lần chạy (UUID). */
-  runCode: string;
-  /** Khoá tenant. */
-  tenantId: number;
-  /** Phiên bản trước khi chạy; `null` khi tenant chưa khởi tạo xong. */
-  fromVersion: string | null;
-  /** Phiên bản đích. */
-  targetVersion: string;
-  /** Phiên bản sau khi chạy; lỗi thì bằng `fromVersion`; `null` khi đang chạy. */
-  toVersion: string | null;
-  /** Trạng thái. */
-  status: SchemaUpgradeStatus;
-  /** Kịch bản bị lỗi, ví dụ `V4__add_sla_hours.sql`; `null` khi không lỗi. */
-  failedScript: string | null;
-  /** Thông điệp lỗi cụ thể; `null` khi không lỗi. */
-  errorMessage: string | null;
-  /** Lúc bắt đầu, ISO 8601. */
-  startedAt: string;
-  /** Lúc kết thúc, ISO 8601; `null` khi đang chạy. */
-  finishedAt: string | null;
-  /** Thời gian chạy, mili giây; `null` khi đang chạy. */
-  durationMs: number | null;
-}
-
-/** Phiên bản cấu trúc dữ liệu của một doanh nghiệp. */
-export interface SchemaTenantRow {
-  /** Khoá tenant. */
-  tenantId: number;
-  /** Mã tenant. */
-  tenantCode: string;
-  /** Tên pháp lý. */
-  tenantName: string;
-  /** Trạng thái vòng đời — chỉ `ACTIVE`, `SUSPENDED` được chọn để nâng cấp. */
-  tenantStatus: TenantStatus;
-  /** Phiên bản hiện tại; `null` khi chưa khởi tạo xong. */
-  schemaVersion: string | null;
-  /** Kết quả lần chạy gần nhất; `null` khi chưa chạy lần nào. */
-  lastRun: SchemaUpgradeRow | null;
-}
-
-/** Phiên bản đích và phiên bản của từng doanh nghiệp. */
-export interface SchemaVersions {
-  /** Phiên bản mới nhất của nhánh migration `tenant/`. */
-  targetVersion: string;
-  /** Mọi doanh nghiệp, không phân trang (dưới 100 doanh nghiệp). */
-  tenants: SchemaTenantRow[];
 }
 
 // ─── Sao lưu và phục hồi ───────────────────────────────────────────────────────────────────

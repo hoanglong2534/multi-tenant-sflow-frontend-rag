@@ -1,7 +1,7 @@
 /**
  * Tab Kết nối dữ liệu của chi tiết doanh nghiệp: máy chủ, cổng, tên CSDL, tài khoản truy cập; mật khẩu LUÔN che
  * `••••••••` — không bao giờ hiện giá trị thật, kể cả với quản trị viên nền tảng. Phiên bản cấu trúc khác bản mới nhất thì
- * đánh dấu kèm nút sang trang Nâng cấp cấu trúc dữ liệu. Nút *Kiểm tra*: kết nối được → thời gian phản hồi; không được →
+ * ghi chú bên cạnh. Nút *Kiểm tra*: kết nối được → thời gian phản hồi; không được →
  * báo "không kết nối được" kèm gợi ý, không hiện lỗi thô của hệ quản trị CSDL. Nút *Sao lưu ngay* → trang Sao lưu và phục hồi.
  */
 import { CheckCircleFilled, CloseCircleFilled } from '@ant-design/icons';
@@ -39,12 +39,7 @@ export function TenantConnectionTab({ tenantId, connection }: TenantConnectionTa
     <Space>
       <span>V{connection.schemaVersion}</span>
       {outdated ? (
-        <>
-          <Typography.Text type="warning">{t('detail.connection.outdated', { latest: connection.latestSchemaVersion })}</Typography.Text>
-          <Button size="small" onClick={() => navigate(`${pathOf('SCR-22')}?tenantId=${tenantId}`)}>
-            {t('detail.connection.toUpgrades')}
-          </Button>
-        </>
+        <Typography.Text type="warning">{t('detail.connection.outdated', { latest: connection.latestSchemaVersion })}</Typography.Text>
       ) : null}
     </Space>
   ) : (

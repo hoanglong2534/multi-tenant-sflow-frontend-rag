@@ -29,7 +29,6 @@ const ADMIN_SCREENS = [
   'SCR-17',
   'SCR-18',
   'SCR-21',
-  'SCR-22',
   'SCR-23',
   'SCR-24',
   'SCR-25',

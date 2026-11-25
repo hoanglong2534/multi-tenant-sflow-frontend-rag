@@ -1,6 +1,6 @@
 /**
  * Bộ điều hợp MOCK của cổng vận hành nền tảng — cùng giao diện OperationsApi, cùng hành vi máy chủ thật:
- * giám sát mức sử dụng, nâng cấp cấu trúc chạy tuần tự (lỗi không lan), sao lưu và phục hồi.
+ * giám sát mức sử dụng, sao lưu và phục hồi.
  * Chỉ quản trị viên nền tảng còn hoạt động gọi được.
  * Xuất tệp ở mock trả CSV; tệp bản sao là văn bản `.sql` chứa bản chụp JSON (xem operations.ts).
  */
@@ -8,8 +8,6 @@ import type { OperationsApi } from '@/features/platform/api/operationsApi';
 import type { QuotaKey } from '@/features/platform/types/package';
 import type {
   BackupRow,
-  SchemaTenantRow,
-  SchemaUpgradeRow,
   UsageFilter,
   UsageRow,
   UsageSummary,
@@ -21,20 +19,10 @@ import { recordPlatformAudit } from './audit';
 import { toXlsxFile } from './xlsx';
 import { getDb, saveDb } from './db';
 import { currentMonth, delay, fail } from './mockServer';
-import type { MasterDb, MockBackup, MockSchemaUpgrade, MockTenant } from './model';
-import {
-  advanceUpgrades,
-  backupFileText,
-  createBackup,
-  createFailedBackup,
-  parseBackupFile,
-  planUpgradeRun,
-  summarize,
-  visibleUpgrades,
-} from './operations';
+import type { MasterDb, MockBackup, MockTenant } from './model';
+import { backupFileText, createBackup, createFailedBackup, parseBackupFile, summarize } from './operations';
 import { isExceeded, isNear, MOCK_QUOTA_KEYS, requireSystemAdmin, tenantById, usageRowsOfMonth } from './platformContext';
 import { matchesQuery, paginate } from './query';
-import { LATEST_SCHEMA_VERSION } from './seed/master';
 import { tenantDbOf } from './tenantContext';
 
 /** Trạng thái chưa khởi tạo xong — không sao lưu, không phục hồi được. */
@@ -83,35 +71,6 @@ function usageCell(row: UsageRow, key: QuotaKey): string {
   const limitText = limit === null ? 'không giới hạn' : String(limit);
   const percentText = percent === null ? '' : ` (${percent}%)`;
   return `${used}/${limitText}${percentText}`;
-}
-
-// ─── Nâng cấp cấu trúc ────────────────────────────────────────────────────────────────────────────
-
-/** Bỏ các trường chỉ có ở mock khỏi dòng nâng cấp trước khi trả về. */
-function toUpgradeRow(row: MockSchemaUpgrade): SchemaUpgradeRow {
-  const { plannedEndAt: _plannedEndAt, plannedFailure: _plannedFailure, triggeredByAdminId: _admin, ...rest } = row;
-  return rest;
-}
-
-/** Dòng nâng cấp gần nhất đã xảy ra của một tenant; `null` khi chưa chạy lần nào. */
-function lastRunOf(master: MasterDb, tenantId: number): SchemaUpgradeRow | null {
-  const rows = visibleUpgrades(master)
-    .filter((row) => row.tenantId === tenantId)
-    .sort((a, b) => b.startedAt.localeCompare(a.startedAt) || b.id - a.id);
-  const latest = rows[0];
-  return latest ? toUpgradeRow(latest) : null;
-}
-
-/** Phiên bản của một tenant kèm lần chạy gần nhất. */
-function toSchemaTenantRow(master: MasterDb, tenant: MockTenant): SchemaTenantRow {
-  return {
-    tenantId: tenant.id,
-    tenantCode: tenant.code,
-    tenantName: tenant.name,
-    tenantStatus: tenant.status,
-    schemaVersion: tenant.schemaVersion,
-    lastRun: lastRunOf(master, tenant.id),
-  };
 }
 
 // ─── Sao lưu, phục hồi ────────────────────────────────────────────────────────────────────────────
@@ -188,40 +147,6 @@ export const operationsMockApi: OperationsApi = {
       row.updatedAt,
     ]);
     return toXlsxFile([{ name: `Mức dùng ${filter.month}`, header, rows: cells }], `muc-su-dung-${filter.month}.xlsx`);
-  },
-
-  async getSchemaVersions() {
-    await delay();
-    requireSystemAdmin('EP-03-34');
-    const master = getDb().master;
-    if (advanceUpgrades(master)) saveDb();
-    // Tenant đã xoá dữ liệu không còn vùng dữ liệu để nâng cấp
-    const tenants = master.tenants.filter((tenant) => tenant.dataDeletedAt === null);
-    return { targetVersion: LATEST_SCHEMA_VERSION, tenants: tenants.map((tenant) => toSchemaTenantRow(master, tenant)) };
-  },
-
-  async startSchemaUpgrade(tenantIds) {
-    await delay();
-    const admin = requireSystemAdmin('EP-03-35');
-    if (tenantIds.length === 0) fail('EP-03-35', 400, 'MSG-58', { params: { n: 1 }, fields: [{ key: 'tenantIds', message: '' }] });
-    const master = getDb().master;
-    const tenants = tenantIds.map((id) => tenantById('EP-03-35', id));
-    const runCode = crypto.randomUUID();
-    planUpgradeRun(master, { runCode, tenants, adminId: admin.id, startAt: Date.now() });
-    saveDb();
-    return { runCode };
-  },
-
-  async listSchemaUpgrades(runCode) {
-    await delay();
-    requireSystemAdmin('EP-03-36');
-    const master = getDb().master;
-    if (advanceUpgrades(master)) saveDb();
-    const rows = visibleUpgrades(master)
-      .filter((row) => row.runCode === runCode)
-      .sort((a, b) => a.startedAt.localeCompare(b.startedAt) || a.id - b.id)
-      .map(toUpgradeRow);
-    return paginate('EP-03-36', rows, { page: 0, size: 100 }, {}, null);
   },
 
   async listBackups(tenantId, page, size) {
@@ -332,7 +257,7 @@ export const operationsMockApi: OperationsApi = {
     // Tự sao lưu hiện trạng thành bản PRE_RESTORE TRƯỚC khi ghi đè
     const preRestore = createBackup(master, tenant, current, { type: 'PRE_RESTORE', adminId: admin.id, at: Date.now() });
     mockDb.tenantDbs[tenant.code] = structuredClone(upload.snapshot);
-    // Tệp cũ mang phiên bản cấu trúc cũ — trang Nâng cấp cấu trúc sẽ thấy doanh nghiệp cần nâng cấp lại
+    // Tệp cũ mang phiên bản cấu trúc cũ — tab Kết nối dữ liệu sẽ ghi chú doanh nghiệp đang ở bản cũ
     if (upload.schemaVersion) tenant.schemaVersion = upload.schemaVersion;
     master.restoreUploads = master.restoreUploads.filter((candidate) => candidate.uploadId !== upload.uploadId);
     recordPlatformAudit(master, {

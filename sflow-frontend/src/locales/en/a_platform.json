@@ -308,7 +308,6 @@
       "passwordHidden": "Password is masked and never shown",
       "schema": "Schema version",
       "outdated": "Older than the latest V{{latest}}",
-      "toUpgrades": "Schema upgrades",
       "test": "Test connection",
       "backupNow": "Back up now",
       "reachable": "Reachable · {{ms}} ms"
@@ -637,41 +636,6 @@
     "showUpdatedAt": "Show last-updated column",
     "summary": "🔴 Over limit: {{exceeded}} tenants · 🟠 Near limit (≥ 90%): {{near}}",
     "packageLine": "{{name}} package"
-  },
-  "upgrades": {
-    "description": "Move the data schema of many tenants to the new version. A failing tenant never breaks the others.",
-    "result": {
-      "queued": "Queued",
-      "never": "Never run",
-      "running": "Running",
-      "success": "✓ V{{from}} → V{{to}} · {{seconds}} s",
-      "failed": "✕ Failed at {{script}}",
-      "noScript": "preparation"
-    },
-    "errorDetail": "View error details",
-    "keptVersion": "The tenant stays on V{{version}}.",
-    "retry": "Run again",
-    "confirmTitle": "Upgrade {{n}} tenants to V{{version}}?",
-    "run": "Run upgrade ({{n}})",
-    "column": {
-      "tenant": "Tenant",
-      "current": "Current",
-      "target": "Target",
-      "result": "Last run"
-    },
-    "notProvisioned": "Tenant not fully provisioned",
-    "allCurrent": "All tenants are on the latest schema version (V{{version}}).",
-    "emptyFiltered": "No tenant matches the filter.",
-    "latest": "Latest version in the code base:",
-    "summary": "{{total}} tenants · {{current}} on V{{version}} · {{outdated}} need upgrading",
-    "filterLabel": "Filter tenants",
-    "filter": {
-      "OUTDATED": "Need upgrade",
-      "ALL": "All",
-      "CURRENT": "Up to date",
-      "FAILED": "Last run failed"
-    },
-    "selectAll": "Select all that need upgrading"
   },
   "backups": {
     "description": "Export a tenant's data to a backup file and restore from a backup file. Restoring overwrites all data and cannot be undone.",

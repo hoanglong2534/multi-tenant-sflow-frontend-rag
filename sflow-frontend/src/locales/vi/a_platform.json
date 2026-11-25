@@ -308,7 +308,6 @@
       "passwordHidden": "Mật khẩu được che, không bao giờ hiển thị",
       "schema": "Phiên bản cấu trúc",
       "outdated": "Cũ hơn bản mới nhất V{{latest}}",
-      "toUpgrades": "Nâng cấp cấu trúc",
       "test": "Kiểm tra kết nối",
       "backupNow": "Sao lưu ngay",
       "reachable": "Kết nối được · {{ms}} ms"
@@ -637,41 +636,6 @@
     "showUpdatedAt": "Hiện cột cập nhật lần cuối",
     "summary": "🔴 Đã vượt: {{exceeded}} doanh nghiệp · 🟠 Sắp chạm (≥ 90%): {{near}}",
     "packageLine": "{{name, goi}}"
-  },
-  "upgrades": {
-    "description": "Đưa cấu trúc dữ liệu của nhiều doanh nghiệp lên phiên bản mới. Một doanh nghiệp lỗi không làm hỏng các doanh nghiệp còn lại.",
-    "result": {
-      "queued": "Chờ",
-      "never": "Chưa chạy",
-      "running": "Đang chạy",
-      "success": "✓ V{{from}} → V{{to}} · {{seconds}} giây",
-      "failed": "✕ Lỗi ở bước {{script}}",
-      "noScript": "chuẩn bị"
-    },
-    "errorDetail": "Xem chi tiết lỗi",
-    "keptVersion": "Doanh nghiệp giữ nguyên phiên bản V{{version}}.",
-    "retry": "Chạy lại",
-    "confirmTitle": "Nâng cấp {{n}} doanh nghiệp lên V{{version}}?",
-    "run": "Chạy nâng cấp ({{n}})",
-    "column": {
-      "tenant": "Doanh nghiệp",
-      "current": "Hiện tại",
-      "target": "Đích",
-      "result": "Trạng thái lần chạy"
-    },
-    "notProvisioned": "Doanh nghiệp chưa khởi tạo xong",
-    "allCurrent": "Tất cả doanh nghiệp đã ở phiên bản cấu trúc mới nhất (V{{version}}).",
-    "emptyFiltered": "Không có doanh nghiệp nào khớp bộ lọc.",
-    "latest": "Phiên bản mới nhất của mã nguồn:",
-    "summary": "Tổng {{total}} doanh nghiệp · {{current}} đã ở V{{version}} · {{outdated}} cần nâng cấp",
-    "filterLabel": "Lọc doanh nghiệp",
-    "filter": {
-      "OUTDATED": "Cần nâng cấp",
-      "ALL": "Tất cả",
-      "CURRENT": "Đã mới nhất",
-      "FAILED": "Lần chạy trước bị lỗi"
-    },
-    "selectAll": "Chọn tất cả cần nâng cấp"
   },
   "backups": {
     "description": "Xuất bản sao dữ liệu của một doanh nghiệp và phục hồi từ tệp bản sao. Phục hồi ghi đè toàn bộ dữ liệu, không đảo ngược được.",

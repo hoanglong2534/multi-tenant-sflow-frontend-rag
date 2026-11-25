@@ -1,8 +1,7 @@
 /**
- * Kiểm thử Vận hành nền tảng (giám sát, nâng cấp cấu trúc, sao lưu và phục hồi, nhật ký nền tảng, tài khoản quản trị).
+ * Kiểm thử Vận hành nền tảng (giám sát, sao lưu và phục hồi, nhật ký nền tảng, tài khoản quản trị).
  * Chạy trên dữ liệu mock. Dữ liệu mẫu (testing/mocks/seed/master.ts, operations.ts): `hethan`
- * vượt số đơn tháng (230/200) · `hoanglong` dùng 92 % lượt trợ lý · bốn doanh nghiệp còn V3 hoặc V2 (`matketnoi` không kết
- * nối được nên nâng cấp V4 luôn lỗi) · bcphong có 8 bản sao hằng ngày, bản cũ nhất đã bị dọn.
+ * vượt số đơn tháng (230/200) · `hoanglong` dùng 92 % lượt trợ lý · bcphong có 8 bản sao hằng ngày, bản cũ nhất đã bị dọn.
  * Mỗi ca chạy trong ngữ cảnh trình duyệt mới nên dữ liệu luôn bắt đầu từ bản seed.
  */
 import { readFileSync } from 'node:fs';
@@ -11,9 +10,6 @@ import { expect, test } from '@playwright/test';
 
 import { login } from '../fixtures/session';
 import { loginPlatform, logout, msg, pickTenant, rowOf, tableRows } from '../fixtures/ui';
-
-/** Nâng cấp bốn tenant nối tiếp nhau mất khoảng 8–9 giây ở mock, cộng chu kỳ hỏi 2 giây. */
-const UPGRADE_RUN_TIMEOUT = 25_000;
 
 test('Giám sát tài nguyên: lọc Đã vượt, đề xuất nâng gói mở trang hợp đồng điền sẵn gói, nhấp tên mở tab Mức sử dụng', async ({ page }) => {
   await loginPlatform(page);
@@ -44,40 +40,6 @@ test('Giám sát tài nguyên: lọc Đã vượt, đề xuất nâng gói mở 
   await expect(page.getByText('Chưa có số liệu cho kỳ 2025-01.')).toBeVisible();
   await page.getByRole('button', { name: 'Về tháng hiện tại' }).click();
   await expect(tableRows(page).first()).toBeVisible();
-});
-
-test('Nâng cấp cấu trúc: nâng cấp bốn doanh nghiệp — nơi lỗi giữ bản cũ, nơi khác vẫn lên V4; chạy lại thêm dòng mới', async ({ page }) => {
-  test.setTimeout(60_000);
-  await loginPlatform(page);
-  await page.goto('/admin/schema-upgrades');
-  await expect(page.getByTestId('upgrade-summary')).toHaveText('Tổng 10 doanh nghiệp · 5 đã ở V4 · 4 cần nâng cấp');
-  // Lần chạy ba ngày trước đã lỗi ở matketnoi
-  await expect(rowOf(page, 'matketnoi')).toContainText('Lỗi ở bước V4__add_sla_hours.sql');
-
-  await page.getByRole('button', { name: 'Chọn tất cả cần nâng cấp' }).click();
-  await page.getByRole('button', { name: 'Chạy nâng cấp (4)' }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('Công ty TNHH Mất Kết Nối');
-  await dialog.getByRole('button', { name: 'Chạy nâng cấp (4)' }).click();
-
-  // Mỗi dòng một chỉ báo riêng; khi xong: ba dòng thành công, matketnoi lỗi và giữ V3
-  await expect(rowOf(page, 'sapmo')).toContainText('✓ V2 → V4', { timeout: UPGRADE_RUN_TIMEOUT });
-  await expect(rowOf(page, 'matketnoi')).toContainText('Lỗi ở bước V4__add_sla_hours.sql', { timeout: UPGRADE_RUN_TIMEOUT });
-  await expect(page.getByTestId('upgrade-summary')).toHaveText('Tổng 10 doanh nghiệp · 8 đã ở V4 · 1 cần nâng cấp', {
-    timeout: UPGRADE_RUN_TIMEOUT,
-  });
-  await expect(tableRows(page)).toHaveCount(1);
-  await rowOf(page, 'matketnoi').getByText('Xem chi tiết lỗi').click();
-  await expect(rowOf(page, 'matketnoi')).toContainText('Doanh nghiệp giữ nguyên phiên bản V3.');
-
-  // Chạy lại riêng tenant lỗi — thêm một lần chạy mới, vẫn lỗi vì vùng dữ liệu vẫn không kết nối được
-  await rowOf(page, 'matketnoi').getByRole('button', { name: 'Chạy lại' }).click();
-  await expect(rowOf(page, 'matketnoi')).toContainText('Đang chạy');
-  await expect(rowOf(page, 'matketnoi')).toContainText('Lỗi ở bước V4__add_sla_hours.sql', { timeout: UPGRADE_RUN_TIMEOUT });
-
-  // Nhật ký nền tảng ghi một dòng SCHEMA_UPGRADE cho mỗi lần chạy
-  await page.goto('/admin/audit-logs?action=SCHEMA_UPGRADE');
-  await expect(tableRows(page)).toHaveCount(3);
 });
 
 test('Sao lưu: sao lưu ngay tải tệp về, lịch sử thêm bản Thủ công, nhật ký nền tảng ghi BACKUP', async ({ page }) => {
@@ -220,7 +182,7 @@ test('chuông quản trị nền tảng: cảnh báo tính từ nguồn thật �
   const bell = page.getByRole('button', { name: /^Thông báo/ });
   await bell.click();
   const panel = page.getByRole('list', { name: 'Cảnh báo nền tảng' });
-  await expect(panel.getByRole('listitem')).toHaveCount(4);
+  await expect(panel.getByRole('listitem')).toHaveCount(3);
   await page.keyboard.press('Escape');
 
   await page.goto('/admin/backups?tenantId=8');
@@ -229,7 +191,7 @@ test('chuông quản trị nền tảng: cảnh báo tính từ nguồn thật �
 
   await page.reload();
   await bell.click();
-  await expect(panel.getByRole('listitem')).toHaveCount(5);
+  await expect(panel.getByRole('listitem')).toHaveCount(4);
   await panel.getByRole('button', { name: /Sao lưu vùng dữ liệu matketnoi/ }).click();
   await expect(page).toHaveURL(/\/admin\/backups\?tenantId=8$/);
 });

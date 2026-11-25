@@ -36,8 +36,6 @@
     "overQuota": "{{count}} doanh nghiệp vượt hoặc sắp chạm hạn mức",
     "exceeded": "Đã vượt",
     "near": "Sắp chạm",
-    "outdatedSchema": "{{count}} doanh nghiệp ở phiên bản cấu trúc cũ",
-    "schemaVersion": "đang ở phiên bản {{version}}",
     "expiring": "Sắp hết hạn (30 ngày)",
     "noExpiring": "Không có doanh nghiệp nào hết hạn trong 30 ngày tới.",
     "daysLeft": "còn {{count}} ngày",

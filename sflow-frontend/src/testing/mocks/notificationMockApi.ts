@@ -10,7 +10,6 @@ import { pullInvoiceNotifications } from './billing';
 import { getDb, saveDb } from './db';
 import type { MockNotification } from './model';
 import { delay, fail } from './mockServer';
-import { advanceUpgrades } from './operations';
 import { platformAlertsSince } from './platformAlerts';
 import { requireSystemAdmin } from './platformContext';
 import { paginate } from './query';
@@ -98,8 +97,6 @@ export const notificationMockApi: NotificationApi = {
       fail('EP-03-49', 400, 'MSG-58', { params: { n: 1 } });
     }
     const master = getDb().master;
-    // Lần nâng cấp đang chạy có thể vừa xong — chốt trước khi tính để cảnh báo lỗi hiện ngay
-    if (advanceUpgrades(master)) saveDb();
     const since = new Date(Date.now() - days * DAY_MS).toISOString();
     return platformAlertsSince(master, since);
   },

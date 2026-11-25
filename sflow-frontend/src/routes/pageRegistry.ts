@@ -46,7 +46,6 @@ export const PAGES: Record<Exclude<ScreenCode, 'SCR-08'>, LazyPage> = {
   'SCR-19': lazyPage(() => import('@/features/platform/pages/InvoicePaymentPage'), 'InvoicePaymentPage', NS.platform),
   'SCR-20': lazyPage(() => import('@/features/platform/pages/PaymentResultPage'), 'PaymentResultPage', NS.platform),
   'SCR-21': lazyPage(() => import('@/features/platform/pages/ResourceMonitorPage'), 'ResourceMonitorPage', NS.platform),
-  'SCR-22': lazyPage(() => import('@/features/platform/pages/SchemaUpgradePage'), 'SchemaUpgradePage', NS.platform),
   'SCR-23': lazyPage(() => import('@/features/platform/pages/BackupRestorePage'), 'BackupRestorePage', NS.platform),
   'SCR-24': lazyPage(() => import('@/features/platform/pages/PlatformAuditLogPage'), 'PlatformAuditLogPage', NS.platform),
   'SCR-25': lazyPage(() => import('@/features/platform/pages/PlatformAccountPage'), 'PlatformAccountPage', NS.platform),

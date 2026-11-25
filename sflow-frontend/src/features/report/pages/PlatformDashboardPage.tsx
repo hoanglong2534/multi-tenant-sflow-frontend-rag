@@ -1,6 +1,6 @@
 /**
  * Trang Bảng điều khiển nền tảng — màn đầu tiên của quản trị viên nền tảng: bốn thẻ số của kỳ (doanh nghiệp, đang hoạt
- * động, doanh thu, hoá đơn chưa thu), khối "Cần xử lý ngay" (khởi tạo lỗi, vượt hạn mức, cấu trúc cũ) và doanh nghiệp sắp
+ * động, doanh thu, hoá đơn chưa thu), khối "Cần xử lý ngay" (khởi tạo lỗi, vượt hạn mức) và doanh nghiệp sắp
  * hết hạn — hai khối này luôn theo hiện tại, không đổi theo kỳ — cùng biểu đồ doanh thu 12 tháng và doanh nghiệp theo gói.
  * Kỳ nằm trên địa chỉ trang. Số liệu lấy qua hook ở reportQueries.ts.
  */
@@ -88,13 +88,13 @@ function AlertGroup({ title, viewAllTo, children, testId }: AlertGroupProps) {
   );
 }
 
-/** Khối "Cần xử lý ngay": ba nhóm cảnh báo; không có gì thì dấu tích và câu "không có vấn đề". */
+/** Khối "Cần xử lý ngay": hai nhóm cảnh báo; không có gì thì dấu tích và câu "không có vấn đề". */
 function AttentionList({ dashboard }: { dashboard: PlatformDashboard }) {
   const { t } = useTranslation(['h_report', 'a_platform']);
   const { token } = theme.useToken();
   const language = currentLanguage();
-  const { provisionFailed, overQuota, outdatedSchema } = dashboard.alerts;
-  if (provisionFailed.length + overQuota.length + outdatedSchema.length === 0) {
+  const { provisionFailed, overQuota } = dashboard.alerts;
+  if (provisionFailed.length + overQuota.length === 0) {
     return (
       <Flex align="center" gap={token.marginSM} data-testid="no-attention">
         <CheckCircleFilled style={{ color: token.colorSuccess, fontSize: token.fontSizeLG }} />
@@ -121,18 +121,6 @@ function AttentionList({ dashboard }: { dashboard: PlatformDashboard }) {
             const level = row.level === 'EXCEEDED' ? t('platform.exceeded') : t('platform.near');
             return <AlertRow key={row.tenantId} to={`${pathOf('SCR-21')}?q=${encodeURIComponent(row.tenantCode)}`} name={row.tenantName} detail={`${level} — ${detail}`} />;
           })}
-        </AlertGroup>
-      ) : null}
-      {outdatedSchema.length > 0 ? (
-        <AlertGroup title={t('platform.outdatedSchema', { count: outdatedSchema.length })} viewAllTo={pathOf('SCR-22')} testId="alert-schema">
-          {outdatedSchema.slice(0, ALERT_ROWS).map((row) => (
-            <AlertRow
-              key={row.tenantId}
-              to={`${pathOf('SCR-22')}?tenantId=${row.tenantId}`}
-              name={row.tenantName}
-              detail={t('platform.schemaVersion', { version: row.schemaVersion ?? '—' })}
-            />
-          ))}
         </AlertGroup>
       ) : null}
     </Flex>

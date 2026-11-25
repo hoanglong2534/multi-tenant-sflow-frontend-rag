@@ -55,6 +55,6 @@ export interface PlatformAlert {
   title: string;
   /** Thời điểm sự việc xảy ra, chuỗi ISO 8601 theo UTC. */
   occurredAt: string;
-  /** Đường dẫn tính từ gốc cây quản trị (ví dụ `/tenants/12`) tới trang doanh nghiệp, hoá đơn, nâng cấp hay sao lưu; `null` = không nhấp được. */
+  /** Đường dẫn tính từ gốc cây quản trị (ví dụ `/tenants/12`) tới trang doanh nghiệp, hoá đơn hay sao lưu; `null` = không nhấp được. */
   link: string | null;
 }

@@ -31,7 +31,6 @@ import {
   requireDayRange,
   toSectionedXlsxFile,
 } from './reportCommon';
-import { LATEST_SCHEMA_VERSION } from './seed/master';
 
 /** Khoảng tối đa của báo cáo doanh thu, tháng — theo tài liệu đặc tả màn. */
 const MAX_REPORT_MONTHS = 36;
@@ -39,8 +38,6 @@ const MAX_REPORT_MONTHS = 36;
 const EXPIRING_WINDOW_DAYS = 30;
 /** Ba trạng thái hoá đơn còn phải thu. */
 const UNPAID_STATUSES: readonly InvoiceStatus[] = ['PENDING', 'PROCESSING', 'FAILED'];
-/** Trạng thái chưa khởi tạo xong — chưa có cấu trúc dữ liệu để so phiên bản. */
-const NOT_PROVISIONED: readonly TenantStatus[] = ['PENDING', 'PROVISIONING', 'PROVISION_FAILED'];
 
 /** Mã, tên doanh nghiệp. */
 function refOf(tenant: MockTenant): TenantRef {
@@ -204,9 +201,6 @@ export const platformReportMockApi: PlatformReportApi = {
       alerts: {
         provisionFailed: tenants.filter((tenant) => tenant.status === 'PROVISION_FAILED').map((tenant) => ({ ...refOf(tenant), error: tenant.provisionError })),
         overQuota: overQuotaAlerts(master),
-        outdatedSchema: tenants
-          .filter((tenant) => !NOT_PROVISIONED.includes(tenant.status) && tenant.status !== 'TERMINATED' && tenant.schemaVersion !== LATEST_SCHEMA_VERSION)
-          .map((tenant) => ({ ...refOf(tenant), schemaVersion: tenant.schemaVersion })),
         expiringSoon: expiringAlerts(master),
       },
     };

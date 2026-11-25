@@ -1,4 +1,4 @@
-/** Hook dữ liệu của phần vận hành nền tảng: giám sát, nâng cấp, sao lưu, nhật ký nền tảng, tài khoản quản trị. */
+/** Hook dữ liệu của phần vận hành nền tảng: giám sát, sao lưu, nhật ký nền tảng, tài khoản quản trị. */
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { queryKeys } from '@/lib/query/queryKeys';
@@ -11,9 +11,6 @@ import { operationsApi } from './operationsApi';
 import { platformAuditApi } from './platformAuditApi';
 import { systemAdminApi } from './systemAdminApi';
 
-/** Chu kỳ hỏi kết quả nâng cấp khi còn doanh nghiệp đang chạy hoặc đang chờ, mili giây. */
-const UPGRADE_POLL_MS = 2_000;
-
 // ─── Giám sát tài nguyên ──────────────────────────────────────────────────────────────────────────────
 
 /** Một trang bảng giám sát; đổi trang, đổi lọc vẫn giữ bảng cũ trên màn trong lúc tải. */
@@ -23,44 +20,6 @@ export function useUsages(query: UsageQuery) {
     queryFn: () => operationsApi.listUsages(query),
     placeholderData: keepPreviousData,
     meta: { errorMode: 'inline' },
-  });
-}
-
-// ─── Nâng cấp cấu trúc dữ liệu ─────────────────────────────────────────────────────────────────────
-
-/** Phiên bản đích và phiên bản của mọi tenant. */
-export function useSchemaVersions() {
-  return useQuery({
-    queryKey: queryKeys.operations.schemaVersions,
-    queryFn: () => operationsApi.getSchemaVersions(),
-    meta: { errorMode: 'inline' },
-  });
-}
-
-/**
- * Kết quả từng tenant của lần chạy đang theo dõi; tự hỏi lại mỗi 2 giây tới khi đủ `expectedCount` dòng và không dòng
- * nào còn `RUNNING`.
- * @param runCode mã lần chạy; `null` khi chưa chạy — không gọi máy chủ.
- * @param expectedCount số tenant đã gửi đi chạy.
- */
-export function useUpgradeRun(runCode: string | null, expectedCount: number) {
-  return useQuery({
-    queryKey: queryKeys.operations.upgradeRun(runCode ?? ''),
-    queryFn: () => operationsApi.listSchemaUpgrades(runCode ?? ''),
-    enabled: runCode !== null,
-    refetchInterval: (query) => {
-      const rows = query.state.data?.items ?? [];
-      const isFinished = rows.length >= expectedCount && rows.every((row) => row.status !== 'RUNNING');
-      return isFinished ? false : UPGRADE_POLL_MS;
-    },
-    meta: { errorMode: 'inline' },
-  });
-}
-
-/** Bắt đầu một lần nâng cấp cho các tenant đã chọn. */
-export function useStartSchemaUpgrade() {
-  return useAppMutation({
-    mutationFn: (tenantIds: number[]) => operationsApi.startSchemaUpgrade(tenantIds),
   });
 }
 

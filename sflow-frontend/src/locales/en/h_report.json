@@ -36,8 +36,6 @@
     "overQuota": "{{count}} tenant(s) over or near quota",
     "exceeded": "Exceeded",
     "near": "Near limit",
-    "outdatedSchema": "{{count}} tenant(s) on an old schema version",
-    "schemaVersion": "on version {{version}}",
     "expiring": "Expiring (30 days)",
     "noExpiring": "No tenant expires in the next 30 days.",
     "daysLeft": "{{count}} day(s) left",

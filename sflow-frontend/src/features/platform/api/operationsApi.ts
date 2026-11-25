@@ -1,5 +1,5 @@
 /**
- * Cổng vận hành nền tảng: giám sát mức sử dụng, nâng cấp cấu trúc dữ liệu, sao lưu và phục hồi.
+ * Cổng vận hành nền tảng: giám sát mức sử dụng, sao lưu và phục hồi.
  * Chỉ quản trị viên nền tảng gọi được.
  */
 import type { DownloadedFile } from '@/lib/api/download';
@@ -10,8 +10,6 @@ import type {
   BackupRow,
   RestoreInput,
   RestoreInspection,
-  SchemaUpgradeRow,
-  SchemaVersions,
   UsageFilter,
   UsagePage,
   UsageQuery,
@@ -25,12 +23,6 @@ export interface OperationsApi {
   listUsages(query: UsageQuery): Promise<UsagePage>;
   /** Xuất bảng giám sát đúng bộ lọc ra tệp. */
   exportUsages(filter: UsageFilter): Promise<DownloadedFile>;
-  /** Phiên bản cấu trúc đích và phiên bản hiện tại của mọi doanh nghiệp. */
-  getSchemaVersions(): Promise<SchemaVersions>;
-  /** Chạy nâng cấp tuần tự cho các doanh nghiệp đã chọn — một nơi lỗi không kéo nơi khác; trả mã lần chạy để hỏi tiến trình. */
-  startSchemaUpgrade(tenantIds: number[]): Promise<{ runCode: string }>;
-  /** Kết quả từng doanh nghiệp của một lần chạy; giao diện hỏi lại mỗi 2 giây khi còn dòng đang chạy. */
-  listSchemaUpgrades(runCode: string): Promise<Page<SchemaUpgradeRow>>;
   /** Lịch sử bản sao của một doanh nghiệp, mới nhất trước. */
   listBackups(tenantId: number, page: number, size: number): Promise<Page<BackupRow>>;
   /** Sao lưu ngay; không kết nối được CSDL doanh nghiệp → 503. */

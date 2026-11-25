@@ -15,7 +15,7 @@ import { minutesAgo } from './random';
 const DAY_MS = 86_400_000;
 /** Phiên bản cấu trúc hiện hành của vùng dữ liệu doanh nghiệp. */
 export const LATEST_SCHEMA_VERSION = '4';
-/** Phiên bản liền trước — các tenant chưa chạy lần nâng cấp V4 ở seed vận hành. */
+/** Phiên bản liền trước — vài tenant mẫu còn ở bản này để tab Kết nối dữ liệu có ghi chú bản cũ. */
 const PREVIOUS_SCHEMA_VERSION = '3';
 const DEMO_CREATED_AT = '2026-08-25T02:00:00Z';
 
@@ -78,9 +78,9 @@ function seedTenants(now: number): MockTenant[] {
     }),
     // Chấm dứt 10 ngày trước — chưa đủ 90 ngày để xoá dữ liệu
     tenant(6, 'chamdut', 'Công ty TNHH Chấm Dứt', 1, { status: 'TERMINATED', terminatedAt: minutesAgo(10 * 24 * 60, now) }),
-    // Cũ hai bản — trang nâng cấp sắp doanh nghiệp cũ nhất lên đầu
+    // Cũ hai bản
     tenant(7, 'sapmo', 'Công ty TNHH Sắp Mở', 1, { effectiveDate: '2027-01-01', expireDate: '2027-12-31', schemaVersion: '2' }),
-    // Không kết nối được → nâng cấp V4 luôn lỗi, sao lưu báo không kết nối được (lỗi không lan sang doanh nghiệp khác)
+    // Không kết nối được → kiểm tra kết nối và sao lưu báo không kết nối được (lỗi không lan sang doanh nghiệp khác)
     tenant(8, 'matketnoi', 'Công ty TNHH Mất Kết Nối', 1, { unreachable: true, schemaVersion: PREVIOUS_SCHEMA_VERSION }),
     // Khởi tạo hỏng ở bước nạp dữ liệu nền — vùng dữ liệu còn đó, chạy lại được
     tenant(9, 'minhkhang', 'Công ty TNHH Minh Khang', 2, {
@@ -131,8 +131,8 @@ function seedSubscriptions(tenants: MockTenant[], prices: Map<number, number>): 
 }
 
 /**
- * Dựng Master DB mẫu: gói, tenant, kỳ hợp đồng, hoá đơn và giao dịch, 3 System Admin. Lịch sử vận hành (nâng cấp, sao
- * lưu, nhật ký nền tảng) seed riêng ở `seedOperations` vì sao lưu cần vùng dữ liệu tenant đã dựng.
+ * Dựng Master DB mẫu: gói, tenant, kỳ hợp đồng, hoá đơn và giao dịch, 3 System Admin. Lịch sử vận hành (sao lưu,
+ * nhật ký nền tảng) seed riêng ở `seedOperations` vì sao lưu cần vùng dữ liệu tenant đã dựng.
  */
 export function seedMaster(now = Date.now()): MasterDb {
   const packages = seedPackages();
@@ -185,7 +185,6 @@ export function seedMaster(now = Date.now()): MasterDb {
     invoices,
     paymentTransactions,
     gatewayQueue: [],
-    schemaUpgrades: [],
     backups: [],
     restoreUploads: [],
     contactRequests: seedContactRequests(now),
@@ -197,7 +196,6 @@ export function seedMaster(now = Date.now()): MasterDb {
       invoice: invoices.length,
       paymentTransaction: paymentTransactions.length,
       systemAdmin: systemAdmins.length,
-      schemaUpgrade: 0,
       backup: 0,
       contactRequest: CONTACT_REQUEST_SEED_COUNT,
     },

@@ -59,12 +59,10 @@ export const queryKeys = {
     invoice: (invoiceNo: string, sig: string) => ['payment', 'invoice', invoiceNo, sig] as const,
     result: (search: string) => ['payment', 'result', search] as const,
   },
-  // Vận hành nền tảng (giám sát, nâng cấp cấu trúc, sao lưu) — làm mới cả nhóm bằng `operations.all`
+  // Vận hành nền tảng (giám sát, sao lưu) — làm mới cả nhóm bằng `operations.all`
   operations: {
     all: ['operations'] as const,
     usages: (query: object) => ['operations', 'usages', query] as const,
-    schemaVersions: ['operations', 'schema-versions'] as const,
-    upgradeRun: (runCode: string) => ['operations', 'upgrade-run', runCode] as const,
     backups: (tenantId: number, page: number, size: number) => ['operations', 'backups', tenantId, page, size] as const,
   },
   // Nhật ký nền tảng

@@ -37,7 +37,6 @@ import type {
   PaymentStatus,
   PlatformAuditAction,
   Priority,
-  SchemaUpgradeStatus,
   SenderType,
   StepCreatedFrom,
   StepType,
@@ -313,8 +312,6 @@ export interface MasterSequences {
   paymentTransaction: number;
   /** Khoá tài khoản System Admin cấp gần nhất. */
   systemAdmin: number;
-  /** Khoá dòng nâng cấp cấu trúc cấp gần nhất. */
-  schemaUpgrade: number;
   /** Khoá bản sao lưu cấp gần nhất. */
   backup: number;
   /** Khoá yêu cầu tư vấn cấp gần nhất. */
@@ -412,51 +409,6 @@ export interface MockQueuedIpn {
   dueAt: string;
 }
 
-/** Lỗi định sẵn của một lần nâng cấp giả lập — tới mốc kết thúc thì ghi vào dòng nâng cấp. */
-export interface MockUpgradeFailure {
-  /** Tên kịch bản migration bị lỗi, ví dụ `V4__add_sla_hours.sql`. */
-  script: string;
-  /** Thông điệp lỗi cụ thể hiện ở trang Nâng cấp cấu trúc dữ liệu. */
-  message: string;
-}
-
-/**
- * Bảng `tenant_schema_upgrades` — kết quả của MỘT doanh nghiệp trong MỘT lần nâng cấp.
- * Mock dựng sẵn mọi dòng của lần chạy với mốc bắt đầu nối tiếp nhau; dòng chỉ "hiện ra" khi tới `startedAt`.
- */
-export interface MockSchemaUpgrade {
-  /** Khoá dòng. */
-  id: number;
-  /** Mã UUID gom các dòng của một lần chạy hàng loạt. */
-  runCode: string;
-  /** Tenant được nâng cấp. */
-  tenantId: number;
-  /** Phiên bản trước khi chạy; `null` khi tenant chưa khởi tạo xong. */
-  fromVersion: string | null;
-  /** Phiên bản đích. */
-  targetVersion: string;
-  /** Phiên bản thực tế sau khi chạy; lỗi thì bằng `fromVersion`; `null` khi đang chạy. */
-  toVersion: string | null;
-  /** Trạng thái. */
-  status: SchemaUpgradeStatus;
-  /** Kịch bản bị lỗi; `null` khi không lỗi. */
-  failedScript: string | null;
-  /** Thông điệp lỗi; `null` khi không lỗi. */
-  errorMessage: string | null;
-  /** Lúc bắt đầu, chuỗi ISO 8601 — có thể nằm ở tương lai với dòng đang xếp hàng. */
-  startedAt: string;
-  /** Lúc kết thúc, chuỗi ISO 8601; `null` khi đang chạy. */
-  finishedAt: string | null;
-  /** Thời gian chạy, mili giây; `null` khi đang chạy. */
-  durationMs: number | null;
-  /** System Admin bấm chạy; `null` khi do hệ thống. */
-  triggeredByAdminId: number | null;
-  /** Chỉ mock: mốc kết thúc dự kiến, mili giây. */
-  plannedEndAt: number;
-  /** Chỉ mock: lỗi sẽ ghi khi tới mốc; `null` = chạy trơn. */
-  plannedFailure: MockUpgradeFailure | null;
-}
-
 /** Bảng `tenant_backups` — một bản sao lưu của một doanh nghiệp. */
 export interface MockBackup {
   /** Khoá bản sao lưu. */
@@ -525,8 +477,6 @@ export interface MasterDb {
   paymentTransactions: MockPaymentTransaction[];
   /** Lần gọi ngược đang chờ của cổng giả — không phải bảng thật. */
   gatewayQueue: MockQueuedIpn[];
-  /** Kết quả nâng cấp cấu trúc của từng tenant trong từng lần chạy. */
-  schemaUpgrades: MockSchemaUpgrade[];
   /** Bản sao lưu của mọi tenant. */
   backups: MockBackup[];
   /** Tệp bản sao đang giữ tạm chờ phục hồi — không phải bảng thật. */
