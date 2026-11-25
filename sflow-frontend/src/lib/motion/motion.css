@@ -368,6 +368,32 @@
   transition: none;
 }
 
+/* Thanh tiến độ của antd vẫn trượt tới giá trị mới dù chuyển động của antd đã tắt (antd không đọc cờ đó cho thanh này) —
+ * giảm chuyển động thì mọi thanh đổi tức thì, như thanh của màn chờ khởi động */
+:root[data-motion='reduce'] .ant-progress-bg,
+:root[data-motion='reduce'] .ant-progress-success-bg,
+:root[data-motion='reduce'] .ant-progress-steps-item {
+  transition: none;
+}
+
+/* ─── Vòng chờ khởi tạo doanh nghiệp ───────────────────────────────────────────────────────────────────
+ * Một cung màu chủ đạo quay đều quanh chữ thương hiệu tới khi khởi tạo xong hoặc lỗi — là chỉ báo đang tải nên được lặp quá
+ * 5 giây; thanh phần trăm ngay bên dưới cho biết tiến độ thật. Câu tục ngữ đổi sang câu mới thì hiện dần.
+ * Giảm chuyển động: cung đứng yên, câu mới hiện tức thì. */
+@keyframes sflow-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+:root[data-motion='full'] .sflow-provision-arc {
+  animation: sflow-spin calc(var(--motion-ui) * 4) linear infinite;
+}
+
+:root[data-motion='full'] .sflow-quote-swap {
+  animation: sflow-fade-in var(--motion-reveal) var(--motion-ease-out) backwards;
+}
+
 /* ─── Chỉ báo "đang soạn câu trả lời" ở trang hỏi đáp ───────────────────────────────────────────────
  * Ba chấm sáng lên lần lượt (chỉ đổi opacity), lặp tới khi câu trả lời về hoặc người hỏi bấm Dừng chờ — là chỉ báo đang
  * tải nên được lặp quá 5 giây; đã có nút dừng. Giảm chuyển động: ba chấm đứng yên. */

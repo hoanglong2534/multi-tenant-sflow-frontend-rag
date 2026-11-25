@@ -105,17 +105,22 @@ test('giảm hạn mức gói đang dùng → danh sách doanh nghiệp sẽ vư
   await expect(page).toHaveURL(/\/admin\/packages$/);
 });
 
-test('khởi tạo doanh nghiệp mới: 6 bước chạy xong → quản trị đầu tiên đăng nhập được và bị ép đổi mật khẩu', async ({ page }) => {
+test('khởi tạo doanh nghiệp mới: hiện vòng chờ và thanh tiến độ, chạy tới 100 % → quản trị đầu tiên đăng nhập được và bị ép đổi mật khẩu', async ({ page }) => {
   await loginPlatform(page);
   await fillProvisionInfo(page, 'thanhdat', 'Công ty TNHH Thành Đạt');
   await expect(page.getByLabel('Mã hợp lệ và chưa dùng')).toBeVisible();
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
   await confirmProvision(page, 'Gói Chuyên nghiệp');
 
-  const steps = page.getByRole('list', { name: 'Các bước khởi tạo' });
-  await expect(steps).toBeVisible();
+  const bar = page.getByRole('progressbar', { name: 'Tiến độ khởi tạo' });
+  await expect(bar).toBeVisible();
+  await expect(page.getByText('Bạn vui lòng chờ trong giây lát…')).toBeVisible();
+  await expect(page.getByText(/Hệ thống đang khởi tạo Công ty TNHH Thành Đạt/)).toBeVisible();
   await expect(page.getByText('Doanh nghiệp đã sẵn sàng')).toBeVisible({ timeout: 15_000 });
-  await expect(steps.getByText('đã xong')).toHaveCount(6);
+  await expect(bar).toHaveAttribute('aria-valuenow', '100');
+  await expect(page.getByTestId('provision-percent')).toHaveText('100%');
+  await expect(page.getByText('Đã xong cả 6 bước')).toBeVisible();
+  await expect(page.getByText('Bạn vui lòng chờ trong giây lát…')).toHaveCount(0);
 
   await logout(page);
 
@@ -140,6 +145,7 @@ test('mã trùng → báo trùng mã, không sang bước 2; mã "loi-…" hỏn
 
   await expect(msg(page, 'MSG-64')).toBeVisible({ timeout: 15_000 });
   await expect(msg(page, 'MSG-64')).toContainText('Nạp dữ liệu nền');
+  await expect(page.getByText('Dừng ở bước 4/6: Nạp dữ liệu nền — 38 quyền, 3 vai trò')).toBeVisible();
   await page.getByRole('button', { name: 'Chạy lại khởi tạo' }).click();
   const retry = page.getByRole('dialog');
   await retry.getByRole('button', { name: 'Chạy lại từ bước lỗi' }).click();

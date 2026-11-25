@@ -247,6 +247,21 @@
     "termsRequired": "You must confirm the terms before provisioning.",
     "confirm": "Confirm provisioning",
     "starting": "Sending the provisioning request…",
+    "queued": "Waiting for the server to start…",
+    "waitTitle": "Please wait a moment…",
+    "waitHint": "Setting up {{ten}}. This can take a few minutes.",
+    "progressLabel": "Setup progress",
+    "currentStep": "Step {{no}}/{{total}}: {{name}}",
+    "stoppedAtStep": "Stopped at step {{no}}/{{total}}: {{name}}",
+    "allStepsDone": "All {{total}} steps done",
+    "quotes": {
+      "practice": { "text": "Practice makes perfect.", "source": "Vietnamese proverb" },
+      "persistence": { "text": "Keep grinding an iron rod and one day it becomes a needle.", "source": "Vietnamese proverb" },
+      "teamwork": { "text": "One tree alone cannot make a hill; three trees together make a high mountain.", "source": "Vietnamese folk verse" },
+      "patience": { "text": "Bit by bit, the ants fill their nest.", "source": "Vietnamese proverb" },
+      "learning": { "text": "Travel a day's road, gain a basket of wisdom.", "source": "Vietnamese proverb" },
+      "together": { "text": "If you want to go fast, go alone; if you want to go far, go together.", "source": "African proverb" }
+    },
     "stepsLabel": "Provisioning steps",
     "seconds": "{{n}} s",
     "step": {
@@ -271,7 +286,7 @@
       "FAILED": "Credential email failed after {{attempts}} attempts"
     },
     "doneTitle": "The tenant is ready",
-    "doneHint": "The dedicated data store, base data and first admin account were created; the activation email was sent.",
+    "doneHint": "The dedicated data store, base data and first admin account were created.",
     "viewTenant": "View tenant",
     "fromContactRequest": "Creating a business from the enquiry of {{company}} — details are pre-filled, please check them. Once provisioning finishes, the enquiry moves to \"Business created\"."
   },

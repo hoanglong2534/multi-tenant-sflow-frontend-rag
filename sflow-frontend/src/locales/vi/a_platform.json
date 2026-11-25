@@ -247,6 +247,21 @@
     "termsRequired": "Phải xác nhận điều khoản trước khi khởi tạo.",
     "confirm": "Xác nhận khởi tạo",
     "starting": "Đang gửi yêu cầu khởi tạo…",
+    "queued": "Đang chờ máy chủ bắt đầu…",
+    "waitTitle": "Bạn vui lòng chờ trong giây lát…",
+    "waitHint": "Hệ thống đang khởi tạo {{ten}}. Thời gian chuẩn bị có thể mất vài phút.",
+    "progressLabel": "Tiến độ khởi tạo",
+    "currentStep": "Bước {{no}}/{{total}}: {{name}}",
+    "stoppedAtStep": "Dừng ở bước {{no}}/{{total}}: {{name}}",
+    "allStepsDone": "Đã xong cả {{total}} bước",
+    "quotes": {
+      "practice": { "text": "Trăm hay không bằng tay quen.", "source": "Tục ngữ Việt Nam" },
+      "persistence": { "text": "Có công mài sắt, có ngày nên kim.", "source": "Tục ngữ Việt Nam" },
+      "teamwork": { "text": "Một cây làm chẳng nên non, ba cây chụm lại nên hòn núi cao.", "source": "Ca dao Việt Nam" },
+      "patience": { "text": "Kiến tha lâu cũng đầy tổ.", "source": "Tục ngữ Việt Nam" },
+      "learning": { "text": "Đi một ngày đàng, học một sàng khôn.", "source": "Tục ngữ Việt Nam" },
+      "together": { "text": "Muốn đi nhanh hãy đi một mình, muốn đi xa hãy đi cùng nhau.", "source": "Ngạn ngữ châu Phi" }
+    },
     "stepsLabel": "Các bước khởi tạo",
     "seconds": "{{n}} giây",
     "step": {
@@ -271,7 +286,7 @@
       "FAILED": "Không gửi được thư sau {{attempts}} lần thử"
     },
     "doneTitle": "Doanh nghiệp đã sẵn sàng",
-    "doneHint": "Vùng dữ liệu riêng, dữ liệu nền và tài khoản quản trị đầu tiên đã được tạo; thư kích hoạt đã gửi.",
+    "doneHint": "Vùng dữ liệu riêng, dữ liệu nền và tài khoản quản trị đầu tiên đã được tạo.",
     "viewTenant": "Xem doanh nghiệp",
     "fromContactRequest": "Đang tạo doanh nghiệp từ yêu cầu tư vấn của {{company}} — thông tin đã điền sẵn, hãy kiểm lại. Khởi tạo xong, yêu cầu tự chuyển sang \"Đã tạo doanh nghiệp\"."
   },

@@ -2,7 +2,8 @@
  * Trang Khởi tạo doanh nghiệp, ba bước:
  * 1. Thông tin doanh nghiệp — mã được kiểm trùng ngay khi rời ô, trùng thì không sang bước 2.
  * 2. Gói dịch vụ, ngày hiệu lực, tài khoản quản trị đầu tiên, điều khoản xử lý dữ liệu cá nhân (phải tích mới khởi tạo được).
- * 3. Khởi tạo — sáu bước con chạy nền, trang cập nhật tiến trình mỗi giây; lỗi thì cho chạy lại.
+ * 3. Khởi tạo — sáu bước con chạy nền; trang hiện vòng chờ và thanh tiến độ theo phần trăm, hỏi lại máy chủ mỗi giây;
+ *    lỗi thì cho chạy lại.
  */
 import { CheckCircleFilled } from '@ant-design/icons';
 import { Alert, Button, Checkbox, Col, DatePicker, Flex, Form, Input, Result, Row, Select, Steps, theme, Typography } from 'antd';
@@ -31,8 +32,8 @@ import { useContactRequest, useLinkContactRequestTenant } from '../api/contactRe
 import { useActivePackages, useCreateTenant, useEnsureTenantCodeAvailability, useProvisioning, useTenantCodeAvailability } from '../api/platformQueries';
 import { PackageCardPicker } from '../components/PackageCardPicker';
 import { splitProvisionError } from '../components/provisionError';
+import { ProvisionProgressPanel } from '../components/ProvisionProgressPanel';
 import { ProvisionRetryModal } from '../components/ProvisionRetryModal';
-import { ProvisionSteps } from '../components/ProvisionSteps';
 import type { ContactRequestRow } from '../types/contactRequest';
 import type { TenantCreateInput } from '../types/tenant';
 
@@ -411,38 +412,34 @@ export function TenantProvisionPage() {
 
             {step === 2 ? (
               <SectionCard title={t('provision.stepRun')}>
-                {progress.data ? (
-                  <Flex vertical gap={token.margin}>
-                    <ProvisionSteps progress={progress.data} />
-                    {status === 'ACTIVE' ? (
-                      <Result
-                        status="success"
-                        icon={<DrawnCheck size={RESULT_ICON_SIZE} />}
-                        title={t('provision.doneTitle')}
-                        subTitle={t('provision.doneHint')}
-                        extra={
-                          <Button type="primary" onClick={() => navigate(pathOf('SCR-15', { tenantId: tenantId ?? 0 }))}>
-                            {t('provision.viewTenant')}
-                          </Button>
-                        }
-                      />
-                    ) : null}
-                    {status === 'PROVISION_FAILED' ? (
-                      <Alert
-                        type="error"
-                        showIcon
-                        message={<MessageText code="MSG-64" params={{ tenBuoc: failedStepLabel, lyDoCuThe: failure.reason }} />}
-                        action={
-                          <Button danger onClick={() => setRetryOpen(true)}>
-                            {t('tenantActions.retry')}
-                          </Button>
-                        }
-                      />
-                    ) : null}
-                  </Flex>
-                ) : (
-                  <Typography.Text type="secondary">{t('provision.starting')}</Typography.Text>
-                )}
+                <Flex vertical gap={token.margin}>
+                  <ProvisionProgressPanel progress={progress.data} tenantName={String(form.getFieldValue('tenantName') ?? '')} />
+                  {status === 'ACTIVE' ? (
+                    <Result
+                      status="success"
+                      icon={<DrawnCheck size={RESULT_ICON_SIZE} />}
+                      title={t('provision.doneTitle')}
+                      subTitle={t('provision.doneHint')}
+                      extra={
+                        <Button type="primary" onClick={() => navigate(pathOf('SCR-15', { tenantId: tenantId ?? 0 }))}>
+                          {t('provision.viewTenant')}
+                        </Button>
+                      }
+                    />
+                  ) : null}
+                  {status === 'PROVISION_FAILED' ? (
+                    <Alert
+                      type="error"
+                      showIcon
+                      message={<MessageText code="MSG-64" params={{ tenBuoc: failedStepLabel, lyDoCuThe: failure.reason }} />}
+                      action={
+                        <Button danger onClick={() => setRetryOpen(true)}>
+                          {t('tenantActions.retry')}
+                        </Button>
+                      }
+                    />
+                  ) : null}
+                </Flex>
               </SectionCard>
             ) : null}
           </Flex>
