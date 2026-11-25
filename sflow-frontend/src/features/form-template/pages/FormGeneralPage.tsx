@@ -129,7 +129,6 @@ function GeneralForm({ form: detail }: { form: FormDetail | undefined }) {
   const applyFieldErrors = useServerFieldErrors(form);
   const save = useSaveFormGeneral();
   const categories = useFormCategories();
-  const workflows = usePublishedWorkflows();
   const canCreate = usePermission('FORM_CREATE');
   const canEdit = usePermission('FORM_EDIT');
   const canPublish = usePermission('FORM_PUBLISH');
@@ -142,6 +141,8 @@ function GeneralForm({ form: detail }: { form: FormDetail | undefined }) {
   // Bản cũ chỉ xem: sửa và lưu ở đây sẽ ghi đè bản nháp bằng cấu trúc cũ mà không qua bước Khôi phục có hỏi xác nhận
   const isReadOnlyVersion = detail !== undefined && isOldVersion(detail);
   const canSave = (isCreate ? canCreate : canEdit) && !isReadOnlyVersion;
+  // Chỉ người sửa được và xem được quy trình mới cần danh sách cho ô chọn; người chỉ xem đọc tên quy trình ở chi tiết mẫu đơn
+  const workflows = usePublishedWorkflows(canSave && canViewWorkflows);
   const [dirty, setDirty] = useState(false);
   const [leaveTarget, setLeaveTarget] = useState<string | null>(null);
   const [publishOpen, setPublishOpen] = useState(false);
@@ -152,9 +153,15 @@ function GeneralForm({ form: detail }: { form: FormDetail | undefined }) {
     value: workflow.id,
     label: t('general.workflowOption', { name: workflow.workflowName, n: workflow.stepCount }),
   }));
-  // Quy trình đang gán đã ngừng dùng thì không có trong danh sách — vẫn hiện tên để người dùng biết
-  if (detail?.workflow && !workflowOptions.some((option) => option.value === detail.workflow?.id)) {
-    workflowOptions.push({ value: detail.workflow.id, label: t('general.workflowInactive', { name: detail.workflow.workflowName }) });
+  // Quy trình đang gán không có trong danh sách: danh sách không tải (người chỉ xem), hoặc quy trình đã ngừng dùng — vẫn hiện
+  // tên theo chi tiết mẫu đơn, chỉ ghi "đã lưu trữ" khi quy trình thật sự không còn đang dùng
+  const assigned = detail?.workflow;
+  if (assigned && !workflowOptions.some((option) => option.value === assigned.id)) {
+    const label =
+      assigned.status === 'PUBLISHED'
+        ? t('general.workflowOption', { name: assigned.workflowName, n: assigned.stepCount })
+        : t('general.workflowInactive', { name: assigned.workflowName });
+    workflowOptions.push({ value: assigned.id, label });
   }
   const selectedWorkflowName = workflowOptions.find((option) => option.value === workflowId)?.label ?? '';
 

@@ -1,7 +1,8 @@
 /**
  * Ô tìm mã đơn trên thanh trên của khu doanh nghiệp: gõ đúng mã đơn rồi Enter → mở thẳng trang chi tiết đơn. Chỉ tìm trong
  * những đơn người dùng được xem (toàn bộ nếu có quyền xem toàn bộ; không thì đơn liên quan tới mình rồi đơn của đơn vị mình
- * phụ trách). Không thấy → câu "không tìm thấy" ngay dưới ô. Phím tắt Ctrl+K (⌘K trên máy Mac) đưa con trỏ vào ô.
+ * phụ trách). Không thấy → câu "không tìm thấy" ngay dưới ô; máy chủ lỗi → câu "không tải được dữ liệu", để người dùng không
+ * tưởng đơn không tồn tại. Phím tắt Ctrl+K (⌘K trên máy Mac) đưa con trỏ vào ô.
  */
 import { SearchOutlined } from '@ant-design/icons';
 import { Input, Tooltip, type InputRef } from 'antd';
@@ -9,8 +10,10 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { MessageText } from '@/components/feedback/MessageText';
+import type { MsgCode } from '@/config/messages';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { usePermission } from '@/hooks/usePermission';
+import { isAppError } from '@/lib/api/envelope';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { ticketLookupApi, type LookupScope } from '@/lib/directory/ticketLookupApi';
 import { useSessionStore } from '@/lib/store/sessionStore';
@@ -19,6 +22,12 @@ import { useSessionStore } from '@/lib/store/sessionStore';
 const MAX_CODE_LENGTH = 50;
 /** Phím đi cùng Ctrl/⌘ để đưa con trỏ vào ô. */
 const SHORTCUT_KEY = 'k';
+/** Mã HTTP của một phạm vi không tra được vì thiếu quyền hoặc không còn — bỏ qua, tra phạm vi sau. */
+const SKIPPABLE_STATUSES = [403, 404];
+/** Câu báo dưới ô khi không phạm vi nào có đơn mang mã này ("Không tìm thấy…"). */
+const NOT_FOUND_MESSAGE: MsgCode = 'MSG-32';
+/** Câu báo dưới ô khi máy chủ lỗi nên chưa tra được ("Không tải được dữ liệu…"). */
+const LOAD_FAILED_MESSAGE: MsgCode = 'MSG-50';
 
 /** Các phạm vi lần lượt tra theo quyền của người dùng. */
 function useLookupScopes(): LookupScope[] {
@@ -53,7 +62,7 @@ export function TicketCodeSearch({ width, inputRef: outerRef, onFound, hideShort
   const inputRef = outerRef ?? ownRef;
   const [code, setCode] = useState('');
   const [searching, setSearching] = useState(false);
-  const [notFound, setNotFound] = useState(false);
+  const [notice, setNotice] = useState<MsgCode | null>(null);
 
   // Phím tắt Ctrl+K / ⌘K ở mọi chỗ trong trang
   useEffect(() => {
@@ -67,20 +76,34 @@ export function TicketCodeSearch({ width, inputRef: outerRef, onFound, hideShort
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [inputRef]);
 
-  /** Tra lần lượt từng phạm vi; phạm vi nào lỗi (ví dụ không còn phụ trách đơn vị) thì bỏ qua, tra phạm vi sau. */
+  /**
+   * Tra lần lượt từng phạm vi. Phạm vi bị từ chối quyền hoặc không còn (ví dụ thôi phụ trách đơn vị) thì tra phạm vi sau;
+   * lỗi khác (máy chủ hỏng, mất mạng) thì dừng và báo không tải được — không báo nhầm thành "không tìm thấy".
+   */
   const search = async () => {
     const wanted = code.trim();
     if (!wanted) return;
     setSearching(true);
-    setNotFound(false);
+    setNotice(null);
     let foundId: number | null = null;
+    let failed = false;
     for (const scope of scopes) {
-      foundId = await ticketLookupApi.findInScope(scope, wanted).catch(() => null);
+      try {
+        foundId = await ticketLookupApi.findInScope(scope, wanted);
+      } catch (error) {
+        if (isAppError(error) && SKIPPABLE_STATUSES.includes(error.status)) continue;
+        failed = true;
+        break;
+      }
       if (foundId !== null) break;
     }
     setSearching(false);
+    if (failed) {
+      setNotice(LOAD_FAILED_MESSAGE);
+      return;
+    }
     if (foundId === null) {
-      setNotFound(true);
+      setNotice(NOT_FOUND_MESSAGE);
       return;
     }
     setCode('');
@@ -89,7 +112,7 @@ export function TicketCodeSearch({ width, inputRef: outerRef, onFound, hideShort
   };
 
   return (
-    <Tooltip open={notFound} title={<MessageText code="MSG-32" />} placement="bottom" color="red">
+    <Tooltip open={notice !== null} title={notice ? <MessageText code={notice} /> : null} placement="bottom" color="red">
       <Input
         ref={inputRef}
         allowClear
@@ -99,13 +122,13 @@ export function TicketCodeSearch({ width, inputRef: outerRef, onFound, hideShort
         aria-label={t('layout.searchTicket')}
         maxLength={MAX_CODE_LENGTH}
         value={code}
-        status={notFound ? 'error' : undefined}
+        status={notice ? 'error' : undefined}
         disabled={searching}
         onChange={(event) => {
           setCode(event.target.value);
-          setNotFound(false);
+          setNotice(null);
         }}
-        onBlur={() => setNotFound(false)}
+        onBlur={() => setNotice(null)}
         onPressEnter={() => void search()}
         style={{ width }}
       />
