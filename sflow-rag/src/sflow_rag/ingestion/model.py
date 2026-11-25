@@ -4,6 +4,8 @@ tệp và đoạn sau khi chia."""
 from dataclasses import dataclass
 from enum import StrEnum
 
+from sflow_rag.ingestion.text_tools import embedding_title
+
 
 class FileType(StrEnum):
     """Bốn loại tệp tri thức được nhận — giá trị lưu thẳng vào cột loại tệp."""
@@ -113,6 +115,8 @@ class Chunk:
     """Đoạn có câu giống lời ra lệnh cho trợ lý — cảnh báo người quản lý kho, không đưa cho mô hình."""
 
     def embedding_text(self, document_name: str) -> str:
-        """Chữ đem nhúng: tiền tố "Tên tài liệu › vị trí mục" rồi nội dung — giúp tìm đúng mục."""
-        prefix = document_name if self.section_path is None else f"{document_name} › {self.section_path}"
+        """Chữ đem nhúng: tiền tố "Tên tài liệu › vị trí mục" rồi nội dung — giúp tìm đúng mục. Tên đã bỏ phần ghi chú
+        trong ngoặc và ngày tháng (`embedding_title`)."""
+        title = embedding_title(document_name)
+        prefix = title if self.section_path is None else f"{title} › {self.section_path}"
         return f"{prefix}\n{self.content}"

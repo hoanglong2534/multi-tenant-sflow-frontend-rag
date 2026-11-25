@@ -11,7 +11,7 @@ from sflow_rag.ingestion.extract.pdf_reader import read_pdf
 from sflow_rag.ingestion.flagger import looks_like_instruction
 from sflow_rag.ingestion.headings import heading_rank
 from sflow_rag.ingestion.model import BlockKind
-from sflow_rag.ingestion.text_tools import decode_text, strip_accents
+from sflow_rag.ingestion.text_tools import decode_text, embedding_title, strip_accents
 
 LINE_HEIGHT = 14
 """Khoảng cách dòng khi vẽ PDF thử, tính bằng điểm."""
@@ -148,3 +148,26 @@ def test_pdf_ghep_dong_bi_ngat_va_khong_nham_dong_noi_la_tieu_de() -> None:
     assert "120" in texts
     assert all("Trang 1" not in text for text in texts)
     assert all(block.page == 1 for block in blocks)
+
+
+@pytest.mark.parametrize(
+    ("document_name", "title"),
+    [
+        ("Quy chế lương thưởng (vai Trưởng phòng) 23/11", "Quy chế lương thưởng"),
+        ("QA_TEST_ Quy chế lương thưởng (vai Trưởng phòng) 23/11", "QA_TEST_ Quy chế lương thưởng"),
+        ("Nội quy [cập nhật 01/12/2026]", "Nội quy"),
+        ("Sổ tay nhân viên – 12.11.2026", "Sổ tay nhân viên"),
+        ("Báo cáo 2026-11-23 - bản cuối", "Báo cáo - bản cuối"),
+        ("Quy chế 2026", "Quy chế 2026"),
+        ("Quy trình 2.1 mua sắm", "Quy trình 2.1 mua sắm"),
+        ("Mau nhan xet cua don vi thuc tap", "Mau nhan xet cua don vi thuc tap"),
+    ],
+)
+def test_ten_dem_nhung_bo_ghi_chu_trong_ngoac_va_ngay_thang(document_name: str, title: str) -> None:
+    """Tên ghép vào chữ nhúng bỏ phần trong ngoặc và ngày tháng; giữ năm đứng riêng, số mục và tên không có ghi chú."""
+    assert embedding_title(document_name) == title
+
+
+def test_ten_chi_co_ghi_chu_thi_giu_ten_goc() -> None:
+    """Bỏ hết ghi chú mà không còn chữ nào thì dùng lại tên gốc, để đoạn vẫn có tiêu đề."""
+    assert embedding_title("(Bản nháp)") == "(Bản nháp)"

@@ -75,6 +75,13 @@ def test_tien_to_nhung_gom_ten_tai_lieu_va_vi_tri_muc() -> None:
     assert chunk.embedding_text("Quy chế nghỉ phép").startswith("Quy chế nghỉ phép › Chương II › Điều 5\n")
 
 
+def test_tien_to_nhung_bo_ghi_chu_trong_ten_tai_lieu() -> None:
+    """Tên có đuôi ghi chú "(vai Trưởng phòng) 23/11" chỉ còn tên chính trong tiền tố nhúng."""
+    chunk = _chunk([_heading("Điều 5", 4), _text("Nội dung.")])[0]
+    text = chunk.embedding_text("Quy chế lương thưởng (vai Trưởng phòng) 23/11")
+    assert text.startswith("Quy chế lương thưởng › Điều 5\n")
+
+
 def test_muc_dai_chia_nhieu_doan_dung_co_chong_lan_o_ranh_gioi_cau() -> None:
     """Mục dài thành nhiều đoạn không quá cỡ; mỗi đoạn mở đầu bằng một câu trọn vẹn; đoạn sau lặp lại một hay vài câu
     cuối của đoạn trước, phần lặp không quá cỡ chồng lấn."""
