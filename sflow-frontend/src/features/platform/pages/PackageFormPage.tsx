@@ -23,7 +23,7 @@ import { isAppError } from '@/lib/api/envelope';
 import { currentLanguage } from '@/lib/i18n/i18n';
 import { formatQuotaValue } from '@/utils/format/quota';
 
-import { useCreatePackage, usePackage, usePreviewLimitImpact, useSetPackageActive, useUpdatePackage } from '../api/platformQueries';
+import { useCreatePackage, usePackageForEdit, usePreviewLimitImpact, useSetPackageActive, useUpdatePackage } from '../api/platformQueries';
 import { AI_QUOTA_KEYS, QUOTA_DEFAULTS, QUOTA_RANGES } from '../components/quotaFormat';
 import { QuotaInput } from '../components/QuotaInput';
 import { StopSellingPackageModal } from '../components/StopSellingPackageModal';
@@ -83,7 +83,7 @@ export function PackageFormPage() {
 
   const [form] = Form.useForm<PackageFormValues>();
   const applyFieldErrors = useServerFieldErrors(form, CODE_FIELDS);
-  const existing = usePackage(packageId);
+  const existing = usePackageForEdit(packageId);
   const createPackage = useCreatePackage();
   const updatePackage = useUpdatePackage(packageId ?? 0);
   const previewImpact = usePreviewLimitImpact(packageId ?? 0);

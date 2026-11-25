@@ -1,10 +1,11 @@
 /** Hook dữ liệu của gói dịch vụ, vòng đời doanh nghiệp và kỳ hợp đồng. */
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { isObject, requireShape } from '@/lib/api/http';
 import { queryKeys } from '@/lib/query/queryKeys';
 import { useAppMutation } from '@/lib/query/useAppMutation';
 
-import type { PackageInput, PackageListQuery, PackageQuotas } from '../types/package';
+import type { PackageInput, PackageListQuery, PackageQuotas, ServicePackage } from '../types/package';
 import type {
   ProvisionProgress,
   SubscriptionCreateInput,
@@ -51,6 +52,26 @@ export function usePackage(id: number | undefined) {
     queryKey: queryKeys.packages.detail(id ?? 0),
     queryFn: () => packageApi.getPackage(id ?? 0),
     enabled: id !== undefined,
+    meta: { errorMode: 'inline' },
+  });
+}
+
+/** `true` khi gói có đủ hai trường mà biểu mẫu sửa gói sẽ ghi đè lại: trạng thái đang bán và các mô-đun. */
+function isEditablePackage(value: unknown): boolean {
+  return isObject(value) && typeof value.isActive === 'boolean' && isObject(value.features);
+}
+
+/**
+ * Một gói để SỬA: như `usePackage`, kèm kiểm khuôn phản hồi. Thiếu trạng thái đang bán hoặc các mô-đun thì trang báo
+ * "Không tải được dữ liệu" thay vì đổ giá trị sai vào biểu mẫu — bấm Lưu lúc đó sẽ ghi đè cấu hình thật của gói.
+ * Dùng chung bộ nhớ đệm với `usePackage` nên không gọi máy chủ thêm lần nào.
+ */
+export function usePackageForEdit(id: number | undefined) {
+  return useQuery({
+    queryKey: queryKeys.packages.detail(id ?? 0),
+    queryFn: () => packageApi.getPackage(id ?? 0),
+    enabled: id !== undefined,
+    select: (pkg: ServicePackage) => requireShape('EP-03-02', pkg, isEditablePackage),
     meta: { errorMode: 'inline' },
   });
 }
