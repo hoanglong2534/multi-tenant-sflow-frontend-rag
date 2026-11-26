@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Việc backend cần làm để nối `rag-service` (trợ lý và kho tri thức) |
-| **Phiên bản** | v1.10 |
-| **Ngày** | 25/11/2026 |
+| **Phiên bản** | v1.11 |
+| **Ngày** | 26/11/2026 |
 | **Trạng thái** | Draft — gửi nhóm backend |
 
 ## Mục lục
@@ -68,22 +68,30 @@ Khớp hợp đồng: **mã thông báo** (§2.1 — HS256, `sub` là chuỗi id
 | RBE-13 | High | Hợp đồng | Cấu trúc mẫu đơn trả `name`, thiếu `formCode`, `category` | §4 | **Đã hết** |
 | RBE-14 | Medium | Hợp đồng | Chưa có danh mục quyền seed, vai trò quản trị không có `KNOWLEDGE_MANAGE`, `KNOWLEDGE_QUERY`; thiếu `position_roles` | §5.2.1 | **Đã hết** (BE kiểm) |
 | RBE-15 | Medium | Hợp đồng | Chưa có platform-service — cần chốt các điểm cuối nền tảng đặt ở service nào | §8, §9 | **Đã chốt** |
-| RBE-16 | Medium | Hợp đồng | Service Java chưa gọi 3 điểm cuối nội bộ của `rag-service` (xuất, ẩn danh dữ liệu cá nhân, dung lượng tệp tri thức) | §6.2 | Đã sửa trong mã 25/11 (BE-92) — chờ deploy rồi kiểm lại phần trợ lý trong dữ liệu xuất |
+| RBE-16 | Medium | Hợp đồng | Service Java chưa gọi 3 điểm cuối nội bộ của `rag-service` (xuất, ẩn danh dữ liệu cá nhân, dung lượng tệp tri thức) | §6.2 | **Đã hết** (26/11) — bản xuất dữ liệu cá nhân có khối `assistant` |
 | RBE-17 | Low | Nhỏ | `error.fields` bị bỏ khi rỗng, hợp đồng cần luôn là mảng | §3.2 | **Đã hết** |
 | RBE-18 | Low | Nhỏ | Không sinh, không ghi `X-Request-Id` — không lần theo được một yêu cầu đi qua nhiều service | §3.3 | **Đã hết** phía backend (21/11) — ảnh `rag-service` đang chạy chưa trả, xem RBE-25 |
 | RBE-19 | High | Hợp đồng | `GET /api/tickets/related` luôn trả 500 — trợ lý không tra được chi tiết đơn theo mã cho người không có quyền xem mọi đơn | §4 | **Đã hết** |
 | RBE-20 | Critical | Chặn | CSDL riêng của doanh nghiệp thiếu phần mở rộng `vector`, `unaccent` — mọi yêu cầu trợ lý trả `503 MSG-51` | §7 | **Đã hết** |
-| RBE-21 | Medium | Hợp đồng | Mã đơn `TK-<năm>-<6 chữ số>` không theo định dạng tài liệu — hàm xem chi tiết đơn của trợ lý luôn báo không tìm thấy | §4 | Đã sửa trong mã 25/11 (BE-108) — tra cứu `q` chạy được trong kiểm thử; chờ deploy rồi hỏi lại bằng mã đơn thật |
+| RBE-21 | Medium | Hợp đồng | Mã đơn `TK-<năm>-<6 chữ số>` không theo định dạng tài liệu — hàm xem chi tiết đơn của trợ lý luôn báo không tìm thấy | §4 | Còn (26/11) — tra theo mã vẫn lỗi vì BE-108 (nay rõ nguyên nhân: nối cột `jsonb` với chuỗi rỗng) |
 | RBE-22 | High | Hợp đồng | `79e032c`: kustomization và `release.sh` trỏ `rag-service.yaml`, `rag-service-secrets.env.example` chưa đưa vào repo; Service `rag-service` bị gỡ | §8 | Đã hết (21/11, `02386e3`) |
 | RBE-23 | Critical | Chặn | `rag-service` trên bản deploy không gọi được Gemini — `gemini-embedding-2` từ chối `task_type` (400), Secret `GEMINI_API_KEY` là chuỗi giữ chỗ | §2 | Đã hết (21/11) |
-| RBE-24 | High | Hợp đồng | Hồ sơ quyền của người hỏi thiếu vai trò lấy từ chức danh — tài liệu phạm vi vai trò không tới đúng người | §5.2.1 | **Không phải lỗi backend** (23/11) — `roleIds` đã gồm vai trò của chức danh; trưởng phòng chỉ có vai qua chức danh đọc được tài liệu |
+| RBE-24 | High | Hợp đồng | Hồ sơ quyền của người hỏi thiếu vai trò lấy từ chức danh — tài liệu phạm vi vai trò không tới đúng người | §5.2.1 | **Không phải lỗi backend** (23/11) — 26/11 trưởng phòng chỉ có vai qua chức danh hỏi ba lần đều có nguồn |
 | RBE-25 | Medium | Triển khai | Ảnh `rag-service` trên bản deploy chưa gồm các bản sửa của phía trợ lý (mã tương quan, giới hạn cỡ tải lên, ngưỡng có căn cứ) | §8 | **Đã hết** (23/11) — ảnh `2026.11.21.1` trả lại `X-Request-Id` |
+| RBE-26 | Medium | Triển khai | Ảnh `rag-service` trên bản deploy chưa gồm hai bản sửa mới của phía trợ lý (bỏ đuôi tên tài liệu khi nhúng, mã tương quan ở phản hồi 500) | §8 | Mới (26/11) |
 
 **Kiểm lại 06/11/2026 (`f9dee1e`):**
 - **Vẫn còn:** RBE-01, RBE-02 (`TenantSchemaDataSource` vẫn đặt `search_path`), RBE-03 (`db/tenant/V1__tenant_schema.sql` vẫn tạo bảng tri thức), RBE-05 → RBE-09.
 - **Xong một phần:** RBE-04 — đã có `SFLOW_APP_AES_KEY_BASE64` ở `infra/apps/backend-deployments.yaml:55` và `backend-secrets.env.example`. Vẫn thiếu `SFLOW_INTERNAL_TOKEN` và lớp kiểm `X-Internal-Token` cho `/internal/**`.
 - **Chưa kiểm lại chi tiết:** RBE-10 → RBE-18. Bảy commit từ `c712d1d` chạm hợp đồng tổ chức, quy trình, mẫu đơn. Soát lại khi doanh nghiệp có dữ liệu (BE-37, BE-38 chặn việc tạo dữ liệu).
 - **Mới:** RBE-19.
+
+**Kiểm lại 26/11/2026 (bản deploy, nhánh `master` tới `1d4bd3f`, `ptit` ở gói *Chuyên nghiệp*):**
+- **Đã hết:** RBE-16 — `GET /api/t/users/{id}/personal-data` `200`, có khối `assistant` lấy từ `rag-service` (BE-92 hết).
+- **Giữ đạt:** RBE-11 (tài liệu liên quan theo đơn `200`), RBE-25 (`X-Request-Id` gửi lên được trả lại). Bộ đối chiếu lời gọi với mã `master` `1f5c63e`: mọi đường `rag-service` gọi đều có controller và luật Traefik, 0 chỗ thiếu.
+- **RBE-24 — giữ kết luận 23/11:** tài liệu phạm vi vai *Trưởng phòng*: trưởng phòng chỉ có vai qua chức danh hỏi ba lần đều trả lời có nguồn; nhân viên khác vai bị từ chối `MSG-123`.
+- **Còn:** RBE-21 — nhân viên, trưởng phòng hỏi theo mã đơn (`QA-TEST-2308-202611-0001`, `…-0002`) đều `500 MSG-59`, vì mọi danh sách đơn kèm `q` vẫn 500 (BE-108). Ba hàm danh sách chạy đúng: *đơn của tôi* (đang chờ, đã gửi, bị từ chối gần nhất), *đơn của đơn vị* (trưởng phòng — 6 đơn đang chờ, đúng mã).
+- **Mới:** RBE-26 (ảnh `rag-service` cần dựng lại).
 
 **Kiểm lại 25/11/2026 (bản deploy có hành vi nhánh `master`, `ptit` ở gói *Chuyên nghiệp*):**
 - **Giữ đạt:** RBE-11 (tài liệu liên quan theo đơn `200`), RBE-25 (gửi `X-Request-Id` nhận lại đúng giá trị). RBE-24 như ngày 23/11 — trưởng phòng chỉ có vai qua chức danh bị từ chối do điểm tương đồng sát ngưỡng, không phải lỗi backend.
@@ -407,6 +415,8 @@ Trợ lý **không đọc** `values`, `attachments` của đơn.
 
 **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **còn một phần** — `personalData` gọi `GET /internal/personal-data/{userId}` và gộp vào mục `assistant` (thiếu phần trợ lý thì báo lỗi thay vì xuất thiếu); ẩn danh gọi `rag-service`, lỗi thì ghi `RAG_ANONYMIZE_PENDING` vào nhật ký doanh nghiệp. Năm nhân viên QA ẩn danh ngày 23/11 đều 200. Nhưng xuất dữ liệu cá nhân trả 500 với mọi người dùng thử (BE-92 — `Map.of` gặp giá trị rỗng), nên chưa thấy được phần trợ lý trong bản xuất.
 
+**Kiểm lại 26/11/2026 (bản deploy):** **đã hết** — xuất dữ liệu cá nhân của nhân viên QA có phiên hỏi đáp trả `200`, gồm khối `assistant`.
+
 ### RBE-17 — `error.fields` luôn là mảng · Low · Nhỏ
 
 **Hợp đồng §3.2, `07` §1.3:** `error.fields` luôn có, rỗng thì `[]`. **Đang làm:** `libs/common/src/main/java/com/doan/sflow/response/ApiError.java:14` `@JsonInclude(NON_NULL)` bỏ `fields`, `reference` khi `null` (việc (2) đã gửi). `rag-service` vẫn đọc được lỗi khi thiếu `fields`, nhưng bộ kiểm hợp đồng báo lệch.
@@ -484,6 +494,8 @@ Trợ lý **không đọc** `values`, `attachments` của đơn.
 
 **Kiểm lại 25/11/2026 (bản deploy, hành vi nhánh `master`):** **còn, đổi nguyên nhân** — đơn mới nhận đúng mã `QA-TEST-1909-202611-0001`, `E2E_20261118-202611-0002`. Nhân viên hỏi "Đơn QA-TEST-1909-202611-0001 đang ở bước nào?" → `503 MSG-57`; hỏi đơn `E2E_20261118-202611-0002` → `500 MSG-59`. Nguyên nhân: hàm xem chi tiết đơn dò khoá đơn qua các danh sách *liên quan*, *đơn vị*, *được giao* (kèm `q` = mã đơn), mà mọi danh sách đơn kèm `q` đều trả 500 (BE-108 ở `docs/qa-backend-issues.md`). `rag-service` không bỏ qua lỗi 5xx ở bước này — bỏ qua sẽ trả lời "không tìm thấy đơn" trong khi đơn có thật.
 
+**Kiểm lại 26/11/2026 (bản deploy):** **còn** — "Đơn QA-TEST-2308-202611-0001 đang ở bước nào?" (nhân viên gửi đơn) và "Cho tôi biết trạng thái đơn QA-TEST-2308-202611-0002" (trưởng phòng) đều `500 MSG-59`. Nguyên nhân phía backend đã rõ ở BE-108: bản sửa ngày 25/11 nối cột `jsonb` `tickets.data` với chuỗi rỗng, PostgreSQL từ chối. Không cần `rag-service` đổi gì.
+
 ### RBE-22 — Manifest `rag-service` của repo backend chưa đầy đủ · High · Hợp đồng
 
 **Hợp đồng §8:** Service `rag-service` cổng 8086 trong namespace `sflow-app`; service Java gọi `rag-service:8086` cho ba điểm cuối nội bộ (§6.2).
@@ -544,6 +556,8 @@ Trợ lý **không đọc** `values`, `attachments` của đơn.
 
 **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **không phải lỗi backend — đóng.** `internalAccessProfile` trả `roleIds` = vai trò gán thẳng ∪ vai trò mặc định của chức danh từ 11/11/2026 (`e833454`). Đối chứng trên `ptit` với cùng tệp *Quy chế lương thưởng*: (1) tài liệu phạm vi vai *Trưởng phòng* tên "… (vai Trưởng phòng) 23/11" — **cả quản trị** (đọc mọi tài liệu) lẫn trưởng phòng đã gán thẳng vai đều bị từ chối `MSG-123`; (2) cùng tệp, phạm vi toàn doanh nghiệp, tên "… (toàn doanh nghiệp) 23/11" — trả lời có nguồn; (3) cùng tên đó nhưng phạm vi vai *Trưởng phòng* — quản trị trả lời có nguồn, **trưởng phòng chỉ có vai qua chức danh trả lời có nguồn hai lần**, nhân viên khác vai bị từ chối. Vậy lọc theo vai đúng; lần từ chối ngày 21/11 là do điểm tương đồng của câu hỏi nằm sát ngưỡng có căn cứ (0,75) và tên tài liệu — được ghép vào nội dung khi nhúng — đủ làm lệch qua lại. Việc này thuộc phía `rag-service` (chọn ngưỡng, cách ghép tên tài liệu), không cần backend làm gì.
 
+**Kiểm lại 26/11/2026 (bản deploy):** tài liệu *Quy chế lương thưởng* phạm vi vai *Trưởng phòng*, tên "… (vai Trưởng phòng) 26/11": trưởng phòng QA chỉ có vai qua chức danh hỏi "Thưởng cuối năm được tính như thế nào?" ba lần — cả ba trả lời có nguồn; nhân viên khác vai bị từ chối `MSG-123`.
+
 ### RBE-25 — Ảnh `rag-service` trên bản deploy là bản cũ · Medium · Triển khai
 
 **Kết quả trên bản deploy:** gửi `X-Request-Id` tới `/api/t/ai/*` — phản hồi không trả lại tiêu đề này (service Java thì có). Mã tương quan, giới hạn cỡ thân yêu cầu tải lên, ngưỡng có căn cứ đo lại với `gemini-embedding-2` (0,75) và việc nhận chuỗi giữ chỗ của tệp mẫu Secret đều nằm ở các bản sửa sau ảnh đang chạy.
@@ -553,6 +567,18 @@ Trợ lý **không đọc** `values`, `attachments` của đơn.
 **Kiểm:** `curl -H 'X-Request-Id: thu-1' https://sflow.io.vn/api/t/ai/sessions` (kèm mã thông báo) trả lại `X-Request-Id: thu-1`; tải tệp lớn hơn 21 MB bị chặn ngay bằng `400 MSG-84`.
 
 **Kiểm lại 23/11/2026 (`6d83ae1`, bản deploy):** **đã hết** — manifest trỏ ảnh `2026.11.21.1` (`d89ba06`); `X-Request-Id` gửi lên được trả lại nguyên văn, yêu cầu không gửi thì nhận mã tự sinh.
+
+### RBE-26 — Ảnh `rag-service` trên bản deploy chưa gồm các bản sửa mới · Medium · Triển khai
+
+**Kết quả trên bản deploy (26/11/2026):** manifest `infra/apps/rag-service.yaml` của nhánh `master` vẫn trỏ ảnh `2026.11.21.1`. Lỗi `500` của trợ lý (khi backend trả lỗi ở bước tra đơn) không kèm `X-Request-Id` — đúng triệu chứng phía `rag-service` vừa sửa.
+
+**Bản sửa của phía trợ lý chưa có trong ảnh đang chạy:**
+- Bỏ phần ghi chú trong ngoặc và ngày tháng khỏi tên tài liệu khi ghép vào nội dung nhúng — câu hỏi sát ngưỡng có căn cứ không còn bị đuôi tên kéo xuống dưới ngưỡng (25/11/2026).
+- Phản hồi `500` của lỗi chưa xử lý giữ mã tương quan `X-Request-Id`, dòng nhật ký lỗi ghi đúng mã để đối chiếu (26/11/2026).
+
+**Cần làm:** dựng ảnh từ `RAG_ROOT` mới nhất, cập nhật thẻ ảnh trong `rag-service.yaml`, triển khai; sau đó **đánh chỉ mục lại** các tài liệu đã có (nội dung nhúng của tài liệu cũ vẫn mang đuôi tên).
+
+**Kiểm:** gọi một câu hỏi làm trợ lý lỗi 500 (ví dụ tra mã đơn khi BE-108 chưa sửa) — phản hồi có `X-Request-Id`.
 
 ---
 
@@ -571,6 +597,7 @@ Trợ lý **không đọc** `values`, `attachments` của đơn.
 | Cổng thử giao diện *(06/11/2026, chỉ lúc dev)* | Backend giả lập có thêm đăng nhập, `/me`, ô chọn phạm vi và chuyển tiếp `/api/t/(ai|knowledge)` sang `rag-service` | Để kiểm cả giao diện thật với `rag-service` khi chưa nối được backend thật. Không ảnh hưởng hợp đồng |
 | Khuôn mã đơn *(23/11/2026)* | Hàm xem chi tiết đơn nhận mã mẫu đơn gồm chữ, số, `_`, `-`, dài 2–30 ký tự, được bắt đầu bằng chữ số — đúng luật mã mẫu đơn của service mẫu đơn | Mã như `NGHI-PHEP-202611-0001` trước đó bị coi là sai dạng (RBE-21) |
 | Tên tài liệu khi nhúng *(25/11/2026, commit `10ea21f`)* | Bỏ phần ghi chú trong ngoặc và ngày tháng ở đuôi tên tài liệu trước khi ghép vào chữ nhúng; tên hiển thị và trích dẫn không đổi | Đuôi như *"(vai Trưởng phòng) 23/11"* đủ kéo câu hỏi sát ngưỡng xuống dưới 0,75 (RBE-24). Chưa có trong ảnh deploy |
+| Mã tương quan ở lỗi 500 *(26/11/2026)* | Lớp gắn `X-Request-Id` tự dựng phản hồi 500 cho lỗi chưa xử lý khi phản hồi chưa bắt đầu; dòng nhật ký của lỗi ghi đúng mã | Trước đó phản hồi 500 được dựng ở lớp ngoài cùng của Starlette, đi vòng qua lớp gắn mã — đúng lúc cần đối chiếu nhật ký nhất thì thiếu mã |
 
 Không đổi: kiểm mã thông báo (đã khớp), đọc lỗi (không đòi `fields`), mô hình **mỗi tenant một CSDL**.
 
@@ -619,4 +646,4 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 05/11/2026 — Bản đầu: đối chiếu backend `c712d1d` với hợp đồng tích hợp `rag-service`, 17 việc RBE-01 → RBE-17, phần `rag-service` đã chỉnh, cách kiểm lại. Cùng ngày, soát lại từng mục hợp đồng: thêm RBE-18 (mã tương quan); RBE-02 thêm rủi ro bảng tenant ở schema `public` và quyền tạo bảng của tài khoản tenant; RBE-03 thêm `rag_schema_version`, `sflow_vi`; RBE-05 thêm quy tắc trạng thái, nguồn cờ trợ lý, mục tiêu 200 ms; sửa RBE-10 (cờ trợ lý đọc `features_json.ai`); RBE-13 lưu ý khoá phiên bản mẫu đơn. · v1.1 — 06/11/2026 — Kiểm lại với backend `main` `f9dee1e`: RBE-04 xong một phần, các việc chặn vẫn còn; thêm RBE-19 (đơn liên quan tới tôi trả 500); `rag-service` chỉnh `meta.sort` và thêm cổng thử giao diện ở backend giả lập. · v1.2 — 15/11/2026 — Kiểm lại với backend `main` `d2936dc` và bản deploy: 9 việc đã hết, 6 việc đã có trong mã chờ gọi thật, 2 việc chờ có đơn, RBE-05 và RBE-14 còn một phần; thêm RBE-20 (CSDL riêng của doanh nghiệp thiếu `vector`, `unaccent`). · v1.3 — 16/11/2026 — Đối chiếu lại sau khi thu gọn phạm vi đặc tả: lời gọi của `rag-service` không chạm phần đã gỡ, không thêm việc RBE; danh mục quyền còn 37. · v1.4 — 19/11/2026 — Kiểm lại với backend `7d6b13f`, `79e032c` và bản deploy: RBE-03, 05, 06, 09, 11, 13, 14, 20 đã hết, RBE-07, 08 hết phần gọi được, RBE-11 còn thiếu `form.category` ở chi tiết đơn; RBE-23 chẩn đoán là pod không ra được Internet; thêm RBE-21 (định dạng mã đơn), RBE-22 (manifest `rag-service` chưa đưa vào repo backend), RBE-23 (bản deploy không gọi được Gemini — chặn hỏi đáp và đánh chỉ mục). · v1.5 — 21/11/2026 — RBE-23 ghi đúng nguyên nhân theo nhật ký pod của nhóm backend (`gemini-embedding-2` từ chối `task_type`, Secret khoá Gemini là chuỗi giữ chỗ) — mã đã sửa, chờ đặt khoá thật và triển khai; thêm kết quả kiểm E2E 18/11 của nhóm backend (RBE-20 chạy trên `ptit`). · v1.6 — 21/11/2026 — RBE-22, RBE-23 đã hết: manifest `rag-service` đủ trong repo backend, khoá Gemini thật đã đặt — trợ lý trên bản deploy đánh chỉ mục và trả lời kèm trích dẫn; RBE-21 còn. · v1.7 — 21/11/2026 — kiểm lại toàn bộ trợ lý trên bản deploy với backend `d6c591c`: RBE-07, RBE-08 đã hết; RBE-11, RBE-16, RBE-21 còn; thêm RBE-24 (vai trò lấy từ chức danh không vào hồ sơ quyền), RBE-25 (ảnh `rag-service` trên bản deploy là bản cũ). · v1.8 — 23/11/2026 — Kiểm lại với backend `6d83ae1` trên bản deploy: RBE-11, RBE-25 đã hết; RBE-24 không phải lỗi backend (đối chứng cho thấy lọc theo vai đúng, lần từ chối do điểm sát ngưỡng); RBE-21 hết phía backend theo mã, phía trợ lý nới khuôn mã mẫu đơn; RBE-16 còn vì xuất dữ liệu cá nhân 500. · v1.9 (25/11/2026) — kiểm lại với bản deploy có hành vi nhánh `master`: RBE-21 còn, đổi nguyên nhân sang BE-108 (danh sách đơn kèm ô tìm kiếm trả 500) · v1.10 (25/11/2026) — ghi bản sửa local: BE-108 và BE-92 đã sửa trong backend (RBE-21, RBE-16 chờ deploy rồi kiểm lại), RAG commit `10ea21f` bỏ ghi chú/ngày tháng khỏi tên tài liệu lúc nhúng (phần còn của RBE-24); thêm mục kiểm lại sau deploy, cập nhật §4 và lịch sử xử lý
+**Lịch sử phiên bản:** v1.0 — 05/11/2026 — Bản đầu: đối chiếu backend `c712d1d` với hợp đồng tích hợp `rag-service`, 17 việc RBE-01 → RBE-17, phần `rag-service` đã chỉnh, cách kiểm lại. Cùng ngày, soát lại từng mục hợp đồng: thêm RBE-18 (mã tương quan); RBE-02 thêm rủi ro bảng tenant ở schema `public` và quyền tạo bảng của tài khoản tenant; RBE-03 thêm `rag_schema_version`, `sflow_vi`; RBE-05 thêm quy tắc trạng thái, nguồn cờ trợ lý, mục tiêu 200 ms; sửa RBE-10 (cờ trợ lý đọc `features_json.ai`); RBE-13 lưu ý khoá phiên bản mẫu đơn. · v1.1 — 06/11/2026 — Kiểm lại với backend `main` `f9dee1e`: RBE-04 xong một phần, các việc chặn vẫn còn; thêm RBE-19 (đơn liên quan tới tôi trả 500); `rag-service` chỉnh `meta.sort` và thêm cổng thử giao diện ở backend giả lập. · v1.2 — 15/11/2026 — Kiểm lại với backend `main` `d2936dc` và bản deploy: 9 việc đã hết, 6 việc đã có trong mã chờ gọi thật, 2 việc chờ có đơn, RBE-05 và RBE-14 còn một phần; thêm RBE-20 (CSDL riêng của doanh nghiệp thiếu `vector`, `unaccent`). · v1.3 — 16/11/2026 — Đối chiếu lại sau khi thu gọn phạm vi đặc tả: lời gọi của `rag-service` không chạm phần đã gỡ, không thêm việc RBE; danh mục quyền còn 37. · v1.4 — 19/11/2026 — Kiểm lại với backend `7d6b13f`, `79e032c` và bản deploy: RBE-03, 05, 06, 09, 11, 13, 14, 20 đã hết, RBE-07, 08 hết phần gọi được, RBE-11 còn thiếu `form.category` ở chi tiết đơn; RBE-23 chẩn đoán là pod không ra được Internet; thêm RBE-21 (định dạng mã đơn), RBE-22 (manifest `rag-service` chưa đưa vào repo backend), RBE-23 (bản deploy không gọi được Gemini — chặn hỏi đáp và đánh chỉ mục). · v1.5 — 21/11/2026 — RBE-23 ghi đúng nguyên nhân theo nhật ký pod của nhóm backend (`gemini-embedding-2` từ chối `task_type`, Secret khoá Gemini là chuỗi giữ chỗ) — mã đã sửa, chờ đặt khoá thật và triển khai; thêm kết quả kiểm E2E 18/11 của nhóm backend (RBE-20 chạy trên `ptit`). · v1.6 — 21/11/2026 — RBE-22, RBE-23 đã hết: manifest `rag-service` đủ trong repo backend, khoá Gemini thật đã đặt — trợ lý trên bản deploy đánh chỉ mục và trả lời kèm trích dẫn; RBE-21 còn. · v1.7 — 21/11/2026 — kiểm lại toàn bộ trợ lý trên bản deploy với backend `d6c591c`: RBE-07, RBE-08 đã hết; RBE-11, RBE-16, RBE-21 còn; thêm RBE-24 (vai trò lấy từ chức danh không vào hồ sơ quyền), RBE-25 (ảnh `rag-service` trên bản deploy là bản cũ). · v1.8 — 23/11/2026 — Kiểm lại với backend `6d83ae1` trên bản deploy: RBE-11, RBE-25 đã hết; RBE-24 không phải lỗi backend (đối chứng cho thấy lọc theo vai đúng, lần từ chối do điểm sát ngưỡng); RBE-21 hết phía backend theo mã, phía trợ lý nới khuôn mã mẫu đơn; RBE-16 còn vì xuất dữ liệu cá nhân 500. · v1.9 (25/11/2026) — kiểm lại với bản deploy có hành vi nhánh `master`: RBE-21 còn, đổi nguyên nhân sang BE-108 (danh sách đơn kèm ô tìm kiếm trả 500) · v1.10 (25/11/2026) — ghi bản sửa local: BE-108 và BE-92 đã sửa trong backend (RBE-21, RBE-16 chờ deploy rồi kiểm lại), RAG commit `10ea21f` bỏ ghi chú/ngày tháng khỏi tên tài liệu lúc nhúng (phần còn của RBE-24); thêm mục kiểm lại sau deploy, cập nhật §4 và lịch sử xử lý · v1.11 — 26/11/2026 — Kiểm lại với bản deploy chạy năm commit mới của nhánh `master`: RBE-16 hết; RBE-21 còn (nguyên nhân BE-108 nay đã rõ); RBE-24 giữ kết luận; thêm RBE-26 (dựng lại ảnh `rag-service`); `rag-service` giữ mã tương quan ở phản hồi 500.
