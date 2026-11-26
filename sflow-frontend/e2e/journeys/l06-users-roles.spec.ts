@@ -424,7 +424,7 @@ test('Hồ sơ cá nhân: sửa điện thoại được, đơn vị và chức 
   await expect(page.getByText('Thông tin cá nhân')).toBeVisible();
 });
 
-test('Nhân viên mở thẳng trang vai trò bị chặn; quản lý xem được danh sách nhân viên nhưng không có nút thêm, khoá, chọn dòng', async ({ page }) => {
+test('Nhân viên mở thẳng trang vai trò bị chặn; quản lý xem được danh sách nhân viên nhưng không có nút thêm, khoá, chọn dòng, không có ô lọc chức danh, vai trò', async ({ page }) => {
   await login(page, tenantLogin('bcphong'), USERS.staff);
   await expect(page).toHaveURL(/\/t\/bcphong$/);
   await page.goto('/t/bcphong/roles');
@@ -438,4 +438,8 @@ test('Nhân viên mở thẳng trang vai trò bị chặn; quản lý xem đư�
   await expect(page.getByRole('button', { name: 'Thêm nhân viên', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Thao tác với/ })).toHaveCount(0);
   await expect(tableRows(page).first().getByRole('checkbox')).toHaveCount(0);
+  // Quản lý không có quyền xem chức danh, vai trò — hai ô lọc đó ẩn, ô lọc đơn vị vẫn có
+  await expect(page.getByRole('combobox', { name: 'Đơn vị', exact: true })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Chức danh', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Vai trò', exact: true })).toHaveCount(0);
 });

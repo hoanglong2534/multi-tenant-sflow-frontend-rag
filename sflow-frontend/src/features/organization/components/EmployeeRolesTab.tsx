@@ -29,7 +29,9 @@ export function EmployeeRolesTab({ profile, readOnly, onAssign }: EmployeeRolesT
   const { token } = theme.useToken();
   const canAssign = usePermission('ROLE_EDIT') && !readOnly;
   const groups = useLocalPermissionGroups();
-  const positions = usePositionLadder().data?.items ?? [];
+  // Nguồn gán (mặc định theo chức danh hay gán trực tiếp) cần danh mục chức danh — không xem được thì không ghi nguồn
+  const canViewPositions = usePermission('POSITION_VIEW');
+  const positions = usePositionLadder(canViewPositions).data?.items ?? [];
 
   if (!profile) {
     return <Typography.Paragraph type="secondary">{t('userProfile.rolesOnCreate')}</Typography.Paragraph>;
@@ -54,10 +56,14 @@ export function EmployeeRolesTab({ profile, readOnly, onAssign }: EmployeeRolesT
           {profile.roles.map((role) => (
             <Tag key={role.id} color="processing" style={{ marginInlineEnd: 0, paddingBlock: token.paddingXXS }}>
               <Typography.Text strong>{role.roleName}</Typography.Text>
-              <br />
-              <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-                {defaultRoleIds.includes(role.id) ? t('userProfile.sourceDefault') : t('userProfile.sourceDirect')}
-              </Typography.Text>
+              {canViewPositions && (
+                <>
+                  <br />
+                  <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
+                    {defaultRoleIds.includes(role.id) ? t('userProfile.sourceDefault') : t('userProfile.sourceDirect')}
+                  </Typography.Text>
+                </>
+              )}
             </Tag>
           ))}
         </Flex>

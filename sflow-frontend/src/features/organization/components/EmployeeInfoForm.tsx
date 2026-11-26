@@ -13,6 +13,7 @@ import { FormErrorAlert } from '@/components/form/FormErrorAlert';
 import { useServerFieldErrors } from '@/components/form/useServerFieldErrors';
 import { UnsavedChangesDialog } from '@/components/modal/UnsavedChangesDialog';
 import { TransitionLink } from '@/components/motion/TransitionLink';
+import { usePermission } from '@/hooks/usePermission';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { GENDERS, LANGUAGES, type Gender, type Language } from '@/types/enums';
 import { suggestUsername } from '@/utils/text/suggest';
@@ -21,7 +22,7 @@ import { DEPARTMENT_TREE_POPUP, toDepartmentOptions } from '@/components/org/dep
 import { useDepartmentTree, usePositionLadder } from '../api/organizationQueries';
 import { useAssignRoles, useCreateUser, useUpdateUser } from '../api/userQueries';
 import type { PositionRow } from '../types/organization';
-import type { UserCreateResult, UserInput, UserProfile } from '../types/user';
+import type { UserCreateResult, UserInput, UserPositionRef, UserProfile } from '../types/user';
 
 
 /** Giá trị các ô của biểu mẫu. */
@@ -122,6 +123,11 @@ function positionsFor(positions: PositionRow[], departmentId: number | undefined
   return positions.filter((position) => position.department === null || position.department.id === departmentId);
 }
 
+/** Chỉ chức danh hiện tại của nhân viên — cho người không xem được danh mục chức danh; tạo mới thì rỗng. */
+function currentPositionOf(profile: UserProfile | undefined): UserPositionRef[] {
+  return profile?.position ? [profile.position] : [];
+}
+
 /** Biểu mẫu thông tin nhân viên. */
 export function EmployeeInfoForm({ profile, readOnly, onCreated, onLeave }: EmployeeInfoFormProps) {
   const { t } = useTranslation(['c_org', 'common']);
@@ -134,7 +140,9 @@ export function EmployeeInfoForm({ profile, readOnly, onCreated, onLeave }: Empl
   const updateUser = useUpdateUser();
   const assignRoles = useAssignRoles();
   const treeQuery = useDepartmentTree();
-  const ladder = usePositionLadder();
+  // Người không có quyền xem chức danh chỉ thấy chức danh hiện tại của nhân viên, không tải cả danh mục
+  const canViewPositions = usePermission('POSITION_VIEW');
+  const ladder = usePositionLadder(canViewPositions);
   const tree = treeQuery.data ?? [];
   const positions = useMemo(() => ladder.data?.items ?? [], [ladder.data]);
   const isCreating = profile === undefined;
@@ -145,7 +153,7 @@ export function EmployeeInfoForm({ profile, readOnly, onCreated, onLeave }: Empl
   const [leaveDialogOpen, setLeaveDialogOpen] = useState(false);
   const saving = createUser.isPending || updateUser.isPending || assignRoles.isPending;
   const saveError = isCreating ? createUser.error : updateUser.error;
-  const noPositions = !ladder.isLoading && positions.length === 0;
+  const noPositions = canViewPositions && !ladder.isLoading && positions.length === 0;
   const noDepartments = !treeQuery.isLoading && tree.length === 0;
 
   /** Sau khi sửa: chức danh đổi mà bộ vai trò mặc định khác vai trò hiện tại thì hỏi có áp không. */
@@ -205,7 +213,8 @@ export function EmployeeInfoForm({ profile, readOnly, onCreated, onLeave }: Empl
     }
   };
 
-  const positionOptions = positionsFor(positions, departmentId).map((position) => ({
+  const selectablePositions: UserPositionRef[] = canViewPositions ? positionsFor(positions, departmentId) : currentPositionOf(profile);
+  const positionOptions = selectablePositions.map((position) => ({
     value: position.id,
     label: t('userProfile.positionOption', { name: position.positionName, n: position.rankLevel }),
   }));

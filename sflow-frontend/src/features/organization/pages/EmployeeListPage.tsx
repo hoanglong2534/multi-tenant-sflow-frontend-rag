@@ -274,6 +274,9 @@ export function EmployeeListPage() {
   const canAssignRoles = usePermission('ROLE_EDIT');
   const canLock = usePermission('USER_LOCK');
   const canReset = usePermission('USER_RESET_PASSWORD');
+  // Người chỉ có quyền xem nhân viên (ví dụ trưởng phòng) không xem được danh mục chức danh, vai trò — ẩn hai ô lọc đó
+  const canViewPositions = usePermission('POSITION_VIEW');
+  const canViewRoles = usePermission('ROLE_VIEW');
   const params = useTableParams(FILTERS, { defaults: FILTER_DEFAULTS });
   // Trang nhập hàng loạt mở trang này kèm `?sort=` để người vừa nhập nằm đầu bảng
   const [sort, setSort] = useState<string | undefined>(searchParams.get('sort') ?? undefined);
@@ -294,8 +297,8 @@ export function EmployeeListPage() {
   };
   const users = useUsers(query);
   const tree = useDepartmentTree().data ?? [];
-  const positions = usePositionLadder().data?.items ?? [];
-  const roles = useAllRoles().data?.items ?? [];
+  const positions = usePositionLadder(canViewPositions).data?.items ?? [];
+  const roles = useAllRoles(canViewRoles).data?.items ?? [];
   const quota = users.data?.quota;
   const isFull = isQuotaFull(quota);
   const columns = useColumns(visibleOptional, canLock || canReset, openModal);
@@ -392,30 +395,34 @@ export function EmployeeListPage() {
             style={{ minWidth: FILTER_WIDTH }}
             maxTagCount="responsive"
           />
-          <Select<number[]>
-            mode="multiple"
-            allowClear
-            optionFilterProp="label"
-            aria-label={t('users.positionFilter')}
-            placeholder={t('users.positionFilter')}
-            value={toIds(params.filters.positionId)}
-            onChange={(values) => params.setFilters({ positionId: values.map(String) })}
-            options={positions.map((position) => ({ value: position.id, label: position.positionName }))}
-            style={{ minWidth: FILTER_WIDTH }}
-            maxTagCount="responsive"
-          />
-          <Select<number[]>
-            mode="multiple"
-            allowClear
-            optionFilterProp="label"
-            aria-label={t('users.roleFilter')}
-            placeholder={t('users.roleFilter')}
-            value={toIds(params.filters.roleId)}
-            onChange={(values) => params.setFilters({ roleId: values.map(String) })}
-            options={roles.map((role) => ({ value: role.id, label: role.roleName }))}
-            style={{ minWidth: FILTER_WIDTH }}
-            maxTagCount="responsive"
-          />
+          {canViewPositions && (
+            <Select<number[]>
+              mode="multiple"
+              allowClear
+              optionFilterProp="label"
+              aria-label={t('users.positionFilter')}
+              placeholder={t('users.positionFilter')}
+              value={toIds(params.filters.positionId)}
+              onChange={(values) => params.setFilters({ positionId: values.map(String) })}
+              options={positions.map((position) => ({ value: position.id, label: position.positionName }))}
+              style={{ minWidth: FILTER_WIDTH }}
+              maxTagCount="responsive"
+            />
+          )}
+          {canViewRoles && (
+            <Select<number[]>
+              mode="multiple"
+              allowClear
+              optionFilterProp="label"
+              aria-label={t('users.roleFilter')}
+              placeholder={t('users.roleFilter')}
+              value={toIds(params.filters.roleId)}
+              onChange={(values) => params.setFilters({ roleId: values.map(String) })}
+              options={roles.map((role) => ({ value: role.id, label: role.roleName }))}
+              style={{ minWidth: FILTER_WIDTH }}
+              maxTagCount="responsive"
+            />
+          )}
           <Select<UserStatus[]>
             mode="multiple"
             optionFilterProp="label"

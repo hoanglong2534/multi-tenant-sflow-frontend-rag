@@ -139,20 +139,27 @@ export function useDeleteDepartment() {
 
 // ─── Chức danh và vai trò ──────────────────────────────────────────────────────────────────────────
 
-/** Một trang danh mục chức danh. */
-export function usePositions(query: PositionQuery) {
+/**
+ * Một trang danh mục chức danh.
+ * @param enabled `false` thì không gọi máy chủ — người xem không có quyền xem chức danh.
+ */
+export function usePositions(query: PositionQuery, enabled = true) {
   return useQuery({
     queryKey: queryKeys.organization.positions(query),
     queryFn: () => positionApi.listPositions(query),
     placeholderData: keepPreviousData,
+    enabled,
     meta: { errorMode: 'inline' },
   });
 }
 
-/** Mọi chức danh, sắp theo thứ bậc — cho khối xem trước thang bậc. */
-export function usePositionLadder() {
+/**
+ * Mọi chức danh, sắp theo thứ bậc — cho khối xem trước thang bậc và ô chọn chức danh.
+ * @param enabled `false` thì không gọi máy chủ — người xem không có quyền xem chức danh.
+ */
+export function usePositionLadder(enabled = true) {
   const MAX_PAGE_SIZE = 100;
-  return usePositions({ page: 0, size: MAX_PAGE_SIZE, sort: ['rankLevel,asc', 'positionName,asc'] });
+  return usePositions({ page: 0, size: MAX_PAGE_SIZE, sort: ['rankLevel,asc', 'positionName,asc'] }, enabled);
 }
 
 /** Thêm chức danh; lỗi trả về để biểu mẫu tự hiện. */
