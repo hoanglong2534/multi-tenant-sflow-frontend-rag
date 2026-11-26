@@ -10,7 +10,10 @@ import re
 import uuid
 from contextvars import ContextVar
 
+from starlette.requests import Request
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from sflow_rag.common.errors import handle_unexpected_error
 
 HEADER_NAME = b"x-request-id"
 """Tên tiêu đề, viết thường như ASGI giữ."""
@@ -26,7 +29,7 @@ current_request_id: ContextVar[str | None] = ContextVar("current_request_id", de
 
 
 class RequestIdMiddleware:
-    """Gắn mã tương quan cho mọi yêu cầu HTTP."""
+    """Gắn mã tương quan cho mọi yêu cầu HTTP, kể cả phản hồi 500 của lỗi chưa xử lý."""
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -38,9 +41,12 @@ class RequestIdMiddleware:
         request_id = _incoming(scope) or uuid.uuid4().hex
         scope = _with_header(scope, request_id)
         encoded = request_id.encode()
+        response_started = False
 
         async def send_with_id(message: Message) -> None:
+            nonlocal response_started
             if message["type"] == "http.response.start":
+                response_started = True
                 headers = [(key, value) for key, value in message.get("headers", []) if key.lower() != HEADER_NAME]
                 message = {**message, "headers": [*headers, (HEADER_NAME, encoded)]}
             await send(message)
@@ -48,6 +54,13 @@ class RequestIdMiddleware:
         token = current_request_id.set(request_id)
         try:
             await self.app(scope, receive, send_with_id)
+        except Exception as error:
+            # Lỗi chưa xử lý vốn được Starlette trả ở lớp ngoài cùng, đi vòng qua lớp này nên phản hồi 500 mất mã tương
+            # quan và dòng nhật ký ghi "-". Tự dựng phản hồi 500 ở đây, lúc mã còn trong ngữ cảnh.
+            if response_started:
+                raise
+            response = await handle_unexpected_error(Request(scope), error)
+            await response(scope, receive, send_with_id)
         finally:
             current_request_id.reset(token)
 

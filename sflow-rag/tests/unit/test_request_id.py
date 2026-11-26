@@ -1,5 +1,5 @@
 """Kiểm mã tương quan `X-Request-Id`: tự sinh khi thiếu, giữ mã hợp lệ của người gọi, thay mã sai dạng, trả lại
-trong phản hồi, đưa vào tiêu đề mà điểm cuối đọc được và vào dòng nhật ký ghi trong lúc xử lý."""
+trong phản hồi (cả phản hồi 500 của lỗi chưa xử lý), đưa vào tiêu đề mà điểm cuối đọc được và vào dòng nhật ký."""
 
 import logging
 import re
@@ -25,6 +25,10 @@ def _client() -> TestClient:
     def echo(x_request_id: Annotated[str | None, Header()] = None) -> dict[str, str | None]:
         logger.warning("đang xử lý")
         return {"seen": x_request_id}
+
+    @app.get("/loi-bat-ngo")
+    def crash() -> None:
+        raise RuntimeError("lỗi giả lập")
 
     return TestClient(app)
 
@@ -55,6 +59,17 @@ def test_dong_nhat_ky_trong_luc_xu_ly_mang_ma_tuong_quan(caplog: pytest.LogCaptu
         _client().get("/doc-tieu-de", headers={"X-Request-Id": "qa-log-0002"})
     records = [record for record in caplog.records if record.name == logger.name]
     assert [getattr(record, "request_id", None) for record in records] == ["qa-log-0002"]
+
+
+def test_loi_chua_xu_ly_van_tra_500_kem_ma_tuong_quan_va_nhat_ky_mang_ma(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.handler.addFilter(RequestIdLogFilter())
+    with caplog.at_level(logging.ERROR):
+        response = _client().get("/loi-bat-ngo", headers={"X-Request-Id": "qa-loi-0003"})
+    assert response.status_code == 500
+    assert response.headers["x-request-id"] == "qa-loi-0003"
+    assert response.json()["error"]["code"] == "MSG-50"
+    crash_logs = [record for record in caplog.records if "Lỗi không lường trước" in record.getMessage()]
+    assert [getattr(record, "request_id", None) for record in crash_logs] == ["qa-loi-0003"]
 
 
 def test_dong_nhat_ky_ngoai_yeu_cau_ghi_gach_ngang(caplog: pytest.LogCaptureFixture) -> None:
