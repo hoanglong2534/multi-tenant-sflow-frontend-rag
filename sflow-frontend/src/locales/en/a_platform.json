@@ -268,7 +268,7 @@
       "CREATE_DATABASE": "Allocate a dedicated data store",
       "CREATE_DB_USER": "Create the data store access account",
       "MIGRATE": "Build the schema — 31 tables",
-      "SEED_CATALOG": "Load base data — 38 permissions, 3 roles",
+      "SEED_CATALOG": "Load base data — 37 permissions, 3 roles",
       "CREATE_ADMIN": "Create the first admin account",
       "ACTIVATE": "Activate and send the activation email"
     },

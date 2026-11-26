@@ -268,7 +268,7 @@
       "CREATE_DATABASE": "Cấp phát vùng dữ liệu riêng",
       "CREATE_DB_USER": "Tạo tài khoản truy cập vùng dữ liệu",
       "MIGRATE": "Dựng cấu trúc — 31 bảng",
-      "SEED_CATALOG": "Nạp dữ liệu nền — 38 quyền, 3 vai trò",
+      "SEED_CATALOG": "Nạp dữ liệu nền — 37 quyền, 3 vai trò",
       "CREATE_ADMIN": "Tạo tài khoản quản trị đầu tiên",
       "ACTIVATE": "Kích hoạt và gửi thư kích hoạt"
     },

@@ -145,7 +145,7 @@ test('mã trùng → báo trùng mã, không sang bước 2; mã "loi-…" hỏn
 
   await expect(msg(page, 'MSG-64')).toBeVisible({ timeout: 15_000 });
   await expect(msg(page, 'MSG-64')).toContainText('Nạp dữ liệu nền');
-  await expect(page.getByText('Dừng ở bước 4/6: Nạp dữ liệu nền — 38 quyền, 3 vai trò')).toBeVisible();
+  await expect(page.getByText('Dừng ở bước 4/6: Nạp dữ liệu nền — 37 quyền, 3 vai trò')).toBeVisible();
   await page.getByRole('button', { name: 'Chạy lại khởi tạo' }).click();
   const retry = page.getByRole('dialog');
   await retry.getByRole('button', { name: 'Chạy lại từ bước lỗi' }).click();

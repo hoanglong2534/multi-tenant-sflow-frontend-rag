@@ -30,7 +30,7 @@ export function requirePermission(endpoint: EndpointCode, db: TenantDb, user: Mo
 
 /**
  * Chặn bằng 403 "không đủ quyền" khi người dùng không giữ vai trò hệ thống Quản trị doanh nghiệp — điều kiện của các điểm
- * cuối hợp đồng và hoá đơn phía doanh nghiệp, vốn không gắn mã quyền nào trong 38 quyền.
+ * cuối hợp đồng và hoá đơn phía doanh nghiệp, vốn không gắn mã quyền nào trong 37 quyền.
  */
 export function requireTenantAdmin(endpoint: EndpointCode, db: TenantDb, user: MockUser): void {
   if (!isTenantAdmin(db, user)) {
