@@ -86,6 +86,10 @@ export const notifier = {
       reference: error.reference,
     });
   },
+  /** Hiện câu thành công tự dựng (không có mã thông báo riêng) — cùng kiểu dải xanh tự ẩn như câu thành công có mã. */
+  showSuccessText(text: string): void {
+    instances?.message.success({ content: text, duration: SUCCESS_SECONDS });
+  },
 };
 
 /** Kiểu của bộ hiển thị câu báo. */

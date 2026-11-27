@@ -22,6 +22,7 @@ import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { saveFile } from '@/lib/api/download';
 import { toXlsxFile } from '@/lib/export/xlsx';
 import { BYTES_PER_MB } from '@/utils/file/fileSize';
+import { notifier } from '@/components/feedback/notifier';
 
 import { useConfirmImport, useDownloadImportTemplate, usePreviewImport } from '../api/userQueries';
 import type { ImportPreview, ImportRow } from '../types/user';
@@ -140,7 +141,7 @@ function PreviewResult({ preview }: { preview: ImportPreview }) {
 export function EmployeeImportPage() {
   const { t } = useTranslation(['c_org', 'common']);
   const { token } = theme.useToken();
-  const { modal, message } = App.useApp();
+  const { modal } = App.useApp();
   const navigate = useAppNavigate();
   const screenPath = useTenantScreenPath();
   const downloadTemplate = useDownloadImportTemplate();
@@ -172,7 +173,7 @@ export function EmployeeImportPage() {
     if (!file) return;
     try {
       const result = await confirmImport.mutateAsync({ file, sendMail });
-      void message.success(t('userImport.createdSummary', { n: result.created }));
+      notifier.showSuccessText(t('userImport.createdSummary', { n: result.created }));
       navigate(`${screenPath('SCR-35')}?sort=createdAt,desc`);
     } catch {
       // Lỗi (vượt hạn mức, tệp đổi cấu trúc) hiện ngay trên trang qua `confirmImport.error`

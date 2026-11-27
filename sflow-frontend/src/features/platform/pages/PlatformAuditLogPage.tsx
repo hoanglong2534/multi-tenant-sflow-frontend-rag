@@ -23,8 +23,7 @@ import { layoutSize } from '@/lib/theme/tokens';
 import { PLATFORM_AUDIT_ACTIONS, type PlatformAuditAction } from '@/types/enums';
 import { formatDate, formatDateTime } from '@/utils/format/dateTime';
 
-import { platformAuditApi } from '../api/platformAuditApi';
-import { usePlatformAuditLogs } from '../api/operationsQueries';
+import { usePlatformAuditLogs, exportPlatformAuditLogs } from '../api/operationsQueries';
 import { TenantSelect } from '../components/TenantSelect';
 import type { PlatformAuditFilter, PlatformAuditRow } from '../types/operations';
 
@@ -201,7 +200,7 @@ export function PlatformAuditLogPage() {
         <FilterBar
           chips={chips}
           onClearAll={params.clearFilters}
-          extra={<ExportButton disabled={!rangeValid} onExport={() => platformAuditApi.exportPlatformAuditLogs(filter)} />}
+          extra={<ExportButton disabled={!rangeValid} onExport={() => exportPlatformAuditLogs(filter)} />}
         >
           <Flex vertical gap={token.marginXXS}>
             <span id="platform-audit-range">{t('common:audit.filterRange')}</span>

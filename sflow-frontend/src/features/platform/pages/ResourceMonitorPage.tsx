@@ -26,8 +26,7 @@ import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { layoutSize } from '@/lib/theme/tokens';
 import { formatDateTime, currentMonth } from '@/utils/format/dateTime';
 
-import { useUsages } from '../api/operationsQueries';
-import { operationsApi } from '../api/operationsApi';
+import { useUsages, exportUsages } from '../api/operationsQueries';
 import { useActivePackages } from '../api/platformQueries';
 import { suggestPackage } from '../components/packageSuggestion';
 import { UsageCell } from '../components/UsageCell';
@@ -200,7 +199,7 @@ export function ResourceMonitorPage() {
         <FilterBar
           chips={chips}
           onClearAll={params.clearFilters}
-          extra={<ExportButton onExport={() => operationsApi.exportUsages(filter)} />}
+          extra={<ExportButton onExport={() => exportUsages(filter)} />}
         >
           <Flex vertical gap={token.marginXXS}>
             <label htmlFor="usage-period">{t('monitoring.period')}</label>

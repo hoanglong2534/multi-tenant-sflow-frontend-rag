@@ -5,7 +5,6 @@
 import { USAGE_WARNING_PERCENT } from '@/components/status/UsageBar';
 import { usagePercent } from '@/utils/format/quota';
 
-
 /** Hạn mức được cảnh báo: lượt hỏi trong tháng · số đoạn tri thức. */
 export type UsageMetric = 'aiCalls' | 'chunks';
 

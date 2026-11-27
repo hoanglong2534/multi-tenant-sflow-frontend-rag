@@ -7,8 +7,8 @@ import type { SystemAdminStatus } from '@/types/enums';
 
 import type { PlatformAuditQuery, RestoreInput, SystemAdminCreateInput, SystemAdminQuery, UsageQuery } from '../types/operations';
 
-import { operationsApi } from './operationsApi';
-import { platformAuditApi } from './platformAuditApi';
+import { operationsApi, type OperationsApi } from './operationsApi';
+import { platformAuditApi, type PlatformAuditApi } from './platformAuditApi';
 import { systemAdminApi } from './systemAdminApi';
 
 // ─── Giám sát tài nguyên ──────────────────────────────────────────────────────────────────────────────
@@ -136,3 +136,9 @@ export function useResetSystemAdminPassword() {
     invalidate: AFTER_ADMIN_WRITE,
   });
 }
+
+/** Xuất ra tệp theo đúng bộ lọc đang xem — nút Xuất của trang gọi hàm này. */
+export const exportPlatformAuditLogs: PlatformAuditApi['exportPlatformAuditLogs'] = (...args) => platformAuditApi.exportPlatformAuditLogs(...args);
+
+/** Xuất ra tệp theo đúng bộ lọc đang xem — nút Xuất của trang gọi hàm này. */
+export const exportUsages: OperationsApi['exportUsages'] = (...args) => operationsApi.exportUsages(...args);

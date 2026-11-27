@@ -39,8 +39,7 @@ import { USAGE_WARNING_PERCENT } from '@/components/status/UsageBar';
 
 import { useDepartmentTree, usePositionLadder } from '../api/organizationQueries';
 import { useAllRoles } from '../api/roleQueries';
-import { useUnlockLogin, useUsers } from '../api/userQueries';
-import { userApi } from '../api/userApi';
+import { useUnlockLogin, useUsers, exportUsers } from '../api/userQueries';
 import { AssignRolesModal, type RoleAssignTarget } from '../components/AssignRolesModal';
 import { findById } from '../components/departmentTree';
 import { LockUserModal, type LockTarget } from '../components/LockUserModal';
@@ -365,7 +364,7 @@ export function EmployeeListPage() {
                 visible={visibleOptional}
                 onChange={setVisibleOptional}
               />
-              <ExportButton onExport={() => userApi.exportUsers(query)} />
+              <ExportButton onExport={() => exportUsers(query)} />
             </Space>
           }
         >

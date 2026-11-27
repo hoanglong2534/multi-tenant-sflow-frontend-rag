@@ -10,7 +10,7 @@ import { refreshSession } from '@/lib/store/sessionActions';
 
 import type { AnonymizeInput, BulkRoleInput, ResetPasswordInput, UserInput, UserQuery, UserStatusInput } from '../types/user';
 
-import { userApi } from './userApi';
+import { userApi, type UserApi } from './userApi';
 import { userImportApi } from './userImportApi';
 
 /** Mọi thay đổi nhân viên làm mới cả nhóm cơ cấu: số nhân viên đơn vị, số người giữ chức danh và vai trò. */
@@ -166,3 +166,6 @@ export function useConfirmImport() {
     errorMode: 'inline',
   });
 }
+
+/** Xuất ra tệp theo đúng bộ lọc đang xem — nút Xuất của trang gọi hàm này. */
+export const exportUsers: UserApi['exportUsers'] = (...args) => userApi.exportUsers(...args);

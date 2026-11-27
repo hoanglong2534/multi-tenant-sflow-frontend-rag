@@ -26,7 +26,7 @@ import type {
   TicketValues,
 } from '../types/ticket';
 
-import { ticketApi } from './ticketApi';
+import { ticketApi, type TicketApi } from './ticketApi';
 
 /** Khoá cần làm mới sau mọi thao tác ghi trên đơn. */
 const TICKET_KEYS = [queryKeys.tickets.all, queryKeys.notification.all, queryKeys.forms.all, queryKeys.workflows.all];
@@ -271,3 +271,9 @@ export function useClaimStep() {
 export function useReleaseStep() {
   return useAppMutation({ mutationFn: ({ id, version }: { id: number; version: number }) => ticketApi.releaseStep(id, version), ...PROCESS_OPTIONS });
 }
+
+/** Xuất ra tệp theo đúng bộ lọc đang xem — nút Xuất của trang gọi hàm này. */
+export const exportTickets: TicketApi['exportTickets'] = (...args) => ticketApi.exportTickets(...args);
+
+/** Đọc lại một đơn thẳng từ máy chủ, không qua bộ đệm — dùng khi cần số phiên bản mới nhất ngay sau một lần gửi lỗi. */
+export const reloadTicket: TicketApi['getTicket'] = (...args) => ticketApi.getTicket(...args);

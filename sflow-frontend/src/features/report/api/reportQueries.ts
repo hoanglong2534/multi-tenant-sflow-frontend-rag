@@ -10,8 +10,8 @@ import { queryKeys } from '@/lib/query/queryKeys';
 import type { PlatformDashboardQuery, RevenueQuery } from '../types/platformReport';
 import type { TicketReportQuery } from '../types/tenantReport';
 
-import { platformReportApi } from './platformReportApi';
-import { tenantReportApi } from './tenantReportApi';
+import { platformReportApi, type PlatformReportApi } from './platformReportApi';
+import { tenantReportApi, type TenantReportApi } from './tenantReportApi';
 
 /** Số liệu báo cáo coi là cũ ngay — mở lại trang là tải lại. */
 const ALWAYS_STALE = 0;
@@ -68,3 +68,11 @@ export function useTicketReport(query: TicketReportQuery, enabled = true) {
     meta: { errorMode: 'inline' },
   });
 }
+
+/** Xuất ra tệp theo đúng bộ lọc đang xem — nút Xuất của trang gọi hàm này. */
+export const exportRevenue: PlatformReportApi['exportRevenue'] = (...args) =>
+  platformReportApi.exportRevenue(...args);
+
+/** Xuất ra tệp theo đúng bộ lọc đang xem — nút Xuất của trang gọi hàm này. */
+export const exportTicketReport: TenantReportApi['exportTicketReport'] = (...args) =>
+  tenantReportApi.exportTicketReport(...args);

@@ -1,6 +1,6 @@
 /** Bộ điều hợp HTTP của nhật ký nền tảng: tra cứu và xuất tệp. */
 import { http } from '@/lib/api/http';
-import { toPageParams } from '@/lib/api/pagination';
+import { toFilterParams, toPageParams } from '@/lib/api/pagination';
 import { apiPaths } from '@/lib/api/paths';
 
 import type { PlatformAuditFilter, PlatformAuditRow } from '../types/operations';
@@ -20,6 +20,6 @@ export const platformAuditHttpApi: PlatformAuditApi = {
     }),
   exportPlatformAuditLogs: (filter) =>
     http.download('EP-03-43', apiPaths.admin('/audit-logs/export'), `nhat-ky-nen-tang-${filter.from}-${filter.to}.xlsx`, {
-      params: toPageParams({}, filterParams(filter)),
+      params: toFilterParams(filterParams(filter)),
     }),
 };

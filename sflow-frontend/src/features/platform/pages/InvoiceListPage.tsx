@@ -29,8 +29,7 @@ import { INVOICE_STATUSES, type InvoiceStatus } from '@/types/enums';
 import { daysUntil, formatDate, formatDateTime, API_DATE_FORMAT } from '@/utils/format/dateTime';
 import { formatNumber } from '@/utils/format/number';
 
-import { invoiceApi } from '../api/invoiceApi';
-import { useInvoices, useResendInvoiceMail } from '../api/billingQueries';
+import { useInvoices, useResendInvoiceMail, exportInvoices } from '../api/billingQueries';
 import { CreateInvoiceModal } from '../components/CreateInvoiceModal';
 import { InvoiceActionModal, type InvoiceAction, type InvoiceActionTarget } from '../components/InvoiceActionModal';
 import { TenantSelect } from '../components/TenantSelect';
@@ -276,7 +275,7 @@ export function InvoiceListPage() {
         </Row>
 
         <SectionCard>
-          <FilterBar chips={chips} onClearAll={params.clearFilters} extra={<ExportButton onExport={() => invoiceApi.exportInvoices(filter)} />}>
+          <FilterBar chips={chips} onClearAll={params.clearFilters} extra={<ExportButton onExport={() => exportInvoices(filter)} />}>
             <SearchInput
               value={params.filters.q ?? ''}
               onSearch={(q) => params.setFilters({ q: q || undefined })}

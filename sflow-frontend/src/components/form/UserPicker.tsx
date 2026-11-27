@@ -4,12 +4,10 @@
  * Thiếu quyền xem người dùng (`USER_VIEW`) thì ô không có gợi ý — không báo lỗi chen ngang màn đang dùng.
  * Chỉ gọi danh bạ khi người dùng mở ô lần đầu — mở màn không tốn thêm lượt gọi.
  */
-import { useQuery } from '@tanstack/react-query';
 import { Select } from 'antd';
 import { useState } from 'react';
 
-import { userDirectoryApi } from '@/lib/directory/userDirectoryApi';
-import { queryKeys } from '@/lib/query/queryKeys';
+import { useUserDirectorySearch } from '@/lib/directory/userDirectoryQueries';
 import type { UserStatus } from '@/types/enums';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
@@ -42,12 +40,7 @@ export function UserPicker({ id, value, onChange, placeholder, includeInactive, 
   const debouncedSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
 
   const query = { q: debouncedSearch, status: includeInactive ? ALL_STATUSES : undefined, size: SUGGESTION_SIZE };
-  const users = useQuery({
-    queryKey: queryKeys.directory.users(query),
-    queryFn: () => userDirectoryApi.searchUsers(query),
-    enabled: opened,
-    meta: { errorMode: 'silent' },
-  });
+  const users = useUserDirectorySearch(query, opened);
 
   const options = (users.data?.items ?? []).map((user) => ({ value: user.id, label: `${user.fullName} (${user.username})` }));
   // Người đang chọn chưa có trong gợi ý thì thêm vào đầu, để ô vẫn hiện tên thay vì hiện số

@@ -29,8 +29,15 @@ import type { FieldValue, FormFieldDefinition } from '@/types/form';
 import { formatDate } from '@/utils/format/dateTime';
 import { parseId } from '@/utils/route/parseId';
 
-import { ticketApi } from '../api/ticketApi';
-import { useComposeForm, useDeleteDraft, useDeleteAttachment, useSaveDraft, useSubmitTicket, useTicket } from '../api/ticketQueries';
+import {
+  reloadTicket,
+  useComposeForm,
+  useDeleteDraft,
+  useDeleteAttachment,
+  useSaveDraft,
+  useSubmitTicket,
+  useTicket,
+} from '../api/ticketQueries';
 import { ErrorSummary } from '../components/ErrorSummary';
 import { PathPreviewBox } from '../components/PathPreviewBox';
 import { TicketFileField } from '../components/TicketFileField';
@@ -194,7 +201,7 @@ function ComposeEditor({ source }: { source: ComposeSource }) {
           setGeneralError(error);
         }
         // Máy chủ đã ghi giá trị trước khi kiểm — số phiên bản dòng đã tăng, đọc lại để lần gửi sau không bị từ chối
-        const fresh = await ticketApi.getTicket(result.id).catch(() => null);
+        const fresh = await reloadTicket(result.id).catch(() => null);
         if (fresh) setSaved({ id: fresh.id, version: fresh.version });
       }
     });

@@ -36,8 +36,7 @@ import { useSessionStore } from '@/lib/store/sessionStore';
 import { TICKET_STATUSES, type TicketStatus } from '@/types/enums';
 import { formatDate, formatRelativeTime, toApiDate, API_DATE_FORMAT } from '@/utils/format/dateTime';
 
-import { ticketApi } from '../api/ticketApi';
-import { useFormCatalog, useTicket, useTicketCount, useTicketList } from '../api/ticketQueries';
+import { useFormCatalog, useTicket, useTicketCount, useTicketList, exportTickets } from '../api/ticketQueries';
 import { AssignedReminder } from '../components/AssignedReminder';
 import { ApproveStepModal } from '../components/StepDecisionModals';
 import { DeadlineTag, PriorityTag, TicketStatusTag } from '../components/TicketTags';
@@ -440,7 +439,7 @@ export function TicketListPage() {
         <FilterBar
           chips={chips}
           onClearAll={clearFilters}
-          extra={canExport && scope ? <ExportButton onExport={() => ticketApi.exportTickets(scope, query)} /> : null}
+          extra={canExport && scope ? <ExportButton onExport={() => exportTickets(scope, query)} /> : null}
           search={
             <SearchInput
               value={params.filters.q ?? ''}

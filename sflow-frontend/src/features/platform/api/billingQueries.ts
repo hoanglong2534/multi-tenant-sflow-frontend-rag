@@ -6,7 +6,7 @@ import { useAppMutation } from '@/lib/query/useAppMutation';
 
 import type { InvoiceCreateInput, InvoiceListQuery, MarkPaidInput, PaymentLinkSignature, TenantInvoiceQuery } from '../types/invoice';
 
-import { invoiceApi } from './invoiceApi';
+import { invoiceApi, type InvoiceApi } from './invoiceApi';
 import { paymentApi } from './paymentApi';
 import { tenantBillingApi } from './tenantBillingApi';
 
@@ -144,3 +144,6 @@ export function usePaymentReturn(gatewayParams: URLSearchParams, enabled: boolea
     meta: { errorMode: 'inline' },
   });
 }
+
+/** Xuất ra tệp theo đúng bộ lọc đang xem — nút Xuất của trang gọi hàm này. */
+export const exportInvoices: InvoiceApi['exportInvoices'] = (...args) => invoiceApi.exportInvoices(...args);

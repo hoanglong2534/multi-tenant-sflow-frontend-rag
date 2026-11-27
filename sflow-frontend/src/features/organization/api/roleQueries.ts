@@ -39,17 +39,21 @@ export function useAllRoles(enabled = true) {
   return useRoleList({ page: 0, size: ROLE_PICK_LIMIT, sort: ['roleName,asc'] }, enabled);
 }
 
+/** Cách nạp một vai trò kèm tập mã quyền — dùng chung cho `useRole` và chỗ cần nạp nhiều vai trò một lúc. */
+export function roleQueryOptions(id: number) {
+  return {
+    queryKey: queryKeys.organization.role(id),
+    queryFn: () => roleApi.getRole(id),
+    meta: { errorMode: 'inline' as const },
+  };
+}
+
 /**
  * Một vai trò kèm tập mã quyền.
  * @param id `null` khi trang đang ở chế độ tạo mới và không chép từ vai trò nào — không nạp.
  */
 export function useRole(id: number | null) {
-  return useQuery({
-    queryKey: queryKeys.organization.role(id ?? 0),
-    queryFn: () => roleApi.getRole(id ?? 0),
-    enabled: id !== null,
-    meta: { errorMode: 'inline' },
-  });
+  return useQuery({ ...roleQueryOptions(id ?? 0), enabled: id !== null });
 }
 
 /** Danh mục quyền cố định gom nhóm — nạp lại khi đổi ngôn ngữ vì tên quyền theo ngôn ngữ. */

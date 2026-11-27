@@ -12,10 +12,8 @@ import { useTranslation } from 'react-i18next';
 import { FormErrorAlert } from '@/components/form/FormErrorAlert';
 import { PermissionGroupList, useLocalPermissionGroups } from '@/components/rbac/PermissionGroupList';
 import { PERMISSIONS, type PermissionCode } from '@/config/permissions';
-import { queryKeys } from '@/lib/query/queryKeys';
 
-import { roleApi } from '../api/roleApi';
-import { useAllRoles } from '../api/roleQueries';
+import { roleQueryOptions, useAllRoles } from '../api/roleQueries';
 import { useAssignRoles, useAssignRolesBulk } from '../api/userQueries';
 import type { BulkRoleMode } from '../types/user';
 
@@ -48,11 +46,7 @@ interface AssignRolesModalProps {
 /** Hợp tập quyền của các vai trò đã chọn — nạp chi tiết từng vai trò để biết tập quyền. */
 function useEffectivePermissions(roleIds: number[]): PermissionCode[] {
   const results = useQueries({
-    queries: roleIds.map((id) => ({
-      queryKey: queryKeys.organization.role(id),
-      queryFn: () => roleApi.getRole(id),
-      meta: { errorMode: 'inline' },
-    })),
+    queries: roleIds.map((id) => roleQueryOptions(id)),
   });
   const codes = results.flatMap((result) => result.data?.permissionCodes ?? []);
   return [...new Set(codes)];

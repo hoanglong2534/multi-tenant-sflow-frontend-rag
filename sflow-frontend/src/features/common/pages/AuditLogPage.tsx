@@ -27,8 +27,7 @@ import { layoutSize } from '@/lib/theme/tokens';
 import { AUDIT_ACTIONS, type AuditAction } from '@/types/enums';
 import { formatDate, formatDateTime } from '@/utils/format/dateTime';
 
-import { auditApi } from '../api/auditApi';
-import { useAuditLogs } from '../api/auditQueries';
+import { useAuditLogs, exportAuditLogs } from '../api/auditQueries';
 import type { AuditLogFilter, AuditLogRow } from '../types/audit';
 
 /** Đủ rộng cho `dd/MM/yyyy HH:mm:ss` với chữ số đều nhau. */
@@ -202,7 +201,7 @@ export function AuditLogPage() {
         <FilterBar
           chips={chips}
           onClearAll={params.clearFilters}
-          extra={<ExportButton disabled={!rangeValid} onExport={() => auditApi.exportAuditLogs(filter)} />}
+          extra={<ExportButton disabled={!rangeValid} onExport={() => exportAuditLogs(filter)} />}
         >
           <Flex vertical gap={token.marginXXS}>
             <span id="audit-range-filter">{t('audit.filterRange')}</span>

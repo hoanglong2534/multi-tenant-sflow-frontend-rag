@@ -5,7 +5,7 @@ import { queryKeys } from '@/lib/query/queryKeys';
 
 import type { AuditLogQuery } from '../types/audit';
 
-import { auditApi } from './auditApi';
+import { auditApi, type AuditApi } from './auditApi';
 
 /**
  * Tải một trang nhật ký theo bộ lọc; chuyển trang vẫn giữ trang cũ trên màn trong lúc tải.
@@ -20,3 +20,6 @@ export function useAuditLogs(query: AuditLogQuery, enabled: boolean) {
     meta: { errorMode: 'inline' },
   });
 }
+
+/** Xuất ra tệp theo đúng bộ lọc đang xem — nút Xuất của trang gọi hàm này. */
+export const exportAuditLogs: AuditApi['exportAuditLogs'] = (...args) => auditApi.exportAuditLogs(...args);

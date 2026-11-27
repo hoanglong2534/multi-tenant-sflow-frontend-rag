@@ -33,8 +33,7 @@ import type { DirectoryDepartment } from '@/types/directory';
 import { TICKET_STATUSES, type TicketStatus } from '@/types/enums';
 import { formatNumber } from '@/utils/format/number';
 
-import { tenantReportApi } from '../api/tenantReportApi';
-import { useTicketReport } from '../api/reportQueries';
+import { useTicketReport, exportTicketReport } from '../api/reportQueries';
 import { ReportBlock } from '../components/ReportBlock';
 import type { TicketReport, TicketReportFormRow, TicketReportQuery } from '../types/tenantReport';
 import { formatDuration, formatPercent } from '../utils/reportFormat';
@@ -268,7 +267,7 @@ export function TicketReportPage() {
       <PageHeader
         title={t('common:screens.SCR-59')}
         description={t('tickets.description')}
-        extra={canExport ? <ExportButton disabled={!isValid} onExport={() => tenantReportApi.exportTicketReport(query)} /> : null}
+        extra={canExport ? <ExportButton disabled={!isValid} onExport={() => exportTicketReport(query)} /> : null}
       />
       <Flex vertical gap={token.marginMD}>
         <SectionCard>

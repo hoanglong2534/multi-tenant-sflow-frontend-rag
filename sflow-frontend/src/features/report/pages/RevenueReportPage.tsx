@@ -29,8 +29,7 @@ import { currentLanguage } from '@/lib/i18n/i18n';
 import { formatDate, formatMonth } from '@/utils/format/dateTime';
 import { formatNumber, formatVnd } from '@/utils/format/number';
 
-import { platformReportApi } from '../api/platformReportApi';
-import { useRevenueReport } from '../api/reportQueries';
+import { useRevenueReport, exportRevenue } from '../api/reportQueries';
 import { ReportBlock } from '../components/ReportBlock';
 import type { RevenueQuery, RevenueReport, UnpaidInvoiceRow } from '../types/platformReport';
 import { formatCompactVnd, shortMonth } from '../utils/reportFormat';
@@ -193,7 +192,7 @@ export function RevenueReportPage() {
       <PageHeader
         title={t('common:screens.SCR-26')}
         description={t('revenue.description')}
-        extra={<ExportButton disabled={!isValid} onExport={() => platformReportApi.exportRevenue(query)} />}
+        extra={<ExportButton disabled={!isValid} onExport={() => exportRevenue(query)} />}
       />
       <Flex vertical gap={token.marginMD}>
         <SectionCard>
