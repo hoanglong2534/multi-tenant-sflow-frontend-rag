@@ -3,42 +3,40 @@
  * và khối xem trước nhóm ứng viên · luật chọn khi nhóm có thể nhiều người (không chọn sẵn, không có luật mặc định) · người
  * dự phòng, thời hạn. Hai câu hỏi tách bạch: "giải ra ai" và "chọn ai trong số đó". Lưu thân bước rồi lưu luật chọn.
  */
-import { Alert, Button, Col, Flex, Form, Input, InputNumber, Radio, Row, Select, theme, TreeSelect, Typography } from 'antd';
-import type { TFunction } from 'i18next';
+import { Alert, Button, Col, Flex, Form, Input, InputNumber, Radio, Row, theme, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { DisabledReason } from '@/components/feedback/DisabledReason';
 import { FormActions } from '@/components/form/FormActions';
 import { FormErrorAlert } from '@/components/form/FormErrorAlert';
-import { UserPicker } from '@/components/form/UserPicker';
 import { useServerFieldErrors } from '@/components/form/useServerFieldErrors';
 import { UnsavedChangesDialog } from '@/components/modal/UnsavedChangesDialog';
-import { TransitionLink } from '@/components/motion/TransitionLink';
-import { DEPARTMENT_TREE_POPUP, toDepartmentOptions } from '@/components/org/departmentOptions';
 import { SectionCard } from '@/components/page/SectionCard';
-import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
-import { useDirectoryDepartmentTree, useDirectoryPositions, useDirectoryRoles } from '@/lib/directory/orgDirectoryQueries';
 import { APPROVER_TYPES, ASSIGNMENT_RULE_TYPES, STEP_TYPES, type ApproverType, type AssignmentRuleType, type StepType } from '@/types/enums';
 import { suggestCode } from '@/utils/text/suggest';
 
 import { useSaveStep, useSetAssignmentRule } from '../api/workflowQueries';
 import type { StepInput, WorkflowStep } from '../types/workflow';
 import { mayResolveMany } from '../utils/stepSummary';
-
 import { CandidatePreviewCard } from './CandidatePreviewCard';
+import { plainMessage, ApproverSubField, UserPickerField } from './StepApproverFields';
 
 const CODE_PATTERN = /^[A-Z0-9_]+$/;
+
 const CODE_MIN = 2;
+
 const CODE_MAX = 30;
+
 const NAME_MIN = 2;
+
 const NAME_MAX = 150;
-const RANK_MIN = 1;
-const RANK_MAX = 99;
+
 const DEFAULT_RANK = 2;
+
 const SLA_MIN = 1;
+
 const SLA_MAX = 8760;
-const SUB_FIELD_WIDTH = 320;
 
 /** Giá trị các ô của biểu mẫu bước. */
 interface StepFormValues {
@@ -84,12 +82,6 @@ interface StepFormProps {
   onLeave: () => void;
   /** Mở trang điều kiện áp dụng của bước (chỉ khi sửa). */
   onOpenConditions?: () => void;
-}
-
-/** Câu báo của một mã thông báo dạng chữ thường (bỏ thẻ in đậm) — để hiện dưới ô. */
-function plainMessage(t: TFunction, code: string, params: Record<string, unknown> = {}): string {
-  const text = t(`common:msg.${code}`, { ...params, interpolation: { escapeValue: false } });
-  return text.replace(/<\/?[bi]>/g, '');
 }
 
 /** Giá trị ban đầu: rỗng với bước mới, như cũ khi sửa. */
@@ -139,111 +131,6 @@ function toStepInput(values: StepFormValues): StepInput {
     fallbackUserId: values.fallbackUserId ?? null,
     slaHours: values.slaHours ?? null,
   };
-}
-
-/** Ô phụ của cách xác định người xử lý đang chọn: bậc, người, vai trò hoặc bộ phận. */
-function ApproverSubField({ approverType, step, readOnly }: { approverType: ApproverType; step?: WorkflowStep; readOnly: boolean }) {
-  const { t } = useTranslation(['e_workflow', 'common']);
-  const screenPath = useTenantScreenPath();
-  const roles = useDirectoryRoles();
-  const departments = useDirectoryDepartmentTree();
-  const positions = useDirectoryPositions();
-
-  if (approverType === 'RANK_THRESHOLD') {
-    const noPositions = positions.data?.length === 0;
-    return (
-      <Form.Item
-        name="approverRankLevel"
-        label={t('step.rankLevel')}
-        extra={
-          noPositions ? (
-            <span>
-              {t('step.noPositions')} <TransitionLink to={screenPath('SCR-32')}>{t('step.positionsLink')}</TransitionLink>
-            </span>
-          ) : (
-            t('step.rankHint')
-          )
-        }
-        rules={[{ required: true, type: 'integer', min: RANK_MIN, max: RANK_MAX, message: t('step.rankRequired') }]}
-      >
-        <InputNumber min={RANK_MIN} max={RANK_MAX} precision={0} disabled={readOnly} style={{ width: 120 }} />
-      </Form.Item>
-    );
-  }
-  if (approverType === 'SPECIFIC_USER') {
-    return (
-      <Form.Item
-        name="approverUserId"
-        label={t('step.user')}
-        rules={[{ required: true, message: plainMessage(t, 'MSG-94') }]}
-        getValueFromEvent={(userId: number | undefined) => userId ?? null}
-      >
-        <UserPickerField selectedLabel={step?.approverUser?.name} placeholder={t('step.userPlaceholder')} disabled={readOnly} />
-      </Form.Item>
-    );
-  }
-  if (approverType === 'SPECIFIC_ROLE') {
-    const options = (roles.data ?? []).map((role) => ({ value: role.id, label: role.roleName }));
-    if (step?.approverRole && !options.some((option) => option.value === step.approverRole?.id)) {
-      options.unshift({ value: step.approverRole.id, label: step.approverRole.name });
-    }
-    return (
-      <Form.Item name="approverRoleId" label={t('step.role')} rules={[{ required: true, message: t('step.roleRequired') }]}>
-        <Select<number> showSearch optionFilterProp="label" options={options} loading={roles.isLoading} disabled={readOnly} style={{ width: SUB_FIELD_WIDTH }} />
-      </Form.Item>
-    );
-  }
-  if (approverType === 'DEPARTMENT_POOL') {
-    const tree = departments.data ?? [];
-    const noDepartments = departments.isSuccess && tree.length === 0;
-    return (
-      <Form.Item
-        name="handlingDepartmentId"
-        label={t('step.department')}
-        rules={[{ required: true, message: t('step.departmentRequired') }]}
-        extra={
-          noDepartments ? (
-            <span>
-              {t('step.noDepartments')} <TransitionLink to={screenPath('SCR-31')}>{t('step.departmentsLink')}</TransitionLink>
-            </span>
-          ) : undefined
-        }
-      >
-        <TreeSelect<number> {...DEPARTMENT_TREE_POPUP}
-          showSearch
-          treeNodeFilterProp="title"
-          treeDefaultExpandAll
-          treeData={toDepartmentOptions(tree)}
-          loading={departments.isLoading}
-          disabled={readOnly}
-          style={{ width: SUB_FIELD_WIDTH }}
-        />
-      </Form.Item>
-    );
-  }
-  return null;
-}
-
-/** `UserPicker` trong Form.Item: antd truyền `value`, `onChange`, `id` vào; `null` đổi thành rỗng cho ô chọn. */
-function UserPickerField({
-  id,
-  value,
-  onChange,
-  selectedLabel,
-  placeholder,
-  disabled,
-}: {
-  id?: string;
-  value?: number | null;
-  onChange?: (userId: number | undefined) => void;
-  selectedLabel?: string;
-  placeholder: string;
-  disabled: boolean;
-}) {
-  if (disabled) {
-    return <Input value={selectedLabel ?? ''} disabled style={{ width: SUB_FIELD_WIDTH }} />;
-  }
-  return <UserPicker id={id} value={value ?? undefined} onChange={(userId) => onChange?.(userId)} selectedLabel={selectedLabel} placeholder={placeholder} width={SUB_FIELD_WIDTH} />;
 }
 
 /** Biểu mẫu cấu hình một bước của quy trình. */
