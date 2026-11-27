@@ -1,5 +1,5 @@
 {
-  "_note": "Danh mục cố định của mọi doanh nghiệp: 37 quyền, 3 vai trò mẫu — theo tài liệu CSDL mục seed.",
+  "_note": "Danh mục cố định của mọi doanh nghiệp: 37 quyền, 3 vai trò mẫu — theo dữ liệu mẫu của máy chủ.",
   "permissions": [
     "ORG_VIEW",
     "ORG_EDIT",

@@ -1,6 +1,6 @@
 """Giới hạn của tệp tri thức và tham số chia đoạn — một chỗ duy nhất, kiểm thử và bộ sinh tệp sai cũng đọc từ đây.
 
-Giới hạn tệp theo quy tắc điều kiện tệp tri thức của tài liệu yêu cầu; tham số chia đoạn là mức khởi đầu, sẽ hiệu chỉnh
+Giới hạn tệp là điều kiện nhận tệp tri thức (loại, cỡ, số trang); tham số chia đoạn là mức khởi đầu, sẽ hiệu chỉnh
 bằng bộ câu hỏi vàng.
 """
 

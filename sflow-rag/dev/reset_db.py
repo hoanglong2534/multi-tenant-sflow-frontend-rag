@@ -1,6 +1,6 @@
 """Dựng lại CSDL dev: mỗi doanh nghiệp mẫu một CSDL `tenant_<mã>` và một tài khoản `tenant_<mã>_app` riêng.
 
-Làm đúng các bước khởi tạo của tài liệu hạ tầng: tạo tài khoản → tạo CSDL do tài khoản đó sở hữu →
+Làm đúng các bước khởi tạo doanh nghiệp như cụm thật: tạo tài khoản → tạo CSDL do tài khoản đó sở hữu →
 `REVOKE CONNECT … FROM PUBLIC`. Sau đó tự kiểm: hai phần mở rộng `vector`, `unaccent` có sẵn, và tài khoản của
 doanh nghiệp này không vào được CSDL của doanh nghiệp khác. XOÁ dữ liệu cũ của các CSDL mẫu.
 

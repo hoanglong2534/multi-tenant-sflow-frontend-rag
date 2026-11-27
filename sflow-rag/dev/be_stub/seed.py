@@ -18,7 +18,7 @@ SEED_DIR = Path(__file__).parent / "seed"
 """Thư mục chứa các tệp dữ liệu mẫu."""
 
 TENANT_CODES = ("anphat", "minhlong", "daiviet")
-"""Ba doanh nghiệp mẫu theo phụ lục dữ liệu mẫu của tài liệu yêu cầu — mỗi doanh nghiệp có CSDL dev riêng."""
+"""Ba doanh nghiệp mẫu — mỗi doanh nghiệp có CSDL dev riêng."""
 
 BRANCH_TENANT_CODES = ("tamkhoa", "hethan", "chuamo")
 """Doanh nghiệp chỉ để thử nhánh lỗi: tạm khoá, đã hết hạn, chưa tới ngày hiệu lực — không có CSDL vì bị chặn trước."""

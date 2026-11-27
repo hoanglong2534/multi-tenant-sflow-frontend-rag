@@ -1,6 +1,6 @@
 """Dựng phản hồi của BE giả lập từ dữ liệu mẫu, bằng đúng mô hình mà rag-service dùng để đọc.
 
-Cách tính bám hợp đồng tích hợp: chuỗi đơn vị lên tới gốc, vai trò trực tiếp hợp vai trò theo chức danh,
+Cách tính bám đúng service Java: chuỗi đơn vị lên tới gốc, vai trò trực tiếp hợp vai trò theo chức danh,
 trạng thái hết hạn tự chuyển khi quá ngày, mức dùng theo tháng, khoá mô hình riêng mã hoá khi trả.
 """
 

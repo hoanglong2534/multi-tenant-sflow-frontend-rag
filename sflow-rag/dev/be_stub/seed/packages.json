@@ -1,5 +1,5 @@
 {
-  "_note": "Ba gói mẫu và hạn mức theo quy tắc hạn mức gói của tài liệu yêu cầu.",
+  "_note": "Ba gói mẫu và hạn mức của từng gói.",
   "packages": [
     {
       "packageCode": "BASIC",

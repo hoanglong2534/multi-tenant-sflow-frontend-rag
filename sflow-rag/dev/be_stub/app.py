@@ -366,7 +366,7 @@ def create_stub_app() -> FastAPI:
     load_seed()
     app = FastAPI(
         title="SFLOW — BE giả lập",
-        description="Thay platform-service, org-service, ticket-service lúc dev. Chỉ trả đúng hợp đồng tích hợp.",
+        description="Thay platform-service, org-service, ticket-service lúc dev. Trả đúng khuôn JSON đã thống nhất.",
     )
     app.add_api_route(
         "/internal/tenants/{tenant_code}/runtime", tenant_runtime, methods=["GET"], tags=["platform-service"]

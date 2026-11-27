@@ -1,6 +1,6 @@
 """Mô hình Pydantic của mọi phản hồi mà rag-service nhận từ service Java.
 
-Mỗi mô hình khớp một mẫu JSON trong hợp đồng tích hợp. BE giả lập dựng phản hồi từ chính các mô hình này, nên
+Mỗi mô hình khớp một khuôn JSON đã thống nhất với service Java. BE giả lập dựng phản hồi từ chính các mô hình này, nên
 hai bên không lệch nhau; trường lạ do service Java thêm sau được bỏ qua (thêm trường là thay đổi tương thích).
 """
 

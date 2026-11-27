@@ -1,7 +1,7 @@
 # Ảnh chạy thật của rag-service, dựng hai tầng:
 #   1. build   — uv cài đúng phiên bản trong uv.lock vào /app/.venv (bỏ nhóm dev, eval), rồi cài chính gói sflow_rag.
 #   2. runtime — chỉ chép môi trường ảo sang ảnh Python gọn, chạy bằng người dùng không phải root, cổng 8086.
-# Dựng: docker build -t sflow/rag-service:0.1.0 .   ·   Chạy thử với BE giả lập: xem README, mục "Đóng gói".
+# Dựng: docker build -t sflow/rag-service:0.1.0 .
 
 # Phiên bản ghim cứng để lần dựng nào cũng ra cùng ảnh; nâng thì sửa cả hai dòng dưới.
 FROM ghcr.io/astral-sh/uv:0.11.3 AS uv

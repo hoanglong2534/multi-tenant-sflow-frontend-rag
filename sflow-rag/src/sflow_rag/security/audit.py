@@ -1,7 +1,7 @@
 """Ghi nhật ký hoạt động của doanh nghiệp về khoá mô hình riêng (đổi khoá, khoá bị từ chối) qua org-service.
 
 Ghi sau khi thao tác đã xong; org-service lỗi thì chỉ ghi cảnh báo vào nhật ký kỹ thuật, không làm hỏng thao tác của
-người dùng (khác tài liệu module: ghi cùng giao dịch — rag-service không có giao dịch chung với org-service). Khoá
+người dùng (không ghi cùng giao dịch được — rag-service không có giao dịch chung với org-service). Khoá
 riêng bị từ chối lúc hỏi đáp hay lúc đánh chỉ mục chỉ ghi một dòng mỗi 10 phút cho một doanh nghiệp, để một khoá hỏng
 không làm ngập nhật ký.
 """

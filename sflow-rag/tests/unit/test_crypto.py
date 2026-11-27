@@ -1,4 +1,4 @@
-"""Kiểm mã hoá AES-256-GCM theo đúng bộ số kiểm của hợp đồng tích hợp — bảo đảm khớp định dạng với service Java."""
+"""Kiểm mã hoá AES-256-GCM theo đúng bộ số kiểm dùng chung — bảo đảm khớp định dạng với service Java."""
 
 import base64
 

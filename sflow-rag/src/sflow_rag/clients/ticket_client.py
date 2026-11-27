@@ -22,8 +22,8 @@ FORBIDDEN = 403
 TICKET_API_PREFIX = "/api/tickets"
 """Tiền tố đường API đơn khi gọi thẳng ticket-service trong cụm.
 
-Tài liệu API ghi `/api/t/tickets`, nhưng ticket-service đang chạy chỉ nhận `/api/tickets` (cổng vào bỏ đoạn `/t` trước
-khi chuyển tiếp) — rag gọi theo đường service thật; service đổi về đúng tài liệu thì chỉ sửa hằng này (EP-08-09).
+Trình duyệt gọi `/api/t/tickets`, nhưng ticket-service chỉ nhận `/api/tickets` (cổng vào bỏ đoạn `/t` trước khi
+chuyển tiếp) — rag gọi thẳng service nên dùng đường của service; service đổi đường thì chỉ sửa hằng này.
 """
 
 ALL_TICKETS_PATH = TICKET_API_PREFIX

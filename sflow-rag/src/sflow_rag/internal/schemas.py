@@ -1,4 +1,4 @@
-"""Mô hình phản hồi của các điểm cuối nội bộ — khớp mẫu JSON trong hợp đồng tích hợp với service Java."""
+"""Mô hình phản hồi của các điểm cuối nội bộ — khớp khuôn JSON đã thống nhất với service Java."""
 
 from typing import Any
 

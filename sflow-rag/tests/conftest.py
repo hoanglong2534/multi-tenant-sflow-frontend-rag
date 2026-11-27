@@ -2,7 +2,7 @@
 lý sinh một lần cho cả phiên.
 
 Biến môi trường đặt ngay khi pytest nạp tệp này — trước khi nạp mã của rag-service — để kiểm thử không phụ thuộc
-tệp `.env` trên máy. Hai khoá dưới là khoá của bộ số kiểm trong hợp đồng tích hợp.
+tệp `.env` trên máy. Hai khoá dưới là khoá của bộ số kiểm dùng chung với service Java.
 """
 
 import os

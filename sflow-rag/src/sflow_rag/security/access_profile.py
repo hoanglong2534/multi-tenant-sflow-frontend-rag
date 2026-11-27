@@ -1,7 +1,7 @@
 """Hồ sơ quyền của người hỏi, lấy từ org-service và đệm 30 giây theo người dùng.
 
 Đổi quyền ở org-service có hiệu lực ở trợ lý chậm nhất 30 giây — cái giá đã chấp nhận khi không đọc thẳng bảng
-phân quyền (khác tài liệu API: bộ đệm quyền dùng chung có xoá tường minh — EP-05-19).
+phân quyền (bộ đệm quyền của service Java thì xoá tường minh khi đổi quyền, bộ đệm này chỉ hết hạn theo thời gian).
 """
 
 from http import HTTPStatus

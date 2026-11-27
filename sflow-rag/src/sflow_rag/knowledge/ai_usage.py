@@ -3,7 +3,7 @@ thái, dung lượng (bảng của rag-service), token và lượt hỏi từng 
 tảng.
 
 Lượt hỏi đã tính vào hạn mức là bộ đếm của platform-service; lượt hỏi từng ngày và token đếm từ nhật ký mức dùng nên
-gồm cả lượt bằng khoá riêng (khác tài liệu API: một nguồn cho cả hai — EP-11-21).
+gồm cả lượt bằng khoá riêng (hai số lấy từ hai nguồn khác nhau, có chủ đích).
 """
 
 import re

@@ -74,7 +74,7 @@ class UpstreamUnavailableError(UpstreamError):
 
 
 class UpstreamContractError(UpstreamError):
-    """Phản hồi lệch hợp đồng tích hợp."""
+    """Phản hồi lệch khuôn JSON đã thống nhất với service Java."""
 
 
 def default_timeout() -> httpx.Timeout:
