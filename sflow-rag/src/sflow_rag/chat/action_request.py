@@ -4,7 +4,7 @@ cứu nên câu như vậy được từ chối ngay bằng lời giải thích,
 import re
 
 from sflow_rag.common.messages import Language
-from sflow_rag.ingestion.text_tools import strip_accents
+from sflow_rag.common.text import strip_accents
 
 ACTION_VERBS = ("duyet", "phe duyet", "tu choi", "tao", "gui", "dien", "sua", "xoa", "huy", "thu hoi", "nop")
 """Thao tác trên đơn (đã bỏ dấu)."""

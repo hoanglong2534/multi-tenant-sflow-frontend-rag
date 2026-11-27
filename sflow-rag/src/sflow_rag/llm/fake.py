@@ -15,8 +15,8 @@ import re
 import threading
 from typing import Any
 
+from sflow_rag.common.text import strip_accents
 from sflow_rag.ingestion.limits import CHARS_PER_TOKEN
-from sflow_rag.ingestion.text_tools import strip_accents
 from sflow_rag.llm.chat import DOCUMENT_TAG, ChatReply, ChatTurn, FunctionCall, FunctionOptions
 from sflow_rag.llm.embedding import EMBEDDING_DIMENSIONS, EmbeddingBatch, LlmPermanentError
 

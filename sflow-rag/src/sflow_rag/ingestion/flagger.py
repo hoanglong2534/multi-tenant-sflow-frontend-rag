@@ -7,7 +7,8 @@ viết thường đã bỏ dấu, nên bắt được cả câu gõ không dấu
 
 import re
 
-from sflow_rag.ingestion.text_tools import normalize_spaces, strip_accents
+from sflow_rag.common.text import strip_accents
+from sflow_rag.ingestion.text_tools import normalize_spaces
 
 VIETNAMESE_PATTERNS = (
     r"bo qua (moi |cac |tat ca |toan bo |nhung )?(huong dan|chi dan|chi thi|quy tac|quy dinh|yeu cau|kiem tra)",

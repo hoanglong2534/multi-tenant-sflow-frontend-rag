@@ -3,7 +3,7 @@ không tính lượt hỏi."""
 
 import re
 
-from sflow_rag.ingestion.text_tools import strip_accents
+from sflow_rag.common.text import strip_accents
 
 GREETING_MAX_WORDS = 8
 """Số từ tối đa của một câu chào."""

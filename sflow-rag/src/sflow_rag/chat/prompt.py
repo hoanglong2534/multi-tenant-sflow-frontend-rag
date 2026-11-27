@@ -7,7 +7,7 @@ có từ chỉ ngược ("còn … thì sao", "nó") được ghép thêm câu h
 
 import re
 
-from sflow_rag.ingestion.text_tools import strip_accents
+from sflow_rag.common.text import strip_accents
 from sflow_rag.llm.chat import DOCUMENT_TAG, ChatRole, ChatTurn
 from sflow_rag.vectorstore.authorized import AuthorizedChunk
 

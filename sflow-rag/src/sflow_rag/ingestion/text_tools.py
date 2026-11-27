@@ -69,12 +69,6 @@ def normalize_spaces(text: str) -> str:
     return " ".join(text.split())
 
 
-def strip_accents(text: str) -> str:
-    """Chữ viết thường, bỏ dấu tiếng Việt (cả "đ") — để so mẫu không phụ thuộc người gõ có dấu hay không."""
-    decomposed = unicodedata.normalize("NFD", text.lower().replace("đ", "d"))
-    return "".join(char for char in decomposed if unicodedata.category(char) != "Mn")
-
-
 TITLE_NOTE = re.compile(r"[\(\[][^\)\]]*[\)\]]")
 """Phần trong ngoặc tròn, ngoặc vuông của tên tài liệu — thường là ghi chú (phạm vi, phiên bản), không phải nội dung."""
 

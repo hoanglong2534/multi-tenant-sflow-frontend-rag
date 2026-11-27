@@ -12,6 +12,8 @@ from psycopg import sql
 from psycopg.rows import class_row, scalar_row
 
 from sflow_rag.common.paging import PageRequest
+from sflow_rag.common.text import contains_pattern
+from sflow_rag.indexing.queue import set_document_status_if_inactive
 from sflow_rag.indexing.store import active_chunk_total, fetch_int
 from sflow_rag.knowledge.schemas import DocumentFilters
 from sflow_rag.tenancy.pools import TenantConnection
@@ -331,8 +333,7 @@ def requeue_failed_file(connection: TenantConnection, file_id: int) -> None:
 
 def mark_waiting_if_inactive(connection: TenantConnection, document_id: int) -> None:
     """Tài liệu chưa có tệp dùng được thì về chờ xử lý; tài liệu đang dùng được giữ nguyên trạng thái."""
-    sql_text = "UPDATE knowledge_documents SET status = 'UPLOADED' WHERE id = %s AND active_file_id IS NULL"
-    connection.execute(sql_text, (document_id,))
+    set_document_status_if_inactive(connection, document_id, "UPLOADED")
 
 
 def delete_document(connection: TenantConnection, document_id: int) -> None:
@@ -348,8 +349,7 @@ def like_pattern(q: str | None) -> str | None:
     """
     if q is None or not q.strip():
         return None
-    escaped = q.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return f"%{escaped}%"
+    return contains_pattern(q.strip())
 
 
 def _filter_params(filters: DocumentFilters) -> dict[str, object]:

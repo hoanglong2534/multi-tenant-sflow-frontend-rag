@@ -12,7 +12,7 @@ from sflow_rag.chat.schemas import (
     SenderType,
     TicketRef,
 )
-from sflow_rag.ingestion.text_tools import strip_accents
+from sflow_rag.common.text import strip_accents
 from sflow_rag.vectorstore.authorized import AuthorizedChunk
 
 EXCERPT_MAX_CHARS = 1500

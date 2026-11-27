@@ -34,11 +34,6 @@ RETURNING f.id AS file_id, f.document_id, f.generation, f.file_name, f.file_type
 """
 """Nhận tệp chờ lâu nhất đã tới lượt; dòng đang bị luồng khác khoá thì bỏ qua, lấy dòng kế."""
 
-MARK_DOCUMENT_PROCESSING_SQL = """
-UPDATE knowledge_documents SET status = 'PROCESSING' WHERE id = %s AND active_file_id IS NULL
-"""
-"""Tài liệu chưa có tệp dùng được thì đổi trạng thái theo tệp; tài liệu đang thay tệp vẫn giữ trạng thái dùng được."""
-
 REQUEUE_SQL = """
 UPDATE knowledge_files
 SET status = CASE WHEN attempt_count >= %(max)s THEN 'FAILED' ELSE 'UPLOADED' END,
@@ -87,7 +82,7 @@ def claim_next(connection: TenantConnection) -> IndexJob | None:
         job = cursor.execute(CLAIM_SQL).fetchone()
     if job is None:
         return None
-    connection.execute(MARK_DOCUMENT_PROCESSING_SQL, (job.document_id,))
+    set_document_status_if_inactive(connection, job.document_id, "PROCESSING")
     return replace(job, file_type=FileType(job.file_type))  # cột lưu chuỗi, đổi về kiểu liệt kê
 
 
@@ -129,3 +124,10 @@ def _close(
     connection.execute(CLOSE_RUNS_SQL, run_params)
     document_params = {"status": document_status, "document_ids": [item.document_id for item in files]}
     connection.execute(SET_DOCUMENTS_SQL, document_params)
+
+
+def set_document_status_if_inactive(connection: TenantConnection, document_id: int, status: str) -> None:
+    """Đổi trạng thái tài liệu theo tệp đang xử lý — chỉ khi tài liệu chưa có tệp dùng được; tài liệu đang thay tệp
+    vẫn giữ trạng thái dùng được."""
+    sql = "UPDATE knowledge_documents SET status = %s WHERE id = %s AND active_file_id IS NULL"
+    connection.execute(sql, (status, document_id))

@@ -9,7 +9,7 @@ lại bằng lời khác.
 
 import re
 
-from sflow_rag.ingestion.text_tools import strip_accents
+from sflow_rag.common.text import strip_accents
 
 MARK_GROUP = re.compile(r"(?:\[\d{1,3}\][ \t]*,?[ \t]*)*\[\d{1,3}\]")
 """Một cụm dấu trích dẫn liền nhau, ví dụ `[1]`, `[1][3]`, `[1], [2]`."""

@@ -7,11 +7,12 @@ import pytest
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen.canvas import Canvas
 
+from sflow_rag.common.text import strip_accents
 from sflow_rag.ingestion.extract.pdf_reader import read_pdf
 from sflow_rag.ingestion.flagger import looks_like_instruction
 from sflow_rag.ingestion.headings import heading_rank
 from sflow_rag.ingestion.model import BlockKind
-from sflow_rag.ingestion.text_tools import decode_text, embedding_title, strip_accents
+from sflow_rag.ingestion.text_tools import decode_text, embedding_title
 
 LINE_HEIGHT = 14
 """Khoảng cách dòng khi vẽ PDF thử, tính bằng điểm."""

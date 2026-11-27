@@ -11,7 +11,7 @@ from datetime import timedelta
 from pgvector import Vector
 from psycopg.rows import class_row, scalar_row
 
-from sflow_rag.indexing.queue import IndexJob
+from sflow_rag.indexing.queue import IndexJob, set_document_status_if_inactive
 from sflow_rag.ingestion.model import Chunk, FailureReason, IndexStage
 from sflow_rag.tenancy.pools import TenantConnection
 
@@ -197,7 +197,7 @@ def schedule_retry(
         WHERE id = %s
     """
     connection.execute(file_sql, (stage, delay, detail[:MAX_ERROR_DETAIL_CHARS], job.file_id))
-    _set_document_status_if_inactive(connection, job.document_id, "UPLOADED")
+    set_document_status_if_inactive(connection, job.document_id, "UPLOADED")
 
 
 def mark_failed(
@@ -218,9 +218,4 @@ def mark_failed(
     """
     values = (reason, stage, detail[:MAX_ERROR_DETAIL_CHARS], chunk_count, job.file_id)
     connection.execute(file_sql, values)
-    _set_document_status_if_inactive(connection, job.document_id, "FAILED")
-
-
-def _set_document_status_if_inactive(connection: TenantConnection, document_id: int, status: str) -> None:
-    sql = "UPDATE knowledge_documents SET status = %s WHERE id = %s AND active_file_id IS NULL"
-    connection.execute(sql, (status, document_id))
+    set_document_status_if_inactive(connection, job.document_id, "FAILED")

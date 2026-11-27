@@ -13,8 +13,8 @@ from psycopg.rows import class_row
 from psycopg.types.json import Jsonb
 
 from sflow_rag.common.paging import PageRequest
+from sflow_rag.common.text import contains_pattern, strip_accents
 from sflow_rag.indexing.store import fetch_int
-from sflow_rag.ingestion.text_tools import strip_accents
 from sflow_rag.tenancy.pools import TenantConnection
 
 MESSAGE_COLUMNS = """
@@ -369,5 +369,4 @@ def find_source_document(connection: TenantConnection, document_id: int) -> Sour
 
 def like_pattern(q: str) -> str:
     """Mẫu `LIKE` không phân biệt hoa thường, dấu: thoát ký tự đặc biệt rồi bọc `%…%`. CSDL bỏ dấu phía cột."""
-    escaped = strip_accents(q.strip()).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return f"%{escaped}%"
+    return contains_pattern(strip_accents(q.strip()))
