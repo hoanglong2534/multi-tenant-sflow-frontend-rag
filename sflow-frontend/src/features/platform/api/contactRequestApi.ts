@@ -1,6 +1,6 @@
 /**
  * Cổng yêu cầu tư vấn ở khu quản trị nền tảng: xem danh sách khách để lại thông tin trên trang giới thiệu, đổi trạng thái,
- * ghi chú, gắn doanh nghiệp đã tạo. Tài liệu API chưa có các điểm cuối này — giao diện làm thêm, chờ duyệt (EP-03-59).
+ * ghi chú, gắn doanh nghiệp đã tạo. Nhóm điểm cuối bổ sung do giao diện làm thêm.
  */
 import type { Page } from '@/lib/api/pagination';
 import { selectAdapter } from '@/lib/api/selectAdapter';

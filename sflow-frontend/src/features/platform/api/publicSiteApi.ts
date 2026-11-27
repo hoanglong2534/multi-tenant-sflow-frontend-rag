@@ -1,6 +1,6 @@
 /**
  * Cổng của trang giới thiệu công khai: bảng giá các gói đang bán và form đăng ký tư vấn. Không đăng nhập, không mã đăng nhập.
- * Tài liệu API chưa có hai điểm cuối này — giao diện làm thêm, chờ duyệt (EP-03-57).
+ * Hai điểm cuối bổ sung do giao diện làm thêm.
  */
 import { selectAdapter } from '@/lib/api/selectAdapter';
 

@@ -1,6 +1,6 @@
 /**
  * Xuất danh sách doanh nghiệp ra tệp Excel ở trình duyệt: lấy lần lượt từng trang của đúng bộ lọc đang áp rồi dựng tệp
- * .xlsx. Máy chủ chưa có điểm cuối xuất cho danh sách này nên giao diện tự dựng (EP-03-08).
+ * .xlsx. Máy chủ chưa có điểm cuối xuất cho danh sách này nên giao diện tự dựng.
  */
 import type { TFunction } from 'i18next';
 

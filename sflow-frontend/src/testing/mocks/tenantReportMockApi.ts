@@ -194,7 +194,7 @@ function configWarningsBlock(db: TenantDb, tenant: MockTenant, user: MockUser): 
 
 /**
  * Phạm vi báo cáo của người gọi. Xem mọi đơn → toàn doanh nghiệp; xem đơn đơn vị và đang làm trưởng → các đơn vị đó; không
- * thì 403 — tài liệu API cho người chỉ xem đơn của mình thấy đơn của mình, màn hình chặn hẳn (SCR-59).
+ * thì 403 — người chỉ xem được đơn của mình bị chặn hẳn khỏi màn báo cáo.
  */
 function reportScope(endpoint: EndpointCode, db: TenantDb, user: MockUser, departmentIds: number[] | undefined): { tickets: MockTicket[]; scope: TicketReport['scope'] } {
   const granted = permissionsOf(db, user);

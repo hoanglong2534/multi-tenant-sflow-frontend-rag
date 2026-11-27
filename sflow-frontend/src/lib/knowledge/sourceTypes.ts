@@ -16,7 +16,7 @@ export interface KnowledgeExcerpt {
   chunkSeq: number;
   /**
    * Thế hệ tệp của tài liệu lúc trích — tài liệu đã thay tệp khác thì đoạn trích cũ không còn mở được bản gốc.
-   * Tài liệu API chưa có trường này — giao diện tự thêm, đang chờ duyệt (EP-11-17).
+   * Trường bổ sung mà giao diện cần máy chủ trả thêm.
    */
   fileGeneration: number;
   /** Vị trí trong tài liệu, ví dụ "Chương II › Điều 5" hay "Trang tính 1 › Dòng 2–51"; `null` khi không xác định được. */
@@ -37,7 +37,7 @@ export interface KnowledgeSource extends KnowledgeExcerpt {
 
 /**
  * Tình trạng hiện tại của tài liệu nguồn, kiểm lại mỗi lần mở popup nguồn: còn mở được không và phạm vi được đọc.
- * Tài liệu API chưa có điểm cuối này — giao diện tự đặt mã tạm, đang chờ duyệt (EP-11-23).
+ * Mã điểm cuối là mã tạm do giao diện tự đặt.
  */
 export interface SourceAvailability {
   /** `false` khi tài liệu đã bị xoá, đã thay bản khác, chưa dùng được, hoặc người xem không còn quyền đọc. */

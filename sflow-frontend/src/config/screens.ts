@@ -1,5 +1,5 @@
 /**
- * Danh mục 65 màn hình (63 màn của tài liệu đặc tả, thêm trang giới thiệu và màn yêu cầu tư vấn) — một nguồn cho tuyến,
+ * Danh mục 65 màn hình (kể cả trang giới thiệu và màn yêu cầu tư vấn) — một nguồn cho tuyến,
  * menu và mọi liên kết chéo. Khoá là mã màn `SCR-xx`; tên màn hai ngôn ngữ ở khoá dịch `common:screens.SCR-xx`
  * (nằm trong tệp dịch nạp sẵn, vì menu và thanh trên cần tên của mọi màn).
  * Không viết chuỗi đường dẫn rải rác trong feature: dựng bằng `pathOf()`.
@@ -7,8 +7,8 @@
  * - `routes`: một màn có thể có nhiều tuyến (tạo mới / sửa; biến thể nền tảng / doanh nghiệp của quên, đặt lại mật khẩu).
  *   Cây `public` dùng đường dẫn tuyệt đối; cây `admin` gắn sau `/admin`, cây `tenant` gắn sau `/t/:tenantCode`.
  * - `access`: điều kiện HIỂN THỊ ở trình duyệt — chỉ để trải nghiệm, thẩm quyền ở máy chủ.
- *   `anyOf` theo ma trận phân quyền của tài liệu đặc tả; `tenantAdmin` cho hai chỗ kiểm theo vai trò; `module` theo gói dịch vụ.
- * - Đường dẫn chi tiết từng màn do tầng giao diện tự đặt — tài liệu chỉ chốt tiền tố, chờ người dùng duyệt.
+ *   `anyOf` là các mã quyền, có một trong số đó là được vào; `tenantAdmin` cho hai chỗ kiểm theo vai trò; `module` theo gói dịch vụ.
+ * - Đường dẫn chi tiết từng màn do tầng giao diện tự đặt; chỉ tiền tố `/admin`, `/t/:tenantCode` là cố định.
  */
 import type { ModuleCode } from './modules';
 import type { PermissionCode } from './permissions';
@@ -156,7 +156,7 @@ export const SCREENS = {
     routes: [ten('forms/new'), ten('forms/:formId')],
     access: { anyOf: ['FORM_VIEW', 'FORM_CREATE', 'FORM_EDIT'] },
   },
-  // Người chỉ có quyền xem mẫu đơn vẫn mở được trình dựng ở chế độ chỉ đọc (SCR-42)
+  // Người chỉ có quyền xem mẫu đơn vẫn mở được trình dựng ở chế độ chỉ đọc
   'SCR-42': { routes: [ten('forms/:formId/builder')], access: { anyOf: ['FORM_VIEW', 'FORM_EDIT'] } },
   'SCR-43': { routes: [ten('forms/:formId/preview')], access: { anyOf: ['FORM_VIEW'] } },
   'SCR-44': { routes: [ten('forms/:formId/versions')], access: { anyOf: ['FORM_VIEW'] } },
@@ -261,10 +261,10 @@ export const SCREENS = {
     menu: { tenant: { group: 'assistant', order: 5 } },
   },
 
-  // ─── Làm thêm so với tài liệu đặc tả: cửa vào cho doanh nghiệp chưa dùng dịch vụ ───
-  // Trang giới thiệu ở `/` khi chưa đăng nhập: bảng giá, ô nhập mã doanh nghiệp, form đăng ký tư vấn (SCR-70)
+  // ─── Cửa vào cho doanh nghiệp chưa dùng dịch vụ ───
+  // Trang giới thiệu ở `/` khi chưa đăng nhập: bảng giá, ô nhập mã doanh nghiệp, form đăng ký tư vấn
   'SCR-70': { routes: [pub('/')], mobile: true },
-  // Quản trị nền tảng xem khách để lại thông tin, tạo doanh nghiệp từ đó (SCR-71)
+  // Quản trị nền tảng xem khách để lại thông tin, tạo doanh nghiệp từ đó
   'SCR-71': { routes: [adm('contact-requests')], menu: { admin: { group: 'tenants', order: 2 } } },
 } as const satisfies Record<string, Omit<ScreenDef, 'code'>>;
 

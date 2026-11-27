@@ -29,8 +29,8 @@ export interface DelegationRow {
 }
 
 /**
- * Uỷ quyền của người đang đăng nhập: do mình khai và người khác giao cho mình. Tài liệu API chỉ trả uỷ quyền do chính mình
- * khai — giao diện cần thêm khối "người khác uỷ quyền cho tôi" (EP-08-37).
+ * Uỷ quyền của người đang đăng nhập: do mình khai và người khác giao cho mình. Khối "người khác uỷ quyền
+ * cho tôi" là phần bổ sung giao diện cần máy chủ trả thêm.
  */
 export interface DelegationOverview {
   /** Uỷ quyền mình đã khai. */

@@ -1,5 +1,5 @@
 /**
- * Kiểu dữ liệu của phần vận hành nền tảng, viết tay theo tài liệu API: giám sát mức sử dụng,
+ * Kiểu dữ liệu của phần vận hành nền tảng, viết tay theo JSON máy chủ trả: giám sát mức sử dụng,
  * sao lưu và phục hồi, nhật ký nền tảng, tài khoản quản trị nền tảng.
  */
 import type { Page, PageQuery } from '@/lib/api/pagination';
@@ -63,7 +63,7 @@ export interface UsageFilter {
 /** Truy vấn một trang bảng giám sát. `sort` nhận `maxPercent`, `tenantName` hoặc tên một hạn mức, kèm `,asc|desc`. */
 export interface UsageQuery extends UsageFilter, Pick<PageQuery, 'page' | 'size' | 'sort'> {}
 
-/** Một trang bảng giám sát kèm số đếm chân bảng — máy chủ trả `summary` trong `meta`; tài liệu API chưa có, giao diện tự thêm, chờ duyệt (EP-03-32). */
+/** Một trang bảng giám sát kèm số đếm chân bảng — máy chủ trả `summary` trong `meta` (phần bổ sung giao diện cần). */
 export interface UsagePage extends Page<UsageRow> {
   /** Số đếm chân bảng. Không có khi máy chủ chưa trả khối này. */
   summary?: UsageSummary;
@@ -91,7 +91,7 @@ export interface BackupRow {
   createdBy: { id: number; fullName: string } | null;
 }
 
-/** Số liệu tóm tắt một CSDL cho bảng so sánh ở popup xác nhận phục hồi. Tài liệu API chưa trả — giao diện tự thêm, chờ duyệt (EP-03-40). */
+/** Số liệu tóm tắt một CSDL cho bảng so sánh ở popup xác nhận phục hồi. Trường bổ sung mà giao diện cần máy chủ trả thêm. */
 export interface DataSummary {
   /** Số người dùng. */
   users: number;

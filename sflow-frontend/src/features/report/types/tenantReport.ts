@@ -121,7 +121,7 @@ export interface TenantDashboard {
     /** 5 đơn quá hạn lâu nhất. */
     overdueTickets: DashboardOverdueTicket[];
   };
-  /** Toàn doanh nghiệp — khi có quyền xem mọi đơn; mỗi thẻ thêm điều kiện quyền riêng, tài liệu API chưa nói (EP-10-06). */
+  /** Toàn doanh nghiệp — khi có quyền xem mọi đơn; mỗi thẻ còn có điều kiện quyền riêng. */
   tenant?: {
     /** Nhân viên trên hạn mức — quyền xem người dùng. */
     users?: UsedOfLimit;
@@ -140,7 +140,7 @@ export interface TenantDashboard {
     workflowsMissingRule: { workflowId: number; workflowName: string }[];
     /** Hạn mức đã vượt. */
     quotaExceeded: { key: QuotaKey; used: number; limit: number }[];
-    /** Việc thiết lập ban đầu — giao diện chỉ hiện khi còn việc chưa làm. Tài liệu API chưa có (EP-10-06). */
+    /** Việc thiết lập ban đầu — giao diện chỉ hiện khi còn việc chưa làm. Trường bổ sung mà giao diện cần máy chủ trả thêm. */
     setup: SetupTask[];
   };
   /** `true` khi người xem mở được hai trang báo cáo doanh nghiệp. */
@@ -157,7 +157,7 @@ export interface TicketReportQuery {
   departmentId?: number[];
   /** Lĩnh vực. */
   categoryId?: number[];
-  /** Mã mẫu đơn — gom mọi phiên bản cùng mã. Tài liệu API nhận một mã; giao diện gửi lặp (EP-10-07). */
+  /** Mã mẫu đơn — gom mọi phiên bản cùng mã. Giao diện gửi lặp tham số khi chọn nhiều mã. */
   formCode?: string[];
   /** Trạng thái đơn. */
   status?: TicketStatus[];
@@ -197,7 +197,7 @@ export interface TicketReportFormRow {
   avgHours: number | null;
 }
 
-/** Lựa chọn của các ô lọc lĩnh vực, mẫu đơn — trong phạm vi người xem. Tài liệu API chưa có (EP-10-07). */
+/** Lựa chọn của các ô lọc lĩnh vực, mẫu đơn — trong phạm vi người xem. Phần bổ sung giao diện cần máy chủ trả thêm. */
 export interface TicketReportOptions {
   /** Lĩnh vực. */
   categories: { id: number; name: string }[];

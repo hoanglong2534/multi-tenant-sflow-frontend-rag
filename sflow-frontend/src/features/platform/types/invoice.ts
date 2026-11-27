@@ -78,7 +78,7 @@ export interface InvoiceListQuery extends PageQuery {
   overdueOnly?: boolean;
 }
 
-/** Một trang hoá đơn kèm số tổng hợp cho 4 thẻ — máy chủ trả `summary` trong `meta`; tài liệu API chưa có, giao diện tự thêm, chờ duyệt (EP-03-24). */
+/** Một trang hoá đơn kèm số tổng hợp cho 4 thẻ — máy chủ trả `summary` trong `meta` (phần bổ sung giao diện cần). */
 export interface InvoicePage extends Page<InvoiceListItem> {
   /** Số tổng hợp theo bộ lọc. Không có khi máy chủ chưa trả khối này. */
   summary?: InvoiceSummary;
@@ -138,7 +138,7 @@ export interface InvoiceCreateResult {
   mailSent: boolean;
   /**
    * Địa chỉ thư đã nhận hoá đơn, hiện trong câu báo "Đã lập hoá đơn … Thư … đã gửi tới …".
-   * Tài liệu API chưa có trường này — giao diện tự thêm, đang chờ duyệt (EP-03-25).
+   * Trường bổ sung mà giao diện cần máy chủ trả thêm.
    */
   mailTo: string;
 }
@@ -147,7 +147,7 @@ export interface InvoiceCreateResult {
 export interface InvoiceMailResult {
   /**
    * Địa chỉ thư đã nhận, hiện trong câu báo "Đã gửi lại thư thanh toán tới …".
-   * Tài liệu API chưa có trường này — giao diện tự thêm, đang chờ duyệt (EP-03-28).
+   * Trường bổ sung mà giao diện cần máy chủ trả thêm.
    */
   mailTo: string;
 }

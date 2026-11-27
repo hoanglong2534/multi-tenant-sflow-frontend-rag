@@ -15,7 +15,7 @@ import { SHARED_SCREENS } from './sharedRoutes';
 /**
  * Các màn của khu quản trị nền tảng (`/admin/...`, quản trị viên nền tảng). Mỗi chuỗi `SCR-xx` là mã của một màn hình;
  * tên màn, đường dẫn, quyền, menu của mã đó khai ở `config/screens.ts`.
- * Vắng trang thanh toán hoá đơn và trang kết quả thanh toán (SCR-19, SCR-20): doanh nghiệp mở chúng từ thư báo hoá đơn,
+ * Vắng trang thanh toán hoá đơn và trang kết quả thanh toán: doanh nghiệp mở chúng từ thư báo hoá đơn,
  * không cần đăng nhập, nên thuộc nhóm công khai (publicRoutes.tsx). Cuối danh sách là các màn dùng chung hai khu.
  */
 const ADMIN_SCREENS = [

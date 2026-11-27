@@ -1,7 +1,7 @@
 /**
  * Tệp token tập trung — nơi DUY NHẤT trong mã nguồn được viết mã màu, cỡ chữ, kích thước khung.
  *
- * Giá trị rút từ tệp Figma mẫu `DATN`: Figma quyết phần THỊ GIÁC; nội dung và hành vi theo tài liệu đặc tả.
+ * Giá trị rút từ tệp Figma mẫu `DATN`: Figma chỉ quyết phần THỊ GIÁC, không quyết nội dung và hành vi.
  *
  * Màu chủ đạo ở đây chỉ là MẶC ĐỊNH CỦA NỀN TẢNG. Doanh nghiệp đổi được ở trang Nhận diện doanh nghiệp; màu đó
  * đi vào ConfigProvider qua `buildTheme()` ở tenantTheme.ts.

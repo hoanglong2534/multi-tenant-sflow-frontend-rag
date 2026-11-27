@@ -103,7 +103,7 @@ export const knowledgeSourceMockApi: KnowledgeSourceApi = {
     const { db, user } = session('EP-11-08', 'KNOWLEDGE_MANAGE', 'KNOWLEDGE_QUERY');
     const document = db.knowledgeDocuments.find((candidate) => candidate.id === documentId);
     if (!document) fail('EP-11-08', 404, 'MSG-32');
-    // Người chỉ có quyền hỏi tải được tài liệu trong phạm vi đọc của mình; ngoài phạm vi → 403 như tài liệu API
+    // Người chỉ có quyền hỏi tải được tài liệu trong phạm vi đọc của mình; ngoài phạm vi → 403 như máy chủ thật
     if (!canReadDocument(db, user, document)) fail('EP-11-08', 403, 'MSG-30');
     return downloadContent(db, document);
   },

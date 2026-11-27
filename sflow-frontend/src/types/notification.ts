@@ -1,5 +1,5 @@
 /**
- * Kiểu dữ liệu thông báo và cảnh báo nền tảng, viết tay theo tài liệu API.
+ * Kiểu dữ liệu thông báo và cảnh báo nền tảng, viết tay theo JSON máy chủ trả.
  * Dùng chung vì chuông ở khung trang (components/layout) và trang Trung tâm thông báo (features/notification) đọc cùng nguồn.
  */
 import type { PageQuery } from '@/lib/api/pagination';

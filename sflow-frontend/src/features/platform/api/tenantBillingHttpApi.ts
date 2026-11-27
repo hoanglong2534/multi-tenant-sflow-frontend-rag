@@ -10,8 +10,8 @@ import type { TenantBillingApi } from './tenantBillingApi';
 /** Bộ điều hợp HTTP của cổng hoá đơn phía tenant — gọi máy chủ thật. */
 export const tenantBillingHttpApi: TenantBillingApi = {
   async getOverview() {
-    // Tài liệu API chưa có điểm cuối cho phần đầu trang (gói, hạn sử dụng) → lấy kèm trong `meta` của danh sách kỳ
-    // hợp đồng; giao diện tự thêm, chờ duyệt (EP-03-50)
+    // Không có điểm cuối riêng cho phần đầu trang (gói, hạn sử dụng) → lấy kèm trong `meta` của danh sách kỳ
+    // hợp đồng
     const page = await http.getPage<TenantSubscription>('EP-03-50', apiPaths.tenantDirect('/billing/subscriptions'), {
       params: toPageParams({ page: 0, size: 1 }),
     });

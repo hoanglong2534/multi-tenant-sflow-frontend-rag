@@ -1,7 +1,7 @@
 /**
  * Trang Yêu cầu tư vấn của quản trị nền tảng: bảng các khách để lại thông tin ở trang giới thiệu (mới gửi trước), lọc theo
  * trạng thái, tìm theo công ty, người liên hệ, thư, điện thoại; bấm một dòng mở ngăn kéo để ghi chú, đổi trạng thái hoặc
- * tạo doanh nghiệp. Tài liệu đặc tả chưa có màn này — giao diện làm thêm (SCR-71).
+ * tạo doanh nghiệp.
  */
 import { Button, Flex, Select, theme, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';

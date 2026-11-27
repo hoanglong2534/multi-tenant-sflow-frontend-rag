@@ -85,18 +85,18 @@ export interface FormRow {
   publishedVersion: number | null;
   /**
    * Khoá bản đang dùng — nút Thu hồi cần khoá này khi dòng đang là bản nháp phiên bản mới; `null` khi chưa có bản đang dùng.
-   * Tài liệu API chưa có trường này — giao diện tự thêm (EP-06-06).
+   * Trường bổ sung mà giao diện cần máy chủ trả thêm.
    */
   publishedId: number | null;
   /** `true` khi mã đang có bản nháp (phiên bản mới đang soạn). */
   hasDraft: boolean;
-  /** Số trường của phiên bản mới nhất. Tài liệu API chưa có trường này — giao diện tự thêm (EP-06-06). */
+  /** Số trường của phiên bản mới nhất. Trường bổ sung mà giao diện cần máy chủ trả thêm. */
   fieldCount: number;
   /** Số đơn đã tạo, cộng mọi phiên bản của mã. */
   ticketCount: number;
   /**
-   * Số đơn đang chạy (chờ xử lý, chờ hiệu chỉnh) của mọi phiên bản — hiện ở hộp thu hồi mẫu đơn. Tài liệu API chưa có
-   * trường này — giao diện tự thêm (EP-06-06).
+   * Số đơn đang chạy (chờ xử lý, chờ hiệu chỉnh) của mọi phiên bản — hiện ở hộp thu hồi mẫu đơn.
+   * Trường bổ sung mà giao diện cần máy chủ trả thêm.
    */
   runningTicketCount: number;
   /** Người tạo phiên bản; `null` khi tài khoản đã bị ẩn danh. */
@@ -129,7 +129,7 @@ export interface FormQuota {
 
 /**
  * Một trang bảng mẫu đơn kèm hạn mức.
- * Tài liệu API chưa trả hạn mức ở danh sách — giao diện tự thêm `meta.quota` để hiện "N/M đã xuất bản" (EP-06-06).
+ * Hạn mức đi kèm trong `meta.quota` để hiện "N/M đã xuất bản" — phần bổ sung giao diện cần máy chủ trả thêm.
  */
 export interface FormPage extends Page<FormRow> {
   /** Số mẫu đơn đang dùng trên hạn mức. Không có khi máy chủ chưa trả khối này. */
@@ -146,8 +146,8 @@ export interface FormWorkflow extends WorkflowRef {
 
 /**
  * Một phiên bản mẫu đơn kèm các trường đúng như lúc phiên bản đó được lưu.
- * Tài liệu API chưa có `latestVersionId`, `versionCount`, `publishedVersion`, `ticketCountOfCode`, số bước của quy trình —
- * giao diện tự thêm để hiện dải "đang được dùng" và chuyển sang bản mới nhất mà không gọi thêm (EP-06-07).
+ * `latestVersionId`, `versionCount`, `publishedVersion`, `ticketCountOfCode`, số bước của quy trình là phần bổ sung giao
+ * diện cần để hiện dải "đang được dùng" và chuyển sang bản mới nhất mà không gọi thêm.
  */
 export interface FormDetail {
   /** Khoá phiên bản. */
@@ -222,7 +222,7 @@ export interface MissingCondition {
   stepName: string;
   /** Mã trường mẫu đơn còn thiếu. */
   fieldKey: string;
-  /** Điều kiện đầy đủ. Tài liệu API chỉ trả `fieldKey` — giao diện tự thêm để hiện cả vế điều kiện (EP-06-11). */
+  /** Điều kiện đầy đủ (không chỉ `fieldKey`) — giao diện cần để hiện cả vế điều kiện. */
   condition: ConditionRef;
 }
 
@@ -253,7 +253,7 @@ export interface FieldReference {
   workflowId: number;
   /** Tên quy trình. */
   workflowName: string;
-  /** Khoá bước chứa điều kiện. Tài liệu API chưa có — giao diện cần để mở đúng trang điều kiện của bước (EP-06-13). */
+  /** Khoá bước chứa điều kiện — giao diện cần để mở đúng trang điều kiện của bước. */
   stepId: number;
   /** Thứ tự bước. */
   stepOrder: number;
@@ -304,9 +304,9 @@ export interface FormVersion {
   workflowName: string | null;
   /** Thời điểm tạo phiên bản, chuỗi ISO 8601. */
   createdAt: string;
-  /** Người tạo. Tài liệu API chưa có — giao diện tự thêm (EP-06-18). */
+  /** Người tạo. Trường bổ sung mà giao diện cần máy chủ trả thêm. */
   createdBy: PersonRef | null;
-  /** Số trường. Tài liệu API chưa có — giao diện tự thêm (EP-06-18). */
+  /** Số trường. Trường bổ sung mà giao diện cần máy chủ trả thêm. */
   fieldCount: number;
   /** Số đơn neo vào phiên bản; không có khi người xem không được xem mọi đơn. */
   ticketCount?: number;

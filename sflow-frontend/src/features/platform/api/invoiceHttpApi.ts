@@ -35,7 +35,7 @@ function toInvoiceParams({ status, tenantId, issueFrom, issueTo, overdueOnly, ..
 export const invoiceHttpApi: InvoiceApi = {
   async listInvoices(query) {
     const page = await http.getPage<InvoiceListItem>('EP-03-24', apiPaths.admin('/invoices'), { params: toInvoiceParams(query) });
-    // Số tổng hợp của 4 thẻ đi kèm trong `meta` — tài liệu API chưa có, giao diện tự thêm, chờ duyệt (EP-03-24)
+    // Số tổng hợp của 4 thẻ đi kèm trong `meta` — phần bổ sung giao diện cần máy chủ trả thêm
     const meta = page.meta as PageMeta & { summary?: InvoiceSummary | null };
     return { ...page, summary: meta.summary ?? undefined };
   },

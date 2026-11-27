@@ -2,7 +2,7 @@
  * Bộ điều hợp MOCK của cổng hoá đơn phía quản trị nền tảng — cùng giao diện InvoiceApi, cùng hành vi máy chủ thật:
  * mỗi kỳ hợp đồng tối đa một hoá đơn chưa huỷ (422) · thao tác sai trạng thái → 409 · dịch vụ thư lỗi khi lập hoá đơn →
  * vẫn lập, `mailSent: false` · đánh dấu đã thu đẩy hạn sử dụng như khi cổng báo thanh toán thành công.
- * Thêm so với tài liệu API: khối `summary` cho 4 thẻ, bộ lọc `overdueOnly`, `mailTo` trong kết quả gửi thư — chờ duyệt (EP-03-24).
+ * Phần bổ sung giao diện cần: khối `summary` cho 4 thẻ, bộ lọc `overdueOnly`, `mailTo` trong kết quả gửi thư.
  */
 import type { InvoiceApi } from '@/features/platform/api/invoiceApi';
 import type { InvoiceDetail, InvoiceListItem, InvoiceListQuery, InvoiceSummary } from '@/features/platform/types/invoice';
@@ -250,7 +250,7 @@ export const invoiceMockApi: InvoiceApi = {
     const text = requireText('EP-03-29', 'reason', reason);
     if (!OPEN_STATUSES.includes(invoice.status)) failWrongStatus('EP-03-29', invoice);
     invoice.status = 'CANCELLED';
-    // Tài liệu CSDL chưa có loại thao tác cho huỷ hoá đơn — mock ghi `INVOICE_CANCEL` để giữ lý do, chờ duyệt (EP-03-29)
+    // Chưa có loại thao tác riêng cho huỷ hoá đơn — mock ghi `INVOICE_CANCEL` để giữ lý do
     audit(admin, 'INVOICE_CANCEL', invoice, text);
     saveDb();
   },

@@ -92,5 +92,5 @@ export const PAGES: Record<Exclude<ScreenCode, 'SCR-08'>, LazyPage> = {
   'SCR-71': lazyPage(() => import('@/features/platform/pages/ContactRequestListPage'), 'ContactRequestListPage', NS.platform),
 };
 
-/** Trang chặn thông báo xử lý dữ liệu cá nhân ở lần đăng nhập đầu — tài liệu đặc tả chưa cấp mã màn cho trang này. */
+/** Trang chặn thông báo xử lý dữ liệu cá nhân ở lần đăng nhập đầu — trang này không có mã màn riêng. */
 export const PrivacyNoticePage = lazyPage(() => import('@/features/auth/pages/PrivacyNoticePage'), 'PrivacyNoticePage');

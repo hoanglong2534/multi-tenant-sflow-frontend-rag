@@ -2,7 +2,6 @@
  * Trang giới thiệu công khai ở `/` khi chưa đăng nhập — cửa vào cho doanh nghiệp chưa dùng dịch vụ: lợi ích, so sánh trước /
  * sau, demo sản phẩm tương tác bằng dữ liệu giả, ba bước sử dụng, tính năng, ví dụ theo phòng ban, bảng giá, hỏi đáp và form
  * đăng ký tư vấn. Nút "Đăng nhập" trên đầu trang mở hộp nhập mã doanh nghiệp.
- * Tài liệu đặc tả chưa có trang này — giao diện làm thêm (SCR-70).
  */
 import { Form, theme } from 'antd';
 import { useCallback, useState, type CSSProperties } from 'react';

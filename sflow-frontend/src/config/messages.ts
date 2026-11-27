@@ -1,5 +1,5 @@
 /**
- * Kho mã thông báo — 116 mã `MSG-*` của tài liệu đặc tả, kèm KIỂU HIỂN THỊ của từng mã:
+ * Kho mã thông báo — 116 mã `MSG-*` dùng chung toàn giao diện, kèm KIỂU HIỂN THỊ của từng mã:
  *   success  — dải xanh, tự ẩn sau 4 giây
  *   warning  — dải vàng, người dùng tự đóng
  *   error    — dải đỏ, người dùng tự đóng
@@ -8,7 +8,7 @@
  *
  * Dãy số có ngắt quãng là CỐ Ý: mỗi nhóm chừa khoảng trống, vài mã đã loại. Mã không tái sử dụng.
  * Nội dung hai ngôn ngữ ở src/locales/{vi,en}/common.json, khoá `msg.<mã>`.
- * Danh sách phải khớp kho câu báo của tài liệu đặc tả — sửa tài liệu trước rồi mới sửa ở đây.
+ * Thêm hoặc đổi mã thì sửa cả hai tệp dịch cho khớp.
  */
 /** Cách hiện một câu báo: dải xanh, dải vàng, dải đỏ, hộp thoại, hoặc ngay dưới ô nhập. */
 type MessageKind = 'success' | 'warning' | 'error' | 'block' | 'inline';

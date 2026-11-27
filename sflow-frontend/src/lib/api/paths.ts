@@ -1,6 +1,6 @@
 /**
  * Các nhóm tiền tố đường dẫn API và cách nhận ra điểm cuối công khai. Mọi bộ điều hợp HTTP dựng URL qua đây.
- * Hai nhóm `platformReports`, `tenantDirect` theo đường máy chủ đang mở, khác tài liệu API.
+ * Hai nhóm `platformReports`, `tenantDirect` theo đường máy chủ đang mở, khác khuôn chung.
  */
 
 /** Hàm dựng đường dẫn API theo nhóm — không viết chuỗi đường dẫn rải rác. */
@@ -8,8 +8,7 @@ export const apiPaths = {
   /** Phạm vi nền tảng — Master DB */
   admin: (path: string) => `/api/admin${path}`,
   /**
-   * Báo cáo nền tảng. Máy chủ mở dưới `/api/reports/admin` thay cho `/api/admin/reports` — làm khác tài liệu API
-   * (EP-10-01).
+   * Báo cáo nền tảng. Máy chủ mở dưới `/api/reports/admin` thay cho `/api/admin/reports`.
    */
   platformReports: (path: string) => `/api/reports/admin${path}`,
   /** Phạm vi doanh nghiệp — máy chủ lấy mã doanh nghiệp từ mã đăng nhập, KHÔNG từ đường dẫn. */
@@ -19,13 +18,13 @@ export const apiPaths = {
   /** Thanh toán công khai — chỉ tin chữ ký */
   payment: (path: string) => `/api/payment${path}`,
   /**
-   * Trang giới thiệu công khai: bảng giá, form đăng ký tư vấn. Không mã đăng nhập. Tài liệu API chưa có nhóm này — giao
-   * diện làm thêm (EP-03-57).
+   * Trang giới thiệu công khai: bảng giá, form đăng ký tư vấn. Không mã đăng nhập.
+   * Nhóm điểm cuối bổ sung do giao diện làm thêm.
    */
   publicSite: (path: string) => `/api/public${path}`,
   /**
    * Phạm vi doanh nghiệp mà máy chủ mở thẳng dưới `/api`, không qua `/api/t`: cấu trúc tổ chức (`/orgs`), nhật ký,
-   * gói và hoá đơn, báo cáo. Mã doanh nghiệp vẫn lấy từ mã đăng nhập — làm khác tài liệu API (EP-05-38).
+   * gói và hoá đơn, báo cáo. Mã doanh nghiệp vẫn lấy từ mã đăng nhập.
    */
   tenantDirect: (path: string) => `/api${path}`,
 } as const;

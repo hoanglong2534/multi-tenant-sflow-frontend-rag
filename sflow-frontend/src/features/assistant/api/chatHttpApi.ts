@@ -17,12 +17,12 @@ const NEWEST_FIRST = ['createdAt,desc'];
 export const chatHttpApi: ChatApi = {
   listSessions: async ({ from, to, ...page }) => {
     const result = await http.getPage<ChatSessionRow>('EP-11-14', apiPaths.tenant('/ai/sessions'), { params: toPageParams(page, { from, to }) });
-    // Hạn mức lượt hỏi đi trong `meta` — tài liệu API chưa có, giao diện tự thêm, đang chờ duyệt (EP-11-14)
+    // Hạn mức lượt hỏi đi kèm trong `meta` — phần bổ sung giao diện cần máy chủ trả thêm
     const meta = result.meta as PageMeta & { quota?: ChatQuota | null };
     return { ...result, quota: meta.quota ?? undefined };
   },
   createSession: () => http.post<ChatSessionRow>('EP-11-15', apiPaths.tenant('/ai/sessions')),
-  // Đổi tên phiên chưa có điểm cuối trong tài liệu API — giao diện tự đặt mã tạm, đang chờ duyệt (EP-11-24)
+  // Đổi tên phiên — mã điểm cuối là mã tạm do giao diện tự đặt
   renameSession: (id, title) => http.put<ChatSessionRow>('EP-11-24', sessionPath(id), { title }),
   deleteSession: (id) => http.delete<void>('EP-11-16', sessionPath(id)),
   listMessages: (sessionId, page) =>

@@ -1,4 +1,4 @@
-/** Kiểu dữ liệu nhật ký hoạt động của doanh nghiệp, viết tay theo tài liệu API. */
+/** Kiểu dữ liệu nhật ký hoạt động của doanh nghiệp, viết tay theo JSON máy chủ trả. */
 import type { PageQuery } from '@/lib/api/pagination';
 import type { AuditAction } from '@/types/enums';
 
@@ -33,9 +33,8 @@ export interface AuditLogRow {
 }
 
 /**
- * Bộ lọc nhật ký. Khoảng ngày LUÔN gửi tường minh: tài liệu đặc tả màn mặc định 7 ngày còn tài liệu API ghi 30 ngày —
- * giao diện theo đặc tả màn, không dựa vào mặc định của máy chủ. Không có ô tìm kiếm tự do (`q`) dù tài liệu API có;
- * cả hai chỗ đang chờ người dùng duyệt (SCR-38).
+ * Bộ lọc nhật ký. Khoảng ngày LUÔN gửi tường minh (trang mặc định 7 ngày, máy chủ mặc định 30 ngày) —
+ * không dựa vào mặc định của máy chủ. Trang không có ô tìm kiếm tự do (`q`) dù máy chủ nhận tham số này.
  */
 export interface AuditLogFilter {
   /** Ngày đầu, dạng `yyyy-MM-dd` theo giờ Việt Nam. */

@@ -1,4 +1,4 @@
-/** Bộ điều hợp HTTP của uỷ quyền phê duyệt — gọi máy chủ thật theo đúng đường dẫn tài liệu API. */
+/** Bộ điều hợp HTTP của uỷ quyền phê duyệt — gọi máy chủ thật. */
 import { http, isObject, requireShape } from '@/lib/api/http';
 import { apiPaths } from '@/lib/api/paths';
 

@@ -19,8 +19,8 @@ import type {
 import type { TenantApi } from './tenantApi';
 
 /**
- * Chi tiết doanh nghiệp dùng được khi có đủ các khối của năm tab. Máy chủ hiện trả một dòng phẳng thay vì các khối này
- * (EP-03-11) — chặn ở đây để trang báo "Không tải được dữ liệu" thay vì sập.
+ * Chi tiết doanh nghiệp dùng được khi có đủ các khối của năm tab. Máy chủ có lúc trả một dòng phẳng thay vì các khối
+ * này — chặn ở đây để trang báo "Không tải được dữ liệu" thay vì sập.
  */
 function isTenantDetail(value: unknown): boolean {
   return (

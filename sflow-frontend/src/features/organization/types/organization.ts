@@ -79,8 +79,8 @@ export interface DepartmentQuery extends PageQuery {
   /** Chỉ đơn vị ở cấp này. */
   levelId?: number;
   /**
-   * `true` = chỉ đơn vị chưa gán trưởng. Tài liệu API chưa có tham số này — giao diện tự thêm theo bộ lọc của trang
-   * Sơ đồ tổ chức, đang chờ duyệt (EP-05-06).
+   * `true` = chỉ đơn vị chưa gán trưởng, cho bộ lọc của trang Sơ đồ tổ chức. Tham số bổ sung giao diện
+   * gửi thêm.
    */
   withoutManager?: boolean;
 }

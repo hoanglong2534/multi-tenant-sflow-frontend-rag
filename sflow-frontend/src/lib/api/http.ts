@@ -29,8 +29,8 @@ function invalidResponse(endpoint: EndpointCode): AppError {
 }
 
 /**
- * Đưa phần `data` + `meta` của một danh sách về dạng trang chuẩn. Chịu được ba cách máy chủ trả khác tài liệu API:
- * trang bọc hai lớp, `data` rỗng (`null`) khi không có dòng nào, và thiếu `meta` (EP-03-08).
+ * Đưa phần `data` + `meta` của một danh sách về dạng trang chuẩn. Chịu được ba cách máy chủ trả lệch dạng chuẩn:
+ * trang bọc hai lớp, `data` rỗng (`null`) khi không có dòng nào, và thiếu `meta`.
  * `data` là đối tượng khác (ví dụ `{ positions: [...] }`) thì báo lỗi tải — coi là danh sách rỗng sẽ làm trang
  * hiện "chưa có dữ liệu" trong khi máy chủ có trả dòng.
  */

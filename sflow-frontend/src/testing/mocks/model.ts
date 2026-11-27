@@ -57,7 +57,7 @@ export const MOCK_PASSWORD = 'Sflow@2026';
 
 /**
  * Bảy hạn mức của một gói. `null` = không giới hạn.
- * Tài liệu CSDL và tài liệu API mới có 6 cột — trần số đoạn tri thức chưa có cột, đã duyệt giữ (SCR-12).
+ * Trần số đoạn tri thức là hạn mức bổ sung phía giao diện.
  */
 export interface MockPackageQuotas {
   /** Số người dùng tối đa. */
@@ -320,7 +320,7 @@ export interface MasterSequences {
 
 /**
  * Bảng `contact_requests` — khách để lại thông tin trên trang giới thiệu, quản trị nền tảng liên hệ lại rồi tạo doanh
- * nghiệp. Tài liệu CSDL chưa có bảng này — giao diện làm thêm, chờ duyệt.
+ * nghiệp. Bảng bổ sung do giao diện làm thêm.
  */
 export interface MockContactRequest {
   /** Khoá yêu cầu. */
@@ -1070,7 +1070,7 @@ export interface MockKnowledgeDocument {
   replacement: MockKnowledgeReplacement | null;
 }
 
-/** Một lần thử đánh chỉ mục (bảng tiến trình — tài liệu CSDL chưa có). Lần thử có mốc bắt đầu ở tương lai là đang chờ thử lại. */
+/** Một lần thử đánh chỉ mục (bảng tiến trình). Lần thử có mốc bắt đầu ở tương lai là đang chờ thử lại. */
 export interface MockKnowledgeRun {
   /** Khoá lần thử. */
   id: number;
@@ -1138,13 +1138,13 @@ export interface MockChatMessage {
   functionCalled: AssistantFunction | null;
   /** Đánh giá; `null` khi chưa đánh giá. */
   rating: MessageRating | null;
-  /** Loại câu trả lời; `null` với câu hỏi (tài liệu CSDL chưa có cột). */
+  /** Loại câu trả lời; `null` với câu hỏi. */
   answerKind: AnswerKind | null;
-  /** Câu báo cố định thay nội dung; `null` khi hiện nội dung (tài liệu CSDL chưa có cột). */
+  /** Câu báo cố định thay nội dung; `null` khi hiện nội dung. */
   messageCode: 'MSG-123' | 'MSG-124' | null;
-  /** Mã đơn nhắc tới kèm khoá đơn (tài liệu CSDL chưa có cột). */
+  /** Mã đơn nhắc tới kèm khoá đơn. */
   ticketRefs: TicketRef[];
-  /** Câu hỏi mà câu trả lời này đáp; `null` với câu hỏi (tài liệu CSDL chưa có cột). */
+  /** Câu hỏi mà câu trả lời này đáp; `null` với câu hỏi. */
   replyToMessageId: number | null;
   /** Lúc gửi, chuỗi ISO 8601. */
   createdAt: string;

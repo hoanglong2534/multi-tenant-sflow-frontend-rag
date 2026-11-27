@@ -57,8 +57,8 @@ export interface CatalogForm {
   /** Mô tả ngắn; `null` khi bỏ trống. */
   description: string | null;
   /**
-   * Số trường, thời gian điền ước tính (phút) và số đơn người này đã tạo theo mẫu — tài liệu API chưa có ba trường này,
-   * giao diện cần để hiện trên thẻ và sắp "dùng nhiều nhất lên trước" (EP-08-01).
+   * Số trường, thời gian điền ước tính (phút) và số đơn người này đã tạo theo mẫu — giao diện cần ba trường
+   * bổ sung này để hiện trên thẻ và sắp "dùng nhiều nhất lên trước".
    */
   fieldCount: number;
   /** Thời gian điền ước tính, phút, từ 1. */
@@ -88,8 +88,8 @@ export interface TicketQuota {
 }
 
 /**
- * Danh mục mẫu đơn gửi được kèm hạn mức số đơn tháng — tài liệu API chưa trả hạn mức ở điểm cuối này, giao diện cần để
- * khoá nút Tạo đơn ngay khi mở trang (EP-08-01).
+ * Danh mục mẫu đơn gửi được kèm hạn mức số đơn tháng — giao diện cần hạn mức để
+ * khoá nút Tạo đơn ngay khi mở trang.
  */
 export interface FormCatalog {
   /** Các nhóm lĩnh vực có ít nhất một mẫu đơn. */
@@ -119,8 +119,8 @@ export interface ComposeForm {
   /** Các trường theo thứ tự hiển thị. */
   fields: FormFieldDefinition[];
   /**
-   * Người đang soạn (họ tên, đơn vị, chức danh) cho khối "Người gửi" — tài liệu API chưa có trường này ở điểm cuối cấu trúc
-   * mẫu đơn, giao diện tự thêm để khỏi gọi thêm danh mục tổ chức (EP-08-02).
+   * Người đang soạn (họ tên, đơn vị, chức danh) cho khối "Người gửi" — trường bổ sung ở
+   * điểm cuối cấu trúc mẫu đơn, để giao diện khỏi gọi thêm danh mục tổ chức.
    */
   requester: TicketCreator;
 }
@@ -175,7 +175,7 @@ export interface PathPreviewStep {
   expectedAssignee: string | null;
   /**
    * Khi xem trước lúc hiệu chỉnh: bước sẽ được thêm (`ADDED`) hoặc bị bỏ (`REMOVED`) so với đường đi hiện tại; `null` khi
-   * không đổi hoặc khi soạn đơn mới. Tài liệu API chưa có trường này — giao diện cần để nêu bước thêm, bước bỏ (EP-08-06).
+   * không đổi hoặc khi soạn đơn mới. Trường bổ sung để nêu bước thêm, bước bỏ.
    */
   change: 'ADDED' | 'REMOVED' | null;
 }
@@ -216,7 +216,7 @@ export interface TicketCurrentStep {
   stepName: string;
   /**
    * Cách chọn người của bước — để dòng đơn chưa có người giữ nói rõ đang chờ hàng đợi chung hay chờ trưởng đơn vị giao việc;
-   * `null` khi bước không qua cách chọn người. Tài liệu API chưa trả trường này — giao diện tự thêm (EP-08-08).
+   * `null` khi bước không qua cách chọn người. Trường bổ sung mà giao diện cần máy chủ trả thêm.
    */
   assignedByRule?: AssignmentRuleType | null;
 }
@@ -268,13 +268,13 @@ export interface TicketListQuery extends PageQuery {
   /** Gửi tới ngày, `yyyy-MM-dd`. */
   submittedTo?: string;
   /**
-   * Đơn vị của người gửi, chọn nhiều, gồm đơn vị con — chỉ ở danh sách của đơn vị và toàn bộ. Tài liệu API nhận một đơn
-   * vị; giao diện gửi lặp tham số để mở đúng bộ lọc của báo cáo đơn (EP-08-08).
+   * Đơn vị của người gửi, chọn nhiều, gồm đơn vị con — chỉ ở danh sách của đơn vị và toàn bộ. Giao diện gửi lặp
+   * tham số để mở đúng bộ lọc của báo cáo đơn.
    */
   departmentId?: number[];
   /** Chỉ đơn đã quá hạn. */
   overdueOnly?: boolean;
-  /** Đơn kết thúc (duyệt xong, bị từ chối, bị huỷ) từ ngày, `yyyy-MM-dd` — tài liệu API chưa có (EP-08-08). */
+  /** Đơn kết thúc (duyệt xong, bị từ chối, bị huỷ) từ ngày, `yyyy-MM-dd` — tham số bổ sung giao diện gửi thêm. */
   completedFrom?: string;
   /** Đơn kết thúc tới ngày, `yyyy-MM-dd`. */
   completedTo?: string;
@@ -282,7 +282,7 @@ export interface TicketListQuery extends PageQuery {
   delegationId?: number;
   /**
    * Chỉ đơn có bước giao tay đang chờ chính người gọi giao việc (thay cho việc đang giữ); chỉ ở mục chờ tôi xử lý.
-   * Tài liệu API chưa có tham số này — giao diện tự thêm, đang chờ duyệt (EP-08-10).
+   * Tham số bổ sung giao diện gửi thêm.
    */
   awaitingMyAssignment?: boolean;
 }
@@ -300,8 +300,8 @@ export interface TicketDetailForm extends TicketFormRef {
   /** Mã mẫu đơn. */
   formCode: string;
   /**
-   * Lý do phiên bản đã lưu trữ — `WITHDRAWN` thì đơn nháp không gửi được nữa; `null` khi phiên bản vẫn đang dùng. Tài liệu
-   * API chưa trả trường này ở chi tiết đơn, giao diện cần để báo "loại đơn đã ngừng sử dụng" (EP-08-14).
+   * Lý do phiên bản đã lưu trữ — `WITHDRAWN` thì đơn nháp không gửi được nữa; `null` khi phiên bản vẫn đang dùng.
+   * Trường bổ sung ở chi tiết đơn để báo "loại đơn đã ngừng sử dụng".
    */
   archiveReason: FormArchiveReason | null;
 }
@@ -381,8 +381,8 @@ export interface TicketDetail {
   /** Giá trị các trường. */
   values: TicketValues;
   /**
-   * Giá trị của vòng nộp trước, để đánh dấu ô đã đổi; `null` khi mới nộp một vòng. Tài liệu API chưa có trường này —
-   * giao diện cần để rê chuột xem giá trị cũ (EP-08-14).
+   * Giá trị của vòng nộp trước, để đánh dấu ô đã đổi; `null` khi mới nộp một vòng.
+   * Trường bổ sung để rê chuột xem giá trị cũ.
    */
   previousValues: TicketValues | null;
   /** Mọi bước, kể cả bước bỏ qua và đã chuyển tiếp. */
@@ -406,8 +406,8 @@ export interface TimelineEntry {
   /** Người được thay mặt; `null` khi tự xử lý. */
   onBehalfOf: TicketPerson | null;
   /**
-   * Người nhận việc của hành động chuyển tiếp, ghi đè, nhận việc; `null` với hành động khác. Tài liệu
-   * API chưa có trường này — giao diện cần để ghi "giao lại cho …" trên dòng thời gian (EP-08-15).
+   * Người nhận việc của hành động chuyển tiếp, ghi đè, nhận việc; `null` với hành động khác.
+   * Trường bổ sung để ghi "giao lại cho …" trên dòng thời gian.
    */
   target: TicketPerson | null;
   /** Ý kiến, lý do; `null` khi bỏ trống. */
@@ -536,8 +536,8 @@ export interface QueueFilters {
 }
 
 /**
- * Một trang hàng đợi kèm lựa chọn bộ lọc. Tài liệu API chưa trả lựa chọn bộ lọc và cờ thuộc nhóm — giao diện cần để chỉ
- * hiện bộ phận mình thuộc nhóm và phân biệt "hàng đợi trống" với "không thuộc nhóm nào" (EP-08-28).
+ * Một trang hàng đợi kèm lựa chọn bộ lọc. Lựa chọn bộ lọc và cờ thuộc nhóm là phần bổ
+ * sung giao diện cần để chỉ hiện bộ phận mình thuộc nhóm và phân biệt "hàng đợi trống" với "không thuộc nhóm nào".
  */
 export interface QueuePage extends Page<QueueRow> {
   /** Lựa chọn bộ lọc và cờ thuộc nhóm. Không có khi máy chủ chưa trả khối này. */

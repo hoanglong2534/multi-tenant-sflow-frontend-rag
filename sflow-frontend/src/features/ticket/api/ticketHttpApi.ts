@@ -1,4 +1,4 @@
-/** Bộ điều hợp HTTP của đơn từ — gọi máy chủ thật theo đúng đường dẫn tài liệu API. */
+/** Bộ điều hợp HTTP của đơn từ — gọi máy chủ thật. */
 import type { EndpointCode, PageMeta } from '@/lib/api/envelope';
 import { http, isObject, requireShape } from '@/lib/api/http';
 import { toPageParams } from '@/lib/api/pagination';
@@ -57,8 +57,8 @@ function listParams(query: TicketListQuery) {
 }
 
 /**
- * Chi tiết đơn dùng được khi có mẫu đơn, người gửi và các danh sách trường, bước, thao tác. Máy chủ hiện trả hàng dữ liệu
- * phẳng thiếu các khối lồng này (EP-08-14) — chặn ở đây để trang báo "Không tải được dữ liệu" thay vì sập.
+ * Chi tiết đơn dùng được khi có mẫu đơn, người gửi và các danh sách trường, bước, thao tác. Máy chủ có lúc trả hàng dữ liệu
+ * phẳng thiếu các khối lồng này — chặn ở đây để trang báo "Không tải được dữ liệu" thay vì sập.
  */
 function isTicketDetail(value: unknown): boolean {
   return (
@@ -76,7 +76,7 @@ export const ticketHttpApi: TicketApi = {
   getCatalog: async ({ q, categoryId }) => {
     const params = { q: q?.trim() || undefined, categoryId };
     const result = await http.getPage<CatalogGroup>('EP-08-01', apiPaths.tenant('/tickets/form-catalog'), { params });
-    // Hạn mức số đơn tháng đi trong `meta` — tài liệu API chưa có, giao diện tự thêm, đang chờ duyệt (EP-08-01)
+    // Hạn mức số đơn tháng đi kèm trong `meta` — phần bổ sung giao diện cần máy chủ trả thêm
     const meta = result.meta as PageMeta & { quota?: TicketQuota | null };
     return { groups: result.items, quota: meta.quota ?? undefined };
   },
@@ -125,7 +125,7 @@ export const ticketHttpApi: TicketApi = {
       nearDueOnly: nearDueOnly ? 'true' : undefined,
     });
     const result = await http.getPage<QueueRow>('EP-08-28', apiPaths.tenant('/tickets/queue'), { params });
-    // Lựa chọn bộ lọc và cờ thuộc nhóm đi trong `meta` — tài liệu API chưa có, giao diện tự thêm, đang chờ duyệt (EP-08-28)
+    // Lựa chọn bộ lọc và cờ thuộc nhóm đi kèm trong `meta` — phần bổ sung giao diện cần máy chủ trả thêm
     const meta = result.meta as PageMeta & { filters?: QueueFilters | null };
     return { ...result, filters: meta.filters ?? undefined };
   },

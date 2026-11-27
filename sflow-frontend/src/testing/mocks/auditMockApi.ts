@@ -2,8 +2,7 @@
  * Bộ điều hợp MOCK của nhật ký hoạt động doanh nghiệp — cùng giao diện AuditApi, cùng hành vi máy chủ thật:
  * cần quyền xem nhật ký · chỉ đọc vùng dữ liệu của doanh nghiệp trong phiên (cô lập do chính ranh giới vùng, không do điều
  * kiện lọc) · khoảng ngày tối đa 12 tháng → 400 · xuất tối đa 50.000 dòng → 400.
- * Xuất tệp ở mock trả CSV (UTF-8 có BOM, mở được bằng Excel); máy chủ thật trả xlsx bằng Apache POI — giao diện tự chọn,
- * chờ duyệt (EP-02-02).
+ * Xuất tệp ở mock trả CSV (UTF-8 có BOM, mở được bằng Excel); máy chủ thật trả xlsx bằng Apache POI.
  */
 import type { AuditApi } from '@/features/common/api/auditApi';
 import type { AuditLogFilter, AuditLogRow } from '@/features/common/types/audit';

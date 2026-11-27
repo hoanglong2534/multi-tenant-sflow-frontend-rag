@@ -124,8 +124,8 @@ export interface WorkflowStep {
 
 /**
  * Một quy trình kèm các bước theo thứ tự.
- * Tài liệu API chưa có `formCount`, `runningTicketCount` và tên người, vai trò, bộ phận trong bước — giao diện tự thêm để
- * hiện dải "đang được dùng" và tóm tắt người xử lý mà không gọi thêm (EP-07-02).
+ * `formCount`, `runningTicketCount` và tên người, vai trò, bộ phận trong bước là phần bổ sung giao diện cần để
+ * hiện dải "đang được dùng" và tóm tắt người xử lý mà không gọi thêm.
  */
 export interface WorkflowDetail {
   /** Khoá quy trình. */

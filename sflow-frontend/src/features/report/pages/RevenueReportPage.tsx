@@ -37,7 +37,7 @@ import { formatCompactVnd, shortMonth } from '../utils/reportFormat';
 
 /** Khai báo bộ lọc của trang — tên trên địa chỉ trang. */
 const FILTERS = { from: 'text', to: 'text', pkg: 'list', month: 'text' } as const;
-/** Khoảng dài nhất, tháng — theo tài liệu đặc tả màn. */
+/** Khoảng dài nhất được chọn, tính bằng tháng. */
 const MAX_MONTHS = 36;
 const UNPAID_PAGE_SIZE = 20;
 const FILTER_WIDTH = 240;

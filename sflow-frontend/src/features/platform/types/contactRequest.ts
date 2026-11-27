@@ -1,6 +1,6 @@
 /**
  * Kiểu dữ liệu của trang giới thiệu công khai (bảng giá, form đăng ký tư vấn) và màn Yêu cầu tư vấn của quản trị nền tảng.
- * Tài liệu API chưa có các điểm cuối này — giao diện làm thêm, chờ duyệt (EP-03-57).
+ * Các điểm cuối này do giao diện làm thêm.
  */
 import type { ModuleFlags } from '@/config/modules';
 import type { PageQuery } from '@/lib/api/pagination';
@@ -19,7 +19,7 @@ export interface PublicPackage extends PackageQuotas {
   id: number;
   /**
    * Mã gói, chữ hoa — trang giới thiệu dùng để đánh dấu gói "Phổ biến nhất". Tuỳ chọn: thiếu thì không gói nào được đánh dấu.
-   * Giao diện tự thêm vào điểm cuối bảng giá công khai, chờ duyệt (EP-03-57).
+   * Trường bổ sung mà giao diện cần máy chủ trả thêm.
    */
   packageCode?: string;
   /** Tên gói. */

@@ -1,5 +1,5 @@
 /**
- * Seed các VÙNG DỮ LIỆU DOANH NGHIỆP theo dữ liệu mẫu của tài liệu yêu cầu và tài liệu CSDL: ba doanh nghiệp demo khác số
+ * Seed các VÙNG DỮ LIỆU DOANH NGHIỆP theo bộ dữ liệu mẫu chung: ba doanh nghiệp demo khác số
  * cấp tổ chức, ba vai trò mẫu đúng tổ hợp quyền, danh mục chức danh có thứ bậc; mỗi doanh nghiệp demo có cùng sáu tên đăng
  * nhập (hai doanh nghiệp được trùng tên đăng nhập vì dữ liệu tách riêng). BC Phong có thêm vai trò Nhân sự, người cho các
  * phòng và bộ quy trình, mẫu đơn mẫu. Năm doanh nghiệp thử nhánh lỗi chỉ có một tài khoản quản trị.
@@ -22,7 +22,7 @@ const SEEDED_AT = '2026-09-01T02:00:00Z';
 type SeedRoleCode = 'TENANT_ADMIN' | 'MANAGER' | 'STAFF';
 
 /**
- * Tập quyền của vai trò mẫu Quản lý — theo dữ liệu mẫu `V2__seed_catalog.sql` của tài liệu CSDL.
+ * Tập quyền của vai trò mẫu Quản lý — theo dữ liệu mẫu `V2__seed_catalog.sql` của máy chủ.
  */
 const MANAGER_PERMISSIONS: PermissionCode[] = [
   'ORG_VIEW',
@@ -213,7 +213,7 @@ export function addUser(
   return user;
 }
 
-/** Danh mục chức danh mẫu theo dữ liệu mẫu của tài liệu CSDL; khoá 1 → 5 theo đúng thứ tự này. */
+/** Danh mục chức danh mẫu theo dữ liệu mẫu của máy chủ; khoá 1 → 5 theo đúng thứ tự này. */
 const SEED_POSITIONS: Omit<MockPosition, 'id'>[] = [
   { code: 'GD', name: 'Giám đốc', rankLevel: 1, departmentId: null, description: null, defaultRoleIds: [ROLE_ID.MANAGER] },
   { code: 'PGD', name: 'Phó giám đốc', rankLevel: 2, departmentId: null, description: null, defaultRoleIds: [ROLE_ID.MANAGER] },

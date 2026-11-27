@@ -17,7 +17,7 @@ export const userImportHttpApi: UserImportApi = {
   confirmImport: (file, sendMail) => {
     const body = new FormData();
     body.append('file', file);
-    // Tài liệu API chưa có tuỳ chọn gửi thư — giao diện tự thêm theo hộp kiểm của trang nhập, đang chờ duyệt (EP-05-37)
+    // Tuỳ chọn gửi thư theo hộp kiểm của trang nhập — tham số bổ sung giao diện gửi thêm
     body.append('sendMail', String(sendMail));
     return http.post<ImportResult>('EP-05-37', apiPaths.tenant('/users/import'), body);
   },

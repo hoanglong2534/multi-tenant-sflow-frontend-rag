@@ -11,8 +11,8 @@ import type { KnowledgeFailure, KnowledgeRow } from '../types/knowledge';
 const BUSY_STATUSES: readonly DocStatus[] = ['UPLOADED', 'PROCESSING'];
 
 /**
- * Câu báo ứng với từng lý do lỗi. Tệp không đọc được (hỏng, có mật khẩu, không có chữ) chưa có mã câu báo riêng trong
- * tài liệu nên không có ở đây — giao diện dùng câu riêng của trang (EP-11-03).
+ * Câu báo ứng với từng lý do lỗi. Tệp không đọc được (hỏng, có mật khẩu, không có chữ) chưa có mã câu báo riêng
+ * nên không có ở đây — giao diện dùng câu riêng của trang.
  */
 const FAILURE_MESSAGE: Record<Exclude<KnowledgeFailureReason, 'UNREADABLE'>, MsgCode> = {
   SCANNED: 'MSG-127',

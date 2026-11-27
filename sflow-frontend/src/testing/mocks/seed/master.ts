@@ -1,5 +1,5 @@
 /**
- * Seed MASTER DB theo dữ liệu mẫu của tài liệu yêu cầu và tài liệu CSDL: ba doanh nghiệp demo khác gói, cộng các doanh
+ * Seed MASTER DB theo bộ dữ liệu mẫu chung: ba doanh nghiệp demo khác gói, cộng các doanh
  * nghiệp CHỈ để thử nhánh lỗi trạng thái doanh nghiệp (tạm khoá, hết hạn, chấm dứt, mất kết nối) và vòng đời (khởi tạo lỗi,
  * chấm dứt chưa đủ / đã đủ 90 ngày).
  * Ba tài khoản System Admin. Mức sử dụng seed riêng ở `seedUsages` vì cần vùng dữ liệu tenant đã dựng.

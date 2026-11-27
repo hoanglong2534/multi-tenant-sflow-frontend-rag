@@ -144,7 +144,7 @@ export default tseslint.config(
         'error',
         {
           selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
-          message: 'Cấm chèn HTML thô (NFR-19). Dùng <Trans components> cho chữ có định dạng.',
+          message: 'Cấm chèn HTML thô. Dùng <Trans components> cho chữ có định dạng.',
         },
         {
           // Bản dịch tiếng Anh nạp lười: đổi thẳng qua i18next thì giao diện hiện khoá dịch thay vì chữ
@@ -154,9 +154,9 @@ export default tseslint.config(
       ],
       'no-restricted-properties': [
         'error',
-        { property: 'innerHTML', message: 'Cấm chèn HTML thô (NFR-19).' },
-        { property: 'outerHTML', message: 'Cấm chèn HTML thô (NFR-19).' },
-        { object: 'document', property: 'write', message: 'Cấm chèn HTML thô (NFR-19).' },
+        { property: 'innerHTML', message: 'Cấm chèn HTML thô.' },
+        { property: 'outerHTML', message: 'Cấm chèn HTML thô.' },
+        { object: 'document', property: 'write', message: 'Cấm chèn HTML thô.' },
       ],
       'no-restricted-imports': ['error', { paths: [AXIOS_RULE, ROUTER_NAVIGATION_RULE, ...MOTION_LIBRARY_RULES], patterns: [TESTING_PATTERN] }],
 

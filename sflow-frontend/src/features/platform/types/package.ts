@@ -1,4 +1,4 @@
-/** Kiểu dữ liệu gói dịch vụ, viết tay theo tài liệu API. */
+/** Kiểu dữ liệu gói dịch vụ, viết tay theo JSON máy chủ trả. */
 import type { ModuleFlags } from '@/config/modules';
 import type { PageQuery } from '@/lib/api/pagination';
 
@@ -9,8 +9,7 @@ export { QUOTA_KEYS, type QuotaKey } from '@/types/enums';
 
 /**
  * Bảy hạn mức của gói; `null` = không giới hạn.
- * `maxKnowledgeChunks` (trần số đoạn tri thức) có ở tài liệu đặc tả màn nhưng tài liệu CSDL và tài liệu API chưa có —
- * giao diện vẫn gửi, người dùng đã duyệt giữ, chờ cập nhật tài liệu (SCR-12).
+ * `maxKnowledgeChunks` (trần số đoạn tri thức) là hạn mức bổ sung — giao diện luôn gửi, máy chủ có thể chưa lưu.
  */
 export type PackageQuotas = Record<QuotaKey, number | null>;
 

@@ -84,11 +84,11 @@ export interface PlatformDashboard {
   byStatus: Record<TenantStatus, number>;
   /** Doanh thu kỳ — chỉ cộng hoá đơn đã thu, theo ngày thu. */
   revenue: number;
-  /** Doanh thu kỳ liền trước cùng độ dài, để tính mức tăng giảm. Tài liệu API chưa có (EP-10-01). */
+  /** Doanh thu kỳ liền trước cùng độ dài, để tính mức tăng giảm. Trường bổ sung mà giao diện cần máy chủ trả thêm. */
   previousRevenue: number;
   /** Hoá đơn chưa thu (chờ thanh toán, đang xử lý, thất bại): số hoá đơn và tổng tiền. */
   outstanding: { count: number; amount: number };
-  /** Số doanh nghiệp theo gói đang dùng — biểu đồ tròn. Tài liệu API chưa có (EP-10-01). */
+  /** Số doanh nghiệp theo gói đang dùng — biểu đồ tròn. Trường bổ sung mà giao diện cần máy chủ trả thêm. */
   tenantsByPackage: PackageTenantCount[];
   /** Ba danh sách cảnh báo — luôn phản ánh hiện tại, không đổi theo kỳ. */
   alerts: {
@@ -155,7 +155,7 @@ export interface UnpaidInvoiceRow {
 
 /** Báo cáo doanh thu. */
 export interface RevenueReport {
-  /** Bốn số tổng hợp. Tài liệu API có `collected`, `outstanding`, `invoiceCount`; thêm `paidCount`, `overdueCount` (EP-10-02). */
+  /** Bốn số tổng hợp; `paidCount`, `overdueCount` là hai trường bổ sung giao diện cần. */
   summary: {
     /** Tổng doanh thu — chỉ hoá đơn đã thu. */
     collected: number;
@@ -174,6 +174,6 @@ export interface RevenueReport {
   byPackage: RevenuePackage[];
   /** Hoá đơn chưa thu, quá hạn lâu nhất trước. */
   unpaidInvoices: UnpaidInvoiceRow[];
-  /** Mọi gói (cả gói ngừng bán) cho ô lọc theo gói. Tài liệu API chưa có (EP-10-02). */
+  /** Mọi gói (cả gói ngừng bán) cho ô lọc theo gói. Trường bổ sung mà giao diện cần máy chủ trả thêm. */
   packages: PackageOption[];
 }

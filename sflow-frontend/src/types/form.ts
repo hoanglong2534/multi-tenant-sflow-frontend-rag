@@ -23,7 +23,7 @@ export interface FieldValidation {
   customPattern: string | null;
   /**
    * Đuôi tệp cho phép, chữ thường không dấu chấm, ví dụ `['pdf', 'png']`.
-   * Tài liệu API ghi kiểu chuỗi (cột lưu chuỗi) — giao diện gửi mảng cho dễ dùng, chờ duyệt (EP-06-12).
+   * Cột CSDL lưu chuỗi — giao diện gửi mảng cho dễ dùng.
    */
   allowedExtensions: string[] | null;
   /** Dung lượng tối đa mỗi tệp, MB, 1 → 50. */
@@ -50,7 +50,7 @@ export interface FormFieldDefinition {
   defaultValue: string | null;
   /**
    * Các lựa chọn của trường chọn (ít nhất 2) và hộp kiểm nhiều ô (ít nhất 2). Hộp kiểm không khai lựa chọn là một ô
-   * có/không. Tài liệu API ghi kiểu chuỗi — giao diện gửi mảng, chờ duyệt (EP-06-12).
+   * có/không. Cột CSDL lưu chuỗi — giao diện gửi mảng.
    */
   options: string[] | null;
   /** Ràng buộc. */

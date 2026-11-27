@@ -46,7 +46,7 @@ const MAX_EFFECTIVE_DAYS_AHEAD = 90;
 const INFO_FIELDS = ['tenantCode', 'tenantName', 'taxCode', 'adminEmail', 'phone', 'address'] as const;
 /**
  * Mã thông báo của lỗi "mã doanh nghiệp đã tồn tại" khi bấm khởi tạo. Máy chủ trả câu chung "giá trị đã tồn tại" thay vì câu
- * riêng cho mã doanh nghiệp — nhận cả hai (EP-03-10).
+ * riêng cho mã doanh nghiệp — nhận cả hai.
  */
 const CODE_TAKEN_CODES = ['MSG-63', 'MSG-61'];
 /** Các ô của bước 2. */

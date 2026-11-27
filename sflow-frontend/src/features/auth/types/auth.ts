@@ -1,5 +1,5 @@
 /**
- * Kiểu dữ liệu đăng nhập và mật khẩu, viết tay theo tài liệu API. Tên trường camelCase đúng như JSON của API.
+ * Kiểu dữ liệu đăng nhập và mật khẩu, viết tay theo JSON máy chủ trả. Tên trường camelCase đúng như JSON của API.
  */
 import type { Language } from '@/types/enums';
 

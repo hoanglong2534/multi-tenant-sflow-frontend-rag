@@ -1,4 +1,4 @@
-/** Kiểu dữ liệu vòng đời doanh nghiệp và kỳ hợp đồng, viết tay theo tài liệu API. */
+/** Kiểu dữ liệu vòng đời doanh nghiệp và kỳ hợp đồng, viết tay theo JSON máy chủ trả. */
 import type { PageQuery } from '@/lib/api/pagination';
 import type { InvoiceStatus, Language, SubscriptionStatus, TenantStatus } from '@/types/enums';
 
@@ -31,9 +31,9 @@ export interface TenantListItem {
   expireDate: string;
   /** Phiên bản cấu trúc; `null` khi khởi tạo chưa xong. */
   schemaVersion: string | null;
-  /** Lý do khởi tạo lỗi, hiện khi rê chuột; `null` khi không lỗi. Tài liệu API chưa có — giao diện tự thêm, đã duyệt giữ (EP-03-08). */
+  /** Lý do khởi tạo lỗi, hiện khi rê chuột; `null` khi không lỗi. Trường bổ sung mà giao diện cần máy chủ trả thêm. */
   provisionError: string | null;
-  /** Số người dùng hiện tại cho cột "người dùng / hạn mức"; `null` khi chưa có số liệu. Tài liệu API chưa có — giao diện tự thêm, đã duyệt giữ (EP-03-08). */
+  /** Số người dùng hiện tại cho cột "người dùng / hạn mức"; `null` khi chưa có số liệu. Trường bổ sung mà giao diện cần máy chủ trả thêm. */
   userCount: number | null;
   /** Hạn mức người dùng của gói; `null` = không giới hạn. */
   maxUsers: number | null;
@@ -228,7 +228,7 @@ export interface TenantUsage {
   metrics: Record<QuotaKey, UsageMetric> | null;
 }
 
-/** Số liệu sẽ mất, hiện ở bước 1 của popup xoá dữ liệu doanh nghiệp. Tài liệu API chưa có — giao diện tự thêm vào chi tiết doanh nghiệp, đã duyệt giữ (EP-03-11). */
+/** Số liệu sẽ mất, hiện ở bước 1 của popup xoá dữ liệu doanh nghiệp. Trường bổ sung ở chi tiết doanh nghiệp mà giao diện cần. */
 export interface TenantDataSummary {
   /** Số người dùng. */
   userCount: number;

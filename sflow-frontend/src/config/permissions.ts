@@ -1,6 +1,6 @@
 /**
- * 37 mã quyền — phải khớp danh sách quyền ở tài liệu yêu cầu, dữ liệu mẫu của CSDL và lớp `PermissionCode` phía máy chủ.
- * Doanh nghiệp KHÔNG tạo được quyền mới: thêm quyền là sửa cả ba nơi.
+ * 37 mã quyền — phải khớp dữ liệu mẫu quyền trong CSDL và lớp `PermissionCode` phía máy chủ.
+ * Doanh nghiệp KHÔNG tạo được quyền mới: thêm quyền là sửa cả máy chủ lẫn tệp này.
  *
  * Giao diện chỉ dùng mã quyền để ẩn/hiện cho đỡ khó chịu — thẩm quyền thật ở máy chủ.
  */

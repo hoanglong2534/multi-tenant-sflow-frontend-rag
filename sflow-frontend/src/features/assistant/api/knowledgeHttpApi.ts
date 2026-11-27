@@ -34,7 +34,7 @@ export const knowledgeHttpApi: KnowledgeApi = {
   listDocuments: async ({ status, stage, scopeType, fileType, flaggedOnly, ...page }) => {
     const params = toPageParams(page, { status, stage, scopeType, fileType, flaggedOnly: flaggedOnly ? 'true' : undefined });
     const result = await http.getPage<KnowledgeRow>('EP-11-01', apiPaths.tenant('/knowledge/documents'), { params });
-    // Số liệu đầu trang đi trong `meta` — tài liệu API chưa có, giao diện tự thêm, đang chờ duyệt (EP-11-01)
+    // Số liệu đầu trang đi kèm trong `meta` — phần bổ sung giao diện cần máy chủ trả thêm
     const meta = result.meta as PageMeta & { summary?: KnowledgeSummary | null };
     return { ...result, summary: meta.summary ?? undefined };
   },
@@ -57,7 +57,7 @@ export const knowledgeHttpApi: KnowledgeApi = {
   reindexDocument: (id) => http.post<KnowledgeDetail>('EP-11-07', documentPath(id, '/reindex')),
   downloadDocument: (id, fileName) => http.download('EP-11-08', documentPath(id, '/file'), fileName),
   deleteDocument: (id) => http.delete<void>('EP-11-09', documentPath(id)),
-  // Danh sách đoạn chưa có điểm cuối trong tài liệu API — giao diện tự đặt mã tạm, đang chờ duyệt (EP-11-22)
+  // Danh sách đoạn — mã điểm cuối là mã tạm do giao diện tự đặt
   listChunks: (id, { flaggedOnly, ...page }) =>
     http.getPage<KnowledgeChunk>('EP-11-22', documentPath(id, '/chunks'), {
       params: toPageParams(page, { flaggedOnly: flaggedOnly ? 'true' : undefined }),

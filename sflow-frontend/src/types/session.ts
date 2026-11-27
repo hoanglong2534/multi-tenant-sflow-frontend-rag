@@ -1,5 +1,5 @@
 /**
- * Kiểu dữ liệu của phiên đăng nhập (danh tính, quyền, nhận diện), viết tay theo tài liệu API.
+ * Kiểu dữ liệu của phiên đăng nhập (danh tính, quyền, nhận diện), viết tay theo JSON máy chủ trả.
  * Dùng chung vì khung trang, bộ chặn tuyến và đổi ngôn ngữ đều là phần dùng chung.
  */
 import type { ModuleFlags } from '@/config/modules';
@@ -72,7 +72,7 @@ export interface TenantMeResponse {
   managedDepartmentIds: number[];
   /**
    * Uỷ quyền người khác giao cho người dùng đang có hiệu lực hôm nay — để mọi màn hiện dải "Bạn đang thay mặt … duyệt đơn
-   * tới hết ngày …". Tài liệu API chưa có trường này — giao diện tự thêm, đang chờ duyệt (EP-04-15).
+   * tới hết ngày …". Trường bổ sung mà giao diện cần máy chủ trả thêm.
    */
   actingFor: ActingFor[];
   /** Mô-đun đang bật theo gói. */

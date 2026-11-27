@@ -145,8 +145,8 @@ function filterUsers(db: TenantDb, filter: UserFilter): MockUser[] {
 }
 
 /**
- * Cách sắp bảng nhân viên. Tài liệu API chỉ có họ tên, tên đăng nhập, lần đăng nhập — sắp theo đơn vị, chức danh, trạng
- * thái, ngày tạo do giao diện tự thêm theo trang Danh sách nhân viên, đang chờ duyệt (EP-05-22).
+ * Cách sắp bảng nhân viên. Ngoài họ tên, tên đăng nhập, lần đăng nhập, trang Danh
+ * sách nhân viên còn sắp theo đơn vị, chức danh, trạng thái, ngày tạo.
  */
 const SORT_GETTERS = {
   // Họ tên so theo dạng bỏ dấu — gần đúng thứ tự chữ cái tiếng Việt
@@ -432,7 +432,7 @@ export const userMockApi: UserApi = {
     assertNotManager('EP-05-30', db, target);
     target.status = 'INACTIVE';
     target.deletedAt = new Date().toISOString();
-    // Tài liệu CSDL không có loại thao tác riêng cho xoá mềm — ghi dưới loại khoá tài khoản kèm nội dung (EP-05-30)
+    // Không có loại thao tác riêng cho xoá mềm — ghi dưới loại khoá tài khoản kèm nội dung
     recordAudit(db, {
       actorUserId: user.id,
       action: 'USER_LOCK',

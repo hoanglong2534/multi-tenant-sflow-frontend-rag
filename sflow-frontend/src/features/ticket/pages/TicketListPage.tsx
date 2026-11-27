@@ -129,7 +129,7 @@ function TicketCell({ row, tags }: { row: TicketRow; tags?: ReactNode }) {
         {tags}
       </Space>
       <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-        {/* Máy chủ có lúc trả dòng thiếu mẫu đơn, người gửi — hiện "—" để cả danh sách không sập (EP-08-08) */}
+        {/* Máy chủ có lúc trả dòng thiếu mẫu đơn, người gửi — hiện "—" để cả danh sách không sập */}
         {row.form?.formName ?? '—'} · {row.creator?.fullName ?? '—'} · {sentText}
       </Typography.Text>
       {row.currentStep && row.status === 'PENDING' ? (

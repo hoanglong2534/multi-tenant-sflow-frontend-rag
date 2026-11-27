@@ -55,8 +55,7 @@ export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 /**
  * Các loại thao tác nhạy cảm được ghi vào nhật ký hoạt động của doanh nghiệp — 17 giá trị.
- * Tài liệu đặc tả màn chỉ liệt 16 (thiếu `LLM_KEY_INVALID`); đang theo tài liệu CSDL vì đó là nguồn của kiểu dữ liệu,
- * chờ người dùng duyệt (SCR-38).
+ * Giá trị khớp kiểu liệt kê lưu trong CSDL của máy chủ.
  */
 export const AUDIT_ACTIONS = [
   'LOGIN',
@@ -82,7 +81,7 @@ export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 /**
  * Các loại cảnh báo nền tảng hiện cho quản trị viên nền tảng.
- * Tài liệu API chỉ kể năm nguồn cảnh báo, không đặt tên giá trị — tên dưới đây do giao diện tự đặt, chờ duyệt (EP-03-49).
+ * Tên các giá trị do giao diện tự đặt.
  */
 export const PLATFORM_ALERT_TYPES = [
   'TENANT_PROVISION_FAILED',
@@ -121,8 +120,8 @@ export const TENANT_STATUSES = [
 ] as const satisfies readonly TenantStatus[];
 
 /**
- * Loại thao tác của nhật ký nền tảng. 17 giá trị đầu đúng tài liệu CSDL; 6 giá trị sau là thao tác của gói dịch vụ,
- * doanh nghiệp, hoá đơn mà tài liệu CSDL chưa có — giao diện tự thêm, chờ người dùng duyệt (SCR-24).
+ * Loại thao tác của nhật ký nền tảng. 17 giá trị đầu khớp CSDL của máy chủ; 6 giá trị sau là thao tác
+ * của gói dịch vụ, doanh nghiệp, hoá đơn do giao diện tự thêm.
  */
 export const PLATFORM_AUDIT_ACTIONS = [
   'LOGIN',

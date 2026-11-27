@@ -7,7 +7,7 @@ import type { KnowledgeExcerpt, SourceAvailability } from './sourceTypes';
 
 /** Bộ điều hợp HTTP của cổng nguồn tri thức. */
 export const knowledgeSourceHttpApi: KnowledgeSourceApi = {
-  // Kiểm lại nguồn chưa có điểm cuối trong tài liệu API — giao diện tự đặt mã tạm, đang chờ duyệt (EP-11-23)
+  // Kiểm lại nguồn — mã điểm cuối là mã tạm do giao diện tự đặt
   checkSource: (documentId, fileGeneration) =>
     http.get<SourceAvailability>('EP-11-23', apiPaths.tenant(`/ai/sources/${documentId}`), { params: { generation: fileGeneration } }),
   downloadOriginal: (documentId, fileName) => http.download('EP-11-08', apiPaths.tenant(`/knowledge/documents/${documentId}/file`), fileName),

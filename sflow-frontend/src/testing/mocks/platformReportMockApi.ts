@@ -32,7 +32,7 @@ import {
   toSectionedXlsxFile,
 } from './reportCommon';
 
-/** Khoảng tối đa của báo cáo doanh thu, tháng — theo tài liệu đặc tả màn. */
+/** Khoảng tối đa của báo cáo doanh thu, tính bằng tháng. */
 const MAX_REPORT_MONTHS = 36;
 /** Cửa sổ "sắp hết hạn", ngày. */
 const EXPIRING_WINDOW_DAYS = 30;

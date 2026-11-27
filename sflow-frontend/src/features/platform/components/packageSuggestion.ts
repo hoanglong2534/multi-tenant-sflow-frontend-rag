@@ -1,6 +1,6 @@
 /**
  * Gợi ý gói cho nút *Đề xuất nâng gói* của trang giám sát tài nguyên: gói ĐANG BÁN rẻ nhất, khác gói hiện tại, mà mọi mức
- * đang dùng đều không vượt hạn mức. Tài liệu API chưa có điểm cuối riêng nên giao diện tự tính từ danh sách gói, chờ duyệt (SCR-21).
+ * đang dùng đều không vượt hạn mức. Máy chủ không có điểm cuối riêng nên giao diện tự tính từ danh sách gói.
  */
 import type { PackageQuotas, ServicePackage } from '../types/package';
 import { QUOTA_KEYS } from '../types/package';

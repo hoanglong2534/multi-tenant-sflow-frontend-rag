@@ -192,8 +192,8 @@ export function InvoiceListPage() {
     {
       key: 'status',
       title: t('invoices.column.status'),
-      // Mốc thanh toán chỉ có khi đã thu — hiện thành dòng phụ dưới nhãn thay vì một cột riêng như tài liệu đặc tả, để bảng
-      // vừa khổ màn hình; chờ duyệt (SCR-17)
+      // Mốc thanh toán chỉ có khi đã thu — hiện thành dòng phụ dưới nhãn thay vì một cột riêng, để bảng
+      // vừa khổ màn hình
       render: (_value, row) => (
         <Flex vertical align="flex-start" gap={token.marginXXS}>
           <StatusTag tone={INVOICE_STATUS_TONE[row.status]}>{t(`invoiceStatus.${row.status}`)}</StatusTag>

@@ -111,8 +111,7 @@ export const paymentMockApi: PaymentApi = {
       // Cổng nhận số tiền nhân 100
       vnp_Amount: String(invoice.amount * 100),
       vnp_OrderInfo: `Thanh toan hoa don ${invoice.invoiceNo}`,
-      // Địa chỉ quay về mang theo chữ ký liên kết để trang kết quả cho *Thử lại* và *Tải hoá đơn* — tài liệu API chưa có,
-      // chờ duyệt (EP-03-54)
+      // Địa chỉ quay về mang theo chữ ký liên kết để trang kết quả cho *Thử lại* và *Tải hoá đơn*
       vnp_ReturnUrl: `${window.location.origin}/pay/${invoice.invoiceNo}/result?exp=${exp}&sig=${sig}`,
       vnp_ExpireDate: new Date(now + PAYMENT_TIMEOUT_MINUTES * MINUTE_MS).toISOString(),
     });

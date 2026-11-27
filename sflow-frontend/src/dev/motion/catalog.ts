@@ -1,5 +1,5 @@
 /**
- * Danh mục 11 hiệu ứng chuyển động cho trang demo — mã `HU-xx` trùng mã trong tài liệu chuyển động (docs/motion-language.md).
+ * Danh mục 11 hiệu ứng chuyển động cho trang demo — mã `HU-xx` là mã nhận diện từng hiệu ứng.
  * `ready` = đã dựng và có thể bấm thử; còn lại hiện "dựng ở tầng n".
  */
 /** Tầng của hiệu ứng: 1 Nền · 2 Chữ · 3 Hình · 4 Bố cục · 5 Micro-interaction. */
@@ -62,7 +62,7 @@ export const MOTION_EFFECTS: readonly MotionEffect[] = [
     code: 'HU-04',
     name: 'Tiêu đề trượt lên từ mặt nạ, tách theo từ',
     layer: 2,
-    usedAt: 'Khẩu hiệu khung màn trước đăng nhập (SCR-01 → 05) · tiêu đề SCR-09 · tiêu đề mọi màn sau đăng nhập (PageHeader, đầu trang soạn mẫu đơn)',
+    usedAt: 'Khẩu hiệu khung các màn trước đăng nhập · tiêu đề trang trạng thái hệ thống · tiêu đề mọi màn sau đăng nhập (PageHeader, đầu trang soạn mẫu đơn)',
     usage:
       'PageHeader tự gắn: tiêu đề chữ thuần tách theo từ (<SplitText>), tiêu đề kèm nhãn trượt cả khối (<TitleRise>, bỏ qua khi tên đang bay từ danh sách sang). Chỗ khác: đặt <SplitText text="…" /> bên trong thẻ tiêu đề có sẵn. playOnceKey = chỉ chạy một lần mỗi lần tải trang. CSS thuần (.sflow-split-* ở motion.css).',
     ready: true,
@@ -71,7 +71,7 @@ export const MOTION_EFFECTS: readonly MotionEffect[] = [
     code: 'HU-05',
     name: 'Số đếm tăng khi vào khung nhìn',
     layer: 2,
-    usedAt: 'Thẻ số SCR-10, 26, 29, 59 · ô số SCR-69 (SCR-21 không có ô số lớn)',
+    usedAt: 'Thẻ số ở hai bảng điều khiển, báo cáo doanh thu, báo cáo đơn · ô số ở trang mức dùng trợ lý (trang giám sát tài nguyên không có ô số lớn)',
     usage:
       'value={<CountUp value={248} format={(current) => formatNumber(current, language)} />} — chạy một lần khi vào khung nhìn; trong lúc đếm có data-counting.',
     ready: true,
@@ -89,7 +89,7 @@ export const MOTION_EFFECTS: readonly MotionEffect[] = [
     code: 'HU-07',
     name: 'Tự sắp xếp mượt khi lọc, thêm, bớt',
     layer: 4,
-    usedAt: 'SCR-07, chuông · SCR-51 · SCR-64 (SCR-46 đã có hoạt cảnh kéo thả; SCR-61 là bảng antd)',
+    usedAt: 'Trung tâm thông báo, chuông · chọn mẫu đơn · hỏi đáp trợ lý (danh sách bước quy trình đã có hoạt cảnh kéo thả; kho tri thức là bảng antd)',
     usage:
       '<AnimatedList items getKey renderItem style /> — layout "position" mặc định, false cho khung hội thoại. Trong khung ứng dụng (gói tải đầu) dùng <LazyAnimatedList>.',
     ready: true,

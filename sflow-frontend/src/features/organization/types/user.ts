@@ -60,8 +60,8 @@ export interface UserQuota {
 }
 
 /**
- * Một trang nhân viên kèm hạn mức số người dùng cho đầu trang. Máy chủ trả hạn mức trong `meta.quota` — tài liệu API chưa
- * có trường này, giao diện tự thêm, đang chờ duyệt (EP-05-22).
+ * Một trang nhân viên kèm hạn mức số người dùng cho đầu trang. Máy chủ trả hạn mức trong `meta.quota` — phần
+ * bổ sung giao diện cần máy chủ trả thêm.
  */
 export interface UserPage extends Page<UserRow> {
   /** Hạn mức số người dùng. Không có khi máy chủ chưa trả khối này. */
@@ -91,8 +91,8 @@ export interface ManagedDepartment {
 }
 
 /**
- * Thống kê đơn từ của một người, hiện ở popup xoá và ẩn danh. Tài liệu API chưa có trường này — giao diện tự thêm, đang chờ
- * duyệt (EP-05-24).
+ * Thống kê đơn từ của một người, hiện ở popup xoá và ẩn danh.
+ * Trường bổ sung mà giao diện cần máy chủ trả thêm.
  */
 export interface UserTicketStats {
   /** Số đơn đã gửi. */

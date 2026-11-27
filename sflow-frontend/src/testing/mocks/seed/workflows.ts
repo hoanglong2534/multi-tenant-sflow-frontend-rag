@@ -1,5 +1,5 @@
 /**
- * Seed quy trình mẫu của BC Phong theo bốn quy trình mẫu của tài liệu yêu cầu (nghỉ phép, cấp thiết bị, tạm ứng, hỗ trợ
+ * Seed quy trình mẫu của BC Phong gồm bốn quy trình mẫu (nghỉ phép, cấp thiết bị, tạm ứng, hỗ trợ
  * kỹ thuật) — cùng nhau dùng đủ hai loại bước, năm cách xác định người xử lý và bốn luật chọn. Thêm một quy trình nháp còn
  * thiếu luật chọn, chưa mẫu đơn nào gán (để thấy hộp kiểm trước khi xuất bản báo lỗi) và một quy trình đã lưu trữ. Mẫu
  * đơn gán các quy trình này nằm ở forms.ts. Người, vai trò, bộ phận tra theo tên đăng nhập, mã — phải chạy sau khi đã thêm

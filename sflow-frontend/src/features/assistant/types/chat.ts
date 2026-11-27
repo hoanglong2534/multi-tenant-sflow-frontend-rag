@@ -18,7 +18,7 @@ export interface ChatSessionRow {
   updatedAt: string;
   /**
    * Câu hỏi đầu tiên, số câu hỏi, số câu trả lời bị đánh giá không hữu ích — cho trang lịch sử.
-   * Tài liệu API chưa có ba trường này — giao diện tự thêm, đang chờ duyệt (EP-11-14).
+   * Ba trường bổ sung mà giao diện cần máy chủ trả thêm.
    */
   firstQuestion: string | null;
   /** Số câu hỏi trong phiên. */
@@ -54,22 +54,22 @@ export interface ChatMessage {
   rating: MessageRating | null;
   /**
    * Loại câu trả lời — quyết cách hiện; `null` với câu hỏi.
-   * Tài liệu API chưa có trường này — giao diện tự thêm, đang chờ duyệt (EP-11-17).
+   * Trường bổ sung mà giao diện cần máy chủ trả thêm.
    */
   answerKind: AnswerKind | null;
   /**
    * Câu báo cố định thay cho nội dung (lời từ chối không có căn cứ, lời chào) để hiện đúng ngôn ngữ giao diện; `null` khi
-   * hiện `content`. Tài liệu API chưa có trường này — giao diện tự thêm, đang chờ duyệt (EP-11-17).
+   * hiện `content`. Trường bổ sung mà giao diện cần máy chủ trả thêm.
    */
   messageCode: 'MSG-123' | 'MSG-124' | null;
   /**
    * Các mã đơn trong câu trả lời tra cứu đơn kèm khoá đơn — để mã đơn bấm được.
-   * Tài liệu API chưa có trường này — giao diện tự thêm, đang chờ duyệt (EP-11-17).
+   * Trường bổ sung mà giao diện cần máy chủ trả thêm.
    */
   ticketRefs: TicketRef[];
   /**
    * Câu hỏi mà câu trả lời này đáp; `null` với câu hỏi. Câu trả lời về muộn (sau khi người hỏi dừng chờ và hỏi tiếp) vẫn
-   * hiện đúng dưới câu hỏi của nó. Tài liệu API chưa có trường này — giao diện tự thêm, đang chờ duyệt (EP-11-17).
+   * hiện đúng dưới câu hỏi của nó. Trường bổ sung mà giao diện cần máy chủ trả thêm.
    */
   replyToMessageId: number | null;
   /** Lúc gửi, chuỗi ISO 8601. */
@@ -78,7 +78,7 @@ export interface ChatMessage {
 
 /**
  * Hạn mức lượt hỏi và tình trạng kho tri thức hiện ở đầu trang hỏi đáp — người hỏi không có quyền xem trang Mức dùng trợ lý.
- * Tài liệu API chưa có — giao diện tự thêm vào `meta` của danh sách phiên, đang chờ duyệt (EP-11-14).
+ * Máy chủ trả kèm trong `meta` của danh sách phiên.
  */
 export interface ChatQuota {
   /** Nguồn khoá đang dùng — khoá riêng thì không tính lượt vào hạn mức gói. */
@@ -121,7 +121,7 @@ export interface AskInput {
   question: string;
   /**
    * Khoá câu hỏi chưa có câu trả lời cần hỏi lại — khi bấm Gửi lại, để không ghi thêm một câu hỏi trùng.
-   * Tài liệu API chưa có trường này — giao diện tự thêm, đang chờ duyệt (EP-11-18).
+   * Trường bổ sung mà giao diện cần máy chủ trả thêm.
    */
   retryOfMessageId?: number;
 }
