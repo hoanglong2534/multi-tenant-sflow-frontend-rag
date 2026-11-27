@@ -221,24 +221,6 @@ def mark_failed(
     _set_document_status_if_inactive(connection, job.document_id, "FAILED")
 
 
-def log_usage(
-    connection: TenantConnection,
-    file_id: int,
-    model: str,
-    key_source: str,
-    input_tokens: int,
-    latency_ms: int,
-    result: str,
-) -> None:
-    """Một dòng nhật ký mức dùng cho một lần gọi nhúng — chỉ để theo dõi, không chặn. `key_source` là
-    `PLATFORM_KEY` hoặc `TENANT_KEY`."""
-    sql = """
-        INSERT INTO llm_usage_logs (operation, model, key_source, file_id, input_tokens, latency_ms, result)
-        VALUES ('DOCUMENT_EMBEDDING', %s, %s, %s, %s, %s, %s)
-    """
-    connection.execute(sql, (model, key_source, file_id, input_tokens, latency_ms, result))
-
-
 def _set_document_status_if_inactive(connection: TenantConnection, document_id: int, status: str) -> None:
     sql = "UPDATE knowledge_documents SET status = %s WHERE id = %s AND active_file_id IS NULL"
     connection.execute(sql, (status, document_id))

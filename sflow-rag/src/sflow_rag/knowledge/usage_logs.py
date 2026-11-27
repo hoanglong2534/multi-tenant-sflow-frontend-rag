@@ -1,5 +1,5 @@
-"""Câu SQL trên nhật ký mức dùng mô hình (`llm_usage_logs`) cho trang khoá và trang mức dùng: ghi lượt thử khoá, cộng
-token và đếm lượt hỏi theo ngày của một tháng (giờ Việt Nam).
+"""Câu SQL đọc nhật ký mức dùng mô hình (`llm_usage_logs`) cho trang mức dùng: cộng token và đếm lượt hỏi theo ngày
+của một tháng (giờ Việt Nam). Ghi nhật ký ở tenancy/llm_usage_log.py.
 
 Một lượt hỏi = một câu hỏi có gọi mô hình trả lời — đếm theo câu hỏi (`chat_message_id`) có dòng `CHAT_ANSWER`, vì
 câu có gọi hàm tra cứu đơn tốn hai, ba lượt gọi mô hình mà vẫn chỉ là một lượt hỏi.
@@ -35,17 +35,6 @@ class MonthTokens:
 class _DayCount:
     day: date
     calls: int
-
-
-def log_key_test(connection: TenantConnection, model: str, user_id: int, latency_ms: int, result: str) -> None:
-    """Ghi một lượt thử khoá riêng — luôn tính là lượt gọi bằng khoá riêng."""
-    connection.execute(
-        """
-        INSERT INTO llm_usage_logs (operation, model, key_source, user_id, latency_ms, result)
-        VALUES ('KEY_TEST', %s, 'TENANT_KEY', %s, %s, %s)
-        """,
-        (model, user_id, latency_ms, result),
-    )
 
 
 def month_tokens(connection: TenantConnection, first_day: date, next_month: date) -> MonthTokens:

@@ -10,11 +10,11 @@ import time
 from sflow_rag.clients.schemas import AccessProfile, TenantRuntime
 from sflow_rag.common.errors import AppError, FieldProblem, bad_request
 from sflow_rag.context import AppContext
-from sflow_rag.knowledge import usage_logs
 from sflow_rag.knowledge.ai_schemas import AiKeyConfig, AiKeyTestResult
 from sflow_rag.llm.embedding import EmbeddingProvider, LlmPermanentError, LlmTemporaryError
 from sflow_rag.llm.keys import KeySource
-from sflow_rag.security.crypto import DecryptionError, decrypt_text, encrypt_text
+from sflow_rag.security.crypto import encrypt_text
+from sflow_rag.tenancy.llm_usage_log import UsageLog, elapsed_ms, record_usage
 
 KEY_MIN_CHARS = 20
 """Khoá ngắn nhất."""
@@ -47,8 +47,8 @@ def get_config(context: AppContext, tenant: TenantRuntime) -> AiKeyConfig:
     if config.encrypted_key is None:
         return _platform_config()
     try:
-        masked = mask_key(decrypt_text(config.encrypted_key, context.settings.aes_key))
-    except DecryptionError:
+        masked = mask_key(context.models.decrypt(config.encrypted_key))
+    except LlmPermanentError:
         masked = MASK_DOTS
     return AiKeyConfig(mode=KeySource.TENANT_KEY, masked_key=masked, updated_at=config.updated_at)
 
@@ -142,9 +142,10 @@ def _saved_embedder(context: AppContext, tenant: TenantRuntime) -> EmbeddingProv
 def _log_test(
     context: AppContext, tenant: TenantRuntime, profile: AccessProfile, model: str, started: float, result: str
 ) -> int:
-    latency_ms = int((time.monotonic() - started) * 1000)
+    latency_ms = elapsed_ms(started)
+    log = UsageLog("KEY_TEST", model, "TENANT_KEY", latency_ms, result, user_id=profile.user_id)
     with context.pools.connection(tenant) as connection:
-        usage_logs.log_key_test(connection, model, profile.user_id, latency_ms, result)
+        record_usage(connection, log)
     return latency_ms
 
 

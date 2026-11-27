@@ -83,23 +83,6 @@ class NewMessage:
 
 
 @dataclass(frozen=True)
-class UsageLog:
-    """Một lượt gọi dịch vụ mô hình cần ghi nhật ký."""
-
-    operation: str
-    """`QUERY_EMBEDDING` hoặc `CHAT_ANSWER`."""
-    model: str
-    key_source: str
-    user_id: int
-    chat_message_id: int | None
-    input_tokens: int
-    output_tokens: int
-    latency_ms: int
-    result: str
-    """`SUCCESS`, `FAILED`, `RATE_LIMITED`, `TIMEOUT`."""
-
-
-@dataclass(frozen=True)
 class SourceDocument:
     """Thông tin tài liệu nguồn để kiểm lại khi mở popup nguồn."""
 
@@ -357,28 +340,6 @@ def previous_question(connection: TenantConnection, session_id: int, before_id: 
     """
     row = connection.execute(sql_text, (session_id, before_id, before_id)).fetchone()
     return None if row is None else str(row[0])
-
-
-def log_usage(connection: TenantConnection, log: UsageLog) -> None:
-    """Ghi một dòng nhật ký mức dùng mô hình."""
-    connection.execute(
-        """
-        INSERT INTO llm_usage_logs (operation, model, key_source, user_id, chat_message_id, input_tokens,
-                                    output_tokens, latency_ms, result)
-        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-        """,
-        (
-            log.operation,
-            log.model,
-            log.key_source,
-            log.user_id,
-            log.chat_message_id,
-            log.input_tokens,
-            log.output_tokens,
-            log.latency_ms,
-            log.result,
-        ),
-    )
 
 
 def document_counts(connection: TenantConnection) -> tuple[int, int]:

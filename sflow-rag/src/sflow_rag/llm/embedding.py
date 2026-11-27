@@ -21,6 +21,15 @@ class LlmPermanentError(Exception):
     """Dịch vụ mô hình từ chối yêu cầu theo cách thử lại cũng không khác: khoá sai, yêu cầu sai."""
 
 
+def usage_result_of(error: LlmTemporaryError | LlmPermanentError) -> str:
+    """Kết quả ghi nhật ký mức dùng cho một lần gọi lỗi: `RATE_LIMITED`, `TIMEOUT` hoặc `FAILED`."""
+    if isinstance(error, LlmTemporaryError) and error.rate_limited:
+        return "RATE_LIMITED"
+    if isinstance(error, LlmTemporaryError) and error.timed_out:
+        return "TIMEOUT"
+    return "FAILED"
+
+
 @dataclass(frozen=True)
 class EmbeddingBatch:
     """Kết quả nhúng một lô chữ."""

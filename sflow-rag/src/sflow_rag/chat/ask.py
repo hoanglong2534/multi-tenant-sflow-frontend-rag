@@ -19,7 +19,7 @@ from sflow_rag.chat import quota, repository
 from sflow_rag.chat.action_request import ACTION_REFUSALS, is_action_request
 from sflow_rag.chat.greeting import is_greeting
 from sflow_rag.chat.prompt import HISTORY_MESSAGES, SYSTEM_INSTRUCTION, build_history, build_prompt, retrieval_text
-from sflow_rag.chat.repository import MessageRecord, NewMessage, SessionRecord, UsageLog
+from sflow_rag.chat.repository import MessageRecord, NewMessage, SessionRecord
 from sflow_rag.chat.sanitizer import sanitize_answer
 from sflow_rag.chat.schemas import AnswerKind, AskInput, AskResult, SenderType
 from sflow_rag.chat.service import own_session
@@ -30,11 +30,12 @@ from sflow_rag.common.errors import AppError
 from sflow_rag.common.messages import Language, render_message
 from sflow_rag.context import AppContext
 from sflow_rag.llm.chat import ChatReply, FunctionOptions, FunctionRound
-from sflow_rag.llm.embedding import LlmPermanentError, LlmTemporaryError
+from sflow_rag.llm.embedding import LlmPermanentError, LlmTemporaryError, usage_result_of
 from sflow_rag.llm.keys import KeySource, ModelSet
 from sflow_rag.retrieval.citation import check_citations
 from sflow_rag.retrieval.citation_support import align_citations
 from sflow_rag.retrieval.retriever import RetrievalResult
+from sflow_rag.tenancy.llm_usage_log import UsageLog, elapsed_ms, record_usage
 from sflow_rag.tenancy.pools import TenantConnection
 from sflow_rag.tools.declarations import TICKET_FUNCTIONS
 from sflow_rag.tools.runner import TicketLookup, ToolOutcome
@@ -260,7 +261,7 @@ def _retrieve(turn: _Turn, search_text: str) -> RetrievalResult:
         result = turn.context.retriever.retrieve(turn.connection, turn.profile, search_text, embedder)
     except (LlmTemporaryError, LlmPermanentError) as error:
         _count_call(turn)
-        _log(turn, "QUERY_EMBEDDING", embedder.model_id, 0, 0, started, _failure_result(error))
+        _log(turn, "QUERY_EMBEDDING", embedder.model_id, 0, 0, started, usage_result_of(error))
         turn.connection.commit()
         raise
     _count_call(turn)
@@ -278,7 +279,7 @@ def _call_model(turn: _Turn, chunks: list[AuthorizedChunk], functions: FunctionO
         reply = chat_model.answer(SYSTEM_INSTRUCTION, build_history(messages), prompt, functions)
     except (LlmTemporaryError, LlmPermanentError) as error:
         _count_call(turn)
-        _log(turn, "CHAT_ANSWER", chat_model.model_id, 0, 0, started, _failure_result(error))
+        _log(turn, "CHAT_ANSWER", chat_model.model_id, 0, 0, started, usage_result_of(error))
         turn.connection.commit()
         raise
     _count_call(turn)
@@ -310,8 +311,7 @@ def _count_call(turn: _Turn) -> None:
 def _log(
     turn: _Turn, operation: str, model: str, input_tokens: int, output_tokens: int, started: float, result: str
 ) -> None:
-    latency_ms = int((time.monotonic() - started) * 1000)
-    repository.log_usage(
+    record_usage(
         turn.connection,
         UsageLog(
             operation=operation,
@@ -321,15 +321,7 @@ def _log(
             chat_message_id=turn.question.id,
             input_tokens=input_tokens,
             output_tokens=output_tokens,
-            latency_ms=latency_ms,
+            latency_ms=elapsed_ms(started),
             result=result,
         ),
     )
-
-
-def _failure_result(error: LlmTemporaryError | LlmPermanentError) -> str:
-    if isinstance(error, LlmTemporaryError) and error.rate_limited:
-        return "RATE_LIMITED"
-    if isinstance(error, LlmTemporaryError) and error.timed_out:
-        return "TIMEOUT"
-    return "FAILED"

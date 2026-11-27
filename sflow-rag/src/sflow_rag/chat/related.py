@@ -14,8 +14,6 @@ import time
 from dataclasses import dataclass
 from http import HTTPStatus
 
-from sflow_rag.chat import repository
-from sflow_rag.chat.repository import UsageLog
 from sflow_rag.chat.schemas import KnowledgeExcerpt
 from sflow_rag.chat.snapshot import build_excerpt
 from sflow_rag.clients.http import CallContext, UpstreamResponseError
@@ -24,6 +22,7 @@ from sflow_rag.common.errors import AppError, FieldProblem, bad_request, not_fou
 from sflow_rag.context import AppContext
 from sflow_rag.llm.embedding import LlmPermanentError, LlmTemporaryError
 from sflow_rag.llm.keys import ModelSet
+from sflow_rag.tenancy.llm_usage_log import UsageLog, elapsed_ms, record_usage
 
 logger = logging.getLogger(__name__)
 
@@ -162,14 +161,12 @@ def _embed(
         model=models.embedder.model_id,
         key_source=models.key_source.value,
         user_id=profile.user_id,
-        chat_message_id=None,
         input_tokens=tokens,
-        output_tokens=0,
-        latency_ms=int((time.monotonic() - started) * 1000),
+        latency_ms=elapsed_ms(started),
         result=result,
     )
     with context.pools.connection(tenant) as connection:
-        repository.log_usage(connection, log)
+        record_usage(connection, log)
     return vector
 
 

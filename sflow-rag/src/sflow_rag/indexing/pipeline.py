@@ -23,10 +23,17 @@ from sflow_rag.ingestion.chunker import chunk_document
 from sflow_rag.ingestion.extract import extract_document
 from sflow_rag.ingestion.limits import CHUNKER_VERSION
 from sflow_rag.ingestion.model import Chunk, ExtractedDocument, ExtractionError, FailureReason, IndexStage
-from sflow_rag.llm.embedding import EmbeddingProvider, LlmPermanentError, LlmTemporaryError, index_version
+from sflow_rag.llm.embedding import (
+    EmbeddingProvider,
+    LlmPermanentError,
+    LlmTemporaryError,
+    index_version,
+    usage_result_of,
+)
 from sflow_rag.llm.keys import KeySource
 from sflow_rag.llm.rate_limit import MinuteRateLimiter
 from sflow_rag.storage.file_store import FileStore
+from sflow_rag.tenancy.llm_usage_log import UsageLog, elapsed_ms, record_usage
 from sflow_rag.tenancy.pools import TenantConnection
 
 logger = logging.getLogger(__name__)
@@ -206,7 +213,7 @@ class IndexingPipeline:
         try:
             result = choice.embedder.embed_documents(texts)
         except LlmTemporaryError as error:
-            self._log_usage(tenant_code, job, choice, (0, started, _usage_result(error)))
+            self._log_usage(tenant_code, job, choice, (0, started, usage_result_of(error)))
             raise
         except LlmPermanentError as error:
             # Khoá sai, mô hình sai là lỗi cấu hình người quản trị sửa được — tính như lỗi tạm thời
@@ -227,10 +234,17 @@ class IndexingPipeline:
         """Ghi nhật ký một lần gọi nhúng và làm mới mốc nhận việc — bước nhúng có thể kéo dài nhiều phút, việc
         đang chạy không được bị coi là bỏ dở. `outcome` = (số token, mốc bắt đầu, kết quả)."""
         tokens, started, result = outcome
-        latency_ms = int((time.monotonic() - started) * 1000)
-        model = choice.embedder.model_id
+        log = UsageLog(
+            operation="DOCUMENT_EMBEDDING",
+            model=choice.embedder.model_id,
+            key_source=choice.key_source.value,
+            latency_ms=elapsed_ms(started),
+            result=result,
+            file_id=job.file_id,
+            input_tokens=tokens,
+        )
         with self._open(tenant_code) as connection:
-            store.log_usage(connection, job.file_id, model, choice.key_source.value, tokens, latency_ms, result)
+            record_usage(connection, log)
             store.keep_claim(connection, job.file_id)
 
     def _index(
@@ -279,12 +293,3 @@ class IndexingPipeline:
             reason = FailureReason.RETRY_EXHAUSTED
             store.mark_failed(connection, job, reason, progress.stage, detail)
             store.finish_run(connection, progress.run_id, "FAILED", progress.stage, reason)
-
-
-def _usage_result(error: LlmTemporaryError) -> str:
-    """Kết quả ghi nhật ký mức dùng cho một lần gọi lỗi tạm thời."""
-    if error.rate_limited:
-        return "RATE_LIMITED"
-    if error.timed_out:
-        return "TIMEOUT"
-    return "FAILED"
