@@ -13,14 +13,11 @@ from sflow_rag.common.errors import AppError
 from sflow_rag.common.messages import Message, decimal_message
 from sflow_rag.ingestion.extract.pdf_reader import count_pdf_pages
 from sflow_rag.ingestion.extract.xlsx_reader import count_xlsx_data_rows
-from sflow_rag.ingestion.limits import MAX_FILE_BYTES, MAX_PDF_PAGES, MAX_XLSX_DATA_ROWS
+from sflow_rag.ingestion.limits import BYTES_PER_MB, MAX_FILE_BYTES, MAX_PDF_PAGES, MAX_XLSX_DATA_ROWS
 from sflow_rag.ingestion.model import FileType
 from sflow_rag.ingestion.text_tools import decode_text
 
 logger = logging.getLogger(__name__)
-
-BYTES_PER_MB = 1024 * 1024
-"""Số byte của 1 MB."""
 
 PDF_HEADER_WINDOW = 1024
 """Chữ ký `%PDF-` phải nằm trong 1.024 byte đầu tệp — cùng cách trình xem PDF vẫn chấp nhận."""

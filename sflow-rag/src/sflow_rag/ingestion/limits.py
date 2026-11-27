@@ -4,7 +4,10 @@ Giới hạn tệp là điều kiện nhận tệp tri thức (loại, cỡ, s�
 bằng bộ câu hỏi vàng.
 """
 
-MAX_FILE_BYTES = 20 * 1024 * 1024
+BYTES_PER_MB = 1024 * 1024
+"""Số byte của 1 MB."""
+
+MAX_FILE_BYTES = 20 * BYTES_PER_MB
 """Cỡ tối đa một tệp tri thức: 20 MB."""
 
 MAX_PDF_PAGES = 300
@@ -39,3 +42,12 @@ MAX_SECTION_PATH_CHARS = 500
 
 CHUNKER_VERSION = "c1"
 """Phiên bản bộ chia đoạn, ghép vào phiên bản chỉ mục. Đổi cách chia đoạn thì tăng số để mọi tài liệu được đánh lại."""
+
+
+MB_DIGITS = 1
+"""Số chữ số thập phân khi hiện dung lượng theo MB."""
+
+
+def storage_mb(size_bytes: int) -> float:
+    """Dung lượng đổi ra MB, làm tròn một chữ số thập phân — số hiện ở đầu trang kho tri thức và trang mức dùng."""
+    return round(size_bytes / BYTES_PER_MB, MB_DIGITS)

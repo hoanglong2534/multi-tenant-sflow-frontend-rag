@@ -14,6 +14,7 @@ from sflow_rag.clients.schemas import AccessProfile, TenantRuntime
 from sflow_rag.common.errors import forbidden, not_found
 from sflow_rag.common.paging import PageMeta, PageRequest, page_meta
 from sflow_rag.context import AppContext
+from sflow_rag.ingestion.limits import storage_mb
 from sflow_rag.ingestion.model import FileType
 from sflow_rag.knowledge import repository, views
 from sflow_rag.knowledge.repository import FileRecord
@@ -29,14 +30,8 @@ from sflow_rag.tenancy.pools import TenantConnection
 
 logger = logging.getLogger(__name__)
 
-BYTES_PER_MB = 1024 * 1024
-"""Số byte của 1 MB."""
-
 MB_PER_GB = 1024
 """Số MB của 1 GB."""
-
-MB_DIGITS = 1
-"""Số chữ số thập phân của dung lượng đã dùng, MB."""
 
 MEDIA_TYPES = {
     FileType.PDF: "application/pdf",
@@ -96,10 +91,7 @@ def list_chunks(
         AppError: 404 khi tài liệu không có trong kho.
     """
     with context.pools.connection(tenant) as connection:
-        documents = repository.find_documents(connection, [document_id])
-        if not documents:
-            raise not_found()
-        active_file_id = documents[0].active_file_id
+        active_file_id = repository.get_document(connection, document_id).active_file_id
         if active_file_id is None:
             return [], page_meta(page, 0)
         records, total = repository.find_chunks(connection, active_file_id, q, flagged_only, page)
@@ -128,10 +120,7 @@ def open_original(
     """
     scope = reader_scope(profile)
     with context.pools.connection(tenant) as connection:
-        documents = repository.find_documents(connection, [document_id])
-        if not documents:
-            raise not_found()
-        document = documents[0]
+        document = repository.get_document(connection, document_id)
         if not scope.can_read(document.scope_type, document.scope_dept_id, document.scope_role_id):
             raise forbidden()
         file = _downloadable_file(connection, document.id, document.active_file_id, scope.sees_all)
@@ -176,6 +165,6 @@ def _summary(
         ai_call_used=usage.ai_call_count,
         ai_call_limit=package.max_ai_calls_per_month,
         uses_own_key=key.encrypted_key is not None,
-        storage_used_mb=round(used_bytes / BYTES_PER_MB, MB_DIGITS),
+        storage_used_mb=storage_mb(used_bytes),
         storage_limit_mb=storage_limit_mb,
     )

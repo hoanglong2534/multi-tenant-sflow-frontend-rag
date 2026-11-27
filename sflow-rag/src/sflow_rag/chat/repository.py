@@ -111,6 +111,18 @@ def find_session(connection: TenantConnection, session_id: int) -> SessionRecord
         return cursor.execute(sql_text, (session_id,)).fetchone()
 
 
+SESSION_SUMMARY_SELECT = """
+SELECT s.id, s.title, s.created_at, s.updated_at,
+       (SELECT m.content FROM chat_messages m WHERE m.session_id = s.id AND m.sender_type = 'USER'
+        ORDER BY m.created_at, m.id LIMIT 1) AS first_question,
+       (SELECT COUNT(*) FROM chat_messages m
+        WHERE m.session_id = s.id AND m.sender_type = 'USER')::int AS question_count,
+       (SELECT COUNT(*) FROM chat_messages m
+        WHERE m.session_id = s.id AND m.rating = 'NOT_HELPFUL')::int AS not_helpful_count
+"""
+"""Phần SELECT của một dòng tóm tắt phiên: câu hỏi đầu, số câu hỏi, số câu trả lời bị đánh giá không hữu ích."""
+
+
 def list_sessions(
     connection: TenantConnection,
     user_id: int,
@@ -141,33 +153,18 @@ def list_sessions(
     }
     total = fetch_int(connection, f"SELECT COUNT(*) FROM chat_sessions s {where}", params)  # noqa: S608
     sql_text = f"""
-        SELECT s.id, s.title, s.created_at, s.updated_at,
-               (SELECT m.content FROM chat_messages m WHERE m.session_id = s.id AND m.sender_type = 'USER'
-                ORDER BY m.created_at, m.id LIMIT 1) AS first_question,
-               (SELECT COUNT(*) FROM chat_messages m
-                WHERE m.session_id = s.id AND m.sender_type = 'USER')::int AS question_count,
-               (SELECT COUNT(*) FROM chat_messages m
-                WHERE m.session_id = s.id AND m.rating = 'NOT_HELPFUL')::int AS not_helpful_count
+        {SESSION_SUMMARY_SELECT}
         FROM chat_sessions s {where}
         ORDER BY s.updated_at DESC, s.id DESC
         LIMIT %(limit)s OFFSET %(offset)s
-    """  # noqa: S608 — phần ghép là đoạn SQL cố định trong mã, giá trị đi qua tham số
+    """
     with connection.cursor(row_factory=class_row(SessionSummary)) as cursor:
         return cursor.execute(sql_text, params).fetchall(), total
 
 
 def find_session_summary(connection: TenantConnection, session_id: int) -> SessionSummary:
     """Một phiên kèm số liệu, như một dòng danh sách."""
-    sql_text = """
-        SELECT s.id, s.title, s.created_at, s.updated_at,
-               (SELECT m.content FROM chat_messages m WHERE m.session_id = s.id AND m.sender_type = 'USER'
-                ORDER BY m.created_at, m.id LIMIT 1) AS first_question,
-               (SELECT COUNT(*) FROM chat_messages m
-                WHERE m.session_id = s.id AND m.sender_type = 'USER')::int AS question_count,
-               (SELECT COUNT(*) FROM chat_messages m
-                WHERE m.session_id = s.id AND m.rating = 'NOT_HELPFUL')::int AS not_helpful_count
-        FROM chat_sessions s WHERE s.id = %s
-    """
+    sql_text = f"{SESSION_SUMMARY_SELECT} FROM chat_sessions s WHERE s.id = %s"
     with connection.cursor(row_factory=class_row(SessionSummary)) as cursor:
         summary = cursor.execute(sql_text, (session_id,)).fetchone()
     if summary is None:

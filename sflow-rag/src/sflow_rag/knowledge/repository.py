@@ -11,6 +11,7 @@ from datetime import datetime
 from psycopg import sql
 from psycopg.rows import class_row, scalar_row
 
+from sflow_rag.common.errors import not_found
 from sflow_rag.common.paging import PageRequest
 from sflow_rag.common.text import contains_pattern
 from sflow_rag.indexing.queue import set_document_status_if_inactive
@@ -214,6 +215,18 @@ def find_documents(connection: TenantConnection, document_ids: Collection[int]) 
     sql_text = f"SELECT {DOCUMENT_COLUMNS} FROM knowledge_documents d WHERE d.id = ANY(%s) ORDER BY d.id"  # noqa: S608
     with connection.cursor(row_factory=class_row(DocumentRecord)) as cursor:
         return cursor.execute(sql_text, (list(document_ids),)).fetchall()
+
+
+def get_document(connection: TenantConnection, document_id: int) -> DocumentRecord:
+    """Một tài liệu theo khoá.
+
+    Raises:
+        AppError: 404 "Không tìm thấy nội dung bạn yêu cầu" khi tài liệu không có trong kho.
+    """
+    documents = find_documents(connection, [document_id])
+    if not documents:
+        raise not_found()
+    return documents[0]
 
 
 def lock_document(connection: TenantConnection, document_id: int) -> DocumentRecord | None:

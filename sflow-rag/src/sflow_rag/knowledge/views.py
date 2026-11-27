@@ -39,10 +39,8 @@ def load_detail(
     Raises:
         AppError: 404 "Không tìm thấy nội dung bạn yêu cầu" khi tài liệu không có trong kho của doanh nghiệp.
     """
-    documents = repository.find_documents(connection, [document_id])
-    if not documents:
-        raise not_found()
-    document = documents[0]
+    document = repository.get_document(connection, document_id)
+    documents = [document]
     files = repository.find_files(connection, [document_id])
     if not files:
         raise not_found()

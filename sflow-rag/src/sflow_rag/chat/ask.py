@@ -145,17 +145,8 @@ def _drop_unanswered(connection: TenantConnection, session_id: int, message_id: 
 def _greet(connection: TenantConnection, session: SessionRecord, question: str, language: Language) -> AskResult:
     """Câu chào, cảm ơn: trả câu cố định, không gọi mô hình, không tính lượt."""
     asked = _save_question(connection, session, question)
-    answer = repository.insert_message(
-        connection,
-        NewMessage(
-            session_id=session.id,
-            sender_type=SenderType.ASSISTANT,
-            content=render_message("MSG-124", language),
-            answer_kind=AnswerKind.GREETING,
-            message_code="MSG-124",
-            reply_to_message_id=asked.id,
-        ),
-    )
+    content = render_message("MSG-124", language)
+    answer = _save_fixed_reply(connection, asked, content, AnswerKind.GREETING, "MSG-124")
     return AskResult(question=to_message(asked), answer=to_message(answer))
 
 
@@ -164,17 +155,25 @@ def _refuse_action(
 ) -> AskResult:
     """Câu nhờ làm thay: trả lời giải thích trợ lý chỉ tra cứu, không gọi mô hình, không tính lượt."""
     asked = _save_question(connection, session, question)
-    answer = repository.insert_message(
-        connection,
-        NewMessage(
-            session_id=session.id,
-            sender_type=SenderType.ASSISTANT,
-            content=ACTION_REFUSALS[language],
-            answer_kind=AnswerKind.REFUSED,
-            reply_to_message_id=asked.id,
-        ),
-    )
+    answer = _save_fixed_reply(connection, asked, ACTION_REFUSALS[language], AnswerKind.REFUSED)
     return AskResult(question=to_message(asked), answer=to_message(answer))
+
+
+def _save_fixed_reply(
+    connection: TenantConnection, question: MessageRecord, content: str, kind: str, code: str | None = None
+) -> MessageRecord:
+    """Ghi một câu trả lời cố định của trợ lý (không gọi mô hình) ngay dưới câu hỏi.
+
+    `code` là mã câu báo khi nội dung là câu báo dựng sẵn — giao diện hiện lại đúng ngôn ngữ của người xem."""
+    reply = NewMessage(
+        session_id=question.session_id,
+        sender_type=SenderType.ASSISTANT,
+        content=content,
+        answer_kind=kind,
+        message_code=code,
+        reply_to_message_id=question.id,
+    )
+    return repository.insert_message(connection, reply)
 
 
 def _save_question(connection: TenantConnection, session: SessionRecord, question: str) -> MessageRecord:
@@ -289,17 +288,8 @@ def _call_model(turn: _Turn, chunks: list[AuthorizedChunk], functions: FunctionO
 
 def _save_refusal(turn: _Turn) -> MessageRecord:
     """Lời từ chối thống nhất — một câu cho cả "không có tài liệu" lẫn "không được đọc tài liệu"."""
-    return repository.insert_message(
-        turn.connection,
-        NewMessage(
-            session_id=turn.session.id,
-            sender_type=SenderType.ASSISTANT,
-            content=render_message("MSG-123", turn.language),
-            answer_kind=AnswerKind.REFUSED,
-            message_code="MSG-123",
-            reply_to_message_id=turn.question.id,
-        ),
-    )
+    content = render_message("MSG-123", turn.language)
+    return _save_fixed_reply(turn.connection, turn.question, content, AnswerKind.REFUSED, "MSG-123")
 
 
 def _count_call(turn: _Turn) -> None:

@@ -13,18 +13,13 @@ from sflow_rag.clients.schemas import TenantRuntime
 from sflow_rag.common.clock import first_day_of_next_month, today_in_vietnam
 from sflow_rag.common.errors import FieldProblem, bad_request
 from sflow_rag.context import AppContext
+from sflow_rag.ingestion.limits import storage_mb
 from sflow_rag.knowledge import repository, usage_logs
 from sflow_rag.knowledge.ai_schemas import AiUsage, DailyCalls
 from sflow_rag.llm.keys import KeySource
 
 MONTH_PATTERN = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
 """Tháng dạng `yyyy-MM`."""
-
-BYTES_PER_MB = 1024 * 1024
-"""Số byte của 1 MB."""
-
-MB_DIGITS = 1
-"""Số chữ số thập phân của dung lượng, MB."""
 
 
 def build_usage(context: AppContext, tenant: TenantRuntime, month: str | None) -> AiUsage:
@@ -67,7 +62,7 @@ def build_usage(context: AppContext, tenant: TenantRuntime, month: str | None) -
         document_indexed=counts.get("INDEXED", 0),
         document_processing=counts.get("UPLOADED", 0) + counts.get("PROCESSING", 0),
         document_failed=counts.get("FAILED", 0),
-        knowledge_storage_mb=round(storage_bytes / BYTES_PER_MB, MB_DIGITS),
+        knowledge_storage_mb=storage_mb(storage_bytes),
         storage_limit_gb=package.storage_limit_gb,
         token_total=tokens.token_total,
         token_average_per_call=average,
