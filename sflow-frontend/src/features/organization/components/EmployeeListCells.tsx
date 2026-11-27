@@ -25,9 +25,9 @@ import type { UserRow } from '../types/user';
 /** Số thẻ vai trò hiện trên một dòng; còn lại gộp thành "+N". */
 const VISIBLE_ROLE_TAGS = 2;
 
-/** Khoá hai cột ẩn bật được. */
+/** Khoá cột ẩn "Thư điện tử" — người xem tự bật. */
 export const EMAIL_COLUMN = 'email';
-
+/** Khoá cột ẩn "Lần đăng nhập gần nhất" — người xem tự bật. */
 export const LAST_LOGIN_COLUMN = 'lastLoginAt';
 
 /** Ô vai trò: tối đa hai thẻ, còn lại gộp "+N" kèm chú giải đủ tên. */

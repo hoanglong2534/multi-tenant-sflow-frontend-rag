@@ -23,8 +23,9 @@ import { useDeleteForm } from '../api/formQueries';
 import type { FormQuota, FormRow } from '../types/form';
 import { baseStatusOf, isQuotaFull, rowStatusKey } from '../utils/formStatus';
 
+/** Khoá cột ẩn "Người tạo" — người xem tự bật. */
 export const CREATED_BY_COLUMN = 'createdBy';
-
+/** Khoá cột ẩn "Ngày tạo" — người xem tự bật. */
 export const CREATED_AT_COLUMN = 'createdAt';
 
 /** Giá trị bộ lọc lĩnh vực nghĩa là "chưa phân loại". */
