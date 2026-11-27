@@ -67,7 +67,7 @@ interface SentInfo {
  * Số điện thoại có phải số Việt Nam hợp lệ không (di động hoặc cố định). Máy chủ nhận dạng rộng hơn — giao diện kiểm chặt hơn
  * để khách sửa số gõ nhầm ngay tại chỗ.
  */
-export function isVietnamPhone(value: string): boolean {
+function isVietnamPhone(value: string): boolean {
   const digits = value.replace(PHONE_SEPARATORS, '');
   return VN_MOBILE_PATTERN.test(digits) || VN_LANDLINE_PATTERN.test(digits);
 }

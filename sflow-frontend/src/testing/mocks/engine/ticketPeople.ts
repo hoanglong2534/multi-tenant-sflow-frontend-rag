@@ -7,17 +7,9 @@ import type { MockTicket, MockTicketStep, MockUser, TenantDb } from '../model';
 import { today } from '../mockServer';
 import { permissionsOf } from '../rbac';
 
-import { eligibleCandidates, openStepCount, processedUserIds } from './assignment';
+import { eligibleCandidates, processedUserIds } from './assignment';
 import { isWorking, nearestManagerFrom, nearestManagerOf } from './candidateResolver';
 import { managedDepartmentTree } from './ticketScope';
-
-/** Một người kèm số việc đang tồn — để chọn người đang rảnh. */
-interface PersonWithLoad {
-  /** Người dùng. */
-  user: MockUser;
-  /** Số bước đang giữ mà chưa xong. */
-  openStepCount: number;
-}
 
 /** Kiểu chuyển tiếp: chỉ trình cấp trên trong cây tổ chức, hoặc chuyển cho bất kỳ ai đủ thẩm quyền. */
 type ForwardMode = 'ESCALATE' | 'ANY';
@@ -79,11 +71,6 @@ export function forwardCandidates(db: TenantDb, ticket: MockTicket, actor: MockU
   return db.users
     .filter((user) => forwardRejectionOf(db, ticket, actor, user, mode) === null)
     .sort((a, b) => a.fullName.localeCompare(b.fullName, 'vi'));
-}
-
-/** Gắn số việc đang tồn cho từng người. */
-export function withLoad(db: TenantDb, users: MockUser[]): PersonWithLoad[] {
-  return users.map((user) => ({ user, openStepCount: openStepCount(db, user.id) }));
 }
 
 /** Bước quy trình sinh ra bước đơn; `undefined` với bước do chuyển tiếp. */

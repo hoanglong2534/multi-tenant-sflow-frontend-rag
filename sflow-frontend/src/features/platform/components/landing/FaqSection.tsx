@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { LandingSection } from './LandingSection';
 
 /** Khoá các câu hỏi, theo thứ tự hiện. */
-export const FAQ_KEYS = ['security', 'setup', 'trial', 'upgrade', 'support', 'export'] as const;
+const FAQ_KEYS = ['security', 'setup', 'trial', 'upgrade', 'support', 'export'] as const;
 
 /** Mã một câu hỏi. */
 export type FaqKey = (typeof FAQ_KEYS)[number];

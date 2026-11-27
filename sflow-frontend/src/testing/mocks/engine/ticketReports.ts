@@ -49,7 +49,7 @@ function countGroups(tickets: MockTicket[], keyOf: (ticket: MockTicket) => numbe
 }
 
 /** Lựa chọn ô lọc: mọi lĩnh vực, mỗi mã mẫu đơn đã từng xuất bản một dòng (tên bản mới nhất). */
-export function reportOptionsOf(db: TenantDb): TicketReportOptions {
+function reportOptionsOf(db: TenantDb): TicketReportOptions {
   const forms = [...latestVersionByCode(db).values()]
     .filter((latest) => db.formTemplates.some((form) => form.formCode === latest.formCode && form.status !== 'DRAFT'))
     .map((form) => ({ formCode: form.formCode, formName: form.formName, formId: form.id, categoryId: form.categoryId }))

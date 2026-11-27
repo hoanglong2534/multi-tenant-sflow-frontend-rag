@@ -36,7 +36,7 @@ export const STATUS_LABELS: Record<TicketStatus, string> = {
 /** Trạng thái đơn còn sửa được giá trị và tệp. */
 export const EDITABLE_STATUSES: TicketStatus[] = ['DRAFT', 'REVISION_REQUESTED', 'RECALLED'];
 /** Số ký tự đầu của lý do đưa vào thông báo. */
-export const NOTI_EXCERPT_LENGTH = 100;
+const NOTI_EXCERPT_LENGTH = 100;
 // ─── Phiên, tra cứu ───
 
 /** Đọc phiên của lời gọi và kiểm quyền (khi có liệt kê quyền). */
