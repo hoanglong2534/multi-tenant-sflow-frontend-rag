@@ -4,15 +4,13 @@
  * quy trình tham chiếu thì khoá mã và hỏi trước khi xoá. Sửa mẫu đơn đang dùng thì máy chủ tạo bản nháp phiên bản mới và
  * trang chuyển sang bản đó. Người chỉ được xem thấy bố cục chỉ đọc. Dữ liệu lấy qua hook ở formQueries.ts.
  */
-import { CheckCircleOutlined, WarningOutlined } from '@ant-design/icons';
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
-import { Alert, App, Button, Card, Empty, Flex, Input, Space, theme, Typography } from 'antd';
+import { Alert, App, Button, Card, Empty, Flex, Input, theme } from 'antd';
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router';
 
-import { DisabledReason } from '@/components/feedback/DisabledReason';
 import { MessageText } from '@/components/feedback/MessageText';
 import { QueryStateView } from '@/components/feedback/QueryStateView';
 import { useNotify } from '@/components/feedback/useNotify';
@@ -39,30 +37,26 @@ import { PublishFormModal } from '../components/PublishFormModal';
 import type { FieldReference, FormDetail, FormSaveResult } from '../types/form';
 import { conditionText } from '../utils/conditionText';
 import { announceDraftCreated } from '../utils/draftNotice';
-import {
-  duplicateDraftField,
-  keysOf,
-  newDraftField,
-  serverErrorsToMap,
-  toDefinitions,
-  toDraftFields,
-  type DraftField,
-  type FieldErrorMap,
-} from '../utils/fieldDraft';
+import { duplicateDraftField, keysOf, newDraftField, serverErrorsToMap, toDefinitions, toDraftFields, type DraftField, type FieldErrorMap } from '../utils/fieldDraft';
+import { BuilderFooter } from '../components/BuilderFooter';
 
 /** Có nhiều hơn số trường này thì hiện ô tìm nhanh trên cột bố cục. */
 const SEARCH_THRESHOLD = 15;
+
 /** Bề rộng cột kiểu trường. */
 const PALETTE_WIDTH = 200;
+
 /** Bề rộng cột thuộc tính. */
 const PROPERTIES_WIDTH = 340;
+
 /** Kéo quá số điểm ảnh này mới tính là kéo — nhấp chuột vẫn là bấm. */
 const DRAG_DISTANCE = 6;
+
 /** Tham số địa chỉ: mở hộp xuất bản ngay khi vào trang (sau khi lưu chuyển sang bản nháp mới). */
 const PUBLISH_PARAM = 'publish';
+
 /** Tham số địa chỉ: chọn sẵn trường có mã này (quay lại từ trang xem trước). */
 const FIELD_PARAM = 'field';
-
 
 /** Kiểm cả bố cục trên trình duyệt trước khi gửi: lỗi từng trường và mã trùng. */
 function validateLocally(fields: DraftField[]): FieldErrorMap {
@@ -79,63 +73,6 @@ function validateLocally(fields: DraftField[]): FieldErrorMap {
 /** Số ô sai trong bảng lỗi. */
 function countErrors(errors: FieldErrorMap): number {
   return Object.values(errors).reduce((total, properties) => total + properties.length, 0);
-}
-
-/** Thanh dưới cùng: số trường, mã có trùng không, chỉ báo chưa lưu và các nút. */
-function BuilderFooter(props: {
-  fields: DraftField[];
-  dirty: boolean;
-  saving: boolean;
-  editable: boolean;
-  showPublish: boolean;
-  onPreview: () => void;
-  onSave: () => void;
-  onPublish: () => void;
-}) {
-  const { t } = useTranslation(['d_form', 'common']);
-  const { token } = theme.useToken();
-  const hasDuplicates = duplicateFieldKeys(props.fields).size > 0;
-  return (
-    <Card size="small" style={{ position: 'sticky', bottom: 0, zIndex: 2, marginTop: token.margin }}>
-      <Flex justify="space-between" align="center" wrap gap={token.marginSM}>
-        <Space size="middle">
-          <Typography.Text data-testid="field-total">{t('builder.fieldTotal', { n: props.fields.length })}</Typography.Text>
-          {hasDuplicates ? (
-            <Typography.Text type="danger">
-              <WarningOutlined aria-hidden /> {t('builder.keysDuplicate')}
-            </Typography.Text>
-          ) : (
-            <Typography.Text type="success">
-              <CheckCircleOutlined aria-hidden /> {t('builder.keysUnique')}
-            </Typography.Text>
-          )}
-          {props.dirty ? (
-            <Typography.Text type="warning" data-testid="unsaved-indicator">
-              {t('builder.unsaved')}
-            </Typography.Text>
-          ) : null}
-        </Space>
-        <Space>
-          <Button disabled={props.fields.length === 0} onClick={props.onPreview}>
-            {t('builder.preview')}
-          </Button>
-          {props.editable && props.dirty ? (
-            <Button type="primary" loading={props.saving} onClick={props.onSave}>
-              {t('common:action.save')}
-            </Button>
-          ) : null}
-          {props.editable && !props.dirty ? (
-            <DisabledReason reason={t('builder.nothingToSave')}>
-              <Button type="primary" disabled>
-                {t('common:action.save')}
-              </Button>
-            </DisabledReason>
-          ) : null}
-          {props.showPublish ? <Button onClick={props.onPublish}>{t('builder.publish')}</Button> : null}
-        </Space>
-      </Flex>
-    </Card>
-  );
 }
 
 /** Trình dựng — tách khỏi trang để dựng lại trạng thái khi chuyển sang phiên bản khác. */

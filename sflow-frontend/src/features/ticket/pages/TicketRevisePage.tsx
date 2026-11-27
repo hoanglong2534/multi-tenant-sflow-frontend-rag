@@ -6,7 +6,7 @@
  * Trên điện thoại hàng nút Huỷ · Lưu nháp · Gửi lại neo đáy màn.
  */
 import { DeleteOutlined } from '@ant-design/icons';
-import { Alert, Button, Flex, Form, Skeleton, Space, Typography, theme } from 'antd';
+import { Button, Flex, Form, Skeleton, Space, theme } from 'antd';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
@@ -23,19 +23,17 @@ import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
 import { SectionCard } from '@/components/page/SectionCard';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
-import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { useViewport } from '@/hooks/useViewport';
 import { goToStatusPage } from '@/lib/api/errorHandler';
 import { isAppError } from '@/lib/api/envelope';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import type { FieldValue } from '@/types/form';
-import { formatDateTime } from '@/utils/format/dateTime';
 import { parseId } from '@/utils/route/parseId';
 import { useConfirmDanger } from '@/components/modal/useConfirmDanger';
 import { useWarnBeforeUnload } from '@/hooks/useWarnBeforeUnload';
 
-import { useCancelOwnTicket, useDeleteAttachment, usePathPreview, useResubmitTicket, useSaveDraft, useTicket, useTicketTimeline } from '../api/ticketQueries';
+import { useCancelOwnTicket, useDeleteAttachment, useResubmitTicket, useSaveDraft, useTicket, useTicketTimeline } from '../api/ticketQueries';
 import { ErrorSummary } from '../components/ErrorSummary';
 import { ChangedMark } from '../components/TicketContent';
 import { TicketFileField } from '../components/TicketFileField';
@@ -43,100 +41,7 @@ import { TicketStatusTag } from '../components/TicketTags';
 import type { TicketDetail, TicketValue, TimelineEntry } from '../types/ticket';
 import { hasCode } from '../utils/conflict';
 import { savedFormValues, toTicketValues, uploadPendingFiles } from '../utils/ticketForm';
-
-/** Số lần yêu cầu hiệu chỉnh tối đa. */
-const MAX_REVISIONS = 3;
-/** Chờ bấy nhiêu mili giây sau lần sửa cuối mới tính lại đường đi. */
-const PREVIEW_DEBOUNCE_MS = 400;
-
-
-/** Dải yêu cầu hiệu chỉnh gần nhất: lần N/3, người yêu cầu, bước, lúc, nội dung đầy đủ; lần thứ ba thì thêm cảnh báo. */
-function RevisionBanner({ ticket, request }: { ticket: TicketDetail; request: TimelineEntry | undefined }) {
-  const { t } = useTranslation('f_ticket');
-  const { token } = theme.useToken();
-  const n = ticket.revisionCount;
-  return (
-    <Flex vertical gap={token.marginSM}>
-      <Alert
-        type="warning"
-        showIcon
-        data-testid="revision-banner"
-        message={t('revise.bannerTitle', { n, max: MAX_REVISIONS, left: Math.max(0, MAX_REVISIONS - n) })}
-        description={
-          request ? (
-            <Flex vertical gap={token.marginXXS}>
-              <Typography.Text type="secondary">
-                {t('revise.requestedBy', { name: request.actor?.fullName ?? '', step: request.stepName ?? '', time: formatDateTime(request.actionDate) })}
-              </Typography.Text>
-              <Typography.Text strong data-testid="revision-comment">
-                “{request.comment}”
-              </Typography.Text>
-              {/* Nói trước bấm Gửi lại thì đơn về đâu — người gửi hay lo đơn phải đi lại từ đầu */}
-              <Typography.Text data-testid="revision-returns-to">
-                {t('revise.returnsTo', { step: request.stepName ?? '', name: request.actor?.fullName ?? '' })}
-              </Typography.Text>
-            </Flex>
-          ) : null
-        }
-      />
-      {n >= MAX_REVISIONS ? <Alert type="error" showIcon message={t('revise.lastChance')} data-testid="revision-last" /> : null}
-    </Flex>
-  );
-}
-
-/** Khối "Đường đi sẽ thay đổi": bước sẽ thêm, bước sẽ bỏ theo dữ liệu đang sửa, và các bước đã xử lý giữ nguyên kết quả. */
-function RevisionPathBox({ ticket, values }: { ticket: TicketDetail; values: Record<string, FieldValue> }) {
-  const { t } = useTranslation('f_ticket');
-  const { token } = theme.useToken();
-  const debounced = useDebouncedValue(toTicketValues(ticket.fields, values), PREVIEW_DEBOUNCE_MS);
-  const preview = usePathPreview({ formId: ticket.form.id, values: debounced, ticketId: ticket.id });
-  const kept = ticket.steps.filter((step) => step.status === 'DONE' || step.status === 'FORWARDED');
-  const added = preview.data?.steps.filter((step) => step.change === 'ADDED') ?? [];
-  const removed = preview.data?.steps.filter((step) => step.change === 'REMOVED') ?? [];
-  const isChanging = added.length > 0 || removed.length > 0;
-  return (
-    <Flex vertical gap={token.marginSM}>
-      {isChanging ? (
-        <Alert
-          type="warning"
-          showIcon
-          data-testid="path-change"
-          message={t('revise.pathChanges')}
-          description={
-            <Flex vertical gap={2}>
-              {added.map((step) => (
-                <span key={`add-${step.stepOrder}`} data-testid="path-added">
-                  {t('revise.pathAdded', { name: step.stepName })}
-                </span>
-              ))}
-              {removed.map((step) => (
-                <span key={`remove-${step.stepOrder}`} data-testid="path-removed">
-                  {t('revise.pathRemoved', { name: step.stepName })}
-                </span>
-              ))}
-              {preview.data?.exceedsLimit ? <span>{t('compose.pathLimit', { n: preview.data.stepCount })}</span> : null}
-            </Flex>
-          }
-        />
-      ) : null}
-      {kept.length > 0 ? (
-        <Alert
-          type="info"
-          showIcon
-          data-testid="kept-steps"
-          message={t('revise.keptTitle')}
-          description={
-            <Flex vertical gap={2}>
-              {kept.map((step) => (
-                <span key={step.id}>{t('revise.keptStep', { k: step.stepNo, name: step.stepName, status: t(`stepStatus.${step.status}`) })}</span>
-              ))}
-            </Flex>
-          }
-        />
-      ) : null}
-    </Flex>
-  );
-}
+import { RevisionBanner, RevisionPathBox } from '../components/RevisionParts';
 
 /** Props của `ReviseEditor`. */
 interface ReviseEditorProps {

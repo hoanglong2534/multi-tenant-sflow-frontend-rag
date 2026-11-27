@@ -5,13 +5,12 @@
  * chuyển sang bản nháp đó. Dữ liệu lấy qua hook ở formQueries.ts.
  */
 import { InfoCircleOutlined } from '@ant-design/icons';
-import { Alert, Button, Col, Flex, Form, Input, List, Radio, Row, Select, Space, theme, Typography } from 'antd';
+import { Button, Col, Flex, Form, Input, Radio, Row, Select, Space, theme, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router';
 
 import { DisabledReason } from '@/components/feedback/DisabledReason';
-import { MessageText } from '@/components/feedback/MessageText';
 import { QueryStateView } from '@/components/feedback/QueryStateView';
 import { FormActions } from '@/components/form/FormActions';
 import { FormErrorAlert } from '@/components/form/FormErrorAlert';
@@ -26,20 +25,26 @@ import { usePublishedWorkflows } from '@/lib/directory/workflowDirectoryQueries'
 import { FORM_TYPES, type FormType } from '@/types/enums';
 import { parseId } from '@/utils/route/parseId';
 
-import { useFormCategories, useFormTemplate, useSaveFormGeneral, useWorkflowCheck } from '../api/formQueries';
+import { useFormCategories, useFormTemplate, useSaveFormGeneral } from '../api/formQueries';
 import { FormEditorHeader, type FormEditorStep } from '../components/FormEditorHeader';
 import { PublishFormModal } from '../components/PublishFormModal';
-import type { FormDetail, FormGeneralInput, MissingCondition } from '../types/form';
-import { conditionText } from '../utils/conditionText';
+import type { FormDetail, FormGeneralInput } from '../types/form';
 import { announceDraftCreated } from '../utils/draftNotice';
 import { isOldVersion } from '../utils/formStatus';
+import { WorkflowCheckResult } from '../components/WorkflowCheckResult';
 
 const CODE_PATTERN = /^[A-Z0-9_-]+$/;
+
 const CODE_MIN = 2;
+
 const CODE_MAX = 30;
+
 const NAME_MIN = 3;
+
 const NAME_MAX = 200;
+
 const DESCRIPTION_MAX = 500;
+
 /** Số thứ tự minh hoạ trong câu xem trước mã đơn. */
 const SAMPLE_SEQUENCE = '0001';
 
@@ -59,7 +64,6 @@ interface GeneralValues {
   workflowId: number | null;
 }
 
-
 /** Tháng hiện tại dạng `yyyyMM` — dùng trong câu xem trước mã đơn. */
 function currentPeriod(): string {
   const now = new Date();
@@ -76,46 +80,6 @@ function toValues(form: FormDetail | undefined): GeneralValues {
     formType: form?.formType ?? 'APPROVAL',
     workflowId: form?.workflow?.id ?? null,
   };
-}
-
-/** Danh sách điều kiện của quy trình không giải được với mẫu đơn này. */
-function MissingConditionList({ items }: { items: MissingCondition[] }) {
-  const { t } = useTranslation('d_form');
-  return (
-    <List
-      size="small"
-      dataSource={items}
-      renderItem={(item) => (
-        <List.Item data-testid="missing-condition">
-          {t('general.missingCondition', { step: item.stepOrder, stepName: item.stepName, condition: conditionText(item.condition, t), field: item.fieldKey })}
-        </List.Item>
-      )}
-    />
-  );
-}
-
-/** Khối kết quả đối chiếu quy trình đang chọn với trường của mẫu đơn. */
-function WorkflowCheckResult({ formId, workflowId, workflowName }: { formId: number | null; workflowId: number | null; workflowName: string }) {
-  const { t } = useTranslation('d_form');
-  const check = useWorkflowCheck(formId, workflowId);
-  if (workflowId === null) return null;
-  if (formId === null) return <Alert type="info" showIcon message={t('general.checkAfterBuild')} />;
-  if (check.isLoading || !check.data) return null;
-  if (check.data.resolvable) return <Alert type="success" showIcon data-testid="workflow-check-ok" message={t('general.checkOk')} />;
-  return (
-    <Alert
-      type="warning"
-      showIcon
-      data-testid="workflow-check-missing"
-      message={<MessageText code="MSG-87" params={{ ten: workflowName }} />}
-      description={
-        <Flex vertical>
-          <MissingConditionList items={check.data.missing} />
-          <Typography.Text type="secondary">{t('general.checkBlocksPublish')}</Typography.Text>
-        </Flex>
-      }
-    />
-  );
 }
 
 /** Biểu mẫu thông tin chung — tách khỏi trang để dựng lại giá trị ban đầu khi chuyển sang bản nháp mới. */
