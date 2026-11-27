@@ -24,6 +24,7 @@ import { UserAvatar } from '@/components/user/UserAvatar';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { formatDate, API_DATE_FORMAT } from '@/utils/format/dateTime';
+import { useConfirmDanger } from '@/components/modal/useConfirmDanger';
 
 import { useCancelDelegation, useDelegationCandidates, useDelegations, useDeleteDelegation, useSaveDelegation } from '../api/delegationQueries';
 import { PersonSelect } from '../components/PersonSelect';
@@ -161,6 +162,7 @@ function DelegationItem({ row, direction, onEdit }: DelegationItemProps) {
   const { t } = useTranslation(['f_ticket', 'common']);
   const { token } = theme.useToken();
   const { modal } = App.useApp();
+  const confirmDanger = useConfirmDanger();
   const screenPath = useTenantScreenPath();
   const cancel = useCancelDelegation();
   const remove = useDeleteDelegation();
@@ -177,15 +179,12 @@ function DelegationItem({ row, direction, onEdit }: DelegationItemProps) {
       onOk: () => cancel.mutateAsync(row.id),
     });
   const confirmDelete = () =>
-    modal.confirm({
+    confirmDanger({
       title: t('delegation.deleteTitle'),
       content: t('delegation.deleteConfirm'),
-      okText: t('common:action.delete'),
-      okButtonProps: { danger: true },
-      cancelText: t('common:action.cancel'),
       onOk: async () => {
         await remove.mutateAsync(row.id);
-        notifier.show({ code: 'MSG-03', params: { tenDoiTuong: t('delegation.objectName') } });
+        notifier.showDeleted(t('delegation.objectName'));
       },
     });
 

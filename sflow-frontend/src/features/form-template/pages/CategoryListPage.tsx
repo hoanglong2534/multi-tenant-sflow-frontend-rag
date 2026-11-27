@@ -16,6 +16,7 @@ import { PageHeader } from '@/components/page/PageHeader';
 import { SectionCard } from '@/components/page/SectionCard';
 import { isMsgCode } from '@/config/messages';
 import { isAppError } from '@/lib/api/envelope';
+import { useConfirmDanger } from '@/components/modal/useConfirmDanger';
 
 import { useDeleteCategory, useFormCategories, useReorderCategories } from '../api/formQueries';
 import { useCreateSuggestedCategories } from '../api/formSuggestions';
@@ -38,6 +39,7 @@ function applyPendingOrder(categories: FormCategory[], pendingOrder: number[] | 
 export function CategoryListPage() {
   const { t } = useTranslation(['d_form', 'common']);
   const { modal } = App.useApp();
+  const confirmDanger = useConfirmDanger();
   const notify = useNotify();
   const categories = useFormCategories();
   const reorder = useReorderCategories();
@@ -64,16 +66,13 @@ export function CategoryListPage() {
   };
 
   const confirmDelete = (category: FormCategory) =>
-    modal.confirm({
+    confirmDanger({
       title: t('categories.deleteTitle', { name: category.categoryName }),
       content: t('categories.deleteBody'),
-      okText: t('common:action.delete'),
-      okButtonProps: { danger: true },
-      cancelText: t('common:action.cancel'),
       onOk: () =>
         deleteCategory
           .mutateAsync(category.id)
-          .then(() => notify.show({ code: 'MSG-03', params: { tenDoiTuong: t('categories.deletedName', { name: category.categoryName }) } }))
+          .then(() => notify.showDeleted(t('categories.deletedName', { name: category.categoryName })))
           .catch(showDeleteError),
     });
 

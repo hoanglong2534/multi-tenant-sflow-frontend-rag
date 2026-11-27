@@ -64,7 +64,7 @@ export function DeleteTenantDataModal({ tenant, summary, onClose }: DeleteTenant
           { reason, confirmCode },
           {
             onSuccess: () => {
-              notify.show({ code: 'MSG-03', params: { tenDoiTuong: t('deleteData.objectName', { ten: tenant?.tenantName ?? '' }) } });
+              notify.showDeleted(t('deleteData.objectName', { ten: tenant?.tenantName ?? '' }));
               close();
             },
           },

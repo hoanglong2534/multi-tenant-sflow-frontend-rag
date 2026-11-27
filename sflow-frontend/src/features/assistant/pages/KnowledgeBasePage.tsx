@@ -5,7 +5,7 @@
  * Dữ liệu lấy qua hook ở knowledgeQueries.ts.
  */
 import { MoreOutlined, WarningOutlined } from '@ant-design/icons';
-import { Alert, App, Button, Checkbox, Dropdown, Flex, Select, Tag, theme, Tooltip, Typography, type MenuProps } from 'antd';
+import { Alert, Button, Checkbox, Dropdown, Flex, Select, Tag, theme, Tooltip, Typography, type MenuProps } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { TFunction } from 'i18next';
 import { useState } from 'react';
@@ -19,7 +19,6 @@ import { useTableParams } from '@/components/data-table/useTableParams';
 import { DisabledReason } from '@/components/feedback/DisabledReason';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { MessageText } from '@/components/feedback/MessageText';
-import { useNotify } from '@/components/feedback/useNotify';
 import { TransitionLink } from '@/components/motion/TransitionLink';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
@@ -33,7 +32,8 @@ import { formatDateTime } from '@/utils/format/dateTime';
 import { formatBytes, formatNumber } from '@/utils/format/number';
 import { usagePercent } from '@/utils/format/quota';
 
-import { useDeleteDocument, useDownloadDocument, useKnowledgeList, useReindexDocument } from '../api/knowledgeQueries';
+import { useDownloadDocument, useKnowledgeList, useReindexDocument } from '../api/knowledgeQueries';
+import { useConfirmDeleteDocument } from '../hooks/useConfirmDelete';
 import { DocumentStatus, FailureText, ScopeTag, UsageWarningBanners } from '../components/KnowledgeBits';
 import type { KnowledgeRow, KnowledgeSummary } from '../types/knowledge';
 import { canReindex, isBusy } from '../utils/knowledgeStatus';
@@ -175,28 +175,18 @@ function StatusCell({ row }: { row: KnowledgeRow }) {
 /** Menu thao tác của một dòng: sửa, thay tệp, xử lý lại, tải tệp gốc, xoá — các mục đổi dữ liệu khoá khi đang xử lý. */
 function RowActions({ row }: { row: KnowledgeRow }) {
   const { t } = useTranslation(['i_assistant', 'common']);
-  const { modal } = App.useApp();
-  const notify = useNotify();
   const navigate = useAppNavigate();
   const screenPath = useTenantScreenPath();
   const reindex = useReindexDocument();
   const download = useDownloadDocument();
-  const remove = useDeleteDocument();
+  const remove = useConfirmDeleteDocument();
   const busy = isBusy(row);
   const busyReason = <MessageText code="MSG-136" params={{ tenTaiLieu: row.docName }} />;
   /** Nhãn mục menu: khoá thì kèm chú giải vì sao. */
   const lockedLabel = (label: string) => (busy ? <DisabledReason reason={busyReason}>{label}</DisabledReason> : label);
   const editPath = screenPath('SCR-62', { documentId: row.id });
 
-  const confirmDelete = () =>
-    modal.confirm({
-      title: t('knowledge.deleteTitle'),
-      content: <MessageText code="MSG-130" params={{ tenTaiLieu: row.docName, soDoan: formatNumber(row.chunkCount ?? 0, currentLanguage()) }} />,
-      okText: t('common:action.delete'),
-      okButtonProps: { danger: true },
-      cancelText: t('common:action.cancel'),
-      onOk: () => remove.mutateAsync(row.id).then(() => notify.show({ code: 'MSG-03', params: { tenDoiTuong: t('knowledge.deletedName', { name: row.docName }) } })),
-    });
+  const confirmDelete = () => remove.confirmDelete(row);
 
   const items: MenuProps['items'] = [
     { key: 'edit', label: lockedLabel(t('action.edit')), disabled: busy, onClick: () => navigate(editPath) },

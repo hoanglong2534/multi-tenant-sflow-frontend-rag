@@ -35,6 +35,7 @@ import { useDirectoryDepartmentTree } from '@/lib/directory/orgDirectoryQueries'
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { TICKET_STATUSES, type TicketStatus } from '@/types/enums';
 import { formatDate, formatRelativeTime, toApiDate, API_DATE_FORMAT } from '@/utils/format/dateTime';
+import { pickAllowed, toIds } from '@/components/data-table/filterValues';
 
 import { useFormCatalog, useTicket, useTicketCount, useTicketList, exportTickets } from '../api/ticketQueries';
 import { AssignedReminder } from '../components/AssignedReminder';
@@ -72,11 +73,6 @@ const FILTER_WIDTH = 200;
 /** Số ngày của hai nút nhanh "7 ngày", "30 ngày". */
 const QUICK_RANGES = [7, 30];
 
-/** Đổi danh sách chuỗi trên địa chỉ thành danh sách số, bỏ giá trị sai. */
-function toIds(values: string[]): number[] {
-  return values.map((value) => Number.parseInt(value, 10)).filter((value) => Number.isInteger(value));
-}
-
 /** Một số nguyên trên địa chỉ; giá trị sai thì bỏ. */
 function toId(value: string | undefined): number | undefined {
   const id = value ? Number.parseInt(value, 10) : Number.NaN;
@@ -86,11 +82,6 @@ function toId(value: string | undefined): number | undefined {
 /** Hai đầu khoảng ngày thành chữ `01/10/2026 – 18/10/2026`; thiếu một đầu thì chỉ hiện đầu còn lại. */
 function rangeText(from: string | undefined, to: string | undefined): string {
   return [from, to].map((day) => (day ? formatDate(day) : '…')).join(' – ');
-}
-
-/** Lọc bỏ trạng thái lạ trên địa chỉ. */
-function toStatuses(values: string[]): TicketStatus[] {
-  return values.filter((value): value is TicketStatus => (TICKET_STATUSES as readonly string[]).includes(value));
 }
 
 /** Ai đang giữ bước hiện tại; chưa ai giữ thì nói đơn đang chờ gì để người xem biết vì sao. */
@@ -308,7 +299,7 @@ export function TicketListPage() {
     page: params.page,
     size: params.size,
     q: params.filters.q,
-    status: toStatuses(params.filters.status),
+    status: pickAllowed(params.filters.status, TICKET_STATUSES),
     categoryId: toIds(params.filters.categoryId),
     formId: toIds(params.filters.formId),
     submittedFrom: params.filters.from,
@@ -370,7 +361,7 @@ export function TicketListPage() {
   const chips: FilterChip[] = [];
   if (params.filters.q) chips.push({ key: 'q', label: `"${params.filters.q}"`, onRemove: () => params.setFilters({ q: undefined }) });
   if (params.filters.status.length > 0) {
-    const label = toStatuses(params.filters.status)
+    const label = pickAllowed(params.filters.status, TICKET_STATUSES)
       .map((status) => t(`status.${status}`))
       .join(', ');
     chips.push({ key: 'status', label: t('list.statusChip', { value: label }), onRemove: () => params.setFilters({ status: [] }) });
@@ -455,7 +446,7 @@ export function TicketListPage() {
             optionFilterProp="label"
             aria-label={t('list.statusFilter')}
             placeholder={t('list.statusFilter')}
-            value={toStatuses(params.filters.status)}
+            value={pickAllowed(params.filters.status, TICKET_STATUSES)}
             onChange={(values) => params.setFilters({ status: values })}
             options={TICKET_STATUSES.map((status) => ({ value: status, label: t(`status.${status}`) }))}
             style={{ minWidth: FILTER_WIDTH }}

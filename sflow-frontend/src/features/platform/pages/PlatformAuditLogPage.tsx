@@ -2,7 +2,7 @@
  * Trang Nhật ký nền tảng: bảng các thao tác quan trọng của quản trị viên nền tảng (ai làm, lúc nào, với doanh nghiệp nào),
  * lọc theo thời gian, doanh nghiệp, loại thao tác và xuất ra tệp. Chỉ xem — nhật ký không sửa, không xoá được.
  */
-import { Alert, Flex, Select, Switch, theme, Typography } from 'antd';
+import { Alert, Flex, Select, theme, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { ActorCell } from '@/components/data-table/ActorCell';
 import { ExportButton } from '@/components/data-table/ExportButton';
 import { FilterBar, type FilterChip } from '@/components/data-table/FilterBar';
-import { defaultLogRange, isApiDate, isValidLogRange, LogRangePicker } from '@/components/data-table/LogRangePicker';
+import { defaultLogRange, displayLogRange, isValidLogRange, LogRangePicker } from '@/components/data-table/LogRangePicker';
 import { ServerTable } from '@/components/data-table/ServerTable';
 import { useTableParams } from '@/components/data-table/useTableParams';
 import { TransitionLink } from '@/components/motion/TransitionLink';
@@ -21,14 +21,13 @@ import { StatusTag, type StatusTone } from '@/components/status/StatusTag';
 import { pathOf } from '@/config/screens';
 import { layoutSize } from '@/lib/theme/tokens';
 import { PLATFORM_AUDIT_ACTIONS, type PlatformAuditAction } from '@/types/enums';
-import { formatDate, formatDateTime } from '@/utils/format/dateTime';
+import { auditTimeColumn, auditIpColumn, IpToggle, useAuditDetailExpandable } from '@/components/data-table/auditLogParts';
+import { parseId } from '@/utils/route/parseId';
 
 import { usePlatformAuditLogs, exportPlatformAuditLogs } from '../api/operationsQueries';
 import { TenantSelect } from '../components/TenantSelect';
 import type { PlatformAuditFilter, PlatformAuditRow } from '../types/operations';
 
-/** Đủ rộng cho `dd/MM/yyyy HH:mm:ss` với chữ số đều nhau. */
-const TIME_COLUMN_WIDTH = 190;
 /** Khai báo bộ lọc của màn — tên trên địa chỉ trang. */
 const FILTERS = { from: 'text', to: 'text', tenant: 'text', action: 'list' } as const;
 
@@ -96,13 +95,7 @@ function useColumns(showIp: boolean): ColumnsType<PlatformAuditRow> {
   const { t } = useTranslation(['a_platform', 'common']);
   const { token } = theme.useToken();
   const columns: ColumnsType<PlatformAuditRow> = [
-    {
-      key: 'time',
-      title: t('platformAudit.column.time'),
-      dataIndex: 'createdAt',
-      width: TIME_COLUMN_WIDTH,
-      render: (value: string) => <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatDateTime(value, { seconds: true })}</span>,
-    },
+    auditTimeColumn(t('platformAudit.column.time')),
     {
       key: 'actor',
       title: t('platformAudit.column.actor'),
@@ -135,14 +128,7 @@ function useColumns(showIp: boolean): ColumnsType<PlatformAuditRow> {
         ),
     },
   ];
-  if (showIp) {
-    columns.push({
-      key: 'ip',
-      title: t('platformAudit.column.ip'),
-      dataIndex: 'ipAddress',
-      render: (value: string | null) => value ?? '—',
-    });
-  }
+  if (showIp) columns.push(auditIpColumn(t('platformAudit.column.ip')));
   return columns;
 }
 
@@ -158,8 +144,7 @@ export function PlatformAuditLogPage() {
   const from = params.filters.from ?? defaults.from;
   const to = params.filters.to ?? defaults.to;
   const actions = params.filters.action.filter(isPlatformAuditAction);
-  const tenantText = params.filters.tenant;
-  const tenantId = tenantText && /^\d+$/.test(tenantText) ? Number(tenantText) : undefined;
+  const tenantId = parseId(params.filters.tenant) ?? undefined;
   const rangeValid = isValidLogRange(from, to);
 
   const filter: PlatformAuditFilter = { from, to, tenantId, action: actions };
@@ -168,13 +153,13 @@ export function PlatformAuditLogPage() {
   const tenantLabel = logs.data?.items.find((row) => row.tenant?.id === tenantId)?.tenant?.tenantName;
   const columns = useColumns(showIp);
 
+  const detailExpandable = useAuditDetailExpandable<PlatformAuditRow>(t('platformAudit.column.detail'));
+
   const chips: FilterChip[] = [];
   if (params.isSet('from') || params.isSet('to')) {
-    const fromText = isApiDate(from) ? formatDate(from) : from;
-    const toText = isApiDate(to) ? formatDate(to) : to;
     chips.push({
       key: 'range',
-      label: t('common:audit.rangeChip', { from: fromText, to: toText }),
+      label: t('common:audit.rangeChip', displayLogRange(from, to)),
       onRemove: () => params.setFilters({ from: undefined, to: undefined }),
     });
   }
@@ -235,10 +220,7 @@ export function PlatformAuditLogPage() {
               style={{ minWidth: layoutSize.filterSelectWidth }}
             />
           </Flex>
-          <Flex align="center" gap={token.marginXS} style={{ height: token.controlHeight }}>
-            <Switch size="small" checked={showIp} onChange={setShowIp} aria-label={t('common:audit.showIp')} />
-            <Typography.Text>{t('common:audit.showIp')}</Typography.Text>
-          </Flex>
+          <IpToggle checked={showIp} onChange={setShowIp} label={t('common:audit.showIp')} />
         </FilterBar>
 
         {rangeValid ? (
@@ -254,15 +236,7 @@ export function PlatformAuditLogPage() {
             emptyText={t('platformAudit.empty')}
             isFiltered={params.isFiltered}
             onClearFilters={params.clearFilters}
-            expandable={{
-              rowExpandable: (row) => Boolean(row.detail),
-              expandedRowRender: (row) => (
-                <Flex vertical gap={token.marginXXS} style={{ paddingInlineStart: token.paddingLG }}>
-                  <Typography.Text type="secondary">{t('platformAudit.column.detail')}</Typography.Text>
-                  <Typography.Text>{row.detail}</Typography.Text>
-                </Flex>
-              ),
-            }}
+            expandable={detailExpandable}
           />
         ) : (
           <Alert type="error" showIcon message={t('common:audit.rangeInvalid')} />

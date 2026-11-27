@@ -3,7 +3,7 @@
  * thứ tự, khối "Xem trước cấu trúc" cập nhật ngay. Người chỉ có quyền xem thấy bảng nhưng không có nút thêm, sửa, xoá.
  * Dữ liệu lấy qua hook ở organizationQueries.ts.
  */
-import { App, Button, Flex, Result, Skeleton, Tag, theme, Typography } from 'antd';
+import { Button, Flex, Result, Skeleton, Tag, theme, Typography } from 'antd';
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -16,6 +16,7 @@ import { PageHeader } from '@/components/page/PageHeader';
 import { SectionCard } from '@/components/page/SectionCard';
 import { usePermission } from '@/hooks/usePermission';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
+import { useConfirmDanger } from '@/components/modal/useConfirmDanger';
 
 import { useCreateOrgLevel, useDeleteOrgLevel, useOrgLevels, useReorderOrgLevels } from '../api/organizationQueries';
 import { OrgLevelFormModal } from '../components/OrgLevelFormModal';
@@ -55,7 +56,7 @@ function StructurePreview({ levels }: { levels: OrgLevel[] }) {
 export function OrgLevelPage() {
   const { t } = useTranslation(['c_org', 'common']);
   const { token } = theme.useToken();
-  const { modal } = App.useApp();
+  const confirmDanger = useConfirmDanger();
   const notify = useNotify();
   const canEdit = usePermission('ORG_LEVEL_EDIT');
   const screenPath = useTenantScreenPath();
@@ -79,16 +80,13 @@ export function OrgLevelPage() {
   };
 
   const confirmDelete = (level: OrgLevel) =>
-    modal.confirm({
+    confirmDanger({
       title: t('levels.deleteTitle', { name: level.levelName }),
       content: t('levels.deleteBody'),
-      okText: t('common:action.delete'),
-      okButtonProps: { danger: true },
-      cancelText: t('common:action.cancel'),
       onOk: () =>
         deleteLevel
           .mutateAsync(level.id)
-          .then(() => notify.show({ code: 'MSG-03', params: { tenDoiTuong: t('levels.deletedName', { name: level.levelName }) } }))
+          .then(() => notify.showDeleted(t('levels.deletedName', { name: level.levelName })))
           // Lỗi đã được bộ xử lý chung báo — chỉ nuốt để hộp xác nhận đóng lại
           .catch(() => undefined),
     });

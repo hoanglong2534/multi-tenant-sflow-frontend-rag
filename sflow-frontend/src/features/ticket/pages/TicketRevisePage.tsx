@@ -6,7 +6,7 @@
  * Trên điện thoại hàng nút Huỷ · Lưu nháp · Gửi lại neo đáy màn.
  */
 import { DeleteOutlined } from '@ant-design/icons';
-import { Alert, App, Button, Flex, Form, Skeleton, Space, Typography, theme } from 'antd';
+import { Alert, Button, Flex, Form, Skeleton, Space, Typography, theme } from 'antd';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
@@ -32,6 +32,7 @@ import { useSessionStore } from '@/lib/store/sessionStore';
 import type { FieldValue } from '@/types/form';
 import { formatDateTime } from '@/utils/format/dateTime';
 import { parseId } from '@/utils/route/parseId';
+import { useConfirmDanger } from '@/components/modal/useConfirmDanger';
 
 import { useCancelOwnTicket, useDeleteAttachment, usePathPreview, useResubmitTicket, useSaveDraft, useTicket, useTicketTimeline } from '../api/ticketQueries';
 import { ErrorSummary } from '../components/ErrorSummary';
@@ -153,7 +154,7 @@ interface ReviseEditorProps {
 function ReviseEditor({ ticket, request, onLeaving }: ReviseEditorProps) {
   const { t } = useTranslation(['f_ticket', 'common']);
   const { token } = theme.useToken();
-  const { modal } = App.useApp();
+  const confirmDanger = useConfirmDanger();
   const navigate = useAppNavigate();
   const screenPath = useTenantScreenPath();
   const { isPhone } = useViewport();
@@ -268,12 +269,10 @@ function ReviseEditor({ ticket, request, onLeaving }: ReviseEditorProps) {
     });
 
   const onCancelTicket = () =>
-    modal.confirm({
+    confirmDanger({
       title: t('revise.cancelTicket'),
       content: <MessageText code="MSG-117" params={{ maDon: ticket.ticketCode ?? '', hoTen: request?.actor?.fullName ?? '' }} />,
       okText: t('revise.cancelTicket'),
-      okButtonProps: { danger: true },
-      cancelText: t('common:action.cancel'),
       onOk: async () => {
         onLeaving(true);
         try {

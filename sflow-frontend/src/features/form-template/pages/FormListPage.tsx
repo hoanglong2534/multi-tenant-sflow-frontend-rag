@@ -31,6 +31,8 @@ import { usePermission } from '@/hooks/usePermission';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { FORM_STATUSES, FORM_TYPES, type FormStatus, type FormType } from '@/types/enums';
 import { formatDateTime } from '@/utils/format/dateTime';
+import { useConfirmDanger } from '@/components/modal/useConfirmDanger';
+import { pickAllowed, toIds } from '@/components/data-table/filterValues';
 
 import { useArchiveForm, useDeleteForm, useFormCategories, useFormList } from '../api/formQueries';
 import { useCreateSuggestedForms } from '../api/formSuggestions';
@@ -53,19 +55,9 @@ const ALL_TYPES = 'ALL';
 /** Bề rộng tối đa của dòng mô tả dưới tên mẫu đơn. */
 const DESCRIPTION_WIDTH = 280;
 
-/** Lọc bỏ giá trị trạng thái lạ trên địa chỉ trang. */
-function toStatuses(values: string[]): FormStatus[] {
-  return values.filter((value): value is FormStatus => (FORM_STATUSES as readonly string[]).includes(value));
-}
-
 /** Đọc loại mẫu đơn trên địa chỉ trang; giá trị lạ coi như không lọc. */
 function toFormType(value: string | undefined): FormType | undefined {
   return FORM_TYPES.find((type) => type === value);
-}
-
-/** Đổi danh sách chuỗi trên địa chỉ thành danh sách số, bỏ giá trị sai. */
-function toIds(values: string[]): number[] {
-  return values.map((value) => Number.parseInt(value, 10)).filter((value) => Number.isInteger(value));
 }
 
 /** Các hộp đang mở của trang. */
@@ -153,7 +145,7 @@ function VersionCell({ row }: { row: FormRow }) {
 /** Nút Sửa, Dựng bố cục và menu thao tác khác trên một dòng — chỉ mục người dùng có quyền và hợp trạng thái. */
 function RowActions({ row, quota, onOpen }: { row: FormRow; quota: FormQuota | undefined; onOpen: (patch: Partial<OpenDialogs>) => void }) {
   const { t } = useTranslation(['d_form', 'common']);
-  const { modal } = App.useApp();
+  const confirmDanger = useConfirmDanger();
   const notify = useNotify();
   const navigate = useAppNavigate();
   const screenPath = useTenantScreenPath();
@@ -168,14 +160,11 @@ function RowActions({ row, quota, onOpen }: { row: FormRow; quota: FormQuota | u
   const isWithdrawnLatest = row.status === 'ARCHIVED' && !row.hasDraft && row.publishedId === null;
 
   const confirmDelete = () =>
-    modal.confirm({
+    confirmDanger({
       title: t('list.deleteTitle', { name: row.formName, version: row.version }),
       content: row.publishedId === null ? t('list.deleteBody') : t('list.deleteDraftBody', { version: row.publishedVersion }),
-      okText: t('common:action.delete'),
-      okButtonProps: { danger: true },
-      cancelText: t('common:action.cancel'),
       onOk: () =>
-        deleteForm.mutateAsync(row.id).then(() => notify.show({ code: 'MSG-03', params: { tenDoiTuong: t('list.deletedName', { name: row.formName }) } })),
+        deleteForm.mutateAsync(row.id).then(() => notify.showDeleted(t('list.deletedName', { name: row.formName }))),
     });
 
   const quotaReason = quota ? <MessageText code="MSG-43" params={{ tenGoi: quota.packageName, hanMuc: quota.limit ?? 0, hienTai: quota.published }} /> : null;
@@ -339,7 +328,7 @@ export function FormListPage() {
   const [visibleOptional, setVisibleOptional] = useState<string[]>([]);
   const [dialogs, setDialogs] = useState<OpenDialogs>({ publishId: null, archive: null, duplicate: null });
   const categories = useFormCategories();
-  const statuses = toStatuses(params.filters.status);
+  const statuses = pickAllowed(params.filters.status, FORM_STATUSES);
   const formType = toFormType(params.filters.formType);
   const workflowId = params.filters.workflowId ? Number.parseInt(params.filters.workflowId, 10) : undefined;
   const forms = useFormList({

@@ -25,6 +25,7 @@ import { usePermission } from '@/hooks/usePermission';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { isAppError } from '@/lib/api/envelope';
 import { parseId } from '@/utils/route/parseId';
+import { useConfirmDanger } from '@/components/modal/useConfirmDanger';
 
 import { useDeleteStep, useReorderSteps, useUpdateWorkflow, useWorkflow, useWorkflowValidation } from '../api/workflowQueries';
 import { PublishCheckModal } from '../components/PublishCheckModal';
@@ -103,6 +104,7 @@ function WorkflowEditor({ workflow }: { workflow: WorkflowDetail }) {
   const { t } = useTranslation(['e_workflow', 'common']);
   const { token } = theme.useToken();
   const { modal } = App.useApp();
+  const confirmDanger = useConfirmDanger();
   const notify = useNotify();
   const navigate = useAppNavigate();
   const screenPath = useTenantScreenPath();
@@ -140,7 +142,7 @@ function WorkflowEditor({ workflow }: { workflow: WorkflowDetail }) {
   };
 
   const confirmDelete = (step: WorkflowStep) =>
-    modal.confirm({
+    confirmDanger({
       title: t('editor.deleteStepTitle', { name: step.stepName }),
       content: (
         <Flex vertical>
@@ -148,13 +150,10 @@ function WorkflowEditor({ workflow }: { workflow: WorkflowDetail }) {
           {step.conditions.length > 0 ? <span>{t('editor.deleteStepWithConditions', { n: step.conditions.length })}</span> : null}
         </Flex>
       ),
-      okText: t('common:action.delete'),
-      okButtonProps: { danger: true },
-      cancelText: t('common:action.cancel'),
       onOk: () =>
         deleteStep
           .mutateAsync({ workflowId: workflow.id, stepId: step.id })
-          .then(() => notify.show({ code: 'MSG-03', params: { tenDoiTuong: t('editor.deletedStep', { name: step.stepName }) } }))
+          .then(() => notify.showDeleted(t('editor.deletedStep', { name: step.stepName })))
           .catch(showDeleteError),
     });
 

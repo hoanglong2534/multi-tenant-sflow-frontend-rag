@@ -31,6 +31,8 @@ import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { isAppError } from '@/lib/api/envelope';
 import { WORKFLOW_STATUSES, type WorkflowStatus } from '@/types/enums';
 import { formatDateTime } from '@/utils/format/dateTime';
+import { useConfirmDanger } from '@/components/modal/useConfirmDanger';
+import { pickAllowed } from '@/components/data-table/filterValues';
 
 import { useDeleteWorkflow, useWorkflowList } from '../api/workflowQueries';
 import { useCreateSuggestedWorkflows } from '../api/workflowSuggestions';
@@ -45,11 +47,6 @@ const FILTER_DEFAULTS = { status: ['DRAFT', 'PUBLISHED'] };
 const CREATED_BY_COLUMN = 'createdBy';
 const CREATED_AT_COLUMN = 'createdAt';
 const FILTER_WIDTH = 220;
-
-/** Lọc bỏ giá trị trạng thái lạ trên địa chỉ trang. */
-function toStatuses(values: string[]): WorkflowStatus[] {
-  return values.filter((value): value is WorkflowStatus => (WORKFLOW_STATUSES as readonly string[]).includes(value));
-}
 
 /** Các hộp đang mở của trang. */
 interface OpenDialogs {
@@ -76,6 +73,7 @@ function FormCountCell({ row }: { row: WorkflowRow }) {
 function RowActions({ row, onOpen }: { row: WorkflowRow; onOpen: (patch: Partial<OpenDialogs>) => void }) {
   const { t } = useTranslation(['e_workflow', 'common']);
   const { modal } = App.useApp();
+  const confirmDanger = useConfirmDanger();
   const notify = useNotify();
   const navigate = useAppNavigate();
   const screenPath = useTenantScreenPath();
@@ -94,16 +92,13 @@ function RowActions({ row, onOpen }: { row: WorkflowRow; onOpen: (patch: Partial
   };
 
   const confirmDelete = () =>
-    modal.confirm({
+    confirmDanger({
       title: t('list.deleteTitle', { name: row.workflowName }),
       content: t('list.deleteBody'),
-      okText: t('common:action.delete'),
-      okButtonProps: { danger: true },
-      cancelText: t('common:action.cancel'),
       onOk: () =>
         deleteWorkflow
           .mutateAsync(row.id)
-          .then(() => notify.show({ code: 'MSG-03', params: { tenDoiTuong: t('list.deletedName', { name: row.workflowName }) } }))
+          .then(() => notify.showDeleted(t('list.deletedName', { name: row.workflowName })))
           .catch(showDeleteError),
     });
 
@@ -262,7 +257,7 @@ export function WorkflowListPage() {
   const [sort, setSort] = useState<string | undefined>();
   const [visibleOptional, setVisibleOptional] = useState<string[]>([]);
   const [dialogs, setDialogs] = useState<OpenDialogs>({ publish: null, archive: null });
-  const statuses = toStatuses(params.filters.status);
+  const statuses = pickAllowed(params.filters.status, WORKFLOW_STATUSES);
   const workflows = useWorkflowList({ page: params.page, size: params.size, q: params.filters.q, status: statuses, sort: sort ? [sort] : undefined });
   // Bộ lọc mặc định ẩn quy trình đã lưu trữ — đếm riêng để nhắc người dùng chúng vẫn còn
   const hidesArchived = !statuses.includes('ARCHIVED');

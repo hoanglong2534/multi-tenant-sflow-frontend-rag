@@ -86,6 +86,10 @@ export const notifier = {
       reference: error.reference,
     });
   },
+  /** Hiện câu báo "Đã xoá …" sau khi xoá xong một đối tượng. */
+  showDeleted(objectName: string): void {
+    show({ code: 'MSG-03', params: { tenDoiTuong: objectName } });
+  },
   /** Hiện câu thành công tự dựng (không có mã thông báo riêng) — cùng kiểu dải xanh tự ẩn như câu thành công có mã. */
   showSuccessText(text: string): void {
     instances?.message.success({ content: text, duration: SUCCESS_SECONDS });

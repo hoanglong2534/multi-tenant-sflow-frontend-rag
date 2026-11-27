@@ -4,7 +4,7 @@
  * một yêu cầu thử, gỡ khoá riêng để quay về khoá nền tảng.
  */
 import { CheckCircleFilled, CloseCircleFilled, MinusCircleOutlined } from '@ant-design/icons';
-import { Alert, App, Button, Flex, Form, Input, Radio, Skeleton, theme, Typography } from 'antd';
+import { Alert, Button, Flex, Form, Input, Radio, Skeleton, theme, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -22,6 +22,7 @@ import type { LlmKeyMode } from '@/types/enums';
 import { formatDateTime } from '@/utils/format/dateTime';
 import { formatNumber } from '@/utils/format/number';
 import { usagePercent } from '@/utils/format/quota';
+import { useConfirmDanger } from '@/components/modal/useConfirmDanger';
 
 import { useAiKeyConfig, useAiUsage, useRemoveAiKey, useSaveAiKey, useTestAiKey } from '../api/knowledgeQueries';
 import type { AiKeyConfig, AiKeyTestResult } from '../types/aiConfig';
@@ -96,7 +97,7 @@ function CallUsage({ mode }: { mode: LlmKeyMode }) {
 function KeyConfigView({ config }: { config: AiKeyConfig }) {
   const { t } = useTranslation(['i_assistant', 'common']);
   const { token } = theme.useToken();
-  const { modal } = App.useApp();
+  const confirmDanger = useConfirmDanger();
   const [form] = Form.useForm<KeyFormValues>();
   const [mode, setMode] = useState<LlmKeyMode>(config.mode);
   const save = useSaveAiKey();
@@ -106,12 +107,10 @@ function KeyConfigView({ config }: { config: AiKeyConfig }) {
   const hasSavedKey = config.mode === 'TENANT_KEY';
 
   const confirmRemove = () =>
-    modal.confirm({
+    confirmDanger({
       title: t('llmKey.removeTitle'),
       content: t('llmKey.removeBody'),
       okText: t('llmKey.remove'),
-      okButtonProps: { danger: true },
-      cancelText: t('common:action.cancel'),
       onOk: () => remove.mutateAsync().then(() => test.reset()),
     });
 

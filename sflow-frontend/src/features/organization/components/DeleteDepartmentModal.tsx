@@ -40,7 +40,7 @@ export function DeleteDepartmentModal({ department, canViewUsers, onClose, onSho
   const confirmDelete = () => {
     deleteDepartment.mutate(department.id, {
       onSuccess: () => {
-        notify.show({ code: 'MSG-03', params: { tenDoiTuong: t('deptDelete.deletedName', { name: department.deptName }) } });
+        notify.showDeleted(t('deptDelete.deletedName', { name: department.deptName }));
         onClose();
       },
     });

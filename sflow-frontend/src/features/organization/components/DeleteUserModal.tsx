@@ -71,7 +71,7 @@ export function DeleteUserModal({ target, onClose, onDeleted }: DeleteUserModalP
         deleteUser
           .mutateAsync({ id: target.id, reason })
           .then(() => {
-            notify.show({ code: 'MSG-03', params: { tenDoiTuong: t('userModals.deletedName', { name: target.fullName }) } });
+            notify.showDeleted(t('userModals.deletedName', { name: target.fullName }));
             deleteUser.reset();
             onDeleted();
           })

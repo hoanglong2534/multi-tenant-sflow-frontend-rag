@@ -5,7 +5,7 @@
  * đã thu hồi; đơn ở trạng thái khác mở thẳng trang chi tiết. Trên điện thoại hàng nút Huỷ · Lưu nháp · Gửi đơn neo đáy màn.
  */
 import { DeleteOutlined } from '@ant-design/icons';
-import { Alert, App, Button, Descriptions, Flex, Form, Select, Skeleton, Space, Typography, theme } from 'antd';
+import { Alert, Button, Descriptions, Flex, Form, Select, Skeleton, Space, Typography, theme } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
@@ -28,6 +28,7 @@ import { PRIORITIES, type Priority } from '@/types/enums';
 import type { FieldValue, FormFieldDefinition } from '@/types/form';
 import { formatDate } from '@/utils/format/dateTime';
 import { parseId } from '@/utils/route/parseId';
+import { useConfirmDanger } from '@/components/modal/useConfirmDanger';
 
 import {
   reloadTicket,
@@ -82,7 +83,7 @@ function SenderBlock({ requester, createdAt }: { requester: TicketCreator; creat
 function ComposeEditor({ source }: { source: ComposeSource }) {
   const { t } = useTranslation(['f_ticket', 'common']);
   const { token } = theme.useToken();
-  const { modal } = App.useApp();
+  const confirmDanger = useConfirmDanger();
   const navigate = useAppNavigate();
   const screenPath = useTenantScreenPath();
   const { isPhone } = useViewport();
@@ -213,15 +214,13 @@ function ComposeEditor({ source }: { source: ComposeSource }) {
 
   const onDelete = () => {
     if (!ticket) return;
-    modal.confirm({
+    confirmDanger({
       title: t('compose.deleteConfirmTitle'),
       content: t('compose.deleteConfirm'),
       okText: t('compose.deleteDraft'),
-      okButtonProps: { danger: true },
-      cancelText: t('common:action.cancel'),
       onOk: async () => {
         await deleteDraft.mutateAsync(ticket.id);
-        notifier.show({ code: 'MSG-03', params: { tenDoiTuong: t('compose.draftName') } });
+        notifier.showDeleted(t('compose.draftName'));
         setDirty(false);
         navigate(`${screenPath('SCR-53')}?tab=mine`, { replace: true });
       },

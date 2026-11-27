@@ -27,6 +27,7 @@ import { usePermission } from '@/hooks/usePermission';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { isAppError } from '@/lib/api/envelope';
 import { formatDateTime } from '@/utils/format/dateTime';
+import { useConfirmDanger } from '@/components/modal/useConfirmDanger';
 
 import { useDeleteRole, useRoleList } from '../api/roleQueries';
 import type { RoleRow } from '../types/rbac';
@@ -52,6 +53,7 @@ function HolderCountCell({ row, canViewUsers }: { row: RoleRow; canViewUsers: bo
 function RowActions({ row }: { row: RoleRow }) {
   const { t } = useTranslation(['c_org', 'common']);
   const { modal } = App.useApp();
+  const confirmDanger = useConfirmDanger();
   const notify = useNotify();
   const navigate = useAppNavigate();
   const screenPath = useTenantScreenPath();
@@ -83,16 +85,13 @@ function RowActions({ row }: { row: RoleRow }) {
   };
 
   const confirmDelete = () =>
-    modal.confirm({
+    confirmDanger({
       title: t('roles.deleteTitle', { name: row.roleName }),
       content: t('roles.deleteBody'),
-      okText: t('common:action.delete'),
-      okButtonProps: { danger: true },
-      cancelText: t('common:action.cancel'),
       onOk: () =>
         deleteRole
           .mutateAsync(row.id)
-          .then(() => notify.show({ code: 'MSG-03', params: { tenDoiTuong: t('roles.deletedName', { name: row.roleName }) } }))
+          .then(() => notify.showDeleted(t('roles.deletedName', { name: row.roleName })))
           .catch(showHeldError),
     });
 

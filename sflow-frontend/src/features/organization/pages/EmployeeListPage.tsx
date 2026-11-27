@@ -36,6 +36,7 @@ import { formatDateTime, formatRelativeTime } from '@/utils/format/dateTime';
 import { DEPARTMENT_TREE_POPUP, toDepartmentOptions } from '@/components/org/departmentOptions';
 import { usagePercent } from '@/utils/format/quota';
 import { USAGE_WARNING_PERCENT } from '@/components/status/UsageBar';
+import { pickAllowed, toIds } from '@/components/data-table/filterValues';
 
 import { useDepartmentTree, usePositionLadder } from '../api/organizationQueries';
 import { useAllRoles } from '../api/roleQueries';
@@ -57,16 +58,6 @@ const FILTER_WIDTH = 200;
 /** Khoá hai cột ẩn bật được. */
 const EMAIL_COLUMN = 'email';
 const LAST_LOGIN_COLUMN = 'lastLoginAt';
-
-/** Đổi danh sách chuỗi trên địa chỉ thành danh sách số, bỏ giá trị sai. */
-function toIds(values: string[]): number[] {
-  return values.map((value) => Number.parseInt(value, 10)).filter((value) => Number.isInteger(value));
-}
-
-/** Chỉ giữ giá trị trạng thái hợp lệ. */
-function toStatuses(values: string[]): UserStatus[] {
-  return values.filter((value): value is UserStatus => (USER_STATUSES as readonly string[]).includes(value));
-}
 
 /** `true` khi đã dùng hết hạn mức số người dùng — không thêm được tài khoản mới. */
 function isQuotaFull(quota: UserQuota | undefined): boolean {
@@ -285,7 +276,7 @@ export function EmployeeListPage() {
     departmentId: toIds(params.filters.departmentId),
     positionId: toIds(params.filters.positionId),
     roleId: toIds(params.filters.roleId),
-    status: toStatuses(params.filters.status),
+    status: pickAllowed(params.filters.status, USER_STATUSES),
     sort: sort ? [sort] : undefined,
   };
   const users = useUsers(query);
@@ -315,7 +306,7 @@ export function EmployeeListPage() {
     chips.push({ key: `r${id}`, label: role?.roleName ?? `#${id}`, onRemove: () => params.setFilters({ roleId: remaining }) });
   }
   if (params.isSet('status')) {
-    const label = toStatuses(params.filters.status).map((status) => t(`users.status.${status}`)).join(', ');
+    const label = pickAllowed(params.filters.status, USER_STATUSES).map((status) => t(`users.status.${status}`)).join(', ');
     chips.push({ key: 'status', label, onRemove: () => params.setFilters({ status: undefined }) });
   }
 
@@ -421,7 +412,7 @@ export function EmployeeListPage() {
             optionFilterProp="label"
             aria-label={t('users.statusFilter')}
             placeholder={t('users.statusFilter')}
-            value={toStatuses(params.filters.status)}
+            value={pickAllowed(params.filters.status, USER_STATUSES)}
             onChange={(values) => params.setFilters({ status: values })}
             options={USER_STATUSES.map((status) => ({ value: status, label: t(`users.status.${status}`) }))}
             style={{ minWidth: FILTER_WIDTH }}

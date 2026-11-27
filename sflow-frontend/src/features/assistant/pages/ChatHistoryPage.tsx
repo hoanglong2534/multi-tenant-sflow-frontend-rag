@@ -5,17 +5,16 @@
  * sách thẻ phiên, cuộn tới cuối thì tự tải 20 phiên kế thay cho thanh phân trang. Dữ liệu lấy qua chatQueries.ts.
  */
 import { DeleteOutlined, DislikeOutlined, EditOutlined, MoreOutlined, RobotOutlined } from '@ant-design/icons';
-import { App, Button, Dropdown, Flex, Input, Spin, Table, Typography, theme, type TableColumnsType } from 'antd';
+import { Button, Dropdown, Flex, Input, Spin, Table, Typography, theme, type TableColumnsType } from 'antd';
 import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { FilterBar, type FilterChip } from '@/components/data-table/FilterBar';
-import { isApiDate, isValidLogRange, LogRangePicker } from '@/components/data-table/LogRangePicker';
+import { displayLogRange, isValidLogRange, LogRangePicker } from '@/components/data-table/LogRangePicker';
 import { SearchInput } from '@/components/data-table/SearchInput';
 import { ServerTable } from '@/components/data-table/ServerTable';
 import { useTableParams } from '@/components/data-table/useTableParams';
 import { EmptyState } from '@/components/feedback/EmptyState';
-import { notifier } from '@/components/feedback/notifier';
 import { QueryStateView } from '@/components/feedback/QueryStateView';
 import { TransitionLink } from '@/components/motion/TransitionLink';
 import { PageContainer } from '@/components/page/PageContainer';
@@ -26,9 +25,10 @@ import { useLoadMoreOnScroll } from '@/hooks/useLoadMoreOnScroll';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { useViewport } from '@/hooks/useViewport';
 import { currentLanguage } from '@/lib/i18n/i18n';
-import { formatDate, formatRelativeTime, recentDaysRange } from '@/utils/format/dateTime';
+import { formatRelativeTime, recentDaysRange } from '@/utils/format/dateTime';
 
-import { useChatSessionFeed, useChatSessions, useDeleteSession, useRenameSession } from '../api/chatQueries';
+import { useChatSessionFeed, useChatSessions, useRenameSession } from '../api/chatQueries';
+import { useConfirmDeleteSession } from '../hooks/useConfirmDelete';
 import type { ChatSessionRow } from '../types/chat';
 
 /** Bộ lọc trên địa chỉ trang: từ khoá, từ ngày, đến ngày. */
@@ -264,10 +264,9 @@ function PhoneSessionFeed({ query, columns, emptyText, isFiltered, onClearFilter
 export function ChatHistoryPage() {
   const { t } = useTranslation('i_assistant');
   const { token } = theme.useToken();
-  const { modal } = App.useApp();
   const navigate = useAppNavigate();
   const screenPath = useTenantScreenPath();
-  const deleteSession = useDeleteSession();
+  const { confirmDelete } = useConfirmDeleteSession();
   const { isPhone } = useViewport();
   const [editingId, setEditingId] = useState<number | null>(null);
 
@@ -282,27 +281,12 @@ export function ChatHistoryPage() {
   // Điện thoại dùng danh sách cuộn để tải thêm, máy tính dùng bảng phân trang — chỉ nạp một trong hai
   const sessions = useChatSessions({ page: params.page, size: params.size, ...filterQuery }, !isPhone);
 
-  const confirmDelete = (session: ChatSessionRow) => {
-    const name = session.title ?? t('chat.untitled');
-    modal.confirm({
-      title: t('chat.deleteTitle'),
-      content: t('chat.deleteConfirm', { name }),
-      okText: t('common:action.delete'),
-      okButtonProps: { danger: true },
-      cancelText: t('common:action.cancel'),
-      onOk: async () => {
-        await deleteSession.mutateAsync(session.id);
-        notifier.show({ code: 'MSG-03', params: { tenDoiTuong: t('chat.sessionObject', { name }) } });
-      },
-    });
-  };
   const columns = useColumns(isPhone, editingId, setEditingId, confirmDelete);
 
   const chips: FilterChip[] = [];
   if (q) chips.push({ key: 'q', label: `${t('history.search')}: ${q}`, onRemove: () => params.setFilters({ q: undefined }) });
   if (params.isSet('from') || params.isSet('to')) {
-    const range = { from: isApiDate(from) ? formatDate(from) : from, to: isApiDate(to) ? formatDate(to) : to };
-    chips.push({ key: 'range', label: t('history.rangeChip', range), onRemove: () => params.setFilters({ from: undefined, to: undefined }) });
+    chips.push({ key: 'range', label: t('history.rangeChip', displayLogRange(from, to)), onRemove: () => params.setFilters({ from: undefined, to: undefined }) });
   }
 
   const askButton = (

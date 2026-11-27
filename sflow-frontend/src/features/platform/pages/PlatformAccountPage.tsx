@@ -22,6 +22,7 @@ import { SYSTEM_ADMIN_STATUS_TONE } from '@/components/status/statusTones';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import type { SystemAdminStatus } from '@/types/enums';
 import { formatDateTime } from '@/utils/format/dateTime';
+import { useConfirmDanger } from '@/components/modal/useConfirmDanger';
 
 import {
   useResetSystemAdminPassword,
@@ -55,18 +56,17 @@ function DateTimeCell({ value, emptyText }: { value: string | null; emptyText: s
 function RowActions({ row, isSelf }: { row: SystemAdminRow; isSelf: boolean }) {
   const { t } = useTranslation(['a_platform', 'common']);
   const { modal } = App.useApp();
+  const confirmDanger = useConfirmDanger();
   const notify = useNotify();
   const setStatus = useSetSystemAdminStatus();
   const unlockLogin = useUnlockSystemAdminLogin();
   const resetPassword = useResetSystemAdminPassword();
 
   const confirmLock = () =>
-    modal.confirm({
+    confirmDanger({
       title: t('accounts.lockConfirmTitle', { username: row.username }),
       content: t('accounts.lockConfirmBody'),
       okText: t('accounts.lock'),
-      okButtonProps: { danger: true },
-      cancelText: t('common:action.cancel'),
       onOk: () => setStatus.mutateAsync({ id: row.id, targetStatus: 'INACTIVE' }).catch(() => undefined),
     });
 

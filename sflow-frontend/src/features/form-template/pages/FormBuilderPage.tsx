@@ -268,7 +268,7 @@ function Builder({ detail }: { detail: FormDetail }) {
   const removeField = (field: DraftField) => {
     change(fields.filter((candidate) => candidate.uid !== field.uid));
     if (selectedUid === field.uid) setSelectedUid(null);
-    notify.show({ code: 'MSG-03', params: { tenDoiTuong: t('builder.deletedField', { name: field.fieldLabel }) } });
+    notify.showDeleted(t('builder.deletedField', { name: field.fieldLabel }));
   };
 
   const requestDelete = (uid: string) => {

@@ -5,7 +5,7 @@
  * workflowQueries.ts.
  */
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
-import { Alert, App, Button, Card, Col, Flex, Radio, Row, Select, Skeleton, theme, Typography } from 'antd';
+import { Alert, Button, Card, Col, Flex, Radio, Row, Select, Skeleton, theme, Typography } from 'antd';
 import { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
@@ -23,6 +23,7 @@ import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { isAppError } from '@/lib/api/envelope';
 import { LOGIC_OPERATORS, type ConditionOperator, type LogicOperator } from '@/types/enums';
 import { parseId } from '@/utils/route/parseId';
+import { useConfirmDanger } from '@/components/modal/useConfirmDanger';
 
 import { useAssignedForms, useConditionFields, useSaveConditions, useWorkflow } from '../api/workflowQueries';
 import { ConditionSetupGuide } from '../components/ConditionSetupGuide';
@@ -77,7 +78,7 @@ function serverRowErrors(error: unknown): Set<number> {
 function ConditionEditor({ workflow, step, fields }: { workflow: WorkflowDetail; step: WorkflowStep; fields: ConditionField[] }) {
   const { t } = useTranslation(['e_workflow', 'common']);
   const { token } = theme.useToken();
-  const { modal } = App.useApp();
+  const confirmDanger = useConfirmDanger();
   const navigate = useAppNavigate();
   const screenPath = useTenantScreenPath();
   const forms = useAssignedForms(workflow.id, true);
@@ -128,12 +129,10 @@ function ConditionEditor({ workflow, step, fields }: { workflow: WorkflowDetail;
   };
 
   const clearAll = () =>
-    modal.confirm({
+    confirmDanger({
       title: t('conditions.clearTitle'),
       content: t('conditions.clearBody'),
       okText: t('conditions.clearAll'),
-      okButtonProps: { danger: true },
-      cancelText: t('common:action.cancel'),
       onOk: () =>
         saveConditions
           .mutateAsync({ workflowId: workflow.id, stepId: step.id, conditions: [] })

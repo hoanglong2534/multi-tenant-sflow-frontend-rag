@@ -32,6 +32,7 @@ import { useSessionStore } from '@/lib/store/sessionStore';
 import type { DirectoryDepartment } from '@/types/directory';
 import { TICKET_STATUSES, type TicketStatus } from '@/types/enums';
 import { formatNumber } from '@/utils/format/number';
+import { pickAllowed, toIds } from '@/components/data-table/filterValues';
 
 import { useTicketReport, exportTicketReport } from '../api/reportQueries';
 import { ReportBlock } from '../components/ReportBlock';
@@ -47,16 +48,6 @@ const FORM_PAGE_SIZE = 20;
 const FILTER_WIDTH = 200;
 /** Trạng thái chọn được ở bộ lọc — đơn nháp không vào báo cáo. */
 const REPORT_STATUSES = TICKET_STATUSES.filter((status) => status !== 'DRAFT');
-
-/** Đổi danh sách chuỗi trên địa chỉ thành danh sách số, bỏ giá trị sai. */
-function toIds(values: string[]): number[] {
-  return values.map((value) => Number.parseInt(value, 10)).filter(Number.isInteger);
-}
-
-/** Lọc bỏ trạng thái lạ trên địa chỉ. */
-function toStatuses(values: string[]): TicketStatus[] {
-  return values.filter((value): value is TicketStatus => (REPORT_STATUSES as readonly string[]).includes(value));
-}
 
 /**
  * Lựa chọn của ô lọc mẫu đơn gom theo lĩnh vực (nhóm antd `Select`); mẫu đơn chưa phân loại xếp nhóm cuối.
@@ -212,7 +203,7 @@ export function TicketReportPage() {
   const isValid = isValidReportRange(range, 'day', MAX_MONTHS);
   const departmentIds = toIds(params.filters.dept);
   const categoryIds = toIds(params.filters.cat);
-  const statuses = toStatuses(params.filters.status);
+  const statuses = pickAllowed(params.filters.status, REPORT_STATUSES);
   const query: TicketReportQuery = { ...range, departmentId: departmentIds, categoryId: categoryIds, formCode: params.filters.form, status: statuses };
   const report = useTicketReport(query, isValid);
   const data = report.data;

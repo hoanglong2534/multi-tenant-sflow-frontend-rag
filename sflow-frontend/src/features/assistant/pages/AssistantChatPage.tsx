@@ -7,13 +7,12 @@
  * Dữ liệu lấy qua hook ở chatQueries.ts.
  */
 import { HistoryOutlined } from '@ant-design/icons';
-import { App, Alert, Button, Card, Drawer, Flex, Skeleton, Typography, theme } from 'antd';
+import { Alert, Button, Card, Drawer, Flex, Skeleton, Typography, theme } from 'antd';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 
 import { MessageText } from '@/components/feedback/MessageText';
-import { notifier } from '@/components/feedback/notifier';
 import { QueryStateView } from '@/components/feedback/QueryStateView';
 import { SourceModal } from '@/components/knowledge/SourceModal';
 import { PageContainer } from '@/components/page/PageContainer';
@@ -27,7 +26,8 @@ import { formatDateTime } from '@/utils/format/dateTime';
 import { formatNumber } from '@/utils/format/number';
 import { parseId } from '@/utils/route/parseId';
 
-import { refreshChat, useAskQuestion, useChatMessages, useChatSessions, useCreateSession, useDeleteSession, useRateMessage } from '../api/chatQueries';
+import { refreshChat, useAskQuestion, useChatMessages, useChatSessions, useCreateSession, useRateMessage } from '../api/chatQueries';
+import { useConfirmDeleteSession } from '../hooks/useConfirmDelete';
 import { ChatThread, type PendingQuestion } from '../components/chat/ChatThread';
 import { QuestionComposer } from '../components/chat/QuestionComposer';
 import { SessionSidebar } from '../components/chat/SessionSidebar';
@@ -136,7 +136,6 @@ function WelcomeView({ disabled, onAsk }: { disabled: boolean; onAsk: (question:
 export function AssistantChatPage() {
   const { t } = useTranslation('i_assistant');
   const { token } = theme.useToken();
-  const { modal } = App.useApp();
   const { isPhone } = useViewport();
   const buttonSize = useCompactButtonSize();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -146,7 +145,7 @@ export function AssistantChatPage() {
   const ask = useAskQuestion();
   const createSession = useCreateSession();
   const rate = useRateMessage();
-  const deleteSession = useDeleteSession();
+  const deleteSessionFlow = useConfirmDeleteSession();
 
   const [pending, setPending] = useState<PendingSend | null>(null);
   const [pendingView, setPendingView] = useState<PendingQuestion | null>(null);
@@ -234,21 +233,10 @@ export function AssistantChatPage() {
     void refreshChat();
   };
 
-  const confirmDelete = (session: ChatSessionRow) => {
-    const name = session.title ?? t('chat.untitled');
-    modal.confirm({
-      title: t('chat.deleteTitle'),
-      content: t('chat.deleteConfirm', { name }),
-      okText: t('common:action.delete'),
-      okButtonProps: { danger: true },
-      cancelText: t('common:action.cancel'),
-      onOk: async () => {
-        await deleteSession.mutateAsync(session.id);
-        notifier.show({ code: 'MSG-03', params: { tenDoiTuong: t('chat.sessionObject', { name }) } });
-        if (session.id === sessionId) openSession(null);
-      },
+  const confirmDelete = (session: ChatSessionRow) =>
+    deleteSessionFlow.confirmDelete(session, () => {
+      if (session.id === sessionId) openSession(null);
     });
-  };
 
   const loadOlderOnScroll = () => {
     const box = scrollRef.current;

@@ -3,7 +3,7 @@
  * giữ; thêm, sửa trong ngăn kéo bên phải; không xoá được chức danh còn người giữ. Cuối trang có khối "Xem trước thang bậc"
  * xếp mọi chức danh theo thứ bậc. Dữ liệu lấy qua hook ở organizationQueries.ts.
  */
-import { App, Button, Flex, Space, Tag, theme, TreeSelect, Typography } from 'antd';
+import { Button, Flex, Space, Tag, theme, TreeSelect, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +22,7 @@ import { SectionCard } from '@/components/page/SectionCard';
 import { usePermission } from '@/hooks/usePermission';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { DEPARTMENT_TREE_POPUP, toDepartmentOptions } from '@/components/org/departmentOptions';
+import { useConfirmDanger } from '@/components/modal/useConfirmDanger';
 
 import { useDeletePosition, useDepartmentTree, usePositionLadder, usePositions } from '../api/organizationQueries';
 import { findById } from '../components/departmentTree';
@@ -56,22 +57,19 @@ function HolderCountCell({ row, canViewUsers }: { row: PositionRow; canViewUsers
 /** Nút sửa, xoá trên một dòng; còn người giữ thì nút xoá vô hiệu kèm chú giải. */
 function RowActions({ row, onEdit }: { row: PositionRow; onEdit: (row: PositionRow) => void }) {
   const { t } = useTranslation(['c_org', 'common']);
-  const { modal } = App.useApp();
+  const confirmDanger = useConfirmDanger();
   const notify = useNotify();
   const deletePosition = useDeletePosition();
   const isHeld = row.holderCount > 0;
 
   const confirmDelete = () =>
-    modal.confirm({
+    confirmDanger({
       title: t('positions.deleteTitle', { name: row.positionName }),
       content: t('positions.deleteBody'),
-      okText: t('common:action.delete'),
-      okButtonProps: { danger: true },
-      cancelText: t('common:action.cancel'),
       onOk: () =>
         deletePosition
           .mutateAsync(row.id)
-          .then(() => notify.show({ code: 'MSG-03', params: { tenDoiTuong: t('positions.deletedName', { name: row.positionName }) } }))
+          .then(() => notify.showDeleted(t('positions.deletedName', { name: row.positionName })))
           // Lỗi đã được bộ xử lý chung báo — chỉ nuốt để hộp xác nhận đóng lại
           .catch(() => undefined),
     });

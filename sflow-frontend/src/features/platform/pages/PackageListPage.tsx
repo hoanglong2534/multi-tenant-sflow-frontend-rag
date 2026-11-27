@@ -3,7 +3,7 @@
  * nút ngừng bán, bán lại, xoá. Nút *Xoá* chỉ hiện khi không có hợp đồng nào tham chiếu gói.
  */
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons';
-import { App, Button, Flex, Segmented, Space, Tag, theme, Tooltip } from 'antd';
+import { Button, Flex, Segmented, Space, Tag, theme, Tooltip } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,6 +23,7 @@ import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { currentLanguage } from '@/lib/i18n/i18n';
 import { formatVnd } from '@/utils/format/number';
 import { formatQuotaValue } from '@/utils/format/quota';
+import { useConfirmDanger } from '@/components/modal/useConfirmDanger';
 
 import { useDeletePackage, usePackages, useSetPackageActive } from '../api/platformQueries';
 import { StopSellingPackageModal } from '../components/StopSellingPackageModal';
@@ -49,7 +50,7 @@ function toSaleFilter(value: string | undefined): SaleFilter {
 export function PackageListPage() {
   const { t } = useTranslation('a_platform');
   const { token } = theme.useToken();
-  const { modal } = App.useApp();
+  const confirmDanger = useConfirmDanger();
   const notify = useNotify();
   const navigate = useAppNavigate();
   const language = currentLanguage();
@@ -62,14 +63,11 @@ export function PackageListPage() {
 
   const unlimited = t('quota.unlimited');
   const confirmDelete = (row: ServicePackage) =>
-    modal.confirm({
+    confirmDanger({
       title: t('packages.deleteTitle'),
       content: t('packages.deleteBody', { ten: row.packageName }),
-      okText: t('common:action.delete'),
-      cancelText: t('common:action.cancel'),
-      okButtonProps: { danger: true },
       onOk: () =>
-        deletePackage.mutateAsync(row.id).then(() => notify.show({ code: 'MSG-03', params: { tenDoiTuong: row.packageName } })),
+        deletePackage.mutateAsync(row.id).then(() => notify.showDeleted(row.packageName)),
     });
 
   const columns: ColumnsType<ServicePackage> = [

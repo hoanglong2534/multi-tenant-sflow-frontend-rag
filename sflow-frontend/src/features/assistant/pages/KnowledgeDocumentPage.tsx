@@ -4,7 +4,7 @@
  * sách đoạn đã chia (tìm, lọc đoạn bị gắn cờ, mở xem toàn văn). Tự làm mới mỗi 5 giây khi tài liệu đang xử lý.
  */
 import { ClockCircleOutlined, LoadingOutlined, MoreOutlined, WarningOutlined } from '@ant-design/icons';
-import { Alert, App, Button, Checkbox, Descriptions, Dropdown, Flex, Skeleton, Steps, Table, Tag, theme, Tooltip, Typography, type MenuProps } from 'antd';
+import { Alert, Button, Checkbox, Descriptions, Dropdown, Flex, Skeleton, Steps, Table, Tag, theme, Tooltip, Typography, type MenuProps } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import type { TFunction } from 'i18next';
 import { useEffect, useState } from 'react';
@@ -15,7 +15,6 @@ import { SearchInput } from '@/components/data-table/SearchInput';
 import { DisabledReason } from '@/components/feedback/DisabledReason';
 import { MessageText } from '@/components/feedback/MessageText';
 import { QueryStateView } from '@/components/feedback/QueryStateView';
-import { useNotify } from '@/components/feedback/useNotify';
 import { TransitionLink } from '@/components/motion/TransitionLink';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
@@ -30,7 +29,8 @@ import { KNOWLEDGE_STAGES, type DocStatus } from '@/types/enums';
 import { formatDateTime } from '@/utils/format/dateTime';
 import { formatBytes, formatNumber } from '@/utils/format/number';
 
-import { useDeleteDocument, useDownloadDocument, useKnowledgeChunks, useKnowledgeDocument, useReindexDocument } from '../api/knowledgeQueries';
+import { useDownloadDocument, useKnowledgeChunks, useKnowledgeDocument, useReindexDocument } from '../api/knowledgeQueries';
+import { useConfirmDeleteDocument } from '../hooks/useConfirmDelete';
 import { DocumentStatus, FailureText, ScopeTag } from '../components/KnowledgeBits';
 import type { KnowledgeChunk, KnowledgeDetail, KnowledgeFailure, KnowledgeProgress, KnowledgeRun, KnowledgeRunResult } from '../types/knowledge';
 import { canReindex, isBusy, isBusyStatus } from '../utils/knowledgeStatus';
@@ -303,31 +303,17 @@ function ChunkSection({ document, flaggedOnly, onFlaggedChange }: { document: Kn
 /** Nút Sửa, Thay tệp và menu thao tác khác ở đầu trang. */
 function HeaderActions({ document, onReplace }: { document: KnowledgeDetail; onReplace: () => void }) {
   const { t } = useTranslation(['i_assistant', 'common']);
-  const { modal } = App.useApp();
-  const notify = useNotify();
   const navigate = useAppNavigate();
   const screenPath = useTenantScreenPath();
   const reindex = useReindexDocument();
   const download = useDownloadDocument();
-  const remove = useDeleteDocument();
+  const remove = useConfirmDeleteDocument();
   const busy = isBusy(document);
   const busyReason = <MessageText code="MSG-136" params={{ tenTaiLieu: document.docName }} />;
   /** Nút có thể bị khoá khi tài liệu đang xử lý — khoá thì kèm chú giải vì sao. */
   const lockable = (button: JSX.Element) => (busy ? <DisabledReason reason={busyReason}>{button}</DisabledReason> : button);
 
-  const confirmDelete = () =>
-    modal.confirm({
-      title: t('knowledge.deleteTitle'),
-      content: <MessageText code="MSG-130" params={{ tenTaiLieu: document.docName, soDoan: formatNumber(document.chunkCount ?? 0, currentLanguage()) }} />,
-      okText: t('common:action.delete'),
-      okButtonProps: { danger: true },
-      cancelText: t('common:action.cancel'),
-      onOk: () =>
-        remove.mutateAsync(document.id).then(() => {
-          notify.show({ code: 'MSG-03', params: { tenDoiTuong: t('knowledge.deletedName', { name: document.docName }) } });
-          navigate(screenPath('SCR-61'));
-        }),
-    });
+  const confirmDelete = () => remove.confirmDelete(document, () => navigate(screenPath('SCR-61')));
 
   const items: MenuProps['items'] = [];
   if (canReindex(document)) items.push({ key: 'reindex', label: t('action.reindex'), onClick: () => reindex.mutate(document.id) });

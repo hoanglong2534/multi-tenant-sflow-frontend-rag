@@ -3,7 +3,7 @@
  * người làm, loại thao tác và xuất ra tệp. Chỉ xem, không sửa hay xoá được dòng nào.
  * Chỉ thấy nhật ký của doanh nghiệp mình — do mỗi doanh nghiệp có CSDL riêng ở máy chủ, không do điều kiện lọc ở đây.
  */
-import { Alert, Flex, Select, Switch, theme, Typography } from 'antd';
+import { Alert, Flex, Select, theme, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 import { ActorCell } from '@/components/data-table/ActorCell';
 import { ExportButton } from '@/components/data-table/ExportButton';
 import { FilterBar, type FilterChip } from '@/components/data-table/FilterBar';
-import { defaultLogRange, isApiDate, isValidLogRange, LogRangePicker } from '@/components/data-table/LogRangePicker';
+import { defaultLogRange, displayLogRange, isValidLogRange, LogRangePicker } from '@/components/data-table/LogRangePicker';
 import { ServerTable } from '@/components/data-table/ServerTable';
 import { useTableParams } from '@/components/data-table/useTableParams';
 import { UserPicker } from '@/components/form/UserPicker';
@@ -25,13 +25,12 @@ import { checkAccess, useAccessSnapshot } from '@/hooks/usePermission';
 import { useTenantCode } from '@/hooks/useTenantCode';
 import { layoutSize } from '@/lib/theme/tokens';
 import { AUDIT_ACTIONS, type AuditAction } from '@/types/enums';
-import { formatDate, formatDateTime } from '@/utils/format/dateTime';
+import { auditTimeColumn, auditIpColumn, IpToggle, useAuditDetailExpandable } from '@/components/data-table/auditLogParts';
+import { parseId } from '@/utils/route/parseId';
 
 import { useAuditLogs, exportAuditLogs } from '../api/auditQueries';
 import type { AuditLogFilter, AuditLogRow } from '../types/audit';
 
-/** Đủ rộng cho `dd/MM/yyyy HH:mm:ss` với chữ số đều nhau. */
-const TIME_COLUMN_WIDTH = 190;
 /** Khai báo bộ lọc của màn — tên trên địa chỉ trang. */
 const FILTERS = { from: 'text', to: 'text', actor: 'text', action: 'list' } as const;
 
@@ -112,13 +111,7 @@ function TargetCell({ row, tenantCode }: { row: AuditLogRow; tenantCode: string 
 function useAuditColumns(tenantCode: string, showIp: boolean): ColumnsType<AuditLogRow> {
   const { t } = useTranslation('common');
   const columns: ColumnsType<AuditLogRow> = [
-    {
-      key: 'time',
-      title: t('audit.column.time'),
-      dataIndex: 'createdAt',
-      width: TIME_COLUMN_WIDTH,
-      render: (value: string) => <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatDateTime(value, { seconds: true })}</span>,
-    },
+    auditTimeColumn(t('audit.column.time')),
     {
       key: 'actor',
       title: t('audit.column.actor'),
@@ -136,14 +129,7 @@ function useAuditColumns(tenantCode: string, showIp: boolean): ColumnsType<Audit
       render: (_value, row) => <TargetCell row={row} tenantCode={tenantCode} />,
     },
   ];
-  if (showIp) {
-    columns.push({
-      key: 'ip',
-      title: t('audit.column.ip'),
-      dataIndex: 'ipAddress',
-      render: (value: string | null) => value ?? '—',
-    });
-  }
+  if (showIp) columns.push(auditIpColumn(t('audit.column.ip')));
   return columns;
 }
 
@@ -160,8 +146,7 @@ export function AuditLogPage() {
   const from = params.filters.from ?? defaults.from;
   const to = params.filters.to ?? defaults.to;
   const actions = params.filters.action.filter(isAuditAction);
-  const actorText = params.filters.actor;
-  const actorId = actorText && /^\d+$/.test(actorText) ? Number(actorText) : undefined;
+  const actorId = parseId(params.filters.actor) ?? undefined;
   const rangeValid = isValidLogRange(from, to);
 
   const filter: AuditLogFilter = { from, to, actorUserId: actorId, action: actions };
@@ -169,13 +154,13 @@ export function AuditLogPage() {
   const actorLabel = logs.data?.items.find((row) => row.actor?.id === actorId)?.actor?.fullName;
   const columns = useAuditColumns(tenantCode, showIp);
 
+  const detailExpandable = useAuditDetailExpandable<AuditLogRow>(t('audit.column.detail'));
+
   const chips: FilterChip[] = [];
   if (params.isSet('from') || params.isSet('to')) {
-    const fromText = isApiDate(from) ? formatDate(from) : from;
-    const toText = isApiDate(to) ? formatDate(to) : to;
     chips.push({
       key: 'range',
-      label: t('audit.rangeChip', { from: fromText, to: toText }),
+      label: t('audit.rangeChip', displayLogRange(from, to)),
       onRemove: () => params.setFilters({ from: undefined, to: undefined }),
     });
   }
@@ -238,10 +223,7 @@ export function AuditLogPage() {
               style={{ minWidth: layoutSize.filterSelectWidth }}
             />
           </Flex>
-          <Flex align="center" gap={token.marginXS} style={{ height: token.controlHeight }}>
-            <Switch size="small" checked={showIp} onChange={setShowIp} aria-label={t('audit.showIp')} />
-            <Typography.Text>{t('audit.showIp')}</Typography.Text>
-          </Flex>
+          <IpToggle checked={showIp} onChange={setShowIp} label={t('audit.showIp')} />
         </FilterBar>
 
         {rangeValid ? (
@@ -257,15 +239,7 @@ export function AuditLogPage() {
             emptyText={t('audit.empty')}
             isFiltered={params.isFiltered}
             onClearFilters={params.clearFilters}
-            expandable={{
-              rowExpandable: (row) => Boolean(row.detail),
-              expandedRowRender: (row) => (
-                <Flex vertical gap={token.marginXXS} style={{ paddingInlineStart: token.paddingLG }}>
-                  <Typography.Text type="secondary">{t('audit.column.detail')}</Typography.Text>
-                  <Typography.Text>{row.detail}</Typography.Text>
-                </Flex>
-              ),
-            }}
+            expandable={detailExpandable}
           />
         ) : (
           <Alert type="error" showIcon message={t('audit.rangeInvalid')} />

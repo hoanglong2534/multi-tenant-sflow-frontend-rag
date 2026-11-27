@@ -5,7 +5,7 @@
 import { DatePicker } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 
-import { API_DATE_FORMAT, recentDaysRange } from '@/utils/format/dateTime';
+import { API_DATE_FORMAT, recentDaysRange, formatDate } from '@/utils/format/dateTime';
 
 /** Khoảng mặc định khi mở màn nhật ký: 7 ngày gần nhất, tính cả hôm nay. */
 const DEFAULT_RANGE_DAYS = 7;
@@ -21,6 +21,11 @@ export function defaultLogRange(today = new Date()): { from: string; to: string 
 /** `true` khi chuỗi có dạng ngày `yyyy-MM-dd`. */
 export function isApiDate(value: string): boolean {
   return API_DATE.test(value);
+}
+
+/** Chữ hiện của khoảng ngày trên chip lọc: ngày đúng dạng hiện `dd/MM/yyyy`, giá trị gõ sai trên địa chỉ hiện nguyên văn. */
+export function displayLogRange(from: string, to: string): { from: string; to: string } {
+  return { from: isApiDate(from) ? formatDate(from) : from, to: isApiDate(to) ? formatDate(to) : to };
 }
 
 /** `true` khi khoảng ngày đúng dạng, ngày đầu không sau ngày cuối, và dài tối đa 12 tháng. */
