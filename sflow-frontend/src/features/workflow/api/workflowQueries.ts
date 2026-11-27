@@ -22,7 +22,7 @@ import type {
 import { workflowApi } from './workflowApi';
 
 /** Mọi thay đổi làm mới cả nhóm: số bước, số mẫu đơn, kết quả kiểm hợp lệ liên quan nhau. */
-const WORKFLOW_KEYS = [queryKeys.workflows.all];
+const WORKFLOW_KEYS = [queryKeys.workflows.all, queryKeys.directory.publishedWorkflows];
 
 /** Một trang bảng quy trình; `enabled` = false thì không nạp. */
 export function useWorkflowList(query: WorkflowQuery, enabled = true) {

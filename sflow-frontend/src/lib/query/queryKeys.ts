@@ -15,8 +15,9 @@ export const queryKeys = {
     unreadCount: ['notification', 'unread-count'] as const,
     platformAlerts: (days: number) => ['notification', 'platform-alerts', days] as const,
   },
-  // Danh bạ người dùng và danh mục tổ chức rút gọn cho ô chọn ở feature khác
+  // Danh bạ người dùng và danh mục tổ chức rút gọn cho ô chọn ở feature khác — làm mới cả nhóm bằng `directory.all`
   directory: {
+    all: ['directory'] as const,
     users: (query: object) => ['directory', 'users', query] as const,
     departmentTree: ['directory', 'department-tree'] as const,
     roles: ['directory', 'roles'] as const,

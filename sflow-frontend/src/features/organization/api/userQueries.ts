@@ -10,11 +10,9 @@ import { refreshSession } from '@/lib/store/sessionActions';
 
 import type { AnonymizeInput, BulkRoleInput, ResetPasswordInput, UserInput, UserQuery, UserStatusInput } from '../types/user';
 
+import { ORGANIZATION_WRITE_KEYS } from './organizationKeys';
 import { userApi, type UserApi } from './userApi';
 import { userImportApi } from './userImportApi';
-
-/** Mọi thay đổi nhân viên làm mới cả nhóm cơ cấu: số nhân viên đơn vị, số người giữ chức danh và vai trò. */
-const ORGANIZATION_KEYS = [queryKeys.organization.all];
 
 /** Một trang bảng nhân viên kèm hạn mức số người dùng. */
 export function useUsers(query: UserQuery) {
@@ -43,7 +41,7 @@ export function useUser(id: number | null) {
 export function useCreateUser() {
   return useAppMutation({
     mutationFn: (input: UserInput) => userApi.createUser(input),
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
     errorMode: 'inline',
   });
 }
@@ -53,7 +51,7 @@ export function useUpdateUser() {
   return useAppMutation({
     mutationFn: ({ id, input }: { id: number; input: UserInput }) => userApi.updateUser(id, input),
     successCode: 'MSG-01',
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
     errorMode: 'inline',
   });
 }
@@ -63,7 +61,7 @@ export function useChangeUserStatus() {
   return useAppMutation({
     mutationFn: ({ id, input }: { id: number; input: UserStatusInput }) => userApi.changeStatus(id, input),
     successCode: 'MSG-01',
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
     errorMode: 'inline',
   });
 }
@@ -73,7 +71,7 @@ export function useUnlockLogin() {
   return useAppMutation({
     mutationFn: (id: number) => userApi.unlockLogin(id),
     successCode: 'MSG-01',
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
   });
 }
 
@@ -81,7 +79,7 @@ export function useUnlockLogin() {
 export function useResetUserPassword() {
   return useAppMutation({
     mutationFn: ({ id, input }: { id: number; input: ResetPasswordInput }) => userApi.resetPassword(id, input),
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
     errorMode: 'inline',
   });
 }
@@ -90,7 +88,7 @@ export function useResetUserPassword() {
 export function useDeleteUser() {
   return useAppMutation({
     mutationFn: ({ id, reason }: { id: number; reason: string }) => userApi.deleteUser(id, reason),
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
     errorMode: 'inline',
   });
 }
@@ -100,7 +98,7 @@ export function useAssignRoles() {
   return useAppMutation({
     mutationFn: ({ id, roleIds }: { id: number; roleIds: number[] }) => userApi.assignRoles(id, roleIds),
     successCode: 'MSG-01',
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
     errorMode: 'inline',
     onSuccess: () => refreshSession(),
   });
@@ -111,7 +109,7 @@ export function useAssignRolesBulk() {
   return useAppMutation({
     mutationFn: (input: BulkRoleInput) => userApi.assignRolesBulk(input),
     successCode: 'MSG-01',
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
     errorMode: 'inline',
     onSuccess: () => refreshSession(),
   });
@@ -138,7 +136,7 @@ export function useAnonymizeUser() {
   return useAppMutation({
     mutationFn: ({ id, input }: { id: number; input: AnonymizeInput }) => userApi.anonymizeUser(id, input),
     successCode: 'MSG-01',
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
     errorMode: 'inline',
   });
 }
@@ -162,7 +160,7 @@ export function usePreviewImport() {
 export function useConfirmImport() {
   return useAppMutation({
     mutationFn: ({ file, sendMail }: { file: File; sendMail: boolean }) => userImportApi.confirmImport(file, sendMail),
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
     errorMode: 'inline',
   });
 }

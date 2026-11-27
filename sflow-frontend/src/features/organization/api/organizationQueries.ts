@@ -15,6 +15,7 @@ import type {
   PositionQuery,
 } from '../types/organization';
 
+import { ORGANIZATION_WRITE_KEYS } from './organizationKeys';
 import { brandingApi } from './brandingApi';
 import { departmentApi } from './departmentApi';
 import { orgLevelApi } from './orgLevelApi';
@@ -23,9 +24,6 @@ import { roleApi } from './roleApi';
 
 /** Số vai trò tối đa nạp cho ô chọn vai trò mặc định — doanh nghiệp hiếm khi có nhiều hơn. */
 const ROLE_OPTION_LIMIT = 100;
-
-/** Mọi thay đổi cơ cấu làm mới cả nhóm: số đơn vị của cấp, cây, bảng, số người giữ chức danh đều liên quan nhau. */
-const ORGANIZATION_KEYS = [queryKeys.organization.all];
 
 // ─── Cấp tổ chức ──────────────────────────────────────────────────────────────────────────────────────
 
@@ -43,7 +41,7 @@ export function useCreateOrgLevel() {
   return useAppMutation({
     mutationFn: (input: OrgLevelInput) => orgLevelApi.createOrgLevel(input),
     successCode: 'MSG-01',
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
     errorMode: 'inline',
   });
 }
@@ -53,7 +51,7 @@ export function useUpdateOrgLevel() {
   return useAppMutation({
     mutationFn: ({ id, input }: { id: number; input: OrgLevelInput }) => orgLevelApi.updateOrgLevel(id, input),
     successCode: 'MSG-01',
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
     errorMode: 'inline',
   });
 }
@@ -63,7 +61,7 @@ export function useReorderOrgLevels() {
   return useAppMutation({
     mutationFn: (orderedIds: number[]) => orgLevelApi.reorderOrgLevels(orderedIds),
     successCode: 'MSG-01',
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
   });
 }
 
@@ -71,7 +69,7 @@ export function useReorderOrgLevels() {
 export function useDeleteOrgLevel() {
   return useAppMutation({
     mutationFn: (id: number) => orgLevelApi.deleteOrgLevel(id),
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
   });
 }
 
@@ -105,7 +103,7 @@ export function useCreateDepartment() {
   return useAppMutation({
     mutationFn: (input: DepartmentInput) => departmentApi.createDepartment(input),
     successCode: 'MSG-01',
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
     errorMode: 'inline',
   });
 }
@@ -115,7 +113,7 @@ export function useUpdateDepartment() {
   return useAppMutation({
     mutationFn: ({ id, input }: { id: number; input: DepartmentInput }) => departmentApi.updateDepartment(id, input),
     successCode: 'MSG-01',
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
     errorMode: 'inline',
   });
 }
@@ -125,7 +123,7 @@ export function useMoveDepartment() {
   return useAppMutation({
     mutationFn: ({ id, input }: { id: number; input: DepartmentMoveInput }) => departmentApi.moveDepartment(id, input),
     successCode: 'MSG-01',
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
   });
 }
 
@@ -133,7 +131,7 @@ export function useMoveDepartment() {
 export function useDeleteDepartment() {
   return useAppMutation({
     mutationFn: (id: number) => departmentApi.deleteDepartment(id),
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
   });
 }
 
@@ -167,7 +165,7 @@ export function useCreatePosition() {
   return useAppMutation({
     mutationFn: (input: PositionInput) => positionApi.createPosition(input),
     successCode: 'MSG-01',
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
     errorMode: 'inline',
   });
 }
@@ -177,7 +175,7 @@ export function useUpdatePosition() {
   return useAppMutation({
     mutationFn: ({ id, input }: { id: number; input: PositionInput }) => positionApi.updatePosition(id, input),
     successCode: 'MSG-01',
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
     errorMode: 'inline',
   });
 }
@@ -186,7 +184,7 @@ export function useUpdatePosition() {
 export function useDeletePosition() {
   return useAppMutation({
     mutationFn: (id: number) => positionApi.deletePosition(id),
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
   });
 }
 

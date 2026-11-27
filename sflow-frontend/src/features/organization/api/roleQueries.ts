@@ -12,10 +12,8 @@ import { useSessionStore } from '@/lib/store/sessionStore';
 
 import type { RoleInput } from '../types/rbac';
 
+import { ORGANIZATION_WRITE_KEYS } from './organizationKeys';
 import { roleApi } from './roleApi';
-
-/** Mọi thay đổi vai trò làm mới cả nhóm cơ cấu: số người giữ, vai trò mặc định của chức danh, bảng nhân viên. */
-const ORGANIZATION_KEYS = [queryKeys.organization.all];
 
 /** Số vai trò tối đa nạp cho ô chọn vai trò — doanh nghiệp hiếm khi có nhiều hơn. */
 const ROLE_PICK_LIMIT = 100;
@@ -71,7 +69,7 @@ export function useCreateRole() {
   return useAppMutation({
     mutationFn: (input: RoleInput) => roleApi.createRole(input),
     successCode: 'MSG-01',
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
     errorMode: 'inline',
   });
 }
@@ -81,7 +79,7 @@ export function useUpdateRole() {
   return useAppMutation({
     mutationFn: ({ id, input }: { id: number; input: RoleInput }) => roleApi.updateRole(id, input),
     successCode: 'MSG-01',
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
     errorMode: 'inline',
     onSuccess: () => refreshSession(),
   });
@@ -91,7 +89,7 @@ export function useUpdateRole() {
 export function useDeleteRole() {
   return useAppMutation({
     mutationFn: (id: number) => roleApi.deleteRole(id),
-    invalidate: ORGANIZATION_KEYS,
+    invalidate: ORGANIZATION_WRITE_KEYS,
     errorMode: 'inline',
   });
 }
