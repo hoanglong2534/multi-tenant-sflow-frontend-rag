@@ -56,7 +56,7 @@ export function eligibleCandidates(db: TenantDb, definition: MockWorkflowStep, c
 }
 
 /** Số việc đang tồn của một người: bước đang giữ mà chưa xong. */
-export function openStepCount(db: TenantDb, userId: number): number {
+function openStepCount(db: TenantDb, userId: number): number {
   return db.ticketSteps.filter((step) => step.assigneeUserId === userId && (step.status === 'WAITING' || step.status === 'IN_PROGRESS')).length;
 }
 

@@ -26,7 +26,7 @@ import { pathOf } from '@/config/screens';
 import { currentLanguage } from '@/lib/i18n/i18n';
 import { layoutSize } from '@/lib/theme/tokens';
 import { INVOICE_STATUSES, type InvoiceStatus } from '@/types/enums';
-import { daysUntil, formatDate, formatDateTime } from '@/utils/format/dateTime';
+import { daysUntil, formatDate, formatDateTime, API_DATE_FORMAT } from '@/utils/format/dateTime';
 import { formatNumber } from '@/utils/format/number';
 
 import { invoiceApi } from '../api/invoiceApi';
@@ -41,7 +41,6 @@ const TENANT_COLUMN_WIDTH = 180;
 /** Khoảng ngày lập tối đa của bộ lọc, tháng. */
 const MAX_RANGE_MONTHS = 24;
 const DATE_FORMAT = 'DD/MM/YYYY';
-const API_DATE = 'YYYY-MM-DD';
 /** Khai báo bộ lọc của màn — tên trên địa chỉ trang. */
 const FILTERS = { q: 'text', status: 'list', tenant: 'text', from: 'text', to: 'text', overdue: 'text' } as const;
 /** Trạng thái được tính là "chưa thu" — thẻ *Chưa thu* lọc theo nhóm này. */
@@ -67,7 +66,7 @@ export function InvoiceListPage() {
 
   // Mặc định tháng hiện tại — đối tượng ổn định để useTableParams không tính lại mỗi lần vẽ
   const defaults = useMemo(
-    () => ({ from: dayjs().startOf('month').format(API_DATE), to: dayjs().endOf('month').format(API_DATE) }),
+    () => ({ from: dayjs().startOf('month').format(API_DATE_FORMAT), to: dayjs().endOf('month').format(API_DATE_FORMAT) }),
     [],
   );
   const params = useTableParams(FILTERS, { defaults });
@@ -312,7 +311,7 @@ export function InvoiceListPage() {
               onOpenChange={(open) => !open && setRangeStart(null)}
               onChange={(value) => {
                 const [start, end] = value ?? [];
-                if (start && end) params.setFilters({ from: start.format(API_DATE), to: end.format(API_DATE) });
+                if (start && end) params.setFilters({ from: start.format(API_DATE_FORMAT), to: end.format(API_DATE_FORMAT) });
               }}
             />
             <Checkbox checked={overdueOnly} onChange={(event) => params.setFilters({ overdue: event.target.checked ? '1' : undefined })}>

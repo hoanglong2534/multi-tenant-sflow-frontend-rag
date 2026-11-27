@@ -8,9 +8,6 @@ interface ImageSize {
   height: number;
 }
 
-/** Số byte của 1 MB — dùng khi đổi dung lượng sang MB để hiện cho người dùng. */
-export const BYTES_PER_MB = 1024 * 1024;
-
 /** Đuôi tệp viết thường, không có dấu chấm; `''` khi tên tệp không có đuôi. */
 export function fileExtension(fileName: string): string {
   const dotIndex = fileName.lastIndexOf('.');

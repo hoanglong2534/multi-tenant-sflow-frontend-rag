@@ -25,6 +25,7 @@ import { currentLanguage } from '@/lib/i18n/i18n';
 import type { TenantStatus } from '@/types/enums';
 import { formatDateTime } from '@/utils/format/dateTime';
 import { formatBytes } from '@/utils/format/number';
+import { BYTES_PER_MB } from '@/utils/file/fileSize';
 
 import { useBackups, useCreateBackup, useDownloadBackup, useInspectRestore, useRestoreTenant } from '../api/operationsQueries';
 import { RestoreConfirmModal, type RestoreTarget } from '../components/RestoreConfirmModal';
@@ -39,7 +40,7 @@ const HISTORY_PAGE_SIZE = 7;
 /** Đuôi tệp bản sao được nhận. */
 const BACKUP_EXTENSIONS = ['.sql', '.zip'];
 /** Dung lượng tối đa của tệp bản sao: 2 GB. */
-const MAX_BACKUP_BYTES = 2 * 1024 * 1024 * 1024;
+const MAX_BACKUP_BYTES = 2 * 1024 * BYTES_PER_MB;
 
 /** Doanh nghiệp đang chọn ở một khối: khoá và (khi biết) mã, tên để hiện trong popup. */
 interface SelectedTenant {

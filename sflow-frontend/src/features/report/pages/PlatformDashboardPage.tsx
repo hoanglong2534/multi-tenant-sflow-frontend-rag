@@ -25,7 +25,7 @@ import { pathOf } from '@/config/screens';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { currentLanguage } from '@/lib/i18n/i18n';
 import { TENANT_STATUSES } from '@/types/enums';
-import { formatMonth } from '@/utils/format/dateTime';
+import { formatMonth, API_DATE_FORMAT, currentMonth } from '@/utils/format/dateTime';
 import { formatNumber, formatVnd } from '@/utils/format/number';
 import { formatQuotaValue } from '@/utils/format/quota';
 
@@ -40,11 +40,6 @@ const MONTH_PATTERN = /^\d{4}-\d{2}$/;
 /** Số dòng tối đa của mỗi danh sách cảnh báo. */
 const ALERT_ROWS = 5;
 const MONTH_PICKER_WIDTH = 160;
-
-/** Tháng hiện tại `yyyy-MM`. */
-function thisMonth(): string {
-  return dayjs().format('YYYY-MM');
-}
 
 /** Một dòng cảnh báo bấm được: tên doanh nghiệp, chi tiết. */
 function AlertRow({ to, name, detail }: { to: string; name: string; detail: ReactNode }) {
@@ -240,11 +235,11 @@ export function PlatformDashboardPage() {
   const { token } = theme.useToken();
   const navigate = useAppNavigate();
   const language = currentLanguage();
-  const defaults = useMemo(() => ({ month: thisMonth() }), []);
+  const defaults = useMemo(() => ({ month: currentMonth() }), []);
   const params = useTableParams(FILTERS, { defaults });
   const monthParam = params.filters.month ?? defaults.month;
   const month = MONTH_PATTERN.test(monthParam) && monthParam <= defaults.month ? monthParam : defaults.month;
-  const query = useMemo(() => ({ from: `${month}-01`, to: dayjs(`${month}-01`).endOf('month').format('YYYY-MM-DD') }), [month]);
+  const query = useMemo(() => ({ from: `${month}-01`, to: dayjs(`${month}-01`).endOf('month').format(API_DATE_FORMAT) }), [month]);
   const dashboard = usePlatformDashboard(query);
   const data = dashboard.data;
   const firstMonth = data?.firstMonth ?? null;

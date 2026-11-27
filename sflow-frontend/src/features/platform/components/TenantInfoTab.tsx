@@ -14,12 +14,11 @@ import { StatusTag } from '@/components/status/StatusTag';
 import { TENANT_STATUS_TONE } from '@/components/status/statusTones';
 import { isMsgCode } from '@/config/messages';
 import { isAppError } from '@/lib/api/envelope';
-import { formatDate, formatDateTime } from '@/utils/format/dateTime';
+import { formatDate, formatDateTime, DAY_MS } from '@/utils/format/dateTime';
 
 import { useUpdateTenant } from '../api/platformQueries';
 import type { TenantEditableInfo, TenantInfo } from '../types/tenant';
 
-const DAY_MS = 86_400_000;
 /** Dữ liệu doanh nghiệp đã chấm dứt được giữ tối thiểu bấy nhiêu ngày. */
 const RETENTION_DAYS = 90;
 const TAX_CODE_PATTERN = /^[0-9]{10}(-[0-9]{3})?$/;
@@ -28,6 +27,15 @@ const PHONE_PATTERN = /^[0-9+().\s-]{9,20}$/;
 /** Ngày sớm nhất được phép xoá dữ liệu của tenant đã chấm dứt, chuỗi ISO 8601. */
 export function earliestDeletionDate(terminatedAt: string): string {
   return new Date(Date.parse(terminatedAt) + RETENTION_DAYS * DAY_MS).toISOString();
+}
+
+/**
+ * Mốc sớm nhất được xoá dữ liệu và đã tới mốc đó chưa.
+ * @param terminatedAt lúc chấm dứt; `null` khi doanh nghiệp chưa chấm dứt — khi đó không xoá được.
+ */
+export function deletionWindow(terminatedAt: string | null): { deletableFrom: string | null; canDeleteNow: boolean } {
+  const deletableFrom = terminatedAt ? earliestDeletionDate(terminatedAt) : null;
+  return { deletableFrom, canDeleteNow: deletableFrom !== null && new Date().toISOString() >= deletableFrom };
 }
 
 /** Lấy phần sửa được từ thông tin tenant. */

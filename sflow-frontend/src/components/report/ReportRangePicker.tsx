@@ -6,6 +6,8 @@ import { DatePicker, Flex, Radio, theme, Typography } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useTranslation } from 'react-i18next';
 
+import { API_DATE_FORMAT } from '@/utils/format/dateTime';
+
 import { isValidReportRange, matchingQuickRange, QUICK_RANGES, quickRange, type QuickRange, type RangeUnit, type ReportRange } from './reportRange';
 
 /** Props của `ReportRangePicker`. */
@@ -23,7 +25,7 @@ interface ReportRangePickerProps {
 }
 
 const FORMAT: Record<RangeUnit, { api: string; display: string }> = {
-  day: { api: 'YYYY-MM-DD', display: 'DD/MM/YYYY' },
+  day: { api: API_DATE_FORMAT, display: 'DD/MM/YYYY' },
   month: { api: 'YYYY-MM', display: 'MM/YYYY' },
 };
 

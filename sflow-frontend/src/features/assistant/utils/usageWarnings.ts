@@ -3,8 +3,8 @@
  * lượt hỏi trong tháng (chỉ khi dùng khoá của nền tảng) và số đoạn tri thức (áp cả khi dùng khoá riêng).
  */
 import { USAGE_WARNING_PERCENT } from '@/components/status/UsageBar';
+import { usagePercent } from '@/utils/format/quota';
 
-import { usagePercent } from './knowledgeStatus';
 
 /** Hạn mức được cảnh báo: lượt hỏi trong tháng · số đoạn tri thức. */
 export type UsageMetric = 'aiCalls' | 'chunks';

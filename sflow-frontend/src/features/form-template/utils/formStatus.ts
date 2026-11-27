@@ -3,11 +3,9 @@
  * mức hạn mức nào thì cảnh báo, chặn.
  */
 import type { FormArchiveReason, FormStatus } from '@/types/enums';
+import { USAGE_WARNING_PERCENT } from '@/components/status/UsageBar';
 
 import type { FormDetail, FormQuota, FormRow } from '../types/form';
-
-/** Phần trăm hạn mức bắt đầu cảnh báo "sắp chạm". */
-const QUOTA_WARNING_PERCENT = 90;
 
 /** Nhãn trạng thái hiển thị: nháp · đang dùng · đã thu hồi · lưu trữ (bị phiên bản mới thay). */
 type FormStatusKey = 'DRAFT' | 'PUBLISHED' | FormArchiveReason;
@@ -37,7 +35,7 @@ export function isQuotaFull(quota: FormQuota): boolean {
 /** `true` khi đã dùng từ 90 % hạn mức nhưng chưa chạm. */
 export function isQuotaNear(quota: FormQuota): boolean {
   if (quota.limit === null || quota.limit === 0 || isQuotaFull(quota)) return false;
-  return (quota.published / quota.limit) * 100 >= QUOTA_WARNING_PERCENT;
+  return (quota.published / quota.limit) * 100 >= USAGE_WARNING_PERCENT;
 }
 
 /** `true` khi phiên bản là bản cũ — đã có phiên bản mới hơn cùng mã, nên chỉ xem được. */

@@ -7,7 +7,8 @@ import type { BrandingApi } from '@/features/organization/api/brandingApi';
 import { LOGO_EXTENSIONS, LOGO_MAX_EDGE_PX, LOGO_MAX_MB, type BrandingSettings } from '@/features/organization/types/branding';
 import type { EndpointCode } from '@/lib/api/envelope';
 import { contrastWithWhite } from '@/utils/color/contrast';
-import { BYTES_PER_MB, fileExtension, readFileAsDataUrl, readImageSize } from '@/utils/file/imageFile';
+import { BYTES_PER_MB } from '@/utils/file/fileSize';
+import { fileExtension, readFileAsDataUrl, readImageSize } from '@/utils/file/imageFile';
 
 import { recordAudit } from './audit';
 import { saveDb } from './db';

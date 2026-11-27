@@ -13,8 +13,8 @@ import { extensionOf } from '@/lib/forms/fieldRules';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import type { FormFieldDefinition } from '@/types/form';
 import { formatBytes, formatNumber } from '@/utils/format/number';
+import { BYTES_PER_MB } from '@/utils/file/fileSize';
 
-const BYTES_PER_MB = 1024 * 1024;
 
 /** Một tệp trong ô: tệp đã lưu ở máy chủ hoặc tệp vừa chọn đang chờ tải lên. */
 export interface TicketFileItem {

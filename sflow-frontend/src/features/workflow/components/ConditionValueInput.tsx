@@ -8,9 +8,8 @@ import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 
 import type { ConditionOperator, FieldType } from '@/types/enums';
+import { API_DATE_FORMAT } from '@/utils/format/dateTime';
 
-/** Định dạng ngày lưu trong giá trị điều kiện. */
-const DATE_FORMAT = 'YYYY-MM-DD';
 const VALUE_MAX = 255;
 
 /** Props của `ConditionValueInput`. */
@@ -78,7 +77,7 @@ export function ConditionValueInput({ fieldType, options, operator, value, onCha
           {...common}
           format="DD/MM/YYYY"
           value={value ? dayjs(value) : null}
-          onChange={(next) => onChange(next ? next.format(DATE_FORMAT) : '')}
+          onChange={(next) => onChange(next ? next.format(API_DATE_FORMAT) : '')}
         />
       );
     case 'SELECT':

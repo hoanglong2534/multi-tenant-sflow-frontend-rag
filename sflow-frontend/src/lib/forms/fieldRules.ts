@@ -5,6 +5,7 @@
  */
 import type { FieldType } from '@/types/enums';
 import type { FieldValidation, FieldValue, FormFieldDefinition, PickedFile } from '@/types/form';
+import { BYTES_PER_MB } from '@/utils/file/fileSize';
 
 /** Mã trường: bắt đầu bằng chữ thường, sau đó chữ thường, số hoặc `_`, dài 2–50 ký tự. */
 export const FIELD_KEY_PATTERN = /^[a-z][a-z0-9_]{1,49}$/;
@@ -38,7 +39,6 @@ export const FILE_SIZE_MIN_MB = 1;
 export const FILE_SIZE_MAX_MB = 50;
 /** Đuôi tệp: chữ thường và số. */
 const EXTENSION_PATTERN = /^[a-z0-9]+$/;
-const BYTES_PER_MB = 1024 * 1024;
 /** Ngày dạng `yyyy-MM-dd`. */
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 

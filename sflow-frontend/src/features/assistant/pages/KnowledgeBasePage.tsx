@@ -31,11 +31,12 @@ import { currentLanguage } from '@/lib/i18n/i18n';
 import { DOC_SCOPE_TYPES, DOC_STATUSES, KNOWLEDGE_FILE_TYPES, KNOWLEDGE_STAGES } from '@/types/enums';
 import { formatDateTime } from '@/utils/format/dateTime';
 import { formatBytes, formatNumber } from '@/utils/format/number';
+import { usagePercent } from '@/utils/format/quota';
 
 import { useDeleteDocument, useDownloadDocument, useKnowledgeList, useReindexDocument } from '../api/knowledgeQueries';
 import { DocumentStatus, FailureText, ScopeTag, UsageWarningBanners } from '../components/KnowledgeBits';
 import type { KnowledgeRow, KnowledgeSummary } from '../types/knowledge';
-import { canReindex, isBusy, usagePercent } from '../utils/knowledgeStatus';
+import { canReindex, isBusy } from '../utils/knowledgeStatus';
 import { usageWarnings } from '../utils/usageWarnings';
 
 /** Khai báo bộ lọc của trang — tên trên địa chỉ trang. */

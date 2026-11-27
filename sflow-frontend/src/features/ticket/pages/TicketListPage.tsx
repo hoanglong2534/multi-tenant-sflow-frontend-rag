@@ -34,7 +34,7 @@ import { useViewport } from '@/hooks/useViewport';
 import { useDirectoryDepartmentTree } from '@/lib/directory/orgDirectoryQueries';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { TICKET_STATUSES, type TicketStatus } from '@/types/enums';
-import { formatDate, formatRelativeTime, toApiDate } from '@/utils/format/dateTime';
+import { formatDate, formatRelativeTime, toApiDate, API_DATE_FORMAT } from '@/utils/format/dateTime';
 
 import { ticketApi } from '../api/ticketApi';
 import { useFormCatalog, useTicket, useTicketCount, useTicketList } from '../api/ticketQueries';
@@ -70,7 +70,6 @@ const OVERDUE_ON = '1';
 /** Giá trị tham số `awaiting` trên địa chỉ khi đang xem các đơn chờ chính mình giao việc. */
 const AWAITING_ON = '1';
 const FILTER_WIDTH = 200;
-const API_DATE = 'YYYY-MM-DD';
 /** Số ngày của hai nút nhanh "7 ngày", "30 ngày". */
 const QUICK_RANGES = [7, 30];
 
@@ -492,7 +491,7 @@ export function TicketListPage() {
             presets={rangePresets}
             allowClear
             onChange={(range) =>
-              params.setFilters({ from: range?.[0]?.format(API_DATE) ?? undefined, to: range?.[1]?.format(API_DATE) ?? undefined })
+              params.setFilters({ from: range?.[0]?.format(API_DATE_FORMAT) ?? undefined, to: range?.[1]?.format(API_DATE_FORMAT) ?? undefined })
             }
           />
           {isWideTab ? (

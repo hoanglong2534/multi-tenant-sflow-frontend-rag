@@ -45,6 +45,7 @@ import {
 import type { MessageParams } from '@/types/common';
 import type { DirectoryDepartment } from '@/types/directory';
 import { formatBytes } from '@/utils/format/number';
+import { BYTES_PER_MB } from '@/utils/file/fileSize';
 
 import { refreshKnowledge, useKnowledgeDocument, useKnowledgeList, useReplaceFile, useSaveDocument, useUploadDocument } from '../api/knowledgeQueries';
 import { ScopeFields, type ScopeFormValues } from '../components/ScopeFields';
@@ -52,7 +53,6 @@ import type { KnowledgeDetail, KnowledgeScopeInput, KnowledgeSummary } from '../
 import { isNarrowing, isSameScope, toScopeInput } from '../utils/knowledgeScope';
 import { isBusy } from '../utils/knowledgeStatus';
 
-const MB = 1024 * 1024;
 const MB_PER_GB = 1024;
 /** Bề rộng ô tên tài liệu trên dòng tệp. */
 const NAME_INPUT_WIDTH = 340;
@@ -105,7 +105,7 @@ function problemOf(t: TFunction, file: File, inspection: KnowledgeFileInspection
   }
   return {
     code: 'MSG-84',
-    params: { danhSachDuoi: TYPE_LIST, n: KNOWLEDGE_MAX_FILE_BYTES / MB, duoiThat: inspection.actualExtension, kichThuocThat: (file.size / MB).toFixed(1) },
+    params: { danhSachDuoi: TYPE_LIST, n: KNOWLEDGE_MAX_FILE_BYTES / BYTES_PER_MB, duoiThat: inspection.actualExtension, kichThuocThat: (file.size / BYTES_PER_MB).toFixed(1) },
   };
 }
 
@@ -246,7 +246,7 @@ function UploadMode() {
   const totalBytes = activeRows.reduce((sum, row) => sum + row.file.size, 0);
   const isBatchTooLarge = totalBytes > KNOWLEDGE_MAX_BATCH_BYTES;
   const leftMb = storageLeftMb(summary);
-  const isStorageShort = leftMb !== null && totalBytes / MB > leftMb;
+  const isStorageShort = leftMb !== null && totalBytes / BYTES_PER_MB > leftMb;
   const isStorageFull = leftMb !== null && leftMb <= 0;
   const chunkFull = chunkProblem(summary);
   const pendingRows = rows.filter((row) => row.check === 'ready' && row.phase !== 'done');
@@ -338,14 +338,14 @@ function UploadMode() {
             extensions={KNOWLEDGE_EXTENSIONS}
             disabled={blockedProblem !== null || uploading !== null}
             title={t('upload.dropTitle')}
-            hint={t('upload.dropHint', { types: TYPE_LIST, fileMb: KNOWLEDGE_MAX_FILE_BYTES / MB, files: KNOWLEDGE_MAX_FILES, batchMb: KNOWLEDGE_MAX_BATCH_BYTES / MB, pages: KNOWLEDGE_MAX_PDF_PAGES })}
+            hint={t('upload.dropHint', { types: TYPE_LIST, fileMb: KNOWLEDGE_MAX_FILE_BYTES / BYTES_PER_MB, files: KNOWLEDGE_MAX_FILES, batchMb: KNOWLEDGE_MAX_BATCH_BYTES / BYTES_PER_MB, pages: KNOWLEDGE_MAX_PDF_PAGES })}
           />
           {activeRows.length > 0 ? (
             <Typography.Text type={isBatchTooLarge ? 'danger' : 'secondary'} data-testid="upload-total">
-              {t('upload.total', { n: activeRows.length, size: formatBytes(totalBytes, currentLanguage()), max: KNOWLEDGE_MAX_BATCH_BYTES / MB })}
+              {t('upload.total', { n: activeRows.length, size: formatBytes(totalBytes, currentLanguage()), max: KNOWLEDGE_MAX_BATCH_BYTES / BYTES_PER_MB })}
             </Typography.Text>
           ) : null}
-          {isBatchTooLarge ? <Alert type="error" showIcon message={<MessageText code="MSG-119" params={{ tong: (totalBytes / MB).toFixed(1) }} />} /> : null}
+          {isBatchTooLarge ? <Alert type="error" showIcon message={<MessageText code="MSG-119" params={{ tong: (totalBytes / BYTES_PER_MB).toFixed(1) }} />} /> : null}
           {isStorageShort && !isStorageFull && summary ? (
             <Alert type="error" showIcon message={<MessageText code={storageProblem(summary).code} params={storageProblem(summary).params} />} />
           ) : null}
@@ -456,13 +456,13 @@ function ReplaceFileSection({ document, onReplaced }: { document: KnowledgeDetai
             onChange={choose}
             onReject={(_reason, rejected) => {
               setFile(undefined);
-              setProblem({ code: 'MSG-84', params: { danhSachDuoi: TYPE_LIST, n: KNOWLEDGE_MAX_FILE_BYTES / MB, duoiThat: rejected.name.split('.').pop() ?? '?', kichThuocThat: (rejected.size / MB).toFixed(1) } });
+              setProblem({ code: 'MSG-84', params: { danhSachDuoi: TYPE_LIST, n: KNOWLEDGE_MAX_FILE_BYTES / BYTES_PER_MB, duoiThat: rejected.name.split('.').pop() ?? '?', kichThuocThat: (rejected.size / BYTES_PER_MB).toFixed(1) } });
             }}
             extensions={KNOWLEDGE_EXTENSIONS}
             maxBytes={KNOWLEDGE_MAX_FILE_BYTES}
             disabled={busy || replace.isPending}
             title={t('upload.dropTitleOne')}
-            hint={t('upload.dropHintOne', { types: TYPE_LIST, fileMb: KNOWLEDGE_MAX_FILE_BYTES / MB, pages: KNOWLEDGE_MAX_PDF_PAGES })}
+            hint={t('upload.dropHintOne', { types: TYPE_LIST, fileMb: KNOWLEDGE_MAX_FILE_BYTES / BYTES_PER_MB, pages: KNOWLEDGE_MAX_PDF_PAGES })}
           />
           {problem ? <Alert type="error" showIcon message={<MessageText code={problem.code} params={problem.params} />} /> : null}
           {replace.error ? <Alert type="error" showIcon message={<ErrorLine error={replace.error} />} /> : null}

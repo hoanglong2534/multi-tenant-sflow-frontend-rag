@@ -27,9 +27,10 @@ import { useViewport } from '@/hooks/useViewport';
 import { currentLanguage } from '@/lib/i18n/i18n';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import type { ScreenCode } from '@/config/screens';
-import { formatDateTime, formatRelativeTime } from '@/utils/format/dateTime';
+import { formatDateTime, formatRelativeTime, API_DATE_FORMAT } from '@/utils/format/dateTime';
 import { formatNumber } from '@/utils/format/number';
 import { formatQuotaValue } from '@/utils/format/quota';
+import { USAGE_WARNING_PERCENT } from '@/components/status/UsageBar';
 
 import { useTenantDashboard } from '../api/reportQueries';
 import { ReportBlock } from '../components/ReportBlock';
@@ -38,8 +39,6 @@ import { formatOverdue } from '../utils/reportFormat';
 
 /** Khai báo bộ lọc của trang — tên trên địa chỉ trang. */
 const FILTERS = { dept: 'text' } as const;
-/** Từ mức này (phần trăm hạn mức) thẻ chuyển màu cảnh báo. */
-const WARNING_PERCENT = 90;
 const FULL_PERCENT = 100;
 /** Mốc giờ chia bốn buổi chào: trước 11 giờ sáng · trước 13 giờ trưa · trước 18 giờ chiều · còn lại tối. */
 const GREETING_HOURS: [number, string][] = [
@@ -72,7 +71,7 @@ function quotaTone(value: UsedOfLimit): 'warning' | 'error' | undefined {
   if (value.limit === null || value.limit === 0) return undefined;
   const percent = (value.used / value.limit) * 100;
   if (percent > FULL_PERCENT) return 'error';
-  return percent >= WARNING_PERCENT ? 'warning' : undefined;
+  return percent >= USAGE_WARNING_PERCENT ? 'warning' : undefined;
 }
 
 /** Dòng một danh sách nhỏ: nội dung bên trái, phần phụ bên phải. */
@@ -197,8 +196,8 @@ function DepartmentBlock({ block, onSelect }: { block: NonNullable<TenantDashboa
   // Người xem được mọi đơn không có tab "Đơn của đơn vị" — mở tab "Toàn bộ đơn" lọc theo đơn vị
   const tab = canViewAll ? 'all' : 'department';
   const base = `${screenPath('SCR-53')}?tab=${tab}&departmentId=${block.selectedId}`;
-  const monthStart = dayjs().startOf('month').format('YYYY-MM-DD');
-  const today = dayjs().format('YYYY-MM-DD');
+  const monthStart = dayjs().startOf('month').format(API_DATE_FORMAT);
+  const today = dayjs().format(API_DATE_FORMAT);
   const title = t('tenant.departmentTitle', { name: selected?.name ?? '', count: selected?.memberCount ?? 0 });
   const picker =
     block.departments.length > 1 ? (

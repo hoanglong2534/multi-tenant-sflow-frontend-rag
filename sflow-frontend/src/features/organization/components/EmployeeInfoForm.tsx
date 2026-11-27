@@ -18,6 +18,7 @@ import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { GENDERS, LANGUAGES, type Gender, type Language } from '@/types/enums';
 import { suggestUsername } from '@/utils/text/suggest';
 import { DEPARTMENT_TREE_POPUP, toDepartmentOptions } from '@/components/org/departmentOptions';
+import { API_DATE_FORMAT } from '@/utils/format/dateTime';
 
 import { useDepartmentTree, usePositionLadder } from '../api/organizationQueries';
 import { useAssignRoles, useCreateUser, useUpdateUser } from '../api/userQueries';
@@ -62,8 +63,6 @@ const PHONE_MAX = 20;
 /** Khoảng tuổi hợp lệ của ngày sinh. */
 const AGE_MIN = 16;
 const AGE_MAX = 100;
-/** Định dạng ngày gửi máy chủ. */
-const API_DATE = 'YYYY-MM-DD';
 /** Định dạng ngày hiển thị. */
 const DISPLAY_DATE = 'DD/MM/YYYY';
 
@@ -104,7 +103,7 @@ function toInput(values: EmployeeFormValues): UserInput {
     fullName: values.fullName.trim(),
     phone: values.phone?.trim() || null,
     gender: values.gender ?? null,
-    dob: values.dob ? values.dob.format(API_DATE) : null,
+    dob: values.dob ? values.dob.format(API_DATE_FORMAT) : null,
     departmentId: values.departmentId ?? 0,
     positionId: values.positionId ?? 0,
     language: values.language,

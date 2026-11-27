@@ -2,12 +2,17 @@
  * Định dạng ngày giờ dùng chung. Máy chủ trả thời điểm dạng ISO 8601 theo UTC; giao diện luôn hiện giờ Việt Nam
  * với dạng cố định `dd/MM/yyyy HH:mm[:ss]` ở cả hai ngôn ngữ, để cột bảng không đổi bề rộng khi đổi ngôn ngữ.
  */
+import dayjs from 'dayjs';
+
 import type { Language } from '@/types/enums';
 
 import { DISPLAY_TIME_ZONE, intlLocale } from './locale';
 
 const MINUTE_MS = 60_000;
-const DAY_MS = 86_400_000;
+/** Một ngày tính bằng mili giây. */
+export const DAY_MS = 86_400_000;
+/** Dạng ngày `yyyy-MM-dd` mà máy chủ nhận và trả — chuỗi định dạng của dayjs. */
+export const API_DATE_FORMAT = 'YYYY-MM-DD';
 /** Từ mốc này trở đi không hiện "x ngày trước" nữa mà hiện ngày giờ cụ thể. */
 const RELATIVE_LIMIT_DAYS = 7;
 /** Chữ hiện thay cho ngày giờ khi máy chủ không trả hoặc trả giá trị không đọc được. */
@@ -110,4 +115,15 @@ export function toApiDate(date: Date): string {
 export function daysUntil(date: string, now = new Date()): number {
   const today = Date.parse(`${toApiDate(now)}T00:00:00Z`);
   return Math.round((Date.parse(`${date}T00:00:00Z`) - today) / DAY_MS);
+}
+
+/** Khoảng `N` ngày gần nhất tính cả hôm nay, dạng `yyyy-MM-dd` — gọi một lần khi mở trang để khoảng không trượt theo giờ. */
+export function recentDaysRange(days: number, today = new Date()): { from: string; to: string } {
+  const firstDay = new Date(today.getTime() - (days - 1) * DAY_MS);
+  return { from: toApiDate(firstDay), to: toApiDate(today) };
+}
+
+/** Tháng hiện tại theo giờ máy người dùng, dạng `yyyy-MM`. */
+export function currentMonth(): string {
+  return dayjs().format('YYYY-MM');
 }

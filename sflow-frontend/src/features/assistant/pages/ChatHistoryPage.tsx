@@ -26,7 +26,7 @@ import { useLoadMoreOnScroll } from '@/hooks/useLoadMoreOnScroll';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { useViewport } from '@/hooks/useViewport';
 import { currentLanguage } from '@/lib/i18n/i18n';
-import { formatDate, formatRelativeTime, toApiDate } from '@/utils/format/dateTime';
+import { formatDate, formatRelativeTime, recentDaysRange } from '@/utils/format/dateTime';
 
 import { useChatSessionFeed, useChatSessions, useDeleteSession, useRenameSession } from '../api/chatQueries';
 import type { ChatSessionRow } from '../types/chat';
@@ -35,16 +35,10 @@ import type { ChatSessionRow } from '../types/chat';
 const FILTERS = { q: 'text', from: 'text', to: 'text' } as const;
 /** Khoảng mặc định: 30 ngày gần nhất, tính cả hôm nay. */
 const DEFAULT_RANGE_DAYS = 30;
-const DAY_MS = 86_400_000;
 /** Độ dài tối đa tiêu đề phiên, ký tự. */
 const TITLE_MAX = 255;
 /** Số phiên mỗi lần tải thêm của danh sách trên điện thoại. */
 const PHONE_BATCH_SIZE = 20;
-
-/** Khoảng ngày mặc định `yyyy-MM-dd` — gọi một lần khi mở trang. */
-function defaultRange(today = new Date()): { from: string; to: string } {
-  return { from: toApiDate(new Date(today.getTime() - (DEFAULT_RANGE_DAYS - 1) * DAY_MS)), to: toApiDate(today) };
-}
 
 /** Ô đổi tên phiên tại chỗ: Enter hoặc rời ô để lưu, Esc để huỷ; rỗng thì báo lỗi ngay dưới ô. */
 function RenameInput({ session, onDone }: { session: ChatSessionRow; onDone: () => void }) {
@@ -278,7 +272,7 @@ export function ChatHistoryPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
 
   // Khoảng mặc định chốt một lần khi mở trang — không trượt theo giờ trong lúc đang xem
-  const defaults = useMemo(() => defaultRange(), []);
+  const defaults = useMemo(() => recentDaysRange(DEFAULT_RANGE_DAYS), []);
   const params = useTableParams(FILTERS, { defaults });
   const from = params.filters.from ?? defaults.from;
   const to = params.filters.to ?? defaults.to;

@@ -27,7 +27,7 @@ import { pathOf } from '@/config/screens';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { layoutSize } from '@/lib/theme/tokens';
 import { TENANT_STATUSES, type TenantStatus } from '@/types/enums';
-import { daysUntil, formatDate, MISSING_DATE_TEXT, toApiDate } from '@/utils/format/dateTime';
+import { daysUntil, formatDate, MISSING_DATE_TEXT, toApiDate, DAY_MS } from '@/utils/format/dateTime';
 
 import { useActivePackages, usePackages, useTenantCount, useTenants } from '../api/platformQueries';
 import { ProvisionRetryModal } from '../components/ProvisionRetryModal';
@@ -44,7 +44,6 @@ import {
 import { TenantStatusModal, type TenantStatusAction, type TenantStatusTarget } from '../components/TenantStatusModal';
 import type { ExpireFilter, TenantListItem, TenantListQuery } from '../types/tenant';
 
-const DAY_MS = 86_400_000;
 /** Còn bấy nhiêu ngày thì cảnh báo sắp hết hạn. */
 const EXPIRY_WARNING_DAYS = 30;
 /** Số ngày của hai lựa chọn "trong N ngày" ở bộ lọc hết hạn. */

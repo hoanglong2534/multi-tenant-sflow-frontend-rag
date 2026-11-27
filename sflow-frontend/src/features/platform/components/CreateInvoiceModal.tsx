@@ -21,7 +21,7 @@ import { TransitionLink } from '@/components/motion/TransitionLink';
 import { isMsgCode } from '@/config/messages';
 import { pathOf } from '@/config/screens';
 import { isAppError } from '@/lib/api/envelope';
-import { formatDate } from '@/utils/format/dateTime';
+import { formatDate, API_DATE_FORMAT } from '@/utils/format/dateTime';
 
 import { useCreateInvoice } from '../api/billingQueries';
 import { useSubscriptions } from '../api/platformQueries';
@@ -88,8 +88,8 @@ function InvoiceForm({ eligible, defaultPeriod, onClose }: InvoiceFormProps) {
     const input = {
       subscriptionId: values.subscriptionId,
       amount: values.amount,
-      issueDate: values.issueDate.format('YYYY-MM-DD'),
-      dueDate: values.dueDate.format('YYYY-MM-DD'),
+      issueDate: values.issueDate.format(API_DATE_FORMAT),
+      dueDate: values.dueDate.format(API_DATE_FORMAT),
     };
     createInvoice.mutate(input, {
       onSuccess: (result) => {

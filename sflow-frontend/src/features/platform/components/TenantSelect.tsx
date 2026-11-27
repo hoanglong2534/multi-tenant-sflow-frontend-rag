@@ -3,9 +3,10 @@
  * máy chủ trả tối đa 20 gợi ý. Là ô điều khiển của antd Form — giá trị là khoá doanh nghiệp.
  */
 import { Select } from 'antd';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import type { TenantStatus } from '@/types/enums';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
 import { useTenants } from '../api/platformQueries';
 import type { TenantListItem } from '../types/tenant';
@@ -41,12 +42,7 @@ interface TenantSelectProps {
 export function TenantSelect(props: TenantSelectProps) {
   const { id, value, onChange, placeholder, ariaLabel, disabled, allowClear, statuses } = props;
   const [typed, setTyped] = useState('');
-  const [query, setQuery] = useState('');
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setQuery(typed.trim()), SEARCH_DEBOUNCE_MS);
-    return () => window.clearTimeout(timer);
-  }, [typed]);
+  const query = useDebouncedValue(typed, SEARCH_DEBOUNCE_MS).trim();
 
   const tenants = useTenants({ q: query || undefined, status: statuses, page: 0, size: SUGGESTION_LIMIT, sort: ['tenantCode,asc'] });
   const items = useMemo(() => tenants.data?.items ?? [], [tenants.data]);

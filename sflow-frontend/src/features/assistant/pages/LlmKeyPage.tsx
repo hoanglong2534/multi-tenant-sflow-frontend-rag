@@ -21,10 +21,10 @@ import { currentLanguage } from '@/lib/i18n/i18n';
 import type { LlmKeyMode } from '@/types/enums';
 import { formatDateTime } from '@/utils/format/dateTime';
 import { formatNumber } from '@/utils/format/number';
+import { usagePercent } from '@/utils/format/quota';
 
 import { useAiKeyConfig, useAiUsage, useRemoveAiKey, useSaveAiKey, useTestAiKey } from '../api/knowledgeQueries';
 import type { AiKeyConfig, AiKeyTestResult } from '../types/aiConfig';
-import { usagePercent } from '../utils/knowledgeStatus';
 
 /** Độ dài khoá riêng hợp lệ, ký tự. */
 const KEY_MIN = 20;

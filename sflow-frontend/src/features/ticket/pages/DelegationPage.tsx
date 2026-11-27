@@ -23,7 +23,7 @@ import { StatusTag, type StatusTone } from '@/components/status/StatusTag';
 import { UserAvatar } from '@/components/user/UserAvatar';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
-import { formatDate } from '@/utils/format/dateTime';
+import { formatDate, API_DATE_FORMAT } from '@/utils/format/dateTime';
 
 import { useCancelDelegation, useDelegationCandidates, useDelegations, useDeleteDelegation, useSaveDelegation } from '../api/delegationQueries';
 import { PersonSelect } from '../components/PersonSelect';
@@ -35,7 +35,6 @@ const STATE_TONE: Record<DelegationState, StatusTone> = { ACTIVE: 'success', UPC
 const DEFAULT_DAYS = 7;
 /** Độ dài tối đa lý do vắng mặt, ký tự. */
 const REASON_MAX = 500;
-const API_DATE = 'YYYY-MM-DD';
 const SEARCH_DEBOUNCE_MS = 300;
 const AVATAR_SIZE = 20;
 
@@ -105,8 +104,8 @@ function DelegationModal({ open, editing, onClose }: DelegationModalProps) {
   const submit = ({ toUserId, range, reason }: DelegationValues) => {
     const input = {
       toUserId: toUserId ?? 0,
-      fromDate: range?.[0]?.format(API_DATE) ?? '',
-      toDate: range?.[1]?.format(API_DATE) ?? '',
+      fromDate: range?.[0]?.format(API_DATE_FORMAT) ?? '',
+      toDate: range?.[1]?.format(API_DATE_FORMAT) ?? '',
       reason: reason?.trim() || null,
     };
     save.mutate({ id: editing?.id ?? null, input }, { onSuccess: close, onError: applyFieldErrors });

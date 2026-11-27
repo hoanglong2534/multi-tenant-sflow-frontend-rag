@@ -24,7 +24,7 @@ import { SectionCard } from '@/components/page/SectionCard';
 import { pathOf } from '@/config/screens';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { layoutSize } from '@/lib/theme/tokens';
-import { formatDateTime } from '@/utils/format/dateTime';
+import { formatDateTime, currentMonth } from '@/utils/format/dateTime';
 
 import { useUsages } from '../api/operationsQueries';
 import { operationsApi } from '../api/operationsApi';
@@ -44,11 +44,6 @@ const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
 const FULL_PERCENT = 100;
 /** Bề rộng cột tên doanh nghiệp — tên pháp lý thường dài. */
 const TENANT_COLUMN_WIDTH = 220;
-
-/** Tháng hiện tại dạng `yyyy-MM`. */
-function thisMonth(): string {
-  return dayjs().format('YYYY-MM');
-}
 
 /** `true` khi chuỗi là một mức lọc hợp lệ. */
 function isLevel(value: string | undefined): value is UsageLevelFilter {
@@ -129,7 +124,7 @@ export function ResourceMonitorPage() {
   const navigate = useAppNavigate();
   const notify = useNotify();
   const [showUpdatedAt, setShowUpdatedAt] = useState(false);
-  const defaults = useMemo(() => ({ month: thisMonth(), level: 'ALL' }), []);
+  const defaults = useMemo(() => ({ month: currentMonth(), level: 'ALL' }), []);
   const params = useTableParams(FILTERS, { defaults });
 
   const monthParam = params.filters.month ?? defaults.month;

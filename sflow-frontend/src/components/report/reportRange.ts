@@ -4,6 +4,8 @@
  */
 import dayjs, { type Dayjs } from 'dayjs';
 
+import { API_DATE_FORMAT } from '@/utils/format/dateTime';
+
 /** Báo cáo chọn theo ngày hay theo tháng. */
 export type RangeUnit = 'day' | 'month';
 
@@ -24,7 +26,7 @@ const MONTHS_IN_QUARTER = 3;
 const MONTHS_IN_YEAR = 12;
 const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH_PATTERN = /^\d{4}-\d{2}$/;
-const FORMAT: Record<RangeUnit, string> = { day: 'YYYY-MM-DD', month: 'YYYY-MM' };
+const FORMAT: Record<RangeUnit, string> = { day: API_DATE_FORMAT, month: 'YYYY-MM' };
 
 /** Đầu và cuối (hai mốc dayjs) của một nút nhanh tính tới hôm nay. */
 function quickBounds(quick: QuickRange, today: Dayjs): [Dayjs, Dayjs] {

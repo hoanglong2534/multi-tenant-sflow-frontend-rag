@@ -21,6 +21,7 @@ import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { saveFile } from '@/lib/api/download';
 import { toXlsxFile } from '@/lib/export/xlsx';
+import { BYTES_PER_MB } from '@/utils/file/fileSize';
 
 import { useConfirmImport, useDownloadImportTemplate, usePreviewImport } from '../api/userQueries';
 import type { ImportPreview, ImportRow } from '../types/user';
@@ -28,7 +29,7 @@ import type { ImportPreview, ImportRow } from '../types/user';
 /** Đuôi tệp được nhận. */
 const IMPORT_EXTENSIONS = ['xlsx', 'csv'] as const;
 /** Dung lượng tối đa của tệp, byte (2 MB). */
-const IMPORT_MAX_BYTES = 2 * 1024 * 1024;
+const IMPORT_MAX_BYTES = 2 * BYTES_PER_MB;
 /** Số dòng mỗi trang của bảng xem trước. */
 const PREVIEW_PAGE_SIZE = 50;
 

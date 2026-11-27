@@ -12,7 +12,7 @@ import { formatDate } from '@/utils/format/dateTime';
 
 import { useTenant } from '../api/platformQueries';
 import { DeleteTenantDataModal } from './DeleteTenantDataModal';
-import { earliestDeletionDate } from './TenantInfoTab';
+import { deletionWindow } from './TenantInfoTab';
 import type { TenantStatusTarget } from './TenantStatusModal';
 
 /** Props của `TenantDataDeletionFromList`. */
@@ -31,8 +31,7 @@ export function TenantDataDeletionFromList({ tenant, onClose }: TenantDataDeleti
   if (!tenant) return null;
 
   const terminatedAt = detail.data?.info.terminatedAt ?? null;
-  const deletableFrom = terminatedAt ? earliestDeletionDate(terminatedAt) : null;
-  const canDeleteNow = deletableFrom !== null && new Date().toISOString() >= deletableFrom;
+  const { deletableFrom, canDeleteNow } = deletionWindow(terminatedAt);
 
   if (detail.data && canDeleteNow) {
     return <DeleteTenantDataModal tenant={tenant} summary={detail.data.dataSummary} onClose={onClose} />;

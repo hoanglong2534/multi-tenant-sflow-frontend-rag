@@ -12,7 +12,8 @@ import { UserAvatar } from '@/components/user/UserAvatar';
 import { isMsgCode } from '@/config/messages';
 import { useCompactButtonSize } from '@/hooks/useViewport';
 import { isAppError } from '@/lib/api/envelope';
-import { BYTES_PER_MB, fileExtension, readImageSize } from '@/utils/file/imageFile';
+import { BYTES_PER_MB } from '@/utils/file/fileSize';
+import { fileExtension, readImageSize } from '@/utils/file/imageFile';
 
 import { useDeleteAvatar, useUploadAvatar } from '../api/profileQueries';
 import { AVATAR_EXTENSIONS, AVATAR_MAX_MB, AVATAR_MIN_EDGE_PX } from '../types/profile';

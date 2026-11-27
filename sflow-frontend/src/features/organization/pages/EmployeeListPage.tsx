@@ -34,6 +34,8 @@ import { useSessionStore } from '@/lib/store/sessionStore';
 import { USER_STATUSES, type UserStatus } from '@/types/enums';
 import { formatDateTime, formatRelativeTime } from '@/utils/format/dateTime';
 import { DEPARTMENT_TREE_POPUP, toDepartmentOptions } from '@/components/org/departmentOptions';
+import { usagePercent } from '@/utils/format/quota';
+import { USAGE_WARNING_PERCENT } from '@/components/status/UsageBar';
 
 import { useDepartmentTree, usePositionLadder } from '../api/organizationQueries';
 import { useAllRoles } from '../api/roleQueries';
@@ -49,8 +51,6 @@ import type { UserQuota, UserQuery, UserRow } from '../types/user';
 const FILTERS = { q: 'text', departmentId: 'list', positionId: 'list', roleId: 'list', status: 'list' } as const;
 /** Mặc định chỉ hiện người đang hoạt động. */
 const FILTER_DEFAULTS = { status: ['ACTIVE'] };
-/** Từ mức này (phần trăm hạn mức) đầu trang cảnh báo sắp chạm hạn mức. */
-const QUOTA_WARNING_PERCENT = 90;
 /** Số thẻ vai trò hiện trên một dòng; còn lại gộp thành "+N". */
 const VISIBLE_ROLE_TAGS = 2;
 /** Bề rộng các ô lọc dạng danh sách. */
@@ -69,12 +69,6 @@ function toStatuses(values: string[]): UserStatus[] {
   return values.filter((value): value is UserStatus => (USER_STATUSES as readonly string[]).includes(value));
 }
 
-/** Phần trăm đã dùng của hạn mức; `null` khi không giới hạn. */
-function usagePercent(quota: UserQuota): number | null {
-  if (quota.limit === null || quota.limit === 0) return null;
-  return Math.round((quota.current / quota.limit) * 100);
-}
-
 /** `true` khi đã dùng hết hạn mức số người dùng — không thêm được tài khoản mới. */
 function isQuotaFull(quota: UserQuota | undefined): boolean {
   return quota !== undefined && quota.limit !== null && quota.current >= quota.limit;
@@ -84,9 +78,9 @@ function isQuotaFull(quota: UserQuota | undefined): boolean {
 function QuotaSummary({ quota }: { quota: UserQuota }) {
   const { t } = useTranslation('c_org');
   const { token } = theme.useToken();
-  const percent = usagePercent(quota);
+  const percent = usagePercent(quota.current, quota.limit);
   const isFull = isQuotaFull(quota);
-  const isNear = percent !== null && percent >= QUOTA_WARNING_PERCENT && !isFull;
+  const isNear = percent !== null && percent >= USAGE_WARNING_PERCENT && !isFull;
   let color = token.colorText;
   if (isFull) color = token.colorError;
   else if (isNear) color = token.colorWarning;

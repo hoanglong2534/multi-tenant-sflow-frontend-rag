@@ -27,7 +27,7 @@ import { splitProvisionError } from '../components/provisionError';
 import { ProvisionRetryModal } from '../components/ProvisionRetryModal';
 import { SubscriptionTable } from '../components/SubscriptionTable';
 import { TenantConnectionTab } from '../components/TenantConnectionTab';
-import { earliestDeletionDate, TenantInfoTab } from '../components/TenantInfoTab';
+import { deletionWindow, TenantInfoTab } from '../components/TenantInfoTab';
 import { TenantStatusModal, type TenantStatusAction, type TenantStatusTarget } from '../components/TenantStatusModal';
 import { TenantInvoicesTab } from '../components/TenantInvoicesTab';
 import { TenantUsageTab } from '../components/TenantUsageTab';
@@ -53,8 +53,7 @@ function TenantHeaderActions({
   const { status, id, terminatedAt } = detail.info;
   const canRenew = status === 'ACTIVE' || status === 'EXPIRED';
   const canTerminate = status === 'ACTIVE' || status === 'SUSPENDED' || status === 'EXPIRED';
-  const deletableFrom = terminatedAt ? earliestDeletionDate(terminatedAt) : null;
-  const canDeleteNow = deletableFrom !== null && new Date().toISOString() >= deletableFrom;
+  const { deletableFrom, canDeleteNow } = deletionWindow(terminatedAt);
 
   return (
     <Space wrap>

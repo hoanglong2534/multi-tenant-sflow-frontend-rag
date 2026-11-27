@@ -32,6 +32,7 @@ import {
 import type { FieldType } from '@/types/enums';
 import type { FieldValue } from '@/types/form';
 import { suggestFieldKey } from '@/utils/text/suggest';
+import { API_DATE_FORMAT } from '@/utils/format/dateTime';
 
 import type { FieldReference } from '../types/form';
 import { conditionText } from '../utils/conditionText';
@@ -154,7 +155,7 @@ function defaultValueText(value: FieldValue | undefined): string | null {
 
 /** Mốc ngày trên ô chọn ngày thành số `yyyyMMdd`; bỏ trống → `null`. */
 function dayToBound(day: Dayjs | null | undefined): number | null {
-  return day ? dateToNumber(day.format('YYYY-MM-DD')) : null;
+  return day ? dateToNumber(day.format(API_DATE_FORMAT)) : null;
 }
 
 /** Dựng lại trường từ giá trị các ô — chỉ giữ ràng buộc hợp kiểu, ô rỗng thành `null`. */

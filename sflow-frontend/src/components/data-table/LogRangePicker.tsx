@@ -5,19 +5,17 @@
 import { DatePicker } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 
-import { toApiDate } from '@/utils/format/dateTime';
+import { API_DATE_FORMAT, recentDaysRange } from '@/utils/format/dateTime';
 
 /** Khoảng mặc định khi mở màn nhật ký: 7 ngày gần nhất, tính cả hôm nay. */
 const DEFAULT_RANGE_DAYS = 7;
 /** Khoảng tra cứu tối đa, tính bằng tháng — bằng thời hạn giữ nhật ký. */
 const MAX_RANGE_MONTHS = 12;
-const DAY_MS = 86_400_000;
 const API_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Khoảng ngày `yyyy-MM-dd` mặc định của màn nhật ký — gọi một lần khi mở màn để khoảng không trượt theo giờ. */
 export function defaultLogRange(today = new Date()): { from: string; to: string } {
-  const firstDay = new Date(today.getTime() - (DEFAULT_RANGE_DAYS - 1) * DAY_MS);
-  return { from: toApiDate(firstDay), to: toApiDate(today) };
+  return recentDaysRange(DEFAULT_RANGE_DAYS, today);
 }
 
 /** `true` khi chuỗi có dạng ngày `yyyy-MM-dd`. */
@@ -70,7 +68,7 @@ export function LogRangePicker({ from, to, onChange, ariaLabelledBy }: LogRangeP
       onChange={(next) => {
         const [start, end] = next ?? [];
         if (start && end) {
-          onChange(start.format('YYYY-MM-DD'), end.format('YYYY-MM-DD'));
+          onChange(start.format(API_DATE_FORMAT), end.format(API_DATE_FORMAT));
         }
       }}
     />

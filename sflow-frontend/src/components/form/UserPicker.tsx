@@ -6,11 +6,12 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { Select } from 'antd';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { userDirectoryApi } from '@/lib/directory/userDirectoryApi';
 import { queryKeys } from '@/lib/query/queryKeys';
 import type { UserStatus } from '@/types/enums';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 
 const SEARCH_DEBOUNCE_MS = 400;
 const SUGGESTION_SIZE = 20;
@@ -38,12 +39,7 @@ interface UserPickerProps {
 export function UserPicker({ id, value, onChange, placeholder, includeInactive, selectedLabel, width }: UserPickerProps) {
   const [opened, setOpened] = useState(false);
   const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedSearch(search), SEARCH_DEBOUNCE_MS);
-    return () => window.clearTimeout(timer);
-  }, [search]);
+  const debouncedSearch = useDebouncedValue(search, SEARCH_DEBOUNCE_MS);
 
   const query = { q: debouncedSearch, status: includeInactive ? ALL_STATUSES : undefined, size: SUGGESTION_SIZE };
   const users = useQuery({

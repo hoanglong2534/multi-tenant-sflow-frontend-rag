@@ -21,6 +21,7 @@ import { useTenantScreenPath } from '@/hooks/useTenantScreenPath';
 import { changeLanguage } from '@/lib/i18n/languageSync';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { GENDERS, LANGUAGES, type Gender, type Language } from '@/types/enums';
+import { API_DATE_FORMAT } from '@/utils/format/dateTime';
 
 import { useMyProfile, useUpdateMyProfile } from '../api/profileQueries';
 import { AvatarUpload } from '../components/AvatarUpload';
@@ -41,7 +42,6 @@ const PHONE_MIN = 9;
 const PHONE_MAX = 20;
 const AGE_MIN = 16;
 const AGE_MAX = 100;
-const API_DATE = 'YYYY-MM-DD';
 const DISPLAY_DATE = 'DD/MM/YYYY';
 /** Bề rộng ô chọn ngôn ngữ. */
 const LANGUAGE_SELECT_WIDTH = 200;
@@ -59,7 +59,7 @@ function initialValuesOf(profile: MyProfile): ProfileFormValues {
 
 /** Chuỗi so sánh để biết biểu mẫu đã đổi chưa. */
 function snapshot(values: ProfileFormValues): string {
-  return JSON.stringify([values.phone?.trim() || null, values.gender ?? null, values.dob ? values.dob.format(API_DATE) : null]);
+  return JSON.stringify([values.phone?.trim() || null, values.gender ?? null, values.dob ? values.dob.format(API_DATE_FORMAT) : null]);
 }
 
 /** Biểu mẫu hồ sơ sau khi đã nạp xong. */
@@ -85,7 +85,7 @@ function ProfileEditor({ profile }: { profile: MyProfile }) {
       await update.mutateAsync({
         phone: values.phone?.trim() || null,
         gender: values.gender ?? null,
-        dob: values.dob ? values.dob.format(API_DATE) : null,
+        dob: values.dob ? values.dob.format(API_DATE_FORMAT) : null,
         language,
       });
     } catch (error) {

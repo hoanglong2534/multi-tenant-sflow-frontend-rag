@@ -25,8 +25,9 @@ import { pathOf } from '@/config/screens';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { isAppError } from '@/lib/api/envelope';
 import type { Language } from '@/types/enums';
-import { formatDate } from '@/utils/format/dateTime';
+import { formatDate, API_DATE_FORMAT } from '@/utils/format/dateTime';
 import { TENANT_CODE_PATTERN } from '@/utils/text/tenantCode';
+import { parseId } from '@/utils/route/parseId';
 
 import { useContactRequest, useLinkContactRequestTenant } from '../api/contactRequestQueries';
 import { useActivePackages, useCreateTenant, useEnsureTenantCodeAvailability, useProvisioning, useTenantCodeAvailability } from '../api/platformQueries';
@@ -108,7 +109,7 @@ function toCreateInput(values: ProvisionFormValues): TenantCreateInput {
     phone: values.phone?.trim() || null,
     address: values.address?.trim() || null,
     packageId: values.packageId ?? 0,
-    effectiveDate: values.effectiveDate.format('YYYY-MM-DD'),
+    effectiveDate: values.effectiveDate.format(API_DATE_FORMAT),
     defaultLanguage: values.defaultLanguage,
     adminUsername: values.adminUsername.trim(),
     adminFullName: values.adminFullName.trim(),
@@ -132,12 +133,6 @@ function prefillFromRequest(request: ContactRequestRow | undefined, packagesOnSa
   };
 }
 
-/** Đọc khoá yêu cầu tư vấn trên địa chỉ trang (`?contactRequestId=`); không có hoặc sai dạng → `null`. */
-function readContactRequestId(params: URLSearchParams): number | null {
-  const id = Number.parseInt(params.get('contactRequestId') ?? '', 10);
-  return Number.isInteger(id) && id > 0 ? id : null;
-}
-
 /** Trang khởi tạo một doanh nghiệp mới qua ba bước. */
 export function TenantProvisionPage() {
   const { t } = useTranslation('a_platform');
@@ -157,7 +152,7 @@ export function TenantProvisionPage() {
   const progress = useProvisioning(tenantId);
   // Mở từ màn Yêu cầu tư vấn: điền sẵn thông tin khách để lại, tạo xong thì gắn doanh nghiệp vào yêu cầu
   const [searchParams] = useSearchParams();
-  const contactRequestId = readContactRequestId(searchParams);
+  const contactRequestId = parseId(searchParams.get('contactRequestId'));
   const contactRequest = useContactRequest(contactRequestId);
   const linkContactRequest = useLinkContactRequestTenant();
 
@@ -349,7 +344,7 @@ export function TenantProvisionPage() {
                       </Col>
                       <Col xs={24} md={8}>
                         <Form.Item label={t('provision.expireDate')}>
-                          <Typography.Text>{expireDate ? formatDate(expireDate.format('YYYY-MM-DD')) : '—'}</Typography.Text>
+                          <Typography.Text>{expireDate ? formatDate(expireDate.format(API_DATE_FORMAT)) : '—'}</Typography.Text>
                         </Form.Item>
                       </Col>
                       <Col xs={24} md={8}>

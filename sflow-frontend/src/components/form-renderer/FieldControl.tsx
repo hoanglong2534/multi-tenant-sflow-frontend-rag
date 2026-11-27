@@ -10,11 +10,10 @@ import { useTranslation } from 'react-i18next';
 
 import { dateToNumber, isCheckboxGroup, numberToDate } from '@/lib/forms/fieldRules';
 import type { FieldValue, FormFieldDefinition, PickedFile } from '@/types/form';
+import { API_DATE_FORMAT } from '@/utils/format/dateTime';
 
 /** Định dạng ngày hiện trên ô chọn ngày. */
 const DISPLAY_DATE = 'DD/MM/YYYY';
-/** Định dạng ngày lưu trong giá trị trường. */
-const VALUE_DATE = 'YYYY-MM-DD';
 /** Số dòng tối thiểu của ô chữ dài. */
 const TEXTAREA_MIN_ROWS = 3;
 
@@ -34,7 +33,7 @@ interface FieldControlProps {
 
 /** `true` khi một ngày nằm ngoài mốc sớm nhất, muộn nhất của trường. */
 function isOutsideRange(field: FormFieldDefinition, day: Dayjs): boolean {
-  const asNumber = dateToNumber(day.format(VALUE_DATE));
+  const asNumber = dateToNumber(day.format(API_DATE_FORMAT));
   if (asNumber === null) return false;
   const { minValue, maxValue } = field.validation;
   return (minValue !== null && asNumber < minValue) || (maxValue !== null && asNumber > maxValue);
@@ -108,7 +107,7 @@ export function FieldControl({ field, value, onChange, disabled, id }: FieldCont
           disabled={disabled}
           disabledDate={(day) => isOutsideRange(field, day)}
           style={{ width: '100%' }}
-          onChange={(day) => onChange?.(day ? day.format(VALUE_DATE) : null)}
+          onChange={(day) => onChange?.(day ? day.format(API_DATE_FORMAT) : null)}
         />
       );
     case 'SELECT':

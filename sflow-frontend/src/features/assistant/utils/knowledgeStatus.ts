@@ -47,12 +47,3 @@ export function failureMessageCode(failure: KnowledgeFailure): MsgCode | null {
 export function canReindex(row: Pick<KnowledgeRow, 'status' | 'failure'>): boolean {
   return row.status === 'FAILED' && row.failure?.reason !== 'SCANNED';
 }
-
-/**
- * Phần trăm đã dùng so với hạn mức, làm tròn số nguyên.
- * @returns `null` khi không giới hạn hoặc hạn mức bằng 0.
- */
-export function usagePercent(used: number, limit: number | null): number | null {
-  if (limit === null || limit === 0) return null;
-  return Math.round((used / limit) * 100);
-}

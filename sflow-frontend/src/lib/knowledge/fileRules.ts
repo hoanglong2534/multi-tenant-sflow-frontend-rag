@@ -4,15 +4,15 @@
  * tệp rỗng bị từ chối. Kiểm ở trình duyệt chỉ để báo lỗi sớm — máy chủ thật kiểm lại.
  */
 import type { KnowledgeFileType } from '@/types/enums';
+import { BYTES_PER_MB } from '@/utils/file/fileSize';
 
-const MB = 1024 * 1024;
 
 /** Dung lượng tối đa một tệp, byte. */
-export const KNOWLEDGE_MAX_FILE_BYTES = 20 * MB;
+export const KNOWLEDGE_MAX_FILE_BYTES = 20 * BYTES_PER_MB;
 /** Số tệp tối đa một lượt tải. */
 export const KNOWLEDGE_MAX_FILES = 10;
 /** Tổng dung lượng tối đa một lượt tải, byte. */
-export const KNOWLEDGE_MAX_BATCH_BYTES = 100 * MB;
+export const KNOWLEDGE_MAX_BATCH_BYTES = 100 * BYTES_PER_MB;
 /** Số trang tối đa của một tệp PDF. */
 export const KNOWLEDGE_MAX_PDF_PAGES = 300;
 /** Đuôi tệp được nhận, chữ thường, kèm dấu chấm. */

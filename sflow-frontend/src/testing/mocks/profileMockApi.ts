@@ -7,7 +7,8 @@ import type { ProfileApi } from '@/features/auth/api/profileApi';
 import { AVATAR_EXTENSIONS, AVATAR_MAX_MB, AVATAR_MIN_EDGE_PX, type MyProfile } from '@/features/auth/types/profile';
 import type { EndpointCode } from '@/lib/api/envelope';
 import { isLanguage } from '@/types/enums';
-import { BYTES_PER_MB, fileExtension, readFileAsDataUrl, readImageSize } from '@/utils/file/imageFile';
+import { BYTES_PER_MB } from '@/utils/file/fileSize';
+import { fileExtension, readFileAsDataUrl, readImageSize } from '@/utils/file/imageFile';
 
 import { saveDb } from './db';
 import { removeAvatar, resolveAvatarUrl, storeAvatar } from './imageStore';

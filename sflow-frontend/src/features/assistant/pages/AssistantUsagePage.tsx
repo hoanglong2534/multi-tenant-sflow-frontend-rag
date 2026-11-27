@@ -23,11 +23,11 @@ import { currentLanguage } from '@/lib/i18n/i18n';
 import { useSessionStore } from '@/lib/store/sessionStore';
 import { formatDate, formatDateTime } from '@/utils/format/dateTime';
 import { formatNumber } from '@/utils/format/number';
+import { usagePercent } from '@/utils/format/quota';
 
 import { useAiUsage } from '../api/knowledgeQueries';
 import { UsageWarningBanners } from '../components/KnowledgeBits';
 import type { AiUsage } from '../types/aiConfig';
-import { usagePercent } from '../utils/knowledgeStatus';
 import { usageWarnings } from '../utils/usageWarnings';
 
 const FULL_PERCENT = 100;

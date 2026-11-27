@@ -7,6 +7,8 @@
  */
 import dayjs from 'dayjs';
 
+import { API_DATE_FORMAT } from '@/utils/format/dateTime';
+
 import type { ServicePackage } from '../types/package';
 import type { Subscription, SubscriptionKind } from '../types/tenant';
 
@@ -22,7 +24,6 @@ interface SubscriptionTerms {
   isUpgrade: boolean;
 }
 
-const API_DATE = 'YYYY-MM-DD';
 
 /** Kỳ chưa huỷ có ngày kết thúc muộn nhất — kỳ mới nối tiếp sau kỳ này. */
 export function latestPeriodOf(subscriptions: Subscription[]): Subscription | undefined {
@@ -31,7 +32,7 @@ export function latestPeriodOf(subscriptions: Subscription[]): Subscription | un
 
 /** Ngày kết thúc của khoảng `months` tháng từ `start` (01/09/2026 + 12 tháng → 31/08/2027). */
 function endAfterMonths(start: string, months: number): string {
-  return dayjs(start).add(months, 'month').subtract(1, 'day').format(API_DATE);
+  return dayjs(start).add(months, 'month').subtract(1, 'day').format(API_DATE_FORMAT);
 }
 
 /** Số ngày từ `from` tới `to`, tính cả hai đầu. */
@@ -52,8 +53,8 @@ export function computeTerms(
   latest: Subscription | undefined,
   cycles: number,
 ): SubscriptionTerms {
-  const today = dayjs().format(API_DATE);
-  const nextStart = latest ? dayjs(latest.endDate).add(1, 'day').format(API_DATE) : today;
+  const today = dayjs().format(API_DATE_FORMAT);
+  const nextStart = latest ? dayjs(latest.endDate).add(1, 'day').format(API_DATE_FORMAT) : today;
 
   if (kind === 'RENEW') {
     return {

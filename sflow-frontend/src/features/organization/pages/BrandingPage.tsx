@@ -17,7 +17,8 @@ import { SectionCard } from '@/components/page/SectionCard';
 import { FileDropInput } from '@/components/upload/FileDropInput';
 import { PLATFORM_DEFAULT_PRIMARY } from '@/lib/theme/tokens';
 import { MIN_READABLE_CONTRAST, contrastWithWhite } from '@/utils/color/contrast';
-import { BYTES_PER_MB, fileExtension, readImageSize } from '@/utils/file/imageFile';
+import { BYTES_PER_MB } from '@/utils/file/fileSize';
+import { fileExtension, readImageSize } from '@/utils/file/imageFile';
 
 import { useBranding, useResetBranding, useSaveBranding, useUploadLogo } from '../api/organizationQueries';
 import { BrandingPreview } from '../components/BrandingPreview';
