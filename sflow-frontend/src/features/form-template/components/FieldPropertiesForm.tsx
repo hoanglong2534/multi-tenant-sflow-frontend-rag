@@ -5,38 +5,22 @@
  * bố cục; lưu xuống máy chủ là nút Lưu của trình dựng. Ở cột phải, trình dựng còn tự áp dụng thay đổi đang dở khi người dùng
  * chọn trường khác, lưu hay rời trang — để thay đổi không mất im lặng.
  */
-import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, LockOutlined, PlusOutlined } from '@ant-design/icons';
+import { LockOutlined } from '@ant-design/icons';
 import { Alert, Button, Checkbox, DatePicker, Divider, Flex, Form, Input, InputNumber, Select, Tag, theme, Tooltip, Typography } from 'antd';
-import type { Dayjs } from 'dayjs';
 import type { TFunction } from 'i18next';
 import { useEffect, useMemo, useState, type MutableRefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { boundToDay, FieldControl } from '@/components/form-renderer/FieldControl';
-import { fieldErrorText } from '@/components/form-renderer/fieldErrorText';
-import {
-  checkFieldDefinition,
-  checkFieldValue,
-  dateToNumber,
-  FIELD_KEY_PATTERN,
-  FILE_SIZE_MAX_MB,
-  FILE_SIZE_MIN_MB,
-  hasLengthRules,
-  hasOptions,
-  hasPatternRule,
-  hasRangeRules,
-  isValidPattern,
-  parseDefaultValue,
-  type FieldProperty,
-} from '@/lib/forms/fieldRules';
+import { FieldControl } from '@/components/form-renderer/FieldControl';
+import { checkFieldDefinition, FIELD_KEY_PATTERN, FILE_SIZE_MAX_MB, FILE_SIZE_MIN_MB, hasLengthRules, hasOptions, hasPatternRule, type FieldProperty } from '@/lib/forms/fieldRules';
 import type { FieldType } from '@/types/enums';
-import type { FieldValue } from '@/types/form';
 import { suggestFieldKey } from '@/utils/text/suggest';
-import { API_DATE_FORMAT } from '@/utils/format/dateTime';
 
 import type { FieldReference } from '../types/form';
 import { conditionText } from '../utils/conditionText';
 import type { DraftField } from '../utils/fieldDraft';
+import { type PropertyValues, toValues, buildField } from '../utils/fieldProperties';
+import { OptionsEditor, TryItBlock, PatternTester } from './FieldPropertyParts';
 
 /** Bốn biểu thức định dạng mẫu chọn nhanh. */
 const PATTERN_PRESETS = [
@@ -45,47 +29,11 @@ const PATTERN_PRESETS = [
   { key: 'taxCode', pattern: '^\\d{10}(-\\d{3})?$' },
   { key: 'alphanumeric', pattern: '^[A-Za-z0-9]+$' },
 ] as const;
+
 /** Đuôi tệp gợi ý sẵn. */
 const SUGGESTED_EXTENSIONS = ['pdf', 'docx', 'xlsx', 'jpg', 'png'];
-const DISPLAY_DATE = 'DD/MM/YYYY';
 
-/** Giá trị các ô của khối thuộc tính. Ngày nhỏ nhất, lớn nhất tách riêng vì ô chọn ngày giữ giá trị dạng ngày. */
-interface PropertyValues {
-  /** Nhãn trường người điền đơn thấy. */
-  fieldLabel: string;
-  /** Mã trường — điều kiện quy trình tham chiếu tới mã này. */
-  fieldKey: string;
-  /** Chữ gợi ý mờ trong ô khi còn trống. */
-  placeholder: string;
-  /** Câu hướng dẫn dưới ô. */
-  helpText: string;
-  /** Giá trị điền sẵn. */
-  defaultValue: FieldValue;
-  /** Danh sách lựa chọn (trường chọn, hộp kiểm). */
-  options: string[];
-  /** Bắt buộc điền. */
-  isRequired: boolean;
-  /** Số ký tự tối thiểu; `null` = không giới hạn. */
-  minLength: number | null;
-  /** Số ký tự tối đa; `null` = không giới hạn. */
-  maxLength: number | null;
-  /** Giá trị số nhỏ nhất; `null` = không giới hạn. */
-  minValue: number | null;
-  /** Giá trị số lớn nhất; `null` = không giới hạn. */
-  maxValue: number | null;
-  /** Ngày sớm nhất được chọn; `null` = không giới hạn. */
-  minDate: Dayjs | null;
-  /** Ngày muộn nhất được chọn; `null` = không giới hạn. */
-  maxDate: Dayjs | null;
-  /** Biểu thức chính quy kiểm định dạng; trống = không kiểm. */
-  customPattern: string;
-  /** Các đuôi tệp được nhận (trường tệp). */
-  allowedExtensions: string[];
-  /** Dung lượng tệp tối đa, MB; `null` = mức chung của hệ thống. */
-  maxSizeMb: number | null;
-  /** Câu báo riêng khi giá trị sai định dạng; trống = câu chung. */
-  errorMessage: string;
-}
+const DISPLAY_DATE = 'DD/MM/YYYY';
 
 /** Kết quả áp dụng thay đổi đang dở: `updated` là trường sau khi áp dụng (`null` khi không có gì đổi); `ok: false` khi còn lỗi. */
 export type PendingCommit = { ok: true; updated: DraftField | null } | { ok: false };
@@ -119,156 +67,9 @@ function formItemOf(property: FieldProperty, fieldType: FieldType): keyof Proper
   return property;
 }
 
-/** Giá trị ban đầu của các ô từ trường đang sửa. */
-function toValues(field: DraftField): PropertyValues {
-  const rules = field.validation;
-  const isDate = field.fieldType === 'DATE';
-  return {
-    fieldLabel: field.fieldLabel,
-    fieldKey: field.fieldKey,
-    placeholder: field.placeholder ?? '',
-    helpText: field.helpText ?? '',
-    defaultValue: parseDefaultValue(field),
-    options: field.options ?? [],
-    isRequired: rules.isRequired,
-    minLength: rules.minLength,
-    maxLength: rules.maxLength,
-    minValue: isDate ? null : rules.minValue,
-    maxValue: isDate ? null : rules.maxValue,
-    minDate: isDate ? boundToDay(rules.minValue) : null,
-    maxDate: isDate ? boundToDay(rules.maxValue) : null,
-    customPattern: rules.customPattern ?? '',
-    allowedExtensions: rules.allowedExtensions ?? [],
-    maxSizeMb: rules.maxSizeMb,
-    errorMessage: rules.errorMessage ?? '',
-  };
-}
-
-/** Đổi giá trị điền sẵn đúng kiểu thành chuỗi lưu trong cấu hình; rỗng → `null`. */
-function defaultValueText(value: FieldValue | undefined): string | null {
-  if (value === null || value === undefined) return null;
-  if (typeof value === 'boolean') return value ? 'true' : null;
-  if (Array.isArray(value)) return value.length > 0 ? value.map(String).join(',') : null;
-  const text = String(value).trim();
-  return text === '' ? null : text;
-}
-
-/** Mốc ngày trên ô chọn ngày thành số `yyyyMMdd`; bỏ trống → `null`. */
-function dayToBound(day: Dayjs | null | undefined): number | null {
-  return day ? dateToNumber(day.format(API_DATE_FORMAT)) : null;
-}
-
-/** Dựng lại trường từ giá trị các ô — chỉ giữ ràng buộc hợp kiểu, ô rỗng thành `null`. */
-function buildField(base: DraftField, values: Partial<PropertyValues>): DraftField {
-  const type = base.fieldType;
-  const isDate = type === 'DATE';
-  const options = (values.options ?? []).map((option) => option ?? '');
-  const blank = (text: string | undefined) => (text?.trim() ? text.trim() : null);
-  return {
-    ...base,
-    fieldLabel: values.fieldLabel?.trim() ?? '',
-    fieldKey: values.fieldKey?.trim() ?? '',
-    placeholder: blank(values.placeholder),
-    helpText: blank(values.helpText),
-    defaultValue: type === 'FILE' ? null : defaultValueText(values.defaultValue),
-    options: hasOptions(type) && options.length > 0 ? options : null,
-    validation: {
-      isRequired: values.isRequired === true,
-      minLength: hasLengthRules(type) ? (values.minLength ?? null) : null,
-      maxLength: hasLengthRules(type) ? (values.maxLength ?? null) : null,
-      minValue: hasRangeRules(type) ? (isDate ? dayToBound(values.minDate) : (values.minValue ?? null)) : null,
-      maxValue: hasRangeRules(type) ? (isDate ? dayToBound(values.maxDate) : (values.maxValue ?? null)) : null,
-      customPattern: hasPatternRule(type) ? blank(values.customPattern) : null,
-      allowedExtensions: type === 'FILE' ? (values.allowedExtensions ?? []).map((item) => item.trim().toLowerCase()).filter(Boolean) : null,
-      maxSizeMb: type === 'FILE' ? (values.maxSizeMb ?? null) : null,
-      errorMessage: blank(values.errorMessage),
-    },
-  };
-}
-
 /** Câu chú giải ô mã bị khoá: liệt kê các điều kiện đang dùng trường. */
 function referencesText(references: FieldReference[], t: TFunction): string {
   return references.map((item) => t('field.referenceItem', { step: item.stepOrder, stepName: item.stepName, condition: conditionText(item.condition, t) })).join('; ');
-}
-
-/** Danh sách lựa chọn: thêm, xoá, đổi thứ tự bằng nút lên, xuống. */
-function OptionsEditor({ disabled }: { disabled: boolean }) {
-  const { t } = useTranslation('d_form');
-  const { token } = theme.useToken();
-  return (
-    <Form.List name="options">
-      {(items, { add, remove, move }) => (
-        <Flex vertical gap={token.marginXS}>
-          {items.map((item, index) => (
-            <Flex key={item.key} gap={token.marginXXS} align="flex-start">
-              <Form.Item name={item.name} style={{ flex: 1, marginBottom: 0 }}>
-                <Input placeholder={t('field.optionPlaceholder', { n: index + 1 })} aria-label={t('field.optionLabel', { n: index + 1 })} maxLength={100} />
-              </Form.Item>
-              <Button type="text" size="small" icon={<ArrowUpOutlined />} aria-label={t('field.optionUp', { n: index + 1 })} disabled={disabled || index === 0} onClick={() => move(index, index - 1)} />
-              <Button
-                type="text"
-                size="small"
-                icon={<ArrowDownOutlined />}
-                aria-label={t('field.optionDown', { n: index + 1 })}
-                disabled={disabled || index === items.length - 1}
-                onClick={() => move(index, index + 1)}
-              />
-              <Button type="text" size="small" danger icon={<DeleteOutlined />} aria-label={t('field.optionRemove', { n: index + 1 })} disabled={disabled} onClick={() => remove(item.name)} />
-            </Flex>
-          ))}
-          <Button type="dashed" icon={<PlusOutlined />} disabled={disabled} onClick={() => add('')}>
-            {t('field.addOption')}
-          </Button>
-        </Flex>
-      )}
-    </Form.List>
-  );
-}
-
-/** Khối thử: dựng ô nhập của trường theo cấu hình đang soạn, gõ thử thì hiện câu lỗi như người dùng cuối sẽ thấy. */
-function TryItBlock({ field }: { field: DraftField }) {
-  const { t } = useTranslation(['d_form', 'common']);
-  const { token } = theme.useToken();
-  const [value, setValue] = useState<FieldValue>(null);
-  const [touched, setTouched] = useState(false);
-  const error = touched ? checkFieldValue(field, value) : null;
-  return (
-    <Flex vertical gap={token.marginXS} data-testid="field-try-it">
-      <Typography.Text strong>{t('field.tryIt')}</Typography.Text>
-      <Typography.Text type="secondary">{field.fieldLabel || t('field.tryItUnnamed')}</Typography.Text>
-      <FieldControl
-        field={field}
-        value={value}
-        onChange={(next) => {
-          setValue(next);
-          setTouched(true);
-        }}
-      />
-      {error ? (
-        <Typography.Text type="danger" data-testid="field-try-error">
-          {fieldErrorText(field, error, t)}
-        </Typography.Text>
-      ) : null}
-      {touched && !error ? <Typography.Text type="success">{t('field.tryItValid')}</Typography.Text> : null}
-    </Flex>
-  );
-}
-
-/** Ô thử biểu thức định dạng: gõ một chuỗi, báo khớp hay không. */
-function PatternTester({ pattern }: { pattern: string }) {
-  const { t } = useTranslation('d_form');
-  const [sample, setSample] = useState('');
-  let result: string | null = null;
-  if (pattern && sample) {
-    if (!isValidPattern(pattern)) result = t('field.patternInvalid');
-    else result = new RegExp(pattern).test(sample) ? t('field.patternMatch') : t('field.patternNoMatch');
-  }
-  return (
-    <Flex vertical gap={4}>
-      <Input size="small" value={sample} onChange={(event) => setSample(event.target.value)} placeholder={t('field.patternSample')} aria-label={t('field.patternSample')} />
-      {result ? <Typography.Text type="secondary">{result}</Typography.Text> : null}
-    </Flex>
-  );
 }
 
 /** Khối sửa thuộc tính và ràng buộc của một trường. */
