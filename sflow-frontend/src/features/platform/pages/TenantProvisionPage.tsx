@@ -24,7 +24,6 @@ import { isMsgCode } from '@/config/messages';
 import { pathOf } from '@/config/screens';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { isAppError } from '@/lib/api/envelope';
-import type { Language } from '@/types/enums';
 import { formatDate, API_DATE_FORMAT } from '@/utils/format/dateTime';
 import { TENANT_CODE_PATTERN } from '@/utils/text/tenantCode';
 import { parseId } from '@/utils/route/parseId';
@@ -35,103 +34,28 @@ import { PackageCardPicker } from '../components/PackageCardPicker';
 import { splitProvisionError } from '../components/provisionError';
 import { ProvisionProgressPanel } from '../components/ProvisionProgressPanel';
 import { ProvisionRetryModal } from '../components/ProvisionRetryModal';
-import type { ContactRequestRow } from '../types/contactRequest';
-import type { TenantCreateInput } from '../types/tenant';
+import { type ProvisionFormValues, computeExpireDate, requireChecked, toCreateInput, prefillFromRequest } from '../components/provisionForm';
 
 const TAX_CODE_PATTERN = /^[0-9]{10}(-[0-9]{3})?$/;
+
 const PHONE_PATTERN = /^[0-9+().\s-]{9,20}$/;
+
 const USERNAME_PATTERN = /^[a-zA-Z0-9._-]{3,50}$/;
+
 /** Ngày hiệu lực xa nhất chọn được, số ngày tính từ hôm nay. */
 const MAX_EFFECTIVE_DAYS_AHEAD = 90;
+
 /** Các ô của bước 1 — kiểm trước khi sang bước 2. */
 const INFO_FIELDS = ['tenantCode', 'tenantName', 'taxCode', 'adminEmail', 'phone', 'address'] as const;
+
 /**
  * Mã thông báo của lỗi "mã doanh nghiệp đã tồn tại" khi bấm khởi tạo. Máy chủ trả câu chung "giá trị đã tồn tại" thay vì câu
  * riêng cho mã doanh nghiệp — nhận cả hai.
  */
 const CODE_TAKEN_CODES = ['MSG-63', 'MSG-61'];
+
 /** Các ô của bước 2. */
 const PACKAGE_FIELDS = ['packageId', 'effectiveDate', 'defaultLanguage', 'adminUsername', 'adminFullName', 'termsAccepted'] as const;
-
-/** Giá trị biểu mẫu ba bước. */
-interface ProvisionFormValues {
-  /** Mã doanh nghiệp — khoá định tuyến, không sửa được sau khi kích hoạt. */
-  tenantCode: string;
-  /** Tên pháp lý của doanh nghiệp. */
-  tenantName: string;
-  /** Mã số thuế, tuỳ chọn. */
-  taxCode?: string;
-  /** Thư điện tử nhận thông tin tài khoản quản trị đầu tiên. */
-  adminEmail: string;
-  /** Điện thoại, tuỳ chọn. */
-  phone?: string;
-  /** Địa chỉ, tuỳ chọn. */
-  address?: string;
-  /** Gói đang bán được chọn ở bước 2. */
-  packageId?: number;
-  /** Ngày hợp đồng có hiệu lực — từ hôm nay tới 90 ngày sau. */
-  effectiveDate: Dayjs;
-  /** Ngôn ngữ thư nền tảng gửi doanh nghiệp. */
-  defaultLanguage: Language;
-  /** Tên đăng nhập của quản trị đầu tiên. */
-  adminUsername: string;
-  /** Họ tên của quản trị đầu tiên. */
-  adminFullName: string;
-  /** Đã xác nhận điều khoản xử lý dữ liệu cá nhân — bắt buộc mới khởi tạo được. */
-  termsAccepted: boolean;
-}
-
-const INITIAL_VALUES: Partial<ProvisionFormValues> = {
-  effectiveDate: dayjs(),
-  defaultLanguage: 'vi',
-  adminUsername: 'admin',
-  termsAccepted: false,
-};
-
-/** Ngày hết hạn tự tính = ngày hiệu lực + số tháng của gói − 1 ngày (01/09/2026 + 12 tháng → 31/08/2027). */
-function computeExpireDate(effectiveDate: Dayjs | undefined, durationMonths: number | undefined): Dayjs | null {
-  if (!effectiveDate || durationMonths === undefined) return null;
-  return effectiveDate.add(durationMonths, 'month').subtract(1, 'day');
-}
-
-/** Luật kiểm của ô điều khoản: phải được tích. */
-function requireChecked(message: string) {
-  return { validator: (_rule: unknown, value: boolean) => (value ? Promise.resolve() : Promise.reject(new Error(message))) };
-}
-
-/** Đổi giá trị biểu mẫu thành thân yêu cầu khởi tạo doanh nghiệp. */
-function toCreateInput(values: ProvisionFormValues): TenantCreateInput {
-  return {
-    tenantCode: values.tenantCode.trim(),
-    tenantName: values.tenantName.trim(),
-    taxCode: values.taxCode?.trim() || null,
-    adminEmail: values.adminEmail.trim().toLowerCase(),
-    phone: values.phone?.trim() || null,
-    address: values.address?.trim() || null,
-    packageId: values.packageId ?? 0,
-    effectiveDate: values.effectiveDate.format(API_DATE_FORMAT),
-    defaultLanguage: values.defaultLanguage,
-    adminUsername: values.adminUsername.trim(),
-    adminFullName: values.adminFullName.trim(),
-  };
-}
-
-/**
- * Giá trị ban đầu của biểu mẫu; mở từ yêu cầu tư vấn thì điền sẵn tên công ty, thư, điện thoại, người liên hệ (làm quản trị
- * đầu tiên) và gói quan tâm nếu gói đó còn bán.
- */
-function prefillFromRequest(request: ContactRequestRow | undefined, packagesOnSale: { id: number }[]): Partial<ProvisionFormValues> {
-  if (!request) return INITIAL_VALUES;
-  const packageOnSale = packagesOnSale.some((item) => item.id === request.package?.id);
-  return {
-    ...INITIAL_VALUES,
-    tenantName: request.companyName,
-    adminEmail: request.email,
-    phone: request.phone,
-    adminFullName: request.contactName,
-    packageId: packageOnSale ? request.package?.id : undefined,
-  };
-}
 
 /** Trang khởi tạo một doanh nghiệp mới qua ba bước. */
 export function TenantProvisionPage() {
