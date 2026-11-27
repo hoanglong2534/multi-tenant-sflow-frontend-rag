@@ -10,7 +10,7 @@ from http import HTTPStatus
 from sflow_rag.clients.http import CallContext, UpstreamResponseError
 from sflow_rag.clients.platform_client import PlatformClient
 from sflow_rag.clients.schemas import TenantRuntime, TenantStatus
-from sflow_rag.common.cache import Cache
+from sflow_rag.common.cache import Cache, cached_model
 from sflow_rag.common.errors import forbidden, unauthorized
 from sflow_rag.common.messages import MODULE_NAMES, Language, localized
 
@@ -35,18 +35,16 @@ class TenantRegistry:
 
     def get(self, tenant_code: str, context: CallContext) -> TenantRuntime:
         """Thông số chạy. Doanh nghiệp không tồn tại ở platform-service → 401 (mã thông báo không còn hợp lệ)."""
-        key = runtime_cache_key(tenant_code)
-        cached = self._cache.get(key)
-        if cached is not None:
-            return TenantRuntime.model_validate_json(cached)
-        try:
-            runtime = self._platform_client.get_runtime(tenant_code, context)
-        except UpstreamResponseError as error:
-            if error.status_code == HTTPStatus.NOT_FOUND:
-                raise unauthorized() from error
-            raise
-        self._cache.set(key, runtime.model_dump_json(by_alias=True), RUNTIME_TTL_SECONDS)
-        return runtime
+
+        def load() -> TenantRuntime:
+            try:
+                return self._platform_client.get_runtime(tenant_code, context)
+            except UpstreamResponseError as error:
+                if error.status_code == HTTPStatus.NOT_FOUND:
+                    raise unauthorized() from error
+                raise
+
+        return cached_model(self._cache, runtime_cache_key(tenant_code), TenantRuntime, RUNTIME_TTL_SECONDS, load)
 
 
 def check_serving(runtime: TenantRuntime, today: date) -> None:

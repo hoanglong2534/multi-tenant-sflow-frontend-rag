@@ -7,9 +7,7 @@ Người quản lý kho đọc mọi tài liệu. Người khác đọc tài li�
 from dataclasses import dataclass
 
 from sflow_rag.clients.schemas import AccessProfile
-
-MANAGE_PERMISSION = "KNOWLEDGE_MANAGE"
-"""Quyền quản lý tài liệu tri thức — người có quyền này đọc được mọi tài liệu."""
+from sflow_rag.security.permissions import KNOWLEDGE_MANAGE
 
 
 @dataclass(frozen=True)
@@ -37,7 +35,7 @@ class ReaderScope:
 def reader_scope(profile: AccessProfile) -> ReaderScope:
     """Phạm vi đọc của người trong hồ sơ quyền."""
     return ReaderScope(
-        sees_all=MANAGE_PERMISSION in profile.permissions,
+        sees_all=KNOWLEDGE_MANAGE in profile.permissions,
         department_chain=tuple(profile.department_chain),
         role_ids=tuple(profile.role_ids),
     )

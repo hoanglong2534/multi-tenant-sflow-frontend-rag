@@ -19,6 +19,7 @@ from sflow_rag.common.messages import Language, pick_language
 from sflow_rag.context import AppContext
 from sflow_rag.security.guards import check_account, require_any_permission
 from sflow_rag.security.jwt import Caller, caller_from_header
+from sflow_rag.security.permissions import KNOWLEDGE_MANAGE, KNOWLEDGE_QUERY
 from sflow_rag.tenancy.pools import TenantConnection
 from sflow_rag.tenancy.registry import check_serving, require_assistant_module
 
@@ -129,3 +130,13 @@ def require_permission(*permissions: str) -> Callable[..., AccessProfile]:
         return profile
 
     return check
+
+
+ManagerDep = Annotated[AccessProfile, Depends(require_permission(KNOWLEDGE_MANAGE))]
+"""Người gọi có quyền quản lý kho tri thức."""
+
+ReaderDep = Annotated[AccessProfile, Depends(require_permission(KNOWLEDGE_MANAGE, KNOWLEDGE_QUERY))]
+"""Người gọi đọc được kho tri thức: quản lý kho hoặc được hỏi trợ lý."""
+
+AskerDep = Annotated[AccessProfile, Depends(require_permission(KNOWLEDGE_QUERY))]
+"""Người gọi được hỏi trợ lý ảo."""

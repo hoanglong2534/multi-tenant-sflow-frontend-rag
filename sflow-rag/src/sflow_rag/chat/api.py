@@ -4,20 +4,16 @@ nguồn trích dẫn, tài liệu liên quan tới loại đơn. Chỉ nhận th
 from datetime import date
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, Depends, Path, Query, status
+from fastapi import APIRouter, Body, Path, Query, status
 
 from sflow_rag.chat import ask as ask_flow
 from sflow_rag.chat import related, service
 from sflow_rag.chat.schemas import AskInput, RatingInput, RenameInput
-from sflow_rag.clients.schemas import AccessProfile
 from sflow_rag.common.envelope import ok
 from sflow_rag.common.paging import DEFAULT_PAGE_SIZE, SortDirection, SortOrder, parse_page_request
-from sflow_rag.deps import CallContextDep, ContextDep, TenantDep, require_permission
+from sflow_rag.deps import AskerDep, CallContextDep, ContextDep, TenantDep
 
 router = APIRouter(prefix="/api/t/ai", tags=["Hỏi đáp"])
-
-QUERY = "KNOWLEDGE_QUERY"
-"""Quyền hỏi trợ lý ảo."""
 
 MESSAGE_PAGE_SIZE = 50
 """Số tin nhắn mỗi lô mặc định."""
@@ -28,7 +24,6 @@ MESSAGE_SORT_FIELDS = {"createdAt"}
 OLDEST_FIRST = [SortOrder("createdAt", SortDirection.ASC)]
 """Thứ tự mặc định của tin nhắn: cũ nhất trước. Giao diện gửi `createdAt,desc` để lấy lô mới nhất trước."""
 
-AskerDep = Annotated[AccessProfile, Depends(require_permission(QUERY))]
 SessionId = Annotated[int, Path(description="Khoá phiên hỏi đáp")]
 
 

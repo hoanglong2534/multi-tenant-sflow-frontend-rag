@@ -7,21 +7,18 @@ cho Khối Văn phòng, người Phòng Kế hoạch thì không. Chỉ gắn kh
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Query
 from pydantic import Field
 
-from sflow_rag.clients.schemas import AccessProfile
 from sflow_rag.common.envelope import CamelModel, ok
 from sflow_rag.common.errors import AppError
-from sflow_rag.deps import ContextDep, TenantConnectionDep, require_permission
+from sflow_rag.deps import ContextDep, ReaderDep, TenantConnectionDep
 from sflow_rag.llm.embedding import LlmPermanentError, LlmTemporaryError
 
 router = APIRouter(prefix="/dev", tags=["Thử nghiệm (chỉ dev)"])
 
 QUESTION_MAX_LENGTH = 2000
 """Độ dài tối đa câu hỏi, như ô hỏi trợ lý."""
-
-ReaderDep = Annotated[AccessProfile, Depends(require_permission("KNOWLEDGE_QUERY", "KNOWLEDGE_MANAGE"))]
 
 
 class RetrievedChunk(CamelModel):

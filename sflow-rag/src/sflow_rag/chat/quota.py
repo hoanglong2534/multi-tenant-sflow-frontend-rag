@@ -8,13 +8,14 @@ import logging
 from dataclasses import dataclass
 
 from sflow_rag.chat import repository
-from sflow_rag.chat.schemas import ChatQuota, KeyMode
+from sflow_rag.chat.schemas import ChatQuota
 from sflow_rag.clients.schemas import TenantRuntime
 from sflow_rag.common.clock import first_day_of_next_month, today_in_vietnam
 from sflow_rag.common.errors import AppError
 from sflow_rag.common.messages import Language
 from sflow_rag.context import AppContext
 from sflow_rag.llm.daily_cap import CALLS_PER_QUESTION
+from sflow_rag.llm.keys import KeySource
 from sflow_rag.tenancy.pools import TenantConnection
 
 logger = logging.getLogger(__name__)
@@ -31,14 +32,14 @@ class Reservation:
     """Tháng đã giữ chỗ, `yyyy-MM`."""
 
 
-def reserve(context: AppContext, tenant: TenantRuntime, mode: KeyMode, language: Language) -> Reservation | None:
+def reserve(context: AppContext, tenant: TenantRuntime, mode: KeySource, language: Language) -> Reservation | None:
     """Giữ chỗ một lượt hỏi khi dùng khoá nền tảng; khoá riêng thì không giữ (`None`).
 
     Raises:
         AppError: 429 khi nền tảng hết lượt dùng chung của hôm nay (lượt tháng không bị trừ), hoặc doanh nghiệp đã
             hết lượt hỏi trong tháng.
     """
-    if mode is KeyMode.TENANT_KEY:
+    if mode is KeySource.TENANT_KEY:
         return None
     if not context.daily_cap.has_room(CALLS_PER_QUESTION):
         raise daily_limit_error(context, language)
@@ -74,7 +75,7 @@ def build_quota(context: AppContext, tenant: TenantRuntime, connection: TenantCo
     mode = context.models.key_source(tenant.tenant_code)
     usage = context.usage.current(tenant.tenant_code)
     processing, usable = repository.document_counts(connection)
-    daily_reached = mode is KeyMode.PLATFORM_KEY and context.daily_cap.question_blocked()
+    daily_reached = mode is KeySource.PLATFORM_KEY and context.daily_cap.question_blocked()
     return ChatQuota(
         key_mode=mode,
         package_name=tenant.package.package_name,

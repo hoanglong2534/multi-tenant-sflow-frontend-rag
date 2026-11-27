@@ -8,25 +8,18 @@ import unicodedata
 from typing import Annotated, Any
 from urllib.parse import quote
 
-from fastapi import APIRouter, Body, Depends, File, Form, Path, Query, UploadFile, status
+from fastapi import APIRouter, Body, File, Form, Path, Query, UploadFile, status
 from fastapi.responses import FileResponse
 
-from sflow_rag.clients.schemas import AccessProfile
 from sflow_rag.common.envelope import ok
 from sflow_rag.common.paging import DEFAULT_PAGE_SIZE, SortDirection, SortOrder, parse_page_request
-from sflow_rag.deps import CallContextDep, ContextDep, TenantDep, require_permission
+from sflow_rag.deps import CallContextDep, ContextDep, ManagerDep, ReaderDep, TenantDep
 from sflow_rag.ingestion.limits import MAX_FILE_BYTES
 from sflow_rag.ingestion.model import FileType, IndexStage, ProcessingStatus
 from sflow_rag.knowledge import browse, manage, service
 from sflow_rag.knowledge.schemas import DocumentFilters, DocumentInfoInput, ScopeInput, ScopeType
 
 router = APIRouter(prefix="/api/t/knowledge", tags=["Kho tri thức"])
-
-MANAGE = "KNOWLEDGE_MANAGE"
-"""Quyền quản lý tài liệu tri thức."""
-
-QUERY = "KNOWLEDGE_QUERY"
-"""Quyền hỏi trợ lý ảo."""
 
 META_MAX_BYTES = 16 * 1024
 """Cỡ tối đa đọc của phần `meta` khi trình duyệt gửi nó như một tệp JSON — dư cho tên, mô tả và phạm vi."""
@@ -47,8 +40,6 @@ META_DESCRIPTION = (
 )
 """Mô tả phần `meta` hiện ở trang Swagger."""
 
-ManagerDep = Annotated[AccessProfile, Depends(require_permission(MANAGE))]
-ReaderDep = Annotated[AccessProfile, Depends(require_permission(MANAGE, QUERY))]
 DocumentId = Annotated[int, Path(description="Khoá tài liệu")]
 
 

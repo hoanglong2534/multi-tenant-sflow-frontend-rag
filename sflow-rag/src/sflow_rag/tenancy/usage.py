@@ -7,7 +7,7 @@ platform-service một lượt. Giữ chỗ hay hoàn lượt hỏi thì xoá đ
 
 from sflow_rag.clients.platform_client import PlatformClient
 from sflow_rag.clients.schemas import TenantUsage
-from sflow_rag.common.cache import Cache
+from sflow_rag.common.cache import Cache, cached_model
 
 USAGE_TTL_SECONDS = 30
 """Thời hạn đệm mức dùng tháng hiện tại."""
@@ -28,12 +28,9 @@ class UsageReader:
     def current(self, tenant_code: str) -> TenantUsage:
         """Mức dùng tháng hiện tại (giờ Việt Nam)."""
         key = usage_cache_key(tenant_code)
-        cached = self._cache.get(key)
-        if cached is not None:
-            return TenantUsage.model_validate_json(cached)
-        usage = self._platform.get_usage(tenant_code)
-        self._cache.set(key, usage.model_dump_json(by_alias=True), USAGE_TTL_SECONDS)
-        return usage
+        return cached_model(
+            self._cache, key, TenantUsage, USAGE_TTL_SECONDS, lambda: self._platform.get_usage(tenant_code)
+        )
 
     def of_month(self, tenant_code: str, month: str) -> TenantUsage:
         """Mức dùng một tháng `yyyy-MM` bất kỳ — không đệm."""

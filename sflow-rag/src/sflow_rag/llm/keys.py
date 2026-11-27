@@ -15,7 +15,7 @@ from enum import StrEnum
 
 from sflow_rag.clients.org_client import OrgClient
 from sflow_rag.clients.schemas import LlmKeyConfig
-from sflow_rag.common.cache import Cache
+from sflow_rag.common.cache import Cache, cached_model
 from sflow_rag.llm.chat import ChatProvider
 from sflow_rag.llm.embedding import EmbeddingProvider, LlmPermanentError
 from sflow_rag.security.crypto import DecryptionError, decrypt_text
@@ -89,12 +89,9 @@ class ModelKeys:
     def config(self, tenant_code: str) -> LlmKeyConfig:
         """Khoá riêng đã mã hoá của doanh nghiệp, ưu tiên bản đệm; `encrypted_key` rỗng khi dùng khoá nền tảng."""
         key = key_config_cache_key(tenant_code)
-        cached = self._cache.get(key)
-        if cached is not None:
-            return LlmKeyConfig.model_validate_json(cached)
-        config = self._org.get_llm_key(tenant_code)
-        self._cache.set(key, config.model_dump_json(by_alias=True), KEY_CONFIG_TTL_SECONDS)
-        return config
+        return cached_model(
+            self._cache, key, LlmKeyConfig, KEY_CONFIG_TTL_SECONDS, lambda: self._org.get_llm_key(tenant_code)
+        )
 
     def forget(self, tenant_code: str) -> None:
         """Xoá bản đệm — gọi ngay sau khi lưu hay gỡ khoá riêng để thay đổi có hiệu lực từ yêu cầu kế tiếp."""

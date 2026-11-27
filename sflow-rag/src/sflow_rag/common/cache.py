@@ -7,9 +7,11 @@ chỉ để nhanh, không được làm hỏng yêu cầu.
 import logging
 import threading
 import time
+from collections.abc import Callable
 from typing import Protocol
 
 import redis
+from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
 
@@ -152,3 +154,16 @@ class MemoryCache:
             count = int(item[0]) + amount
             self._items[key] = (str(count), item[1])
             return count
+
+
+def cached_model[M: BaseModel](cache: Cache, key: str, model: type[M], ttl_seconds: int, load: Callable[[], M]) -> M:
+    """Đọc qua bộ đệm: còn bản đệm thì dùng, không thì gọi `load` rồi ghi lại (JSON theo tên trường của API).
+
+    Lỗi trong `load` đi thẳng ra ngoài và không ghi gì vào đệm.
+    """
+    cached = cache.get(key)
+    if cached is not None:
+        return model.model_validate_json(cached)
+    value = load()
+    cache.set(key, value.model_dump_json(by_alias=True), ttl_seconds)
+    return value

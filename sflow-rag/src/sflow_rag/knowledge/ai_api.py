@@ -3,20 +3,14 @@ nhận tham số, kiểm quyền và gọi tầng nghiệp vụ."""
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Body, Depends, Query
+from fastapi import APIRouter, Body, Query
 
-from sflow_rag.clients.schemas import AccessProfile
 from sflow_rag.common.envelope import ok
-from sflow_rag.deps import ClientIpDep, ContextDep, TenantDep, require_permission
+from sflow_rag.deps import ClientIpDep, ContextDep, ManagerDep, TenantDep
 from sflow_rag.knowledge import ai_key, ai_usage
 from sflow_rag.knowledge.ai_schemas import AiKeyInput, AiKeyTestInput
 
 router = APIRouter(prefix="/api/t/ai", tags=["Khoá mô hình và mức dùng"])
-
-MANAGE = "KNOWLEDGE_MANAGE"
-"""Quyền quản lý tài liệu tri thức."""
-
-ManagerDep = Annotated[AccessProfile, Depends(require_permission(MANAGE))]
 
 
 @router.get(

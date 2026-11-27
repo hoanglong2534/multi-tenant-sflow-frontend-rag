@@ -21,7 +21,7 @@ from sflow_rag.chat.greeting import is_greeting
 from sflow_rag.chat.prompt import HISTORY_MESSAGES, SYSTEM_INSTRUCTION, build_history, build_prompt, retrieval_text
 from sflow_rag.chat.repository import MessageRecord, NewMessage, SessionRecord, UsageLog
 from sflow_rag.chat.sanitizer import sanitize_answer
-from sflow_rag.chat.schemas import AnswerKind, AskInput, AskResult, KeyMode, SenderType
+from sflow_rag.chat.schemas import AnswerKind, AskInput, AskResult, SenderType
 from sflow_rag.chat.service import own_session
 from sflow_rag.chat.snapshot import build_sources, to_message
 from sflow_rag.clients.http import CallContext
@@ -31,7 +31,7 @@ from sflow_rag.common.messages import Language, render_message
 from sflow_rag.context import AppContext
 from sflow_rag.llm.chat import ChatReply, FunctionOptions, FunctionRound
 from sflow_rag.llm.embedding import LlmPermanentError, LlmTemporaryError
-from sflow_rag.llm.keys import ModelSet
+from sflow_rag.llm.keys import KeySource, ModelSet
 from sflow_rag.retrieval.citation import check_citations
 from sflow_rag.retrieval.citation_support import align_citations
 from sflow_rag.retrieval.retriever import RetrievalResult
@@ -120,7 +120,7 @@ def ask(
             answer = _answer(turn)
         except (LlmTemporaryError, LlmPermanentError) as error:
             quota.release(context, tenant, reservation)
-            if isinstance(error, LlmPermanentError) and mode is KeyMode.TENANT_KEY:
+            if isinstance(error, LlmPermanentError) and mode is KeySource.TENANT_KEY:
                 context.audit.key_rejected_in_use(tenant.tenant_code, REJECTED_WHILE_ANSWERING)
             raise AppError(503, "MSG-57") from error
         except Exception:

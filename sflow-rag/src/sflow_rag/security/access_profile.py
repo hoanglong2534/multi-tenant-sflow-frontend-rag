@@ -9,7 +9,7 @@ from http import HTTPStatus
 from sflow_rag.clients.http import CallContext, UpstreamResponseError
 from sflow_rag.clients.org_client import OrgClient
 from sflow_rag.clients.schemas import AccessProfile
-from sflow_rag.common.cache import Cache
+from sflow_rag.common.cache import Cache, cached_model
 from sflow_rag.common.errors import forbidden, unauthorized
 from sflow_rag.security.jwt import Caller
 
@@ -31,17 +31,16 @@ class AccessProfileService:
 
     def get(self, caller: Caller, context: CallContext) -> AccessProfile:
         """Hồ sơ quyền của người gọi. org-service từ chối mã thông báo hay không thấy người → 401; cấm → 403."""
+
+        def load() -> AccessProfile:
+            try:
+                return self._org_client.get_access_profile(context)
+            except UpstreamResponseError as error:
+                if error.status_code in (HTTPStatus.UNAUTHORIZED, HTTPStatus.NOT_FOUND):
+                    raise unauthorized() from error
+                if error.status_code == HTTPStatus.FORBIDDEN:
+                    raise forbidden() from error
+                raise
+
         key = profile_cache_key(caller.tenant_code, caller.user_id)
-        cached = self._cache.get(key)
-        if cached is not None:
-            return AccessProfile.model_validate_json(cached)
-        try:
-            profile = self._org_client.get_access_profile(context)
-        except UpstreamResponseError as error:
-            if error.status_code in (HTTPStatus.UNAUTHORIZED, HTTPStatus.NOT_FOUND):
-                raise unauthorized() from error
-            if error.status_code == HTTPStatus.FORBIDDEN:
-                raise forbidden() from error
-            raise
-        self._cache.set(key, profile.model_dump_json(by_alias=True), PROFILE_TTL_SECONDS)
-        return profile
+        return cached_model(self._cache, key, AccessProfile, PROFILE_TTL_SECONDS, load)

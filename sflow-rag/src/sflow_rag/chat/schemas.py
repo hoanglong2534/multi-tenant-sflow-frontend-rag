@@ -38,10 +38,6 @@ class MessageRating(StrEnum):
     NOT_HELPFUL = "NOT_HELPFUL"
 
 
-KeyMode = KeySource
-"""Nguồn khoá mô hình đang dùng: `PLATFORM_KEY` hoặc `TENANT_KEY`."""
-
-
 SessionTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
 """Tiêu đề phiên: bỏ khoảng trắng hai đầu, 1–255 ký tự."""
 
@@ -106,7 +102,7 @@ class ChatMessage(CamelModel):
 class ChatQuota(CamelModel):
     """Hạn mức lượt hỏi và tình trạng kho tri thức hiện ở đầu trang hỏi đáp."""
 
-    key_mode: KeyMode = Field(description="Nguồn khoá đang dùng — khoá riêng thì không tính lượt vào hạn mức gói")
+    key_mode: KeySource = Field(description="Nguồn khoá đang dùng — khoá riêng thì không tính lượt vào hạn mức gói")
     package_name: str = Field(description="Tên gói dịch vụ")
     used: int = Field(description="Số lượt hỏi đã dùng trong tháng")
     limit: int | None = Field(description="Hạn mức lượt hỏi mỗi tháng; `null` = không giới hạn")
