@@ -8,7 +8,7 @@ import { CheckCircleOutlined, WarningOutlined } from '@ant-design/icons';
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { Alert, App, Button, Card, Empty, Flex, Input, Space, theme, Typography } from 'antd';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router';
 
@@ -26,6 +26,7 @@ import { checkFieldDefinition, duplicateFieldKeys } from '@/lib/forms/fieldRules
 import type { FieldType } from '@/types/enums';
 import { matchesQuery } from '@/utils/text/search';
 import { parseId } from '@/utils/route/parseId';
+import { useWarnBeforeUnload } from '@/hooks/useWarnBeforeUnload';
 
 import { useFieldReferences, useFormTemplate, useSaveFields } from '../api/formQueries';
 import { CANVAS_DROP_ID, FieldCanvas } from '../components/FieldCanvas';
@@ -179,12 +180,7 @@ function Builder({ detail }: { detail: FormDetail }) {
 
   // Còn thay đổi chưa lưu thì trình duyệt hỏi trước khi đóng thẻ hoặc tải lại trang
   const hasUnsaved = dirty || hasPending;
-  useEffect(() => {
-    if (!hasUnsaved) return undefined;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [hasUnsaved]);
+  useWarnBeforeUnload(hasUnsaved);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: DRAG_DISTANCE } }),

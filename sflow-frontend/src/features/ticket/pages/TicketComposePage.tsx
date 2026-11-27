@@ -29,6 +29,7 @@ import type { FieldValue, FormFieldDefinition } from '@/types/form';
 import { formatDate } from '@/utils/format/dateTime';
 import { parseId } from '@/utils/route/parseId';
 import { useConfirmDanger } from '@/components/modal/useConfirmDanger';
+import { useWarnBeforeUnload } from '@/hooks/useWarnBeforeUnload';
 
 import {
   reloadTicket,
@@ -110,12 +111,7 @@ function ComposeEditor({ source }: { source: ComposeSource }) {
   const backTarget = ticket ? `${screenPath('SCR-53')}?tab=mine` : screenPath('SCR-51');
 
   // Còn thay đổi chưa lưu thì trình duyệt hỏi trước khi đóng tab hoặc tải lại
-  useEffect(() => {
-    if (!dirty) return undefined;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  useWarnBeforeUnload(dirty);
 
   /** Nhảy tới một ô và đặt con trỏ vào đó. */
   const jumpTo = (fieldKey: string) => {

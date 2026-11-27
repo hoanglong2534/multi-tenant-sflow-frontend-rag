@@ -33,6 +33,7 @@ import type { FieldValue } from '@/types/form';
 import { formatDateTime } from '@/utils/format/dateTime';
 import { parseId } from '@/utils/route/parseId';
 import { useConfirmDanger } from '@/components/modal/useConfirmDanger';
+import { useWarnBeforeUnload } from '@/hooks/useWarnBeforeUnload';
 
 import { useCancelOwnTicket, useDeleteAttachment, usePathPreview, useResubmitTicket, useSaveDraft, useTicket, useTicketTimeline } from '../api/ticketQueries';
 import { ErrorSummary } from '../components/ErrorSummary';
@@ -176,12 +177,7 @@ function ReviseEditor({ ticket, request, onLeaving }: ReviseEditorProps) {
   const invalidFields = ticket.fields.filter((field) => invalidKeys.includes(field.fieldKey));
 
   // Còn thay đổi chưa lưu thì trình duyệt hỏi trước khi đóng tab hoặc tải lại
-  useEffect(() => {
-    if (!dirty) return undefined;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  useWarnBeforeUnload(dirty);
 
   const jumpTo = (fieldKey: string) => {
     form.scrollToField(fieldKey, { block: 'center' });

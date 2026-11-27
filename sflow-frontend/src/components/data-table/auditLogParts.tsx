@@ -27,7 +27,9 @@ export function auditTimeColumn<T extends AuditRowBase>(title: string): ColumnTy
     title,
     dataIndex: 'createdAt',
     width: TIME_COLUMN_WIDTH,
-    render: (value: string) => <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatDateTime(value, { seconds: true })}</span>,
+    render: (value: string) => (
+      <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatDateTime(value, { seconds: true })}</span>
+    ),
   };
 }
 
