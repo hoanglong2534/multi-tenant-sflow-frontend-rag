@@ -42,6 +42,14 @@ DEPARTMENT_PATH = f"{TICKET_API_PREFIX}/department"
 """Đơn của các đơn vị người gọi đang làm trưởng."""
 
 
+def _newest_with_statuses(statuses: list[str]) -> QueryParams:
+    """Tham số tra một trang đơn mới nhất trước, lọc theo trạng thái; `statuses` rỗng = mọi trạng thái."""
+    params: QueryParams = {"size": LOOKUP_PAGE_SIZE, "sort": NEWEST_FIRST}
+    if statuses:
+        params["status"] = statuses
+    return params
+
+
 class TicketClient:
     """Các điểm cuối của ticket-service mà rag-service dùng."""
 
@@ -55,10 +63,7 @@ class TicketClient:
 
     def list_mine(self, context: CallContext, statuses: list[str]) -> list[TicketListRow]:
         """Đơn người gọi đã gửi, kể cả nháp, mới nhất trước; `statuses` rỗng = mọi trạng thái."""
-        params: QueryParams = {"size": LOOKUP_PAGE_SIZE, "sort": NEWEST_FIRST}
-        if statuses:
-            params["status"] = statuses
-        return self._client.get_list(MINE_PATH, TicketListRow, context, params)
+        return self._client.get_list(MINE_PATH, TicketListRow, context, _newest_with_statuses(statuses))
 
     def list_assigned(self, context: CallContext) -> list[TicketListRow]:
         """Bước đang giao cho người gọi — ticket-service sắp quá hạn lên đầu."""
@@ -70,10 +75,7 @@ class TicketClient:
         Raises:
             UpstreamResponseError: 403 khi người gọi không có quyền xem đơn đơn vị hoặc không phụ trách đơn vị nào.
         """
-        params: QueryParams = {"size": LOOKUP_PAGE_SIZE, "sort": NEWEST_FIRST}
-        if statuses:
-            params["status"] = statuses
-        return self._client.get_list(DEPARTMENT_PATH, TicketListRow, context, params)
+        return self._client.get_list(DEPARTMENT_PATH, TicketListRow, context, _newest_with_statuses(statuses))
 
     def find_ticket_id(self, context: CallContext, ticket_code: str, can_view_all: bool) -> int | None:
         """Khoá của đơn có mã trùng khít, dò lần lượt các danh sách người gọi xem được (không có điểm cuối tra theo
