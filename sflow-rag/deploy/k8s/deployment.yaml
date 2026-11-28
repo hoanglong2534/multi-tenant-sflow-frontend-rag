@@ -1,0 +1,108 @@
+# Pod chạy ảnh rag-service. Một bản sao, thay bằng cách dừng hẳn bản cũ rồi mới chạy bản mới (Recreate), vì:
+#   - ổ tệp tri thức local-path chỉ gắn được vào một pod;
+#   - lúc khởi động, bộ chạy nền xếp lại mọi tệp đang xử lý dở — hai bản cùng chạy sẽ xếp lại việc của nhau.
+# Giới hạn bộ nhớ theo số đo ảnh: rảnh ~98 MiB, đánh chỉ mục 3 PDF 300 trang ~153 MiB, 6 tệp 19 MB tải cùng lúc
+# ~382 MiB. Thư mục tạm /tmp chứa phần tệp đang tải lên (mỗi tệp tới 20 MB) nên cấp trên đĩa, không trên RAM.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rag-service
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: rag-service
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: rag-service
+    spec:
+      terminationGracePeriodSeconds: 30
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: rag-service
+          # Ảnh đã được dựng và đẩy lên registry; đổi tag khi phát hành bản mới.
+          image: docker.io/hoanglong2534/sflow-rag-service:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8086
+          envFrom:
+            - configMapRef:
+                name: rag-service-config
+          # Ba bí mật đầu dùng chung với các service Java, lấy từ Secret chung của cụm — cùng khoá ký mã thông báo,
+          # cùng khoá mã hoá, cùng mã gọi nội bộ. Khoá Gemini chỉ rag-service dùng nên ở Secret riêng.
+          env:
+            - name: SFLOW_JWT_SECRET_BASE64
+              valueFrom:
+                secretKeyRef:
+                  name: sflow-backend-secrets
+                  key: SFLOW_JWT_SECRET_BASE64
+            - name: SFLOW_APP_AES_KEY_BASE64
+              valueFrom:
+                secretKeyRef:
+                  name: sflow-backend-secrets
+                  key: SFLOW_APP_AES_KEY_BASE64
+            - name: SFLOW_INTERNAL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: sflow-backend-secrets
+                  key: SFLOW_INTERNAL_TOKEN
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: rag-service-secrets
+                  key: GEMINI_API_KEY
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          # Khởi động thường dưới 10 giây; cho tới 60 giây khi máy chạy cụm đang bận
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: uploads
+              mountPath: /data/uploads
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: rag-service-uploads
+        - name: tmp
+          emptyDir:
+            sizeLimit: 512Mi

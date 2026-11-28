@@ -1,0 +1,87 @@
+{
+  "shell": {
+    "tagline": "Streamline the way your team works",
+    "subtitle": "Smart request and workflow management for digital businesses.",
+    "backToHome": "Back to home page"
+  },
+  "login": {
+    "platformTitle": "Platform administration",
+    "username": "Username",
+    "usernameRequired": "Please enter your username.",
+    "usernameLength": "The username must be 3 to 50 characters.",
+    "usernamePattern": "The username may contain only letters, digits and . _ -",
+    "password": "Password",
+    "passwordRequired": "Please enter your password.",
+    "passwordLength": "The password must be 8 to 100 characters.",
+    "submit": "Sign in",
+    "forgot": "Forgot password?"
+  },
+  "forgot": {
+    "title": "Forgot password",
+    "email": "Email address",
+    "emailRequired": "Please enter your email address.",
+    "emailInvalid": "The email address format is invalid.",
+    "emailLength": "The email address must be 6 to 100 characters.",
+    "submit": "Send reset link"
+  },
+  "common": {
+    "backToLogin": "Back to sign in",
+    "cancel": "Cancel"
+  },
+  "reset": {
+    "title": "Reset password",
+    "requestNewLink": "Request a new link",
+    "submit": "Set new password"
+  },
+  "password": {
+    "current": "Current password",
+    "new": "New password",
+    "confirm": "Confirm new password"
+  },
+  "change": {
+    "title": "Change password",
+    "submit": "Change password",
+    "forcedNotice": "This is your first sign-in. Please change your password to continue."
+  },
+  "privacy": {
+    "title": "Notice on personal data processing",
+    "draftTag": "DRAFT — content pending approval",
+    "intro": "Before you start, please read how {{company}} and the platform operator process your personal data.",
+    "sections": {
+      "roles": {
+        "title": "Who is responsible",
+        "body": "The company you work for controls its employee data. The platform operator processes the data on the company's behalf and only to provide the service."
+      },
+      "data": {
+        "title": "Data processed",
+        "body": "Your name, email address, phone number, date of birth, gender, unit, job title and avatar; the content of requests you submit and process; your activity log in the System."
+      },
+      "purpose": {
+        "title": "Purpose",
+        "body": "To authenticate your account, route and process requests according to the company's workflows, send notifications, produce internal reports and keep the system secure."
+      },
+      "retention": {
+        "title": "Retention",
+        "body": "Data is kept while the company uses the service. When the company terminates its contract, data is kept for at least 90 days before deletion."
+      },
+      "rights": {
+        "title": "Your rights",
+        "body": "You can view and edit some information on your Personal profile page. To request an export or anonymization of your personal data, please contact your company administrator."
+      }
+    },
+    "acknowledge": "I have read and understood this notice",
+    "confirm": "Confirm and continue"
+  },
+  "profile": {
+    "description": "View your information and update the fields you may change.",
+    "changeAvatar": "Change photo",
+    "removeAvatar": "Remove photo",
+    "changePassword": "Change password",
+    "accountSection": "Account and position",
+    "readOnlyNote": "Full name, email, unit, job title and roles are managed by the company administrator. Contact them to change these.",
+    "personalSection": "Personal information",
+    "save": "Save changes",
+    "languageSection": "Interface language",
+    "languageHint": "Applies immediately, no need to sign in again. Content entered by your company keeps its original language."
+  }
+}

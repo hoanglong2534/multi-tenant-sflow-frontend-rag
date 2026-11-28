@@ -1,0 +1,19 @@
+# Bản nháp manifest K3s của rag-service — gom các tệp cùng thư mục, đặt chung namespace sflow-app.
+# Xem trước: kubectl kustomize deploy/k8s   ·   Áp vào cụm: kubectl apply -k deploy/k8s
+# Hai Secret (sflow-backend-secrets dùng chung với service Java, rag-service-secrets giữ khoá Gemini) KHÔNG nằm ở đây — tạo bằng lệnh ngoài Git.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: sflow-app
+
+labels:
+  - pairs:
+      app.kubernetes.io/name: rag-service
+      app.kubernetes.io/part-of: sflow
+    includeSelectors: false
+
+resources:
+  - configmap.yaml
+  - pvc.yaml
+  - deployment.yaml
+  - service.yaml

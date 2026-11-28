@@ -1,0 +1,16 @@
+# Máy phát triển Windows, máy ảo Linux — ép xuống dòng LF cho tệp chạy trên Linux (11 §3)
+* text=auto
+*.sh text eol=lf
+*.sql text eol=lf
+Caddyfile text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.js text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+
+# Tệp nhị phân
+*.png binary
+*.jpg binary
+*.svg text eol=lf
+*.woff2 binary

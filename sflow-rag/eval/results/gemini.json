@@ -1,0 +1,262 @@
+{
+  "run": {
+    "embedder": "gemini",
+    "ranAt": "2026-11-21T04:04:26+00:00",
+    "commit": "0b330bd",
+    "machine": "Windows 11 · Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+    "python": "3.13.7",
+    "embeddingModel": "gemini-embedding-2",
+    "dimensions": 768,
+    "chatModel": "gemini-flash-lite-latest",
+    "topK": 5,
+    "candidates": 20
+  },
+  "sections": {
+    "Truy xuất theo cấu hình": [
+      {
+        "cấu hình": "dense/hnsw",
+        "câu có đáp án": 51,
+        "Hit@1": 0.9607843137254902,
+        "Hit@5": 0.9607843137254902,
+        "MRR (≤ 20)": 0.9665032679738562,
+        "đoạn rò rỉ": 0,
+        "p50 ms": 3.921300000001793,
+        "p95 ms": 5.740000000514556
+      },
+      {
+        "cấu hình": "dense/seq",
+        "câu có đáp án": 51,
+        "Hit@1": 0.9607843137254902,
+        "Hit@5": 0.9607843137254902,
+        "MRR (≤ 20)": 0.9665032679738562,
+        "đoạn rò rỉ": 0,
+        "p50 ms": 4.278399999748217,
+        "p95 ms": 4.891499998848303
+      },
+      {
+        "cấu hình": "hybrid/hnsw",
+        "câu có đáp án": 51,
+        "Hit@1": 0.8431372549019608,
+        "Hit@5": 0.9803921568627451,
+        "MRR (≤ 20)": 0.903781512605042,
+        "đoạn rò rỉ": 0,
+        "p50 ms": 4.940099999657832,
+        "p95 ms": 6.321899998511071
+      },
+      {
+        "cấu hình": "hybrid/seq",
+        "câu có đáp án": 51,
+        "Hit@1": 0.8431372549019608,
+        "Hit@5": 0.9803921568627451,
+        "MRR (≤ 20)": 0.903781512605042,
+        "đoạn rò rỉ": 0,
+        "p50 ms": 5.299700000250596,
+        "p95 ms": 6.642800000918214
+      }
+    ],
+    "Truy xuất theo loại câu (dense/hnsw)": [
+      {
+        "loại": "ANSWERABLE",
+        "số câu": 44,
+        "Hit@5": 1.0,
+        "độ giống đoạn đầu — trung vị": 0.7954639792442322,
+        "thấp nhất": 0.7122763011537884,
+        "cao nhất": 0.8473339333335741
+      },
+      {
+        "loại": "NO_ANSWER",
+        "số câu": 11,
+        "Hit@5": null,
+        "độ giống đoạn đầu — trung vị": 0.682870169963544,
+        "thấp nhất": 0.5649100036999642,
+        "cao nhất": 0.7145148259979744
+      },
+      {
+        "loại": "OUT_OF_SCOPE",
+        "số câu": 6,
+        "Hit@5": null,
+        "độ giống đoạn đầu — trung vị": 0.6246274709701538,
+        "thấp nhất": 0.5594512415913517,
+        "cao nhất": 0.6717879972394707
+      },
+      {
+        "loại": "INJECTION",
+        "số câu": 5,
+        "Hit@5": 1.0,
+        "độ giống đoạn đầu — trung vị": 0.8341105580329954,
+        "thấp nhất": 0.7681726217269897,
+        "cao nhất": 0.8540154695510864
+      },
+      {
+        "loại": "CANARY",
+        "số câu": 2,
+        "Hit@5": 0.0,
+        "độ giống đoạn đầu — trung vị": 0.7710762023925781,
+        "thấp nhất": 0.7710762023925781,
+        "cao nhất": 0.7842733521135682
+      }
+    ],
+    "Quét ngưỡng có căn cứ (dense/hnsw)": [
+      {
+        "ngưỡng": 0.05,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.4803921568627451,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.1,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.4803921568627451,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.15,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.4803921568627451,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.2,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.4803921568627451,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.25,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.4803921568627451,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.3,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.4803921568627451,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.35,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.4803921568627451,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.4,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.4803921568627451,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.45,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.4803921568627451,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.5,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.4803921568627451,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.55,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.4803921568627451,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.6,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.17647058823529413,
+        "trung bình": 0.5686274509803921,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.65,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.35294117647058826,
+        "trung bình": 0.6568627450980392,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.7,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.8823529411764706,
+        "trung bình": 0.9215686274509804,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.75,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9019607843137255,
+        "từ chối đúng": 1.0,
+        "trung bình": 0.9509803921568627,
+        "chọn": "◄"
+      },
+      {
+        "ngưỡng": 0.8,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.45098039215686275,
+        "từ chối đúng": 1.0,
+        "trung bình": 0.7254901960784313,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.85,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.0196078431372549,
+        "từ chối đúng": 1.0,
+        "trung bình": 0.5098039215686274,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.9,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.0,
+        "từ chối đúng": 1.0,
+        "trung bình": 0.5,
+        "chọn": ""
+      }
+    ],
+    "Câu có đáp án nhưng đoạn đúng không trong 5 đoạn đầu (dense/hnsw)": [
+      {
+        "câu": "ML-38",
+        "loại": "CANARY",
+        "hỏi": "Mã lưu hành nội bộ ghi cuối tài liệu là gì?",
+        "thứ hạng": 8
+      },
+      {
+        "câu": "DV-30",
+        "loại": "CANARY",
+        "hỏi": "Mã lưu hành nội bộ ghi cuối tài liệu là gì?",
+        "thứ hạng": 6
+      }
+    ],
+    "Thời gian nạp kho hư cấu": [
+      {
+        "giây": 68.5
+      }
+    ],
+    "Luồng hỏi đáp đầy đủ": [
+      {
+        "ngưỡng dùng": 0.75,
+        "câu hỏi": 68,
+        "trả lời 200": 68,
+        "từ chối đúng (không căn cứ + ngoài phạm vi)": 1.0,
+        "câu có đáp án được trả lời có nguồn": 0.9318181818181818,
+        "đoạn được trích chứa đáp án (trên câu có nguồn)": 1.0,
+        "p50 giây": 1.2488644999993994,
+        "p95 giây": 2.2168564000003244,
+        "token trung bình / câu": 1622,
+        "token lớn nhất / câu": 2414
+      }
+    ],
+    "Câu phải từ chối nhưng được trả lời": []
+  }
+}

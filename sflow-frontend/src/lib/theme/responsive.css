@@ -1,0 +1,43 @@
+/* Luật bố cục cho điện thoại mà thuộc tính của antd không làm được. Mỗi lớp ghi rõ thành phần nào gắn nó.
+ * Chỉ thêm ở đây khi antd không có sẵn tham số tương ứng. */
+
+/* Ô lọc trong ngăn kéo bộ lọc (components/data-table/FilterBar.tsx): mỗi ô giãn hết bề rộng ngăn kéo.
+ * Các trang đặt bề rộng cố định cho ô lọc bằng style nội dòng (đúng cho khổ máy tính), nên ở đây phải dùng !important
+ * để ghi đè — sửa từng trang thì 19 trang phải truyền thêm tham số chỉ để đổi bề rộng. */
+.sflow-filter-drawer-fields > * {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+
+/* Thanh nút neo đáy màn trên điện thoại (components/page/PhoneStickyBar.tsx): nút gửi đơn, khối hành động của chi tiết đơn.
+ * Neo theo màn (`fixed`) để trang ngắn thanh vẫn ở đáy; chừa vạch an toàn của máy có tai thỏ. Dưới lớp ngăn kéo, popup của
+ * antd (z-index 1000). */
+.sflow-phone-sticky-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 10;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: var(--sflow-surface);
+  border-top: 1px solid var(--sflow-border);
+  box-shadow: var(--sflow-shadow-raised-up);
+}
+
+/* Các nút trong thanh chia đều bề ngang; nhiều nút quá một hàng thì xuống hàng. */
+.sflow-phone-sticky-bar > .ant-flex {
+  flex-wrap: wrap;
+}
+
+.sflow-phone-sticky-bar > .ant-flex > .ant-btn {
+  flex: 1 1 0;
+  min-width: max-content;
+}
+
+/* Tiêu đề thẻ khối trên điện thoại (components/page/SectionCard.tsx): antd cắt tiêu đề thành một dòng có dấu "…", trên màn
+ * hẹp mất phần quan trọng (tên đơn vị, số người) — cho xuống dòng. antd không có tham số đổi cách cắt của tiêu đề thẻ. */
+.sflow-phone-card > .ant-card-head .ant-card-head-title {
+  white-space: normal;
+  padding-block: 8px;
+}

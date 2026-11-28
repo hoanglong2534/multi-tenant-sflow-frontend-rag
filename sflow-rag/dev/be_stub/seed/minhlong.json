@@ -1,0 +1,680 @@
+{
+  "tenantCode": "minhlong",
+  "tenantName": "Công ty Cổ phần Minh Long",
+  "packageCode": "ADVANCED",
+  "status": "ACTIVE",
+  "effectiveDate": "2026-09-01",
+  "expireDate": "2027-08-31",
+  "orgLevels": [
+    "Công ty",
+    "Khối",
+    "Phòng ban",
+    "Bộ phận",
+    "Nhóm"
+  ],
+  "departments": [
+    {
+      "id": 1,
+      "name": "Công ty Cổ phần Minh Long",
+      "levelOrder": 1,
+      "parentId": null,
+      "managerId": 2
+    },
+    {
+      "id": 2,
+      "name": "Khối Sản xuất",
+      "levelOrder": 2,
+      "parentId": 1,
+      "managerId": 3
+    },
+    {
+      "id": 3,
+      "name": "Khối Văn phòng",
+      "levelOrder": 2,
+      "parentId": 1,
+      "managerId": 4
+    },
+    {
+      "id": 4,
+      "name": "Phòng Kế hoạch sản xuất",
+      "levelOrder": 3,
+      "parentId": 2,
+      "managerId": 5
+    },
+    {
+      "id": 5,
+      "name": "Phòng Nhân sự",
+      "levelOrder": 3,
+      "parentId": 3,
+      "managerId": 6
+    },
+    {
+      "id": 6,
+      "name": "Phòng Kế toán",
+      "levelOrder": 3,
+      "parentId": 3,
+      "managerId": 7
+    },
+    {
+      "id": 7,
+      "name": "Bộ phận Điều độ",
+      "levelOrder": 4,
+      "parentId": 4,
+      "managerId": 8
+    },
+    {
+      "id": 8,
+      "name": "Nhóm Ca sáng",
+      "levelOrder": 5,
+      "parentId": 7,
+      "managerId": 9
+    }
+  ],
+  "roles": [
+    {
+      "id": 1,
+      "code": "TENANT_ADMIN"
+    },
+    {
+      "id": 2,
+      "code": "MANAGER"
+    },
+    {
+      "id": 3,
+      "code": "STAFF"
+    },
+    {
+      "id": 4,
+      "code": "HR",
+      "name": "Nhân sự",
+      "permissions": [
+        "ORG_VIEW",
+        "USER_VIEW",
+        "FORM_VIEW",
+        "TICKET_CREATE",
+        "TICKET_VIEW_OWN",
+        "TICKET_PROCESS",
+        "KNOWLEDGE_QUERY"
+      ]
+    },
+    {
+      "id": 5,
+      "code": "KNOWLEDGE_EDITOR",
+      "name": "Biên tập tri thức",
+      "permissions": [
+        "ORG_VIEW",
+        "KNOWLEDGE_MANAGE",
+        "KNOWLEDGE_QUERY",
+        "TICKET_CREATE",
+        "TICKET_VIEW_OWN"
+      ]
+    }
+  ],
+  "positions": [
+    {
+      "id": 1,
+      "name": "Giám đốc",
+      "rankLevel": 1,
+      "roleIds": [
+        2
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Giám đốc khối",
+      "rankLevel": 2,
+      "roleIds": [
+        2
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Trưởng phòng",
+      "rankLevel": 3,
+      "roleIds": [
+        2
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Kế toán trưởng",
+      "rankLevel": 3,
+      "roleIds": [
+        2
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Trưởng bộ phận",
+      "rankLevel": 4,
+      "roleIds": [
+        2
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Trưởng ca",
+      "rankLevel": 5,
+      "roleIds": [
+        2
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Chuyên viên nhân sự",
+      "rankLevel": 6,
+      "roleIds": [
+        3,
+        4
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Nhân viên",
+      "rankLevel": 6,
+      "roleIds": [
+        3
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": 1,
+      "username": "admin",
+      "fullName": "Lê Hoàng Yến",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 1,
+      "positionId": null,
+      "roleIds": [
+        1
+      ]
+    },
+    {
+      "id": 2,
+      "username": "giamdoc",
+      "fullName": "Trịnh Quốc Bảo",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 1,
+      "positionId": 1,
+      "roleIds": []
+    },
+    {
+      "id": 3,
+      "username": "gd.sanxuat",
+      "fullName": "Phạm Đức Thắng",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 2,
+      "positionId": 2,
+      "roleIds": []
+    },
+    {
+      "id": 4,
+      "username": "gd.vanphong",
+      "fullName": "Nguyễn Thu Trang",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 3,
+      "positionId": 2,
+      "roleIds": []
+    },
+    {
+      "id": 5,
+      "username": "tp.khsx",
+      "fullName": "Hoàng Minh Tuấn",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 4,
+      "positionId": 3,
+      "roleIds": []
+    },
+    {
+      "id": 6,
+      "username": "tp.ns",
+      "fullName": "Đặng Thị Ngọc",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 5,
+      "positionId": 3,
+      "roleIds": []
+    },
+    {
+      "id": 7,
+      "username": "ktt",
+      "fullName": "Võ Thị Hạnh",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 6,
+      "positionId": 4,
+      "roleIds": []
+    },
+    {
+      "id": 8,
+      "username": "tbp.dieudo",
+      "fullName": "Bùi Văn Khoa",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 7,
+      "positionId": 5,
+      "roleIds": []
+    },
+    {
+      "id": 9,
+      "username": "truongca",
+      "fullName": "Lưu Văn Hậu",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 8,
+      "positionId": 6,
+      "roleIds": []
+    },
+    {
+      "id": 10,
+      "username": "nv.ca1",
+      "fullName": "Tạ Thị Xuân",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 8,
+      "positionId": 8,
+      "roleIds": []
+    },
+    {
+      "id": 11,
+      "username": "nv.ns",
+      "fullName": "Châu Thị Diễm",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 5,
+      "positionId": 7,
+      "roleIds": []
+    },
+    {
+      "id": 12,
+      "username": "nv.kt",
+      "fullName": "Kiều Văn Phúc",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 6,
+      "positionId": 8,
+      "roleIds": [
+        5
+      ]
+    },
+    {
+      "id": 13,
+      "username": "nv.khoa",
+      "fullName": "Hồ Văn Khánh",
+      "status": "LOCKED",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 8,
+      "positionId": 8,
+      "roleIds": []
+    },
+    {
+      "id": 14,
+      "username": "nv.moi",
+      "fullName": "Lý Thị Ngân",
+      "status": "ACTIVE",
+      "mustChangePassword": true,
+      "language": "vi",
+      "departmentId": 8,
+      "positionId": 8,
+      "roleIds": []
+    },
+    {
+      "id": 15,
+      "username": "nv.nghi",
+      "fullName": "Phùng Văn Tài",
+      "status": "INACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 6,
+      "positionId": 8,
+      "roleIds": []
+    }
+  ],
+  "ticketAttachmentBytes": 734003200,
+  "aiCallsThisMonth": 243,
+  "aiCallHistory": {"2026-09": 412, "2026-08": 380},
+  "tickets": [
+    {
+      "id": 1,
+      "ticketCode": "NGHI_PHEP-202610-0001",
+      "formId": 11,
+      "formCode": "NGHI_PHEP",
+      "formName": "Đơn xin nghỉ phép",
+      "categoryName": "Nhân sự",
+      "creatorId": 10,
+      "status": "PENDING",
+      "priority": "NORMAL",
+      "createdHoursAgo": 52,
+      "submittedHoursAgo": 50,
+      "completedHoursAgo": null,
+      "steps": [
+        {
+          "id": 101,
+          "stepNo": 1,
+          "stepName": "Trưởng ca duyệt",
+          "status": "DONE",
+          "assigneeId": 9,
+          "delegatedFromId": null,
+          "startedHoursAgo": 50,
+          "completedHoursAgo": 30,
+          "dueInHours": null
+        },
+        {
+          "id": 102,
+          "stepNo": 2,
+          "stepName": "Trưởng bộ phận duyệt",
+          "status": "IN_PROGRESS",
+          "assigneeId": 8,
+          "delegatedFromId": null,
+          "startedHoursAgo": 30,
+          "completedHoursAgo": null,
+          "dueInHours": -5
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "ticketCode": "MUA_SAM-202610-0001",
+      "formId": 12,
+      "formCode": "MUA_SAM",
+      "formName": "Đề nghị mua sắm",
+      "categoryName": "Hành chính",
+      "creatorId": 10,
+      "status": "APPROVED",
+      "priority": "HIGH",
+      "createdHoursAgo": 200,
+      "submittedHoursAgo": 198,
+      "completedHoursAgo": 120,
+      "steps": [
+        {
+          "id": 201,
+          "stepNo": 1,
+          "stepName": "Trưởng ca duyệt",
+          "status": "DONE",
+          "assigneeId": 9,
+          "delegatedFromId": null,
+          "startedHoursAgo": 198,
+          "completedHoursAgo": 170,
+          "dueInHours": null
+        },
+        {
+          "id": 202,
+          "stepNo": 2,
+          "stepName": "Kế toán xác nhận ngân sách",
+          "status": "DONE",
+          "assigneeId": 12,
+          "delegatedFromId": 7,
+          "startedHoursAgo": 170,
+          "completedHoursAgo": 120,
+          "dueInHours": null
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "ticketCode": "NGHI_PHEP-202610-0002",
+      "formId": 11,
+      "formCode": "NGHI_PHEP",
+      "formName": "Đơn xin nghỉ phép",
+      "categoryName": "Nhân sự",
+      "creatorId": 10,
+      "status": "REJECTED",
+      "priority": "NORMAL",
+      "createdHoursAgo": 300,
+      "submittedHoursAgo": 299,
+      "completedHoursAgo": 280,
+      "steps": [
+        {
+          "id": 301,
+          "stepNo": 1,
+          "stepName": "Trưởng ca duyệt",
+          "status": "DONE",
+          "assigneeId": 9,
+          "delegatedFromId": null,
+          "startedHoursAgo": 299,
+          "completedHoursAgo": 280,
+          "dueInHours": null
+        },
+        {
+          "id": 302,
+          "stepNo": 2,
+          "stepName": "Trưởng bộ phận duyệt",
+          "status": "SKIPPED",
+          "assigneeId": null,
+          "delegatedFromId": null,
+          "startedHoursAgo": null,
+          "completedHoursAgo": null,
+          "dueInHours": null
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "ticketCode": null,
+      "formId": 13,
+      "formCode": "TAM_UNG",
+      "formName": "Đề nghị tạm ứng",
+      "categoryName": "Tài chính",
+      "creatorId": 10,
+      "status": "DRAFT",
+      "priority": "NORMAL",
+      "createdHoursAgo": 6,
+      "submittedHoursAgo": null,
+      "completedHoursAgo": null,
+      "steps": []
+    },
+    {
+      "id": 5,
+      "ticketCode": "TAM_UNG-202610-0001",
+      "formId": 13,
+      "formCode": "TAM_UNG",
+      "formName": "Đề nghị tạm ứng",
+      "categoryName": "Tài chính",
+      "creatorId": 9,
+      "status": "PENDING",
+      "priority": "HIGH",
+      "createdHoursAgo": 20,
+      "submittedHoursAgo": 20,
+      "completedHoursAgo": null,
+      "steps": [
+        {
+          "id": 501,
+          "stepNo": 1,
+          "stepName": "Trưởng bộ phận duyệt",
+          "status": "IN_PROGRESS",
+          "assigneeId": 8,
+          "delegatedFromId": null,
+          "startedHoursAgo": 20,
+          "completedHoursAgo": null,
+          "dueInHours": 28
+        },
+        {
+          "id": 502,
+          "stepNo": 2,
+          "stepName": "Kế toán trưởng duyệt",
+          "status": "WAITING",
+          "assigneeId": null,
+          "delegatedFromId": null,
+          "startedHoursAgo": null,
+          "completedHoursAgo": null,
+          "dueInHours": null
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "ticketCode": "NGHI_PHEP-202610-0003",
+      "formId": 11,
+      "formCode": "NGHI_PHEP",
+      "formName": "Đơn xin nghỉ phép",
+      "categoryName": "Nhân sự",
+      "creatorId": 14,
+      "status": "PENDING",
+      "priority": "URGENT",
+      "createdHoursAgo": 22,
+      "submittedHoursAgo": 22,
+      "completedHoursAgo": null,
+      "steps": [
+        {
+          "id": 601,
+          "stepNo": 1,
+          "stepName": "Trưởng ca duyệt",
+          "status": "IN_PROGRESS",
+          "assigneeId": 9,
+          "delegatedFromId": null,
+          "startedHoursAgo": 22,
+          "completedHoursAgo": null,
+          "dueInHours": 2
+        },
+        {
+          "id": 602,
+          "stepNo": 2,
+          "stepName": "Trưởng bộ phận duyệt",
+          "status": "WAITING",
+          "assigneeId": null,
+          "delegatedFromId": null,
+          "startedHoursAgo": null,
+          "completedHoursAgo": null,
+          "dueInHours": null
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "ticketCode": "MUA_SAM-202610-0002",
+      "formId": 12,
+      "formCode": "MUA_SAM",
+      "formName": "Đề nghị mua sắm",
+      "categoryName": "Hành chính",
+      "creatorId": 11,
+      "status": "PENDING",
+      "priority": "NORMAL",
+      "createdHoursAgo": 10,
+      "submittedHoursAgo": 10,
+      "completedHoursAgo": null,
+      "steps": [
+        {
+          "id": 701,
+          "stepNo": 1,
+          "stepName": "Trưởng phòng duyệt",
+          "status": "IN_PROGRESS",
+          "assigneeId": 6,
+          "delegatedFromId": null,
+          "startedHoursAgo": 10,
+          "completedHoursAgo": null,
+          "dueInHours": 38
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "ticketCode": "CONG_TAC-202610-0001",
+      "formId": 14,
+      "formCode": "CONG_TAC",
+      "formName": "Đề nghị đi công tác",
+      "categoryName": null,
+      "creatorId": 5,
+      "status": "PENDING",
+      "priority": "NORMAL",
+      "createdHoursAgo": 30,
+      "submittedHoursAgo": 30,
+      "completedHoursAgo": null,
+      "steps": [
+        {
+          "id": 801,
+          "stepNo": 1,
+          "stepName": "Giám đốc khối duyệt",
+          "status": "DONE",
+          "assigneeId": 3,
+          "delegatedFromId": null,
+          "startedHoursAgo": 30,
+          "completedHoursAgo": 12,
+          "dueInHours": null
+        },
+        {
+          "id": 802,
+          "stepNo": 2,
+          "stepName": "Giám đốc duyệt",
+          "status": "IN_PROGRESS",
+          "assigneeId": 2,
+          "delegatedFromId": null,
+          "startedHoursAgo": 12,
+          "completedHoursAgo": null,
+          "dueInHours": 36
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "ticketCode": "NGHI_PHEP-202609-0007",
+      "formId": 11,
+      "formCode": "NGHI_PHEP",
+      "formName": "Đơn xin nghỉ phép",
+      "categoryName": "Nhân sự",
+      "creatorId": 2,
+      "status": "APPROVED",
+      "priority": "NORMAL",
+      "createdHoursAgo": 900,
+      "submittedHoursAgo": 900,
+      "completedHoursAgo": 880,
+      "steps": [
+        {
+          "id": 901,
+          "stepNo": 1,
+          "stepName": "Chủ tịch hội đồng quản trị duyệt",
+          "status": "DONE",
+          "assigneeId": 1,
+          "delegatedFromId": null,
+          "startedHoursAgo": 900,
+          "completedHoursAgo": 880,
+          "dueInHours": null
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "ticketCode": "TAM_UNG-202610-0002",
+      "formId": 13,
+      "formCode": "TAM_UNG",
+      "formName": "Đề nghị tạm ứng",
+      "categoryName": "Tài chính",
+      "creatorId": 12,
+      "status": "REVISION_REQUESTED",
+      "priority": "NORMAL",
+      "createdHoursAgo": 40,
+      "submittedHoursAgo": 40,
+      "completedHoursAgo": null,
+      "steps": [
+        {
+          "id": 1001,
+          "stepNo": 1,
+          "stepName": "Kế toán trưởng duyệt",
+          "status": "IN_PROGRESS",
+          "assigneeId": 7,
+          "delegatedFromId": null,
+          "startedHoursAgo": 40,
+          "completedHoursAgo": null,
+          "dueInHours": 8
+        }
+      ]
+    }
+  ]
+}

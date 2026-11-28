@@ -1,0 +1,191 @@
+# Cấu hình dự án rag-service: phụ thuộc, công cụ kiểm mã (ruff, mypy, import-linter) và pytest.
+# Phiên bản chính xác ghim ở uv.lock — cài bằng `uv sync`.
+
+[project]
+name = "sflow-rag"
+version = "0.1.0"
+description = "rag-service của SFLOW — kho tri thức và trợ lý hỏi đáp có trích dẫn, mỗi tenant một CSDL"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "fastapi>=0.120",
+    "uvicorn>=0.38",
+    "pydantic>=2.12",
+    "pydantic-settings>=2.11",
+    "cryptography>=46",
+    "httpx>=0.28",
+    "pyjwt>=2.10",
+    "psycopg[binary]>=3.2",
+    "psycopg-pool>=3.2",
+    "redis>=6",
+    "pypdf>=6",
+    "python-docx>=1.2",
+    "openpyxl>=3.1",
+    "charset-normalizer>=3.4",
+    "python-multipart>=0.0.20",
+    "google-genai>=1.40",
+    "pgvector>=0.4",
+]
+
+[dependency-groups]
+# Công cụ máy phát triển và thư viện chỉ script dev, BE giả lập, bộ sinh dữ liệu kiểm thử dùng tới — không vào ảnh
+# chạy thật.
+dev = [
+    "ruff>=0.14",
+    "mypy>=1.18",
+    "import-linter>=2.5",
+    "pytest>=8.4",
+    "testcontainers[postgres,redis]>=4.10",
+    "reportlab>=5.1",
+    "pillow>=11",
+    "types-openpyxl>=3.1.5.20261017",
+    "types-reportlab>=5.0.0.20261008",
+]
+eval = [
+    "huggingface-hub<2",
+    "sentence-transformers>=5",
+]
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "sflow_rag"
+
+# ---------------------------------------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+src = ["src", "."]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "SIM", "RUF", "S", "PT"]
+ignore = [
+    "RUF001", "RUF002", "RUF003",  # chữ tiếng Việt có dấu trong chuỗi, docstring, chú thích là cố ý
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]  # assert và mật khẩu giả là bình thường trong kiểm thử
+"dev/**" = ["S105", "S106", "S608"]    # mật khẩu dev cố định; câu SQL dựng bằng psycopg.sql đã an toàn
+"eval/**" = ["S101"]                   # bộ đánh giá viết bằng pytest — khẳng định bằng assert
+
+# ---------------------------------------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["src", "dev", "tests", "eval"]
+plugins = ["pydantic.mypy"]
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+
+# -------------------------------------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--strict-markers -ra"
+filterwarnings = [
+    # Starlette mới khuyên dùng httpx2 cho TestClient; dự án vẫn chọn httpx tới khi xét lại ở bộ gọi service khác
+    "ignore:Using `httpx` with `starlette.testclient`:starlette.exceptions.StarletteDeprecationWarning",
+]
+markers = [
+    "isolation: kiểm cô lập dữ liệu giữa các tenant",
+    "contract: kiểm phản hồi của service khác đúng khuôn JSON đã thống nhất",
+    "slow: chạy lâu — chỉ chạy ở lần kiểm toàn bộ",
+]
+
+# ------------------------------------------------------------------------------------- import-linter
+[tool.importlinter]
+root_packages = ["sflow_rag"]
+
+[[tool.importlinter.contracts]]
+name = "Tầng: tầng dưới không nhập tầng trên (cùng một dòng có '|' thì độc lập nhau)"
+type = "layers"
+layers = [
+    "sflow_rag.main",
+    "sflow_rag.internal",
+    "sflow_rag.devtools | sflow_rag.knowledge | sflow_rag.chat",
+    "sflow_rag.deps",
+    "sflow_rag.context",
+    "sflow_rag.indexing | sflow_rag.retrieval | sflow_rag.tools",
+    "sflow_rag.vectorstore",
+    "sflow_rag.tenancy",
+    "sflow_rag.llm",
+    "sflow_rag.security | sflow_rag.migrations | sflow_rag.ingestion | sflow_rag.storage",
+    "sflow_rag.clients",
+    "sflow_rag.common",
+]
+
+[[tool.importlinter.contracts]]
+name = "Chỉ config được đọc biến môi trường; phần dùng chung và client không phụ thuộc cấu hình"
+type = "forbidden"
+source_modules = [
+    "sflow_rag.common",
+    "sflow_rag.clients",
+    "sflow_rag.security",
+    "sflow_rag.tenancy",
+    "sflow_rag.migrations",
+    "sflow_rag.ingestion",
+    "sflow_rag.storage",
+    "sflow_rag.indexing",
+    "sflow_rag.llm",
+    "sflow_rag.vectorstore",
+    "sflow_rag.retrieval",
+    "sflow_rag.tools",
+]
+forbidden_modules = ["sflow_rag.config"]
+
+[[tool.importlinter.contracts]]
+name = "Điểm cuối kho tri thức chỉ gọi tầng nghiệp vụ — không chạm SQL hay client service Java"
+type = "forbidden"
+source_modules = ["sflow_rag.knowledge.api", "sflow_rag.knowledge.ai_api"]
+forbidden_modules = [
+    "sflow_rag.knowledge.repository",
+    "sflow_rag.clients.http",
+    "sflow_rag.clients.org_client",
+    "sflow_rag.clients.platform_client",
+    "sflow_rag.clients.ticket_client",
+]
+allow_indirect_imports = true  # tầng nghiệp vụ được gọi xuống SQL và client; chỉ cấm điểm cuối import thẳng
+
+[[tool.importlinter.contracts]]
+name = "Điểm cuối hỏi đáp và điểm cuối nội bộ chỉ gọi tầng nghiệp vụ — không chạm SQL hay client service Java"
+type = "forbidden"
+source_modules = ["sflow_rag.chat.api", "sflow_rag.internal.api"]
+forbidden_modules = [
+    "sflow_rag.chat.repository",
+    "sflow_rag.knowledge.repository",
+    "sflow_rag.clients.http",
+    "sflow_rag.clients.org_client",
+    "sflow_rag.clients.platform_client",
+    "sflow_rag.clients.ticket_client",
+]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "Chỉ kho véc-tơ cầm dấu niêm phong — ngoài kho véc-tơ không ai dựng được đoạn đã kiểm quyền"
+type = "forbidden"
+source_modules = [
+    "sflow_rag.main",
+    "sflow_rag.internal",
+    "sflow_rag.devtools",
+    "sflow_rag.knowledge",
+    "sflow_rag.chat",
+    "sflow_rag.deps",
+    "sflow_rag.context",
+    "sflow_rag.indexing",
+    "sflow_rag.retrieval",
+    "sflow_rag.tools",
+    "sflow_rag.tenancy",
+    "sflow_rag.llm",
+    "sflow_rag.security",
+    "sflow_rag.migrations",
+    "sflow_rag.ingestion",
+    "sflow_rag.storage",
+    "sflow_rag.clients",
+    "sflow_rag.common",
+]
+forbidden_modules = ["sflow_rag.vectorstore.seal"]
+allow_indirect_imports = true  # nhập kiểu đoạn (mô-đun đó nhập dấu để kiểm) thì được; chỉ cấm nhập thẳng dấu

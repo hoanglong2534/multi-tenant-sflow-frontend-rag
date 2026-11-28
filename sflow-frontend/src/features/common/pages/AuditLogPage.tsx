@@ -1,0 +1,250 @@
+/**
+ * Trang Nhật ký hoạt động của doanh nghiệp: bảng các thao tác quan trọng (ai làm, lúc nào, làm gì), lọc theo thời gian,
+ * người làm, loại thao tác và xuất ra tệp. Chỉ xem, không sửa hay xoá được dòng nào.
+ * Chỉ thấy nhật ký của doanh nghiệp mình — do mỗi doanh nghiệp có CSDL riêng ở máy chủ, không do điều kiện lọc ở đây.
+ */
+import { Alert, Flex, Select, theme, Typography } from 'antd';
+import type { ColumnsType } from 'antd/es/table';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import { ActorCell } from '@/components/data-table/ActorCell';
+import { ExportButton } from '@/components/data-table/ExportButton';
+import { FilterBar, type FilterChip } from '@/components/data-table/FilterBar';
+import { defaultLogRange, displayLogRange, isValidLogRange, LogRangePicker } from '@/components/data-table/LogRangePicker';
+import { ServerTable } from '@/components/data-table/ServerTable';
+import { useTableParams } from '@/components/data-table/useTableParams';
+import { UserPicker } from '@/components/form/UserPicker';
+import { TransitionLink } from '@/components/motion/TransitionLink';
+import { PageContainer } from '@/components/page/PageContainer';
+import { PageHeader } from '@/components/page/PageHeader';
+import { SectionCard } from '@/components/page/SectionCard';
+import { StatusTag, type StatusTone } from '@/components/status/StatusTag';
+import { pathOf, screenOf, type ScreenCode } from '@/config/screens';
+import { checkAccess, useAccessSnapshot } from '@/hooks/usePermission';
+import { useTenantCode } from '@/hooks/useTenantCode';
+import { layoutSize } from '@/lib/theme/tokens';
+import { AUDIT_ACTIONS, type AuditAction } from '@/types/enums';
+import { auditTimeColumn, auditIpColumn, IpToggle, useAuditDetailExpandable } from '@/components/data-table/auditLogParts';
+import { parseId } from '@/utils/route/parseId';
+
+import { useAuditLogs, exportAuditLogs } from '../api/auditQueries';
+import type { AuditLogFilter, AuditLogRow } from '../types/audit';
+
+/** Khai báo bộ lọc của màn — tên trên địa chỉ trang. */
+const FILTERS = { from: 'text', to: 'text', actor: 'text', action: 'list' } as const;
+
+/** Sắc thái nhãn theo mức nhạy cảm: an ninh đỏ · đổi cấu hình vàng · quản lý tài khoản xanh dương · phiên, dọn nhật ký xám. */
+const ACTION_TONE: Record<AuditAction, StatusTone> = {
+  LOGIN: 'neutral',
+  LOGOUT: 'neutral',
+  USER_CREATE: 'info',
+  USER_IMPORT: 'info',
+  USER_LOCK: 'error',
+  USER_RESET_PASSWORD: 'error',
+  USER_EXPORT_DATA: 'info',
+  USER_ANONYMIZE: 'error',
+  ROLE_CHANGE: 'warning',
+  PERMISSION_CHANGE: 'warning',
+  ORG_CHANGE: 'warning',
+  FORM_PUBLISH: 'warning',
+  WORKFLOW_CHANGE: 'warning',
+  BRANDING_CHANGE: 'warning',
+  LLM_KEY_CHANGE: 'warning',
+  LLM_KEY_INVALID: 'error',
+  LOG_PURGE: 'neutral',
+};
+
+/** Màn mở khi nhấp đối tượng bị tác động, theo loại đối tượng. */
+const TARGET_SCREEN: Record<string, (id: string) => { code: ScreenCode; params: Record<string, string> }> = {
+  USER: (id) => ({ code: 'SCR-36', params: { userId: id } }), // Hồ sơ nhân viên
+  ROLE: (id) => ({ code: 'SCR-34', params: { roleId: id } }), // Cấu hình vai trò và quyền
+  DEPARTMENT: () => ({ code: 'SCR-31', params: {} }), // Sơ đồ tổ chức
+  FORM: () => ({ code: 'SCR-40', params: {} }), // Danh sách mẫu đơn
+  WORKFLOW: () => ({ code: 'SCR-45', params: {} }), // Danh sách quy trình
+  TENANT_SETTINGS: () => ({ code: 'SCR-37', params: {} }), // Nhận diện doanh nghiệp
+};
+
+function isAuditAction(value: string): value is AuditAction {
+  return (AUDIT_ACTIONS as readonly string[]).includes(value);
+}
+
+/** Ô "Đối tượng bị tác động": tên (nhấp được nếu còn tồn tại và có quyền mở) + loại đối tượng. */
+function TargetCell({ row, tenantCode }: { row: AuditLogRow; tenantCode: string }) {
+  const { t } = useTranslation('common');
+  const { token } = theme.useToken();
+  const access = useAccessSnapshot();
+  if (!row.targetType) {
+    return <Typography.Text type="secondary">—</Typography.Text>;
+  }
+  const typeLabel = t(`audit.targetType.${row.targetType}`, { defaultValue: row.targetType });
+  const secondaryStyle = { fontSize: token.fontSizeSM };
+
+  if (!row.targetLabel) {
+    return (
+      <Flex vertical>
+        <Typography.Text type="secondary">{t('audit.deletedTarget')}</Typography.Text>
+        <Typography.Text type="secondary" style={secondaryStyle}>
+          {typeLabel} · {row.targetId}
+        </Typography.Text>
+      </Flex>
+    );
+  }
+
+  const target = row.targetId ? TARGET_SCREEN[row.targetType]?.(row.targetId) : undefined;
+  const canOpen = target !== undefined && !checkAccess(screenOf(target.code).access, access);
+  return (
+    <Flex vertical>
+      {canOpen ? (
+        <TransitionLink to={pathOf(target.code, { ...target.params, tenantCode }, 'tenant')}>{row.targetLabel}</TransitionLink>
+      ) : (
+        <Typography.Text>{row.targetLabel}</Typography.Text>
+      )}
+      <Typography.Text type="secondary" style={secondaryStyle}>
+        {typeLabel}
+      </Typography.Text>
+    </Flex>
+  );
+}
+
+/** Các cột của bảng nhật ký; cột địa chỉ truy cập chỉ có khi bật `showIp`. */
+function useAuditColumns(tenantCode: string, showIp: boolean): ColumnsType<AuditLogRow> {
+  const { t } = useTranslation('common');
+  const columns: ColumnsType<AuditLogRow> = [
+    auditTimeColumn(t('audit.column.time')),
+    {
+      key: 'actor',
+      title: t('audit.column.actor'),
+      render: (_value, row) => <ActorCell actor={row.actor} systemLabel={t('audit.system')} />,
+    },
+    {
+      key: 'action',
+      title: t('audit.column.action'),
+      dataIndex: 'action',
+      render: (action: AuditAction) => <StatusTag tone={ACTION_TONE[action]}>{t(`audit.action.${action}`)}</StatusTag>,
+    },
+    {
+      key: 'target',
+      title: t('audit.column.target'),
+      render: (_value, row) => <TargetCell row={row} tenantCode={tenantCode} />,
+    },
+  ];
+  if (showIp) columns.push(auditIpColumn(t('audit.column.ip')));
+  return columns;
+}
+
+/** Trang Nhật ký hoạt động: bảng nhật ký thao tác nhạy cảm của doanh nghiệp, có bộ lọc và xuất tệp. */
+export function AuditLogPage() {
+  const { t } = useTranslation('common');
+  const { token } = theme.useToken();
+  const tenantCode = useTenantCode() ?? '';
+  const [showIp, setShowIp] = useState(false);
+
+  // Khoảng mặc định chốt một lần khi mở màn — không trượt theo giờ trong lúc người dùng đang xem
+  const defaults = useMemo(() => defaultLogRange(), []);
+  const params = useTableParams(FILTERS, { defaults });
+  const from = params.filters.from ?? defaults.from;
+  const to = params.filters.to ?? defaults.to;
+  const actions = params.filters.action.filter(isAuditAction);
+  const actorId = parseId(params.filters.actor) ?? undefined;
+  const rangeValid = isValidLogRange(from, to);
+
+  const filter: AuditLogFilter = { from, to, actorUserId: actorId, action: actions };
+  const logs = useAuditLogs({ ...filter, page: params.page, size: params.size }, rangeValid);
+  const actorLabel = logs.data?.items.find((row) => row.actor?.id === actorId)?.actor?.fullName;
+  const columns = useAuditColumns(tenantCode, showIp);
+
+  const detailExpandable = useAuditDetailExpandable<AuditLogRow>(t('audit.column.detail'));
+
+  const chips: FilterChip[] = [];
+  if (params.isSet('from') || params.isSet('to')) {
+    chips.push({
+      key: 'range',
+      label: t('audit.rangeChip', displayLogRange(from, to)),
+      onRemove: () => params.setFilters({ from: undefined, to: undefined }),
+    });
+  }
+  if (actorId !== undefined) {
+    chips.push({
+      key: 'actor',
+      label: `${t('audit.filterActor')}: ${actorLabel ?? `#${actorId}`}`,
+      onRemove: () => params.setFilters({ actor: undefined }),
+    });
+  }
+  for (const action of actions) {
+    chips.push({
+      key: `action-${action}`,
+      label: t(`audit.action.${action}`),
+      onRemove: () => params.setFilters({ action: actions.filter((value) => value !== action) }),
+    });
+  }
+
+  return (
+    <PageContainer>
+      <PageHeader title={t('common:screens.SCR-38')} description={t('audit.description')} />
+      <SectionCard>
+        <FilterBar
+          chips={chips}
+          onClearAll={params.clearFilters}
+          extra={<ExportButton disabled={!rangeValid} onExport={() => exportAuditLogs(filter)} />}
+        >
+          <Flex vertical gap={token.marginXXS}>
+            <span id="audit-range-filter">{t('audit.filterRange')}</span>
+            <LogRangePicker
+              ariaLabelledBy="audit-range-filter"
+              from={from}
+              to={to}
+              onChange={(nextFrom, nextTo) => params.setFilters({ from: nextFrom, to: nextTo })}
+            />
+          </Flex>
+          <Flex vertical gap={token.marginXXS}>
+            <label htmlFor="audit-actor-filter">{t('audit.filterActor')}</label>
+            <UserPicker
+              id="audit-actor-filter"
+              includeInactive
+              value={actorId}
+              selectedLabel={actorLabel}
+              placeholder={t('audit.filterActorPlaceholder')}
+              onChange={(value) => params.setFilters({ actor: value === undefined ? undefined : String(value) })}
+              width={layoutSize.filterSelectWidth}
+            />
+          </Flex>
+          <Flex vertical gap={token.marginXXS}>
+            <label htmlFor="audit-action-filter">{t('audit.filterAction')}</label>
+            <Select<AuditAction[]>
+              id="audit-action-filter"
+              mode="multiple"
+              allowClear
+              maxTagCount="responsive"
+              placeholder={t('audit.filterActionPlaceholder')}
+              value={actions}
+              onChange={(value) => params.setFilters({ action: value })}
+              options={AUDIT_ACTIONS.map((action) => ({ value: action, label: t(`audit.action.${action}`) }))}
+              style={{ minWidth: layoutSize.filterSelectWidth }}
+            />
+          </Flex>
+          <IpToggle checked={showIp} onChange={setShowIp} label={t('audit.showIp')} />
+        </FilterBar>
+
+        {rangeValid ? (
+          <ServerTable<AuditLogRow>
+            rowKey="id"
+            size="middle"
+            columns={columns}
+            page={logs.data}
+            loading={logs.isFetching}
+            error={logs.error}
+            onRetry={() => void logs.refetch()}
+            onPageChange={params.setPage}
+            emptyText={t('audit.empty')}
+            isFiltered={params.isFiltered}
+            onClearFilters={params.clearFilters}
+            expandable={detailExpandable}
+          />
+        ) : (
+          <Alert type="error" showIcon message={t('audit.rangeInvalid')} />
+        )}
+      </SectionCard>
+    </PageContainer>
+  );
+}

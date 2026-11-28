@@ -1,0 +1,42 @@
+{
+  "tenantCode": "chuamo",
+  "tenantName": "Công ty TNHH Chưa Mở",
+  "packageCode": "ADVANCED",
+  "status": "ACTIVE",
+  "effectiveDate": "2099-01-01",
+  "expireDate": "2099-12-31",
+  "orgLevels": [
+    "Công ty"
+  ],
+  "departments": [
+    {
+      "id": 1,
+      "name": "Công ty TNHH Chưa Mở",
+      "levelOrder": 1,
+      "parentId": null,
+      "managerId": 1
+    }
+  ],
+  "roles": [
+    {
+      "id": 1,
+      "code": "TENANT_ADMIN"
+    }
+  ],
+  "positions": [],
+  "users": [
+    {
+      "id": 1,
+      "username": "admin",
+      "fullName": "Quản trị Công ty TNHH Chưa Mở",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 1,
+      "positionId": null,
+      "roleIds": [
+        1
+      ]
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "shell": {
+    "tagline": "Tối ưu hoá quy trình làm việc",
+    "subtitle": "Giải pháp quản lý và vận hành thông minh dành cho doanh nghiệp số.",
+    "backToHome": "Về trang giới thiệu"
+  },
+  "login": {
+    "platformTitle": "Quản trị nền tảng",
+    "username": "Tên đăng nhập",
+    "usernameRequired": "Vui lòng nhập tên đăng nhập.",
+    "usernameLength": "Tên đăng nhập dài từ 3 đến 50 ký tự.",
+    "usernamePattern": "Tên đăng nhập chỉ gồm chữ không dấu, chữ số và các ký tự . _ -",
+    "password": "Mật khẩu",
+    "passwordRequired": "Vui lòng nhập mật khẩu.",
+    "passwordLength": "Mật khẩu dài từ 8 đến 100 ký tự.",
+    "submit": "Đăng nhập",
+    "forgot": "Quên mật khẩu?"
+  },
+  "forgot": {
+    "title": "Quên mật khẩu",
+    "email": "Địa chỉ thư điện tử",
+    "emailRequired": "Vui lòng nhập địa chỉ thư điện tử.",
+    "emailInvalid": "Địa chỉ thư điện tử chưa đúng định dạng.",
+    "emailLength": "Địa chỉ thư điện tử dài từ 6 đến 100 ký tự.",
+    "submit": "Gửi liên kết đặt lại"
+  },
+  "common": {
+    "backToLogin": "Quay lại đăng nhập",
+    "cancel": "Huỷ"
+  },
+  "reset": {
+    "title": "Đặt lại mật khẩu",
+    "requestNewLink": "Yêu cầu liên kết mới",
+    "submit": "Đặt mật khẩu mới"
+  },
+  "password": {
+    "current": "Mật khẩu hiện tại",
+    "new": "Mật khẩu mới",
+    "confirm": "Xác nhận mật khẩu mới"
+  },
+  "change": {
+    "title": "Đổi mật khẩu",
+    "submit": "Đổi mật khẩu",
+    "forcedNotice": "Đây là lần đăng nhập đầu tiên. Vui lòng đổi mật khẩu để tiếp tục."
+  },
+  "privacy": {
+    "title": "Thông báo về việc xử lý dữ liệu cá nhân",
+    "draftTag": "NHÁP — chờ duyệt nội dung",
+    "intro": "Trước khi bắt đầu, vui lòng đọc cách {{company}} và nhà vận hành nền tảng xử lý dữ liệu cá nhân của bạn.",
+    "sections": {
+      "roles": {
+        "title": "Ai chịu trách nhiệm",
+        "body": "Doanh nghiệp nơi bạn làm việc là bên kiểm soát dữ liệu nhân sự của mình. Nhà vận hành nền tảng là bên xử lý dữ liệu theo uỷ quyền của doanh nghiệp và chỉ xử lý để cung cấp dịch vụ."
+      },
+      "data": {
+        "title": "Dữ liệu được xử lý",
+        "body": "Họ tên, địa chỉ thư điện tử, số điện thoại, ngày sinh, giới tính, đơn vị, chức danh, ảnh đại diện; nội dung các đơn bạn gửi và xử lý; nhật ký hoạt động trong Hệ thống."
+      },
+      "purpose": {
+        "title": "Mục đích",
+        "body": "Xác thực tài khoản, phân công và xử lý đơn từ theo quy trình của doanh nghiệp, gửi thông báo, lập báo cáo nội bộ và bảo đảm an toàn hệ thống."
+      },
+      "retention": {
+        "title": "Thời gian lưu trữ",
+        "body": "Dữ liệu được lưu trong thời gian doanh nghiệp sử dụng dịch vụ. Khi doanh nghiệp chấm dứt hợp đồng, dữ liệu được giữ tối thiểu 90 ngày rồi mới được xoá."
+      },
+      "rights": {
+        "title": "Quyền của bạn",
+        "body": "Bạn xem và sửa được một số thông tin ở trang Hồ sơ cá nhân. Để yêu cầu xuất hoặc ẩn danh dữ liệu cá nhân, vui lòng liên hệ quản trị viên doanh nghiệp."
+      }
+    },
+    "acknowledge": "Tôi đã đọc và hiểu thông báo này",
+    "confirm": "Xác nhận và tiếp tục"
+  },
+  "profile": {
+    "description": "Xem thông tin của bạn và cập nhật các trường được phép sửa.",
+    "changeAvatar": "Đổi ảnh",
+    "removeAvatar": "Xoá ảnh",
+    "changePassword": "Đổi mật khẩu",
+    "accountSection": "Tài khoản và vị trí",
+    "readOnlyNote": "Họ tên, thư điện tử, đơn vị, chức danh và vai trò do quản trị doanh nghiệp quản lý. Cần sửa thì liên hệ quản trị doanh nghiệp.",
+    "personalSection": "Thông tin cá nhân",
+    "save": "Lưu thay đổi",
+    "languageSection": "Ngôn ngữ giao diện",
+    "languageHint": "Đổi là áp dụng ngay, không cần đăng nhập lại. Nội dung do doanh nghiệp nhập giữ nguyên ngôn ngữ gốc."
+  }
+}

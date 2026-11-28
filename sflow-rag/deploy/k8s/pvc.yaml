@@ -1,0 +1,13 @@
+# Ổ đĩa giữ tệp tri thức gốc (/data/uploads) qua các lần khởi động lại pod. K3s có sẵn lớp lưu trữ local-path:
+# thư mục nằm trên máy chạy cụm, một pod gắn được một lúc — vì vậy Deployment chỉ chạy một bản sao.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: rag-service-uploads
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 10Gi

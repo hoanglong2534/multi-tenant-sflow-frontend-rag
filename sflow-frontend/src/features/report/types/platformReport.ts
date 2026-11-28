@@ -1,0 +1,179 @@
+/**
+ * Kiểu dữ liệu của bảng điều khiển nền tảng và báo cáo doanh thu nền tảng, dùng chung cho trang, hook và
+ * lớp gọi API.
+ */
+import type { InvoiceStatus, QuotaKey, TenantStatus } from '@/types/enums';
+
+/** Kỳ của bảng điều khiển nền tảng: một tháng, gửi dạng hai ngày đầu và cuối. */
+export interface PlatformDashboardQuery {
+  /** Ngày đầu kỳ, `yyyy-MM-dd`. */
+  from: string;
+  /** Ngày cuối kỳ, `yyyy-MM-dd`. */
+  to: string;
+}
+
+/** Mã, tên của một doanh nghiệp trong danh sách cảnh báo. */
+export interface TenantRef {
+  /** Khoá doanh nghiệp. */
+  tenantId: number;
+  /** Mã doanh nghiệp. */
+  tenantCode: string;
+  /** Tên doanh nghiệp. */
+  tenantName: string;
+}
+
+/** Doanh nghiệp khởi tạo lỗi. */
+export interface ProvisionFailedAlert extends TenantRef {
+  /** Lỗi khởi tạo; `null` khi máy chủ không ghi. */
+  error: string | null;
+}
+
+/** Một hạn mức đã chạm ngưỡng cảnh báo hoặc đã vượt. */
+export interface QuotaAlertItem {
+  /** Hạn mức. */
+  key: QuotaKey;
+  /** Mức đang dùng. */
+  used: number;
+  /** Hạn mức của gói. */
+  limit: number;
+}
+
+/** Doanh nghiệp đã vượt hoặc sắp chạm hạn mức (từ 90 %). */
+export interface OverQuotaAlert extends TenantRef {
+  /** `EXCEEDED` = vượt ít nhất một hạn mức · `NEAR` = có hạn mức từ 90 % tới 100 %. */
+  level: 'EXCEEDED' | 'NEAR';
+  /** Các hạn mức đã chạm ngưỡng, nặng nhất trước. */
+  items: QuotaAlertItem[];
+}
+
+/** Doanh nghiệp sắp hết hạn hợp đồng. */
+export interface ExpiringAlert extends TenantRef {
+  /** Ngày hết hạn, `yyyy-MM-dd`. */
+  expireDate: string;
+  /** Số ngày còn lại, 0 = hết hạn hôm nay. */
+  daysLeft: number;
+}
+
+/** Số doanh nghiệp đang dùng một gói. */
+export interface PackageTenantCount {
+  /** Khoá gói. */
+  packageId: number;
+  /** Tên gói. */
+  packageName: string;
+  /** Số doanh nghiệp. */
+  count: number;
+}
+
+/** Một lựa chọn của ô lọc theo gói. */
+export interface PackageOption {
+  /** Khoá gói. */
+  id: number;
+  /** Tên gói. */
+  name: string;
+}
+
+/** Bảng điều khiển nền tảng của một kỳ. */
+export interface PlatformDashboard {
+  /** Tháng sớm nhất chọn được (tháng tạo doanh nghiệp đầu tiên), `yyyy-MM`; `null` khi chưa có doanh nghiệp nào. */
+  firstMonth: string | null;
+  /** Tổng số doanh nghiệp. */
+  tenantTotal: number;
+  /** Số doanh nghiệp tạo trong kỳ. */
+  newInPeriod: number;
+  /** Số doanh nghiệp theo từng trạng thái. */
+  byStatus: Record<TenantStatus, number>;
+  /** Doanh thu kỳ — chỉ cộng hoá đơn đã thu, theo ngày thu. */
+  revenue: number;
+  /** Doanh thu kỳ liền trước cùng độ dài, để tính mức tăng giảm. Trường bổ sung mà giao diện cần máy chủ trả thêm. */
+  previousRevenue: number;
+  /** Hoá đơn chưa thu (chờ thanh toán, đang xử lý, thất bại): số hoá đơn và tổng tiền. */
+  outstanding: { count: number; amount: number };
+  /** Số doanh nghiệp theo gói đang dùng — biểu đồ tròn. Trường bổ sung mà giao diện cần máy chủ trả thêm. */
+  tenantsByPackage: PackageTenantCount[];
+  /** Ba danh sách cảnh báo — luôn phản ánh hiện tại, không đổi theo kỳ. */
+  alerts: {
+    /** Khởi tạo lỗi. */
+    provisionFailed: ProvisionFailedAlert[];
+    /** Vượt hoặc sắp chạm hạn mức, vượt trước. */
+    overQuota: OverQuotaAlert[];
+    /** Hết hạn trong 30 ngày tới, gần hạn trước. */
+    expiringSoon: ExpiringAlert[];
+  };
+}
+
+/** Bộ lọc báo cáo doanh thu. */
+export interface RevenueQuery {
+  /** Ngày đầu, `yyyy-MM-dd`. */
+  from: string;
+  /** Ngày cuối, `yyyy-MM-dd`. */
+  to: string;
+  /** Chỉ các gói này; rỗng = mọi gói. */
+  packageId?: number[];
+  /** Thu bảng hoá đơn chưa thu về một tháng `yyyy-MM` (nhấp một cột); bỏ trống = cả khoảng. */
+  month?: string;
+}
+
+/** Doanh thu của một tháng. */
+export interface RevenueMonth {
+  /** Tháng, `yyyy-MM`. */
+  month: string;
+  /** Tổng tiền đã thu trong tháng. */
+  amount: number;
+  /** Số hoá đơn đã thu trong tháng. */
+  count: number;
+}
+
+/** Doanh thu của một gói. */
+export interface RevenuePackage {
+  /** Khoá gói. */
+  packageId: number;
+  /** Tên gói. */
+  packageName: string;
+  /** Tổng tiền đã thu. */
+  amount: number;
+  /** Số hoá đơn đã thu. */
+  count: number;
+}
+
+/** Một hoá đơn chưa thu. */
+export interface UnpaidInvoiceRow {
+  /** Khoá hoá đơn. */
+  invoiceId: number;
+  /** Số hoá đơn. */
+  invoiceNo: string;
+  /** Doanh nghiệp. */
+  tenantName: string;
+  /** Số tiền. */
+  amount: number;
+  /** Hạn thanh toán, `yyyy-MM-dd`. */
+  dueDate: string;
+  /** Số ngày đã quá hạn; 0 khi còn hạn. */
+  overdueDays: number;
+  /** Trạng thái hoá đơn. */
+  status: InvoiceStatus;
+}
+
+/** Báo cáo doanh thu. */
+export interface RevenueReport {
+  /** Bốn số tổng hợp; `paidCount`, `overdueCount` là hai trường bổ sung giao diện cần. */
+  summary: {
+    /** Tổng doanh thu — chỉ hoá đơn đã thu. */
+    collected: number;
+    /** Số hoá đơn đã thu. */
+    paidCount: number;
+    /** Tổng tiền chưa thu. */
+    outstanding: number;
+    /** Số hoá đơn chưa thu đã quá hạn. */
+    overdueCount: number;
+    /** Tổng số hoá đơn (đã thu và chưa thu) trong khoảng. */
+    invoiceCount: number;
+  };
+  /** Doanh thu từng tháng của khoảng, đủ mọi tháng (tháng không thu được gì = 0). */
+  byMonth: RevenueMonth[];
+  /** Doanh thu theo gói, nhiều nhất trước. */
+  byPackage: RevenuePackage[];
+  /** Hoá đơn chưa thu, quá hạn lâu nhất trước. */
+  unpaidInvoices: UnpaidInvoiceRow[];
+  /** Mọi gói (cả gói ngừng bán) cho ô lọc theo gói. Trường bổ sung mà giao diện cần máy chủ trả thêm. */
+  packages: PackageOption[];
+}

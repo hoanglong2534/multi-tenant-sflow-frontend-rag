@@ -1,0 +1,14 @@
+# Môi trường ảo, bí mật, dữ liệu chạy và bộ đệm công cụ của rag-service
+.venv/
+.env
+data/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.import_linter_cache/
+.coverage
+htmlcov/
+# Tệp tài liệu kiểm thử sinh từ nguồn — chạy lại script để có
+tests/fixtures/rag/build/

@@ -1,0 +1,21 @@
+/* Luật bố cục chung (mọi khổ màn) mà tham số của antd không làm được. Mỗi lớp ghi rõ thành phần nào gắn nó.
+ * Luật riêng cho điện thoại nằm ở responsive.css. */
+
+/* Menu thanh bên (components/layout/Sidebar.tsx): antd giữ mỗi mục một dòng, cao cố định 40 px và cắt chữ thừa thành "…"
+ * — tên màn dài như "Mức dùng trợ lý và hạn mức tri thức" không đọc hết được. Cho nhãn xuống dòng, mục cao theo chữ,
+ * vẫn ít nhất 40 px để danh sách mục ngắn trông như cũ. Bộ chọn hai lớp đủ mạnh hơn luật của antd (antd bọc lớp băm trong
+ * `:where()`, không cộng độ ưu tiên). */
+.sflow-sidebar-menu.ant-menu-inline .ant-menu-item,
+.sflow-sidebar-menu.ant-menu-inline .ant-menu-submenu-title {
+  height: auto;
+  min-height: 40px;
+  padding-block: 9px;
+  line-height: 1.4;
+}
+
+.sflow-sidebar-menu .ant-menu-title-content {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}

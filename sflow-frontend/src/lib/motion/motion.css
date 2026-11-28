@@ -1,0 +1,590 @@
+/*
+ * CSS chuyển động dùng chung — chỉ những gì CSS-in-JS của antd không viết được (pseudo-element, @supports,
+ * ::view-transition-*). KHÔNG viết con số nào ở đây:
+ *   --motion-micro | --motion-ui | --motion-reveal | --motion-page · --motion-ease-out | --motion-ease-in-out ·
+ *   --motion-distance-enter | --motion-distance-micro | --motion-distance-lift · --motion-stagger-step | --motion-stagger-max
+ *                                                       ← lib/motion/core/cssVariables.ts (từ lib/motion/tokens.ts)
+ *   --sflow-surface | --sflow-surface-glass | --sflow-shadow-raised ·
+ *   --sflow-accent | --sflow-accent-soft (màu chủ đạo của doanh nghiệp)                ← lib/theme/cssVariables.ts
+ * <html data-motion="full|reduce"> do lib/motion/core/preferences.ts ghi — nguồn duy nhất cho giảm chuyển động.
+ * Chỉ animate transform, opacity, clip-path — riêng vẽ nét SVG dời stroke-dashoffset (mục "Vẽ nét").
+ */
+
+@keyframes sflow-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-distance-enter));
+  }
+}
+
+@keyframes sflow-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sflow-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes sflow-show {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sflow-hide {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ─── Hiệu ứng chuyển màn ───────────────────────────────────────────────────────────────────────────────
+ * Có View Transitions: cả trang mờ chéo rất nhanh (thanh bên giống hệt nên không thấy đổi); vùng nội dung
+ * có ảnh riêng — màn cũ mờ đi, màn mới trồi lên; thanh trên có ảnh riêng, vẽ trên vùng nội dung và đứng yên.
+ * Nhóm nội dung không nội suy vị trí: nếu không, cuộn dở 2000 px rồi chuyển màn thì nội dung trượt cả 2000 px. */
+.sflow-vt-content {
+  view-transition-name: sflow-content;
+}
+
+.sflow-vt-topbar {
+  view-transition-name: sflow-topbar;
+}
+
+::view-transition-old(root) {
+  animation: sflow-fade-out var(--motion-micro) var(--motion-ease-in-out) both;
+}
+
+::view-transition-new(root) {
+  animation: sflow-fade-in var(--motion-ui) var(--motion-ease-out) both;
+}
+
+::view-transition-group(sflow-content) {
+  animation: none;
+}
+
+::view-transition-old(sflow-content) {
+  animation: sflow-fade-out var(--motion-micro) var(--motion-ease-in-out) both;
+}
+
+::view-transition-new(sflow-content) {
+  animation: sflow-rise-in var(--motion-ui) var(--motion-ease-out) both;
+}
+
+::view-transition-group(sflow-topbar),
+::view-transition-old(sflow-topbar),
+::view-transition-new(sflow-topbar) {
+  animation: none;
+}
+
+/* Phần tử chung danh sách → chi tiết: tên vừa bấm trong dòng (tên do lib/motion/core/viewTransition.ts đặt) bay tới phần tử
+ * `data-shared-target` của màn mới — thường là tên trong tiêu đề trang chi tiết. Nhịp `page` (dài hơn chuyển màn thường) để mắt
+ * kịp theo. Thuộc tính data-vt-shared chỉ có trong lần chuyển màn đó, nên tên không bám lại ở màn chi tiết sau khi chuyển xong. */
+:root[data-vt-shared] [data-shared-target] {
+  view-transition-name: sflow-shared;
+}
+
+::view-transition-group(sflow-shared) {
+  animation-duration: var(--motion-page);
+  animation-timing-function: var(--motion-ease-in-out);
+}
+
+::view-transition-old(sflow-shared),
+::view-transition-new(sflow-shared) {
+  animation-duration: var(--motion-page);
+  animation-timing-function: var(--motion-ease-in-out);
+}
+
+/* Không có View Transitions (hoặc màn mới được đưa tới bằng chuyển hướng, nút Quay lại): màn vừa gắn tự trồi lên.
+ * Lớp .sflow-page-enter do components/motion/PageEnter.tsx gắn — không gắn cho màn hiện ra qua View Transition,
+ * và gỡ khi hoạt cảnh xong. KHÔNG điều kiện theo data-vt-active ở đây: gỡ cờ đó sẽ làm hoạt cảnh chạy lại từ đầu.
+ * Hoạt cảnh luôn kết thúc ở trạng thái hiện đủ, nên nội dung không bao giờ bị kẹt ẩn.
+ * `backwards`, KHÔNG `both`: chạy xong thì không để lại transform nào. Để lại (dù là ma trận đơn vị) sẽ biến khối này
+ * thành khối chứa của mọi phần tử position: fixed bên trong màn — nút nổi, thanh nút dính đáy sẽ bị đặt sai chỗ. */
+:root[data-motion='full'] .sflow-page-enter {
+  animation: sflow-rise-in var(--motion-ui) var(--motion-ease-out) backwards;
+}
+
+:root[data-motion='reduce'] .sflow-page-enter {
+  animation: sflow-fade-in var(--motion-micro) linear backwards;
+}
+
+/* Tiêu đề trang nhận focus sau khi chuyển màn — chỉ vẽ vòng focus khi người dùng đi bằng bàn phím */
+[data-page-title]:focus:not(:focus-visible) {
+  outline: none;
+}
+
+/* ─── Tiêu đề tách từ ──────────────────────────────────────────────────────────────────────────────
+ * Mỗi từ (components/motion/SplitText.tsx) nằm trong một mặt nạ cắt phần tràn, và trượt lên từ dưới mặt nạ; từ sau trễ
+ * hơn từ trước một nhịp lệch, tổng trễ không quá --motion-stagger-max dù câu dài.
+ * Mặt nạ chừa đệm trên và dưới cho dấu tiếng Việt (dấu mũ chồng dấu sắc trên chữ hoa như "Ấ", dấu nặng dưới chân chữ),
+ * rồi trừ lại bằng lề âm để dòng chữ không cao thêm. Đệm luôn có, kể cả khi không chạy, nên bố cục không đổi.
+ * Chỉ animate transform; `backwards` để chạy xong không còn transform nào bám lại. */
+@keyframes sflow-split-rise {
+  from {
+    transform: translateY(110%);
+  }
+}
+
+.sflow-split-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-block: 0.22em 0.12em;
+  margin-block: -0.22em -0.12em;
+}
+
+.sflow-split-word {
+  display: inline-block;
+}
+
+:root[data-motion='full'] .sflow-split-play {
+  animation: sflow-split-rise var(--motion-reveal) var(--motion-ease-out) backwards;
+  animation-delay: min(calc(var(--sflow-split-index) * var(--motion-stagger-step)), var(--motion-stagger-max));
+}
+
+/* Giảm chuyển động: cả câu chỉ mờ dần cùng lúc, không trượt, không trễ */
+:root[data-motion='reduce'] .sflow-split-play {
+  animation: sflow-fade-in var(--motion-micro) linear backwards;
+}
+
+/* ─── Vẽ nét ─────────────────────────────────────────────────────────────────────────────────────
+ * Đường SVG tự vẽ dần từ đầu tới cuối (dấu tích, minh hoạ, đường nối của sơ đồ quy trình, trạng thái rỗng).
+ * Đường phải mang thuộc tính pathLength="1": độ dài coi như 1, nên một nét đứt dài 1 + khoảng trống dài 1 là trọn đường; hoạt
+ * cảnh dời nét đứt từ 1 về 0 là vẽ dần. Đây là ngoại lệ của luật "chỉ animate transform, opacity, clip-path": chỉ tô lại vài
+ * đường SVG nhỏ, không đổi bố cục. Lúc không chạy, đường vẫn hiện đủ (nét dài 1 phủ kín đường).
+ * Đường thứ n (biến --sflow-draw-index, đếm từ 0) trễ n × hai nhịp lệch — hình nhiều đường (minh hoạ) vẽ lần lượt; danh sách dài
+ * (đường nối của sơ đồ) tự chặn thứ tự ở nơi gắn để tổng trễ không quá dài.
+ * Giảm chuyển động: cả hình chỉ mờ dần. */
+@keyframes sflow-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+.sflow-draw {
+  stroke-dasharray: 1 1;
+}
+
+:root[data-motion='full'] .sflow-draw-play .sflow-draw,
+:root[data-motion='full'] .sflow-draw.sflow-draw-play {
+  animation: sflow-draw var(--motion-reveal) var(--motion-ease-out) backwards;
+  animation-delay: calc(var(--sflow-draw-index, 0) * var(--motion-stagger-step) * 2);
+}
+
+/* Phần tô nền, chữ của hình hiện dần cùng lúc với nét */
+:root[data-motion='full'] .sflow-draw-play .sflow-draw-fade {
+  animation: sflow-fade-in var(--motion-reveal) var(--motion-ease-out) backwards;
+  animation-delay: calc(var(--sflow-draw-index, 0) * var(--motion-stagger-step) * 2);
+}
+
+:root[data-motion='reduce'] .sflow-draw-play {
+  animation: sflow-fade-in var(--motion-micro) linear backwards;
+}
+
+/* ─── Hé lộ bằng clip-path ──────────────────────────────────────────────────────────────────────────
+ * Khối hiện ra từ dưới lên sau một khung cắt (clip-path), phần bên trong phóng từ 1,2 về 1 rồi trôi nhẹ lên xuống đúng một lượt.
+ * Tổng thời gian dưới 5 giây và không lặp — không cần nút tạm dừng. Khung luôn kết thúc ở clip-path đầy đủ; `backwards` để
+ * chạy xong không còn gì bám lại. Lớp chạy do components/motion/ClipReveal.tsx gắn và gỡ khi xong.
+ * Giảm chuyển động: chỉ mờ dần, không cắt, không phóng. */
+@keyframes sflow-clip-in {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes sflow-clip-drift {
+  0% {
+    transform: scale(1.2);
+  }
+  25% {
+    transform: scale(1);
+  }
+  60% {
+    transform: translateY(calc(var(--motion-distance-micro) * -1));
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.sflow-clip-reveal-inner {
+  transform-origin: center bottom;
+}
+
+/* Trong lúc chạy, phần trong đang phóng to không tràn ra ngoài khối */
+.sflow-clip-reveal-play {
+  overflow: hidden;
+}
+
+:root[data-motion='full'] .sflow-clip-reveal-play {
+  animation: sflow-clip-in var(--motion-reveal) var(--motion-ease-out) backwards;
+}
+
+:root[data-motion='full'] .sflow-clip-reveal-play > .sflow-clip-reveal-inner {
+  animation: sflow-clip-drift calc(var(--motion-reveal) * 5) var(--motion-ease-out) backwards;
+}
+
+:root[data-motion='reduce'] .sflow-clip-reveal-play {
+  animation: sflow-fade-in var(--motion-micro) linear backwards;
+}
+
+/* Dòng thời gian (antd Timeline mang lớp .sflow-timeline-draw): đường dọc nối các mục là viền CSS, không phải đường SVG — "vẽ"
+ * bằng cách giãn từ 0 về đủ chiều cao theo trục dọc (transform), chấm của mục bật nhẹ; mục thứ n trễ theo --sflow-draw-index.
+ * Chữ của mục luôn hiện ngay. Hoạt cảnh chạy một lần khi dòng thời gian gắn — nạp lại dữ liệu không làm nó chạy lại. */
+@keyframes sflow-tail-draw {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+:root[data-motion='full'] .sflow-timeline-draw .ant-timeline-item-tail {
+  transform-origin: center top;
+  animation: sflow-tail-draw var(--motion-ui) var(--motion-ease-out) backwards;
+  animation-delay: calc(var(--sflow-draw-index, 0) * var(--motion-stagger-step) * 2 + var(--motion-micro));
+}
+
+:root[data-motion='full'] .sflow-timeline-draw .ant-timeline-item-head {
+  animation: sflow-pop var(--motion-ui) var(--motion-ease-out) backwards;
+  animation-delay: calc(var(--sflow-draw-index, 0) * var(--motion-stagger-step) * 2);
+}
+
+:root[data-motion='reduce'] .sflow-timeline-draw .ant-timeline-item-tail {
+  animation: sflow-fade-in var(--motion-micro) linear backwards;
+}
+
+/* ─── Thanh trên đổi nền khi cuộn ──────────────────────────────────────────────────────────────────
+ * Hai lớp nền: lớp đặc (::before) mờ đi, lớp kính mờ có bóng (::after) hiện lên — chỉ đổi opacity.
+ * Có scroll-driven animations: gắn thẳng vào vị trí cuộn của trang. Chưa có (Firefox bản chính thức):
+ * lib/motion/core/scrollFlag.ts gắn data-scrolled và CSS chuyển bằng transition.
+ * Không phụ thuộc giảm chuyển động: chỉ là đổi độ đậm của nền, không có gì dịch chuyển. */
+/* Phần tử mang .sflow-topbar phải tự có position + z-index (khung trang và trang demo đều sticky, z-index 10):
+ * nhờ đó hai lớp nền z-index -1 nằm dưới chữ của thanh trên.
+ * Làm mờ đặt trên CHÍNH thanh trên, tĩnh, không animate: đã thử trên Edge 13/10/2026 — backdrop-filter đặt ở lớp
+ * ::after bên trong một phần tử có z-index không nhìn thấy nội dung trang phía sau, chữ không bị mờ.
+ * Lúc chưa cuộn, lớp đặc ::before che kín nên không thấy lớp mờ. */
+.sflow-topbar {
+  backdrop-filter: blur(12px) saturate(1.4);
+}
+
+.sflow-topbar::before,
+.sflow-topbar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.sflow-topbar::before {
+  background: var(--sflow-surface);
+}
+
+.sflow-topbar::after {
+  background: var(--sflow-surface-glass);
+  box-shadow: var(--sflow-shadow-raised);
+  opacity: 0;
+}
+
+/* Người dùng tắt hiệu ứng trong suốt ở hệ điều hành: giữ bóng, bỏ kính */
+@media (prefers-reduced-transparency: reduce) {
+  .sflow-topbar {
+    backdrop-filter: none;
+  }
+
+  .sflow-topbar::after {
+    background: var(--sflow-surface);
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .sflow-topbar::before {
+    animation: sflow-hide linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 48px;
+  }
+
+  .sflow-topbar::after {
+    animation: sflow-show linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 48px;
+  }
+}
+
+@supports not (animation-timeline: scroll()) {
+  .sflow-topbar::before,
+  .sflow-topbar::after {
+    transition: opacity var(--motion-ui) var(--motion-ease-out);
+  }
+
+  .sflow-topbar[data-scrolled='true']::before {
+    opacity: 0;
+  }
+
+  .sflow-topbar[data-scrolled='true']::after {
+    opacity: 1;
+  }
+}
+
+/* ─── Màn chờ khởi động ─────────────────────────────────────────────────────────────────────────
+ * Lớp phủ hiện NGAY (không mờ dần vào): màn chờ có thể là thứ đầu tiên có chữ trên trang — cho nó đi lên từ
+ * opacity 0 thì trình duyệt không ghi nhận lần vẽ có nội dung (xem PageEnter.tsx). Rời đi thì mờ dần.
+ * Chữ thương hiệu trồi lên; dòng "Đang tải…" và thanh tiến trình đứng yên. */
+.sflow-boot {
+  transition: opacity var(--motion-ui) var(--motion-ease-out);
+}
+
+.sflow-boot[data-leaving='true'] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+:root[data-motion='full'] .sflow-boot-brand {
+  animation: sflow-rise-in var(--motion-reveal) var(--motion-ease-out) backwards;
+}
+
+:root[data-motion='reduce'] .sflow-boot-brand {
+  animation: sflow-fade-in var(--motion-micro) linear backwards;
+}
+
+/* Thanh tiến trình đổi bằng transform: scaleX — không đổi bề rộng */
+.sflow-boot-progress {
+  transform-origin: left center;
+  transition: transform var(--motion-ui) var(--motion-ease-out);
+}
+
+:root[data-motion='reduce'] .sflow-boot-progress {
+  transition: none;
+}
+
+/* Thanh tiến độ của antd vẫn trượt tới giá trị mới dù chuyển động của antd đã tắt (antd không đọc cờ đó cho thanh này) —
+ * giảm chuyển động thì mọi thanh đổi tức thì, như thanh của màn chờ khởi động */
+:root[data-motion='reduce'] .ant-progress-bg,
+:root[data-motion='reduce'] .ant-progress-success-bg,
+:root[data-motion='reduce'] .ant-progress-steps-item {
+  transition: none;
+}
+
+/* ─── Vòng chờ khởi tạo doanh nghiệp ───────────────────────────────────────────────────────────────────
+ * Một cung màu chủ đạo quay đều quanh chữ thương hiệu tới khi khởi tạo xong hoặc lỗi — là chỉ báo đang tải nên được lặp quá
+ * 5 giây; thanh phần trăm ngay bên dưới cho biết tiến độ thật. Câu tục ngữ đổi sang câu mới thì hiện dần.
+ * Giảm chuyển động: cung đứng yên, câu mới hiện tức thì. */
+@keyframes sflow-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+:root[data-motion='full'] .sflow-provision-arc {
+  animation: sflow-spin calc(var(--motion-ui) * 4) linear infinite;
+}
+
+:root[data-motion='full'] .sflow-quote-swap {
+  animation: sflow-fade-in var(--motion-reveal) var(--motion-ease-out) backwards;
+}
+
+/* ─── Chỉ báo "đang soạn câu trả lời" ở trang hỏi đáp ───────────────────────────────────────────────
+ * Ba chấm sáng lên lần lượt (chỉ đổi opacity), lặp tới khi câu trả lời về hoặc người hỏi bấm Dừng chờ — là chỉ báo đang
+ * tải nên được lặp quá 5 giây; đã có nút dừng. Giảm chuyển động: ba chấm đứng yên. */
+@keyframes sflow-typing-blink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
+  }
+}
+
+.sflow-typing-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.5;
+}
+
+:root[data-motion='full'] .sflow-typing-dot {
+  animation: sflow-typing-blink calc(var(--motion-ui) * 4) ease-in-out infinite;
+}
+
+:root[data-motion='full'] .sflow-typing-dot:nth-child(2) {
+  animation-delay: var(--motion-micro);
+}
+
+:root[data-motion='full'] .sflow-typing-dot:nth-child(3) {
+  animation-delay: calc(var(--motion-micro) * 2);
+}
+
+/* ─── Vi tương tác ───────────────────────────────────────────────────────────────────────────────────
+ * Phản hồi nhỏ khi rê chuột, nhấn, đi bằng bàn phím, nhập sai, làm xong. Rê chuột chỉ có tác dụng ở máy có chuột thật
+ * (`hover: hover` + `pointer: fine`) — màn cảm ứng không bị kẹt trạng thái rê. Mọi dịch chuyển chỉ chạy ở chế độ đầy đủ;
+ * giảm chuyển động thì chỉ còn đổi độ mờ. Màu chủ đạo của doanh nghiệp đến qua --sflow-accent, --sflow-accent-soft
+ * (lib/theme/cssVariables.ts, đổi theo doanh nghiệp). Chỉ animate transform, opacity. */
+
+/* Thẻ bấm được: nhấc lên một chút, lớp màu chủ đạo nhạt trượt vào từ trái, bóng hiện dần.
+ * Hai lớp nằm dưới chữ nhờ `isolation` + z-index âm — lớp gắn trên chính phần tử có nền của thẻ, nếu không nền che mất lớp. */
+.sflow-lift {
+  position: relative;
+  isolation: isolate;
+}
+
+:root[data-motion='full'] .sflow-lift {
+  transition: transform var(--motion-micro) var(--motion-ease-out);
+}
+
+.sflow-lift::before,
+.sflow-lift::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sflow-lift::before {
+  background: var(--sflow-accent-soft);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition:
+    transform var(--motion-ui) var(--motion-ease-out),
+    opacity var(--motion-micro) linear;
+}
+
+.sflow-lift::after {
+  box-shadow: var(--sflow-shadow-raised);
+  transition: opacity var(--motion-micro) linear;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root[data-motion='full'] .sflow-lift:hover {
+    transform: translateY(calc(var(--motion-distance-lift) * -1));
+  }
+
+  .sflow-lift:hover::before,
+  .sflow-lift:hover::after {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+/* Đi bằng bàn phím tới thẻ (hoặc tới nút bên trong thẻ) thì thẻ phản hồi như khi rê chuột */
+:root[data-motion='full'] .sflow-lift:is(:focus-visible, :has(:focus-visible)) {
+  transform: translateY(calc(var(--motion-distance-lift) * -1));
+}
+
+.sflow-lift:is(:focus-visible, :has(:focus-visible))::before,
+.sflow-lift:is(:focus-visible, :has(:focus-visible))::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+/* Giảm chuyển động: lớp màu không trượt, chỉ hiện dần */
+:root[data-motion='reduce'] .sflow-lift::before {
+  transform: none;
+  transition: opacity var(--motion-micro) linear;
+}
+
+/* Mũi tên trong nút chính dịch sang phải khi rê chuột hoặc đi bằng bàn phím tới nút */
+.sflow-btn-arrow {
+  transition: transform var(--motion-micro) var(--motion-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :root[data-motion='full'] :is(button, a):not(:disabled):hover .sflow-btn-arrow {
+    transform: translateX(var(--motion-distance-micro));
+  }
+}
+
+:root[data-motion='full'] :is(button, a):not(:disabled):focus-visible .sflow-btn-arrow {
+  transform: translateX(var(--motion-distance-micro));
+}
+
+/* Liên kết chữ: gạch chân chạy từ trái sang phải (giảm chuyển động: gạch chân hiện dần tại chỗ) */
+.sflow-link-underline {
+  position: relative;
+}
+
+.sflow-link-underline::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: -2px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--motion-ui) var(--motion-ease-out);
+  pointer-events: none;
+}
+
+:root[data-motion='reduce'] .sflow-link-underline::after {
+  transform: none;
+  opacity: 0;
+  transition: opacity var(--motion-micro) linear;
+}
+
+/* Gắn kèm :root[data-motion] để thắng luật ẩn gạch chân của chế độ giảm chuyển động ngay trên */
+@media (hover: hover) and (pointer: fine) {
+  :root[data-motion] .sflow-link-underline:hover::after {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+:root[data-motion] .sflow-link-underline:focus-visible::after {
+  transform: scaleX(1);
+  opacity: 1;
+}
+
+/* Vòng focus rõ cho thẻ và liên kết tự dựng — chỉ khi đi bằng bàn phím */
+.sflow-lift:focus-visible,
+.sflow-link-underline:focus-visible {
+  outline: 2px solid var(--sflow-accent);
+  outline-offset: 2px;
+}
+
+/* Nút biểu tượng ở thanh trên lún nhẹ khi nhấn. Chỉ thu nhỏ phần bên trong (biểu tượng, tên, ảnh đại diện); khung nút — vùng
+ * nhận cú bấm, chỗ bảng thả xuống bám vào — đứng yên trong lúc nhấn. */
+.sflow-press > * {
+  transition: transform var(--motion-micro) var(--motion-ease-out);
+}
+
+:root[data-motion='full'] .sflow-press:not(:disabled):active > * {
+  transform: scale(0.92);
+}
+
+/* Ô nhập sai rung một nhịp ngang: không viết ở đây — CSS không phân biệt được ô vừa bấm Gửi với ô đang gõ (antd đổi qua lại
+ * "đang kiểm" / "lỗi" sau mỗi phím), xem lib/motion/core/fieldErrorShake.ts. */
+
+/* Hộp báo thành công: biểu tượng bật nhẹ lên khi hộp hiện (giảm chuyển động: chỉ hiện dần) */
+@keyframes sflow-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+:root[data-motion='full'] .ant-alert-success .ant-alert-icon {
+  animation: sflow-pop var(--motion-ui) var(--motion-ease-out) backwards;
+}
+
+:root[data-motion='reduce'] .ant-alert-success .ant-alert-icon {
+  animation: sflow-fade-in var(--motion-micro) linear backwards;
+}

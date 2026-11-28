@@ -5,11 +5,11 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Tài liệu Sơ đồ thực thể và Sơ đồ lớp (Entity–Relationship and Class Diagrams) — DIA-MTA-01 |
-| **Phiên bản** | v1.0 |
-| **Ngày** | 07/10/2026 |
-| **Trạng thái** | Approved |
+| **Phiên bản** | v1.2 |
+| **Ngày** | 16/11/2026 |
+| **Trạng thái** | Draft |
 
-> **Phạm vi.** Hình vẽ của mô hình dữ liệu **41 bảng** — Master DB 10, Tenant DB 31 — ở dạng sơ đồ thực thể (ERD) và sơ đồ lớp, cùng sơ đồ lớp của cơ chế đa người thuê. Đặc tả từng cột, kiểu, ràng buộc và hành vi khi xoá của **74 khoá ngoại** ở `06-database-design.md` §3, §4; tài liệu này không lặp lại.
+> **Phạm vi.** Hình vẽ của mô hình dữ liệu **43 bảng** — Master DB 10, Tenant DB 33 — ở dạng sơ đồ thực thể (ERD) và sơ đồ lớp, cùng sơ đồ lớp của cơ chế đa người thuê. Đặc tả từng cột, kiểu, ràng buộc và hành vi khi xoá của **75 khoá ngoại** ở `06-database-design.md` §3, §4; tài liệu này không lặp lại.
 >
 > **Nguồn hình.** Mọi ERD và sơ đồ lớp thực thể (§2, §3.1 → §3.9) sinh tự động từ cùng tệp đặc tả với `06` (`docs/tools/db06/dbspec.py`) bằng `docs/tools/diagrams/build_diagrams.py`, nên **khớp 100%** với DDL đã chạy. Ảnh SVG và PNG để in nằm ở `docs/diagrams/`.
 
@@ -31,7 +31,7 @@
 | Khoá trên ERD | `PK` khoá chính · `FK` khoá ngoại · `UK` duy nhất một cột. UNIQUE nhiều cột ở `06` §3 |
 | Bản số trên ERD | Ký pháp chân chim: `\|\|` đúng một · `\|o` không hoặc một · `o{` không hoặc nhiều. Nhãn trên đường là tên cột khoá ngoại |
 | Bản số trên sơ đồ lớp | `1` · `0..1` · `0..*`. Đầu bảng cha là `0..1` khi cột khoá ngoại cho phép rỗng; đầu bảng con là `0..1` khi cột khoá ngoại có ràng buộc duy nhất |
-| Kiểu trên sơ đồ lớp | `BIGINT` → `Long` · `INT`, `TINYINT` → `Integer` · `VARCHAR`, `CHAR`, `TEXT` → `String` · `BOOLEAN` → `Boolean` · `DECIMAL` → `BigDecimal` · `DATE` → `LocalDate` · `DATETIME` → `Instant` *(mốc UTC, `03` §3.10)* · cột có `CHECK … IN (…)` → kiểu liệt kê cùng tên ở `02` §9.1 |
+| Kiểu trên sơ đồ lớp | `BIGINT` → `Long` · `INTEGER`, `SMALLINT` → `Integer` · `VARCHAR`, `CHAR`, `TEXT`, `JSONB` → `String` · `BOOLEAN` → `Boolean` · `NUMERIC` → `BigDecimal` · `DATE` → `LocalDate` · `TIMESTAMPTZ` → `Instant` *(mốc UTC)* · `VECTOR(768)` → `PGvector` *(thư viện `pgvector-java`)* · cột có `CHECK … IN (…)` → kiểu liệt kê cùng tên ở `02` §9.1. Cột sinh kiểu `TSVECTOR` chỉ phục vụ tìm từ khoá trong cơ sở dữ liệu, không ánh xạ vào lớp |
 | Khoá ngoại trên sơ đồ lớp | Không liệt kê thành thuộc tính; vẽ thành liên kết, tên vai trò là tên cột bỏ hậu tố `_id` |
 
 ---
@@ -49,20 +49,22 @@ erDiagram
         varchar package_code UK
         varchar package_name
         varchar description
-        int max_users
-        int max_departments
-        int storage_limit_gb
-        int max_form_templates
-        int max_tickets_per_month
-        int max_ai_calls_per_month
-        varchar features_json
-        int cpu_limit_cores
-        int ram_limit_mb
-        decimal price
-        int duration_months
+        integer max_users
+        integer max_departments
+        integer storage_limit_gb
+        integer max_form_templates
+        integer max_tickets_per_month
+        integer max_ai_calls_per_month
+        integer max_knowledge_chunks
+        jsonb features_json
+        integer cpu_limit_cores
+        integer cpu_limit_millicores
+        integer ram_limit_mb
+        numeric price
+        integer duration_months
         boolean is_active
-        datetime created_at
-        datetime updated_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     tenants {
         bigint id PK
@@ -73,9 +75,9 @@ erDiagram
         varchar admin_email
         varchar phone
         varchar address
-        varchar db_host
-        int db_port
-        varchar db_name UK
+        varchar db_host UK
+        integer db_port
+        varchar db_name
         varchar db_user
         varchar db_password_encrypted
         varchar schema_version
@@ -84,9 +86,9 @@ erDiagram
         varchar provision_error
         date effective_date
         date expire_date
-        datetime terminated_at
-        datetime created_at
-        datetime updated_at
+        timestamptz terminated_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     tenant_subscriptions {
         bigint id PK
@@ -94,51 +96,52 @@ erDiagram
         bigint package_id FK
         date start_date
         date end_date
-        decimal price
+        numeric price
         varchar status
         varchar note
-        datetime created_at
-        datetime updated_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     invoices {
         bigint id PK
         bigint subscription_id FK
         bigint tenant_id FK
         varchar invoice_no UK
-        decimal amount
+        numeric amount
         date issue_date
         date due_date
         varchar status
-        datetime paid_at
-        datetime created_at
-        datetime updated_at
+        timestamptz paid_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     payment_transactions {
         bigint id PK
         bigint invoice_id FK
         varchar txn_ref UK
         varchar gateway_txn_no
-        decimal amount
+        numeric amount
         varchar bank_code
         varchar response_code
         varchar status
         text raw_response
-        datetime pay_date
-        datetime created_at
-        datetime updated_at
+        timestamptz pay_date
+        timestamptz created_at
+        timestamptz updated_at
     }
     tenant_usages {
         bigint id PK
         bigint tenant_id FK
         char period_month
-        int user_count
-        int department_count
+        integer user_count
+        integer department_count
         bigint storage_used_mb
-        int form_template_count
-        int ticket_count
-        int ai_call_count
-        datetime created_at
-        datetime updated_at
+        integer form_template_count
+        integer ticket_count
+        integer ai_call_count
+        integer knowledge_chunk_count
+        timestamptz created_at
+        timestamptz updated_at
     }
     service_packages ||--o{ tenants : "package_id"
     tenants ||--o{ tenant_subscriptions : "tenant_id"
@@ -167,13 +170,13 @@ erDiagram
         varchar email UK
         varchar status
         char reset_token_hash
-        datetime reset_token_expiry
-        int failed_login_attempts
-        datetime locked_until
-        datetime last_login_at
+        timestamptz reset_token_expiry
+        integer failed_login_attempts
+        timestamptz locked_until
+        timestamptz last_login_at
         boolean must_change_password
-        datetime created_at
-        datetime updated_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     system_audit_logs {
         bigint id PK
@@ -184,7 +187,7 @@ erDiagram
         varchar target_id
         text detail
         varchar ip_address
-        datetime created_at
+        timestamptz created_at
     }
     tenant_schema_upgrades {
         bigint id PK
@@ -196,12 +199,12 @@ erDiagram
         varchar status
         varchar failed_script
         varchar error_message
-        datetime started_at
-        datetime finished_at
-        int duration_ms
+        timestamptz started_at
+        timestamptz finished_at
+        integer duration_ms
         bigint triggered_by_admin_id FK
-        datetime created_at
-        datetime updated_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     tenant_backups {
         bigint id PK
@@ -213,14 +216,14 @@ erDiagram
         bigint file_size_bytes
         char checksum_sha256
         varchar schema_version
-        datetime offsite_uploaded_at
+        timestamptz offsite_uploaded_at
         varchar error_message
-        datetime started_at
-        datetime finished_at
-        datetime purged_at
+        timestamptz started_at
+        timestamptz finished_at
+        timestamptz purged_at
         bigint created_by_admin_id FK
-        datetime created_at
-        datetime updated_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     system_admins |o--o{ system_audit_logs : "actor_admin_id"
     tenants |o--o{ system_audit_logs : "tenant_id"
@@ -241,10 +244,10 @@ erDiagram
     org_levels {
         bigint id PK
         varchar level_name
-        tinyint level_order UK
+        smallint level_order UK
         varchar description
-        datetime created_at
-        datetime updated_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     departments {
         bigint id PK
@@ -255,18 +258,18 @@ erDiagram
         bigint parent_id FK
         bigint manager_id FK
         bigint deputy_manager_id FK
-        datetime created_at
-        datetime updated_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     positions {
         bigint id PK
         varchar position_code UK
         varchar position_name
-        int rank_level
+        integer rank_level
         bigint department_id FK
         varchar description
-        datetime created_at
-        datetime updated_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     users {
         bigint id PK
@@ -284,25 +287,25 @@ erDiagram
         varchar language
         boolean must_change_password
         char reset_token_hash
-        datetime reset_token_expiry
-        int failed_login_attempts
-        datetime locked_until
-        datetime last_login_at
-        datetime privacy_notice_ack_at
-        datetime deleted_at
-        datetime created_at
-        datetime updated_at
+        timestamptz reset_token_expiry
+        integer failed_login_attempts
+        timestamptz locked_until
+        timestamptz last_login_at
+        timestamptz privacy_notice_ack_at
+        timestamptz deleted_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     tenant_settings {
         bigint id PK
-        tinyint singleton_key UK
+        smallint singleton_key UK
         varchar logo_url
         char primary_color
         varchar display_name
         varchar llm_api_key_encrypted
         varchar default_language
-        datetime created_at
-        datetime updated_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     org_levels ||--o{ departments : "level_id"
     departments |o--o{ departments : "parent_id"
@@ -330,33 +333,33 @@ erDiagram
         varchar role_name
         varchar description
         boolean is_system
-        datetime created_at
-        datetime updated_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     permissions {
         bigint id PK
         varchar perm_code UK
         varchar perm_name
         varchar module
-        datetime created_at
+        timestamptz created_at
     }
     role_permissions {
         bigint id PK
         bigint role_id FK
         bigint permission_id FK
-        datetime created_at
+        timestamptz created_at
     }
     user_roles {
         bigint id PK
         bigint user_id FK
         bigint role_id FK
-        datetime assigned_at
+        timestamptz assigned_at
     }
     position_roles {
         bigint id PK
         bigint position_id FK
         bigint role_id FK
-        datetime created_at
+        timestamptz created_at
     }
     roles ||--o{ role_permissions : "role_id"
     permissions ||--o{ role_permissions : "permission_id"
@@ -380,9 +383,9 @@ erDiagram
         varchar category_name
         varchar description
         varchar icon
-        int order_index
-        datetime created_at
-        datetime updated_at
+        integer order_index
+        timestamptz created_at
+        timestamptz updated_at
     }
     form_templates {
         bigint id PK
@@ -391,15 +394,15 @@ erDiagram
         varchar description
         bigint category_id FK
         varchar form_type
-        int version
+        integer version
         bigint workflow_id FK
         varchar status
-        datetime archived_at
+        timestamptz archived_at
         varchar archive_reason
         varchar published_form_code
         bigint created_by FK
-        datetime created_at
-        datetime updated_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     form_fields {
         bigint id PK
@@ -407,28 +410,28 @@ erDiagram
         varchar field_key
         varchar field_label
         varchar field_type
-        int order_index
+        integer order_index
         varchar options
         varchar default_value
         varchar placeholder
         varchar help_text
-        datetime created_at
-        datetime updated_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     validation_rules {
         bigint id PK
         bigint field_id FK, UK
         boolean is_required
-        int min_length
-        int max_length
-        decimal min_value
-        decimal max_value
+        integer min_length
+        integer max_length
+        numeric min_value
+        numeric max_value
         varchar custom_pattern
         varchar allowed_extensions
-        int max_size_mb
+        integer max_size_mb
         varchar error_message
-        datetime created_at
-        datetime updated_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     form_categories |o--o{ form_templates : "category_id"
     workflows |o--o{ form_templates : "workflow_id"
@@ -453,27 +456,27 @@ erDiagram
         varchar description
         varchar status
         bigint created_by FK
-        datetime created_at
-        datetime updated_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     workflow_steps {
         bigint id PK
         bigint workflow_id FK
-        int step_order
+        integer step_order
         varchar step_code
         varchar step_name
         varchar step_type
         varchar approver_type
         bigint approver_user_id FK
         bigint approver_role_id FK
-        int approver_rank_level
+        integer approver_rank_level
         bigint handling_department_id FK
         varchar assignment_rule_type
         bigint last_assigned_user_id FK
         bigint fallback_user_id FK
-        int sla_hours
-        datetime created_at
-        datetime updated_at
+        integer sla_hours
+        timestamptz created_at
+        timestamptz updated_at
     }
     workflow_step_conditions {
         bigint id PK
@@ -482,9 +485,9 @@ erDiagram
         varchar operator
         varchar value
         varchar logic_operator
-        int order_index
-        datetime created_at
-        datetime updated_at
+        integer order_index
+        timestamptz created_at
+        timestamptz updated_at
     }
     users ||--o{ workflows : "created_by"
     workflows ||--o{ workflow_steps : "workflow_id"
@@ -516,19 +519,19 @@ erDiagram
         bigint creator_user_id FK
         varchar status
         varchar priority
-        int submission_round
-        tinyint revision_count
-        datetime due_date
-        int version
-        datetime submitted_at
-        datetime completed_at
-        datetime created_at
-        datetime updated_at
+        integer submission_round
+        smallint revision_count
+        timestamptz due_date
+        integer version
+        timestamptz submitted_at
+        timestamptz completed_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     ticket_steps {
         bigint id PK
         bigint ticket_id FK
-        int step_no
+        integer step_no
         bigint workflow_step_id FK
         varchar step_name
         varchar step_type
@@ -538,19 +541,19 @@ erDiagram
         varchar created_from
         bigint created_by_user_id FK
         varchar status
-        datetime due_date
-        datetime started_at
-        datetime completed_at
-        datetime created_at
-        datetime updated_at
+        timestamptz due_date
+        timestamptz started_at
+        timestamptz completed_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     ticket_field_values {
         bigint id PK
         bigint ticket_id FK
         bigint field_id FK
         text field_value
-        datetime created_at
-        datetime updated_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     ticket_attachments {
         bigint id PK
@@ -561,7 +564,7 @@ erDiagram
         varchar file_type
         bigint file_size
         bigint uploaded_by FK
-        datetime uploaded_at
+        timestamptz uploaded_at
     }
     form_templates ||--o{ tickets : "form_id"
     workflows |o--o{ tickets : "workflow_id"
@@ -583,9 +586,9 @@ erDiagram
 - `tickets.form_id` trỏ thẳng vào **bản ghi phiên bản** của mẫu đơn — **không có cột** `form_version`.
 - `ticket_steps.workflow_step_id` rỗng khi bước do chuyển tiếp thủ công sinh ra.
 
-## 2.8. Tenant DB — Nhật ký phê duyệt, đề nghị, uỷ quyền, thông báo (7 bảng)
+## 2.8. Tenant DB — Nhật ký phê duyệt, uỷ quyền, thông báo (5 bảng)
 
-`ticket_approval_logs` · `ticket_transfer_requests` · `ticket_cancel_requests` · `approval_delegations` · `notifications` · `tenant_audit_logs` · `code_sequences`
+`ticket_approval_logs` · `approval_delegations` · `notifications` · `tenant_audit_logs` · `code_sequences`
 
 ```mermaid
 erDiagram
@@ -594,40 +597,12 @@ erDiagram
         bigint id PK
         bigint ticket_id FK
         bigint ticket_step_id FK
-        int submission_round
+        integer submission_round
         bigint actor_user_id FK
         bigint on_behalf_of_user_id FK
         varchar action
         text comment
-        datetime action_date
-    }
-    ticket_transfer_requests {
-        bigint id PK
-        bigint ticket_step_id FK
-        bigint requester_user_id FK
-        bigint proposed_user_id FK
-        varchar reason
-        varchar status
-        bigint decided_by_user_id FK
-        bigint assigned_user_id FK
-        varchar decision_note
-        datetime decided_at
-        bigint pending_step_id
-        datetime created_at
-        datetime updated_at
-    }
-    ticket_cancel_requests {
-        bigint id PK
-        bigint ticket_id FK
-        bigint requester_user_id FK
-        varchar reason
-        varchar status
-        bigint decided_by_user_id FK
-        varchar decision_note
-        datetime decided_at
-        bigint pending_ticket_id
-        datetime created_at
-        datetime updated_at
+        timestamptz action_date
     }
     approval_delegations {
         bigint id PK
@@ -637,8 +612,8 @@ erDiagram
         date to_date
         varchar reason
         boolean is_active
-        datetime created_at
-        datetime updated_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     notifications {
         bigint id PK
@@ -650,8 +625,8 @@ erDiagram
         varchar link
         boolean is_read
         boolean email_sent
-        datetime created_at
-        datetime updated_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     tenant_audit_logs {
         bigint id PK
@@ -661,40 +636,31 @@ erDiagram
         varchar target_id
         text detail
         varchar ip_address
-        datetime created_at
+        timestamptz created_at
     }
     code_sequences {
         bigint id PK
         varchar seq_key UK
-        int last_number
-        datetime created_at
-        datetime updated_at
+        integer last_number
+        timestamptz created_at
+        timestamptz updated_at
     }
     tickets ||--o{ ticket_approval_logs : "ticket_id"
     ticket_steps |o--o{ ticket_approval_logs : "ticket_step_id"
     users ||--o{ ticket_approval_logs : "actor_user_id"
     users |o--o{ ticket_approval_logs : "on_behalf_of_user_id"
-    ticket_steps ||--o{ ticket_transfer_requests : "ticket_step_id"
-    users ||--o{ ticket_transfer_requests : "requester_user_id"
-    users |o--o{ ticket_transfer_requests : "proposed_user_id"
-    users |o--o{ ticket_transfer_requests : "decided_by_user_id"
-    users |o--o{ ticket_transfer_requests : "assigned_user_id"
-    tickets ||--o{ ticket_cancel_requests : "ticket_id"
-    users ||--o{ ticket_cancel_requests : "requester_user_id"
-    users |o--o{ ticket_cancel_requests : "decided_by_user_id"
     users ||--o{ approval_delegations : "from_user_id"
     users ||--o{ approval_delegations : "to_user_id"
     users ||--o{ notifications : "user_id"
     users |o--o{ tenant_audit_logs : "actor_user_id"
 ```
 
-- Tối đa **một** đề nghị chuyển việc đang chờ mỗi bước và **một** đề nghị huỷ đang chờ mỗi đơn — ép bằng UNIQUE trên cột sinh (`06` §3).
 - `ticket_approval_logs` ghi mọi hành động trên đơn; `on_behalf_of_user_id` có giá trị khi người thực hiện xử lý thay theo uỷ quyền. Bảng chỉ ghi thêm, không sửa (`BR-52`).
 - `code_sequences` **không có khoá ngoại nào**: khoá là chuỗi `<FORM_CODE>-<yyyyMM>`, không trỏ vào `form_templates`.
 
-## 2.9. Tenant DB — Trợ lý ảo (3 bảng)
+## 2.9. Tenant DB — Trợ lý ảo (7 bảng)
 
-`knowledge_documents` · `chat_sessions` · `chat_messages`
+`knowledge_documents` · `knowledge_files` · `knowledge_chunks` · `knowledge_index_runs` · `chat_sessions` · `chat_messages` · `llm_usage_logs`
 
 ```mermaid
 erDiagram
@@ -702,47 +668,123 @@ erDiagram
         bigint id PK
         varchar doc_name
         varchar description
-        varchar file_url
-        varchar file_type
-        bigint file_size
         varchar scope_type
         bigint scope_dept_id FK
         bigint scope_role_id FK
         varchar status
-        int chunk_count
-        varchar vector_collection
-        datetime indexed_at
-        varchar error_message
+        bigint active_file_id FK
+        integer chunk_count
+        timestamptz indexed_at
         bigint uploaded_by FK
-        datetime created_at
-        datetime updated_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    knowledge_files {
+        bigint id PK
+        bigint document_id FK
+        integer generation
+        varchar file_name
+        varchar file_url
+        varchar file_type
+        bigint file_size
+        integer page_count
+        char content_hash
+        varchar status
+        varchar current_stage
+        smallint attempt_count
+        timestamptz next_attempt_at
+        timestamptz claimed_at
+        varchar failure_reason
+        varchar error_detail
+        varchar index_version
+        integer chunk_count
+        timestamptz activated_at
+        bigint pending_document_id
+        bigint uploaded_by FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    knowledge_chunks {
+        bigint id PK
+        bigint file_id FK
+        integer seq
+        varchar section_path
+        integer page_from
+        integer page_to
+        text content
+        boolean flagged
+        vector embedding
+        varchar embedding_model
+        tsvector search_text
+        timestamptz created_at
+    }
+    knowledge_index_runs {
+        bigint id PK
+        bigint file_id FK
+        smallint attempt_no
+        timestamptz started_at
+        timestamptz finished_at
+        varchar stopped_stage
+        varchar result
+        varchar reason
+        timestamptz created_at
     }
     chat_sessions {
         bigint id PK
         bigint user_id FK
         varchar title
-        datetime created_at
-        datetime updated_at
+        timestamptz created_at
+        timestamptz updated_at
     }
     chat_messages {
         bigint id PK
         bigint session_id FK
         varchar sender_type
         text content
-        text sources
+        jsonb sources
+        varchar answer_kind
+        varchar message_code
+        bigint reply_to_message_id FK
         varchar function_called
+        jsonb ticket_refs
         varchar rating
-        datetime created_at
-        datetime updated_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    llm_usage_logs {
+        bigint id PK
+        varchar operation
+        varchar model
+        varchar key_source
+        bigint user_id FK
+        bigint chat_message_id FK
+        bigint file_id FK
+        integer input_tokens
+        integer output_tokens
+        integer latency_ms
+        varchar result
+        timestamptz created_at
     }
     departments |o--o{ knowledge_documents : "scope_dept_id"
     roles |o--o{ knowledge_documents : "scope_role_id"
+    knowledge_files |o--o{ knowledge_documents : "active_file_id"
     users ||--o{ knowledge_documents : "uploaded_by"
+    knowledge_documents ||--o{ knowledge_files : "document_id"
+    users ||--o{ knowledge_files : "uploaded_by"
+    knowledge_files ||--o{ knowledge_chunks : "file_id"
+    knowledge_files ||--o{ knowledge_index_runs : "file_id"
     users ||--o{ chat_sessions : "user_id"
     chat_sessions ||--o{ chat_messages : "session_id"
+    chat_messages |o--o{ chat_messages : "reply_to_message_id"
+    users |o--o{ llm_usage_logs : "user_id"
+    chat_messages |o--o{ llm_usage_logs : "chat_message_id"
+    knowledge_files |o--o{ llm_usage_logs : "file_id"
 ```
 
-- **Không có quan hệ** giữa `knowledge_documents` và `chat_sessions`: nguồn trích dẫn của câu trả lời ghi dạng JSON ở `chat_messages.sources` (BR-79).
+- **Tài liệu và thế hệ tệp tách hai bảng.** `knowledge_documents` giữ tên, phạm vi đọc và `active_file_id` trỏ thế hệ tệp đang dùng; mỗi lần tải lên hoặc thay tệp sinh một dòng `knowledge_files`, cũng là hàng đợi đánh chỉ mục (`06` §1.4, `02` §5.11). Hai bảng trỏ nhau nên khoá ngoại `active_file_id` kiểm ở cuối giao dịch.
+- `knowledge_chunks` chỉ trỏ tới `knowledge_files`: xoá thế hệ tệp cũ khi kích hoạt bản mới thì đoạn của nó xoá theo trong cùng giao dịch (`BR-98`). Cột véc-tơ `embedding` và cột tìm từ khoá `search_text` có chỉ mục HNSW và GIN (`06` §6).
+- **Không có quan hệ** giữa tri thức và phiên trò chuyện: nguồn trích dẫn của câu trả lời ghi dạng bản chụp JSON ở `chat_messages.sources` (BR-79) — xoá hoặc thay tài liệu không làm hỏng lịch sử hỏi đáp.
+- `llm_usage_logs` ghi mỗi lượt gọi dịch vụ mô hình (token, độ trễ, kết quả); không trỏ tới tin nhắn vì lượt nhúng khi đánh chỉ mục không thuộc tin nhắn nào.
 
 ## 2.10. Sơ đồ tổng thể — hai vùng không nối nhau
 
@@ -755,29 +797,29 @@ flowchart LR
         G2_1["<b>§2.1 Gói dịch vụ, hợp đồng, hoá đơn</b><br/>service_packages<br/>tenants<br/>tenant_subscriptions<br/>invoices<br/>payment_transactions<br/>tenant_usages"]
         G2_2["<b>§2.2 Quản trị và vận hành nền tảng</b><br/>system_admins<br/>system_audit_logs<br/>tenant_schema_upgrades<br/>tenant_backups"]
     end
-    subgraph TENANT["TENANT DB — 31 bảng, một bản cho mỗi tenant"]
+    subgraph TENANT["TENANT DB — 33 bảng, một bản cho mỗi tenant"]
         direction TB
         G2_3["<b>§2.3 Cơ cấu tổ chức</b><br/>org_levels<br/>departments<br/>positions<br/>users<br/>tenant_settings"]
         G2_4["<b>§2.4 Phân quyền</b><br/>roles<br/>permissions<br/>role_permissions<br/>user_roles<br/>position_roles"]
         G2_5["<b>§2.5 Mẫu đơn</b><br/>form_categories<br/>form_templates<br/>form_fields<br/>validation_rules"]
         G2_6["<b>§2.6 Quy trình</b><br/>workflows<br/>workflow_steps<br/>workflow_step_conditions"]
         G2_7["<b>§2.7 Đơn và bước xử lý</b><br/>tickets<br/>ticket_steps<br/>ticket_field_values<br/>ticket_attachments"]
-        G2_8["<b>§2.8 Nhật ký phê duyệt, đề nghị, uỷ quyền, thông báo</b><br/>ticket_approval_logs<br/>ticket_transfer_requests<br/>ticket_cancel_requests<br/>approval_delegations<br/>notifications<br/>tenant_audit_logs<br/>code_sequences"]
-        G2_9["<b>§2.9 Trợ lý ảo</b><br/>knowledge_documents<br/>chat_sessions<br/>chat_messages"]
+        G2_8["<b>§2.8 Nhật ký phê duyệt, uỷ quyền, thông báo</b><br/>ticket_approval_logs<br/>approval_delegations<br/>notifications<br/>tenant_audit_logs<br/>code_sequences"]
+        G2_9["<b>§2.9 Trợ lý ảo</b><br/>knowledge_documents<br/>knowledge_files<br/>knowledge_chunks<br/>knowledge_index_runs<br/>chat_sessions<br/>chat_messages<br/>llm_usage_logs"]
     end
     G2_1 ---|3| G2_2
     G2_3 ---|2| G2_4
     G2_3 ---|1| G2_5
     G2_3 ---|5| G2_6
     G2_3 ---|5| G2_7
-    G2_3 ---|12| G2_8
-    G2_3 ---|3| G2_9
+    G2_3 ---|6| G2_8
+    G2_3 ---|5| G2_9
     G2_4 ---|1| G2_6
     G2_4 ---|1| G2_9
     G2_5 ---|3| G2_7
     G2_6 ---|1| G2_5
     G2_6 ---|2| G2_7
-    G2_7 ---|4| G2_8
+    G2_7 ---|2| G2_8
 ```
 
 ---
@@ -804,8 +846,10 @@ classDiagram
         +Integer maxFormTemplates
         +Integer maxTicketsPerMonth
         +Integer maxAiCallsPerMonth
+        +Integer maxKnowledgeChunks
         +String featuresJson
         +Integer cpuLimitCores
+        +Integer cpuLimitMillicores
         +Integer ramLimitMb
         +BigDecimal price
         +Integer durationMonths
@@ -879,6 +923,7 @@ classDiagram
         +Integer formTemplateCount
         +Integer ticketCount
         +Integer aiCallCount
+        +Integer knowledgeChunkCount
         +Instant createdAt
         +Instant updatedAt
     }
@@ -1273,9 +1318,9 @@ classDiagram
     TicketAttachment "0..*" --> "1" User : uploadedBy
 ```
 
-## 3.8. Tenant DB — Nhật ký phê duyệt, đề nghị, uỷ quyền, thông báo
+## 3.8. Tenant DB — Nhật ký phê duyệt, uỷ quyền, thông báo
 
-`TicketApprovalLog` · `TicketTransferRequest` · `TicketCancelRequest` · `ApprovalDelegation` · `Notification` · `TenantAuditLog` · `CodeSequence`
+`TicketApprovalLog` · `ApprovalDelegation` · `Notification` · `TenantAuditLog` · `CodeSequence`
 
 ```mermaid
 classDiagram
@@ -1286,26 +1331,6 @@ classDiagram
         +ApprovalAction action
         +String comment
         +Instant actionDate
-    }
-    class TicketTransferRequest {
-        +Long id
-        +String reason
-        +RequestStatus status
-        +String decisionNote
-        +Instant decidedAt
-        +Long pendingStepId
-        +Instant createdAt
-        +Instant updatedAt
-    }
-    class TicketCancelRequest {
-        +Long id
-        +String reason
-        +RequestStatus status
-        +String decisionNote
-        +Instant decidedAt
-        +Long pendingTicketId
-        +Instant createdAt
-        +Instant updatedAt
     }
     class ApprovalDelegation {
         +Long id
@@ -1351,14 +1376,6 @@ classDiagram
     TicketApprovalLog "0..*" --> "0..1" TicketStep : ticketStep
     TicketApprovalLog "0..*" --> "1" User : actorUser
     TicketApprovalLog "0..*" --> "0..1" User : onBehalfOfUser
-    TicketTransferRequest "0..*" --> "1" TicketStep : ticketStep
-    TicketTransferRequest "0..*" --> "1" User : requesterUser
-    TicketTransferRequest "0..*" --> "0..1" User : proposedUser
-    TicketTransferRequest "0..*" --> "0..1" User : decidedByUser
-    TicketTransferRequest "0..*" --> "0..1" User : assignedUser
-    TicketCancelRequest "0..*" --> "1" Ticket : ticket
-    TicketCancelRequest "0..*" --> "1" User : requesterUser
-    TicketCancelRequest "0..*" --> "0..1" User : decidedByUser
     ApprovalDelegation "0..*" --> "1" User : fromUser
     ApprovalDelegation "0..*" --> "1" User : toUser
     Notification "0..*" --> "1" User : user
@@ -1367,7 +1384,7 @@ classDiagram
 
 ## 3.9. Tenant DB — Trợ lý ảo
 
-`KnowledgeDocument` · `ChatSession` · `ChatMessage`
+`KnowledgeDocument` · `KnowledgeFile` · `KnowledgeChunk` · `KnowledgeIndexRun` · `ChatSession` · `ChatMessage` · `LlmUsageLog`
 
 ```mermaid
 classDiagram
@@ -1376,17 +1393,57 @@ classDiagram
         +Long id
         +String docName
         +String description
-        +String fileUrl
-        +String fileType
-        +Long fileSize
         +DocScopeType scopeType
         +DocStatus status
         +Integer chunkCount
-        +String vectorCollection
         +Instant indexedAt
-        +String errorMessage
         +Instant createdAt
         +Instant updatedAt
+    }
+    class KnowledgeFile {
+        +Long id
+        +Integer generation
+        +String fileName
+        +String fileUrl
+        +DocFileType fileType
+        +Long fileSize
+        +Integer pageCount
+        +String contentHash
+        +DocStatus status
+        +KnowledgeStage currentStage
+        +Integer attemptCount
+        +Instant nextAttemptAt
+        +Instant claimedAt
+        +KnowledgeFailure failureReason
+        +String errorDetail
+        +String indexVersion
+        +Integer chunkCount
+        +Instant activatedAt
+        +Long pendingDocumentId
+        +Instant createdAt
+        +Instant updatedAt
+    }
+    class KnowledgeChunk {
+        +Long id
+        +Integer seq
+        +String sectionPath
+        +Integer pageFrom
+        +Integer pageTo
+        +String content
+        +Boolean flagged
+        +PGvector embedding
+        +String embeddingModel
+        +Instant createdAt
+    }
+    class KnowledgeIndexRun {
+        +Long id
+        +Integer attemptNo
+        +Instant startedAt
+        +Instant finishedAt
+        +KnowledgeStage stoppedStage
+        +IndexRunResult result
+        +String reason
+        +Instant createdAt
     }
     class ChatSession {
         +Long id
@@ -1399,19 +1456,42 @@ classDiagram
         +SenderType senderType
         +String content
         +String sources
-        +String functionCalled
+        +AnswerKind answerKind
+        +String messageCode
+        +AssistantFunction functionCalled
+        +String ticketRefs
         +MessageRating rating
         +Instant createdAt
         +Instant updatedAt
+    }
+    class LlmUsageLog {
+        +Long id
+        +LlmOperation operation
+        +String model
+        +LlmKeySource keySource
+        +Integer inputTokens
+        +Integer outputTokens
+        +Integer latencyMs
+        +LlmCallResult result
+        +Instant createdAt
     }
     class Department
     class Role
     class User
     KnowledgeDocument "0..*" --> "0..1" Department : scopeDept
     KnowledgeDocument "0..*" --> "0..1" Role : scopeRole
+    KnowledgeDocument "0..*" --> "0..1" KnowledgeFile : activeFile
     KnowledgeDocument "0..*" --> "1" User : uploadedBy
+    KnowledgeFile "0..*" --> "1" KnowledgeDocument : document
+    KnowledgeFile "0..*" --> "1" User : uploadedBy
+    KnowledgeChunk "0..*" --> "1" KnowledgeFile : file
+    KnowledgeIndexRun "0..*" --> "1" KnowledgeFile : file
     ChatSession "0..*" --> "1" User : user
     ChatMessage "0..*" --> "1" ChatSession : session
+    ChatMessage "0..*" --> "0..1" ChatMessage : replyToMessage
+    LlmUsageLog "0..*" --> "0..1" User : user
+    LlmUsageLog "0..*" --> "0..1" ChatMessage : chatMessage
+    LlmUsageLog "0..*" --> "0..1" KnowledgeFile : file
 ```
 
 ## 3.10. Cơ chế đa người thuê — định tuyến mỗi yêu cầu
@@ -1466,7 +1546,7 @@ classDiagram
     TenantDataSourceRegistry ..> TenantRegistryPort : thông số kết nối
 ```
 
-## 3.11. Cơ chế đa người thuê — vòng đời vùng dữ liệu và kiểm chứng
+## 3.11. Cơ chế đa người thuê — vòng đời vùng dữ liệu
 
 ```mermaid
 classDiagram
@@ -1486,16 +1566,8 @@ classDiagram
     class TenantPoolHealthIndicator {
         +health() Health
     }
-    class IsolationProbeService {
-        +describeCurrentDataArea()
-    }
-    class TenantContext {
-        <<ThreadLocal>>
-        +current() String
-    }
     ProvisioningService ..> SchemaMigrationService : chạy nhánh tenant/
     TenantPoolHealthIndicator ..> TenantDataSourceRegistry : liệt kê bể
-    IsolationProbeService ..> TenantContext : vùng đang phục vụ
 ```
 
 - `TenantContext` **bắt buộc** xoá trong khối `finally` của `TenantFilter` — quên là rò dữ liệu sang yêu cầu kế tiếp (`RR-01`).
@@ -1511,12 +1583,12 @@ classDiagram
 
 | # | Phép kiểm | Kỳ vọng | Thực tế | Kết quả |
 |---:|---|---:|---:|:---:|
-| 1 | Bảng có mặt trong đúng một nhóm | 41 | 41 | ✅ |
+| 1 | Bảng có mặt trong đúng một nhóm | 43 | 43 | ✅ |
 | 2 | Bảng trong nhóm khớp `dbspec.py` | khớp | khớp | ✅ |
 | 3 | Nhóm không trộn Master DB với Tenant DB | 0 | 0 | ✅ |
-| 4 | Khoá ngoại vẽ trên ERD nhóm (mỗi khoá đúng một lần) | 74 | 74 | ✅ |
-| 5 | Lớp thực thể trên sơ đồ lớp | 41 | 41 | ✅ |
-| 6 | Liên kết trên sơ đồ lớp | 74 | 74 | ✅ |
+| 4 | Khoá ngoại vẽ trên ERD nhóm (mỗi khoá đúng một lần) | 75 | 75 | ✅ |
+| 5 | Lớp thực thể trên sơ đồ lớp | 43 | 43 | ✅ |
+| 6 | Liên kết trên sơ đồ lớp | 75 | 75 | ✅ |
 | 7 | Đường nối giữa Master DB và Tenant DB | 0 | 0 | ✅ |
 | 8 | Bảng Tenant DB có cột `tenant_id` | 0 | 0 | ✅ |
 | 9 | Bảng đã loại khỏi phạm vi (`workflow_edge`, `skill`, `user_skill`, bảng luật phân công cấp đơn vị) | 0 | 0 | ✅ |
@@ -1526,36 +1598,37 @@ classDiagram
 | 13 | `departments` tự tham chiếu | 1 | 1 | ✅ |
 | 14 | `tickets` ↔ `ticket_steps` hai chiều | có | có | ✅ |
 | 15 | `knowledge_documents` nối với phiên trò chuyện | 0 | 0 | ✅ |
+| 16 | `knowledge_chunks` chỉ trỏ tới thế hệ tệp `knowledge_files` | ['knowledge_files'] | ['knowledge_files'] | ✅ |
+| 17 | Cột véc-tơ chỉ nằm ở Tenant DB | 0 | 0 | ✅ |
 
 Cỡ chữ khi in: đo bằng `docs/tools/mermaid/check_mermaid.py` — thu hình vừa bề ngang A4 *(170 mm dọc, 257 mm ngang)*, ngưỡng đọc được 7pt.
 
 | Mục | Rộng × cao (px) | A4 dọc | A4 ngang | Kết luận |
 |---|---:|---:|---:|---|
-| §2.1 | 852 × 3797 | 9.0pt | 12.0pt | in dọc được |
-| §2.2 | 892 × 2177 | 8.6pt | 12.0pt | in dọc được |
-| §2.3 | 959 × 2627 | 8.0pt | 12.0pt | in dọc được |
-| §2.4 | 683 × 1290 | 11.3pt | 12.0pt | in dọc được |
-| §2.5 | 777 × 2542 | 9.9pt | 12.0pt | in dọc được |
-| §2.6 | 1267 × 1984 | 6.1pt | 9.2pt | cần khổ ngang |
-| §2.7 | 1158 × 1864 | 6.7pt | 10.1pt | cần khổ ngang |
-| §2.8 | 792 × 3580 | 9.7pt | 12.0pt | in dọc được |
-| §2.9 | 834 × 1499 | 9.2pt | 12.0pt | in dọc được |
-| §2.10 | 810 × 2250 | 9.5pt | 12.0pt | in dọc được |
-| §3.1 | 709 × 2448 | 10.9pt | 12.0pt | in dọc được |
+| §2.1 | 921 × 3925 | 8.4pt | 12.0pt | in dọc được |
+| §2.2 | 942 × 2177 | 8.2pt | 12.0pt | in dọc được |
+| §2.3 | 1009 × 2627 | 7.6pt | 11.6pt | in dọc được |
+| §2.4 | 733 × 1290 | 10.5pt | 12.0pt | in dọc được |
+| §2.5 | 802 × 2542 | 9.6pt | 12.0pt | in dọc được |
+| §2.6 | 1292 × 1984 | 6.0pt | 9.0pt | cần khổ ngang |
+| §2.7 | 1208 × 1864 | 6.4pt | 9.6pt | cần khổ ngang |
+| §2.8 | 842 × 2546 | 9.1pt | 12.0pt | in dọc được |
+| §2.9 | 1556 × 2684 | 5.0pt | 7.5pt | cần khổ ngang |
+| §2.10 | 805 × 2274 | 9.6pt | 12.0pt | in dọc được |
+| §3.1 | 729 × 2520 | 10.6pt | 12.0pt | in dọc được |
 | §3.2 | 759 × 1328 | 10.2pt | 12.0pt | in dọc được |
 | §3.3 | 801 × 1340 | 9.6pt | 12.0pt | in dọc được |
 | §3.4 | 554 × 874 | 12.0pt | 12.0pt | in dọc được |
 | §3.5 | 509 × 1654 | 12.0pt | 12.0pt | in dọc được |
 | §3.6 | 896 × 1234 | 8.6pt | 12.0pt | in dọc được |
 | §3.7 | 1043 × 1330 | 7.4pt | 11.2pt | in dọc được |
-| §3.8 | 559 × 2278 | 12.0pt | 12.0pt | in dọc được |
-| §3.9 | 583 × 968 | 12.0pt | 12.0pt | in dọc được |
+| §3.8 | 559 × 1535 | 12.0pt | 12.0pt | in dọc được |
+| §3.9 | 1628 × 1594 | 4.7pt | 7.2pt | cần khổ ngang |
 | §3.10 | 1495 × 856 | 5.2pt | 7.8pt | cần khổ ngang |
-| §3.11 | 1138 × 414 | 6.8pt | 10.2pt | cần khổ ngang |
-
+| §3.11 | 810 × 414 | 9.5pt | 12.0pt | in dọc được |
 
 ---
 
-**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt.
+**Lịch sử phiên bản:** v1.0 — 07/10/2026 — Phiên bản chốt. · v1.1 — 21/10/2026 — Kiểu PostgreSQL; nhóm Trợ lý ảo 7 bảng; 15/11/2026 — `service_packages.cpu_limit_millicores`, `tenants.db_host` là khoá duy nhất vì mỗi tenant một cụm. · v1.2 — 16/11/2026 — Thu gọn phạm vi: bỏ bảng `ticket_transfer_requests`, `ticket_cancel_requests` và lớp kiểm chứng cô lập; còn 43 bảng, 75 khoá ngoại.
 
-*Hết tài liệu DIA-MTA-01 v1.0.*
+*Hết tài liệu DIA-MTA-01 v1.2.*

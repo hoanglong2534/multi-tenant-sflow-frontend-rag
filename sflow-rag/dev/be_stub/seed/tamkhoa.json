@@ -1,0 +1,42 @@
+{
+  "tenantCode": "tamkhoa",
+  "tenantName": "Công ty TNHH Tạm Khoá",
+  "packageCode": "ADVANCED",
+  "status": "SUSPENDED",
+  "effectiveDate": "2026-01-01",
+  "expireDate": "2027-12-31",
+  "orgLevels": [
+    "Công ty"
+  ],
+  "departments": [
+    {
+      "id": 1,
+      "name": "Công ty TNHH Tạm Khoá",
+      "levelOrder": 1,
+      "parentId": null,
+      "managerId": 1
+    }
+  ],
+  "roles": [
+    {
+      "id": 1,
+      "code": "TENANT_ADMIN"
+    }
+  ],
+  "positions": [],
+  "users": [
+    {
+      "id": 1,
+      "username": "admin",
+      "fullName": "Quản trị Công ty TNHH Tạm Khoá",
+      "status": "ACTIVE",
+      "mustChangePassword": false,
+      "language": "vi",
+      "departmentId": 1,
+      "positionId": null,
+      "roleIds": [
+        1
+      ]
+    }
+  ]
+}

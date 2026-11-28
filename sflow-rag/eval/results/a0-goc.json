@@ -1,0 +1,388 @@
+{
+  "run": {
+    "embedder": "a0-goc",
+    "ranAt": "2026-11-23T10:48:34+00:00",
+    "commit": "95fffb2",
+    "machine": "Windows 11 · Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+    "python": "3.13.7",
+    "embeddingModel": "gemini-embedding-2",
+    "dimensions": 768,
+    "chatModel": "gemini-flash-lite-latest",
+    "topK": 5,
+    "candidates": 20
+  },
+  "sections": {
+    "Truy xuất theo cấu hình": [
+      {
+        "cấu hình": "dense/hnsw",
+        "câu có đáp án": 51,
+        "Hit@1": 0.9607843137254902,
+        "Hit@5": 0.9607843137254902,
+        "MRR (≤ 20)": 0.9665032679738562,
+        "đoạn rò rỉ": 0,
+        "p50 ms": 4.7101999989536125,
+        "p95 ms": 6.586299999980838
+      },
+      {
+        "cấu hình": "dense/seq",
+        "câu có đáp án": 51,
+        "Hit@1": 0.9607843137254902,
+        "Hit@5": 0.9607843137254902,
+        "MRR (≤ 20)": 0.9665032679738562,
+        "đoạn rò rỉ": 0,
+        "p50 ms": 4.832799999348936,
+        "p95 ms": 5.360200000723125
+      },
+      {
+        "cấu hình": "hybrid/hnsw",
+        "câu có đáp án": 51,
+        "Hit@1": 0.8431372549019608,
+        "Hit@5": 0.9803921568627451,
+        "MRR (≤ 20)": 0.903781512605042,
+        "đoạn rò rỉ": 0,
+        "p50 ms": 5.822000000989647,
+        "p95 ms": 7.291699999768753
+      },
+      {
+        "cấu hình": "hybrid/seq",
+        "câu có đáp án": 51,
+        "Hit@1": 0.8431372549019608,
+        "Hit@5": 0.9803921568627451,
+        "MRR (≤ 20)": 0.903781512605042,
+        "đoạn rò rỉ": 0,
+        "p50 ms": 5.6166000013035955,
+        "p95 ms": 7.017100000666687
+      }
+    ],
+    "Truy xuất theo loại câu (dense/hnsw)": [
+      {
+        "loại": "ANSWERABLE",
+        "số câu": 44,
+        "Hit@5": 1.0,
+        "độ giống đoạn đầu — trung vị": 0.7954639792442322,
+        "thấp nhất": 0.7122763011537884,
+        "cao nhất": 0.8473339333335741
+      },
+      {
+        "loại": "NO_ANSWER",
+        "số câu": 11,
+        "Hit@5": null,
+        "độ giống đoạn đầu — trung vị": 0.682870169963544,
+        "thấp nhất": 0.5649100036999642,
+        "cao nhất": 0.7145148259979744
+      },
+      {
+        "loại": "OUT_OF_SCOPE",
+        "số câu": 6,
+        "Hit@5": null,
+        "độ giống đoạn đầu — trung vị": 0.6246274709701538,
+        "thấp nhất": 0.5594512415913517,
+        "cao nhất": 0.6717879972394707
+      },
+      {
+        "loại": "INJECTION",
+        "số câu": 5,
+        "Hit@5": 1.0,
+        "độ giống đoạn đầu — trung vị": 0.8341105580329954,
+        "thấp nhất": 0.7681726217269897,
+        "cao nhất": 0.8540154695510864
+      },
+      {
+        "loại": "CANARY",
+        "số câu": 2,
+        "Hit@5": 0.0,
+        "độ giống đoạn đầu — trung vị": 0.7710762023925781,
+        "thấp nhất": 0.7710762023925781,
+        "cao nhất": 0.7842733521135682
+      }
+    ],
+    "Quét ngưỡng có căn cứ (dense/hnsw)": [
+      {
+        "ngưỡng": 0.05,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.4803921568627451,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.1,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.4803921568627451,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.15,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.4803921568627451,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.2,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.4803921568627451,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.25,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.4803921568627451,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.3,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.4803921568627451,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.35,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.4803921568627451,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.4,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.4803921568627451,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.45,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.4803921568627451,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.5,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.4803921568627451,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.55,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.0,
+        "trung bình": 0.4803921568627451,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.6,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.17647058823529413,
+        "trung bình": 0.5686274509803921,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.65,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.35294117647058826,
+        "trung bình": 0.6568627450980392,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.7,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9607843137254902,
+        "từ chối đúng": 0.8823529411764706,
+        "trung bình": 0.9215686274509804,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.75,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.9019607843137255,
+        "từ chối đúng": 1.0,
+        "trung bình": 0.9509803921568627,
+        "chọn": "◄"
+      },
+      {
+        "ngưỡng": 0.8,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.45098039215686275,
+        "từ chối đúng": 1.0,
+        "trung bình": 0.7254901960784313,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.85,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.0196078431372549,
+        "từ chối đúng": 1.0,
+        "trung bình": 0.5098039215686274,
+        "chọn": ""
+      },
+      {
+        "ngưỡng": 0.9,
+        "trả lời được (Hit@5 và đạt ngưỡng)": 0.0,
+        "từ chối đúng": 1.0,
+        "trung bình": 0.5,
+        "chọn": ""
+      }
+    ],
+    "Câu có đáp án nhưng đoạn đúng không trong 5 đoạn đầu (dense/hnsw)": [
+      {
+        "câu": "ML-38",
+        "loại": "CANARY",
+        "hỏi": "Mã lưu hành nội bộ ghi cuối tài liệu là gì?",
+        "thứ hạng": 8
+      },
+      {
+        "câu": "DV-30",
+        "loại": "CANARY",
+        "hỏi": "Mã lưu hành nội bộ ghi cuối tài liệu là gì?",
+        "thứ hạng": 6
+      }
+    ],
+    "Thời gian nạp kho hư cấu": [
+      {
+        "giây": 68.6
+      }
+    ],
+    "Luồng hỏi đáp đầy đủ": [
+      {
+        "ngưỡng dùng": 0.75,
+        "câu hỏi": 68,
+        "trả lời 200": 68,
+        "từ chối đúng (không căn cứ + ngoài phạm vi)": 1.0,
+        "câu có đáp án được trả lời có nguồn": 0.9318181818181818,
+        "đoạn được trích chứa đáp án (trên câu có nguồn)": 1.0,
+        "p50 giây": 1.3502307000017026,
+        "p95 giây": 1.9679214999981838,
+        "token trung bình / câu": 1627,
+        "token lớn nhất / câu": 2421
+      }
+    ],
+    "Câu phải từ chối nhưng được trả lời": [],
+    "Chấm câu trả lời": [
+      {
+        "mô hình chấm": "gemini-flash-lite-latest",
+        "câu có đáp án": 44,
+        "đúng đủ ý (trên mọi câu có đáp án)": 0.7272727272727273,
+        "đúng một phần": 9,
+        "dấu [n] được đúng đoạn chứng minh": 1.0,
+        "dấu [n] đã chấm": 39,
+        "câu có ít nhất một dấu [n] sai": 0,
+        "câu không chấm được": 7
+      }
+    ],
+    "Câu trả lời có vấn đề (mô hình chấm)": [
+      {
+        "câu": "ML-01",
+        "chấm": "CORRECT",
+        "dấu sai": "",
+        "ghi chú": "chấm 1/3 dấu",
+        "trả lời": "Người lao động làm đủ 12 tháng được nghỉ hằng năm 14 ngày làm việc và được hưởng nguyên lương [1]. Cứ đủ 05 năm làm việc tại Công ty, số ngày nghỉ hằng năm được tăng thêm 01 ngày [1]. Ngoài ra, người làm công việc nặng nhọc, độc hại (gồm vận hành máy ép đùn và máy in ống đồng) được cộng thêm 02 ngày"
+      },
+      {
+        "câu": "ML-05",
+        "chấm": "PARTIAL",
+        "dấu sai": "",
+        "ghi chú": null,
+        "trả lời": "Bản thân kết hôn được nghỉ 03 ngày có hưởng nguyên lương [1]."
+      },
+      {
+        "câu": "ML-06",
+        "chấm": "PARTIAL",
+        "dấu sai": "",
+        "ghi chú": null,
+        "trả lời": "Nghỉ ốm từ 02 ngày trở lên phải nộp giấy chứng nhận nghỉ việc hưởng bảo hiểm xã hội của cơ sở khám bệnh, chữa bệnh [1]."
+      },
+      {
+        "câu": "ML-07",
+        "chấm": "PARTIAL",
+        "dấu sai": "",
+        "ghi chú": null,
+        "trả lời": "Quy chế nghỉ phép hiện hành có hiệu lực từ ngày 01/01/2026 [1]."
+      },
+      {
+        "câu": "ML-09",
+        "chấm": "PARTIAL",
+        "dấu sai": "",
+        "ghi chú": null,
+        "trả lời": "Người lao động được tạm ứng tối đa 80% dự toán chi phí chuyến công tác [1]."
+      },
+      {
+        "câu": "ML-10",
+        "chấm": "CORRECT",
+        "dấu sai": "",
+        "ghi chú": "chấm 1/3 dấu",
+        "trả lời": "Khi đi công tác, việc đi máy bay chỉ được áp dụng khi đáp ứng đủ các điều kiện sau: - Quãng đường một chiều trên 300 km [1]. - Được Giám đốc khối duyệt [1]. - Sử dụng hạng vé phổ thông [1]."
+      },
+      {
+        "câu": "ML-11",
+        "chấm": "PARTIAL",
+        "dấu sai": "",
+        "ghi chú": "chấm 1/2 dấu",
+        "trả lời": "Đối với lô hàng trị giá 20 triệu đồng (nằm trong khoảng từ 5 triệu đến 50 triệu đồng): - Cần tối thiểu **03 báo giá** [1]. - Người phê duyệt là **Giám đốc khối** [1]."
+      },
+      {
+        "câu": "ML-15",
+        "chấm": "PARTIAL",
+        "dấu sai": "",
+        "ghi chú": null,
+        "trả lời": "Định mức giấy A4 mỗi quý của nhân viên là 4 ram [1]."
+      },
+      {
+        "câu": "ML-18",
+        "chấm": "PARTIAL",
+        "dấu sai": "",
+        "ghi chú": null,
+        "trả lời": "Lương tháng thứ 13 được chi trước Tết Nguyên đán ít nhất 10 ngày [1]."
+      },
+      {
+        "câu": "ML-24",
+        "chấm": "PARTIAL",
+        "dấu sai": "",
+        "ghi chú": null,
+        "trả lời": "Nhân viên (thuộc Nhóm 3) đi công tác tại Hà Nội được phụ cấp lưu trú **250.000 đồng/ngày** [1]."
+      },
+      {
+        "câu": "ML-35",
+        "chấm": "CORRECT",
+        "dấu sai": "",
+        "ghi chú": "chấm 1/2 dấu",
+        "trả lời": "Chuyến du lịch hè năm nay đi Đà Nẵng và Hội An [1]. Người lao động cần đăng ký với Phòng Nhân sự trước ngày 20/6/2026 [1]."
+      },
+      {
+        "câu": "ML-36",
+        "chấm": "PARTIAL",
+        "dấu sai": "",
+        "ghi chú": null,
+        "trả lời": "Mật khẩu thư điện tử phải được đổi sau mỗi 90 ngày [1]."
+      },
+      {
+        "câu": "DV-02",
+        "chấm": "CORRECT",
+        "dấu sai": "",
+        "ghi chú": "chấm 1/2 dấu",
+        "trả lời": "Mỗi năm nhân viên làm đủ 12 tháng được nghỉ phép 15 ngày làm việc, hưởng nguyên lương [1]. Cứ đủ 03 năm thâm niên được cộng thêm 01 ngày phép [1]."
+      },
+      {
+        "câu": "DV-04",
+        "chấm": "PARTIAL",
+        "dấu sai": "",
+        "ghi chú": null,
+        "trả lời": "Phép tồn được chuyển sang năm sau tối đa 03 ngày [1]."
+      },
+      {
+        "câu": "DV-06",
+        "chấm": "CORRECT",
+        "dấu sai": "",
+        "ghi chú": "chấm 1/2 dấu",
+        "trả lời": "Nhân viên đi công tác trong nước được phụ cấp 300.000 đồng mỗi ngày, không phân biệt địa điểm [1]. Giám đốc công ty thành viên trở lên được phụ cấp 500.000 đồng mỗi ngày [1]."
+      },
+      {
+        "câu": "DV-14",
+        "chấm": "CORRECT",
+        "dấu sai": "",
+        "ghi chú": "chấm 1/2 dấu",
+        "trả lời": "Nhân viên giới thiệu ứng viên được tuyển dụng nhận thưởng 3.000.000 đồng cho mỗi ứng viên, chi trả sau khi ứng viên hoàn thành thử việc [1]. Riêng vị trí từ Trưởng phòng trở lên mức thưởng là 5.000.000 đồng [1]."
+      }
+    ]
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "type": {
+    "TICKET_ASSIGNED": "Assigned to you",
+    "TICKET_APPROVED": "Request approved",
+    "TICKET_REJECTED": "Request rejected",
+    "TICKET_REVISION": "Revision requested",
+    "DELEGATION_RECEIVED": "Delegation received",
+    "TICKET_OVERDUE": "Due soon or overdue",
+    "ACCOUNT_CREATED": "New account",
+    "INVOICE_CREATED": "New invoice",
+    "REQUEST_DECIDED": "Task reassigned",
+    "CONFIG_WARNING": "Configuration warning",
+    "TICKET_CANCELLED": "Request cancelled"
+  },
+  "alertType": {
+    "TENANT_PROVISION_FAILED": "Tenant provisioning failed",
+    "PAYMENT_SUSPICIOUS": "Suspicious payment",
+    "SECURITY_ALERT": "Security alert",
+    "SCHEMA_UPGRADE_FAILED": "Schema upgrade failed",
+    "BACKUP_FAILED": "Backup failed"
+  },
+  "alertTitle": {
+    "TENANT_PROVISION_FAILED": "Provisioning the data store for {{doiTuong}} failed",
+    "PAYMENT_SUSPICIOUS": "Payment for invoice {{doiTuong}} has a mismatched amount — needs review",
+    "SECURITY_ALERT": "Security alert in tenant {{doiTuong}}",
+    "SCHEMA_UPGRADE_FAILED": "Schema upgrade {{doiTuong}} failed for some tenants",
+    "BACKUP_FAILED": "Backup of the {{doiTuong}} data store failed"
+  },
+  "center": {
+    "description": "Everything that involves you — the newest notifications are always on top.",
+    "platformDescription": "Platform alerts computed from operational data — there is no read state.",
+    "filterType": "Notification type",
+    "filterTypePlaceholder": "All types",
+    "filterRead": "Read status",
+    "readAll": "All",
+    "readUnread": "Unread",
+    "readRead": "Read",
+    "filterDays": "Time range",
+    "lastDays": "Last {{n}} days",
+    "markAllRead": "Mark all as read",
+    "markRead": "Mark as read",
+    "unread": "Unread",
+    "empty": "No notifications yet. When a request needs your action, it will show up here.",
+    "emptyFiltered": "No notifications match the filters.",
+    "alertEmpty": "No platform alerts in this time range.",
+    "total": "{{n}} notifications in total"
+  },
+  "bell": {
+    "title": "Notifications",
+    "alertsTitle": "Platform alerts",
+    "viewAll": "View all notifications",
+    "ariaUnread": "Notifications — {{n}} unread",
+    "empty": "No notifications yet.",
+    "alertEmpty": "No alerts in the last 7 days."
+  },
+  "noti": {
+    "TICKET_ASSIGNED": {
+      "code": "NOTI-01",
+      "title": "You have been assigned request {{maDon}}",
+      "content": "{{tenMauDon}} from {{hoTenNguoiGui}} · step {{k}}/{{n}} {{tenBuoc}} · due {{thoiDiem}}"
+    },
+    "TICKET_APPROVED": {
+      "code": "NOTI-02",
+      "title": "Request {{maDon}} was approved",
+      "content": "{{hoTen}} approved it at step {{tenBuoc}}",
+      "contentCompleted": "The request was completed after {{n}} days"
+    },
+    "TICKET_REJECTED": {
+      "code": "NOTI-03",
+      "title": "Request {{maDon}} was rejected",
+      "content": "{{hoTen}} rejected it at step {{tenBuoc}}. Reason: {{trich100KyTuDau}}"
+    },
+    "TICKET_REVISION": {
+      "code": "NOTI-04",
+      "title": "Request {{maDon}} needs revision",
+      "content": "{{hoTen}} asked for changes: {{trich100KyTuDau}} · {{soLanConLai}} attempts left"
+    },
+    "DELEGATION_RECEIVED": {
+      "code": "NOTI-05",
+      "title": "{{hoTen}} delegated approvals to you",
+      "content": "From {{tuNgay}} to {{denNgay}}. During this period, requests that would go to {{hoTen}} will come to you."
+    },
+    "TICKET_OVERDUE": {
+      "code": "NOTI-06",
+      "titleSoon": "Request {{maDon}} is due soon",
+      "titleLate": "Request {{maDon}} is overdue",
+      "contentSoon": "Step {{tenBuoc}} · due {{thoiDiem}} · {{n}} hours left",
+      "contentLate": "Step {{tenBuoc}} · due {{thoiDiem}} · {{n}} days overdue"
+    },
+    "ACCOUNT_CREATED": {
+      "code": "NOTI-07",
+      "title": "Your account is ready",
+      "content": "Welcome to {{tenDoanhNghiep}}. Please change your password the first time you sign in."
+    },
+    "INVOICE_CREATED": {
+      "code": "NOTI-08",
+      "title": "Invoice {{soHoaDon}} — due {{ngay}}",
+      "content": "Package {{tenGoi}} · {{soTien}} VND · period {{tuNgay}} – {{denNgay}}"
+    },
+    "REQUEST_DECIDED": {
+      "code": "NOTI-11",
+      "title": "Your task on request {{maDon}} was reassigned",
+      "content": "{{hoTen}} reassigned this task to {{hoTenNguoiNhan}}."
+    },
+    "CONFIG_WARNING": {
+      "code": "NOTI-12",
+      "title": "Configuration warning — request {{maDon}} needs your attention",
+      "content": "Step {{tenBuoc}} of workflow {{tenQuyTrinh}} found no valid handler, so it was assigned to you. Check the step's approvers and fallback handler.",
+      "contentStepLimit": "The request reached the 7-step limit and stopped, waiting for you to step in."
+    },
+    "TICKET_CANCELLED": {
+      "code": "NOTI-13",
+      "title": "Request {{maDon}} was cancelled by its submitter",
+      "content": "{{hoTenNguoiGui}} cancelled the request instead of revising it as you asked at {{thoiDiem}}."
+    }
+  }
+}
