@@ -6,7 +6,7 @@
  * Trên điện thoại hàng nút Huỷ · Lưu nháp · Gửi lại neo đáy màn.
  */
 import { DeleteOutlined } from '@ant-design/icons';
-import { Button, Flex, Form, Skeleton, Space, theme } from 'antd';
+import { Alert, Button, Flex, Form, Skeleton, Space, theme } from 'antd';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
@@ -31,6 +31,7 @@ import { useSessionStore } from '@/lib/store/sessionStore';
 import type { FieldValue } from '@/types/form';
 import { parseId } from '@/utils/route/parseId';
 import { useConfirmDanger } from '@/components/modal/useConfirmDanger';
+import { useDraftSnapshot, useRescuedDraft } from '@/hooks/useDraftRescue';
 import { useWarnBeforeUnload } from '@/hooks/useWarnBeforeUnload';
 
 import { useCancelOwnTicket, useDeleteAttachment, useResubmitTicket, useSaveDraft, useTicket, useTicketTimeline } from '../api/ticketQueries';
@@ -38,7 +39,7 @@ import { ErrorSummary } from '../components/ErrorSummary';
 import { ChangedMark } from '../components/TicketContent';
 import { TicketFileField } from '../components/TicketFileField';
 import { TicketStatusTag } from '../components/TicketTags';
-import type { TicketDetail, TicketValue, TimelineEntry } from '../types/ticket';
+import type { TicketDetail, TicketValue, TicketValues, TimelineEntry } from '../types/ticket';
 import { hasCode } from '../utils/conflict';
 import { savedFormValues, toTicketValues, uploadPendingFiles } from '../utils/ticketForm';
 import { RevisionBanner, RevisionPathBox } from '../components/RevisionParts';
@@ -56,6 +57,19 @@ interface ReviseEditorProps {
   onLeaving: (isLeaving: boolean) => void;
 }
 
+/** Nội dung hiệu chỉnh cất lại khi phiên đăng nhập hết hạn: giá trị các ô (trừ tệp). */
+interface ReviseDraft {
+  /** Giá trị các ô, dạng gửi máy chủ. */
+  values: TicketValues;
+}
+
+/** Bản cất có đúng hình dạng nội dung hiệu chỉnh không. */
+function isReviseDraft(value: unknown): value is ReviseDraft {
+  if (typeof value !== 'object' || value === null) return false;
+  const draft = value as Partial<ReviseDraft>;
+  return typeof draft.values === 'object' && draft.values !== null;
+}
+
 /** Biểu mẫu hiệu chỉnh cùng các nút huỷ đơn, huỷ, lưu nháp, gửi lại. */
 function ReviseEditor({ ticket, request, onLeaving }: ReviseEditorProps) {
   const { t } = useTranslation(['f_ticket', 'common']);
@@ -71,18 +85,28 @@ function ReviseEditor({ ticket, request, onLeaving }: ReviseEditorProps) {
   const cancelOwn = useCancelOwnTicket();
   const deleteAttachment = useDeleteAttachment();
   const [version, setVersion] = useState(ticket.version);
-  const [dirty, setDirty] = useState(false);
+  const draftKey = `revise:${ticket.id}`;
+  // Phiên hết hạn lúc đang sửa rồi đăng nhập lại: điền lại nội dung đã cất, coi như còn thay đổi chưa lưu
+  const rescuedValue = useRescuedDraft(draftKey);
+  const rescued = isReviseDraft(rescuedValue) ? rescuedValue : null;
+  const [dirty, setDirty] = useState(rescued !== null);
   const [busy, setBusy] = useState(false);
   const [invalidKeys, setInvalidKeys] = useState<string[]>([]);
   const [leaveTarget, setLeaveTarget] = useState<string | null>(null);
   const [generalError, setGeneralError] = useState<unknown>(null);
-  const initialValues = useMemo(() => savedFormValues(ticket.fields, ticket), [ticket]);
+  const initialValues = useMemo(() => {
+    const savedValues = savedFormValues(ticket.fields, ticket);
+    // Nội dung cất lúc phiên hết hạn mới hơn bản đã lưu — đè lên, các tệp đã lưu giữ nguyên
+    return rescued ? { ...savedValues, ...rescued.values } : savedValues;
+  }, [ticket, rescued]);
   const watched = (Form.useWatch([], form) ?? initialValues) as Record<string, FieldValue>;
   const detailPath = screenPath('SCR-54', { ticketId: ticket.id });
   const invalidFields = ticket.fields.filter((field) => invalidKeys.includes(field.fieldKey));
 
   // Còn thay đổi chưa lưu thì trình duyệt hỏi trước khi đóng tab hoặc tải lại
   useWarnBeforeUnload(dirty);
+  // Phiên hết hạn khi đang sửa: cất nội dung (trừ tệp chưa lưu) để đăng nhập lại thì điền lại
+  useDraftSnapshot(draftKey, () => (dirty ? { values: toTicketValues(ticket.fields, form.getFieldsValue(true)) } : null));
 
   const jumpTo = (fieldKey: string) => {
     form.scrollToField(fieldKey, { block: 'center' });
@@ -213,6 +237,7 @@ function ReviseEditor({ ticket, request, onLeaving }: ReviseEditorProps) {
       />
       <Flex vertical gap={token.margin}>
         <RevisionBanner ticket={ticket} request={request} />
+        {rescued ? <Alert type="info" showIcon closable message={t('compose.restoredDraft')} data-testid="restored-draft" /> : null}
         <FormErrorAlert error={generalError} />
         <SectionCard title={t('compose.content')}>
           <Flex vertical gap={token.margin}>

@@ -268,3 +268,44 @@ test('Phạm vi xem và ô tìm mã đơn: nhân viên mở đơn phòng khác b
   const formName = rowTexts[0]?.match(/(Đơn xin nghỉ phép|Đề nghị tạm ứng|Yêu cầu [^·]+)/)?.[0] ?? '';
   for (const text of rowTexts) expect(text).toContain(formName);
 });
+
+test('Đang điền đơn thì phiên đăng nhập hết hạn: về trang đăng nhập; đăng nhập lại thì về đúng trang soạn, nội dung đã điền được khôi phục kèm dòng báo', async ({ page }) => {
+  // Tua 8 giờ chạy mọi bộ hẹn giờ trong khoảng đó, cộng hai lần đăng nhập — Firefox chạy sát giới hạn 30 giây
+  test.slow();
+  // Đồng hồ giả để tua qua 8 giờ sống của mã đăng nhập
+  await page.clock.install();
+  await loginBcPhong(page, USERS.staff);
+  await page.goto('/t/bcphong/tickets/compose/6');
+  await page.getByLabel('Mục đích').fill('Tạm ứng đi công tác Đà Nẵng');
+  await page.clock.fastForward('08:01:00');
+  await expect(page).toHaveURL(/\/t\/bcphong\/login\?reason=MSG-16/);
+
+  await page.getByLabel('Tên đăng nhập').fill(USERS.staff);
+  await page.getByLabel('Mật khẩu').fill('Sflow@2026');
+  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  await expect(page).toHaveURL(/\/tickets\/compose\/6$/);
+  await expect(page.getByTestId('restored-draft')).toBeVisible();
+  await expect(page.getByLabel('Mục đích')).toHaveValue('Tạm ứng đi công tác Đà Nẵng');
+
+  // Đã điền lại một lần thì bản cất bị xoá — mở lại trang là biểu mẫu trống
+  await page.reload();
+  await expect(page.getByLabel('Mục đích')).toHaveValue('');
+});
+
+test('Phiên hết hạn khi đang điền đơn, người KHÁC đăng nhập trên cùng thẻ: không thấy nội dung người trước đã điền', async ({ page }) => {
+  test.slow();
+  await page.clock.install();
+  await loginBcPhong(page, USERS.staff);
+  await page.goto('/t/bcphong/tickets/compose/6');
+  await page.getByLabel('Mục đích').fill('Nội dung riêng của nhân viên');
+  await page.clock.fastForward('08:01:00');
+  await expect(page).toHaveURL(/\/t\/bcphong\/login\?reason=MSG-16/);
+
+  await page.getByLabel('Tên đăng nhập').fill(USERS.manager);
+  await page.getByLabel('Mật khẩu').fill('Sflow@2026');
+  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  // Đăng nhập xong thì về đúng trang đang dở của người trước — nhưng không mang nội dung của người đó
+  await expect(page).toHaveURL(/\/tickets\/compose\/6$/);
+  await expect(page.getByLabel('Mục đích')).toHaveValue('');
+  await expect(page.getByTestId('restored-draft')).toHaveCount(0);
+});
