@@ -3,9 +3,11 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Lỗi backend phát hiện khi kiểm thử tích hợp frontend ↔ backend `sflow.io.vn` |
-| **Phiên bản** | v1.17 |
+| **Phiên bản** | v1.18 |
 | **Ngày** | 29/11/2026 |
 | **Trạng thái** | Draft — gửi nhóm backend |
+
+**Cập nhật triển khai 29/11/2026:** BE-17, BE-108, BE-118, BE-119 đã sửa trong commit backend `8a0c771`, BE-120 trong commit frontend `fad7690` (bổ sung CSP Cloudflare Insights trong bản `sflow-frontend:2026.11.29.prod3`). Toàn bộ reactor `mvn test` đạt (ticket-service 28/28); các ca hồi quy chạy lại được trên PostgreSQL. Đã deploy: `org-service:2026.11.29.befix1`, `ticket-service:2026.11.29.befix1`, `sflow-frontend:2026.11.29.prod3`; các service khác giữ nguyên (`auth`/`form`/`workflow` `2026.11.27.befix2`, `rag-service` `2026.11.26.befix1`). Sau rollout: mọi pod `Ready`, `https://sflow.io.vn/`, `/login`, `/api/t/ptit/auth/login-info` đều `200` (< 1s), đăng nhập nền tảng và doanh nghiệp thành công, trình duyệt không lỗi console hay yêu cầu thất bại. Xem chi tiết từng mục ở phần 3.
 
 ## Mục lục
 
@@ -670,6 +672,7 @@ Bảng trên là ảnh chụp 28/11; rà soát mã 29/11 (§2.1.11) cho thấy B
 - **Kiểm lại 26/11/2026 (bản deploy, nhánh `master` tới `1d4bd3f`):** **còn** — danh sách không lọc trả `userCount: 0` cho mọi doanh nghiệp; tìm `q=ptit` trả `27`; chi tiết `info.userCount: null`; mức dùng ghi `27`. `ptit` thực có 6 nhân viên chưa ẩn danh (`GET /api/t/users` `totalElements: 6`) — con số 27 tính cả người đã ẩn danh.
 - **Cập nhật 27/11/2026:** **đã deploy, chờ QA kiểm lại** — `tenantUserCount()` dùng `scalar(...)` để lỗi định tuyến trả `null` thay vì bị `count()` đổi thành `0`, chi tiết doanh nghiệp gọi chung hàm này; `Q_24`, `Q_78`, `Q_86` đều loại `ANONYMIZED` lẫn `INACTIVE`.
 - **Kiểm lại 28/11/2026:** **còn một phần** — lọc trạng thái (một và nhiều giá trị), lọc gói, sắp xếp, ô tìm đều đúng; chi tiết `ptit` ghi `userCount` 8 (đúng). **Danh sách** ghi cùng một số cho mọi dòng, theo doanh nghiệp đầu tiên đọc được của trang: sắp `tenantCode,asc` → `flc` `null` (CSDL không còn), mọi dòng sau `8` (của `ptit`); sắp `tenantCode,desc` lọc `ACTIVE` → `zte` 1, `ptit` 1. **Nguyên nhân có lẽ:** `tenants()` gọi `tenantUserCount()` cho từng dòng trong cùng một giao dịch (`OrganizationService.java:786`); đổi `TenantContext` giữa chừng không đổi kết nối đã gắn vào giao dịch, nên mọi lần đếm sau chạy trên CSDL của lần đầu. **Đề xuất:** đếm từng doanh nghiệp ngoài giao dịch đang mở (`Propagation.NOT_SUPPORTED` hoặc lấy kết nối riêng theo mã doanh nghiệp), thêm ca kiểm hai doanh nghiệp có số người khác nhau.
+- **Cập nhật 29/11/2026 (đã sửa, đã deploy):** `tenantUserCount()` chạy trong `TransactionTemplate` `PROPAGATION_NOT_SUPPORTED` và chủ động unbind/rebind `EntityManagerHolder` của OSIV (Spring 7 không treo holder này khi `JpaTransactionManager.doSuspend()`) — ngăn giao dịch ngoài giữ kết nối của doanh nghiệp đầu tiên. Ca hồi quy trên PostgreSQL (`sflow-jpa-probe-pg`) đạt. Trên bản deploy `org-service:2026.11.29.befix1`, `GET /api/admin/tenants?page=0&size=30` trả số người khác nhau theo từng dòng: `ptit` 6, `zte` 1, `qa-test-1816` 1, `flc` `null`.
 
 ### BE-18 — Danh sách hoá đơn, giám sát bỏ qua bộ lọc; nhật ký lọc theo doanh nghiệp lỗi 500 · High
 
@@ -1742,6 +1745,7 @@ Bảng trên là ảnh chụp 28/11; rà soát mã 29/11 (§2.1.11) cho thấy B
 - **Kiểm lại 26/11/2026 (bản deploy, nhánh `master` tới `1d4bd3f`):** **còn** — năm danh sách `GET /api/t/tickets`, `/mine`, `/assigned`, `/related`, `/department` kèm `q` (mã đơn, chữ, số id) đều `500 MSG-50`; hàng đợi chung kèm `q` `200`; `q` rỗng `200`. **Nguyên nhân (đọc mã `1f5c63e`):** bản sửa `searchFilter()` (`TicketApplicationService.java:2517`) thêm `lower(concat(t.data,''))` cho năm danh sách (`includeData = true`; hàng đợi `false` nên chạy). Cột `tickets.data` là `jsonb`; PostgreSQL hiểu `jsonb || ''` là phép nối hai `jsonb` và báo chuỗi rỗng không phải JSON hợp lệ — kiểm thử của nhóm backend chạy trên H2 nên không thấy. **Đề xuất:** `lower(cast(t.data as String))` qua hàm `function('jsonb_to_text'…)` hoặc HQL `str(t.data)`, hoặc tìm trên một cột chữ tiêu đề riêng; thêm kiểm thử chạy trên PostgreSQL (Testcontainers).
 - **Cập nhật 27/11/2026:** **đã deploy, chờ QA kiểm lại trên PostgreSQL** — `searchFilter()` dùng `lower(function('concat', t.data, ''))`; Hibernate phát ra SQL `concat(...)` trên cả PostgreSQL và H2, không còn toán tử `||`. Ca hồi quy đã thêm vào `TicketApplicationServiceJpaIntegrationTest`; toàn reactor và riêng ticket-service đạt trên H2. Gọi lại năm danh sách kèm `q`, ô tìm mã đơn trên thanh trên và câu hỏi tra đơn của trợ lý (RBE-21) trên bản deploy trước khi đóng.
 - **Kiểm lại 28/11/2026:** **còn** — năm danh sách (`/tickets`, `/mine`, `/assigned`, `/related`, `/department`) kèm `q` là mã đơn, chữ `QA_TEST_` hay số id đều `500 MSG-50`; cùng danh sách không kèm `q` (hoặc `q` rỗng) `200`. Xuất danh sách kèm `q` cũng `500`. **Nguyên nhân có lẽ:** cột `data` khai `@JdbcTypeCode(SqlTypes.JSON)` (`Ticket.java:51`); với PostgreSQL, Hibernate vẫn có thể viết `function('concat', t.data, '')` thành toán tử `||`, mà `jsonb || ''` bị hiểu là nối hai `jsonb` — `''` không phải JSON hợp lệ. Ca hồi quy chạy trên H2 nên không thấy. **Đề xuất:** chuyển `data` sang chữ bằng hàm PostgreSQL mà Hibernate không viết lại (ví dụ truy vấn gốc `t.data::text ILIKE ?`, hoặc chỉ tìm trong trường tiêu đề bằng `jsonb_extract_path_text`); chạy ca hồi quy trên PostgreSQL (Testcontainers) thay vì H2.
+- **Cập nhật 29/11/2026 (đã sửa, đã deploy):** `searchFilter()` dùng `lower(cast(t.data as string))` (thêm `TicketQueryText.Q_230`–`Q_234`); Hibernate không còn sinh toán tử `||` với `jsonb`. Ca hồi quy chạy được trên PostgreSQL `be108-pg`. Trên bản deploy `ticket-service:2026.11.29.befix1`, năm danh sách `/tickets`, `/mine`, `/assigned`, `/related`, `/department` kèm `q=QA` đều `200`; `q=<mã đơn thật>` trả đúng 1 dòng. Toàn reactor `mvn test` đạt, riêng ticket-service 28/28.
 
 ### BE-109 — Mẫu đơn sửa rồi xuất bản lại biến khỏi danh mục tạo đơn · High
 
@@ -1852,6 +1856,7 @@ Bảng trên là ảnh chụp 28/11; rà soát mã 29/11 (§2.1.11) cho thấy B
 - **Kỳ vọng:** đúng kiểu `QueueRow` của giao diện (`sflow-frontend/src/features/ticket/types/ticket.ts`): `ticketId`, `ticketCode`, `version`, `formName`, `creator`, `submittedAt`, `enteredAt`, `stepName`, `department`, `summary`, `dueDate`, `overdue`, `priority`, `candidateCount`; `meta.filters` cho ô lọc.
 - **Ảnh hưởng:** giao diện lấy `ticketId` và `version` để nhận việc — thiếu hai trường này, nút *Nhận việc* gọi `/tickets/undefined/claim`; bảng thiếu tên mẫu đơn, người gửi, hạn, độ ưu tiên.
 - **Đề xuất:** dựng dòng theo đúng kiểu trên (`version` là số phiên bản dòng của đơn); thêm ca kiểm khớp tên trường.
+- **Cập nhật 29/11/2026 (đã sửa, đã deploy):** `GET /api/t/tickets/queue` trả đủ các trường của `QueueRow` (`ticketId`, `version`, `formName`, `creator`, `submittedAt`, `enteredAt`, `department`, `summary`, `dueDate`, `overdue`, `priority`, `candidateCount`), kèm `meta.filters` (`forms`, `departments`, `isQueueMember`); lọc lặp `departmentId` / `formId` / `nearDueOnly` được chấp nhận. Ca hồi quy trên PostgreSQL đạt. Trên prod, `ptit_admin` không phải thành viên hàng đợi nên `meta.filters.isQueueMember: false` và danh sách rỗng — đã kiểm đúng hình dạng phản hồi; cần tài khoản queue member để kiểm dòng có đơn thật.
 
 ### BE-119 — Người trong nhóm hàng đợi không mở được đơn trước khi nhận việc · High
 
@@ -1862,6 +1867,7 @@ Bảng trên là ảnh chụp 28/11; rà soát mã 29/11 (§2.1.11) cho thấy B
 - **Nguyên nhân:** `get()` chỉ cho xem khi người xem là người gửi, **đang được giao** bước (`Q_165`), có `TICKET_VIEW_ALL`, hoặc phụ trách đơn vị của đơn (`TicketApplicationService.java:2425-2448`) — người trong nhóm ứng viên của bước hàng đợi chưa được giao nên bị chặn.
 - **Ảnh hưởng:** người trong nhóm không xem được nội dung đơn trước khi quyết định nhận; chi tiết đơn không hiện nút *Nhận việc* (`CLAIM`) — phần còn lại của BE-107.
 - **Đề xuất:** cho xem khi người xem thuộc nhóm ứng viên của bước hàng đợi đang mở (cùng điều kiện danh sách hàng đợi dùng), trả `allowedActions` có `CLAIM`.
+- **Cập nhật 29/11/2026 (đã sửa, đã deploy):** `get()` gọi thêm `canClaim(current, actor)` — thành viên nhóm ứng viên của bước hàng đợi đang mở được xem chi tiết với `CLAIM` trong `allowedActions`. Ca hồi quy trên PostgreSQL đạt. Chưa có tài khoản queue member trên prod để đi lại luồng *xem trước → nhận việc*; phần còn lại của BE-107 vẫn nằm ngoài phạm vi đợt này.
 
 ### BE-120 — Cửa vào không đặt header bảo mật cho trang giao diện · Medium · Triển khai
 
@@ -1870,6 +1876,7 @@ Bảng trên là ảnh chụp 28/11; rà soát mã 29/11 (§2.1.11) cho thấy B
 - **Nguyên nhân:** `infra/apps/frontend-ingress-route.yaml`, `backend-ingress-route.yaml` (`24c7812`) không có middleware `headers` của Traefik; `sflow-frontend/nginx.conf` cố ý không đặt — README của giao diện ghi phải đặt ở cửa vào.
 - **Ảnh hưởng:** mã đăng nhập nằm ở bộ nhớ trình duyệt, đọc được bằng JavaScript; nếu lọt một lỗ XSS thì không có lớp chặn thứ hai. `Referrer-Policy: no-referrer` cần vì mã đặt lại mật khẩu nằm trên địa chỉ trang.
 - **Đề xuất:** thêm middleware `headers` cho luật của trang giao diện với đúng bộ header ở `sflow-frontend/README.md` (mục bảo mật): `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `Strict-Transport-Security: max-age=31536000`. Bộ header này đã chạy e2e trên bản dựng, không vi phạm nào.
+- **Cập nhật 29/11/2026 (đã sửa, đã deploy):** thêm các header vào `sflow-frontend/nginx.conf` ở khối `server` và lặp lại trong hai `location` có `add_header` (ngược dòng kế thừa của nginx). Ảnh `sflow-frontend:2026.11.29.prod3` đang chạy trả đủ `Content-Security-Policy`, `Strict-Transport-Security: max-age=31536000`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cache-Control: no-cache`. CSP cho phép thêm `static.cloudflareinsights.com` / `cloudflareinsights.com` vì Cloudflare tự chèn `beacon.min.js`; bản prod2 bị chặn script này nên đã thay bằng prod3. Kiểm bằng trình duyệt thật trên `/login`: form render đúng, **0 lỗi console, 0 yêu cầu thất bại**.
 
 ### BE-51 — Ngày hiệu lực lấy theo kỳ hợp đồng mới tạo, kể cả kỳ chưa tới · High
 
