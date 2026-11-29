@@ -158,11 +158,11 @@ Mật khẩu chung cho **mọi** tài khoản: **`Sflow@2026`** (chỉ đúng �
 
 ### Ba doanh nghiệp mẫu
 
-| Doanh nghiệp               | Địa chỉ đăng nhập    | Gói                            | Có gì để xem                                                                                                      |
-| -------------------------- | -------------------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| Công ty TNHH BC Phong      | `/t/bcphong/login`   | Cơ bản, **không có trợ lý ảo** | Màu đỏ mặc định. Nhiều dữ liệu đơn từ nhất: quy trình, mẫu đơn, ~25 đơn ở đủ trạng thái, uỷ quyền, hàng đợi chung |
-| Công ty Cổ phần Hoàng Long | `/t/hoanglong/login` | Nâng cao                       | Màu xanh lam, cây tổ chức đủ 5 cấp. Kho tri thức 11 tài liệu, phiên hỏi đáp mẫu, vài đơn mẫu                      |
-| Tập đoàn Công Phong        | `/t/congphong/login` | Doanh nghiệp                   | Màu xanh lục. Kho tri thức có khoá mô hình riêng                                                                  |
+| Doanh nghiệp               | Địa chỉ đăng nhập    | Gói                                    | Có gì để xem                                                                                                      |
+| -------------------------- | -------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Công ty TNHH BC Phong      | `/t/bcphong/login`   | Gói Tiêu chuẩn, **không có trợ lý ảo** | Màu đỏ mặc định. Nhiều dữ liệu đơn từ nhất: quy trình, mẫu đơn, ~25 đơn ở đủ trạng thái, uỷ quyền, hàng đợi chung |
+| Công ty Cổ phần Hoàng Long | `/t/hoanglong/login` | Gói Chuyên nghiệp                      | Màu xanh lam, cây tổ chức đủ 5 cấp. Kho tri thức 11 tài liệu, phiên hỏi đáp mẫu, vài đơn mẫu                      |
+| Tập đoàn Công Phong        | `/t/congphong/login` | Doanh nghiệp                           | Màu xanh lục. Kho tri thức có khoá mô hình riêng                                                                  |
 
 Tên ba doanh nghiệp này chỉ dùng cho dữ liệu giả của giao diện. Tài liệu yêu cầu, tài liệu CSDL và dịch vụ trợ lý (`sflow-rag`) dùng bộ tên khác cho cùng ba vai trò trình diễn: BC Phong ứng với An Phát (`anphat`), Hoàng Long với Minh Long (`minhlong`), Công Phong với Đại Việt (`daiviet`) — cùng gói, cùng cách dùng.
 
@@ -226,19 +226,18 @@ Tình huống khác:
 
 ## 5. Từ ngữ hay gặp
 
-| Từ                        | Nghĩa                                                                                                                                |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Tenant**                | Một doanh nghiệp thuê SFLOW. _Mã tenant_ là chữ trên địa chỉ, ví dụ `bcphong` trong `/t/bcphong`                                     |
-| **Nền tảng**              | Phía cho thuê SFLOW, có khu quản trị riêng `/admin`                                                                                  |
-| **Gói, mô-đun**           | Gói dịch vụ quyết định doanh nghiệp được dùng mô-đun nào (ví dụ gói Cơ bản không có trợ lý ảo) và hạn mức bao nhiêu                  |
-| **Quyền**                 | Một việc cụ thể được phép làm, ví dụ `TICKET_APPROVE` (duyệt đơn). Có 37 quyền, gom vào **vai trò** rồi gán cho người                |
-| **Mẫu đơn**               | Khuôn của một loại đơn: gồm trường nào, ràng buộc gì. Có phiên bản; đơn cũ luôn mở đúng phiên bản lúc gửi                            |
-| **Quy trình**             | Chuỗi bước duyệt gắn với mẫu đơn. Mỗi bước nói ai duyệt và khi nào bỏ qua                                                            |
-| **Mock**                  | Dữ liệu và máy chủ giả chạy ngay trong trình duyệt, để làm giao diện khi chưa có backend                                             |
-| **Bộ điều hợp**           | Mỗi nhóm API có hai bản cùng hình dạng: bản `Http` gọi máy chủ thật, bản `Mock` gọi máy chủ giả. Chỉ một chỗ quyết định dùng bản nào |
-| **Mã màn `SCR-xx`**       | Mã của từng màn hình trong tài liệu đặc tả. Trong mã nguồn, `src/config/screens.ts` liệt kê 64 mã; trang thông báo xử lý dữ liệu cá nhân ở lần đăng nhập đầu (SCR-72) là trang chặn, khai riêng bằng `PRIVACY_NOTICE_PATH`                                 |
-| **Mã thông báo `MSG-xx`** | Mã của từng câu báo cho người dùng. Câu chữ nằm trong tệp ngôn ngữ, khoá `msg.MSG-xx`                                                |
-| **Trang giữ chỗ**         | Trang đã có đường dẫn và kiểm quyền nhưng chưa có nội dung                                                                           |
+| Từ                        | Nghĩa                                                                                                                                                                                                                      |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Tenant**                | Một doanh nghiệp thuê SFLOW. _Mã tenant_ là chữ trên địa chỉ, ví dụ `bcphong` trong `/t/bcphong`                                                                                                                           |
+| **Nền tảng**              | Phía cho thuê SFLOW, có khu quản trị riêng `/admin`                                                                                                                                                                        |
+| **Gói, mô-đun**           | Gói dịch vụ quyết định doanh nghiệp được dùng mô-đun nào (ví dụ _Gói Tiêu chuẩn_ không có trợ lý ảo) và hạn mức bao nhiêu                                                                                                  |
+| **Quyền**                 | Một việc cụ thể được phép làm, ví dụ `TICKET_APPROVE` (duyệt đơn). Có 37 quyền, gom vào **vai trò** rồi gán cho người                                                                                                      |
+| **Mẫu đơn**               | Khuôn của một loại đơn: gồm trường nào, ràng buộc gì. Có phiên bản; đơn cũ luôn mở đúng phiên bản lúc gửi                                                                                                                  |
+| **Quy trình**             | Chuỗi bước duyệt gắn với mẫu đơn. Mỗi bước nói ai duyệt và khi nào bỏ qua                                                                                                                                                  |
+| **Mock**                  | Dữ liệu và máy chủ giả chạy ngay trong trình duyệt, để làm giao diện khi chưa có backend                                                                                                                                   |
+| **Bộ điều hợp**           | Mỗi nhóm API có hai bản cùng hình dạng: bản `Http` gọi máy chủ thật, bản `Mock` gọi máy chủ giả. Chỉ một chỗ quyết định dùng bản nào                                                                                       |
+| **Mã màn `SCR-xx`**       | Mã của từng màn hình trong tài liệu đặc tả. Trong mã nguồn, `src/config/screens.ts` liệt kê 64 mã; trang thông báo xử lý dữ liệu cá nhân ở lần đăng nhập đầu (SCR-72) là trang chặn, khai riêng bằng `PRIVACY_NOTICE_PATH` |
+| **Mã thông báo `MSG-xx`** | Mã của từng câu báo cho người dùng. Câu chữ nằm trong tệp ngôn ngữ, khoá `msg.MSG-xx`                                                                                                                                      |
 
 ---
 
@@ -301,7 +300,7 @@ sflow-frontend/
     │   ├── form-template/      lĩnh vực, mẫu đơn, trình dựng, phiên bản
     │   ├── ticket/             tạo, xem, xử lý đơn; uỷ quyền; hàng đợi chung
     │   ├── assistant/          kho tri thức, hỏi đáp trợ lý, mức dùng
-    │   ├── report/             trang chủ và báo cáo (đang giữ chỗ)
+    │   ├── report/             trang chủ và báo cáo
     │   └── <feature>/          api/ · components/ · pages/ · types/ · utils/
     │
     ├── components/             THÀNH PHẦN GIAO DIỆN DÙNG CHUNG
@@ -542,23 +541,23 @@ Tên ca kiểm thử viết bằng lời, đọc là hiểu, ví dụ: _"Nhân v
 
 - **Viết cho người mới đi làm đọc trôi:** mỗi hàm một việc, tên đủ nghĩa, kiểm điều kiện rồi `return` sớm, tách biến trung gian khi một dòng quá dày.
 - **Mọi tệp mã mở đầu bằng 1–3 câu chú thích** nói tệp làm gì. Thành phần, hook, hàm và kiểu được `export` có chú thích TSDoc `/** … */` 1–2 câu.
-- **Chú thích viết bằng lời, không ghi mã tài liệu** (`SCR-`, `MSG-`, `FR-`…), để người đọc không phải mở tài liệu mới hiểu. Ngoại lệ: chỗ mã làm khác hoặc làm thêm so với tài liệu thì ghi một câu kèm đúng một mã ở cuối trong ngoặc.
+- **Chú thích viết bằng lời, không ghi mã tài liệu** (`SCR-`, `MSG-`, `FR-`…), kể cả chỗ mã làm khác hoặc làm thêm so với tài liệu, để người đọc không phải mở tài liệu mới hiểu. Ngoại lệ: mã là giá trị chạy thật trong code, như `pathOf('SCR-36', …)` hay `'MSG-50'`.
 - **Thứ dùng ở hai chức năng trở lên** chuyển xuống phần dùng chung, không chép mã giữa các chức năng.
 - **Dữ liệu máy chủ** để ở TanStack Query, không chép sang Zustand.
 - **Thông báo** dùng `MessageText` hoặc `useNotify()`; hộp xác nhận dùng `modal.confirm` của antd qua `App.useApp()`.
 - **Trạng thái đang tải, lỗi, rỗng** dùng `QueryStateView`.
 - Không `any`, không `console.*`, không chèn HTML thô, không nuốt lỗi bằng `catch {}` rỗng.
 
-### Thêm hoặc dựng thật một màn
+### Thêm một màn
 
-Ví dụ màn _Báo cáo đơn_ (đang giữ chỗ):
+Lấy màn _Báo cáo đơn_ làm mẫu:
 
-1. **Danh mục:** mở `src/config/screens.ts`, màn đã có đường dẫn, quyền, mục menu. Màn hoàn toàn mới thì thêm một mục ở đây và một dòng ở `src/routes/pageRegistry.ts`; đường dẫn, kiểm quyền, menu tự sinh.
+1. **Danh mục:** thêm một mục ở `src/config/screens.ts` (đường dẫn, quyền, mô-đun, mục menu) và một dòng ở `src/routes/pageRegistry.ts`; đường dẫn, kiểm quyền, menu tự sinh.
 2. **Kiểu dữ liệu:** `features/report/types/`.
-3. **Cổng và bộ HTTP:** `features/report/api/reportApi.ts` + `reportHttpApi.ts`.
-4. **Bộ mock:** `src/testing/mocks/reportMockApi.ts`; cổng nạp nó bằng `import('@/testing/mocks/reportMockApi')`.
+3. **Cổng và bộ HTTP:** `features/report/api/tenantReportApi.ts` + `tenantReportHttpApi.ts`.
+4. **Bộ mock:** `src/testing/mocks/tenantReportMockApi.ts`; cổng nạp nó bằng `import('@/testing/mocks/tenantReportMockApi')`.
 5. **Hook:** `features/report/api/reportQueries.ts`, dùng `useQuery` hoặc `useAppMutation`.
-6. **Trang:** thay nội dung giữ chỗ trong `features/report/pages/TicketReportPage.tsx`, dùng `PageContainer`, `PageHeader`, `QueryStateView`.
+6. **Trang:** `features/report/pages/TicketReportPage.tsx`, dùng `PageContainer`, `PageHeader`, `QueryStateView`.
 7. **Chữ:** thêm khoá vào `src/locales/vi/h_report.json` và `en/h_report.json`. Trang dùng chữ của phân hệ khác thì khai thêm tệp đó ở `NS` của `pageRegistry.ts` — thiếu thì màn hiện nguyên khoá dịch.
 8. **Kiểm thử:** thêm tệp vào `e2e/journeys/`.
 9. **Công nghệ mới** (thư viện, API trình duyệt) thì ghi vào `docs/frontend-technologies.md`.
@@ -606,19 +605,17 @@ Strict-Transport-Security: max-age=31536000
 
 ## 16. Xử lý sự cố
 
-| Hiện tượng                                                                    | Cách xử lý                                                                                |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `npm ci` báo `The "file" argument must be of type string` (Windows, Git Bash) | Chạy `export ComSpec='C:\Windows\System32\cmd.exe'` rồi chạy lại                          |
-| `Port 5173 is in use`                                                         | Một máy chủ dev khác đang chạy. Tắt nó đi; cổng cố định để khớp Playwright                |
-| Đăng nhập xong chỉ thấy trang giữ chỗ                                         | Đúng hiện trạng: trang chủ chưa làm. Dùng menu bên trái                                   |
-| Không thấy menu _Tri thức và trợ lý ảo_                                       | Doanh nghiệp `bcphong` dùng gói Cơ bản không có trợ lý. Dùng `hoanglong` hoặc `congphong` |
-| Đăng nhập tài khoản thứ hai thì tab kia bị đăng xuất                          | Đúng thiết kế với máy chủ thật: một trình duyệt một phiên. Chế độ mock: mỗi tab một phiên |
-| Cửa sổ ẩn danh không thấy mẫu đơn, đơn vừa tạo ở cửa sổ thường                | Chế độ mock lưu dữ liệu giả trong trình duyệt; ẩn danh là bộ riêng. Dùng tab cùng cửa sổ  |
-| Dữ liệu mock lạ, hoặc muốn làm lại từ đầu                                     | `F12` → _Console_ → `__sflowDebug.resetDb()`, rồi tải lại trang                           |
-| Playwright báo thiếu `ffmpeg`                                                 | Máy phát triển đã tắt quay video; nếu bật thì chạy `npx playwright install ffmpeg`        |
-| Playwright không mở được trình duyệt                                          | Cần Microsoft Edge cài sẵn, hoặc `npx playwright install chromium` rồi đổi `channel`      |
-| Bật `VITE_API_MODE=http` thì mọi trang báo lỗi kết nối                        | Backend chưa chạy hoặc `VITE_DEV_PROXY_TARGET` trỏ sai                                    |
-| Khi dựng, Vite cảnh báo khối `antd` lớn                                       | Đã biết và chấp nhận: antd đã tách riêng khỏi mã ứng dụng                                 |
+| Hiện tượng                                                                    | Cách xử lý                                                                                       |
+| ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `npm ci` báo `The "file" argument must be of type string` (Windows, Git Bash) | Chạy `export ComSpec='C:\Windows\System32\cmd.exe'` rồi chạy lại                                 |
+| `Port 5173 is in use`                                                         | Một máy chủ dev khác đang chạy. Tắt nó đi; cổng cố định để khớp Playwright                       |
+| Không thấy menu _Tri thức và trợ lý ảo_                                       | Doanh nghiệp `bcphong` dùng _Gói Tiêu chuẩn_, không có trợ lý. Dùng `hoanglong` hoặc `congphong` |
+| Đăng nhập tài khoản thứ hai thì tab kia bị đăng xuất                          | Đúng thiết kế với máy chủ thật: một trình duyệt một phiên. Chế độ mock: mỗi tab một phiên        |
+| Cửa sổ ẩn danh không thấy mẫu đơn, đơn vừa tạo ở cửa sổ thường                | Chế độ mock lưu dữ liệu giả trong trình duyệt; ẩn danh là bộ riêng. Dùng tab cùng cửa sổ         |
+| Dữ liệu mock lạ, hoặc muốn làm lại từ đầu                                     | `F12` → _Console_ → `__sflowDebug.resetDb()`, rồi tải lại trang                                  |
+| Playwright báo thiếu `ffmpeg`                                                 | Máy phát triển đã tắt quay video; nếu bật thì chạy `npx playwright install ffmpeg`               |
+| Playwright không mở được trình duyệt                                          | Cần Microsoft Edge cài sẵn, hoặc `npx playwright install chromium` rồi đổi `channel`             |
+| Bật `VITE_API_MODE=http` thì mọi trang báo lỗi kết nối                        | Backend chưa chạy hoặc `VITE_DEV_PROXY_TARGET` trỏ sai                                           |
 
 ---
 
