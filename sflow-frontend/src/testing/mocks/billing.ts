@@ -140,6 +140,7 @@ export function toInvoiceBrief(master: MasterDb, invoice: MockInvoice): InvoiceB
     dueDate: invoice.dueDate,
     status: invoice.status,
     paidAt: invoice.paidAt,
+    retryAt: retryAtOf(master, invoice),
     period: {
       subscriptionId: subscription.id,
       startDate: subscription.startDate,
@@ -165,6 +166,22 @@ export function canStartPayment(master: MasterDb, invoice: MockInvoice, now = Da
   const latest = transactionsOf(master, invoice.id)[0];
   if (!latest) return true;
   return now - Date.parse(latest.createdAt) > PAYMENT_TIMEOUT_MINUTES * MINUTE_MS;
+}
+
+/**
+ * Mốc được bắt đầu lần thanh toán mới khi hoá đơn đang chờ kết quả giao dịch: lần thử gần nhất + thời hạn giao dịch,
+ * chuỗi ISO 8601. `null` khi hoá đơn không ở trạng thái đang xử lý hoặc chưa có lần thử nào.
+ */
+export function retryAtOf(master: MasterDb, invoice: MockInvoice): string | null {
+  if (invoice.status !== 'PROCESSING') return null;
+  const latest = transactionsOf(master, invoice.id)[0];
+  if (!latest) return null;
+  return new Date(Date.parse(latest.createdAt) + PAYMENT_TIMEOUT_MINUTES * MINUTE_MS).toISOString();
+}
+
+/** Hoá đơn đang xử lý mà lần thử gần nhất đã quá thời hạn giao dịch (khách bỏ dở ở cổng) — huỷ hoặc trả lại được. */
+export function isStaleProcessing(master: MasterDb, invoice: MockInvoice, now = Date.now()): boolean {
+  return invoice.status === 'PROCESSING' && canStartPayment(master, invoice, now);
 }
 
 // ─── Ghi sổ ────────────────────────────────────────────────────────────────────────────────────────

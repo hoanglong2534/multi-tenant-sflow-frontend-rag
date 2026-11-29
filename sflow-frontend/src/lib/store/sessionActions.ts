@@ -18,6 +18,7 @@ import { queryKeys } from '@/lib/query/queryKeys';
 import type { MsgCode } from '@/config/messages';
 import type { Scope } from '@/types/enums';
 
+import { discardRescuedDrafts, draftOwnerOf, rescueDrafts } from './draftRescue';
 import { useSessionStore } from './sessionStore';
 import { clearToken, isExpired, readTokenClaims, writeToken } from './token';
 import { useUiStore } from './uiStore';
@@ -86,6 +87,8 @@ export async function startSession(token: string): Promise<void> {
   const claims = readTokenClaims(token);
   if (claims?.tenant) await loadTenantSession();
   else await loadPlatformSession();
+  // Nội dung đang điền dở người trước để lại trên thẻ này thì bỏ; của chính người này thì giữ để trang điền lại
+  discardRescuedDrafts(draftOwnerOf(useSessionStore.getState()));
   scheduleExpiry();
 }
 
@@ -155,6 +158,7 @@ export async function logout(): Promise<void> {
   } catch {
     // Đăng xuất phía trình duyệt vẫn phải xảy ra dù không ghi được nhật ký
   }
+  discardRescuedDrafts();
   endSession();
   // Thay mục lịch sử: nút Quay lại không đưa về trang cần đăng nhập
   hardRedirect(loginPathFor(scope, tenantCode));
@@ -165,9 +169,12 @@ export async function logout(): Promise<void> {
  * Mã doanh nghiệp lấy từ PHIÊN, không từ địa chỉ.
  */
 export function expireSession(reason: LoginReason = 'MSG-16'): void {
-  const { scope, tenantCode, status } = useSessionStore.getState();
+  const session = useSessionStore.getState();
+  const { scope, tenantCode, status } = session;
   if (status !== 'authenticated') return;
   const returnTo = currentLocation();
+  // Cất nội dung biểu mẫu đang điền dở để người này đăng nhập lại thì trang điền lại, không mất công gõ lại
+  rescueDrafts(draftOwnerOf(session));
   endSession();
   const query = new URLSearchParams({ reason, returnTo });
   hardRedirect(`${loginPathFor(scope, tenantCode)}?${query.toString()}`);

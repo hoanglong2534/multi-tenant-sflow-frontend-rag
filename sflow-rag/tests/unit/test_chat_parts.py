@@ -2,7 +2,7 @@
 truy xuất nối tiếp, trần ngày, mô hình trả lời giả và mô hình trả lời Gemini trên máy chủ giả."""
 
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import httpx
 import pytest
@@ -152,6 +152,33 @@ def test_tran_ngay_dem_luot_goi_va_mo_lai_luc_0_gio_gio_viet_nam() -> None:
     assert cap.reset_at().isoformat() == "2026-10-31T00:00:00+07:00"
     next_day = DailyCallCap(cache, 3, clock=lambda: datetime(2026, 10, 30, 17, 1, tzinfo=UTC))
     assert next_day.has_room(3)
+
+
+def test_dich_vu_bao_het_han_muc_ngay_thi_chan_toi_moc_hen_lam_tron_len_phut() -> None:
+    """Bộ đếm mới 1/100 lượt nhưng dịch vụ báo khoá hết hạn mức ngày, hẹn 2 giờ 30 phút 10 giây: chặn ngay, mốc mở lại
+    theo giờ Việt Nam làm tròn lên phút; qua mốc thì mở lại. Lỗi quá tốc độ thường không chặn."""
+    clock = {"now": datetime(2026, 11, 29, 2, 45, 0, tzinfo=UTC)}  # 09:45 giờ Việt Nam
+    cap = DailyCallCap(MemoryCache(), 100, clock=lambda: clock["now"])
+    cap.count_call()
+    per_minute = LlmTemporaryError("429 phút", rate_limited=True, retry_after=timedelta(seconds=30))
+    assert not cap.block_on_daily_quota(per_minute)
+    assert cap.has_room(2)
+    wait = timedelta(hours=2, minutes=30, seconds=10)
+    daily = LlmTemporaryError("429 ngày", rate_limited=True, daily_quota=True, retry_after=wait)
+    assert cap.block_on_daily_quota(daily)
+    assert cap.question_blocked()
+    assert cap.reset_at().isoformat() == "2026-11-29T12:16:00+07:00"
+    clock["now"] = datetime(2026, 11, 29, 5, 16, 1, tzinfo=UTC)
+    assert cap.has_room(2)
+    assert cap.reset_at().isoformat() == "2026-11-30T00:00:00+07:00"
+
+
+def test_het_han_muc_ngay_khong_hen_gio_thi_chan_mot_gio() -> None:
+    """Dịch vụ không hẹn giờ gọi lại: chặn một giờ."""
+    now = datetime(2026, 11, 29, 2, 0, 0, tzinfo=UTC)
+    cap = DailyCallCap(MemoryCache(), 100, clock=lambda: now)
+    assert cap.block_on_daily_quota(LlmTemporaryError("429 ngày", rate_limited=True, daily_quota=True))
+    assert cap.reset_at().isoformat() == "2026-11-29T10:00:00+07:00"
 
 
 def test_mo_hinh_gia_tra_cau_cua_doan_gan_nhat_kem_trich_dan() -> None:

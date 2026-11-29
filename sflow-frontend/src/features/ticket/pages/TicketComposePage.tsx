@@ -29,6 +29,7 @@ import type { FieldValue, FormFieldDefinition } from '@/types/form';
 import { formatDate } from '@/utils/format/dateTime';
 import { parseId } from '@/utils/route/parseId';
 import { useConfirmDanger } from '@/components/modal/useConfirmDanger';
+import { useDraftSnapshot, useRescuedDraft } from '@/hooks/useDraftRescue';
 import { useWarnBeforeUnload } from '@/hooks/useWarnBeforeUnload';
 
 import {
@@ -44,7 +45,7 @@ import { ErrorSummary } from '../components/ErrorSummary';
 import { PathPreviewBox } from '../components/PathPreviewBox';
 import { TicketFileField } from '../components/TicketFileField';
 import { TicketStatusTag } from '../components/TicketTags';
-import type { TicketCreator, TicketDetail } from '../types/ticket';
+import type { TicketCreator, TicketDetail, TicketValues } from '../types/ticket';
 import { savedFormValues, toTicketValues, uploadPendingFiles } from '../utils/ticketForm';
 
 /** Trạng thái đơn còn mở được ở trang soạn. */
@@ -67,6 +68,20 @@ interface ComposeSource {
   ticket: TicketDetail | null;
 }
 
+/** Nội dung soạn đơn cất lại khi phiên đăng nhập hết hạn: giá trị các ô (trừ tệp) và độ ưu tiên. */
+interface ComposeDraft {
+  /** Giá trị các ô, dạng gửi máy chủ. */
+  values: TicketValues;
+  /** Độ ưu tiên đã chọn. */
+  priority: Priority;
+}
+
+/** Bản cất có đúng hình dạng nội dung soạn đơn không. */
+function isComposeDraft(value: unknown): value is ComposeDraft {
+  if (typeof value !== 'object' || value === null) return false;
+  const draft = value as Partial<ComposeDraft>;
+  return typeof draft.values === 'object' && draft.values !== null && PRIORITIES.includes(draft.priority as Priority);
+}
 
 /** Khối người gửi tự điền: họ tên · chức danh · đơn vị, ngày tạo. */
 function SenderBlock({ requester, createdAt }: { requester: TicketCreator; createdAt: string }) {
@@ -95,15 +110,23 @@ function ComposeEditor({ source }: { source: ComposeSource }) {
   const deleteDraft = useDeleteDraft();
   const deleteAttachment = useDeleteAttachment();
   const { ticket } = source;
-  const [priority, setPriority] = useState<Priority>(ticket?.priority ?? 'NORMAL');
-  const [dirty, setDirty] = useState(false);
+  const draftKey = `compose:${source.formId}:${ticket?.id ?? 'new'}`;
+  // Phiên hết hạn lúc đang điền rồi đăng nhập lại: điền lại nội dung đã cất, coi như còn thay đổi chưa lưu
+  const rescuedValue = useRescuedDraft(draftKey);
+  const rescued = isComposeDraft(rescuedValue) ? rescuedValue : null;
+  const [priority, setPriority] = useState<Priority>(rescued?.priority ?? ticket?.priority ?? 'NORMAL');
+  const [dirty, setDirty] = useState(rescued !== null);
   const [busy, setBusy] = useState(false);
   const [invalidFields, setInvalidFields] = useState<FormFieldDefinition[]>([]);
   const [leaveTarget, setLeaveTarget] = useState<string | null>(null);
   const [generalError, setGeneralError] = useState<unknown>(null);
   // Khoá và số phiên bản dòng của đơn đã lưu — đơn mới lưu lần đầu ở đây để lần bấm sau không tạo thêm một đơn nháp
   const [saved, setSaved] = useState<{ id: number; version: number } | null>(ticket ? { id: ticket.id, version: ticket.version } : null);
-  const initialValues = useMemo(() => (source.ticket ? savedFormValues(source.fields, source.ticket) : undefined), [source]);
+  const initialValues = useMemo(() => {
+    const savedValues = source.ticket ? savedFormValues(source.fields, source.ticket) : undefined;
+    // Nội dung cất lúc phiên hết hạn mới hơn bản đã lưu — đè lên, các tệp đã lưu giữ nguyên
+    return rescued ? { ...savedValues, ...rescued.values } : savedValues;
+  }, [source, rescued]);
   const watched = (Form.useWatch([], form) ?? {}) as Record<string, FieldValue>;
   const previewValues = toTicketValues(source.fields, watched);
   const isWithdrawn = ticket?.form.archiveReason === 'WITHDRAWN';
@@ -112,6 +135,8 @@ function ComposeEditor({ source }: { source: ComposeSource }) {
 
   // Còn thay đổi chưa lưu thì trình duyệt hỏi trước khi đóng tab hoặc tải lại
   useWarnBeforeUnload(dirty);
+  // Phiên hết hạn khi đang điền: cất nội dung (trừ tệp chưa lưu) để đăng nhập lại thì điền lại
+  useDraftSnapshot(draftKey, () => (dirty ? { values: toTicketValues(source.fields, form.getFieldsValue(true)), priority } : null));
 
   /** Nhảy tới một ô và đặt con trỏ vào đó. */
   const jumpTo = (fieldKey: string) => {
@@ -250,6 +275,7 @@ function ComposeEditor({ source }: { source: ComposeSource }) {
       <WithRelatedDocuments target={{ formId: source.formId }}>
         <Flex vertical gap={token.margin}>
           {isWithdrawn ? <Alert type="warning" showIcon message={t('compose.withdrawn')} data-testid="withdrawn-banner" /> : null}
+          {rescued ? <Alert type="info" showIcon closable message={t('compose.restoredDraft')} data-testid="restored-draft" /> : null}
           <FormErrorAlert error={generalError} />
           <SectionCard>
             <SenderBlock requester={source.requester} createdAt={ticket?.createdAt ?? new Date().toISOString()} />

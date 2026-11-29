@@ -2,8 +2,9 @@
  * Kiểm thử Hoá đơn và thanh toán (danh sách, chi tiết, lập hoá đơn, trang thanh toán, kết quả, hoá đơn của doanh nghiệp).
  * Chạy trên dữ liệu mock với cổng thanh toán giả
  * `/dev/mock-gateway` (chỉ có khi chạy dev). Dữ liệu mẫu (testing/mocks/seed/invoices.ts): HD-202610-0001 của bcphong
- * chờ thanh toán (khoá 1) · HD-202610-0002 của tamkhoa đã huỷ — kỳ của tamkhoa lập lại được · HD-202610-0003 có một lần
- * gọi ngược sai chữ ký (khoá 3) · HD-202609-0001 của congphong thất bại, quá hạn · HD-202609-0002 của sapmo quá hạn.
+ * chờ thanh toán (khoá 1) · HD-202610-0002 của tamkhoa đã huỷ — kỳ của tamkhoa lập lại được · HD-202610-0003 đang xử lý đã
+ * quá thời hạn giao dịch, có một lần gọi ngược sai chữ ký (khoá 3) · HD-202609-0001 của congphong thất bại, quá hạn ·
+ * HD-202609-0002 của sapmo quá hạn.
  * Mỗi ca chạy trong ngữ cảnh trình duyệt mới nên dữ liệu luôn bắt đầu từ bản seed.
  */
 import { expect, test, type Page } from '@playwright/test';
@@ -160,6 +161,42 @@ test('gọi ngược sai chữ ký → hoá đơn không đổi, chi tiết hoá
   await dialog.getByRole('button', { name: 'Đánh dấu đã thu' }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('main')).toContainText('Đã thanh toán');
+});
+
+test('khách bỏ dở ở cổng thanh toán (bấm Quay lại) → trang thanh toán báo giờ được thanh toán lại, nút khoá; trang Hợp đồng và hoá đơn khoá nút Thanh toán; qua 15 phút → nhãn "Chờ thanh toán lại", trả lại được', async ({ page }) => {
+  // Đồng hồ giả để tua nhanh 15 phút chờ kết quả giao dịch; thời gian vẫn trôi bình thường cho tới lúc tua
+  await page.clock.install();
+  await openPaymentPage(page);
+  await page.getByRole('button', { name: 'Tiến hành thanh toán' }).click();
+  await expect(page).toHaveURL(/\/dev\/mock-gateway\?/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/pay\/HD-202610-0001\?exp=/);
+  await expect(page.getByText(/Có thể thanh toán lại từ \d{2}\/\d{2}\/\d{4} \d{2}:\d{2}/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Tiến hành thanh toán' })).toBeDisabled();
+
+  await page.goto('/t/bcphong/billing?tab=invoices');
+  const row = rowOf(page, 'HD-202610-0001');
+  await expect(row).toContainText('Đang xử lý');
+  await expect(row.getByRole('button', { name: 'Thanh toán' })).toBeDisabled();
+
+  await page.clock.fastForward('16:00');
+  await page.reload();
+  await expect(row).toContainText('Chờ thanh toán lại');
+  await row.getByRole('button', { name: 'Thanh toán' }).click();
+  await expect(page).toHaveURL(/\/pay\/HD-202610-0001\?exp=/);
+  await expect(page.getByRole('button', { name: 'Tiến hành thanh toán' })).toBeEnabled();
+});
+
+test('hoá đơn đang xử lý đã quá thời hạn giao dịch (khách bỏ dở ở cổng) → hiện "Chờ thanh toán lại"; quản trị nền tảng huỷ được', async ({ page }) => {
+  await loginPlatform(page);
+  await page.goto('/admin/invoices/3');
+  await expect(page.getByRole('main')).toContainText('Chờ thanh toán lại');
+  await page.getByRole('button', { name: 'Huỷ hoá đơn' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Huỷ hoá đơn' });
+  await dialog.getByLabel('Lý do').fill('Khách bỏ dở ở cổng thanh toán, lập lại hoá đơn mới');
+  await dialog.getByRole('button', { name: 'Huỷ hoá đơn' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('main')).toContainText('Đã huỷ');
 });
 
 test('trang thanh toán: sửa chữ ký → báo "không tìm thấy" (không nêu hoá đơn có tồn tại); huỷ hoá đơn → mở lại liên kết → báo hoá đơn đã huỷ', async ({ page }) => {

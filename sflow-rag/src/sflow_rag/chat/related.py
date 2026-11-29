@@ -154,6 +154,8 @@ def _embed(
         logger.warning("Không nhúng được câu tìm tài liệu liên quan của %s: %s", tenant.tenant_code, error)
         if isinstance(error, LlmPermanentError) and models.uses_tenant_key:
             context.audit.key_rejected_in_use(tenant.tenant_code, REJECTED_WHILE_RELATING)
+        if not models.uses_tenant_key:
+            context.daily_cap.block_on_daily_quota(error)
     if not models.uses_tenant_key:
         context.daily_cap.count_call()
     log = UsageLog(

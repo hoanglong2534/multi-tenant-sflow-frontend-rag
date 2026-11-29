@@ -10,7 +10,6 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 const FEATURES = [
-  'tenancy',
   'common',
   'platform',
   'auth',

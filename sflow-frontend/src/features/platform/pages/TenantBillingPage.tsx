@@ -10,13 +10,14 @@ import { useTranslation } from 'react-i18next';
 import { FilterBar, type FilterChip } from '@/components/data-table/FilterBar';
 import { ServerTable } from '@/components/data-table/ServerTable';
 import { useTableParams } from '@/components/data-table/useTableParams';
+import { DisabledReason } from '@/components/feedback/DisabledReason';
 import { QueryStateView } from '@/components/feedback/QueryStateView';
 import { useNotify } from '@/components/feedback/useNotify';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
 import { SectionCard } from '@/components/page/SectionCard';
 import { StatusTag } from '@/components/status/StatusTag';
-import { INVOICE_STATUS_TONE, SUBSCRIPTION_STATUS_TONE } from '@/components/status/statusTones';
+import { SUBSCRIPTION_STATUS_TONE } from '@/components/status/statusTones';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { currentLanguage } from '@/lib/i18n/i18n';
 import { useSessionStore } from '@/lib/store/sessionStore';
@@ -28,7 +29,9 @@ import { formatVnd } from '@/utils/format/number';
 import { useBillingInvoices, useBillingOverview, useBillingSubscriptions, useOpenBillingInvoice } from '../api/billingQueries';
 import { InvoicePdfButton } from '../components/InvoicePdfButton';
 import type { InvoicePrintData } from '../components/InvoicePrintView';
+import { InvoiceStatusTag } from '../components/InvoiceStatusTag';
 import type { InvoiceBrief, TenantSubscription } from '../types/invoice';
+import { isAwaitingPaymentResult } from '../utils/invoiceRetry';
 
 /** Khai báo bộ lọc của màn — tab đang mở và trạng thái hoá đơn, giữ trên địa chỉ trang. */
 const FILTERS = { tab: 'text', status: 'list' } as const;
@@ -109,6 +112,24 @@ export function TenantBillingPage() {
     },
   ];
 
+  /** Nút Thanh toán; hoá đơn còn đang chờ kết quả giao dịch trước thì khoá nút, rê chuột thấy mốc được thanh toán lại. */
+  const renderPayButton = (row: InvoiceBrief) => {
+    const waiting = isAwaitingPaymentResult(row);
+    const button = (
+      <Button
+        type="primary"
+        size="small"
+        disabled={waiting}
+        loading={openInvoice.isPending && openInvoice.variables === row.invoiceNo}
+        onClick={() => pay(row)}
+      >
+        {t('billing.pay')}
+      </Button>
+    );
+    if (!waiting) return button;
+    return <DisabledReason reason={t('billing.payWaitReason', { gio: formatDateTime(row.retryAt ?? '') })}>{button}</DisabledReason>;
+  };
+
   const invoiceColumns: ColumnsType<InvoiceBrief> = [
     { key: 'no', title: t('invoices.column.invoiceNo'), render: (_value, row) => <Typography.Text code>{row.invoiceNo}</Typography.Text> },
     {
@@ -121,7 +142,7 @@ export function TenantBillingPage() {
     {
       key: 'status',
       title: t('invoices.column.status'),
-      render: (_value, row) => <StatusTag tone={INVOICE_STATUS_TONE[row.status]}>{t(`invoiceStatus.${row.status}`)}</StatusTag>,
+      render: (_value, row) => <InvoiceStatusTag invoice={row} />,
     },
     {
       key: 'actions',
@@ -129,16 +150,7 @@ export function TenantBillingPage() {
       fixed: 'right',
       render: (_value, row) => (
         <Space size="small">
-          {PAYABLE_STATUSES.includes(row.status) ? (
-            <Button
-              type="primary"
-              size="small"
-              loading={openInvoice.isPending && openInvoice.variables === row.invoiceNo}
-              onClick={() => pay(row)}
-            >
-              {t('billing.pay')}
-            </Button>
-          ) : null}
+          {PAYABLE_STATUSES.includes(row.status) ? renderPayButton(row) : null}
           <InvoicePdfButton data={toPrint(row)} size="small" />
         </Space>
       ),

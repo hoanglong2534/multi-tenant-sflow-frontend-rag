@@ -81,6 +81,7 @@
     "clearFilters": "Xoá bộ lọc"
   },
   "compose": {
+    "restoredDraft": "Đã khôi phục nội dung bạn đang điền trước khi phiên đăng nhập hết hạn. Tệp đính kèm chưa lưu cần chọn lại.",
     "version": "Phiên bản v{{version}}",
     "recalledNote": "Đơn đã thu hồi — sửa rồi gửi lại, đơn giữ nguyên mã {{code}}.",
     "sender": "Thông tin người gửi (tự điền)",

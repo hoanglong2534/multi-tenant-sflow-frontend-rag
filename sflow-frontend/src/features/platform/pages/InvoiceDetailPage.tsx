@@ -17,7 +17,7 @@ import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
 import { SectionCard } from '@/components/page/SectionCard';
 import { StatusTag } from '@/components/status/StatusTag';
-import { INVOICE_STATUS_TONE, PAYMENT_STATUS_TONE } from '@/components/status/statusTones';
+import { PAYMENT_STATUS_TONE } from '@/components/status/statusTones';
 import { pathOf } from '@/config/screens';
 import { currentLanguage } from '@/lib/i18n/i18n';
 import type { InvoiceStatus } from '@/types/enums';
@@ -27,9 +27,11 @@ import { parseId } from '@/utils/route/parseId';
 
 import { useCopyPaymentLink, useInvoice, useResendInvoiceMail } from '../api/billingQueries';
 import { InvoiceActionModal, type InvoiceAction } from '../components/InvoiceActionModal';
+import { InvoiceStatusTag } from '../components/InvoiceStatusTag';
 import type { InvoiceDetail, PaymentTransaction } from '../types/invoice';
+import { isPaymentRetryable } from '../utils/invoiceRetry';
 
-/** Trạng thái còn gửi thư, sao chép liên kết, huỷ được. */
+/** Trạng thái còn gửi thư, sao chép liên kết, huỷ được (huỷ được thêm hoá đơn đang xử lý đã quá thời hạn giao dịch). */
 const OPEN_STATUSES: readonly InvoiceStatus[] = ['PENDING', 'FAILED'];
 /** Trạng thái đánh dấu đã thu được — gồm cả đang xử lý, phòng khi cổng không gọi ngược báo kết quả. */
 const MARKABLE_STATUSES: readonly InvoiceStatus[] = ['PENDING', 'PROCESSING', 'FAILED'];
@@ -42,6 +44,8 @@ function InvoiceActions({ invoice, onAction }: { invoice: InvoiceDetail; onActio
   const resendMail = useResendInvoiceMail();
   const copyLink = useCopyPaymentLink();
   const isOpen = OPEN_STATUSES.includes(invoice.status);
+  // Đang xử lý mà đã qua mốc được thanh toán lại (khách bỏ dở ở cổng) thì huỷ được như hoá đơn còn mở
+  const cancellable = isOpen || isPaymentRetryable(invoice);
 
   const copy = () =>
     copyLink.mutate(invoice.id, {
@@ -78,7 +82,7 @@ function InvoiceActions({ invoice, onAction }: { invoice: InvoiceDetail; onActio
           {t('invoices.markPaid')}
         </Button>
       ) : null}
-      {isOpen ? (
+      {cancellable ? (
         <Button danger icon={<StopOutlined />} onClick={() => onAction('CANCEL')}>
           {t('invoices.cancel')}
         </Button>
@@ -146,7 +150,7 @@ export function InvoiceDetailPage() {
                   {
                     key: 'status',
                     label: t('invoices.column.status'),
-                    children: <StatusTag tone={INVOICE_STATUS_TONE[data.status]}>{t(`invoiceStatus.${data.status}`)}</StatusTag>,
+                    children: <InvoiceStatusTag invoice={data} />,
                   },
                   {
                     key: 'tenant',

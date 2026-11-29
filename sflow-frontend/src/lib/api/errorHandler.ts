@@ -1,6 +1,6 @@
 /**
  * MỘT CHỖ XỬ LÝ lỗi: nhận lỗi từ QueryCache/MutationCache, hỏi errorMapping nên làm gì, rồi làm.
- * Đăng ký ở App.tsx bằng registerGlobalErrorHandler — màn hình không tự viết try/catch.
+ * Đăng ký ở main.tsx bằng registerGlobalErrorHandler — màn hình không tự viết try/catch.
  */
 import { notifier } from '@/components/feedback/notifier';
 import type { ModuleCode } from '@/config/modules';

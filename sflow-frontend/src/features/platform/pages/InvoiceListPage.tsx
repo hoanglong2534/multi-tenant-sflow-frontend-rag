@@ -20,8 +20,6 @@ import { TransitionLink } from '@/components/motion/TransitionLink';
 import { PageContainer } from '@/components/page/PageContainer';
 import { PageHeader } from '@/components/page/PageHeader';
 import { SectionCard } from '@/components/page/SectionCard';
-import { StatusTag } from '@/components/status/StatusTag';
-import { INVOICE_STATUS_TONE } from '@/components/status/statusTones';
 import { pathOf } from '@/config/screens';
 import { currentLanguage } from '@/lib/i18n/i18n';
 import { layoutSize } from '@/lib/theme/tokens';
@@ -32,8 +30,10 @@ import { formatNumber } from '@/utils/format/number';
 import { useInvoices, useResendInvoiceMail, exportInvoices } from '../api/billingQueries';
 import { CreateInvoiceModal } from '../components/CreateInvoiceModal';
 import { InvoiceActionModal, type InvoiceAction, type InvoiceActionTarget } from '../components/InvoiceActionModal';
+import { InvoiceStatusTag } from '../components/InvoiceStatusTag';
 import { TenantSelect } from '../components/TenantSelect';
 import type { InvoiceListItem, InvoiceListQuery } from '../types/invoice';
+import { isPaymentRetryable } from '../utils/invoiceRetry';
 
 /** Bề rộng cột doanh nghiệp — tên dài xuống dòng thay vì đẩy bảng rộng ra (bảng 9 cột phải vừa khổ 1280 px). */
 const TENANT_COLUMN_WIDTH = 180;
@@ -119,19 +119,23 @@ export function InvoiceListPage() {
   };
 
   const renderActions = (row: InvoiceListItem) => {
-    if (!OPEN_STATUSES.includes(row.status)) return null;
+    const isOpen = OPEN_STATUSES.includes(row.status);
+    // Đang xử lý mà đã qua mốc được thanh toán lại (khách bỏ dở ở cổng) thì đánh dấu đã thu, huỷ được như hoá đơn còn mở
+    if (!isOpen && !isPaymentRetryable(row)) return null;
     const target: InvoiceActionTarget = { id: row.id, invoiceNo: row.invoiceNo, amount: row.amount };
     return (
       <Space size={0}>
-        <Tooltip title={t('invoices.resendMail')}>
-          <Button
-            type="text"
-            icon={<MailOutlined />}
-            aria-label={t('invoices.resendMailAria', { soHoaDon: row.invoiceNo })}
-            loading={resendMail.isPending && resendMail.variables === row.id}
-            onClick={() => resend(row)}
-          />
-        </Tooltip>
+        {isOpen ? (
+          <Tooltip title={t('invoices.resendMail')}>
+            <Button
+              type="text"
+              icon={<MailOutlined />}
+              aria-label={t('invoices.resendMailAria', { soHoaDon: row.invoiceNo })}
+              loading={resendMail.isPending && resendMail.variables === row.id}
+              onClick={() => resend(row)}
+            />
+          </Tooltip>
+        ) : null}
         <Tooltip title={t('invoices.markPaid')}>
           <Button
             type="text"
@@ -194,7 +198,7 @@ export function InvoiceListPage() {
       // vừa khổ màn hình
       render: (_value, row) => (
         <Flex vertical align="flex-start" gap={token.marginXXS}>
-          <StatusTag tone={INVOICE_STATUS_TONE[row.status]}>{t(`invoiceStatus.${row.status}`)}</StatusTag>
+          <InvoiceStatusTag invoice={row} />
           {row.paidAt ? (
             <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
               {formatDateTime(row.paidAt)}

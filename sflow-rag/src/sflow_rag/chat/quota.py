@@ -69,6 +69,16 @@ def daily_limit_error(context: AppContext, language: Language) -> AppError:
     return AppError(TOO_MANY_REQUESTS, "MSG-122", {"gio_dat_lai": reset_text})
 
 
+def service_daily_limit_error(
+    context: AppContext, mode: KeySource, error: Exception, language: Language
+) -> AppError | None:
+    """Dịch vụ mô hình báo khoá nền tảng đã hết hạn mức ngày: chặn câu hỏi mới tới mốc dịch vụ hẹn và trả lỗi 429
+    "hết lượt dùng chung của hôm nay" kèm mốc đó. Khoá riêng của doanh nghiệp hay lỗi khác thì `None`."""
+    if mode is not KeySource.PLATFORM_KEY or not context.daily_cap.block_on_daily_quota(error):
+        return None
+    return daily_limit_error(context, language)
+
+
 def build_quota(context: AppContext, tenant: TenantRuntime, connection: TenantConnection) -> ChatQuota:
     """Số liệu đầu trang hỏi đáp: nguồn khoá, lượt đã dùng / hạn mức, ngày đặt lại, trần ngày, tài liệu theo trạng
     thái."""

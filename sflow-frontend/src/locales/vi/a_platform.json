@@ -19,7 +19,8 @@
     "PROCESSING": "Đang xử lý",
     "PAID": "Đã thanh toán",
     "FAILED": "Thanh toán thất bại",
-    "CANCELLED": "Đã huỷ"
+    "CANCELLED": "Đã huỷ",
+    "RETRY": "Chờ thanh toán lại"
   },
   "paymentStatus": {
     "INITIATED": "Đã khởi tạo",
@@ -505,7 +506,8 @@
     "invoicesEmpty": "Chưa có hoá đơn nào. Hoá đơn mới sẽ được gửi tới thư điện tử quản trị và hiện ở đây.",
     "pay": "Thanh toán",
     "paidAt": "Ngày thu",
-    "invoiceWord": "Hoá đơn"
+    "invoiceWord": "Hoá đơn",
+    "payWaitReason": "Đang chờ kết quả giao dịch trước. Có thể thanh toán lại từ {{gio}}."
   },
   "payment": {
     "title": "Thanh toán hoá đơn dịch vụ",
@@ -517,6 +519,7 @@
     "pay": "Tiến hành thanh toán",
     "redirecting": "Đang chuyển sang cổng thanh toán, vui lòng không đóng trang.",
     "processingHint": "Hoá đơn đang có một giao dịch chờ kết quả. Vui lòng thử lại sau ít phút.",
+    "processingRetryAt": "Hoá đơn đang có một giao dịch chờ kết quả. Có thể thanh toán lại từ {{gio}}.",
     "secureNote": "Bạn sẽ được chuyển sang cổng thanh toán. Hệ thống không lưu thông tin thẻ của bạn."
   },
   "paymentResult": {

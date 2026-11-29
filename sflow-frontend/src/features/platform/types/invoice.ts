@@ -40,6 +40,11 @@ export interface InvoiceBrief {
   status: InvoiceStatus;
   /** Mốc thanh toán thành công, ISO 8601; `null` khi chưa thu. */
   paidAt: string | null;
+  /**
+   * Mốc được bắt đầu lần thanh toán mới khi hoá đơn đang chờ kết quả giao dịch (lần thử gần nhất + 15 phút), ISO 8601;
+   * `null` khi hoá đơn không ở trạng thái đang xử lý. Trường bổ sung mà giao diện cần máy chủ trả thêm.
+   */
+  retryAt: string | null;
   /** Kỳ hợp đồng của hoá đơn. */
   period: InvoicePeriod;
 }
@@ -255,6 +260,11 @@ export interface PublicInvoice {
   status: InvoiceStatus;
   /** `true` khi bấm *Tiến hành thanh toán* được ngay (kể cả `PROCESSING` đã quá thời hạn giao dịch). */
   payable: boolean;
+  /**
+   * Mốc được thanh toán lại khi đang có giao dịch chờ kết quả, ISO 8601; `null` khi không. Trường bổ sung mà giao diện cần
+   * máy chủ trả thêm.
+   */
+  retryAt: string | null;
   /** Mốc thanh toán thành công khi đã thu; `null` khi chưa. */
   paidAt: string | null;
 }

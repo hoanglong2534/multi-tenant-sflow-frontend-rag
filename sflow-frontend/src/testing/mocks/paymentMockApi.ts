@@ -17,6 +17,7 @@ import {
   gatewaySignature,
   isValidLink,
   nextTxnRef,
+  retryAtOf,
   subscriptionOf,
   tenantOfInvoice,
   transactionsOf,
@@ -67,6 +68,7 @@ export const paymentMockApi: PaymentApi = {
       amount: invoice.amount,
       status: invoice.status,
       payable: canStartPayment(master, invoice),
+      retryAt: retryAtOf(master, invoice),
       paidAt: invoice.paidAt,
     };
   },

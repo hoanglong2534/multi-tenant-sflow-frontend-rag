@@ -81,6 +81,7 @@
     "clearFilters": "Clear filters"
   },
   "compose": {
+    "restoredDraft": "Restored what you were filling in before your session expired. Attachments that were not saved need to be chosen again.",
     "version": "Version v{{version}}",
     "recalledNote": "Recalled request — edit and resend; it keeps code {{code}}.",
     "sender": "Sender information (filled automatically)",
