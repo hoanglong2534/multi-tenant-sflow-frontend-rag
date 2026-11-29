@@ -8,6 +8,8 @@ rồi gửi kết quả ở lượt sau.
 """
 
 import math
+from datetime import timedelta
+from typing import Any
 
 import httpx
 from google import genai
@@ -38,6 +40,9 @@ TOO_MANY_REQUESTS = 429
 
 REQUEST_TIMEOUT = 408
 """Mã HTTP khi dịch vụ hết thời gian chờ phía nó."""
+
+DAILY_QUOTA_MARK = "PerDay"
+"""Phần tên của mọi hạn mức theo ngày trong `quotaId` mà Gemini trả kèm lỗi 429."""
 
 DOCUMENT_TASK = "RETRIEVAL_DOCUMENT"
 """Loại tác vụ khi nhúng đoạn tài liệu."""
@@ -209,15 +214,52 @@ def _translate(error: errors.APIError | httpx.TransportError) -> Exception:
 
 
 def _classify(error: errors.APIError) -> Exception:
-    """429, 408 và lỗi phía máy chủ là tạm thời; lỗi yêu cầu khác (khoá sai, mô hình sai) là vĩnh viễn."""
+    """429, 408 và lỗi phía máy chủ là tạm thời; lỗi yêu cầu khác (khoá sai, mô hình sai) là vĩnh viễn. 429 ghi thêm
+    hạn mức nào bị vượt (ngày hay phút) và khoảng chờ dịch vụ hẹn."""
     detail = f"Gemini trả lỗi {error.code}: {error.message}"
     if error.code == TOO_MANY_REQUESTS:
-        return LlmTemporaryError(detail, rate_limited=True)
+        details = _error_details(error)
+        return LlmTemporaryError(
+            detail, rate_limited=True, daily_quota=_is_daily_quota(details), retry_after=_retry_delay(details)
+        )
     if error.code == REQUEST_TIMEOUT:
         return LlmTemporaryError(detail, timed_out=True)
     if isinstance(error, errors.ServerError):
         return LlmTemporaryError(detail)
     return LlmPermanentError(detail)
+
+
+def _error_details(error: errors.APIError) -> list[dict[str, Any]]:
+    """Các khối chi tiết của thân lỗi (QuotaFailure, RetryInfo…); thân lạ thì danh sách rỗng."""
+    body = error.details if isinstance(error.details, dict) else {}
+    inner = body.get("error", body)
+    items = inner.get("details") if isinstance(inner, dict) else None
+    if not isinstance(items, list):
+        return []
+    return [item for item in items if isinstance(item, dict)]
+
+
+def _is_daily_quota(details: list[dict[str, Any]]) -> bool:
+    """Có hạn mức ngày nào bị vượt không — tên hạn mức chứa `PerDay`, ví dụ
+    `EmbedContentRequestsPerDayPerProjectPerModel-FreeTier`."""
+    for item in details:
+        for violation in item.get("violations") or []:
+            if isinstance(violation, dict) and DAILY_QUOTA_MARK in str(violation.get("quotaId", "")):
+                return True
+    return False
+
+
+def _retry_delay(details: list[dict[str, Any]]) -> timedelta | None:
+    """Khoảng chờ ở khối RetryInfo, dạng `"18607s"`; không có hay sai dạng thì `None`."""
+    for item in details:
+        delay = item.get("retryDelay")
+        if not isinstance(delay, str) or not delay.endswith("s"):
+            continue
+        try:
+            return timedelta(seconds=float(delay.removesuffix("s")))
+        except ValueError:
+            return None
+    return None
 
 
 def _normalize(values: list[float]) -> list[float]:

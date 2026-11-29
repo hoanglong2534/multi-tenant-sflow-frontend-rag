@@ -193,6 +193,29 @@ def test_loi_tam_thoi_hen_thu_lai_roi_lan_ke_xong(harness: Harness, built_files:
     assert _runs(harness) == [(1, "RETRY", "EMBED", "SERVICE_BUSY"), (2, "SUCCESS", None, None)]
 
 
+def test_het_han_muc_ngay_cho_dung_gio_hen_khong_lui_khong_tinh_lan_thu(
+    harness: Harness, built_files: BuiltFiles
+) -> None:
+    """Khoá hết hạn mức ngày, dịch vụ hẹn 3 giờ: không lùi vài giây gọi lại, tệp về hàng đợi chờ đúng 3 giờ và lần thử
+    không bị tính; lặp lại nhiều lần vẫn không thành thất bại; hạn mức mở lại thì xong ở lần thử thứ nhất."""
+    daily = LlmTemporaryError("429 ngày", rate_limited=True, daily_quota=True, retry_after=timedelta(hours=3))
+    harness.embedder.fail_next(daily, daily, daily, daily)
+    harness.add_document(built_files[(TENANT, "noi-quy-lao-dong")])
+    harness.drain()
+    assert harness.slept == []
+    assert _file_state(harness)[0][1:5] == ("UPLOADED", "EMBED", 0, None)
+    delay = harness.rows("SELECT next_attempt_at - now() FROM knowledge_files")[0][0]
+    assert 3 * 3600 - 60 < delay.total_seconds() <= 3 * 3600  # type: ignore[attr-defined]  # khoảng thời gian của PostgreSQL
+    for _ in range(3):
+        _due_now(harness)
+        harness.drain()
+    assert _file_state(harness)[0][1:5] == ("UPLOADED", "EMBED", 0, None)
+    _due_now(harness)
+    harness.drain()
+    assert _file_state(harness)[0][1:4] == ("INDEXED", None, 1)
+    assert [run[1] for run in _runs(harness)] == ["RETRY"] * 4 + ["SUCCESS"]
+
+
 def test_ba_lan_loi_tam_thoi_thi_that_bai_vi_het_so_lan_thu(harness: Harness, built_files: BuiltFiles) -> None:
     """Lỗi tạm thời ở cả ba lần thử (kể cả lỗi bất ngờ của mã) → thất bại vì hết số lần thử, đủ ba dòng lịch sử."""
     harness.embedder.fail_next(LlmTemporaryError("503"), ValueError("lỗi bất ngờ"), LlmTemporaryError("503"))

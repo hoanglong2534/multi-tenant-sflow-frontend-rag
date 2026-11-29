@@ -47,6 +47,12 @@ RATE_LIMIT_BACKOFF_SECONDS = (2.0, 4.0)
 SERVICE_BUSY = "SERVICE_BUSY"
 """Lý do của lần thử dừng vì lỗi tạm thời."""
 
+DAILY_QUOTA_DEFAULT_WAIT = timedelta(hours=1)
+"""Khoá hết hạn mức ngày mà dịch vụ không hẹn giờ gọi lại thì chờ chừng này rồi thử tiếp."""
+
+DAILY_QUOTA_MAX_WAIT = timedelta(hours=25)
+"""Chờ lâu nhất khi hết hạn mức ngày — số hẹn lớn hơn một ngày coi như sai."""
+
 
 class IndexingFailedError(Exception):
     """Lỗi cố định của tệp — thất bại luôn, không thử lại."""
@@ -117,11 +123,15 @@ class IndexingPipeline:
             self._run_stages(tenant_code, job, progress)
         except IndexingFailedError as failure:
             self._fail(tenant_code, job, progress, failure)
+        except LlmTemporaryError as error:
+            if error.daily_quota:
+                self._wait_for_quota(tenant_code, job, progress, error)
+            else:
+                self._retry_later(tenant_code, job, progress, str(error))
         except Exception as error:
-            # Lỗi tạm thời đã biết và cả lỗi bất ngờ: đều tính một lần thử, để lỗi lặp lại cuối cùng thành thất bại
-            # thay vì treo ở trạng thái đang xử lý
-            if not isinstance(error, LlmTemporaryError):
-                logger.exception("Đánh chỉ mục tệp %s của doanh nghiệp %s lỗi", job.file_id, tenant_code)
+            # Lỗi bất ngờ cũng tính một lần thử, để lỗi lặp lại cuối cùng thành thất bại thay vì treo ở trạng thái
+            # đang xử lý
+            logger.exception("Đánh chỉ mục tệp %s của doanh nghiệp %s lỗi", job.file_id, tenant_code)
             self._retry_later(tenant_code, job, progress, str(error))
 
     def _run_stages(self, tenant_code: str, job: IndexJob, progress: _Progress) -> None:
@@ -198,7 +208,8 @@ class IndexingPipeline:
             try:
                 return self._call_embedder(tenant_code, job, texts, choice)
             except LlmTemporaryError as error:
-                if not error.rate_limited or not backoffs:
+                # Hết hạn mức ngày thì lùi vài giây cũng không được gì
+                if not error.rate_limited or error.daily_quota or not backoffs:
                     raise
                 self._sleep(backoffs.pop(0))
 
@@ -293,3 +304,17 @@ class IndexingPipeline:
             reason = FailureReason.RETRY_EXHAUSTED
             store.mark_failed(connection, job, reason, progress.stage, detail)
             store.finish_run(connection, progress.run_id, "FAILED", progress.stage, reason)
+
+    def _wait_for_quota(self, tenant_code: str, job: IndexJob, progress: _Progress, error: LlmTemporaryError) -> None:
+        """Khoá hết hạn mức ngày của dịch vụ: hẹn thử lại đúng mốc dịch vụ báo và **không** tính lần thử — tệp không
+        có lỗi gì, chỉ phải chờ hạn mức mở lại, nên không được thành thất bại vì hết số lần thử."""
+        delay = min(error.retry_after or DAILY_QUOTA_DEFAULT_WAIT, DAILY_QUOTA_MAX_WAIT)
+        logger.warning(
+            "Khoá mô hình hết hạn mức ngày — tệp %s của doanh nghiệp %s chờ %s rồi xử lý tiếp",
+            job.file_id,
+            tenant_code,
+            delay,
+        )
+        with self._open(tenant_code) as connection:
+            store.schedule_retry(connection, job, progress.stage, delay, str(error), refund_attempt=True)
+            store.finish_run(connection, progress.run_id, "RETRY", progress.stage, SERVICE_BUSY)

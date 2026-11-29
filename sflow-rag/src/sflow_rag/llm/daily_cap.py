@@ -1,21 +1,33 @@
 """Trần ngày toàn nền tảng cho khoá mô hình của nền tảng: đếm mọi lượt gọi (nhúng câu hỏi, trả lời) của mọi doanh
 nghiệp dùng khoá nền tảng, chung mọi bản sao rag-service, trên Redis.
 
-Khoá `rag:daily:<yyyy-MM-dd>` theo ngày giờ Việt Nam, hết hạn sau 0 giờ hôm sau. Redis không dùng được thì không chặn —
-lỗi quá hạn mức của dịch vụ khi đó vẫn được xử lý như lỗi tạm thời.
+Khoá `rag:daily:<yyyy-MM-dd>` theo ngày giờ Việt Nam, hết hạn sau 0 giờ hôm sau. Khi chính dịch vụ báo khoá nền tảng
+đã hết hạn mức ngày (bộ đếm của mình chưa chạm trần — khoá còn bị nơi khác dùng chung), khoá `rag:daily:blocked-until`
+chặn câu hỏi mới tới mốc dịch vụ hẹn. Redis không dùng được thì không chặn — lỗi quá hạn mức của dịch vụ khi đó vẫn được
+xử lý như lỗi tạm thời.
 """
 
 from collections.abc import Callable
-from datetime import datetime, time, timedelta
+from datetime import UTC, datetime, time, timedelta
 
 from sflow_rag.common.cache import Cache
 from sflow_rag.common.clock import VIETNAM_TIME, now_utc
+from sflow_rag.llm.embedding import LlmTemporaryError
 
 EXPIRY_MARGIN_SECONDS = 3600
 """Khoá đếm sống thêm một giờ sau nửa đêm, để lượt gọi sát nửa đêm vẫn đếm vào đúng ngày."""
 
 CALLS_PER_QUESTION = 2
 """Một câu hỏi tốn ít nhất hai lượt gọi dịch vụ: nhúng câu hỏi và trả lời — còn chừng này chỗ mới nhận câu hỏi."""
+
+BLOCKED_KEY = "daily:blocked-until"
+"""Khoá Redis giữ mốc mở lại do dịch vụ hẹn (chuỗi ISO 8601 giờ UTC)."""
+
+DEFAULT_BLOCK = timedelta(hours=1)
+"""Dịch vụ báo hết hạn mức ngày mà không hẹn giờ gọi lại thì chặn chừng này rồi thử lại."""
+
+MAX_BLOCK = timedelta(hours=25)
+"""Chặn lâu nhất — hạn mức ngày của dịch vụ không thể đóng quá một ngày; số hẹn lớn hơn coi như sai."""
 
 
 class DailyCallCap:
@@ -29,6 +41,8 @@ class DailyCallCap:
 
     def has_room(self, calls: int) -> bool:
         """Hôm nay còn đủ chỗ cho chừng này lượt gọi không."""
+        if self._blocked_until() is not None:
+            return False
         stored = self._cache.get(self._key())
         used = int(stored) if stored is not None and stored.isdigit() else 0
         return used + calls <= self._cap
@@ -42,13 +56,41 @@ class DailyCallCap:
         return not self.has_room(CALLS_PER_QUESTION)
 
     def reset_at(self) -> datetime:
-        """Mốc mở lại: 0 giờ hôm sau theo giờ Việt Nam."""
+        """Mốc mở lại theo giờ Việt Nam: mốc dịch vụ hẹn khi đang bị dịch vụ chặn, không thì 0 giờ hôm sau."""
+        blocked = self._blocked_until()
+        if blocked is not None:
+            return blocked.astimezone(VIETNAM_TIME)
         today = self._clock().astimezone(VIETNAM_TIME).date()
         return datetime.combine(today + timedelta(days=1), time.min, tzinfo=VIETNAM_TIME)
+
+    def block_on_daily_quota(self, error: Exception) -> bool:
+        """Lỗi dịch vụ báo khoá nền tảng hết hạn mức ngày thì chặn câu hỏi mới tới mốc dịch vụ hẹn (làm tròn lên phút
+        để giờ hiện trong câu báo không sớm hơn mốc thật). Trả `True` khi đã chặn; lỗi khác thì không làm gì."""
+        if not isinstance(error, LlmTemporaryError) or not error.daily_quota:
+            return False
+        wait = min(error.retry_after or DEFAULT_BLOCK, MAX_BLOCK)
+        until = self._clock() + wait + timedelta(seconds=59)
+        until = until.replace(second=0, microsecond=0)
+        seconds = int((until - self._clock()).total_seconds())
+        self._cache.set(BLOCKED_KEY, until.astimezone(UTC).isoformat(), seconds)
+        return True
+
+    def _blocked_until(self) -> datetime | None:
+        """Mốc mở lại do dịch vụ hẹn, khi mốc đó còn ở phía trước."""
+        stored = self._cache.get(BLOCKED_KEY)
+        if stored is None:
+            return None
+        try:
+            until = datetime.fromisoformat(stored)
+        except ValueError:
+            return None
+        return until if until > self._clock() else None
 
     def _key(self) -> str:
         return f"daily:{self._clock().astimezone(VIETNAM_TIME).date().isoformat()}"
 
     def _seconds_to_expiry(self) -> int:
-        remaining = self.reset_at() - self._clock()
+        today = self._clock().astimezone(VIETNAM_TIME).date()
+        midnight = datetime.combine(today + timedelta(days=1), time.min, tzinfo=VIETNAM_TIME)
+        remaining = midnight - self._clock()
         return int(remaining.total_seconds()) + EXPIRY_MARGIN_SECONDS

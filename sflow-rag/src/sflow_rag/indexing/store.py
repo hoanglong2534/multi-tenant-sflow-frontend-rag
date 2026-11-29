@@ -186,17 +186,24 @@ def activate(connection: TenantConnection, job: IndexJob, chunk_count: int, inde
 
 
 def schedule_retry(
-    connection: TenantConnection, job: IndexJob, stage: IndexStage, delay: timedelta, detail: str
+    connection: TenantConnection,
+    job: IndexJob,
+    stage: IndexStage,
+    delay: timedelta,
+    detail: str,
+    *,
+    refund_attempt: bool = False,
 ) -> None:
     """Đưa tệp về hàng đợi với mốc thử lại; giữ giai đoạn đã dừng để giao diện hiện. Tài liệu chưa có tệp dùng
-    được cũng về chờ xử lý."""
+    được cũng về chờ xử lý. `refund_attempt` = lần thử này không tính (lần nhận việc kế tiếp mang lại cùng số)."""
     file_sql = """
         UPDATE knowledge_files
         SET status = 'UPLOADED', current_stage = %s, next_attempt_at = now() + %s, claimed_at = NULL,
-            error_detail = %s, updated_at = now()
+            error_detail = %s, attempt_count = attempt_count - %s, updated_at = now()
         WHERE id = %s
     """
-    connection.execute(file_sql, (stage, delay, detail[:MAX_ERROR_DETAIL_CHARS], job.file_id))
+    refund = 1 if refund_attempt else 0
+    connection.execute(file_sql, (stage, delay, detail[:MAX_ERROR_DETAIL_CHARS], refund, job.file_id))
     set_document_status_if_inactive(connection, job.document_id, "UPLOADED")
 
 

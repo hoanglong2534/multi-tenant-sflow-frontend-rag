@@ -2,6 +2,7 @@
 lại sau, lỗi vĩnh viễn thì tệp thất bại luôn."""
 
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Protocol
 
 EMBEDDING_DIMENSIONS = 768
@@ -11,10 +12,22 @@ EMBEDDING_DIMENSIONS = 768
 class LlmTemporaryError(Exception):
     """Dịch vụ mô hình tạm không phục vụ được: quá tốc độ, lỗi phía máy chủ, hết thời gian chờ — thử lại sau."""
 
-    def __init__(self, detail: str, *, rate_limited: bool = False, timed_out: bool = False) -> None:
+    def __init__(
+        self,
+        detail: str,
+        *,
+        rate_limited: bool = False,
+        timed_out: bool = False,
+        daily_quota: bool = False,
+        retry_after: timedelta | None = None,
+    ) -> None:
         super().__init__(detail)
         self.rate_limited = rate_limited
         self.timed_out = timed_out
+        self.daily_quota = daily_quota
+        """Khoá đã hết hạn mức **ngày** của dịch vụ — thử lại sau vài giây hay vài phút cũng vô ích."""
+        self.retry_after = retry_after
+        """Khoảng chờ dịch vụ hẹn trước khi gọi lại; `None` khi dịch vụ không nói."""
 
 
 class LlmPermanentError(Exception):

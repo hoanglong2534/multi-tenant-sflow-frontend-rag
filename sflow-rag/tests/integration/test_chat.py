@@ -4,7 +4,7 @@ trong ngày, mô hình hoặc dịch vụ nhúng sập (hoàn lượt, giữ câ
 liệu độc, khoá riêng, đánh giá, đổi tên, xoá, kiểm lại nguồn."""
 
 from collections.abc import Iterator
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 import psycopg
@@ -294,6 +294,31 @@ def test_het_luot_chung_trong_ngay_tra_429_va_khong_tru_luot_thang(
     assert quota["used"] == MINHLONG_CALLS_THIS_MONTH
     assert quota["dailyLimitReached"] is True
     assert quota["dailyResetAt"].endswith("+07:00")
+    daiviet_session = _new_session(client, 1, "daiviet")
+    own_key_status, own_key_body = _ask(client, daiviet_session, "Phụ cấp lưu trú là bao nhiêu?", 1, "daiviet")
+    assert own_key_status == 200, own_key_body
+
+
+def test_dich_vu_bao_khoa_nen_tang_het_han_muc_ngay_tra_429_kem_gio_mo_lai_va_chan_cau_sau(
+    client: TestClient, context: AppContext, library: Library
+) -> None:
+    """Dịch vụ nhúng báo khoá nền tảng hết hạn mức ngày (bộ đếm của mình chưa chạm trần): 429 "hết lượt dùng chung của
+    hôm nay" kèm giờ mở lại, lượt tháng được hoàn; câu sau bị chặn ngay, không gọi dịch vụ nữa; danh sách phiên báo
+    đã chạm trần. Doanh nghiệp dùng khoá riêng không bị chặn."""
+    context.daily_cap = DailyCallCap(MemoryCache(), 800)
+    _embedder(context).fail_next(
+        LlmTemporaryError("429 ngày", rate_limited=True, daily_quota=True, retry_after=timedelta(hours=5))
+    )
+    session_id = _new_session(client)
+    status_code, body = _ask(client, session_id, LEAVE_QUESTION)
+    assert (status_code, body["error"]["code"]) == (429, "MSG-122")
+    assert _used(client) == MINHLONG_CALLS_THIS_MONTH
+    embed_calls = _embedder(context).calls
+    second_status, second_body = _ask(client, session_id, LEAVE_QUESTION)
+    assert (second_status, second_body["error"]["code"]) == (429, "MSG-122")
+    assert _embedder(context).calls == embed_calls
+    _, sessions = _call(client, "GET", SESSIONS)
+    assert sessions["meta"]["quota"]["dailyLimitReached"] is True
     daiviet_session = _new_session(client, 1, "daiviet")
     own_key_status, own_key_body = _ask(client, daiviet_session, "Phụ cấp lưu trú là bao nhiêu?", 1, "daiviet")
     assert own_key_status == 200, own_key_body

@@ -145,6 +145,60 @@ def test_gemini_doi_ma_loi_thanh_loi_tam_thoi_hoac_vinh_vien(
         assert caught.value.rate_limited is rate_limited
 
 
+def _quota_body(quota_id: str, retry_delay: str | None) -> dict[str, Any]:
+    """Thân lỗi 429 đúng dạng Gemini trả: khối QuotaFailure nêu hạn mức bị vượt, khối RetryInfo hẹn giờ gọi lại."""
+    details: list[dict[str, Any]] = [
+        {"@type": "type.googleapis.com/google.rpc.Help", "links": []},
+        {
+            "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+            "violations": [{"quotaMetric": "generativelanguage.googleapis.com/x", "quotaId": quota_id}],
+        },
+    ]
+    if retry_delay is not None:
+        details.append({"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": retry_delay})
+    return {
+        "error": {
+            "code": 429,
+            "message": "You exceeded your current quota",
+            "status": "RESOURCE_EXHAUSTED",
+            "details": details,
+        }
+    }
+
+
+@pytest.mark.parametrize(
+    ("quota_id", "retry_delay", "daily", "seconds"),
+    [
+        ("EmbedContentRequestsPerDayPerProjectPerModel-FreeTier", "18607s", True, 18607.0),
+        ("EmbedContentRequestsPerMinutePerProjectPerModel-FreeTier", "31.5s", False, 31.5),
+        ("GenerateRequestsPerDayPerProjectPerModel-FreeTier", None, True, None),
+        ("GenerateRequestsPerDayPerProjectPerModel-FreeTier", "sai-dang", True, None),
+    ],
+)
+def test_gemini_429_phan_biet_het_han_muc_ngay_voi_qua_toc_do_va_doc_gio_hen(
+    quota_id: str, retry_delay: str | None, daily: bool, seconds: float | None
+) -> None:
+    """Hết hạn mức ngày (tên hạn mức chứa `PerDay`) khác quá tốc độ theo phút; khoảng chờ đọc từ khối RetryInfo, không
+    có hay sai dạng thì để trống."""
+    body = _quota_body(quota_id, retry_delay)
+    with pytest.raises(LlmTemporaryError) as caught:
+        _gemini(lambda _request: httpx.Response(429, json=body)).embed_documents(["a"])
+    assert caught.value.rate_limited
+    assert caught.value.daily_quota is daily
+    waited = caught.value.retry_after
+    assert (waited.total_seconds() if waited else None) == seconds
+
+
+def test_gemini_429_than_loi_khong_co_chi_tiet_thi_la_qua_toc_do_thuong() -> None:
+    """Thân 429 không có khối chi tiết: vẫn là quá tốc độ, không coi là hết hạn mức ngày."""
+    body = {"error": {"code": 429, "message": "Resource exhausted", "status": "RESOURCE_EXHAUSTED"}}
+    with pytest.raises(LlmTemporaryError) as caught:
+        _gemini(lambda _request: httpx.Response(429, json=body)).embed_documents(["a"])
+    assert caught.value.rate_limited
+    assert not caught.value.daily_quota
+    assert caught.value.retry_after is None
+
+
 def test_gemini_het_thoi_gian_cho_la_loi_tam_thoi() -> None:
     """Mạng treo quá thời hạn → lỗi tạm thời đánh dấu hết thời gian chờ."""
 
