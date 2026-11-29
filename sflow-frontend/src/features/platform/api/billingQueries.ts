@@ -15,6 +15,8 @@ import { tenantBillingApi } from './tenantBillingApi';
  * hạn sử dụng và đổi trạng thái doanh nghiệp, nên tab Hoá đơn ở chi tiết doanh nghiệp và cột hoá đơn ở trang hợp đồng cũng đổi theo.
  */
 const AFTER_INVOICE_WRITE = [queryKeys.invoices.all, queryKeys.tenants.all];
+/** Chờ thêm sau mốc được thanh toán lại rồi mới hỏi lại máy chủ, mili giây — để máy chủ chắc chắn đã qua mốc. */
+const RETRY_REFRESH_GRACE_MS = 1_000;
 
 // ─── Phía quản trị nền tảng (danh sách, chi tiết, lập hoá đơn) ──────────────────────────────────────────────────────────
 
@@ -121,6 +123,14 @@ export function usePublicInvoice(invoiceNo: string, signature: PaymentLinkSignat
     queryFn: () => paymentApi.getPublicInvoice(invoiceNo, signature),
     retry: false,
     meta: { errorMode: 'inline' },
+    // Đang có giao dịch chờ kết quả: tới mốc được thanh toán lại thì tự hỏi lại, nút Tiến hành thanh toán tự mở
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      if (!data || data.payable || !data.retryAt) return false;
+      const waitMs = Date.parse(data.retryAt) - Date.now();
+      if (Number.isNaN(waitMs)) return false;
+      return Math.max(waitMs, 0) + RETRY_REFRESH_GRACE_MS;
+    },
   });
 }
 

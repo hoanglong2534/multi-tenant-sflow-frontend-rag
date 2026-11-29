@@ -19,7 +19,8 @@
     "PROCESSING": "Processing",
     "PAID": "Paid",
     "FAILED": "Payment failed",
-    "CANCELLED": "Cancelled"
+    "CANCELLED": "Cancelled",
+    "RETRY": "Ready to pay again"
   },
   "paymentStatus": {
     "INITIATED": "Initiated",
@@ -505,7 +506,8 @@
     "invoicesEmpty": "No invoices yet. New invoices will be sent to the admin email and shown here.",
     "pay": "Pay",
     "paidAt": "Paid on",
-    "invoiceWord": "Invoice"
+    "invoiceWord": "Invoice",
+    "payWaitReason": "Waiting for the previous transaction's result. You can pay again from {{gio}}."
   },
   "payment": {
     "title": "Pay service invoice",
@@ -517,6 +519,7 @@
     "pay": "Proceed to payment",
     "redirecting": "Redirecting to the payment gateway, please do not close this page.",
     "processingHint": "This invoice has a transaction awaiting its result. Please try again in a few minutes.",
+    "processingRetryAt": "This invoice has a transaction awaiting its result. You can pay again from {{gio}}.",
     "secureNote": "You will be redirected to the payment gateway. We do not store your card details."
   },
   "paymentResult": {

@@ -8,8 +8,6 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { TransitionLink } from '@/components/motion/TransitionLink';
-import { StatusTag } from '@/components/status/StatusTag';
-import { INVOICE_STATUS_TONE } from '@/components/status/statusTones';
 import { pathOf } from '@/config/screens';
 import { currentLanguage } from '@/lib/i18n/i18n';
 import { formatDate } from '@/utils/format/dateTime';
@@ -18,6 +16,7 @@ import { formatVnd } from '@/utils/format/number';
 import type { InvoiceBrief } from '../types/invoice';
 
 import { CreateInvoiceModal } from './CreateInvoiceModal';
+import { InvoiceStatusTag } from './InvoiceStatusTag';
 
 /** Props của `TenantInvoicesTab`. */
 interface TenantInvoicesTabProps {
@@ -51,7 +50,7 @@ export function TenantInvoicesTab({ tenantId, invoices }: TenantInvoicesTabProps
     {
       key: 'status',
       title: t('invoices.column.status'),
-      render: (_value, row) => <StatusTag tone={INVOICE_STATUS_TONE[row.status]}>{t(`invoiceStatus.${row.status}`)}</StatusTag>,
+      render: (_value, row) => <InvoiceStatusTag invoice={row} />,
     },
   ];
 

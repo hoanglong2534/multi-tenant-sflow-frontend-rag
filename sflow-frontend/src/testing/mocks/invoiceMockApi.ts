@@ -13,6 +13,7 @@ import type { InvoiceStatus, PlatformAuditAction } from '@/types/enums';
 import { recordPlatformAudit } from './audit';
 import {
   isOverdue,
+  isStaleProcessing,
   markInvoicePaid,
   nextInvoiceNo,
   paymentLinkOf,
@@ -246,9 +247,12 @@ export const invoiceMockApi: InvoiceApi = {
   async cancelInvoice(id, reason) {
     await delay();
     const admin = requireSystemAdmin('EP-03-29');
+    const master = getDb().master;
     const invoice = invoiceById('EP-03-29', id);
     const text = requireText('EP-03-29', 'reason', reason);
-    if (!OPEN_STATUSES.includes(invoice.status)) failWrongStatus('EP-03-29', invoice);
+    // Đang xử lý mà lần thử gần nhất đã quá thời hạn giao dịch (khách bỏ dở ở cổng) thì huỷ được, như máy chủ thật
+    const cancellable = OPEN_STATUSES.includes(invoice.status) || isStaleProcessing(master, invoice);
+    if (!cancellable) failWrongStatus('EP-03-29', invoice);
     invoice.status = 'CANCELLED';
     // Chưa có loại thao tác riêng cho huỷ hoá đơn — mock ghi `INVOICE_CANCEL` để giữ lý do
     audit(admin, 'INVOICE_CANCEL', invoice, text);

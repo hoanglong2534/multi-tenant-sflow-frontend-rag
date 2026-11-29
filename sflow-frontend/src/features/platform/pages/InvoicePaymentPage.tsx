@@ -16,7 +16,7 @@ import { pathOf } from '@/config/screens';
 import { useAppNavigate } from '@/hooks/useAppNavigate';
 import { isAppError } from '@/lib/api/envelope';
 import { currentLanguage } from '@/lib/i18n/i18n';
-import { daysUntil, formatDate } from '@/utils/format/dateTime';
+import { daysUntil, formatDate, formatDateTime } from '@/utils/format/dateTime';
 import { formatNumber } from '@/utils/format/number';
 
 import { usePublicInvoice, useStartPayment } from '../api/billingQueries';
@@ -40,6 +40,10 @@ function PaymentForm({ invoice, exp, sig }: { invoice: PublicInvoice; exp: numbe
   const dueHint = days >= 0 ? t('payment.daysLeft', { n: days }) : t('invoices.overdueDays', { n: -days });
   const amount = `${formatNumber(invoice.amount, currentLanguage())} VND`;
   const error = isAppError(startPayment.error) ? startPayment.error : null;
+  // Máy chủ có trả mốc được thanh toán lại thì nói rõ giờ; chưa có thì giữ câu chung
+  const processingNotice = invoice.retryAt
+    ? t('payment.processingRetryAt', { gio: formatDateTime(invoice.retryAt) })
+    : t('payment.processingHint');
 
   const pay = () =>
     startPayment.mutate(
@@ -103,7 +107,7 @@ function PaymentForm({ invoice, exp, sig }: { invoice: PublicInvoice; exp: numbe
       {error && error.code !== 'MSG-17' && isMsgCode(error.code) ? (
         <Alert type="error" showIcon message={<MessageText code={error.code} params={error.params} serverMessage={error.serverMessage} reference={error.reference} />} />
       ) : null}
-      {!invoice.payable ? <Alert type="info" showIcon message={t('payment.processingHint')} /> : null}
+      {!invoice.payable ? <Alert type="info" showIcon message={processingNotice} /> : null}
 
       <Button
         type="primary"
@@ -150,6 +154,21 @@ export function InvoicePaymentPage() {
   const sig = search.get('sig') ?? '';
   const invoice = usePublicInvoice(invoiceNo, { exp, sig });
   const isPaid = invoice.data?.status === 'PAID';
+  const { refetch } = invoice;
+  /** Số lần trình duyệt khôi phục trang từ bộ nhớ đệm — đổi khoá để dựng lại biểu mẫu sạch. */
+  const [restoreCount, setRestoreCount] = useState(0);
+
+  // Bấm Quay lại từ cổng thanh toán: trình duyệt có thể khôi phục nguyên trang từ bộ nhớ đệm, giữ nút "đang chuyển trang"
+  // quay mãi và trạng thái hoá đơn cũ — dựng lại biểu mẫu và hỏi lại máy chủ
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      setRestoreCount((count) => count + 1);
+      void refetch();
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, [refetch]);
 
   // Hoá đơn đã thu → sang trang kết quả, biến thể "đã thanh toán trước đó"; giữ chữ ký để trang kết quả đọc lại hoá đơn
   useEffect(() => {
@@ -169,7 +188,7 @@ export function InvoicePaymentPage() {
       />
     );
   } else if (invoice.data && !isPaid) {
-    body = <PaymentForm invoice={invoice.data} exp={exp} sig={sig} />;
+    body = <PaymentForm key={restoreCount} invoice={invoice.data} exp={exp} sig={sig} />;
   }
 
   return <PaymentShell title={t('payment.title')}>{body}</PaymentShell>;
