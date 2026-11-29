@@ -1,6 +1,6 @@
 /**
  * Bộ định tuyến gốc: ghép nhóm công khai + hai cây điều hướng không nối nhau (khu quản trị nền tảng, khu doanh nghiệp).
- * React Router 6 ở chế độ khai báo; tải lười theo tuyến.
+ * React Router 7 ở chế độ khai báo; tải lười theo tuyến.
  */
 import { useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from 'react-router';

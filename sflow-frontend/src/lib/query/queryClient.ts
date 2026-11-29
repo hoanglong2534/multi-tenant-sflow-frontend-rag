@@ -1,6 +1,6 @@
 /**
  * Khởi tạo TanStack Query — nơi giữ dữ liệu lấy từ máy chủ.
- * Mọi lỗi của truy vấn và thao tác ghi đi về MỘT bộ xử lý toàn cục (lib/api/errorHandler.ts, đăng ký ở App.tsx),
+ * Mọi lỗi của truy vấn và thao tác ghi đi về MỘT bộ xử lý toàn cục (lib/api/errorHandler.ts, đăng ký ở main.tsx),
  * nên màn hình không tự viết try/catch. Trang cần tự hiển thị lỗi tại chỗ thì khai `meta.errorMode = 'inline'`.
  */
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
@@ -41,7 +41,7 @@ type GlobalErrorHandler = (error: unknown, context: ErrorContext) => void;
 
 let globalErrorHandler: GlobalErrorHandler | null = null;
 
-/** Đăng ký đúng một lần ở App.tsx — tách đăng ký để không tạo vòng phụ thuộc queryClient ↔ errorHandler */
+/** Đăng ký đúng một lần ở main.tsx — tách đăng ký để không tạo vòng phụ thuộc queryClient ↔ errorHandler */
 export function registerGlobalErrorHandler(handler: GlobalErrorHandler): void {
   globalErrorHandler = handler;
 }

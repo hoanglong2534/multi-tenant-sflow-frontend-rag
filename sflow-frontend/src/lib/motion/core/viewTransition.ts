@@ -1,7 +1,7 @@
 /**
  * Hiệu ứng chuyển màn bằng View Transitions API, có đường dự phòng.
  *
- * React Router 6 chỉ hỗ trợ `viewTransition` với data router; SFLOW dùng BrowserRouter khai báo,
+ * React Router chỉ hỗ trợ `viewTransition` với data router; SFLOW dùng BrowserRouter khai báo,
  * nên tự gọi `document.startViewTransition`. Trình tự một lần chuyển:
  *   1. Nạp trước mã của màn đích (tối đa PRELOAD_WAIT_MS) — ảnh chụp màn mới không phải khung xương.
  *   2. startViewTransition: trình duyệt chụp màn cũ → gọi `go()` → chờ màn mới gắn xong (tối đa PAGE_WAIT_MS).

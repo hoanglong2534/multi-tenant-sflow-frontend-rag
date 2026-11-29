@@ -72,7 +72,7 @@ export function useTableParams<S extends FilterSchema>(schema: S, options: Table
     return values as FilterValues<S>;
   }, [schema, defaults, searchParams]);
 
-  // Bản địa chỉ mới nhất đã ghi. Hàm cập nhật của React Router 6 đọc địa chỉ của lần vẽ trước — đổi hai bộ lọc liên tiếp
+  // Bản địa chỉ mới nhất đã ghi. Hàm cập nhật của React Router đọc địa chỉ của lần vẽ trước — đổi hai bộ lọc liên tiếp
   // trước khi trang kịp vẽ lại thì lần sau ghi đè mất thay đổi của lần trước. Giữ bản đã ghi ở đây để lần sau dựa vào nó;
   // khi trang vẽ lại với địa chỉ khác (người dùng bấm Quay lại, mở liên kết) thì lấy theo địa chỉ thật.
   const latestRef = useRef(searchParams);

@@ -1,6 +1,7 @@
 /**
  * Xếp vị trí cho sơ đồ cây vẽ từ trên xuống: mỗi nút cha nằm giữa phía trên các nút con, các nhánh không chồng lên nhau.
- * Chỉ tính toạ độ (đơn vị điểm ảnh), không vẽ — `TreeDiagram` dùng kết quả để vẽ. Sơ đồ tổ chức và sơ đồ quy trình dùng chung.
+ * Chỉ tính toạ độ (đơn vị điểm ảnh), không vẽ — `TreeDiagram` dùng kết quả để vẽ bản xuất của sơ đồ tổ chức.
+ * Sơ đồ quy trình xếp chỗ bằng `layoutFlow.ts`.
  */
 
 /** Một nút đầu vào: khoá và các nút con. */
