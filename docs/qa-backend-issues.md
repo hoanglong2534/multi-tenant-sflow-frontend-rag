@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Lỗi backend phát hiện khi kiểm thử tích hợp frontend ↔ backend `sflow.io.vn` |
-| **Phiên bản** | v1.16 |
-| **Ngày** | 28/11/2026 |
+| **Phiên bản** | v1.17 |
+| **Ngày** | 29/11/2026 |
 | **Trạng thái** | Draft — gửi nhóm backend |
 
 ## Mục lục
@@ -254,6 +254,15 @@ Nặng nhất: **BE-108** — ô tìm ở mọi danh sách đơn, ô tìm mã đ
 
 **Trợ lý:** xem `docs/rag-backend-issues.md` — RBE-24 giữ đạt; RBE-21 còn vì BE-108; RBE-26 còn (phản hồi `500` của trợ lý vẫn không kèm `X-Request-Id`).
 
+### 2.1.11. Rà soát mã nguồn ngày 29/11/2026
+
+Chỉ đối chiếu Git/mã nguồn ở máy kiểm; **không** thay kết quả kiểm trên bản deploy ở §2.1.10, §2.2 và §2.3.
+
+- Repo `multi-tenant-sflow-backend-infra`: nhánh prod `master` vẫn ở `24c7812` (27/11/2026 17:49 +07), `origin/master` ở máy kiểm cũng ở `24c7812`. Không có commit nào sau bản kiểm 28/11; working tree chỉ có thư mục `.github/` chưa được theo dõi, không chạm mã service. Nhánh `long/refactor-jpa` vẫn `d18e994`, chưa gộp. Máy kiểm không `fetch`/`ls-remote` được GitHub private (thiếu credential), nên cần nhóm backend xác nhận lại trạng thái remote; kết luận dưới đây dựa trên refs local.
+- Vì không có bản vá mới, các mã đang **Còn** ở §2.1.10 vẫn chưa được fix: **BE-17, BE-108, BE-106, BE-118, BE-119, BE-60, BE-96**. Nhóm **Chờ quyết định / không đổi** (BE-30, BE-31, BE-32, BE-35) giữ nguyên theo quyết định đã ghi; các mã đã hết ngày 28/11 không đổi.
+- Đối chiếu trực tiếp mã: `TicketApplicationService.searchFilter()` (`services/ticket-service/.../TicketApplicationService.java:2584-2592`) vẫn dùng `lower(function('concat', t.data, '')) like …` — đây là bản chỉ đạt trên H2, vẫn trả `500` trên PostgreSQL theo kết quả 28/11 (BE-108). `OrganizationService.listTenants()` vẫn gán `userCount` cho từng dòng trong vòng lặp (`services/org-service/.../OrganizationService.java:786`) — chưa có sửa cho phần danh sách sai (BE-17). Không có thay đổi nào ở luồng *hàng đợi chung* hay chi tiết đơn để xử lý BE-118 / BE-119. `nginx.conf` của giao diện vẫn chưa đặt các header bảo mật (BE-120).
+- Đã báo nhóm backend ngày 29/11: cần bản vá/deploy mới (kèm kiểm lại trên PostgreSQL và bản deploy thật) trước khi đóng các mã trên. Chưa mã nào được chuyển trạng thái.
+
 ### 2.2. Khu doanh nghiệp — số lỗi theo nhóm màn
 
 Ảnh chụp lỗi **còn mở** sau kiểm lại 28/11/2026. Một lỗi chạm nhiều nhóm màn thì đếm ở mỗi nhóm.
@@ -272,6 +281,8 @@ Nặng nhất: **BE-108** — ô tìm ở mọi danh sách đơn, ô tìm mã đ
 | Tri thức và trợ lý | — | — | — | — | RBE-21 *(do BE-108)*, RBE-26 ở `docs/rag-backend-issues.md` |
 
 Ngoài ra BE-31 (bảng Tenant DB lệch tài liệu CSDL) chạm nhiều nhóm, chưa đếm ở trên. Kiểm theo vai trò cùng ngày: phần hiển thị theo quyền ở giao diện khớp tập quyền của từng vai (Trưởng phòng bị chặn ở vai trò, nhật ký, thương hiệu, gói dịch vụ; nhân viên bị chặn ở uỷ quyền, báo cáo, nhân viên, quy trình) — lỗi nằm ở phía API (BE-77).
+
+Bảng trên là ảnh chụp 28/11; rà soát mã 29/11 (§2.1.11) cho thấy BE-17, BE-108, BE-118, BE-119, BE-106 và BE-120 vẫn chưa có fix mới.
 
 ### 2.3. Danh sách lỗi
 

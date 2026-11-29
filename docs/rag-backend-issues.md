@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Tên tài liệu** | Việc backend cần làm để nối `rag-service` (trợ lý và kho tri thức) |
-| **Phiên bản** | v1.13 |
-| **Ngày** | 28/11/2026 |
+| **Phiên bản** | v1.14 |
+| **Ngày** | 29/11/2026 |
 | **Trạng thái** | Draft — gửi nhóm backend |
 
 ## Mục lục
@@ -73,12 +73,12 @@ Khớp hợp đồng: **mã thông báo** (§2.1 — HS256, `sub` là chuỗi id
 | RBE-18 | Low | Nhỏ | Không sinh, không ghi `X-Request-Id` — không lần theo được một yêu cầu đi qua nhiều service | §3.3 | **Đã hết** phía backend (21/11) — ảnh `rag-service` đang chạy chưa trả, xem RBE-25 |
 | RBE-19 | High | Hợp đồng | `GET /api/tickets/related` luôn trả 500 — trợ lý không tra được chi tiết đơn theo mã cho người không có quyền xem mọi đơn | §4 | **Đã hết** |
 | RBE-20 | Critical | Chặn | CSDL riêng của doanh nghiệp thiếu phần mở rộng `vector`, `unaccent` — mọi yêu cầu trợ lý trả `503 MSG-51` | §7 | **Đã hết** |
-| RBE-21 | Medium | Hợp đồng | Mã đơn `TK-<năm>-<6 chữ số>` không theo định dạng tài liệu — hàm xem chi tiết đơn của trợ lý luôn báo không tìm thấy | §4 | Còn (28/11) — hỏi theo mã đơn vẫn `500 MSG-59`: mọi danh sách đơn kèm `q` vẫn 500 sau bản sửa 27/11 (BE-108) |
+| RBE-21 | Medium | Hợp đồng | Mã đơn `TK-<năm>-<6 chữ số>` không theo định dạng tài liệu — hàm xem chi tiết đơn của trợ lý luôn báo không tìm thấy | §4 | Còn (28/11, giữ 29/11) — hỏi theo mã đơn vẫn `500 MSG-59`: mọi danh sách đơn kèm `q` vẫn 500 sau bản sửa 27/11 (BE-108); BE chưa có commit mới |
 | RBE-22 | High | Hợp đồng | `79e032c`: kustomization và `release.sh` trỏ `rag-service.yaml`, `rag-service-secrets.env.example` chưa đưa vào repo; Service `rag-service` bị gỡ | §8 | Đã hết (21/11, `02386e3`) |
 | RBE-23 | Critical | Chặn | `rag-service` trên bản deploy không gọi được Gemini — `gemini-embedding-2` từ chối `task_type` (400), Secret `GEMINI_API_KEY` là chuỗi giữ chỗ | §2 | Đã hết (21/11) |
 | RBE-24 | High | Hợp đồng | Hồ sơ quyền của người hỏi thiếu vai trò lấy từ chức danh — tài liệu phạm vi vai trò không tới đúng người | §5.2.1 | **Không phải lỗi backend** (23/11) — 28/11 trưởng phòng chỉ có vai qua chức danh hỏi ba lần đều có nguồn, nhân viên khác vai bị từ chối |
 | RBE-25 | Medium | Triển khai | Ảnh `rag-service` trên bản deploy chưa gồm các bản sửa của phía trợ lý (mã tương quan, giới hạn cỡ tải lên, ngưỡng có căn cứ) | §8 | **Đã hết** (23/11) — ảnh `2026.11.21.1` trả lại `X-Request-Id` |
-| RBE-26 | Medium | Triển khai | Ảnh `rag-service` trên bản deploy chưa gồm hai bản sửa mới của phía trợ lý (bỏ đuôi tên tài liệu khi nhúng, mã tương quan ở phản hồi 500) | §8 | Còn (28/11) — phản hồi `500` của trợ lý không kèm `X-Request-Id` (bản sửa `c38fe0e` chưa có trong ảnh) |
+| RBE-26 | Medium | Triển khai | Ảnh `rag-service` trên bản deploy chưa gồm hai bản sửa mới của phía trợ lý (bỏ đuôi tên tài liệu khi nhúng, mã tương quan ở phản hồi 500) | §8 | Còn (28/11, giữ 29/11) — phản hồi `500` của trợ lý không kèm `X-Request-Id`; ảnh prod vẫn `2026.11.26.befix1`, bản sửa `c38fe0e` có trong mã nhưng chưa dựng vào ảnh |
 
 **Kiểm lại 06/11/2026 (`f9dee1e`):**
 - **Vẫn còn:** RBE-01, RBE-02 (`TenantSchemaDataSource` vẫn đặt `search_path`), RBE-03 (`db/tenant/V1__tenant_schema.sql` vẫn tạo bảng tri thức), RBE-05 → RBE-09.
@@ -93,6 +93,12 @@ Khớp hợp đồng: **mã thông báo** (§2.1 — HS256, `sub` là chuỗi id
 - **Còn:** RBE-21 — nhân viên hỏi "Đơn QA-TEST-1812-202611-0001 đang ở bước nào?", trưởng phòng hỏi trạng thái đơn của nhân viên đều `500 MSG-59`. Gọi thẳng `GET /api/t/tickets/related?q=<mã đơn>` cũng `500` — bản sửa BE-108 ngày 27/11 chưa chạy được trên PostgreSQL (xem BE-108 ở `docs/qa-backend-issues.md`).
 - **Còn:** RBE-26 — các phản hồi `500` ở trên **không** có `X-Request-Id`; ảnh đang chạy chưa gồm `c38fe0e` (và `10ea21f`).
 - **Bộ kiểm hợp đồng:** chạy với BE giả lập 49/49 đạt; chưa chạy được với service Java thật vì máy kiểm không có cổng vào cụm (`kubectl port-forward`) và mã nội bộ.
+
+**Rà soát mã 29/11/2026 (chỉ đọc Git/mã nguồn, không phải hỏi lại trợ lý trên bản deploy):**
+
+- **RBE-21 vẫn còn, phía BE chưa fix mới:** nhánh prod `master` của `multi-tenant-sflow-backend-infra` vẫn ở `24c7812` (refs local `origin/master` cùng mốc), không có commit nào sau đợt QA 28/11. `TicketApplicationService.searchFilter()` vẫn dùng `lower(function('concat', t.data, '')) like …` — bản vá BE-108 ngày 27/11 chỉ đạt trên H2, vẫn trả `500` trên PostgreSQL. Phía `rag-service` đã có `95fffb2` nhận khuôn mã có gạch nối / bắt đầu bằng chữ số, nhưng không tự hết khi API danh sách đơn của backend vẫn lỗi. Máy kiểm không fetch được GitHub private (thiếu credential), cần backend xác nhận lại remote.
+- **RBE-26 vẫn còn:** ảnh prod hiện vẫn là `hoanglong2534/sflow-rag-service:2026.11.26.befix1`; `c38fe0e` (trả `X-Request-Id` ở phản hồi `500`) và `10ea21f` (bỏ đuôi tên tài liệu khi nhúng) đã có trong nhánh `main` của repo product từ 25–26/11 nhưng chưa được dựng/push/deploy thành ảnh mới. Bản giao diện dựng lại ngày 29/11 (`hoanglong2534/sflow-frontend:2026.11.29.prod1`) **không** thay ảnh `rag-service`.
+- Cần làm tiếp: BE vá/deploy BE-108 rồi QA hỏi lại theo mã đơn thật; dựng/push/deploy ảnh `rag-service` mới (sau đó đánh chỉ mục lại tài liệu cũ) rồi gây một lỗi `500` để kiểm `X-Request-Id`. Chưa đóng RBE-21 / RBE-26.
 
 **Kiểm lại 26/11/2026 (bản deploy, nhánh `master` tới `1d4bd3f`, `ptit` ở gói *Chuyên nghiệp*):**
 - **Đã hết:** RBE-16 — `GET /api/t/users/{id}/personal-data` `200`, có khối `assistant` lấy từ `rag-service` (BE-92 hết).
