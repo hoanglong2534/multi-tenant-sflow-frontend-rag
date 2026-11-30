@@ -9,6 +9,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { USERS } from '../fixtures/accounts';
 import { login, tenantLogin, waitForMotionSettled } from '../fixtures/session';
+import { pickDepartment } from '../fixtures/tickets';
 import { loginTenantAdmin, logout, msg, rowOf, tableRows } from '../fixtures/ui';
 
 /** Ảnh PNG 1×1 điểm ảnh hợp lệ — logo nhỏ nhất để thử tải lên. */
@@ -36,13 +37,6 @@ async function pickOption(page: Page, id: string, typed: string, optionText: str
     await openDropdown(page).locator('.ant-select-item-option').filter({ hasText: optionText }).first().click({ timeout: 2_000 });
     await expect(selectOf(page, id)).toContainText(optionText, { timeout: 1_000 });
   }).toPass();
-}
-
-/** Chọn một đơn vị trong ô chọn đơn vị dạng cây. */
-async function pickDepartment(page: Page, id: string, code: string) {
-  await selectOf(page, id).click();
-  await page.keyboard.type(code);
-  await openDropdown(page).locator('.ant-select-tree-node-content-wrapper').filter({ hasText: `(${code})` }).click();
 }
 
 /** Màu nền của mục menu đang chọn ở thanh bên. */
@@ -140,7 +134,7 @@ test('Thêm đơn vị con: cấp tự chọn theo đơn vị cha; trưởng tr�
   await page.getByRole('button', { name: 'Thêm đơn vị' }).click();
   const dialog = page.getByRole('dialog');
   await expect(selectOf(page, 'levelId')).toContainText('Phòng ban');
-  await pickDepartment(page, 'parentId', 'KD');
+  await pickDepartment(page, selectOf(page, 'parentId'), 'KD');
   await expect(selectOf(page, 'levelId')).toContainText('Nhóm');
 
   await dialog.getByLabel('Mã đơn vị').fill('bl');

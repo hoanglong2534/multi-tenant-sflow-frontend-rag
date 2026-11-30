@@ -8,6 +8,12 @@ from typing import Protocol
 EMBEDDING_DIMENSIONS = 768
 """Số chiều véc-tơ — bằng kiểu cột `VECTOR(768)` trong CSDL; đổi số chiều phải đổi cả cột."""
 
+DAILY_QUOTA_DEFAULT_WAIT = timedelta(hours=1)
+"""Dịch vụ báo hết hạn mức ngày mà không hẹn giờ gọi lại thì chờ chừng này rồi thử lại."""
+
+DAILY_QUOTA_MAX_WAIT = timedelta(hours=25)
+"""Chờ lâu nhất khi hết hạn mức ngày — hạn mức ngày không thể đóng quá một ngày; số hẹn lớn hơn coi như sai."""
+
 
 class LlmTemporaryError(Exception):
     """Dịch vụ mô hình tạm không phục vụ được: quá tốc độ, lỗi phía máy chủ, hết thời gian chờ — thử lại sau."""
@@ -28,6 +34,11 @@ class LlmTemporaryError(Exception):
         """Khoá đã hết hạn mức **ngày** của dịch vụ — thử lại sau vài giây hay vài phút cũng vô ích."""
         self.retry_after = retry_after
         """Khoảng chờ dịch vụ hẹn trước khi gọi lại; `None` khi dịch vụ không nói."""
+
+    def quota_wait(self) -> timedelta:
+        """Phải chờ bao lâu khi khoá hết hạn mức ngày: đúng mốc dịch vụ hẹn, không hẹn thì một giờ, tối đa 25 giờ.
+        Dùng chung cho chặn câu hỏi mới và hẹn lại việc đánh chỉ mục."""
+        return min(self.retry_after or DAILY_QUOTA_DEFAULT_WAIT, DAILY_QUOTA_MAX_WAIT)
 
 
 class LlmPermanentError(Exception):

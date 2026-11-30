@@ -18,7 +18,8 @@ export function PlatformLoginPage() {
   const flow = useLoginFlow({ scope: 'PLATFORM' });
   const { status, scope } = useSessionStore(useShallow((s) => ({ status: s.status, scope: s.scope })));
 
-  // Phiên nền tảng còn hiệu lực → vào thẳng bảng điều khiển nền tảng
+  // Mở trang đăng nhập khi phiên nền tảng còn hiệu lực → vào thẳng bảng điều khiển nền tảng. Vừa đăng nhập ngay tại trang
+  // này thì `flow.loading` còn bật — luồng đăng nhập tự đưa về màn đang dở, lớp chặn này không chen vào
   if (status === 'authenticated' && scope === 'PLATFORM' && !flow.loading) return <Navigate to={homePathOf('PLATFORM', null)} replace />;
 
   return (

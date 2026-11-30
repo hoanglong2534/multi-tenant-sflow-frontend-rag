@@ -39,9 +39,9 @@ import { ErrorSummary } from '../components/ErrorSummary';
 import { ChangedMark } from '../components/TicketContent';
 import { TicketFileField } from '../components/TicketFileField';
 import { TicketStatusTag } from '../components/TicketTags';
-import type { TicketDetail, TicketValue, TicketValues, TimelineEntry } from '../types/ticket';
+import type { TicketDetail, TicketValue, TimelineEntry } from '../types/ticket';
 import { hasCode } from '../utils/conflict';
-import { savedFormValues, toTicketValues, uploadPendingFiles } from '../utils/ticketForm';
+import { isTicketDraft, savedFormValues, toTicketValues, uploadPendingFiles } from '../utils/ticketForm';
 import { RevisionBanner, RevisionPathBox } from '../components/RevisionParts';
 
 /** Props của `ReviseEditor`. */
@@ -55,19 +55,6 @@ interface ReviseEditorProps {
    * cha không tự chuyển kèm câu "đơn không còn chờ hiệu chỉnh" khi dữ liệu đơn nạp lại.
    */
   onLeaving: (isLeaving: boolean) => void;
-}
-
-/** Nội dung hiệu chỉnh cất lại khi phiên đăng nhập hết hạn: giá trị các ô (trừ tệp). */
-interface ReviseDraft {
-  /** Giá trị các ô, dạng gửi máy chủ. */
-  values: TicketValues;
-}
-
-/** Bản cất có đúng hình dạng nội dung hiệu chỉnh không. */
-function isReviseDraft(value: unknown): value is ReviseDraft {
-  if (typeof value !== 'object' || value === null) return false;
-  const draft = value as Partial<ReviseDraft>;
-  return typeof draft.values === 'object' && draft.values !== null;
 }
 
 /** Biểu mẫu hiệu chỉnh cùng các nút huỷ đơn, huỷ, lưu nháp, gửi lại. */
@@ -88,7 +75,7 @@ function ReviseEditor({ ticket, request, onLeaving }: ReviseEditorProps) {
   const draftKey = `revise:${ticket.id}`;
   // Phiên hết hạn lúc đang sửa rồi đăng nhập lại: điền lại nội dung đã cất, coi như còn thay đổi chưa lưu
   const rescuedValue = useRescuedDraft(draftKey);
-  const rescued = isReviseDraft(rescuedValue) ? rescuedValue : null;
+  const rescued = isTicketDraft(rescuedValue) ? rescuedValue : null;
   const [dirty, setDirty] = useState(rescued !== null);
   const [busy, setBusy] = useState(false);
   const [invalidKeys, setInvalidKeys] = useState<string[]>([]);

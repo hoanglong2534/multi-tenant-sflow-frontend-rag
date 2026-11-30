@@ -3,9 +3,11 @@
  * được. Chỉ nằm trong bộ nhớ của thẻ trình duyệt (`sessionStorage`) — đóng thẻ là mất; người dùng tự đăng xuất hoặc người
  * khác đăng nhập trên thẻ này thì xoá.
  */
+import { DAY_MS } from '@/utils/format/dateTime';
+
 const KEY_PREFIX = 'sflow.draft.';
 /** Bản cất cũ hơn mốc này thì bỏ, mili giây (1 ngày). */
-const MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const MAX_AGE_MS = DAY_MS;
 
 /** Hàm chụp nội dung đang điền của một trang; trả `null` khi không có gì cần cất. */
 type DraftSnapshot = () => unknown;

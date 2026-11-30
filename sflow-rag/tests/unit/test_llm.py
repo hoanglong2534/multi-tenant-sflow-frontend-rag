@@ -4,6 +4,7 @@ lỗi tạm thời / vĩnh viễn, bộ giới hạn tốc độ, chọn bộ m�
 import json
 import math
 from collections.abc import Callable
+from datetime import timedelta
 from typing import Any
 
 import httpx
@@ -197,6 +198,16 @@ def test_gemini_429_than_loi_khong_co_chi_tiet_thi_la_qua_toc_do_thuong() -> Non
     assert caught.value.rate_limited
     assert not caught.value.daily_quota
     assert caught.value.retry_after is None
+
+
+def test_het_han_muc_ngay_cho_dung_moc_hen_khong_hen_thi_mot_gio_toi_da_25_gio() -> None:
+    """Khoảng chờ khi hết hạn mức ngày — dùng chung cho chặn câu hỏi mới và hẹn lại việc đánh chỉ mục: đúng mốc dịch vụ
+    hẹn; không hẹn thì một giờ; hẹn quá 25 giờ coi như sai, chỉ chờ 25 giờ."""
+    assert LlmTemporaryError("429 ngày", daily_quota=True).quota_wait() == timedelta(hours=1)
+    promised = timedelta(hours=3, minutes=20)
+    assert LlmTemporaryError("429 ngày", daily_quota=True, retry_after=promised).quota_wait() == promised
+    too_long = LlmTemporaryError("429 ngày", daily_quota=True, retry_after=timedelta(days=3))
+    assert too_long.quota_wait() == timedelta(hours=25)
 
 
 def test_gemini_het_thoi_gian_cho_la_loi_tam_thoi() -> None:

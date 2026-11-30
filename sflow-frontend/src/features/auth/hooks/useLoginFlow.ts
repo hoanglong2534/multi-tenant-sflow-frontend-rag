@@ -46,5 +46,10 @@ export function useLoginFlow(target: AuthTarget) {
     });
   };
 
-  return { submit, loading: mutation.isPending, error, notice, countdown: countdown.remaining };
+  // Đăng nhập xong vẫn tính là đang xử lý cho tới khi rời trang. React Router đổi tuyến ở mức ưu tiên thấp, còn thao tác
+  // đăng nhập vừa xong làm trang đăng nhập vẽ lại ngay — nếu lúc đó hết "đang xử lý", lớp chặn "đã đăng nhập thì về bảng
+  // điều khiển" của trang sẽ chen vào, đè lệnh đưa người dùng về đúng màn đang dở.
+  const loading = mutation.isPending || mutation.isSuccess;
+
+  return { submit, loading, error, notice, countdown: countdown.remaining };
 }

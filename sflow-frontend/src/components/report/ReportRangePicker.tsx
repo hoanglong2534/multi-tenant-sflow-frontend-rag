@@ -4,6 +4,7 @@
  */
 import { DatePicker, Flex, Radio, theme, Typography } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { API_DATE_FORMAT } from '@/utils/format/dateTime';
@@ -43,7 +44,9 @@ export function ReportRangePicker({ value, onChange, unit, maxMonths, ariaLabel 
   const parsed: [Dayjs, Dayjs] = [dayjs(value.from), dayjs(value.to)];
   const pickerValue = parsed[0].isValid() && parsed[1].isValid() ? parsed : null;
   const isValid = isValidReportRange(value, unit, maxMonths);
-  const activeQuick = matchingQuickRange(value, unit);
+  // Nút nhanh người dùng vừa bấm — nhớ lại vì nó có thể trùng khoảng với nút khác, mà nút sáng phải là nút vừa bấm
+  const [pickedQuick, setPickedQuick] = useState<QuickRange | null>(null);
+  const activeQuick = matchingQuickRange(value, unit, pickedQuick);
 
   return (
     <Flex vertical gap={token.marginXXS}>
@@ -58,7 +61,9 @@ export function ReportRangePicker({ value, onChange, unit, maxMonths, ariaLabel 
           disabledDate={(current) => isFuture(current, unit)}
           onChange={(next) => {
             const [start, end] = next ?? [];
-            if (start && end) onChange({ from: start.format(format.api), to: end.format(format.api) });
+            if (!start || !end) return;
+            setPickedQuick(null);
+            onChange({ from: start.format(format.api), to: end.format(format.api) });
           }}
           data-testid="report-range"
         />
@@ -66,7 +71,11 @@ export function ReportRangePicker({ value, onChange, unit, maxMonths, ariaLabel 
           optionType="button"
           size="middle"
           value={activeQuick}
-          onChange={(event) => onChange(quickRange(event.target.value as QuickRange, unit))}
+          onChange={(event) => {
+            const quick = event.target.value as QuickRange;
+            setPickedQuick(quick);
+            onChange(quickRange(quick, unit));
+          }}
           options={QUICK_RANGES.map((quick) => ({ value: quick, label: t(`reportRange.${quick}`) }))}
         />
       </Flex>

@@ -11,7 +11,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { readSheet } from 'read-excel-file/node';
 
 import { USERS } from '../fixtures/accounts';
-import { login, tenantLogin } from '../fixtures/session';
+import { login, tenantLogin, waitForMotionSettled } from '../fixtures/session';
+import { pickDepartment } from '../fixtures/tickets';
 import { loginTenantAdmin, logout, msg, rowOf, tableRows } from '../fixtures/ui';
 
 /** Danh sách thả xuống đang mở — danh sách của ô chọn trước vẫn nằm ẩn trong trang nên phải chọn đúng cái đang hiện. */
@@ -48,13 +49,6 @@ async function pickOption(page: Page, id: string, typed: string, optionText: str
     await openDropdown(page).locator('.ant-select-item-option').filter({ hasText: optionText }).first().click({ timeout: 2_000 });
     await expect(selectOf(page, id)).toContainText(optionText, { timeout: 1_000 });
   }).toPass();
-}
-
-/** Chọn một đơn vị trong ô chọn đơn vị dạng cây theo mã đơn vị. */
-async function pickDepartment(page: Page, id: string, code: string) {
-  await selectOf(page, id).click();
-  await page.keyboard.type(code);
-  await openDropdown(page).locator('.ant-select-tree-node-content-wrapper').filter({ hasText: `(${code})` }).click();
 }
 
 /** Mở menu thao tác của một dòng nhân viên rồi bấm một mục. */
@@ -153,11 +147,14 @@ test('Xoá vai trò: còn người giữ thì bị từ chối kèm tên ngườ
   // Có người vừa được gán vai trò A ở nơi khác trong lúc trang chưa làm mới
   await mutateMockDb(page, `tenant.users.find((u) => u.username === 'nv01').roleIds.push(5);`);
   await rowOf(page, 'TAM_A').getByRole('button', { name: 'Xoá' }).click();
+  // Bấm lúc hộp xác nhận còn đang phóng to dần thì Firefox có lúc bỏ qua cú bấm — chờ hộp mở hẳn
+  await waitForMotionSettled(page);
   await page.getByRole('dialog').getByRole('button', { name: 'Xoá' }).click();
   await expect(msg(page, 'MSG-79')).toContainText('Hoàng Gia Bảo');
   await page.getByRole('button', { name: 'Đã hiểu' }).click();
 
   await rowOf(page, 'TAM_B').getByRole('button', { name: 'Xoá' }).click();
+  await waitForMotionSettled(page);
   await page.getByRole('dialog').getByRole('button', { name: 'Xoá' }).click();
   await expect(msg(page, 'MSG-03')).toBeVisible();
   await expect(rowOf(page, 'TAM_B')).toHaveCount(0);
@@ -201,7 +198,7 @@ test('Thêm nhân viên: tên đăng nhập gợi ý, vai trò mặc định the
   await page.getByLabel('Họ và tên').fill('Lý Văn Mới');
   await expect(page.getByLabel('Tên đăng nhập')).toHaveValue('moilv');
   await page.getByLabel('Thư điện tử').fill('moi.lv@bcphong.vn');
-  await pickDepartment(page, 'departmentId', 'KD');
+  await pickDepartment(page, selectOf(page, 'departmentId'), 'KD');
   await pickOption(page, 'positionId', 'Nhân viên', 'Nhân viên (bậc 5)');
   await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
   await expect(msg(page, 'MSG-01')).toBeVisible();
@@ -214,7 +211,7 @@ test('Thêm nhân viên: tên đăng nhập gợi ý, vai trò mặc định the
   await page.getByLabel('Họ và tên').fill('Người Trùng Tên');
   await page.getByLabel('Tên đăng nhập').fill('nhanvien');
   await page.getByLabel('Thư điện tử').fill('trung@bcphong.vn');
-  await pickDepartment(page, 'departmentId', 'KD');
+  await pickDepartment(page, selectOf(page, 'departmentId'), 'KD');
   await pickOption(page, 'positionId', 'Nhân viên', 'Nhân viên (bậc 5)');
   await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
   await expect(page.getByText('Giá trị nhanvien đã tồn tại')).toBeVisible();
