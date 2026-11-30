@@ -9,7 +9,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { MOCK_PASSWORD, USERS } from '../fixtures/accounts';
 import { login, tenantLogin } from '../fixtures/session';
-import { openDropdown, pickInSelect, pickPerson, selectById } from '../fixtures/tickets';
+import { openDropdown, pickDepartment, pickInSelect, pickPerson, selectById } from '../fixtures/tickets';
 import { loginPlatform, loginTenantAdmin, logout, msg, rowOf } from '../fixtures/ui';
 
 /** Thời gian chờ một câu trả lời của trợ lý (mock trả lời sau 1,2–2,5 giây), mili giây. */
@@ -158,9 +158,7 @@ test('Hành trình xuyên module: khởi tạo doanh nghiệp mới → dựng c
   await page.getByLabel('Họ và tên').fill('Phan Thị Gửi');
   await expect(page.getByLabel('Tên đăng nhập')).toHaveValue('guipt');
   await page.getByLabel('Thư điện tử').fill(`gui.pt@${tenantCode}.vn`);
-  await selectById(page, 'departmentId').click();
-  await page.keyboard.type('HC');
-  await openDropdown(page).locator('.ant-select-tree-node-content-wrapper').filter({ hasText: '(HC)' }).click();
+  await pickDepartment(page, selectById(page, 'departmentId'), 'HC');
   await pickTyped(page, 'positionId', 'Chuyên', 'Chuyên viên');
   await page.getByRole('button', { name: 'Tạo tài khoản' }).click();
   await expect(msg(page, 'MSG-01')).toBeVisible();

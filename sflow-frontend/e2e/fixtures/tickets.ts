@@ -1,6 +1,7 @@
 /**
  * Hàm hỗ trợ dùng chung cho các bộ kiểm thử đơn từ: đăng nhập người của BC Phong, mở chi tiết một đơn mẫu, chọn mục trong ô
- * chọn antd, sửa thẳng dữ liệu mock của trình duyệt (giả một người khác vừa thao tác ở nơi khác), đọc mã đơn mẫu.
+ * chọn antd (cả ô chọn đơn vị dạng cây), sửa thẳng dữ liệu mock của trình duyệt (giả một người khác vừa thao tác ở nơi
+ * khác), đọc mã đơn mẫu.
  */
 import { expect, type Locator, type Page } from '@playwright/test';
 
@@ -30,6 +31,24 @@ export async function pickPerson(page: Page, select: Locator, fullName: string) 
     await select.locator('input').fill(fullName);
     await openDropdown(page).locator('.ant-select-item-option').filter({ hasText: fullName }).first().click({ timeout: 2_000 });
     await expect(select).toContainText(fullName, { timeout: 1_000 });
+  }).toPass();
+}
+
+/**
+ * Chọn một đơn vị trong ô chọn đơn vị dạng cây — gõ mã đơn vị để lọc rồi bấm dòng có `(mã)`. Firefox có lúc nuốt cú bấm khi
+ * danh sách còn đang hiện dần — ô chưa nhận đơn vị thì bấm lại.
+ */
+export async function pickDepartment(page: Page, select: Locator, code: string) {
+  const label = `(${code})`;
+  // Chờ danh sách của ô chọn trước đóng hẳn — lúc đang mờ dần nó vẫn được tính là đang mở
+  await expect(openDropdown(page)).toHaveCount(0);
+  await expect(async () => {
+    if ((await openDropdown(page).count()) === 0) {
+      await select.click();
+      await page.keyboard.type(code);
+    }
+    await openDropdown(page).locator('.ant-select-tree-node-content-wrapper').filter({ hasText: label }).first().click({ timeout: 2_000 });
+    await expect(select).toContainText(label, { timeout: 1_000 });
   }).toPass();
 }
 
