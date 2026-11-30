@@ -47,12 +47,6 @@ RATE_LIMIT_BACKOFF_SECONDS = (2.0, 4.0)
 SERVICE_BUSY = "SERVICE_BUSY"
 """Lý do của lần thử dừng vì lỗi tạm thời."""
 
-DAILY_QUOTA_DEFAULT_WAIT = timedelta(hours=1)
-"""Khoá hết hạn mức ngày mà dịch vụ không hẹn giờ gọi lại thì chờ chừng này rồi thử tiếp."""
-
-DAILY_QUOTA_MAX_WAIT = timedelta(hours=25)
-"""Chờ lâu nhất khi hết hạn mức ngày — số hẹn lớn hơn một ngày coi như sai."""
-
 
 class IndexingFailedError(Exception):
     """Lỗi cố định của tệp — thất bại luôn, không thử lại."""
@@ -308,7 +302,7 @@ class IndexingPipeline:
     def _wait_for_quota(self, tenant_code: str, job: IndexJob, progress: _Progress, error: LlmTemporaryError) -> None:
         """Khoá hết hạn mức ngày của dịch vụ: hẹn thử lại đúng mốc dịch vụ báo và **không** tính lần thử — tệp không
         có lỗi gì, chỉ phải chờ hạn mức mở lại, nên không được thành thất bại vì hết số lần thử."""
-        delay = min(error.retry_after or DAILY_QUOTA_DEFAULT_WAIT, DAILY_QUOTA_MAX_WAIT)
+        delay = error.quota_wait()
         logger.warning(
             "Khoá mô hình hết hạn mức ngày — tệp %s của doanh nghiệp %s chờ %s rồi xử lý tiếp",
             job.file_id,

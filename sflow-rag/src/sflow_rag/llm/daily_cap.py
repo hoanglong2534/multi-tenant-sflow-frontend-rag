@@ -23,12 +23,6 @@ CALLS_PER_QUESTION = 2
 BLOCKED_KEY = "daily:blocked-until"
 """Khoá Redis giữ mốc mở lại do dịch vụ hẹn (chuỗi ISO 8601 giờ UTC)."""
 
-DEFAULT_BLOCK = timedelta(hours=1)
-"""Dịch vụ báo hết hạn mức ngày mà không hẹn giờ gọi lại thì chặn chừng này rồi thử lại."""
-
-MAX_BLOCK = timedelta(hours=25)
-"""Chặn lâu nhất — hạn mức ngày của dịch vụ không thể đóng quá một ngày; số hẹn lớn hơn coi như sai."""
-
 
 class DailyCallCap:
     """Đếm và chặn lượt gọi mô hình bằng khoá nền tảng trong một ngày."""
@@ -68,8 +62,7 @@ class DailyCallCap:
         để giờ hiện trong câu báo không sớm hơn mốc thật). Trả `True` khi đã chặn; lỗi khác thì không làm gì."""
         if not isinstance(error, LlmTemporaryError) or not error.daily_quota:
             return False
-        wait = min(error.retry_after or DEFAULT_BLOCK, MAX_BLOCK)
-        until = self._clock() + wait + timedelta(seconds=59)
+        until = self._clock() + error.quota_wait() + timedelta(seconds=59)
         until = until.replace(second=0, microsecond=0)
         seconds = int((until - self._clock()).total_seconds())
         self._cache.set(BLOCKED_KEY, until.astimezone(UTC).isoformat(), seconds)
