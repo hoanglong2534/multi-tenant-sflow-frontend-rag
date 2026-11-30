@@ -166,4 +166,19 @@ test.describe('Bảng điều khiển và báo cáo doanh nghiệp', () => {
     await expect(bars).toHaveCount(1);
     await expect(bars).toContainText('Phòng Kinh doanh');
   });
+
+  test('Hai nút nhanh cho cùng một khoảng ngày (giữa tháng 12, "Năm nay" và "12 tháng" đều từ 01/01 tới hôm nay): bấm nút nào thì đúng nút đó sáng', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-15T09:00:00'));
+    await loginBcPhong(page, USERS.admin);
+    await page.goto('/t/bcphong/reports/tickets');
+    const checkedButton = page.locator('.ant-radio-button-wrapper-checked');
+    await expect(checkedButton).toHaveText('Tháng này');
+
+    await pickQuickRange(page, '12 tháng');
+    await expect(page).toHaveURL(/from=2026-01-01&to=2026-12-15/);
+    await expect(checkedButton).toHaveText('12 tháng');
+
+    await pickQuickRange(page, 'Năm nay');
+    await expect(checkedButton).toHaveText('Năm nay');
+  });
 });

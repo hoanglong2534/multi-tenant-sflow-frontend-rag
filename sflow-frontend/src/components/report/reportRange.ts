@@ -50,12 +50,17 @@ export function quickRange(quick: QuickRange, unit: RangeUnit, today = dayjs()):
   return { from: start.format(FORMAT[unit]), to: end.format(FORMAT[unit]) };
 }
 
-/** Nút nhanh đang khớp đúng khoảng đã chọn; `null` khi khoảng tự chọn. */
-export function matchingQuickRange(range: ReportRange, unit: RangeUnit): QuickRange | null {
-  return QUICK_RANGES.find((quick) => {
+/**
+ * Nút nhanh đang khớp đúng khoảng đã chọn; `null` khi khoảng tự chọn. Vài nút có lúc cho cùng một khoảng (tháng 12: "Năm nay"
+ * và "12 tháng"; tháng 1: ba nút đầu) — khi đó lấy `preferred` nếu nút đó cũng khớp, để nút sáng đúng là nút người dùng vừa bấm.
+ */
+export function matchingQuickRange(range: ReportRange, unit: RangeUnit, preferred: QuickRange | null = null): QuickRange | null {
+  const matches = QUICK_RANGES.filter((quick) => {
     const candidate = quickRange(quick, unit);
     return candidate.from === range.from && candidate.to === range.to;
-  }) ?? null;
+  });
+  if (preferred !== null && matches.includes(preferred)) return preferred;
+  return matches[0] ?? null;
 }
 
 /**
