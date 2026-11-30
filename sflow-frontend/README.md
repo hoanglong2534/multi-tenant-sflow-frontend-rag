@@ -583,22 +583,26 @@ Lấy màn _Báo cáo đơn_ làm mẫu:
 | Thẻ mở tệp PDF gốc bị cắt `opener` — trang trong thẻ không với ngược về ứng dụng           | `components/knowledge/SourceModal.tsx`                 |
 | Máy chủ dev từ chối `/__open-in-editor` (lỗ hổng chạy lệnh của Vite ≤ 6.4.3 trên Windows) | `vite.config.ts`                                       |
 
-**Phải cấu hình ở cửa vào (Traefik, middleware `headers`)**
+**Header bảo mật — đặt ở `nginx.conf` của ảnh giao diện**
 
 Mã đăng nhập đọc được bằng JavaScript, nên các header sau là **bắt buộc**:
 
 ```text
-Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
-                         font-src 'self'; img-src 'self' data:; connect-src 'self';
+Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com;
+                         style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:;
+                         connect-src 'self' https://static.cloudflareinsights.com https://cloudflareinsights.com;
                          frame-ancestors 'none'; base-uri 'self'; form-action 'self'
 X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
 Referrer-Policy: no-referrer
 Strict-Transport-Security: max-age=31536000
 ```
 
-- `style-src 'unsafe-inline'` cần vì Ant Design 5 chèn thẻ `<style>` lúc chạy. Muốn bỏ thì truyền nonce qua `ConfigProvider csp`.
+- Đặt ở khối `server` **và lặp lại** trong hai `location` có `add_header` riêng (`index.html`, tệp tĩnh): nginx không kế thừa `add_header` của khối ngoài khi khối trong tự đặt. Sửa header thì sửa cả ba chỗ.
+- `cloudflareinsights.com`: Cloudflare tự chèn script đo lượt truy cập (`beacon.min.js`) vào trang đi qua nó — không có trong mã giao diện, là nguồn ngoài duy nhất được phép.
+- `style-src 'unsafe-inline'` cần vì Ant Design 5 chèn thẻ `<style>` lúc chạy. Muốn bỏ thì truyền nonce qua `ConfigProvider csp` (máy chủ phải sinh nonce cho mỗi lần trả trang).
 - `Referrer-Policy: no-referrer` vì mã đặt lại mật khẩu nằm trên địa chỉ trang.
-- `img-src` không có `blob:`: mã đọc ảnh (logo, ảnh đại diện) qua data URL — đừng đổi sang `URL.createObjectURL` cho thẻ ảnh. Đã chạy e2e trên bản dựng mang đúng header này: không vi phạm nào.
+- `img-src` không có `blob:`: mã đọc ảnh (logo, ảnh đại diện) qua data URL — đừng đổi sang `URL.createObjectURL` cho thẻ ảnh. Đi mọi tuyến của bốn vai trò trên bản chạy thật mang đúng header này: không vi phạm nào (đo 30/11/2026).
 - **Không cần CORS:** Traefik phục vụ giao diện ở `/` và chuyển `/api/**` tới các service, cùng một origin. Khi dev, proxy của Vite làm việc này.
 
 ---
