@@ -26,7 +26,8 @@ export function TenantLoginPage() {
   // Mã sai định dạng hoặc không tồn tại → trang "không tìm thấy"; KHÔNG phân biệt "mã sai" với "đã chấm dứt"
   if (brandingQuery.notFound) return <Navigate to={pathOf('SCR-09', { kind: 'not-found' }, 'public')} replace />;
 
-  // Đã đăng nhập đúng doanh nghiệp này → vào thẳng bảng điều khiển doanh nghiệp
+  // Mở trang đăng nhập khi đã có phiên đúng doanh nghiệp này → vào thẳng bảng điều khiển doanh nghiệp. Vừa đăng nhập ngay
+  // tại trang này thì `flow.loading` còn bật — luồng đăng nhập tự đưa về màn đang dở, lớp chặn này không chen vào
   if (session.status === 'authenticated' && session.scope === 'TENANT' && session.tenantCode === tenantCode && !flow.loading) {
     return <Navigate to={homePathOf('TENANT', tenantCode)} replace />;
   }

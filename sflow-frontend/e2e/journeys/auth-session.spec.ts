@@ -166,3 +166,30 @@ test('đổi sang tiếng Anh ở thanh trên: trang đang mở đổi ngay, tra
   await (await openLanguageMenu('Language')).getByText('VI', { exact: true }).click();
   await expect(page.getByRole('button', { name: 'Tạo quy trình' })).toBeVisible();
 });
+
+test('đăng nhập từ đường dẫn có màn quay về: đi thẳng tới màn đó, không ghé qua bảng điều khiển rồi mới chuyển', async ({ page }) => {
+  // Ghi mọi lần đổi địa chỉ trong trang — đổi tuyến không tải lại trang nên phải nghe ở lịch sử trình duyệt
+  await page.addInitScript(() => {
+    const visited: string[] = [];
+    (window as unknown as { __visitedPaths: string[] }).__visitedPaths = visited;
+    const record = (url: string | URL | null | undefined) => {
+      if (url) visited.push(new URL(String(url), window.location.href).pathname);
+    };
+    const pushState = window.history.pushState.bind(window.history);
+    const replaceState = window.history.replaceState.bind(window.history);
+    window.history.pushState = (data, unused, url) => {
+      record(url);
+      pushState(data, unused, url);
+    };
+    window.history.replaceState = (data, unused, url) => {
+      record(url);
+      replaceState(data, unused, url);
+    };
+  });
+  const returnTo = '/t/bcphong/tickets/compose/6';
+  await login(page, `${tenantLogin(TENANTS.bcphong.code)}?returnTo=${encodeURIComponent(returnTo)}`, USERS.staff);
+  await expect(page).toHaveURL(/\/t\/bcphong\/tickets\/compose\/6$/);
+  await expect(page.getByLabel('Mục đích')).toBeVisible();
+  const visited = await page.evaluate(() => (window as unknown as { __visitedPaths: string[] }).__visitedPaths);
+  expect(visited).not.toContain('/t/bcphong');
+});

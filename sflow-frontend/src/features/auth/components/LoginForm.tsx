@@ -23,7 +23,7 @@ const USERNAME_PATTERN = /^[a-zA-Z0-9._-]+$/;
 interface LoginFormProps {
   /** Gọi khi bấm *Đăng nhập* với tên đăng nhập và mật khẩu đã nhập. */
   onSubmit: (values: LoginRequest) => void;
-  /** Đang gửi — nút đăng nhập hiện vòng quay. */
+  /** Đang đăng nhập, hoặc đã đăng nhập xong và đang chuyển trang — khoá biểu mẫu, nút đăng nhập hiện vòng quay. */
   loading: boolean;
   /** Lỗi của lần đăng nhập vừa rồi; `null` khi chưa có. */
   error: AppError | null;

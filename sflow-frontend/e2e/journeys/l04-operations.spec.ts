@@ -132,6 +132,8 @@ test('Nhật ký nền tảng: lọc theo loại và doanh nghiệp, mở rộng
 });
 
 test('Tài khoản quản trị: tạo tài khoản mới đăng nhập được; khoá thì không đăng nhập được nữa; không tự khoá mình; đặt lại mật khẩu → báo đã đặt lại', async ({ page }) => {
+  // Bốn lần đăng nhập / đăng xuất trong một ca — Firefox chạy sát giới hạn 30 giây
+  test.slow();
   await loginPlatform(page);
   await page.goto('/admin/accounts');
   await expect(rowOf(page, 'sysadmin').getByRole('button', { name: 'Khoá' })).toBeDisabled();
