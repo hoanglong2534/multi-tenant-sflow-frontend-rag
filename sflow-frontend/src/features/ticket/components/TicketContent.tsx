@@ -47,6 +47,9 @@ export function ChangedMark({ field, current, previous }: ChangedMarkProps) {
 
 /** Tab nội dung đơn: các trường chỉ đọc theo đúng phiên bản mẫu đơn. */
 export function TicketFieldsView({ ticket }: { ticket: TicketDetail }) {
+  // Chỉ đơn đã nộp lại (từ vòng 2) mới có vòng trước để so — máy chủ trả `{}` thay cho `null` với đơn mới nộp một vòng,
+  // không chặn ở đây thì mọi ô của mọi đơn đều hiện "Đã đổi"
+  const previous = ticket.submissionRound > 1 ? ticket.previousValues : null;
   return (
     <Descriptions bordered column={1} size="small" data-testid="ticket-fields">
       {ticket.fields.map((field) => {
@@ -54,7 +57,7 @@ export function TicketFieldsView({ ticket }: { ticket: TicketDetail }) {
         return (
           <Descriptions.Item key={field.fieldKey} label={field.fieldLabel}>
             <FieldValueView field={field} value={ticket.values[field.fieldKey]} fileNames={fileNames} />
-            <ChangedMark field={field} current={ticket.values[field.fieldKey]} previous={ticket.previousValues} />
+            <ChangedMark field={field} current={ticket.values[field.fieldKey]} previous={previous} />
           </Descriptions.Item>
         );
       })}

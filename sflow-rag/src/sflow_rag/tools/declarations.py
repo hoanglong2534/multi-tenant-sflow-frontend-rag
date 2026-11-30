@@ -40,16 +40,18 @@ TICKET_FUNCTIONS: tuple[FunctionSpec, ...] = (
         name=TicketFunction.MY_TICKETS,
         description=(
             "Liệt kê tối đa 10 đơn gần nhất do chính người đang hỏi gửi (kể cả nháp), kèm trạng thái, bước đang xử lý, "
-            "người đang giữ bước, hạn. Dùng khi người dùng hỏi về đơn của mình: đơn đã gửi, đơn tới đâu rồi, đã duyệt "
-            "chưa."
+            "người đang giữ bước, hạn. Dùng khi người dùng hỏi về đơn của mình: đơn đã gửi, đơn của tôi đang chờ duyệt "
+            '(chờ người khác duyệt), đơn tới đâu rồi, đã duyệt chưa. Câu hỏi "tôi có đơn nào đang chờ duyệt" không '
+            "nói rõ là đơn mình gửi hay việc chờ mình duyệt thì gọi cả hàm này lẫn MY_PENDING_STEPS."
         ),
         parameters={"type": "object", "properties": {"statuses": _STATUS_FILTER}},
     ),
     FunctionSpec(
         name=TicketFunction.MY_PENDING_STEPS,
         description=(
-            "Liệt kê tối đa 10 việc đang chờ chính người đang hỏi xử lý (bước đơn đang giao cho họ), quá hạn trước. "
-            "Dùng khi người dùng hỏi có việc gì đang chờ mình duyệt hay xử lý."
+            "Liệt kê tối đa 10 việc đang chờ chính người đang hỏi xử lý (bước của đơn người khác gửi, đang giao cho "
+            "họ duyệt hoặc thực hiện), quá hạn trước. Dùng khi người dùng hỏi mình còn việc gì phải duyệt, xử lý, có "
+            "đơn nào đang chờ mình duyệt. Không liệt kê đơn do chính người hỏi gửi."
         ),
         parameters={"type": "object", "properties": {}},
     ),
