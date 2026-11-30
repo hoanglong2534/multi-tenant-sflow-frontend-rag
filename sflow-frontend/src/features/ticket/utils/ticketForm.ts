@@ -1,7 +1,7 @@
 /**
- * Chuyển đổi giữa giá trị biểu mẫu dựng động và giá trị đơn gửi máy chủ, cùng việc tải các tệp đang chờ lên đơn — trang
- * soạn đơn và trang hiệu chỉnh dùng chung. Trường tệp không đi trong giá trị đơn: ô tệp giữ danh sách tệp, tệp mới tải lên
- * riêng sau khi đơn đã có khoá.
+ * Chuyển đổi giữa giá trị biểu mẫu dựng động và giá trị đơn gửi máy chủ, cùng việc tải các tệp đang chờ lên đơn và kiểm
+ * bản cất nội dung lúc phiên đăng nhập hết hạn — trang soạn đơn và trang hiệu chỉnh dùng chung. Trường tệp không đi trong
+ * giá trị đơn: ô tệp giữ danh sách tệp, tệp mới tải lên riêng sau khi đơn đã có khoá.
  */
 import type { FormInstance } from 'antd';
 
@@ -20,6 +20,19 @@ export function toTicketValues(fields: FormFieldDefinition[], raw: Record<string
     values[field.fieldKey] = value === undefined ? null : (value as TicketValue);
   }
   return values;
+}
+
+/** Nội dung biểu mẫu đơn cất lại lúc phiên đăng nhập hết hạn: giá trị các ô (trừ tệp). */
+export interface TicketDraft {
+  /** Giá trị các ô, dạng gửi máy chủ. */
+  values: TicketValues;
+}
+
+/** Bản cất có đúng hình dạng nội dung biểu mẫu đơn không — bản cất đọc từ bộ nhớ trình duyệt nên phải kiểm trước khi dùng. */
+export function isTicketDraft(value: unknown): value is TicketDraft {
+  if (typeof value !== 'object' || value === null) return false;
+  const values = (value as Partial<TicketDraft>).values;
+  return typeof values === 'object' && values !== null;
 }
 
 /** Giá trị ban đầu của biểu mẫu từ đơn đã lưu: giá trị trường cộng các tệp đã đính kèm theo trường. */

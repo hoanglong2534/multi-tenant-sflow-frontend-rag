@@ -45,8 +45,8 @@ import { ErrorSummary } from '../components/ErrorSummary';
 import { PathPreviewBox } from '../components/PathPreviewBox';
 import { TicketFileField } from '../components/TicketFileField';
 import { TicketStatusTag } from '../components/TicketTags';
-import type { TicketCreator, TicketDetail, TicketValues } from '../types/ticket';
-import { savedFormValues, toTicketValues, uploadPendingFiles } from '../utils/ticketForm';
+import type { TicketCreator, TicketDetail } from '../types/ticket';
+import { isTicketDraft, savedFormValues, toTicketValues, uploadPendingFiles, type TicketDraft } from '../utils/ticketForm';
 
 /** Trạng thái đơn còn mở được ở trang soạn. */
 const EDITABLE_HERE = ['DRAFT', 'RECALLED'];
@@ -69,18 +69,14 @@ interface ComposeSource {
 }
 
 /** Nội dung soạn đơn cất lại khi phiên đăng nhập hết hạn: giá trị các ô (trừ tệp) và độ ưu tiên. */
-interface ComposeDraft {
-  /** Giá trị các ô, dạng gửi máy chủ. */
-  values: TicketValues;
+interface ComposeDraft extends TicketDraft {
   /** Độ ưu tiên đã chọn. */
   priority: Priority;
 }
 
 /** Bản cất có đúng hình dạng nội dung soạn đơn không. */
 function isComposeDraft(value: unknown): value is ComposeDraft {
-  if (typeof value !== 'object' || value === null) return false;
-  const draft = value as Partial<ComposeDraft>;
-  return typeof draft.values === 'object' && draft.values !== null && PRIORITIES.includes(draft.priority as Priority);
+  return isTicketDraft(value) && PRIORITIES.includes((value as Partial<ComposeDraft>).priority as Priority);
 }
 
 /** Khối người gửi tự điền: họ tên · chức danh · đơn vị, ngày tạo. */
