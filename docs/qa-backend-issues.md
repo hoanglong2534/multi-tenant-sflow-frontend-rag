@@ -329,6 +329,10 @@ Gom mọi việc phía backend phát hiện hoặc xác nhận lại trên bản
 | 9 | **BE-128** | Low | *Đánh dấu đã thu* hoá đơn `PROCESSING` bị từ chối `409 MSG-34` trong 900 giây kể từ lần thử thanh toán cuối — đặc tả cho đối soát ngay (đúng ca cổng gọi về sai chữ ký, số tiền lệch). Bỏ mốc 900 giây cho *Đánh dấu đã thu*, **giữ** cho *Huỷ* | `OrganizationService.java:1669-1671` (`staleProcessing` trong `invoiceStatus`), `MasterJpaQueryText.java:177-182` (`Q_1669` — điều kiện `PROCESSING` và không có giao dịch trong 900 giây) | Khách bấm thanh toán rồi cổng gọi về sai chữ ký → trong 15 phút `POST /api/admin/invoices/{id}/mark-paid` kèm ghi chú trả `200`, hoá đơn `PAID`; *Huỷ* trong 15 phút vẫn `409` |
 | 10 | Dọn dữ liệu | — | Xoá dữ liệu kiểm thử đợt 11 và 11b (§5): cụm CSDL và bản ghi doanh nghiệp `qa-test-1103` (id 14, đã chấm dứt) cùng kỳ, hoá đơn id 10, giao dịch VNPay sandbox; trong `ptit`: mẫu đơn id 41 → 44, quy trình id 30 → 33 (đang lưu trữ), đơn `QATESTNP0939-…`, `QATESTHD0939-…`, `QATESTNP1444-…`, `QATESTHD1444-…`, sáu nhân viên đã ẩn danh `deleted-36` → `deleted-41` | SQL trên Master DB và Tenant DB `ptit` | Không còn bản ghi `QA_TEST_` / `QATEST` / `qa-test-1103` |
 
+**Đã sửa ngày 01/12/2026, chờ kiểm lại trên bản deploy** (nhánh `master`, nhánh `main` của giao diện):
+`5366a7e` BE-123, BE-124 · `a325963`, `5a1410d` BE-126 · `8157ef5` BE-121, BE-122, BE-125, BE-127, BE-128 · `7509686` cấu hình BE-127.
+BE-106 mới xử lý một phần: bước khởi tạo đã có hạn riêng và ghi rõ pod `Pending`, chưa xử lý nguyên nhân org-service tự ngừng.
+
 Đã hết trong ngày, không cần làm thêm: BE-107 (nhận / trả việc trên giao diện), BE-120 (header bảo mật, 0 vi phạm CSP / 181 tuyến), RBE-21 (trợ lý tra đơn theo mã), RBE-26 (ảnh `rag-service` dựng lại). Còn từ trước, giữ theo quyết định đã ghi: BE-30, BE-60, BE-96.
 
 ### 2.2. Khu doanh nghiệp — số lỗi theo nhóm màn
