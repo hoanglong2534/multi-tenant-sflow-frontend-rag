@@ -4,7 +4,9 @@
  * khi giảm chuyển động, hộp đăng nhập dẫn sang đăng nhập quản trị nền tảng, hộp chính sách bảo mật.
  * Demo dùng dữ liệu giả trong trang, không gọi máy chủ.
  */
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+
+import { expect, test } from '../fixtures/test';
 
 /** Sáu cảnh của demo, theo thứ tự: mã và tên trên thanh tab. */
 const SCENES = [

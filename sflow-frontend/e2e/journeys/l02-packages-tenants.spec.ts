@@ -5,11 +5,12 @@
  * id 8 matketnoi (không kết nối được), id 9 minhkhang (khởi tạo lỗi), id 10 dachamdut (chấm dứt 100 ngày trước).
  * Mỗi ca chạy trong ngữ cảnh trình duyệt mới nên dữ liệu mock luôn bắt đầu từ bản seed.
  */
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { readSheet } from 'read-excel-file/node';
 
 import { MOCK_PASSWORD, PLATFORM_ADMIN, TENANTS, USERS } from '../fixtures/accounts';
 import { login, tenantLogin, waitForMotionSettled } from '../fixtures/session';
+import { expect, test } from '../fixtures/test';
 import { logout } from '../fixtures/ui';
 
 /** Mục trong danh sách thả xuống của antd Select — bản a11y của antd chỉ dựng vài `role=option` đầu, nên chọn theo `title` */

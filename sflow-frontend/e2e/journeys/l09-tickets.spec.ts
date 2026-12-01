@@ -6,9 +6,10 @@
  * đốc (Lê Minh Châu) · 17 tạm ứng 30 triệu chờ giao tay · 19 đơn của Phòng Kế toán · 21 nghỉ phép vừa gửi, chưa ai xử lý.
  * Mẫu đơn nghỉ phép đang dùng có khoá 3. Mỗi ca chạy trong ngữ cảnh trình duyệt mới nên dữ liệu luôn bắt đầu từ bản seed.
  */
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { USERS } from '../fixtures/accounts';
+import { expect, test } from '../fixtures/test';
 import { loginBcPhong, mutateMockDb, openTicket, pickInSelect, selectById, ticketCodeOf } from '../fixtures/tickets';
 import { loginTenantAdmin, logout, msg, tableRows } from '../fixtures/ui';
 

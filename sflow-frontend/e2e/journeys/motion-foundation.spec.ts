@@ -3,10 +3,9 @@
  * Chạy ở cả hai project (thường và `*-reduced-motion`); ca nào phụ thuộc chế độ thì tự đọc chế độ đang chạy.
  * Điều cốt lõi được kiểm ở mọi ca: sau hoạt cảnh, nội dung luôn hiện đủ — không phần tử nào kẹt ở trạng thái ẩn.
  */
-import { expect, test } from '@playwright/test';
-
 import { TENANTS, USERS } from '../fixtures/accounts';
 import { login, prefersReducedMotion, tenantLogin, waitForMotionSettled } from '../fixtures/session';
+import { expect, test } from '../fixtures/test';
 
 test('chuyển màn bằng menu: màn mới hiện đủ, focus nằm ở tiêu đề màn mới', async ({ page }) => {
   await login(page, tenantLogin(TENANTS.bcphong.code), USERS.admin);

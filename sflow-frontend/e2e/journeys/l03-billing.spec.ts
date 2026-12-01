@@ -7,10 +7,11 @@
  * HD-202609-0002 của sapmo quá hạn.
  * Mỗi ca chạy trong ngữ cảnh trình duyệt mới nên dữ liệu luôn bắt đầu từ bản seed.
  */
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { PLATFORM_ADMIN, TENANTS, USERS } from '../fixtures/accounts';
 import { login, tenantLogin } from '../fixtures/session';
+import { expect, test } from '../fixtures/test';
 import { logout } from '../fixtures/ui';
 
 const msg = (page: Page, code: string) => page.locator(`[data-msg-code="${code}"]`);

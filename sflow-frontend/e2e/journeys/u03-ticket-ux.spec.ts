@@ -5,9 +5,8 @@
  * dữ liệu mock BC Phong: đơn 17 tạm ứng chờ trưởng phòng giao tay · 21 nghỉ phép chờ trưởng phòng duyệt · 22, 23 hỗ trợ kỹ
  * thuật ở hàng đợi chung · 15 tạm ứng chờ nhân viên hiệu chỉnh.
  */
-import { expect, test } from '@playwright/test';
-
 import { USERS } from '../fixtures/accounts';
+import { expect, test } from '../fixtures/test';
 import { loginBcPhong, mutateMockDb, ticketCodeOf } from '../fixtures/tickets';
 
 test('Người trong nhóm hàng đợi mở tab Chờ tôi xử lý: dải nhắc số việc có thể nhận trong hàng đợi chung, bấm thì sang trang hàng đợi', async ({ page }) => {

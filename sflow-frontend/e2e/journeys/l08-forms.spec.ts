@@ -6,10 +6,12 @@
  * thêm giờ (8) nháp chưa có trường, chưa gán quy trình · Đề nghị đi công tác (9) đã thu hồi. Gói Tiêu chuẩn cho 10 mẫu đơn.
  * Mỗi ca chạy trong ngữ cảnh trình duyệt mới nên dữ liệu luôn bắt đầu từ bản seed.
  */
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { USERS } from '../fixtures/accounts';
 import { login, tenantLogin } from '../fixtures/session';
+import { expect, test } from '../fixtures/test';
+import { expectPicked } from '../fixtures/tickets';
 import { loginTenantAdmin, msg, rowOf, tableRows } from '../fixtures/ui';
 
 /** Danh sách thả xuống đang mở — danh sách của ô chọn trước vẫn nằm ẩn trong trang nên phải chọn đúng cái đang hiện. */
@@ -39,7 +41,7 @@ async function pickInSelect(page: Page, select: Locator, typed: string, optionTe
       if (typed) await page.keyboard.type(typed);
     }
     await openDropdown(page).locator('.ant-select-item-option').filter({ hasText: optionText }).first().click({ timeout: 2_000 });
-    await expect(select).toContainText(optionText, { timeout: 1_000 });
+    await expectPicked(select, optionText);
   }).toPass();
 }
 
@@ -438,4 +440,16 @@ test('Nhân viên chỉ xem mẫu đơn: danh sách không có nút tạo, sửa
 
   await page.goto('/t/bcphong/form-categories');
   await expect(page.getByText('Bạn không có quyền truy cập chức năng này').first()).toBeVisible();
+});
+
+test('Doanh nghiệp chưa có mẫu đơn: dùng 3 mẫu đơn gợi ý thì hộp báo số mẫu đơn nháp đã tạo hiện ra (kể cả khi danh sách nạp lại xong trước), danh sách có đủ 3 bản nháp', async ({ page }) => {
+  await loginTenantAdmin(page, 'congphong');
+  await page.goto('/t/congphong/forms');
+  await expect(page.getByText('Chưa có mẫu đơn nào.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Dùng 3 mẫu đơn gợi ý' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Đã tạo 3 mẫu đơn nháp');
+  await dialog.getByRole('button', { name: 'OK' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(tableRows(page)).toHaveCount(3);
 });

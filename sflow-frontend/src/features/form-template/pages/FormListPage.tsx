@@ -73,14 +73,22 @@ function NoForms({ canCreate }: { canCreate: boolean }) {
   const screenPath = useTenantScreenPath();
   const createSuggested = useCreateSuggestedForms(t);
 
+  /**
+   * Tạo mẫu đơn gợi ý rồi báo kết quả. Chờ lời hứa của `mutateAsync` chứ không gắn `onSuccess` vào `mutate`: tạo xong thì danh
+   * sách nạp lại có dữ liệu nên phần trống này bị gỡ, và lời gọi lại gắn qua `mutate` của thành phần đã gỡ không bao giờ chạy —
+   * hộp báo kết quả sẽ không hiện.
+   */
   const createSuggestions = () =>
-    createSuggested.mutate(undefined, {
-      onSuccess: (result) =>
+    createSuggested
+      .mutateAsync()
+      .then((result) => {
         modal.info({
           title: t('suggestions.formsDone', { n: result.created }),
           content: result.skipped.length > 0 ? t('suggestions.skipped', { names: result.skipped.join(', ') }) : t('suggestions.formsHint'),
-        }),
-    });
+        });
+      })
+      // Lỗi đã được bộ xử lý chung báo — chỉ chặn để không thành lỗi chưa bắt
+      .catch(() => undefined);
 
   return (
     <EmptyState

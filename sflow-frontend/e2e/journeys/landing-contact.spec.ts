@@ -4,8 +4,9 @@
  * Dữ liệu mẫu có bốn yêu cầu (Sao Mai mới, Hoa Sen đã liên hệ, Công Phong đã tạo doanh nghiệp, Minh Châu không tiếp tục) và
  * ba gói đang bán (gói dùng thử đã ngừng bán).
  */
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
+import { expect, test } from '../fixtures/test';
 import { loginPlatform, logout, msg, rowOf } from '../fixtures/ui';
 
 /** Nút trong form đăng ký tư vấn. */

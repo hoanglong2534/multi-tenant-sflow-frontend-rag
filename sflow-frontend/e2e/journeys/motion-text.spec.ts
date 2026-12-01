@@ -3,10 +3,11 @@
  * Chạy ở cả hai project (thường và `*-reduced-motion`); ca nào phụ thuộc chế độ thì tự đọc chế độ đang chạy.
  * Điều cốt lõi ở mọi ca: chữ của tiêu đề và số cuối cùng luôn đúng, giảm chuyển động thì không trượt, không đếm.
  */
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { TENANTS, USERS } from '../fixtures/accounts';
 import { login, prefersReducedMotion, tenantLogin, waitForMotionSettled } from '../fixtures/session';
+import { expect, test } from '../fixtures/test';
 
 /** Ghi lại tên mọi hoạt cảnh CSS bắt đầu trên các từ của tiêu đề tách từ — gắn trước khi trang tải. */
 async function recordSplitAnimations(page: Page) {

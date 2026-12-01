@@ -4,11 +4,12 @@
  * (đơn của mình đã được duyệt, mở được) và một uỷ quyền trỏ màn mà Nhân viên không có quyền mở (→ "không còn truy cập được"); `admin` của bcphong có 8 chưa đọc
  * trên tổng 23; `admin` của hoanglong có hơn 99 chưa đọc.
  */
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { readSheet } from 'read-excel-file/node';
 
 import { MOCK_PASSWORD, PLATFORM_ADMIN, TENANTS, USERS } from '../fixtures/accounts';
 import { login, tenantLogin, waitForMotionSettled } from '../fixtures/session';
+import { expect, test } from '../fixtures/test';
 import { logout } from '../fixtures/ui';
 
 const bell = (page: Page) => page.getByRole('button', { name: /^Thông báo/ });

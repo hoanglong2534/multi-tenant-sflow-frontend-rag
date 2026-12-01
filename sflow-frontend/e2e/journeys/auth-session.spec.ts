@@ -2,10 +2,11 @@
  * Hành trình khói của XÁC THỰC và CÔ LẬP PHÍA TRÌNH DUYỆT — chạy trên dữ liệu mock.
  * Câu báo hiển thị được kiểm qua thuộc tính `data-msg-code` (mã thông báo) của MessageText, không phụ thuộc câu chữ.
  */
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { MOCK_PASSWORD, PLATFORM_ADMIN, TENANTS, USERS } from '../fixtures/accounts';
 import { login, tenantLogin } from '../fixtures/session';
+import { expect, test } from '../fixtures/test';
 
 /** Hình dạng đầu dò src/testing/mocks/debugProbe.ts — e2e không import mã ứng dụng */
 interface DebugProbe {

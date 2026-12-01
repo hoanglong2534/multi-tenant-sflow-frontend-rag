@@ -3,10 +3,11 @@
  * bàn phím, biểu tượng nút thanh trên lún khi nhấn, ô nhập sai rung một nhịp, biểu tượng hộp báo thành công bật nhẹ.
  * Chạy ở cả hai project (thường và `*-reduced-motion`): giảm chuyển động thì không có gì dịch chuyển, chỉ còn đổi độ mờ.
  */
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { TENANTS, USERS } from '../fixtures/accounts';
 import { login, prefersReducedMotion, tenantLogin, waitForMotionSettled } from '../fixtures/session';
+import { expect, test } from '../fixtures/test';
 
 /**
  * Ghi lại tên mọi hoạt cảnh CSS bắt đầu trên trang, và đếm số lần ô nhập lỗi rung (hiệu ứng rung chạy bằng `Element.animate`
