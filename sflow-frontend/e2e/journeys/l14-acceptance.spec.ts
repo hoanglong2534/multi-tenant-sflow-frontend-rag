@@ -5,11 +5,12 @@
  * khi đơn đang chạy, trợ lý không lộ tài liệu của doanh nghiệp khác, không làm theo câu ra lệnh cài trong tài liệu, không
  * trích tài liệu đã xoá. Chạy trên dữ liệu mock; mỗi ca bắt đầu từ dữ liệu mẫu.
  */
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { MOCK_PASSWORD, USERS } from '../fixtures/accounts';
 import { login, tenantLogin } from '../fixtures/session';
-import { openDropdown, pickDepartment, pickInSelect, pickPerson, selectById } from '../fixtures/tickets';
+import { expect, test } from '../fixtures/test';
+import { expectPicked, openDropdown, pickDepartment, pickInSelect, pickPerson, selectById } from '../fixtures/tickets';
 import { loginPlatform, loginTenantAdmin, logout, msg, rowOf } from '../fixtures/ui';
 
 /** Thời gian chờ một câu trả lời của trợ lý (mock trả lời sau 1,2–2,5 giây), mili giây. */
@@ -46,7 +47,7 @@ async function pickTyped(page: Page, id: string, typed: string, optionText: stri
       await page.keyboard.type(typed);
     }
     await openDropdown(page).locator('.ant-select-item-option').filter({ hasText: optionText }).first().click({ timeout: 2_000 });
-    await expect(selectById(page, id)).toContainText(optionText, { timeout: 1_000 });
+    await expectPicked(selectById(page, id), optionText);
   }).toPass();
 }
 

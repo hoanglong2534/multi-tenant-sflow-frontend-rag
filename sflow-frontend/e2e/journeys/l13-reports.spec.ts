@@ -7,9 +7,10 @@
  * 9/2026 gồm 10.000.000 ₫ (thất bại) và 1.000.000 ₫ (chờ thanh toán). Số liệu đơn so chéo với trang Danh sách đơn nên không
  * phụ thuộc ngày chạy.
  */
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { USERS } from '../fixtures/accounts';
+import { expect, test } from '../fixtures/test';
 import { loginBcPhong } from '../fixtures/tickets';
 import { loginPlatform, msg, tableRows } from '../fixtures/ui';
 

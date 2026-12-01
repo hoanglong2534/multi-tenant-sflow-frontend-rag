@@ -6,10 +6,11 @@
  * của Hoàng Long, tài liệu theo khoá: 1 nghỉ phép · 2 lương thưởng (1 đoạn bị gắn cờ) · 3 mua sắm đang chờ thử lại · 4 biên
  * bản họp bản quét · 5 công tác phí hết lượt thử · 6 lịch họp · 9 bảo trì máy hàn (chữ thuần) · 10 nghỉ lễ (chữ thuần).
  */
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { USERS } from '../fixtures/accounts';
 import { login, tenantLogin } from '../fixtures/session';
+import { expect, test } from '../fixtures/test';
 import { pickInSelect, selectById } from '../fixtures/tickets';
 import { msg, rowOf } from '../fixtures/ui';
 

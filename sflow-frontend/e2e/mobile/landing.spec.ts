@@ -2,9 +2,8 @@
  * Kiểm thử trang giới thiệu trên điện thoại: không cuộn ngang ở 360 / 390 / 768 px, menu gom vào ngăn kéo, phần demo chuyển
  * cảnh bằng bộ chuyển "‹ 2/6 ›", thanh nút "Đăng ký tư vấn" nổi ở đáy màn và ẩn khi tới phần form. Chạy ở project `edge-phone`.
  */
-import { expect, test } from '@playwright/test';
-
 import { atPhoneWidths, expectNoHorizontalScroll } from '../fixtures/responsive';
+import { expect, test } from '../fixtures/test';
 
 test('Trang giới thiệu trên điện thoại: không cuộn ngang ở mọi khổ; menu ☰ mở ngăn kéo có các mục và nút đổi ngôn ngữ', async ({ page }) => {
   await page.goto('/');

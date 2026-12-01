@@ -8,9 +8,10 @@
  * phép 3 ngày chờ trưởng phòng (bước duy nhất) · 22, 23 hỗ trợ kỹ thuật ở hàng đợi chung · 24 tạm ứng ở bước chi tiền ·
  * 25 nghỉ phép đã bị yêu cầu hiệu chỉnh đủ 3 lần.
  */
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { USERS } from '../fixtures/accounts';
+import { expect, test } from '../fixtures/test';
 import { loginBcPhong, mutateMockDb, openDropdown, openTicket, pickPerson, selectById, ticketCodeOf } from '../fixtures/tickets';
 import { logout, msg } from '../fixtures/ui';
 

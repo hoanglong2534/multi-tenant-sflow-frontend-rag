@@ -5,8 +5,9 @@
  * đơn (nghỉ phép khoá 3 là v3, hỗ trợ kỹ thuật khoá 7 đang dùng v1, Đề nghị đi công tác đã thu hồi); Công Phong chưa có
  * lĩnh vực, quy trình hay mẫu đơn nào — đóng vai quản trị mới bắt đầu.
  */
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
+import { expect, test } from '../fixtures/test';
 import { loginTenantAdmin, msg, rowOf, tableRows } from '../fixtures/ui';
 
 /** Dòng của một phiên bản ở bảng lịch sử — khớp đúng ô số phiên bản (nút "So sánh với v1" cũng chứa chữ v1). */

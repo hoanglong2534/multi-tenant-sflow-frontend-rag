@@ -5,11 +5,12 @@
  * project `edge-phone` (390 px), từng ca tự đổi sang 360 và 768 px. Đơn mẫu BC Phong: 21 nghỉ phép của Nguyễn Văn An chờ
  * trưởng phòng · 15 tạm ứng chờ hiệu chỉnh · 22, 23 ở hàng đợi chung.
  */
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { USERS } from '../fixtures/accounts';
 import { atPhoneWidths, expectFullScreenDialog, expectNoHorizontalScroll, expectPinnedToBottom, expectTouchTarget } from '../fixtures/responsive';
 import { login, tenantLogin } from '../fixtures/session';
+import { expect, test } from '../fixtures/test';
 import { loginBcPhong, openTicket } from '../fixtures/tickets';
 
 /** Thanh nút xử lý dính đáy của trang chi tiết đơn. */

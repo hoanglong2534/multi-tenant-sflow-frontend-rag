@@ -6,10 +6,12 @@
  * thêm giờ (8) nháp chưa có trường, chưa gán quy trình · Đề nghị đi công tác (9) đã thu hồi. Gói Tiêu chuẩn cho 10 mẫu đơn.
  * Mỗi ca chạy trong ngữ cảnh trình duyệt mới nên dữ liệu luôn bắt đầu từ bản seed.
  */
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { USERS } from '../fixtures/accounts';
 import { login, tenantLogin } from '../fixtures/session';
+import { expect, test } from '../fixtures/test';
+import { expectPicked } from '../fixtures/tickets';
 import { loginTenantAdmin, msg, rowOf, tableRows } from '../fixtures/ui';
 
 /** Danh sách thả xuống đang mở — danh sách của ô chọn trước vẫn nằm ẩn trong trang nên phải chọn đúng cái đang hiện. */
@@ -39,7 +41,7 @@ async function pickInSelect(page: Page, select: Locator, typed: string, optionTe
       if (typed) await page.keyboard.type(typed);
     }
     await openDropdown(page).locator('.ant-select-item-option').filter({ hasText: optionText }).first().click({ timeout: 2_000 });
-    await expect(select).toContainText(optionText, { timeout: 1_000 });
+    await expectPicked(select, optionText);
   }).toPass();
 }
 

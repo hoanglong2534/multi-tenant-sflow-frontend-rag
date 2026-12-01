@@ -7,12 +7,13 @@
  */
 import { readFileSync } from 'node:fs';
 
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { readSheet } from 'read-excel-file/node';
 
 import { USERS } from '../fixtures/accounts';
-import { login, tenantLogin, waitForMotionSettled } from '../fixtures/session';
-import { pickDepartment } from '../fixtures/tickets';
+import { login, tenantLogin } from '../fixtures/session';
+import { expect, test } from '../fixtures/test';
+import { expectPicked, pickDepartment } from '../fixtures/tickets';
 import { loginTenantAdmin, logout, msg, rowOf, tableRows } from '../fixtures/ui';
 
 /** Danh sách thả xuống đang mở — danh sách của ô chọn trước vẫn nằm ẩn trong trang nên phải chọn đúng cái đang hiện. */
@@ -47,7 +48,7 @@ async function pickOption(page: Page, id: string, typed: string, optionText: str
       await page.keyboard.type(typed);
     }
     await openDropdown(page).locator('.ant-select-item-option').filter({ hasText: optionText }).first().click({ timeout: 2_000 });
-    await expect(selectOf(page, id)).toContainText(optionText, { timeout: 1_000 });
+    await expectPicked(selectOf(page, id), optionText);
   }).toPass();
 }
 
@@ -147,14 +148,11 @@ test('Xoá vai trò: còn người giữ thì bị từ chối kèm tên ngườ
   // Có người vừa được gán vai trò A ở nơi khác trong lúc trang chưa làm mới
   await mutateMockDb(page, `tenant.users.find((u) => u.username === 'nv01').roleIds.push(5);`);
   await rowOf(page, 'TAM_A').getByRole('button', { name: 'Xoá' }).click();
-  // Bấm lúc hộp xác nhận còn đang phóng to dần thì Firefox có lúc bỏ qua cú bấm — chờ hộp mở hẳn
-  await waitForMotionSettled(page);
   await page.getByRole('dialog').getByRole('button', { name: 'Xoá' }).click();
   await expect(msg(page, 'MSG-79')).toContainText('Hoàng Gia Bảo');
   await page.getByRole('button', { name: 'Đã hiểu' }).click();
 
   await rowOf(page, 'TAM_B').getByRole('button', { name: 'Xoá' }).click();
-  await waitForMotionSettled(page);
   await page.getByRole('dialog').getByRole('button', { name: 'Xoá' }).click();
   await expect(msg(page, 'MSG-03')).toBeVisible();
   await expect(rowOf(page, 'TAM_B')).toHaveCount(0);

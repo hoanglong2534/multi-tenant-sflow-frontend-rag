@@ -4,12 +4,13 @@
  * máy tính: hẹp hơn 1280 px có dải báo khuyên dùng máy tính, từ 1280 px không có. Thêm các popup xử lý đơn và popup nguồn
  * trích dẫn ở 360 và 768 px (ca của từng nhóm màn đã kiểm chúng ở 390 px). Chạy ở project `edge-phone`.
  */
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { SCREEN_CODES, screenOf, type ScreenCode } from '../../src/config/screens';
 import { PLATFORM_ADMIN, USERS } from '../fixtures/accounts';
 import { expectFullScreenDialog, expectNoHorizontalScroll, expectNoSmallTouchTargets, PHONE_WIDTHS } from '../fixtures/responsive';
 import { login, tenantLogin } from '../fixtures/session';
+import { expect, test } from '../fixtures/test';
 import { loginBcPhong, openTicket } from '../fixtures/tickets';
 
 /** Vùng dữ liệu mở màn: trang công khai, khu quản trị nền tảng, hai doanh nghiệp mẫu (Hoàng Long có trợ lý ảo). */

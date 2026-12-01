@@ -5,11 +5,12 @@
  * Chạy ở project `edge-phone` (390 px), từng ca tự đổi sang 360 và 768 px. Dữ liệu mock: BC Phong `quanly` có việc chờ xử lý
  * và phụ trách đơn vị; Hoàng Long `nhanvien` có 4 phiên hỏi đáp, lượt hỏi 460/500; hoá đơn BC Phong HD-202610-0001 chưa thu.
  */
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { TENANTS, USERS } from '../fixtures/accounts';
 import { atPhoneWidths, expectFullScreenDialog, expectNoHorizontalScroll, expectTouchTarget } from '../fixtures/responsive';
 import { login, tenantLogin } from '../fixtures/session';
+import { expect, test } from '../fixtures/test';
 import { loginBcPhong } from '../fixtures/tickets';
 import { msg } from '../fixtures/ui';
 

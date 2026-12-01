@@ -13,12 +13,21 @@ export const openDropdown = (page: Page) => page.locator('.ant-select-dropdown:n
 /** Ô chọn antd bọc ô có mã phần tử cho trước. */
 export const selectById = (page: Page, id: string) => page.locator('.ant-select').filter({ has: page.locator(`#${id}`) });
 
+/**
+ * Chờ ngắn tới khi ô chọn có mục `text` trong phần đã chọn — gọi trong vòng thử lại của các hàm chọn. Không kiểm chữ của cả ô:
+ * ô chọn nhiều giá trị chép chữ đang gõ để lọc ra một thẻ ẩn (để đo bề rộng ô gõ), nên chữ vừa gõ trông như đã chọn dù cú bấm
+ * chọn bị nuốt.
+ */
+export async function expectPicked(select: Locator, text: string) {
+  await expect(select.locator('.ant-select-selection-item').filter({ hasText: text }).first()).toBeVisible({ timeout: 1_000 });
+}
+
 /** Bấm một mục trong ô chọn (mở ô nếu chưa mở). */
 export async function pickInSelect(page: Page, select: Locator, optionText: string) {
   await expect(async () => {
     if ((await openDropdown(page).count()) === 0) await select.click();
     await openDropdown(page).locator('.ant-select-item-option').filter({ hasText: optionText }).first().click({ timeout: 2_000 });
-    await expect(select).toContainText(optionText, { timeout: 1_000 });
+    await expectPicked(select, optionText);
   }).toPass();
 }
 
@@ -30,7 +39,7 @@ export async function pickPerson(page: Page, select: Locator, fullName: string) 
     await select.click();
     await select.locator('input').fill(fullName);
     await openDropdown(page).locator('.ant-select-item-option').filter({ hasText: fullName }).first().click({ timeout: 2_000 });
-    await expect(select).toContainText(fullName, { timeout: 1_000 });
+    await expectPicked(select, fullName);
   }).toPass();
 }
 
@@ -48,7 +57,7 @@ export async function pickDepartment(page: Page, select: Locator, code: string) 
       await page.keyboard.type(code);
     }
     await openDropdown(page).locator('.ant-select-tree-node-content-wrapper').filter({ hasText: label }).first().click({ timeout: 2_000 });
-    await expect(select).toContainText(label, { timeout: 1_000 });
+    await expectPicked(select, label);
   }).toPass();
 }
 

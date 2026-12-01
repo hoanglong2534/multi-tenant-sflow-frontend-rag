@@ -3,10 +3,11 @@
  * quy trình, dòng thời gian của đơn) và hé lộ bằng khung cắt (hình minh hoạ, logo trong khối xem trước nhận diện).
  * Chạy ở cả hai project (thường và `*-reduced-motion`): giảm chuyển động thì không vẽ, không cắt, chỉ mờ dần.
  */
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { TENANTS, USERS } from '../fixtures/accounts';
 import { login, prefersReducedMotion, tenantLogin, waitForMotionSettled } from '../fixtures/session';
+import { expect, test } from '../fixtures/test';
 
 /** Ghi lại tên mọi hoạt cảnh CSS bắt đầu trên trang — gắn trước khi trang tải. */
 async function recordAnimations(page: Page) {

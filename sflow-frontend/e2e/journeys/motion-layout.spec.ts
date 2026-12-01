@@ -2,10 +2,11 @@
  * Kiểm thử hiệu ứng bố cục: phần tử chung danh sách → chi tiết (tên vừa bấm bay sang tiêu đề trang chi tiết), hiện lệch nhịp ở
  * lần nạp đầu (không chạy lại khi lọc), danh sách tự sắp xếp khi thêm, bớt, lọc, đảo thứ tự. Chạy ở cả hai project (thường và `*-reduced-motion`).
  */
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { TENANTS, USERS } from '../fixtures/accounts';
 import { login, prefersReducedMotion, tenantLogin, waitForMotionSettled } from '../fixtures/session';
+import { expect, test } from '../fixtures/test';
 
 /** Một lần chuyển màn có phần tử chung ghi lại được: chữ của phần tử nguồn, phần tử đích và tên chuyển cảnh của đích. */
 interface SharedRecord {

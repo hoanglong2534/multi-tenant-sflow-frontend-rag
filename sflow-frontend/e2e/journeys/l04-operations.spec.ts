@@ -6,9 +6,8 @@
  */
 import { readFileSync } from 'node:fs';
 
-import { expect, test } from '@playwright/test';
-
 import { login } from '../fixtures/session';
+import { expect, test } from '../fixtures/test';
 import { loginPlatform, logout, msg, pickTenant, rowOf, tableRows } from '../fixtures/ui';
 
 test('Giám sát tài nguyên: lọc Đã vượt, đề xuất nâng gói mở trang hợp đồng điền sẵn gói, nhấp tên mở tab Mức sử dụng', async ({ page }) => {

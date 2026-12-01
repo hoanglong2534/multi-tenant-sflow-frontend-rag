@@ -4,11 +4,12 @@
  * "màn này dành cho máy tính" ở màn không dùng cho điện thoại. Chạy ở project `edge-phone` (390 px), từng ca tự đổi sang
  * 360 và 768 px.
  */
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { MOCK_PASSWORD, TENANTS, USERS } from '../fixtures/accounts';
 import { atPhoneWidths, expectNoHorizontalScroll, expectTouchTarget } from '../fixtures/responsive';
 import { login, tenantLogin } from '../fixtures/session';
+import { expect, test } from '../fixtures/test';
 import { msg } from '../fixtures/ui';
 
 const bell = (page: Page) => page.getByRole('button', { name: /^Thông báo/ });

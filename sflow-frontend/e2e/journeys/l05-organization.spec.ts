@@ -5,11 +5,12 @@
  * chức danh Nhân viên có 8 người giữ.
  * Mỗi ca chạy trong ngữ cảnh trình duyệt mới nên dữ liệu luôn bắt đầu từ bản seed.
  */
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 
 import { USERS } from '../fixtures/accounts';
 import { login, tenantLogin, waitForMotionSettled } from '../fixtures/session';
-import { pickDepartment } from '../fixtures/tickets';
+import { expect, test } from '../fixtures/test';
+import { expectPicked, pickDepartment } from '../fixtures/tickets';
 import { loginTenantAdmin, logout, msg, rowOf, tableRows } from '../fixtures/ui';
 
 /** Ảnh PNG 1×1 điểm ảnh hợp lệ — logo nhỏ nhất để thử tải lên. */
@@ -35,7 +36,7 @@ async function pickOption(page: Page, id: string, typed: string, optionText: str
       await page.keyboard.type(typed);
     }
     await openDropdown(page).locator('.ant-select-item-option').filter({ hasText: optionText }).first().click({ timeout: 2_000 });
-    await expect(selectOf(page, id)).toContainText(optionText, { timeout: 1_000 });
+    await expectPicked(selectOf(page, id), optionText);
   }).toPass();
 }
 

@@ -8,10 +8,11 @@
  * 2 mua sắm; phiên mẫu của `nhanvien`: "An toàn khi hàn" (câu hỏi bỏ dở) · "Nghỉ phép năm" · "Thủ tục công tác" (bị chê) ·
  * "Đơn đang chờ duyệt"; của `quanly`: "Thưởng tháng 13".
  */
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
 import { USERS } from '../fixtures/accounts';
 import { login, tenantLogin } from '../fixtures/session';
+import { expect, test } from '../fixtures/test';
 import { logout, msg, rowOf, tableRows } from '../fixtures/ui';
 
 /** Thời gian chờ một câu trả lời (độ trễ mạng giả + lượt gọi mô hình giả lập), mili giây. */

@@ -4,8 +4,9 @@
  * quy trình: mô tả luôn hiện của các cách chọn người, nút khoá có lý do, dòng nhắc quy trình đã lưu trữ đang bị ẩn. Chạy trên
  * dữ liệu mock BC Phong: "Đề xuất mua sắm" là quy trình nháp chưa mẫu đơn nào dùng, bước 2 chưa chọn cách chọn người.
  */
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 
+import { expect, test } from '../fixtures/test';
 import { loginTenantAdmin, msg, rowOf } from '../fixtures/ui';
 
 /** Mở menu "thao tác khác" của một dòng quy trình rồi bấm một mục. */
