@@ -35,7 +35,7 @@ import { useConfirmDanger } from '@/components/modal/useConfirmDanger';
 import { pickAllowed } from '@/components/data-table/filterValues';
 
 import { useDeleteWorkflow, useWorkflowList } from '../api/workflowQueries';
-import { useCreateSuggestedWorkflows } from '../api/workflowSuggestions';
+import { useCreateSuggestedWorkflows, type SuggestionResult } from '../api/workflowSuggestions';
 import { ArchiveWorkflowModal, type ArchiveTarget } from '../components/ArchiveWorkflowModal';
 import { PublishCheckModal } from '../components/PublishCheckModal';
 import { MAX_STEPS, type WorkflowRow } from '../types/workflow';
@@ -204,29 +204,38 @@ function NoWorkflows({ canEdit }: { canEdit: boolean }) {
   const screenPath = useTenantScreenPath();
   const createSuggested = useCreateSuggestedWorkflows(t);
 
-  /** Tạo quy trình gợi ý rồi báo số đã tạo và những bước phải bỏ qua. */
-  const createSuggestions = () =>
-    createSuggested.mutate(undefined, {
-      onSuccess: (result) => {
-        const skipped = [...result.skippedWorkflows.map((name) => t('suggestions.skippedWorkflow', { name })), ...result.skippedSteps];
-        modal.info({
-          title: t('suggestions.done', { n: result.created }),
-          content:
-            skipped.length > 0 ? (
-              <Flex vertical>
-                <Typography.Text>{t('suggestions.skippedIntro')}</Typography.Text>
-                <ul data-testid="suggestion-skipped">
-                  {skipped.map((line) => (
-                    <li key={line}>{line}</li>
-                  ))}
-                </ul>
-              </Flex>
-            ) : (
-              t('suggestions.reviewHint')
-            ),
-        });
-      },
+  /** Báo số quy trình đã tạo và những bước phải bỏ qua. */
+  const showResult = (result: SuggestionResult) => {
+    const skipped = [...result.skippedWorkflows.map((name) => t('suggestions.skippedWorkflow', { name })), ...result.skippedSteps];
+    modal.info({
+      title: t('suggestions.done', { n: result.created }),
+      content:
+        skipped.length > 0 ? (
+          <Flex vertical>
+            <Typography.Text>{t('suggestions.skippedIntro')}</Typography.Text>
+            <ul data-testid="suggestion-skipped">
+              {skipped.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </Flex>
+        ) : (
+          t('suggestions.reviewHint')
+        ),
     });
+  };
+
+  /**
+   * Tạo quy trình gợi ý rồi báo kết quả. Chờ lời hứa của `mutateAsync` chứ không gắn `onSuccess` vào `mutate`: tạo xong thì danh
+   * sách nạp lại có dữ liệu nên phần trống này bị gỡ, và lời gọi lại gắn qua `mutate` của thành phần đã gỡ không bao giờ chạy —
+   * hộp báo kết quả sẽ không hiện.
+   */
+  const createSuggestions = () =>
+    createSuggested
+      .mutateAsync()
+      .then(showResult)
+      // Lỗi đã được bộ xử lý chung báo — chỉ chặn để không thành lỗi chưa bắt
+      .catch(() => undefined);
 
   return (
     <EmptyState

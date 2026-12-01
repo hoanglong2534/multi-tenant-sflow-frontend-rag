@@ -441,3 +441,15 @@ test('Nhân viên chỉ xem mẫu đơn: danh sách không có nút tạo, sửa
   await page.goto('/t/bcphong/form-categories');
   await expect(page.getByText('Bạn không có quyền truy cập chức năng này').first()).toBeVisible();
 });
+
+test('Doanh nghiệp chưa có mẫu đơn: dùng 3 mẫu đơn gợi ý thì hộp báo số mẫu đơn nháp đã tạo hiện ra (kể cả khi danh sách nạp lại xong trước), danh sách có đủ 3 bản nháp', async ({ page }) => {
+  await loginTenantAdmin(page, 'congphong');
+  await page.goto('/t/congphong/forms');
+  await expect(page.getByText('Chưa có mẫu đơn nào.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Dùng 3 mẫu đơn gợi ý' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Đã tạo 3 mẫu đơn nháp');
+  await dialog.getByRole('button', { name: 'OK' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(tableRows(page)).toHaveCount(3);
+});
