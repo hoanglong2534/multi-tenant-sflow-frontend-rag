@@ -16,6 +16,7 @@ from sflow_rag.common.messages import Language
 from sflow_rag.context import AppContext
 from sflow_rag.llm.daily_cap import CALLS_PER_QUESTION
 from sflow_rag.llm.keys import KeySource
+from sflow_rag.security.reader_scope import ReaderScope
 from sflow_rag.tenancy.pools import TenantConnection
 
 logger = logging.getLogger(__name__)
@@ -79,12 +80,14 @@ def service_daily_limit_error(
     return daily_limit_error(context, language)
 
 
-def build_quota(context: AppContext, tenant: TenantRuntime, connection: TenantConnection) -> ChatQuota:
+def build_quota(
+    context: AppContext, tenant: TenantRuntime, connection: TenantConnection, scope: ReaderScope
+) -> ChatQuota:
     """Số liệu đầu trang hỏi đáp: nguồn khoá, lượt đã dùng / hạn mức, ngày đặt lại, trần ngày, tài liệu theo trạng
-    thái."""
+    thái — chỉ đếm tài liệu trong phạm vi đọc của người hỏi."""
     mode = context.models.key_source(tenant.tenant_code)
     usage = context.usage.current(tenant.tenant_code)
-    processing, usable = repository.document_counts(connection)
+    processing, usable = repository.document_counts(connection, scope)
     daily_reached = mode is KeySource.PLATFORM_KEY and context.daily_cap.question_blocked()
     return ChatQuota(
         key_mode=mode,

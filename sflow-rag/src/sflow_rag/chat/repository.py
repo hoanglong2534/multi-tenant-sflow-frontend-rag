@@ -15,6 +15,7 @@ from psycopg.types.json import Jsonb
 from sflow_rag.common.paging import PageRequest
 from sflow_rag.common.text import contains_pattern, strip_accents
 from sflow_rag.indexing.store import fetch_int
+from sflow_rag.security.reader_scope import ReaderScope
 from sflow_rag.tenancy.pools import TenantConnection
 
 MESSAGE_COLUMNS = """
@@ -339,14 +340,20 @@ def previous_question(connection: TenantConnection, session_id: int, before_id: 
     return None if row is None else str(row[0])
 
 
-def document_counts(connection: TenantConnection) -> tuple[int, int]:
-    """Số tài liệu `(đang chờ hoặc đang xử lý, đã dùng được)` của cả kho."""
+def document_counts(connection: TenantConnection, scope: ReaderScope) -> tuple[int, int]:
+    """Số tài liệu `(đang chờ hoặc đang xử lý, đã dùng được)` trong phạm vi người hỏi đọc được — tài liệu ngoài phạm
+    vi không được tính, kể cả chỉ là con số, để người hỏi không biết nó tồn tại."""
     row = connection.execute(
         """
         SELECT COUNT(*) FILTER (WHERE active_file_id IS NULL AND status IN ('UPLOADED', 'PROCESSING')),
                COUNT(*) FILTER (WHERE active_file_id IS NOT NULL)
         FROM knowledge_documents
-        """
+        WHERE %(sees_all)s
+           OR scope_type = 'ALL'
+           OR scope_dept_id = ANY(%(departments)s::bigint[])
+           OR scope_role_id = ANY(%(roles)s::bigint[])
+        """,
+        {"sees_all": scope.sees_all, "departments": list(scope.department_chain), "roles": list(scope.role_ids)},
     ).fetchone()
     if row is None:
         return 0, 0
