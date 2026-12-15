@@ -75,8 +75,16 @@ def check_knowledge_file(file_name: str, content: bytes, size_bytes: int | None 
         raise _invalid_file(extension, detected, real_size)
     if not content or real_size > MAX_FILE_BYTES:
         raise _invalid_file(extension, detected, real_size)
+    if detected is FileType.TXT and _is_blank_text(content):
+        # Tệp chữ chỉ có khoảng trắng, xuống dòng cũng là tệp rỗng — báo ngay thay vì nhận rồi mới lỗi lúc đánh chỉ mục
+        raise _invalid_file(extension, detected, real_size)
     page_count = _check_length(file_name, detected, content)
     return CheckedFile(file_type=detected, size_bytes=len(content), page_count=page_count)
+
+
+def _is_blank_text(content: bytes) -> bool:
+    text = decode_text(content)
+    return text is not None and not text.strip()
 
 
 def detect_file_type(content: bytes) -> FileType | str | Message:
