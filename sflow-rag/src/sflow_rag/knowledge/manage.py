@@ -8,6 +8,7 @@ import logging
 
 from sflow_rag.clients.http import CallContext
 from sflow_rag.clients.schemas import AccessProfile, TenantRuntime
+from sflow_rag.common.clock import now_utc
 from sflow_rag.common.errors import AppError, bad_request, not_found
 from sflow_rag.common.messages import Language, Message, localized
 from sflow_rag.context import AppContext
@@ -144,12 +145,15 @@ def delete_document(context: AppContext, tenant: TenantRuntime, call: CallContex
     số đoạn cho platform-service. Câu hỏi sau đó không còn trích dẫn tài liệu này.
 
     Raises:
-        AppError: 404 khi tài liệu không có; 409 khi đang có tệp chờ hoặc đang xử lý.
+        AppError: 404 khi tài liệu không có; 409 khi có tệp đang xử lý hoặc sắp tới lượt. Tệp đang chờ giờ tự thử lại
+            thì vẫn xoá được — không có gì đang ghi đoạn của nó, mà chờ thì có thể tới gần một ngày.
     """
     with context.pools.connection(tenant) as connection:
         document = _lock(connection, document_id)
-        files = repository.find_files(connection, [document_id])
-        _require_idle(document, files)
+        files = repository.lock_files(connection, document_id)
+        now = now_utc()
+        if any(file.is_pending and not file.is_waiting_retry(now) for file in files):
+            raise _busy(document)
         repository.delete_document(connection, document_id)
         connection.commit()
         chunk_total = repository.used_chunks(connection)
@@ -167,10 +171,14 @@ def _lock(connection: TenantConnection, document_id: int) -> DocumentRecord:
 
 
 def _require_idle(document: DocumentRecord, files: list[FileRecord]) -> None:
-    """Tài liệu có tệp đang chờ hoặc đang xử lý thì chưa thay tệp, xử lý lại hay xoá được — bộ chạy nền có thể đang
-    ghi tệp đó."""
+    """Tài liệu có tệp đang chờ hoặc đang xử lý thì chưa thay tệp hay xử lý lại được — hai thao tác này tạo việc mới
+    chồng lên việc còn trong hàng đợi."""
     if any(file.is_pending for file in files):
-        raise AppError(409, "MSG-136", {"ten_tai_lieu": document.doc_name})
+        raise _busy(document)
+
+
+def _busy(document: DocumentRecord) -> AppError:
+    return AppError(409, "MSG-136", {"ten_tai_lieu": document.doc_name})
 
 
 def _status_conflict(document: DocumentRecord, language: Language) -> AppError:

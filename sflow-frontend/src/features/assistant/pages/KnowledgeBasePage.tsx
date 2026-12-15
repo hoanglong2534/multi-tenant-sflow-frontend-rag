@@ -36,7 +36,7 @@ import { useDownloadDocument, useKnowledgeList, useReindexDocument } from '../ap
 import { useConfirmDeleteDocument } from '../hooks/useConfirmDelete';
 import { DocumentStatus, FailureText, ScopeTag, UsageWarningBanners } from '../components/KnowledgeBits';
 import type { KnowledgeRow, KnowledgeSummary } from '../types/knowledge';
-import { canReindex, isBusy } from '../utils/knowledgeStatus';
+import { canReindex, isBusy, isDeleteLocked } from '../utils/knowledgeStatus';
 import { usageWarnings } from '../utils/usageWarnings';
 
 /** Khai báo bộ lọc của trang — tên trên địa chỉ trang. */
@@ -187,6 +187,8 @@ function RowActions({ row }: { row: KnowledgeRow }) {
   const editPath = screenPath('SCR-62', { documentId: row.id });
 
   const confirmDelete = () => remove.confirmDelete(row);
+  const deleteLocked = isDeleteLocked(row);
+  const deleteLabel = deleteLocked ? <DisabledReason reason={busyReason}>{t('common:action.delete')}</DisabledReason> : t('common:action.delete');
 
   const items: MenuProps['items'] = [
     { key: 'edit', label: lockedLabel(t('action.edit')), disabled: busy, onClick: () => navigate(editPath) },
@@ -194,7 +196,7 @@ function RowActions({ row }: { row: KnowledgeRow }) {
   ];
   if (canReindex(row)) items.push({ key: 'reindex', label: t('action.reindex'), onClick: () => reindex.mutate(row.id) });
   items.push({ key: 'download', label: t('action.download'), onClick: () => download.mutate({ id: row.id, fileName: row.fileName }) });
-  items.push({ key: 'delete', label: lockedLabel(t('common:action.delete')), danger: !busy, disabled: busy, onClick: confirmDelete });
+  items.push({ key: 'delete', label: deleteLabel, danger: !deleteLocked, disabled: deleteLocked, onClick: confirmDelete });
 
   return (
     <Dropdown menu={{ items }} trigger={['click']}>

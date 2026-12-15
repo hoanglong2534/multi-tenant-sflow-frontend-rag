@@ -33,7 +33,7 @@ import { useDownloadDocument, useKnowledgeChunks, useKnowledgeDocument, useReind
 import { useConfirmDeleteDocument } from '../hooks/useConfirmDelete';
 import { DocumentStatus, FailureText, ScopeTag } from '../components/KnowledgeBits';
 import type { KnowledgeChunk, KnowledgeDetail, KnowledgeFailure, KnowledgeProgress, KnowledgeRun, KnowledgeRunResult } from '../types/knowledge';
-import { canReindex, isBusy, isBusyStatus } from '../utils/knowledgeStatus';
+import { canReindex, isBusy, isBusyStatus, isDeleteLocked } from '../utils/knowledgeStatus';
 
 /** Số đoạn mỗi trang của danh sách đoạn. */
 const CHUNK_PAGE_SIZE = 50;
@@ -314,11 +314,12 @@ function HeaderActions({ document, onReplace }: { document: KnowledgeDetail; onR
   const lockable = (button: JSX.Element) => (busy ? <DisabledReason reason={busyReason}>{button}</DisabledReason> : button);
 
   const confirmDelete = () => remove.confirmDelete(document, () => navigate(screenPath('SCR-61')));
+  const deleteLocked = isDeleteLocked(document);
 
   const items: MenuProps['items'] = [];
   if (canReindex(document)) items.push({ key: 'reindex', label: t('action.reindex'), onClick: () => reindex.mutate(document.id) });
   items.push({ key: 'download', label: t('action.download'), onClick: () => download.mutate({ id: document.id, fileName: document.fileName }) });
-  items.push({ key: 'delete', label: busy ? <DisabledReason reason={busyReason}>{t('common:action.delete')}</DisabledReason> : t('common:action.delete'), danger: !busy, disabled: busy, onClick: confirmDelete });
+  items.push({ key: 'delete', label: deleteLocked ? <DisabledReason reason={busyReason}>{t('common:action.delete')}</DisabledReason> : t('common:action.delete'), danger: !deleteLocked, disabled: deleteLocked, onClick: confirmDelete });
 
   return (
     <Flex gap={8}>
