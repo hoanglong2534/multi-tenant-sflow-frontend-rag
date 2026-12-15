@@ -35,7 +35,8 @@ class Cache(Protocol):
         ...
 
     def increment(self, key: str, ttl_seconds: int, amount: int = 1) -> int | None:
-        """Tăng bộ đếm thêm `amount` và trả giá trị mới; lần đầu đặt thời hạn. `None` khi bộ đệm không dùng được."""
+        """Tăng bộ đếm thêm `amount` (âm để trả lại) và trả giá trị mới; lần đầu đặt thời hạn. `None` khi bộ đệm không
+        dùng được."""
         ...
 
 
