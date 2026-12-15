@@ -17,7 +17,11 @@ MAX_XLSX_DATA_ROWS = 10_000
 """Số dòng dữ liệu tối đa trên mọi trang tính của một bảng tính, không tính dòng tiêu đề cột."""
 
 SCANNED_TEXT_LIMIT = 32
-"""Trang PDF có ảnh mà bóc được ít hơn chừng này ký tự thì coi là trang quét — cả tệp bị từ chối."""
+"""Trang PDF có ảnh mà bóc được ít hơn chừng này ký tự thì coi là trang chỉ có ảnh (trang quét, trang sơ đồ)."""
+
+SCANNED_PAGE_SHARE = 0.5
+"""Quá chừng này phần số trang là trang chỉ có ảnh thì cả PDF coi là bản quét và bị từ chối. Ít hơn thì chỉ bỏ qua các
+trang ảnh — quy chế có chữ kèm vài trang sơ đồ, trang bìa vẫn dùng được."""
 
 CHUNK_TOKENS = 512
 """Cỡ một đoạn, tính bằng token."""
