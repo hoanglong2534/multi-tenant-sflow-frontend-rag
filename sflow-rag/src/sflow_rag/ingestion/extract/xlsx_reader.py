@@ -2,16 +2,20 @@
 cột, mỗi dòng sau thành "Cột: giá trị; …" kèm số dòng như Excel hiện. Ô công thức lấy giá trị đã tính lưu trong tệp.
 """
 
+import re
 from collections.abc import Iterator
 from datetime import date, datetime, time
 from io import BytesIO
+from typing import IO
+from xml.etree.ElementTree import Element, iterparse
+from zipfile import ZipFile
 
 from openpyxl import load_workbook
 from openpyxl.worksheet._read_only import ReadOnlyWorksheet
 from openpyxl.worksheet.worksheet import Worksheet
 
 from sflow_rag.ingestion.extract.rows import row_text
-from sflow_rag.ingestion.limits import MAX_XLSX_DATA_ROWS
+from sflow_rag.ingestion.limits import MAX_XLSX_DATA_ROWS, MAX_XLSX_RAW_ROWS
 from sflow_rag.ingestion.model import Block, BlockKind, ExtractedDocument, ExtractionError, FailureReason
 from sflow_rag.ingestion.text_tools import clean_line
 
@@ -24,14 +28,69 @@ DATE_FORMAT = "%d/%m/%Y"
 Sheet = Worksheet | ReadOnlyWorksheet
 """Trang tính mở thường hoặc mở chế độ chỉ đọc — hai lớp khác nhau, cùng cách đọc dòng."""
 
+SHEET_PART = re.compile(r"xl/worksheets/[^/]+\.xml")
+"""Tệp XML của một trang tính trong gói bảng tính."""
+
+SPREADSHEET_NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+"""Không gian tên của các thẻ trang tính."""
+
+ROW_TAG = SPREADSHEET_NS + "row"
+SHEET_DATA_TAG = SPREADSHEET_NS + "sheetData"
+VALUE_TAGS = (SPREADSHEET_NS + "v", SPREADSHEET_NS + "t")
+"""Thẻ chứa giá trị ô: giá trị số, công thức đã tính, chỉ số chuỗi dùng chung, hoặc chữ viết thẳng trong ô."""
+
+
+class SheetRowsExceededError(Exception):
+    """Bảng tính có quá nhiều dòng kể cả dòng trống."""
+
 
 def count_xlsx_data_rows(content: bytes) -> int:
-    """Số dòng dữ liệu trên mọi trang tính, không tính dòng tiêu đề cột — kiểm lúc tải lên."""
-    workbook = load_workbook(BytesIO(content), read_only=True, data_only=True)
-    try:
-        return sum(max(len(list(_text_rows(sheet))) - 1, 0) for sheet in workbook.worksheets)
-    finally:
-        workbook.close()
+    """Số dòng dữ liệu trên mọi trang tính, không tính dòng tiêu đề cột — kiểm lúc tải lên, chạy ngay trong yêu cầu.
+
+    Quét thẳng XML thay vì mở bằng openpyxl: openpyxl dựng đối tượng cho từng ô kể cả ô trống, bảng kẻ khung sẵn hàng
+    trăm nghìn dòng mất hàng chục giây. Dòng có ô mang giá trị là dòng dữ liệu; ô chuỗi dùng chung chỉ có chỉ số nên
+    chuỗi rỗng cũng được đếm — con số có thể lớn hơn số dòng có chữ một chút, chỉ chặn sớm hơn, không bỏ lọt.
+
+    Raises:
+        SheetRowsExceededError: tổng số dòng kể cả dòng trống vượt trần.
+    """
+    data_rows = 0
+    raw_rows = 0
+    with ZipFile(BytesIO(content)) as package:
+        for name in package.namelist():
+            if not SHEET_PART.fullmatch(name):
+                continue
+            with package.open(name) as sheet_xml:
+                sheet_raw, sheet_valued = _scan_sheet(sheet_xml, MAX_XLSX_RAW_ROWS - raw_rows)
+            raw_rows += sheet_raw
+            data_rows += max(sheet_valued - 1, 0)
+    return data_rows
+
+
+def _scan_sheet(sheet_xml: IO[bytes], row_budget: int) -> tuple[int, int]:
+    """Đếm `(mọi dòng, dòng có ô mang giá trị)` của một trang tính; quá `row_budget` dòng thì dừng và báo vượt trần."""
+    raw_rows = 0
+    valued_rows = 0
+    row_has_value = False
+    sheet_data: Element | None = None
+    # Cùng bộ phân tích openpyxl dùng cho chính tệp này; expat từ bản 2.4 tự chặn khai báo thực thể nở theo cấp số nhân
+    # và ElementTree không tải thực thể bên ngoài
+    for event, element in iterparse(sheet_xml, events=("start", "end")):  # noqa: S314
+        if event == "start":
+            if element.tag == SHEET_DATA_TAG:
+                sheet_data = element
+            continue
+        if element.tag in VALUE_TAGS and element.text and element.text.strip():
+            row_has_value = True
+        elif element.tag == ROW_TAG:
+            raw_rows += 1
+            if raw_rows > row_budget:
+                raise SheetRowsExceededError
+            valued_rows += row_has_value
+            row_has_value = False
+            if sheet_data is not None:
+                sheet_data.clear()  # bỏ các dòng đã đếm để bộ nhớ không lớn theo số dòng
+    return raw_rows, valued_rows
 
 
 def read_xlsx(content: bytes) -> ExtractedDocument:

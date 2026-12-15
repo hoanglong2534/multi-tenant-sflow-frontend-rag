@@ -16,6 +16,10 @@ MAX_PDF_PAGES = 300
 MAX_XLSX_DATA_ROWS = 10_000
 """Số dòng dữ liệu tối đa trên mọi trang tính của một bảng tính, không tính dòng tiêu đề cột."""
 
+MAX_XLSX_RAW_ROWS = 1_000_000
+"""Số dòng tối đa trên mọi trang tính kể cả dòng trống có định dạng — chặn tệp nén nhỏ nhưng khai hàng triệu dòng làm
+bước kiểm lúc tải lên chạy rất lâu. Bảng Excel thật kẻ khung sẵn tới cuối trang tính vẫn dưới mức này."""
+
 SCANNED_TEXT_LIMIT = 32
 """Trang PDF có ảnh mà bóc được ít hơn chừng này ký tự thì coi là trang chỉ có ảnh (trang quét, trang sơ đồ)."""
 
