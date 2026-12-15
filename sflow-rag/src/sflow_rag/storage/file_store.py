@@ -24,14 +24,19 @@ class FileStore:
     def save(self, tenant_code: str, content: bytes, extension: str) -> str:
         """Ghi tệp vào thư mục của doanh nghiệp, trả đường dẫn tương đối để lưu vào CSDL.
 
-        Ghi ra tệp tạm rồi đổi tên — tiến trình dừng giữa chừng không để lại tệp ghi dở mang tên thật.
+        Ghi ra tệp tạm rồi đổi tên — tiến trình dừng giữa chừng không để lại tệp ghi dở mang tên thật. Ghi lỗi (đĩa
+        đầy…) thì xoá tệp tạm rồi báo lỗi — tệp ghi dở không nằm lại chiếm đĩa.
         """
         relative = PurePosixPath(_tenant_folder(tenant_code), "knowledge", uuid.uuid4().hex + extension.lower())
         target = self.path_of(str(relative))
         target.parent.mkdir(parents=True, exist_ok=True)
         temporary = target.with_name(target.name + ".tmp")
-        temporary.write_bytes(content)
-        os.replace(temporary, target)
+        try:
+            temporary.write_bytes(content)
+            os.replace(temporary, target)
+        except BaseException:
+            temporary.unlink(missing_ok=True)
+            raise
         return str(relative)
 
     def read(self, relative_path: str) -> bytes:

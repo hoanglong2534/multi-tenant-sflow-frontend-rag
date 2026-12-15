@@ -16,6 +16,7 @@ from sflow_rag.clients.http import CallContext
 from sflow_rag.clients.schemas import AccessProfile, Directory, TenantRuntime
 from sflow_rag.common.errors import FieldProblem, bad_request, field_problems
 from sflow_rag.context import AppContext
+from sflow_rag.indexing.store import lock_knowledge_quota
 from sflow_rag.ingestion.file_check import CheckedFile, check_knowledge_file
 from sflow_rag.knowledge import repository, views
 from sflow_rag.knowledge.quota import check_chunk_room, check_storage
@@ -58,6 +59,8 @@ def upload_document(
     directory = scope_directory(context, call, meta, [profile.user_id])
     attachment_bytes = context.ticket.get_attachment_bytes(call)
     with context.pools.connection(tenant) as connection:
+        # Giữ khoá kho tới khi ghi xong — hai lần tải lên cùng lúc không cùng lọt qua hạn mức
+        lock_knowledge_quota(connection)
         check_storage(tenant.package, repository.knowledge_bytes(connection) + attachment_bytes, checked.size_bytes)
         check_chunk_room(tenant.package, repository.used_chunks(connection))
         new_file = store_file(context.files, tenant.tenant_code, file_name, upload, checked)

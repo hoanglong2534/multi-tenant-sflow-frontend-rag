@@ -16,6 +16,7 @@ from sflow_rag.common.messages import Language
 from sflow_rag.context import AppContext
 from sflow_rag.llm.daily_cap import CALLS_PER_QUESTION
 from sflow_rag.llm.keys import KeySource
+from sflow_rag.security.reader_scope import ReaderScope
 from sflow_rag.tenancy.pools import TenantConnection
 
 logger = logging.getLogger(__name__)
@@ -24,12 +25,15 @@ TOO_MANY_REQUESTS = 429
 """Mã HTTP khi hết lượt."""
 
 
-@dataclass(frozen=True)
+@dataclass
 class Reservation:
-    """Một lượt đã giữ chỗ trong hạn mức tháng — cần hoàn khi không gọi được mô hình trả lời."""
+    """Một lượt đã giữ chỗ trong hạn mức tháng — cần hoàn khi không gọi được mô hình trả lời — kèm số lượt gọi đã giữ
+    chỗ trong trần ngày của nền tảng."""
 
     month: str
     """Tháng đã giữ chỗ, `yyyy-MM`."""
+    unused_daily_calls: int = CALLS_PER_QUESTION
+    """Số lượt gọi đã giữ chỗ trong trần ngày mà chưa dùng tới — mỗi lượt gọi mô hình trừ một, hết thì mới đếm thêm."""
 
 
 def reserve(context: AppContext, tenant: TenantRuntime, mode: KeySource, language: Language) -> Reservation | None:
@@ -41,14 +45,35 @@ def reserve(context: AppContext, tenant: TenantRuntime, mode: KeySource, languag
     """
     if mode is KeySource.TENANT_KEY:
         return None
-    if not context.daily_cap.has_room(CALLS_PER_QUESTION):
+    if not context.daily_cap.try_reserve(CALLS_PER_QUESTION):
         raise daily_limit_error(context, language)
-    reservation = context.platform.reserve_ai_call(tenant.tenant_code)
+    try:
+        reservation = context.platform.reserve_ai_call(tenant.tenant_code)
+    except Exception:
+        context.daily_cap.give_back(CALLS_PER_QUESTION)
+        raise
     context.usage.forget(tenant.tenant_code)
     if not reservation.granted:
+        context.daily_cap.give_back(CALLS_PER_QUESTION)
         params: dict[str, object] = {"ten_goi": tenant.package.package_name, "han_muc": reservation.limit}
         raise AppError(TOO_MANY_REQUESTS, "MSG-44", params)
     return Reservation(month=reservation.month)
+
+
+def count_daily_call(context: AppContext, reservation: Reservation | None) -> None:
+    """Đếm một lượt gọi bằng khoá nền tảng vào trần ngày: trừ vào phần đã giữ chỗ, hết phần đó mới đếm thêm."""
+    if reservation is not None and reservation.unused_daily_calls > 0:
+        reservation.unused_daily_calls -= 1
+        return
+    context.daily_cap.count_call()
+
+
+def return_unused_daily_calls(context: AppContext, reservation: Reservation | None) -> None:
+    """Trả lại trần ngày các lượt gọi đã giữ chỗ mà câu hỏi không dùng tới (từ chối sớm, lỗi trước khi gọi)."""
+    if reservation is None:
+        return
+    context.daily_cap.give_back(reservation.unused_daily_calls)
+    reservation.unused_daily_calls = 0
 
 
 def release(context: AppContext, tenant: TenantRuntime, reservation: Reservation | None) -> None:
@@ -79,12 +104,14 @@ def service_daily_limit_error(
     return daily_limit_error(context, language)
 
 
-def build_quota(context: AppContext, tenant: TenantRuntime, connection: TenantConnection) -> ChatQuota:
+def build_quota(
+    context: AppContext, tenant: TenantRuntime, connection: TenantConnection, scope: ReaderScope
+) -> ChatQuota:
     """Số liệu đầu trang hỏi đáp: nguồn khoá, lượt đã dùng / hạn mức, ngày đặt lại, trần ngày, tài liệu theo trạng
-    thái."""
+    thái — chỉ đếm tài liệu trong phạm vi đọc của người hỏi."""
     mode = context.models.key_source(tenant.tenant_code)
     usage = context.usage.current(tenant.tenant_code)
-    processing, usable = repository.document_counts(connection)
+    processing, usable = repository.document_counts(connection, scope)
     daily_reached = mode is KeySource.PLATFORM_KEY and context.daily_cap.question_blocked()
     return ChatQuota(
         key_mode=mode,

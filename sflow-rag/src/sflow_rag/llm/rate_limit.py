@@ -2,7 +2,8 @@
 
 Đếm theo phút: khoá `rag:rate:<tên>:<phút>` tăng thêm số đơn vị của mỗi lần gọi; vượt mức thì chờ sang phút kế. Với
 bộ nhúng, đơn vị là **số đoạn** chứ không phải số lần gọi — Gemini tính mỗi đoạn trong một lô là một lượt (đo bằng khoá
-thật: lô 20 đoạn bị chặn khi số đoạn chạm hạn mức phút). Redis không dùng được thì cho qua — lỗi 429 của dịch vụ khi
+thật: lô 20 đoạn bị chặn khi số đoạn chạm hạn mức phút). Lần xin không được đi trả lại phần đã cộng. Redis không
+dùng được thì cho qua — lỗi 429 của dịch vụ khi
 đó vẫn được xử lý như lỗi tạm thời.
 """
 
@@ -43,7 +44,10 @@ class MinuteRateLimiter:
         while True:
             now = self._clock()
             minute = int(now // SECONDS_PER_MINUTE)
-            count = self._cache.increment(f"rate:{self._name}:{minute}", COUNTER_TTL_SECONDS, wanted)
+            key = f"rate:{self._name}:{minute}"
+            count = self._cache.increment(key, COUNTER_TTL_SECONDS, wanted)
             if count is None or count <= self._per_minute:
                 return
+            # Không được đi thì trả lại phần vừa cộng — giữ lại thì lô nhỏ hơn, vừa đủ chỗ, cũng bị bắt chờ oan
+            self._cache.increment(key, COUNTER_TTL_SECONDS, -wanted)
             self._sleep((minute + 1) * SECONDS_PER_MINUTE - now)

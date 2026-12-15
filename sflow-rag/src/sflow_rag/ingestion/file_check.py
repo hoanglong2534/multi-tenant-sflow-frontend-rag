@@ -12,8 +12,14 @@ from zipfile import BadZipFile, ZipFile
 from sflow_rag.common.errors import AppError
 from sflow_rag.common.messages import Message, decimal_message
 from sflow_rag.ingestion.extract.pdf_reader import count_pdf_pages
-from sflow_rag.ingestion.extract.xlsx_reader import count_xlsx_data_rows
-from sflow_rag.ingestion.limits import BYTES_PER_MB, MAX_FILE_BYTES, MAX_PDF_PAGES, MAX_XLSX_DATA_ROWS
+from sflow_rag.ingestion.extract.xlsx_reader import SheetRowsExceededError, count_xlsx_data_rows
+from sflow_rag.ingestion.limits import (
+    BYTES_PER_MB,
+    MAX_FILE_BYTES,
+    MAX_PDF_PAGES,
+    MAX_XLSX_DATA_ROWS,
+    MAX_XLSX_RAW_ROWS,
+)
 from sflow_rag.ingestion.model import FileType
 from sflow_rag.ingestion.text_tools import decode_text
 
@@ -69,8 +75,16 @@ def check_knowledge_file(file_name: str, content: bytes, size_bytes: int | None 
         raise _invalid_file(extension, detected, real_size)
     if not content or real_size > MAX_FILE_BYTES:
         raise _invalid_file(extension, detected, real_size)
+    if detected is FileType.TXT and _is_blank_text(content):
+        # Tệp chữ chỉ có khoảng trắng, xuống dòng cũng là tệp rỗng — báo ngay thay vì nhận rồi mới lỗi lúc đánh chỉ mục
+        raise _invalid_file(extension, detected, real_size)
     page_count = _check_length(file_name, detected, content)
     return CheckedFile(file_type=detected, size_bytes=len(content), page_count=page_count)
+
+
+def _is_blank_text(content: bytes) -> bool:
+    text = decode_text(content)
+    return text is not None and not text.strip()
 
 
 def detect_file_type(content: bytes) -> FileType | str | Message:
@@ -113,6 +127,12 @@ def _check_length(file_name: str, file_type: FileType, content: bytes) -> int | 
                 raise _too_long(file_name, Message(f"{rows_vi} dòng", f"{row_count:,} rows"))
     except AppError:
         raise
+    except SheetRowsExceededError as error:
+        limit_vi = f"{MAX_XLSX_RAW_ROWS:,}".replace(",", ".")
+        amount = Message(
+            f"hơn {limit_vi} dòng kể cả dòng trống", f"more than {MAX_XLSX_RAW_ROWS:,} rows including blank ones"
+        )
+        raise _too_long(file_name, amount) from error
     except Exception as error:
         # Đúng chữ ký nhưng thư viện không mở được (tệp hỏng, có mật khẩu) — cũng là tệp không hợp lệ
         logger.info("Không mở được tệp %s để đếm trang / dòng: %s", file_type, error)

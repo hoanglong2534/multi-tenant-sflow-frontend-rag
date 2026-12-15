@@ -13,7 +13,7 @@ import logging
 import time
 from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 
 from sflow_rag.clients.schemas import TenantPackage
@@ -110,11 +110,24 @@ class IndexingPipeline:
         """Phiên bản chỉ mục hiện hành — ghi vào mỗi tệp, mỗi đoạn."""
 
     def __call__(self, tenant_code: str, job: IndexJob) -> None:
-        """Xử lý trọn một việc; mọi kết quả (xong, thử lại, thất bại) đều ghi vào CSDL trước khi trả về."""
+        """Xử lý trọn một việc; mọi kết quả (xong, thử lại, thất bại) đều ghi vào CSDL trước khi trả về.
+
+        Lượt chạy quá lâu bị bộ quét bù coi là bỏ dở và giao cho lượt khác thì dừng ngay ở lần ghi kế tiếp, không ghi
+        gì — kết quả là của lượt mới.
+        """
         with self._open(tenant_code) as connection:
             progress = _Progress(run_id=store.start_run(connection, job))
+        job = replace(job, run_id=progress.run_id)
+        try:
+            self._run_job(tenant_code, job, progress)
+        except store.ClaimLostError as lost:
+            logger.warning("Dừng lượt đánh chỉ mục của doanh nghiệp %s: %s", tenant_code, lost)
+
+    def _run_job(self, tenant_code: str, job: IndexJob, progress: "_Progress") -> None:
         try:
             self._run_stages(tenant_code, job, progress)
+        except store.ClaimLostError:
+            raise
         except IndexingFailedError as failure:
             self._fail(tenant_code, job, progress, failure)
         except LlmTemporaryError as error:
@@ -150,6 +163,7 @@ class IndexingPipeline:
     def _enter(self, tenant_code: str, job: IndexJob, progress: _Progress, stage: IndexStage) -> None:
         progress.stage = stage
         with self._open(tenant_code) as connection:
+            store.hold_claim(connection, job)
             store.set_stage(connection, job.file_id, stage)
 
     def _extract(self, job: IndexJob) -> ExtractedDocument:
@@ -164,14 +178,23 @@ class IndexingPipeline:
 
     def _check_chunk_room(self, tenant_code: str, job: IndexJob, needed: int) -> None:
         """Tổng số đoạn của kho (trừ chính tài liệu này nếu đang thay tệp) cộng số đoạn mới không được vượt trần."""
+        with self._open(tenant_code) as connection:
+            failure = self._chunk_limit_failure(tenant_code, connection, job, needed)
+        if failure is not None:
+            raise failure
+
+    def _chunk_limit_failure(
+        self, tenant_code: str, connection: TenantConnection, job: IndexJob, needed: int
+    ) -> IndexingFailedError | None:
+        """Lỗi vượt trần khi thêm `needed` đoạn của tài liệu này; `None` khi còn chỗ hoặc gói không có trần."""
         limit = self._package_of(tenant_code).max_knowledge_chunks
         if limit is None:
-            return
-        with self._open(tenant_code) as connection:
-            used = store.active_chunk_total(connection, except_document_id=job.document_id)
-        if used + needed > limit:
-            detail = f"kho đã dùng {used}/{limit} đoạn, tệp cần {needed}"
-            raise IndexingFailedError(FailureReason.CHUNK_LIMIT, detail, chunk_count=needed)
+            return None
+        used = store.active_chunk_total(connection, except_document_id=job.document_id)
+        if used + needed <= limit:
+            return None
+        detail = f"kho đã dùng {used}/{limit} đoạn, tệp cần {needed}"
+        return IndexingFailedError(FailureReason.CHUNK_LIMIT, detail, chunk_count=needed)
 
     def _embed(self, tenant_code: str, job: IndexJob, doc_name: str, chunks: Sequence[Chunk]) -> list[list[float]]:
         """Nhúng theo lô bằng khoá doanh nghiệp đang dùng; mỗi lô một dòng nhật ký mức dùng."""
@@ -249,8 +272,12 @@ class IndexingPipeline:
             input_tokens=tokens,
         )
         with self._open(tenant_code) as connection:
-            record_usage(connection, log)
-            store.keep_claim(connection, job.file_id)
+            record_usage(connection, log)  # lượt gọi đã tốn dù lượt chạy còn giữ việc hay không
+            still_mine = store.owns_claim(connection, job)
+            if still_mine:
+                store.keep_claim(connection, job.file_id)
+        if not still_mine:
+            raise store.ClaimLostError(f"tệp {job.file_id}: lần chạy {job.run_id} đã bị giao cho lượt khác")
 
     def _index(
         self,
@@ -263,6 +290,7 @@ class IndexingPipeline:
         """Ghi đoạn của tệp mới. `reuse_from` là tệp đang phục vụ có nội dung giống hệt — khi có thì chép đoạn và véc-tơ
         của nó thay vì ghi mới. Trả số đoạn đã ghi."""
         with self._open(tenant_code) as connection:
+            store.hold_claim(connection, job)
             if reuse_from is not None:
                 return store.copy_chunks(connection, reuse_from, job.file_id)
             store.write_chunks(connection, job.file_id, chunks, vectors, self.index_version)
@@ -270,11 +298,23 @@ class IndexingPipeline:
 
     def _activate(self, tenant_code: str, job: IndexJob, progress: _Progress, chunk_count: int) -> None:
         """Một giao dịch: tệp mới thành tệp đang phục vụ, tệp cũ bị xoá, lần thử thành công. Sau khi xác nhận mới xoá
-        tệp gốc cũ trên đĩa và báo tổng số đoạn cho platform-service."""
+        tệp gốc cũ trên đĩa và báo tổng số đoạn cho platform-service.
+
+        Trần số đoạn được kiểm lại dưới khoá kho tri thức: lần kiểm ở bước chia đoạn không giữ khoá, nên việc khác chạy
+        song song có thể đã kích hoạt trước. Vượt trần thì bỏ các đoạn vừa ghi và báo thất bại.
+        """
         with self._open(tenant_code) as connection:
-            old_urls = store.activate(connection, job, chunk_count, self.index_version)
-            store.finish_run(connection, progress.run_id, "SUCCESS")
-            total = store.active_chunk_total(connection)
+            store.hold_claim(connection, job)
+            store.lock_knowledge_quota(connection)
+            failure = self._chunk_limit_failure(tenant_code, connection, job, chunk_count)
+            if failure is None:
+                old_urls = store.activate(connection, job, chunk_count, self.index_version)
+                store.finish_run(connection, progress.run_id, "SUCCESS")
+                total = store.active_chunk_total(connection)
+            else:
+                store.discard_chunks(connection, job.file_id)
+        if failure is not None:
+            raise failure
         for url in old_urls:
             self._files.delete(url)
         try:
@@ -285,12 +325,14 @@ class IndexingPipeline:
 
     def _fail(self, tenant_code: str, job: IndexJob, progress: _Progress, failure: IndexingFailedError) -> None:
         with self._open(tenant_code) as connection:
+            store.hold_claim(connection, job)
             store.mark_failed(connection, job, failure.reason, progress.stage, failure.detail, failure.chunk_count)
             store.finish_run(connection, progress.run_id, "FAILED", progress.stage, failure.reason)
 
     def _retry_later(self, tenant_code: str, job: IndexJob, progress: _Progress, detail: str) -> None:
         """Lần thử chưa tới mức tối đa → hẹn thử lại; đã là lần cuối → thất bại vì hết số lần thử."""
         with self._open(tenant_code) as connection:
+            store.hold_claim(connection, job)
             if job.attempt < MAX_ATTEMPTS:
                 store.schedule_retry(connection, job, progress.stage, RETRY_DELAYS[job.attempt - 1], detail)
                 store.finish_run(connection, progress.run_id, "RETRY", progress.stage, SERVICE_BUSY)
@@ -310,5 +352,6 @@ class IndexingPipeline:
             delay,
         )
         with self._open(tenant_code) as connection:
+            store.hold_claim(connection, job)
             store.schedule_retry(connection, job, progress.stage, delay, str(error), refund_attempt=True)
             store.finish_run(connection, progress.run_id, "RETRY", progress.stage, SERVICE_BUSY)

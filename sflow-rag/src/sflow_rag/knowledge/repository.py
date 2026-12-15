@@ -66,6 +66,11 @@ class FileRecord:
         """Tệp đang chờ hoặc đang xử lý — việc còn nằm trong hàng đợi hay đang chạy."""
         return self.status in ("UPLOADED", "PROCESSING")
 
+    def is_waiting_retry(self, now: datetime) -> bool:
+        """Tệp lỗi tạm thời đang chờ tới giờ tự thử lại (có thể tới gần một ngày khi dịch vụ hết hạn mức ngày) — lúc
+        này không bộ chạy nền nào giữ nó."""
+        return self.status == "UPLOADED" and self.next_attempt_at is not None and self.next_attempt_at > now
+
 
 @dataclass(frozen=True)
 class RunRecord:
@@ -245,6 +250,16 @@ def find_files(connection: TenantConnection, document_ids: Collection[int]) -> l
         return cursor.execute(sql_text, (list(document_ids),)).fetchall()
 
 
+def lock_files(connection: TenantConnection, document_id: int) -> list[FileRecord]:
+    """Mọi tệp của một tài liệu, khoá dòng tới hết giao dịch. Bộ chạy nền nhận việc bằng `SKIP LOCKED` nên không nhận
+    được tệp đang bị khoá; nếu nó vừa nhận xong thì lệnh này chờ và đọc lại trạng thái mới."""
+    sql_text = f"""
+        SELECT {FILE_COLUMNS} FROM knowledge_files WHERE document_id = %s ORDER BY generation FOR UPDATE
+    """  # noqa: S608
+    with connection.cursor(row_factory=class_row(FileRecord)) as cursor:
+        return cursor.execute(sql_text, (document_id,)).fetchall()
+
+
 def flagged_chunk_counts(connection: TenantConnection, file_ids: Collection[int]) -> dict[int, int]:
     """Số đoạn bị gắn cờ của từng tệp; tệp không có đoạn nào bị gắn cờ thì không có trong kết quả."""
     if not file_ids:
@@ -334,11 +349,11 @@ def delete_files(connection: TenantConnection, file_ids: Collection[int]) -> Non
 
 
 def requeue_failed_file(connection: TenantConnection, file_id: int) -> None:
-    """Đưa tệp lỗi về hàng đợi như mới tải lên: số lần thử về 0, bỏ lý do lỗi và mốc thử lại."""
+    """Đưa tệp lỗi về hàng đợi như mới tải lên: số lần thử và số lần bị cắt ngang về 0, bỏ lý do lỗi và mốc thử lại."""
     sql_text = """
         UPDATE knowledge_files
-        SET status = 'UPLOADED', attempt_count = 0, current_stage = NULL, next_attempt_at = NULL, claimed_at = NULL,
-            failure_reason = NULL, error_detail = NULL, chunk_count = NULL, updated_at = now()
+        SET status = 'UPLOADED', attempt_count = 0, interrupt_count = 0, current_stage = NULL, next_attempt_at = NULL,
+            claimed_at = NULL, failure_reason = NULL, error_detail = NULL, chunk_count = NULL, updated_at = now()
         WHERE id = %s AND status = 'FAILED'
     """
     connection.execute(sql_text, (file_id,))

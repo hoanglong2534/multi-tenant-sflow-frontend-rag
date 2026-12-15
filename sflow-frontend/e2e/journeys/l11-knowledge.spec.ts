@@ -165,6 +165,21 @@ test('Tài liệu đang chờ thử lại: thấy lần thử 2/3, lý do lần 
   await expect(page.getByText('Danh sách đoạn hiện ra khi tài liệu xử lý xong.')).toBeVisible();
 });
 
+test('Tài liệu đang chờ giờ tự thử lại vẫn xoá được: mục Xoá không bị khoá, xoá xong tài liệu biến khỏi bảng', async ({ page }) => {
+  await loginHoangLong(page);
+  await page.goto('/t/hoanglong/knowledge');
+  await expect(rowOf(page, 'Hướng dẫn mua sắm 2026')).toBeVisible();
+  await page.getByRole('button', { name: 'Thao tác khác với Hướng dẫn mua sắm 2026' }).click();
+  const menu = page.locator('.ant-dropdown-menu');
+  await expect(menu.getByRole('menuitem', { name: 'Thay tệp' })).toBeDisabled();
+  await menu.getByRole('menuitem', { name: 'Xoá' }).click();
+  const confirm = page.getByRole('dialog').filter({ has: page.locator('[data-msg-code="MSG-130"]') });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole('button', { name: 'Xoá' }).click();
+  await expect(msg(page, 'MSG-03')).toBeVisible();
+  await expect(rowOf(page, 'Hướng dẫn mua sắm 2026')).toHaveCount(0);
+});
+
 test('Danh sách đoạn: tệp chữ thuần chia theo từng điều, tìm trong đoạn, mở dòng xem toàn văn; lọc đoạn bị gắn cờ', async ({ page }) => {
   await loginHoangLong(page);
   await openDocument(page, 9);

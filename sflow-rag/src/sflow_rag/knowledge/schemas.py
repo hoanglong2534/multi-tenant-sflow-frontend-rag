@@ -20,11 +20,21 @@ class ScopeType(StrEnum):
     ROLE = "ROLE"
 
 
-DocumentName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=255)]
-"""Tên tài liệu: bỏ khoảng trắng hai đầu, 3–255 ký tự."""
+NO_CONTROL_CHARS = r"^[^\x00-\x1f\x7f]*$"
+"""Không có ký tự điều khiển — PostgreSQL không lưu được ký tự NUL, các ký tự khác thì không in ra được."""
 
-Description = Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)]
-"""Mô tả tài liệu: bỏ khoảng trắng hai đầu, tối đa 1.000 ký tự."""
+NO_CONTROL_CHARS_EXCEPT_LINES = r"^[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]*$"
+"""Như trên nhưng cho phép xuống dòng và tab — mô tả được viết nhiều dòng."""
+
+DocumentName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=3, max_length=255, pattern=NO_CONTROL_CHARS)
+]
+"""Tên tài liệu: bỏ khoảng trắng hai đầu, 3–255 ký tự, không có ký tự điều khiển."""
+
+Description = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=1000, pattern=NO_CONTROL_CHARS_EXCEPT_LINES)
+]
+"""Mô tả tài liệu: bỏ khoảng trắng hai đầu, tối đa 1.000 ký tự, không có ký tự điều khiển trừ xuống dòng và tab."""
 
 
 class ScopeInput(CamelModel):

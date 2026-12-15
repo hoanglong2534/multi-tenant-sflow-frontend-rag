@@ -65,7 +65,7 @@ def list_sessions(
     keyword = q.strip() if q is not None and q.strip() else None
     with context.pools.connection(tenant) as connection:
         summaries, total = repository.list_sessions(connection, profile.user_id, keyword, from_date, to_date, page)
-        chat_quota = quota.build_quota(context, tenant, connection)
+        chat_quota = quota.build_quota(context, tenant, connection, reader_scope(profile))
     return SessionPage(rows=[_to_row(item) for item in summaries], meta=page_meta(page, total), quota=chat_quota)
 
 

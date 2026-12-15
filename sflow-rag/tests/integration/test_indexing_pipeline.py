@@ -280,7 +280,7 @@ def test_tep_moi_trung_noi_dung_chep_vec_to_khong_goi_nhung(harness: Harness, bu
 
 def test_tat_tien_trinh_giua_luc_nhung_khoi_dong_lai_lam_tiep(harness: Harness, built_files: BuiltFiles) -> None:
     """Tệp đã được nhận và đang ở bước nhúng thì tiến trình tắt: lúc khởi động xếp lại, lần chạy sau làm xong; lần
-    chạy bị cắt ngang vẫn tính một lần thử."""
+    chạy bị cắt ngang không tính lần thử nên vẫn là lần thử thứ nhất."""
     harness.add_document(built_files[(TENANT, "noi-quy-lao-dong")])
     with harness.context.open_tenant_connection(TENANT) as connection:
         job = claim_next(connection)
@@ -289,7 +289,7 @@ def test_tat_tien_trinh_giua_luc_nhung_khoi_dong_lai_lam_tiep(harness: Harness, 
     with harness.context.open_tenant_connection(TENANT) as connection:
         assert requeue_interrupted(connection, None) == 1
     harness.drain()
-    assert _file_state(harness)[0][1:4] == ("INDEXED", None, 2)
+    assert _file_state(harness)[0][1:4] == ("INDEXED", None, 1)
 
 
 class _SlowEmbedder(FakeEmbeddingProvider):

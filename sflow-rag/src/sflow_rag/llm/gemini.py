@@ -4,10 +4,13 @@ Véc-tơ cắt còn 768 chiều rồi chuẩn hoá về độ dài 1 — bản c
 cô-sin cần véc-tơ cùng thang. Với `gemini-embedding-2`, loại tác vụ được ghi thành tiền tố trong nội dung; các mô
 hình cũ dùng trường `task_type`. Mô hình trả lời gọi một lượt `generate_content`, trần 800 token ra, chờ tối đa 20
 giây để kịp trần 30 giây của giao diện; khi được khai báo hàm thì mô hình có thể trả yêu cầu gọi hàm, máy chủ tự chạy
-rồi gửi kết quả ở lượt sau.
+rồi gửi kết quả ở lượt sau. Gemini báo lỗi phía máy chủ (quá tải, 500, 503) thì tự thử lại hai lần, cách 1 rồi 2 giây.
 """
 
+import logging
 import math
+import time
+from collections.abc import Callable
 from datetime import timedelta
 from typing import Any
 
@@ -51,14 +54,28 @@ QUERY_TASK = "RETRIEVAL_QUERY"
 """Loại tác vụ khi nhúng câu hỏi để tìm đoạn tài liệu."""
 
 
+SERVER_RETRY_DELAYS = (1.0, 2.0)
+"""Số giây chờ trước mỗi lần thử lại khi Gemini báo lỗi phía máy chủ. Lỗi này (thường là "mô hình đang quá tải") hay
+hết sau vài giây và trả về nhanh, nên thử lại ngay trong lượt gọi thay vì báo lỗi cho người hỏi."""
+
+logger = logging.getLogger(__name__)
+
+
 class GeminiEmbeddingProvider:
     """Nhúng bằng một khoá Gemini. An toàn đa luồng (SDK dùng một kết nối HTTP giữ sẵn)."""
 
-    def __init__(self, api_key: str, model: str, http_client: httpx.Client | None = None) -> None:
-        """`http_client` chỉ để kiểm thử gắn bộ trả lời giả; chạy thật để trống."""
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        http_client: httpx.Client | None = None,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        """`http_client`, `sleep` chỉ để kiểm thử gắn bộ trả lời giả và bỏ chờ; chạy thật để mặc định."""
         options = types.HttpOptions(timeout=REQUEST_TIMEOUT_MS, httpx_client=http_client)
         self._client = genai.Client(api_key=api_key, http_options=options)
         self._model = model
+        self._sleep = sleep
 
     @property
     def model_id(self) -> str:
@@ -82,10 +99,9 @@ class GeminiEmbeddingProvider:
             inputs = texts
             config = types.EmbedContentConfig(task_type=task_type, output_dimensionality=EMBEDDING_DIMENSIONS)
         contents = [types.Content(parts=[types.Part(text=text)]) for text in inputs]
-        try:
-            response = self._client.models.embed_content(model=self._model, contents=contents, config=config)
-        except (errors.APIError, httpx.TransportError) as error:
-            raise _translate(error) from error
+        response = _call_with_server_retry(
+            lambda: self._client.models.embed_content(model=self._model, contents=contents, config=config), self._sleep
+        )
         embeddings = response.embeddings or []
         if len(embeddings) != len(texts):
             raise LlmTemporaryError(f"Gemini trả {len(embeddings)} véc-tơ cho {len(texts)} đoạn")
@@ -108,14 +124,21 @@ class GeminiChatProvider:
     """Trả lời bằng một khoá Gemini. An toàn đa luồng."""
 
     def __init__(
-        self, api_key: str, model: str, http_client: httpx.Client | None = None, thinking_level: str | None = None
+        self,
+        api_key: str,
+        model: str,
+        http_client: httpx.Client | None = None,
+        thinking_level: str | None = None,
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
-        """`http_client` chỉ để kiểm thử gắn bộ trả lời giả; chạy thật để trống. `thinking_level` (`minimal`, `low`,
-        `medium`, `high`) đặt mức suy nghĩ của mô hình có suy nghĩ; `None` = mặc định của mô hình."""
+        """`http_client`, `sleep` chỉ để kiểm thử gắn bộ trả lời giả và bỏ chờ; chạy thật để mặc định.
+        `thinking_level` (`minimal`, `low`, `medium`, `high`) đặt mức suy nghĩ của mô hình có suy nghĩ; `None` = mặc
+        định của mô hình."""
         options = types.HttpOptions(timeout=CHAT_TIMEOUT_MS, httpx_client=http_client)
         self._client = genai.Client(api_key=api_key, http_options=options)
         self._model = model
         self._thinking_level = thinking_level
+        self._sleep = sleep
 
     @property
     def model_id(self) -> str:
@@ -143,10 +166,10 @@ class GeminiChatProvider:
             mode = modes.AUTO if functions.allow_calls else modes.NONE
             config.tool_config = types.ToolConfig(function_calling_config=types.FunctionCallingConfig(mode=mode))
             config.automatic_function_calling = types.AutomaticFunctionCallingConfig(disable=True)
-        try:
-            response = self._client.models.generate_content(model=self._model, contents=contents, config=config)
-        except (errors.APIError, httpx.TransportError) as error:
-            raise _translate(error) from error
+        response = _call_with_server_retry(
+            lambda: self._client.models.generate_content(model=self._model, contents=contents, config=config),
+            self._sleep,
+        )
         text, calls = _read_parts(response)
         if text.strip() == "" and not calls:
             raise LlmTemporaryError("Gemini trả câu trả lời rỗng")
@@ -202,6 +225,31 @@ def _read_parts(response: types.GenerateContentResponse) -> tuple[str, tuple[Fun
         elif part.text and not part.thought:
             texts.append(part.text)
     return "".join(texts), tuple(calls)
+
+
+def _call_with_server_retry[T](call: Callable[[], T], sleep: Callable[[float], None]) -> T:
+    """Gọi Gemini; lỗi phía máy chủ thì chờ rồi thử lại theo `SERVER_RETRY_DELAYS`. Lỗi khác (quá hạn mức, khoá sai,
+    hết thời gian chờ, mất mạng) không thử lại ở đây — đổi ngay thành lỗi tạm thời / vĩnh viễn.
+
+    Raises:
+        LlmTemporaryError: lỗi tạm thời, kể cả lỗi phía máy chủ còn lại sau lần thử cuối.
+        LlmPermanentError: khoá sai, yêu cầu sai.
+    """
+    retries_done = 0
+    while True:
+        try:
+            return call()
+        except errors.ServerError as error:
+            if retries_done >= len(SERVER_RETRY_DELAYS):
+                raise _translate(error) from error
+            delay = SERVER_RETRY_DELAYS[retries_done]
+            retries_done += 1
+            logger.warning(
+                "Gemini lỗi phía máy chủ (%s) — thử lại lần %d sau %.0f giây", error.code, retries_done, delay
+            )
+            sleep(delay)
+        except (errors.APIError, httpx.TransportError) as error:
+            raise _translate(error) from error
 
 
 def _translate(error: errors.APIError | httpx.TransportError) -> Exception:

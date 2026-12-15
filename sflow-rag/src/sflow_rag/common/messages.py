@@ -193,6 +193,10 @@ FIELD_MESSAGES: dict[str, Message] = {
     "no_saved_key": Message(
         "Chưa có khoá riêng nào được lưu — nhập khoá để thử.", "No private key is saved — enter a key to test."
     ),
+    "key_refused": Message(
+        "Dịch vụ mô hình ngôn ngữ không nhận khoá này — kiểm tra lại khoá rồi lưu lại.",
+        "The language model service does not accept this key — check the key and save again.",
+    ),
     "month_format": Message("Tháng phải có dạng yyyy-MM.", "Month must look like yyyy-MM."),
     "month_future": Message("Không xem được tháng chưa tới.", "A future month cannot be viewed."),
     "one_target": Message(

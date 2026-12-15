@@ -258,6 +258,23 @@ function assertNotBusy(endpoint: EndpointCode, document: MockKnowledgeDocument):
   }
 }
 
+/**
+ * Chặn xoá bằng 409 khi tài liệu hoặc bản tệp đang thay đang xử lý hay sắp tới lượt; phần chỉ đang chờ giờ tự thử lại
+ * thì vẫn xoá được, giống máy chủ.
+ */
+function assertDeletable(endpoint: EndpointCode, db: TenantDb, document: MockKnowledgeDocument): void {
+  const busyStatuses = ['UPLOADED', 'PROCESSING'];
+  const now = Date.now();
+  const documentRunning = busyStatuses.includes(document.status) && progressOf(db, document, false, now).nextRetryAt === null;
+  const replacementRunning =
+    document.replacement !== null &&
+    busyStatuses.includes(document.replacement.status) &&
+    progressOf(db, document, true, now).nextRetryAt === null;
+  if (documentRunning || replacementRunning) {
+    fail(endpoint, 409, 'MSG-136', { params: { tenTaiLieu: document.docName } });
+  }
+}
+
 // ─── Tệp ───
 
 /** Khoá lưu nội dung tệp: theo doanh nghiệp, tài liệu, thế hệ tệp. */
@@ -498,7 +515,7 @@ export const knowledgeMockApi: KnowledgeApi = {
     await delay();
     const { db, tenant } = session('EP-11-09');
     const document = findDocument('EP-11-09', db, id);
-    assertNotBusy('EP-11-09', document);
+    assertDeletable('EP-11-09', db, document);
     discardFile(db, tenant, id, document.file);
     if (document.replacement) discardFile(db, tenant, id, document.replacement.file);
     db.knowledgeDocuments = db.knowledgeDocuments.filter((candidate) => candidate.id !== id);

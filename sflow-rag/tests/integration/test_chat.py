@@ -124,8 +124,9 @@ def _rows(db_server: DbServer, sql: str, params: tuple[object, ...] = (), tenant
 
 def test_mo_phien_va_danh_sach_phien_kem_han_muc(client: TestClient, library: Library) -> None:
     """Phiên mới: 201, chưa tiêu đề, chưa câu hỏi. Danh sách phiên của chính mình kèm hạn mức: khoá nền tảng, gói Nâng
-    cao 243/500 lượt, đặt lại ngày 1 tháng sau, chưa chạm trần ngày, 10 tài liệu dùng được (bản quét lỗi không tính).
-    Đại Việt dùng khoá riêng."""
+    cao 243/500 lượt, đặt lại ngày 1 tháng sau, chưa chạm trần ngày, 8 tài liệu dùng được — kho có 10 (bản quét lỗi
+    không tính) nhưng 2 tài liệu nằm ngoài phạm vi đọc của nhân viên này nên không được đếm; người quản lý kho thấy đủ
+    10. Đại Việt dùng khoá riêng."""
     session_id = _new_session(client)
     status_code, body = _call(client, "GET", SESSIONS)
     assert status_code == 200, body
@@ -143,9 +144,11 @@ def test_mo_phien_va_danh_sach_phien_kem_han_muc(client: TestClient, library: Li
         "dailyLimitReached": False,
         "dailyResetAt": None,
         "processingDocuments": 0,
-        "usableDocuments": 10,
+        "usableDocuments": 8,
     }
     assert body["meta"]["totalElements"] >= 1
+    _, manager_view = _call(client, "GET", SESSIONS, 1)
+    assert manager_view["meta"]["quota"]["usableDocuments"] == 10
     _, daiviet = _call(client, "GET", SESSIONS, 1, "daiviet")
     assert daiviet["meta"]["quota"]["keyMode"] == "TENANT_KEY"
 

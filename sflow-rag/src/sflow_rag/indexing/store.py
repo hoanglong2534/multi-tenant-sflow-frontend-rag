@@ -75,6 +75,31 @@ def finish_run(
     connection.execute(sql, (result, stopped_stage, reason, run_id))
 
 
+class ClaimLostError(Exception):
+    """Việc đã bị bộ quét bù coi là bỏ dở và giao cho lượt khác — lượt cũ phải dừng, không ghi gì thêm."""
+
+
+def owns_claim(connection: TenantConnection, job: IndexJob) -> bool:
+    """Lượt chạy này còn giữ việc không: tệp còn đang xử lý và dòng lịch sử của lượt này còn "đang chạy" (bộ xếp lại
+    việc bỏ dở đóng dòng đó). Khoá dòng tệp rồi dòng lịch sử tới hết giao dịch — cùng thứ tự với bộ xếp lại, để hai bên
+    không chờ khoá của nhau — nên không ai giao lại việc giữa lúc lượt này đang ghi."""
+    file_sql = "SELECT 1 FROM knowledge_files WHERE id = %s AND status = 'PROCESSING' FOR UPDATE"
+    if connection.execute(file_sql, (job.file_id,)).fetchone() is None:
+        return False
+    run_sql = "SELECT 1 FROM knowledge_index_runs WHERE id = %s AND result = 'RUNNING' FOR UPDATE"
+    return connection.execute(run_sql, (job.run_id,)).fetchone() is not None
+
+
+def hold_claim(connection: TenantConnection, job: IndexJob) -> None:
+    """Như `owns_claim`, nhưng mất việc thì báo lỗi để lượt chạy dừng hẳn.
+
+    Raises:
+        ClaimLostError: việc đã được giao cho lượt khác.
+    """
+    if not owns_claim(connection, job):
+        raise ClaimLostError(f"tệp {job.file_id}: lần chạy {job.run_id} đã bị coi là bỏ dở và giao cho lượt khác")
+
+
 def set_stage(connection: TenantConnection, file_id: int, stage: IndexStage) -> None:
     """Ghi giai đoạn đang chạy — giao diện hỏi lại mỗi 5 giây để hiện tiến trình — và làm mới mốc nhận việc."""
     sql = """
@@ -102,6 +127,21 @@ def load_job_context(connection: TenantConnection, file_id: int) -> JobContext |
     """
     with connection.cursor(row_factory=class_row(JobContext)) as cursor:
         return cursor.execute(sql, (file_id,)).fetchone()
+
+
+KNOWLEDGE_QUOTA_LOCK = 7_310_001
+"""Khoá tư vấn của kho tri thức trong CSDL doanh nghiệp. Mỗi doanh nghiệp một CSDL nên một số cố định là đủ."""
+
+
+def lock_knowledge_quota(connection: TenantConnection) -> None:
+    """Giữ khoá kho tri thức tới hết giao dịch: bước kiểm hạn mức (dung lượng, số đoạn) và bước ghi phải nằm dưới khoá
+    này, để hai yêu cầu hay hai bộ chạy nền — kể cả ở hai bản sao rag-service — không cùng lọt qua trần."""
+    connection.execute("SELECT pg_advisory_xact_lock(%s)", (KNOWLEDGE_QUOTA_LOCK,))
+
+
+def discard_chunks(connection: TenantConnection, file_id: int) -> None:
+    """Xoá các đoạn đã ghi của một tệp không được kích hoạt."""
+    connection.execute("DELETE FROM knowledge_chunks WHERE file_id = %s", (file_id,))
 
 
 def active_chunk_total(connection: TenantConnection, except_document_id: int | None = None) -> int:

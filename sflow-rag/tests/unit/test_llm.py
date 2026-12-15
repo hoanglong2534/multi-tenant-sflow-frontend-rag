@@ -57,9 +57,10 @@ def test_phien_ban_chi_muc_ghep_mo_hinh_so_chieu_bo_chia_doan() -> None:
 def _gemini(
     handler: Callable[[httpx.Request], httpx.Response], model: str = "gemini-embedding-2"
 ) -> GeminiEmbeddingProvider:
-    """Bộ nhúng Gemini thật nối máy chủ giả trả lời bằng `handler`."""
+    """Bộ nhúng Gemini thật nối máy chủ giả trả lời bằng `handler`; không chờ thật trước khi thử lại."""
     transport = httpx.MockTransport(handler)
-    return GeminiEmbeddingProvider("khoa-thu", model, http_client=httpx.Client(transport=transport))
+    client = httpx.Client(transport=transport)
+    return GeminiEmbeddingProvider("khoa-thu", model, http_client=client, sleep=lambda _seconds: None)
 
 
 def test_gemini_2_nhung_lo_tai_lieu_dung_tien_to_va_so_chieu_vec_to_duoc_chuan_hoa() -> None:

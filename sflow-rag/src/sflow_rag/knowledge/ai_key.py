@@ -10,17 +10,11 @@ import time
 from sflow_rag.clients.schemas import AccessProfile, TenantRuntime
 from sflow_rag.common.errors import AppError, FieldProblem, bad_request
 from sflow_rag.context import AppContext
-from sflow_rag.knowledge.ai_schemas import AiKeyConfig, AiKeyTestResult
+from sflow_rag.knowledge.ai_schemas import KEY_MAX_CHARS, KEY_MIN_CHARS, AiKeyConfig, AiKeyTestResult
 from sflow_rag.llm.embedding import EmbeddingProvider, LlmPermanentError, LlmTemporaryError
 from sflow_rag.llm.keys import KeySource
 from sflow_rag.security.crypto import encrypt_text
 from sflow_rag.tenancy.llm_usage_log import UsageLog, elapsed_ms, record_usage
-
-KEY_MIN_CHARS = 20
-"""Khoá ngắn nhất."""
-
-KEY_MAX_CHARS = 340
-"""Khoá dài nhất. Chọn để bản mã hoá (nonce 12 + khoá + thẻ 16 byte, base64) vừa cột lưu 500 ký tự: 340 ký tự → 492."""
 
 MASK_VISIBLE = 4
 """Số ký tự đầu và cuối của khoá được hiện trong bản che."""
@@ -56,13 +50,15 @@ def get_config(context: AppContext, tenant: TenantRuntime) -> AiKeyConfig:
 def save_key(
     context: AppContext, tenant: TenantRuntime, profile: AccessProfile, raw_key: str, ip_address: str | None
 ) -> AiKeyConfig:
-    """Lưu khoá riêng: kiểm dạng, mã hoá, gửi org-service cất, xoá bản đệm, ghi nhật ký "đặt" hay "đổi" khoá.
+    """Lưu khoá riêng: kiểm dạng, gửi thử một lượt nhúng, mã hoá, gửi org-service cất, xoá bản đệm, ghi nhật ký "đặt"
+    hay "đổi" khoá.
 
     Raises:
-        AppError: 400 khoá ngoài 20–340 ký tự hoặc có khoảng trắng.
+        AppError: 400 khoá ngoài 20–340 ký tự, có khoảng trắng, hoặc bị dịch vụ từ chối.
     """
     api_key = raw_key.strip()
     _check_key_format(api_key)
+    _reject_refused_key(context, tenant, profile, api_key)
     encrypted = encrypt_text(api_key, context.settings.aes_key)
     had_key = context.models.key_source(tenant.tenant_code) is KeySource.TENANT_KEY
     saved = context.org.put_llm_key(tenant.tenant_code, encrypted)
@@ -121,6 +117,28 @@ def test_key(
         return AiKeyTestResult(valid=False, latency_ms=None)
     latency_ms = _log_test(context, tenant, profile, embedder.model_id, started, "SUCCESS")
     return AiKeyTestResult(valid=True, latency_ms=latency_ms)
+
+
+def _reject_refused_key(context: AppContext, tenant: TenantRuntime, profile: AccessProfile, api_key: str) -> None:
+    """Gửi thử khoá sắp lưu; dịch vụ từ chối hẳn thì báo lỗi ngay ở ô khoá — lưu vào thì mọi câu hỏi sau đó đều lỗi.
+
+    Dịch vụ tạm không trả lời (hết giờ, quá tải, hết hạn mức) thì vẫn cho lưu: chưa biết khoá sai, không chặn người
+    quản trị vì dịch vụ chập chờn.
+
+    Raises:
+        AppError: 400 khi dịch vụ từ chối khoá.
+    """
+    embedder = context.models.build_unsaved(api_key).embedder
+    started = time.monotonic()
+    try:
+        embedder.embed_query(TEST_TEXT)
+    except LlmTemporaryError as error:
+        _log_test(context, tenant, profile, embedder.model_id, started, "TIMEOUT" if error.timed_out else "FAILED")
+        return
+    except LlmPermanentError as error:
+        _log_test(context, tenant, profile, embedder.model_id, started, "FAILED")
+        raise bad_request([FieldProblem(API_KEY_FIELD, "key_refused")]) from error
+    _log_test(context, tenant, profile, embedder.model_id, started, "SUCCESS")
 
 
 def _saved_embedder(context: AppContext, tenant: TenantRuntime) -> EmbeddingProvider | None:

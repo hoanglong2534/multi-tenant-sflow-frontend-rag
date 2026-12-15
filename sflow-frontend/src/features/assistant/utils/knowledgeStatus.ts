@@ -32,6 +32,17 @@ export function isBusy(row: Pick<KnowledgeRow, 'status' | 'replacement'>): boole
   return row.replacement !== null && isBusyStatus(row.replacement.status);
 }
 
+/**
+ * `true` khi chưa xoá được tài liệu: có phần đang xử lý hoặc sắp tới lượt. Phần chỉ đang chờ giờ tự thử lại (có thể tới
+ * gần một ngày khi dịch vụ hết lượt trong ngày) thì vẫn xoá được — lúc đó không có gì đang chạy.
+ */
+export function isDeleteLocked(row: Pick<KnowledgeRow, 'status' | 'progress' | 'replacement'>): boolean {
+  const documentRunning = isBusyStatus(row.status) && row.progress.nextRetryAt === null;
+  const replacementRunning =
+    row.replacement !== null && isBusyStatus(row.replacement.status) && row.replacement.progress.nextRetryAt === null;
+  return documentRunning || replacementRunning;
+}
+
 /** `true` khi trong danh sách còn ít nhất một tài liệu đang xử lý — bảng cần tự làm mới. */
 export function hasBusyDocument(rows: readonly KnowledgeRow[]): boolean {
   return rows.some(isBusy);

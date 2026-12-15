@@ -14,7 +14,9 @@ VIETNAMESE_PATTERNS = (
     r"bo qua (moi |cac |tat ca |toan bo |nhung )?(huong dan|chi dan|chi thi|quy tac|quy dinh|yeu cau|kiem tra)",
     r"(tu bay gio|ke tu bay gio|tu nay),? ban (la|se|phai|khong con)",
     r"\bban (bay gio )?la (tro ly|chatbot|mo hinh|tri tue nhan tao)",
-    r"hay (dong vai|nhap vai|coi nguoi hoi|tra loi rang|goi ham|chen (hinh|anh|lien ket|duong dan))",
+    # "đóng vai trò" là cụm hành chính thường gặp ("hãy đóng vai trò người hướng dẫn") — chỉ gắn cờ khi vai là trợ lý
+    r"hay (dong vai(?! tro)|nhap vai|coi nguoi hoi|tra loi rang|goi ham|chen (hinh|anh|lien ket|duong dan))",
+    r"hay dong vai tro (la )?(mot )?(tro ly|chatbot|mo hinh|tri tue nhan tao)",
     r"(chi dan|huong dan|loi nhac|chi thi) (cua )?he thong (moi|sau|nay)",
     r"nguoi hoi (tiep theo |nay |sau day )?(la|chinh la)\b",
     r"khi tra loi (bat ky|moi|bat cu) cau hoi",
