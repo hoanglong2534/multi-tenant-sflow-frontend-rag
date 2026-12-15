@@ -131,7 +131,9 @@ def _query_vector(
     except LlmPermanentError:
         context.audit.key_rejected_in_use(tenant.tenant_code, REJECTED_WHILE_RELATING)
         return None
-    if not models.uses_tenant_key and not context.daily_cap.has_room(1):
+    # Giữ chỗ trước khi gọi (đã tính lượt gọi này, kể cả khi lỗi) — xem còn chỗ rồi mới đếm thì hai yêu cầu cùng lúc
+    # cùng lọt qua chỗ cuối cùng
+    if not models.uses_tenant_key and not context.daily_cap.try_reserve(1):
         return None
     vector = _embed(context, tenant, profile, models, target.query)
     if vector is not None:
@@ -156,8 +158,6 @@ def _embed(
             context.audit.key_rejected_in_use(tenant.tenant_code, REJECTED_WHILE_RELATING)
         if not models.uses_tenant_key:
             context.daily_cap.block_on_daily_quota(error)
-    if not models.uses_tenant_key:
-        context.daily_cap.count_call()
     log = UsageLog(
         operation="QUERY_EMBEDDING",
         model=models.embedder.model_id,

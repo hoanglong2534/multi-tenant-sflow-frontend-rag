@@ -33,8 +33,30 @@ class DailyCallCap:
         self._cap = cap
         self._clock = clock
 
+    def try_reserve(self, calls: int) -> bool:
+        """Giữ chỗ chừng này lượt gọi của hôm nay; `False` khi không đủ chỗ (không giữ gì).
+
+        Cộng trước rồi mới so, vượt trần thì trả lại — nguyên tử trên Redis, nên hai yêu cầu cùng lúc không cùng lọt
+        qua chỗ cuối cùng như cách xem còn chỗ rồi mới đếm. Lượt đã giữ chỗ không đếm lại bằng `count_call`.
+        """
+        if self._blocked_until() is not None:
+            return False
+        key = self._key()
+        count = self._cache.increment(key, self._seconds_to_expiry(), calls)
+        if count is None:
+            return True  # Redis không dùng được thì không chặn
+        if count > self._cap:
+            self._cache.increment(key, self._seconds_to_expiry(), -calls)
+            return False
+        return True
+
+    def give_back(self, calls: int) -> None:
+        """Trả lại số lượt đã giữ chỗ mà không gọi tới."""
+        if calls > 0:
+            self._cache.increment(self._key(), self._seconds_to_expiry(), -calls)
+
     def has_room(self, calls: int) -> bool:
-        """Hôm nay còn đủ chỗ cho chừng này lượt gọi không."""
+        """Hôm nay còn đủ chỗ cho chừng này lượt gọi không — chỉ để hiện số liệu; trước khi gọi thì `try_reserve`."""
         if self._blocked_until() is not None:
             return False
         stored = self._cache.get(self._key())
@@ -42,7 +64,7 @@ class DailyCallCap:
         return used + calls <= self._cap
 
     def count_call(self) -> None:
-        """Đếm một lượt gọi vừa thực hiện — kể cả lượt lỗi, vì dịch vụ vẫn tính."""
+        """Đếm một lượt gọi vừa thực hiện ngoài phần đã giữ chỗ — kể cả lượt lỗi, vì dịch vụ vẫn tính."""
         self._cache.increment(self._key(), self._seconds_to_expiry())
 
     def question_blocked(self) -> bool:

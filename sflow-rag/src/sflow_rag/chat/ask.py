@@ -73,6 +73,8 @@ class _Turn:
     models: ModelSet
     """Bộ nhúng, mô hình trả lời và nguồn khoá doanh nghiệp đang dùng."""
     lookup: TicketLookup
+    reservation: quota.Reservation | None
+    """Lượt đã giữ chỗ khi dùng khoá nền tảng; `None` khi doanh nghiệp dùng khoá riêng."""
 
 
 @dataclass
@@ -117,7 +119,7 @@ def ask(
             connection.commit()
             models = context.models.resolve(tenant.tenant_code)
             lookup = TicketLookup(context.ticket, call, profile, language)
-            turn = _Turn(context, connection, profile, language, session, asked, models, lookup)
+            turn = _Turn(context, connection, profile, language, session, asked, models, lookup, reservation)
             answer = _answer(turn)
         except (LlmTemporaryError, LlmPermanentError) as error:
             quota.release(context, tenant, reservation)
@@ -130,6 +132,8 @@ def ask(
         except Exception:
             quota.release(context, tenant, reservation)
             raise
+        finally:
+            quota.return_unused_daily_calls(context, reservation)
         return AskResult(question=to_message(asked), answer=to_message(answer))
 
 
@@ -298,7 +302,7 @@ def _save_refusal(turn: _Turn) -> MessageRecord:
 def _count_call(turn: _Turn) -> None:
     """Đếm một lượt gọi vào trần ngày — chỉ khi dùng khoá nền tảng."""
     if not turn.models.uses_tenant_key:
-        turn.context.daily_cap.count_call()
+        quota.count_daily_call(turn.context, turn.reservation)
 
 
 def _log(

@@ -230,8 +230,6 @@ def test_g04_tran_luot_ngay_khong_bi_vuot_khi_hai_cau_hoi_cung_luc() -> None:
     cap = DailyCallCap(MemoryCache(), cap=10)
     for _ in range(9):
         cap.count_call()
-    admitted = [cap.has_room(1), cap.has_room(1)]  # hai yêu cầu cùng kiểm trước khi một trong hai kịp đếm
-    for allowed in admitted:
-        if allowed:
-            cap.count_call()
+    admitted = [cap.try_reserve(1), cap.try_reserve(1)]  # hai yêu cầu cùng xin chỗ trước khi gọi
     assert admitted.count(True) == 1, admitted
+    assert not cap.has_room(1), "số đã dùng phải chạm trần, không vượt"
