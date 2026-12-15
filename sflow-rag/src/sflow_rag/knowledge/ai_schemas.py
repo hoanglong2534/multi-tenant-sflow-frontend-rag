@@ -8,6 +8,12 @@ from pydantic import Field
 from sflow_rag.common.envelope import CamelModel
 from sflow_rag.llm.keys import KeySource
 
+KEY_MIN_CHARS = 20
+"""Khoá ngắn nhất."""
+
+KEY_MAX_CHARS = 340
+"""Khoá dài nhất. Chọn để bản mã hoá (nonce 12 + khoá + thẻ 16 byte, base64) vừa cột lưu 500 ký tự: 340 ký tự → 492."""
+
 
 class AiKeyConfig(CamelModel):
     """Trạng thái khoá đang dùng. Chỉ có bản che của khoá — không đường nào trả giá trị đầy đủ."""
@@ -22,7 +28,9 @@ class AiKeyConfig(CamelModel):
 class AiKeyInput(CamelModel):
     """Khoá riêng gửi lên để lưu."""
 
-    api_key: str = Field(description="Khoá của dịch vụ mô hình ngôn ngữ, 20–500 ký tự, không khoảng trắng")
+    api_key: str = Field(
+        description=f"Khoá của dịch vụ mô hình ngôn ngữ, {KEY_MIN_CHARS}–{KEY_MAX_CHARS} ký tự, không khoảng trắng"
+    )
 
 
 class AiKeyTestInput(CamelModel):

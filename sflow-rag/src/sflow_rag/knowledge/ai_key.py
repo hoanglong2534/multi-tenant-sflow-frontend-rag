@@ -10,17 +10,11 @@ import time
 from sflow_rag.clients.schemas import AccessProfile, TenantRuntime
 from sflow_rag.common.errors import AppError, FieldProblem, bad_request
 from sflow_rag.context import AppContext
-from sflow_rag.knowledge.ai_schemas import AiKeyConfig, AiKeyTestResult
+from sflow_rag.knowledge.ai_schemas import KEY_MAX_CHARS, KEY_MIN_CHARS, AiKeyConfig, AiKeyTestResult
 from sflow_rag.llm.embedding import EmbeddingProvider, LlmPermanentError, LlmTemporaryError
 from sflow_rag.llm.keys import KeySource
 from sflow_rag.security.crypto import encrypt_text
 from sflow_rag.tenancy.llm_usage_log import UsageLog, elapsed_ms, record_usage
-
-KEY_MIN_CHARS = 20
-"""Khoá ngắn nhất."""
-
-KEY_MAX_CHARS = 340
-"""Khoá dài nhất. Chọn để bản mã hoá (nonce 12 + khoá + thẻ 16 byte, base64) vừa cột lưu 500 ký tự: 340 ký tự → 492."""
 
 MASK_VISIBLE = 4
 """Số ký tự đầu và cuối của khoá được hiện trong bản che."""

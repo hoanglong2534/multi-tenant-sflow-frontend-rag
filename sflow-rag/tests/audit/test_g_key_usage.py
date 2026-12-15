@@ -93,8 +93,7 @@ def test_g01_khoa_day_du_khong_xuat_hien_o_phan_hoi_nhat_ky_hay_nhat_ky_hoat_don
 
 def test_g01_mo_ta_truong_khoa_khop_gioi_han_that() -> None:
     """Mô tả trường khoá trên Swagger nói đúng giới hạn độ dài mà máy chủ kiểm (20–340 ký tự)."""
-    from sflow_rag.knowledge.ai_key import KEY_MAX_CHARS
-    from sflow_rag.knowledge.ai_schemas import AiKeyInput
+    from sflow_rag.knowledge.ai_schemas import KEY_MAX_CHARS, AiKeyInput
 
     description = AiKeyInput.model_fields["api_key"].description or ""
     assert f"{KEY_MAX_CHARS}" in description, description
