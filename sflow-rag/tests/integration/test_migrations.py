@@ -26,7 +26,7 @@ KNOWLEDGE_TABLES = {
     "rag_schema_version",
 }
 VECTOR_DIMENSIONS = 768
-LATEST_VERSIONS = [1, 2]
+LATEST_VERSIONS = [1, 2, 3]
 """Các phiên bản cấu trúc hiện có, theo thứ tự áp."""
 
 
@@ -157,8 +157,8 @@ def test_bang_dung_duoc_ve_tinh_va_tim_toan_van_bo_dau(db_server: DbServer) -> N
 
 
 def test_csdl_dang_o_phien_ban_1_nang_len_2_doi_ket_qua_huy_thanh_loi(db_server: DbServer) -> None:
-    """CSDL đã áp phiên bản 1 và có một lần thử "huỷ": áp tiếp chỉ chạy phiên bản 2, lần thử đó thành "lỗi hẳn", từ đó
-    không ghi được kết quả "huỷ" nữa."""
+    """CSDL đã áp phiên bản 1 và có một lần thử "huỷ": áp tiếp chỉ chạy các phiên bản sau, lần thử đó thành "lỗi hẳn",
+    từ đó không ghi được kết quả "huỷ" nữa."""
     db_server.create_tenant("migvhai")
     first = load_scripts()[0]
     with _connect(db_server, "migvhai") as connection:
@@ -178,7 +178,7 @@ def test_csdl_dang_o_phien_ban_1_nang_len_2_doi_ket_qua_huy_thanh_loi(db_server:
             "VALUES (1, 1, now(), 'CANCELLED')"
         )
         connection.commit()
-        assert ensure_schema(connection) == [2]
+        assert ensure_schema(connection) == LATEST_VERSIONS[1:]
         assert connection.execute("SELECT result FROM knowledge_index_runs").fetchall() == [("FAILED",)]
         with pytest.raises(psycopg.errors.CheckViolation):
             connection.execute(

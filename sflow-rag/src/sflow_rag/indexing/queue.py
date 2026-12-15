@@ -13,7 +13,11 @@ from sflow_rag.ingestion.model import FileType
 from sflow_rag.tenancy.pools import TenantConnection
 
 MAX_ATTEMPTS = 3
-"""Số lần thử tối đa của một tệp — lần chạy bị cắt ngang (tiến trình tắt, treo) cũng tính một lần."""
+"""Số lần thử tối đa của một tệp khi dịch vụ mô hình lỗi tạm thời. Lần chạy bị cắt ngang đếm riêng."""
+
+MAX_INTERRUPTIONS = 5
+"""Số lần xử lý một tệp bị cắt ngang (tiến trình tắt, treo quá hạn) tối đa — tệp lần nào cũng làm sập tiến trình thì
+dừng ở đây, không xử lý lại mãi. Cao hơn số lần thử vì phần lớn lần bị cắt ngang không do tệp."""
 
 CLAIM_SQL = """
 WITH next_file AS (
@@ -36,14 +40,17 @@ RETURNING f.id AS file_id, f.document_id, f.generation, f.file_name, f.file_type
 
 REQUEUE_SQL = """
 UPDATE knowledge_files
-SET status = CASE WHEN attempt_count >= %(max)s THEN 'FAILED' ELSE 'UPLOADED' END,
-    failure_reason = CASE WHEN attempt_count >= %(max)s THEN 'RETRY_EXHAUSTED' END,
+SET status = CASE WHEN interrupt_count + 1 >= %(max)s THEN 'FAILED' ELSE 'UPLOADED' END,
+    failure_reason = CASE WHEN interrupt_count + 1 >= %(max)s THEN 'RETRY_EXHAUSTED' END,
+    attempt_count = CASE WHEN interrupt_count + 1 >= %(max)s THEN attempt_count ELSE attempt_count - 1 END,
+    interrupt_count = interrupt_count + 1,
     claimed_at = NULL, next_attempt_at = NULL, updated_at = now()
 WHERE status = 'PROCESSING' AND (%(cutoff)s::timestamptz IS NULL OR claimed_at < %(cutoff)s::timestamptz)
 RETURNING id AS file_id, document_id, status
 """
-"""Xử lý tệp đang chạy dở. Lần chạy bị cắt ngang **vẫn tính một lần thử** — tệp làm sập tiến trình mà không tính thì
-bị xử lý lại mãi. Còn lượt thì về hàng đợi (giữ giai đoạn đã dừng để giao diện hiện), hết lượt thì thất bại."""
+"""Xử lý tệp đang chạy dở. Lần chạy bị cắt ngang không tính vào số lần thử (lần nhận kế tiếp mang lại cùng số) mà
+đếm riêng — tệp làm sập tiến trình mà không đếm thì bị xử lý lại mãi. Chưa tới trần thì về hàng đợi (giữ giai đoạn đã
+dừng để giao diện hiện), tới trần thì thất bại vì hết số lần thử."""
 
 CLOSE_RUNS_SQL = """
 UPDATE knowledge_index_runs AS r
@@ -99,12 +106,13 @@ class _Interrupted:
 def requeue_interrupted(connection: TenantConnection, claimed_before: datetime | None) -> int:
     """Xử lý lại tệp đang chạy dở: chỉ tệp nhận trước mốc `claimed_before`, hoặc mọi tệp khi `None` (lúc khởi động).
 
-    Còn lượt thử thì về hàng đợi, hết lượt thì thất bại vì hết số lần thử; dòng lịch sử "đang chạy" được đóng.
+    Chưa tới trần số lần bị cắt ngang thì về hàng đợi, tới trần thì thất bại vì hết số lần thử; dòng lịch sử "đang chạy"
+    được đóng.
 
     Returns:
         số tệp đã xử lý lại.
     """
-    params = {"cutoff": claimed_before, "max": MAX_ATTEMPTS}
+    params = {"cutoff": claimed_before, "max": MAX_INTERRUPTIONS}
     with connection.cursor(row_factory=class_row(_Interrupted)) as cursor:
         interrupted = cursor.execute(REQUEUE_SQL, params).fetchall()
     requeued = [item for item in interrupted if item.status == "UPLOADED"]

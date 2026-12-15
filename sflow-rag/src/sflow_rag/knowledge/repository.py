@@ -349,11 +349,11 @@ def delete_files(connection: TenantConnection, file_ids: Collection[int]) -> Non
 
 
 def requeue_failed_file(connection: TenantConnection, file_id: int) -> None:
-    """Đưa tệp lỗi về hàng đợi như mới tải lên: số lần thử về 0, bỏ lý do lỗi và mốc thử lại."""
+    """Đưa tệp lỗi về hàng đợi như mới tải lên: số lần thử và số lần bị cắt ngang về 0, bỏ lý do lỗi và mốc thử lại."""
     sql_text = """
         UPDATE knowledge_files
-        SET status = 'UPLOADED', attempt_count = 0, current_stage = NULL, next_attempt_at = NULL, claimed_at = NULL,
-            failure_reason = NULL, error_detail = NULL, chunk_count = NULL, updated_at = now()
+        SET status = 'UPLOADED', attempt_count = 0, interrupt_count = 0, current_stage = NULL, next_attempt_at = NULL,
+            claimed_at = NULL, failure_reason = NULL, error_detail = NULL, chunk_count = NULL, updated_at = now()
         WHERE id = %s AND status = 'FAILED'
     """
     connection.execute(sql_text, (file_id,))
