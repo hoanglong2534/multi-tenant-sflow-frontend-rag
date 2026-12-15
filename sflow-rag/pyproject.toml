@@ -94,6 +94,7 @@ markers = [
     "isolation: kiểm cô lập dữ liệu giữa các tenant",
     "contract: kiểm phản hồi của service khác đúng khuôn JSON đã thống nhất",
     "slow: chạy lâu — chỉ chạy ở lần kiểm toàn bộ",
+    "audit: rà soát bug ẩn — ca viết theo hành vi mong đợi, đỏ khi mã chạy khác mong đợi",
 ]
 
 # ------------------------------------------------------------------------------------- import-linter
