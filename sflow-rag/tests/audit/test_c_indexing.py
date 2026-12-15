@@ -293,3 +293,45 @@ def test_c12_lan_xin_bi_tu_choi_khong_chiem_cho_cua_lan_xin_vua_du() -> None:
     now["t"] = 600.0 + 10  # một luồng khác, vẫn trong phút đầu
     limiter.acquire(5)
     assert slept == [], "lô 5 đoạn vừa đủ chỗ vẫn bị bắt chờ"
+
+
+# ------------------------------------------------------------------------------------------------------- C13
+
+
+def test_c13_viec_bi_xep_lai_thi_luong_cu_khong_ghi_de_ket_qua_cua_luong_moi(
+    kit: Kit, built_files: BuiltFiles, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Luồng A đang nhúng thì treo quá 15 phút: bộ quét bù xếp lại việc, luồng B nhận lại và làm xong. Luồng A chạy
+    tiếp sau đó không được ghi đè: đoạn của luồng B giữ nguyên, lần chạy của A vẫn là "sẽ thử lại"."""
+    from sflow_rag.common.cache import MemoryCache
+    from sflow_rag.context import build_pipeline
+
+    document_id = kit.upload_path(built_files[(TENANT, "noi-quy-lao-dong")])
+    pipeline = build_pipeline(kit.context, MemoryCache())
+    real_embed = kit.embedder.embed_documents
+    lost_claim = {"done": False}
+    chunk_ids_after_b: list[Any] = []
+
+    def embed_while_claim_is_lost(texts: list[str]) -> Any:
+        if not lost_claim["done"]:
+            lost_claim["done"] = True
+            kit.execute("UPDATE knowledge_files SET claimed_at = now() - interval '20 minutes'")
+            with kit.context.open_tenant_connection(TENANT) as connection:
+                assert requeue_interrupted(connection, datetime.now(UTC) - timedelta(minutes=15)) == 1
+            with kit.context.open_tenant_connection(TENANT) as connection:
+                job_b = claim_next(connection)
+            assert job_b is not None
+            pipeline(TENANT, job_b)
+            chunk_ids_after_b.extend(kit.rows("SELECT id FROM knowledge_chunks ORDER BY id"))
+        return real_embed(texts)
+
+    monkeypatch.setattr(kit.embedder, "embed_documents", embed_while_claim_is_lost)
+    with kit.context.open_tenant_connection(TENANT) as connection:
+        job_a = claim_next(connection)
+    assert job_a is not None
+    pipeline(TENANT, job_a)
+    assert chunk_ids_after_b, "luồng B chưa chạy"
+    assert kit.rows("SELECT id FROM knowledge_chunks ORDER BY id") == chunk_ids_after_b, "luồng A ghi đè đoạn của B"
+    runs = [row[0] for row in kit.rows("SELECT result FROM knowledge_index_runs ORDER BY id")]
+    assert runs == ["RETRY", "SUCCESS"], runs
+    assert kit.rows("SELECT status FROM knowledge_documents WHERE id = %s", (document_id,)) == [("INDEXED",)]

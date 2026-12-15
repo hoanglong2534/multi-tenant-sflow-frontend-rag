@@ -75,6 +75,31 @@ def finish_run(
     connection.execute(sql, (result, stopped_stage, reason, run_id))
 
 
+class ClaimLostError(Exception):
+    """Việc đã bị bộ quét bù coi là bỏ dở và giao cho lượt khác — lượt cũ phải dừng, không ghi gì thêm."""
+
+
+def owns_claim(connection: TenantConnection, job: IndexJob) -> bool:
+    """Lượt chạy này còn giữ việc không: tệp còn đang xử lý và dòng lịch sử của lượt này còn "đang chạy" (bộ xếp lại
+    việc bỏ dở đóng dòng đó). Khoá dòng tệp rồi dòng lịch sử tới hết giao dịch — cùng thứ tự với bộ xếp lại, để hai bên
+    không chờ khoá của nhau — nên không ai giao lại việc giữa lúc lượt này đang ghi."""
+    file_sql = "SELECT 1 FROM knowledge_files WHERE id = %s AND status = 'PROCESSING' FOR UPDATE"
+    if connection.execute(file_sql, (job.file_id,)).fetchone() is None:
+        return False
+    run_sql = "SELECT 1 FROM knowledge_index_runs WHERE id = %s AND result = 'RUNNING' FOR UPDATE"
+    return connection.execute(run_sql, (job.run_id,)).fetchone() is not None
+
+
+def hold_claim(connection: TenantConnection, job: IndexJob) -> None:
+    """Như `owns_claim`, nhưng mất việc thì báo lỗi để lượt chạy dừng hẳn.
+
+    Raises:
+        ClaimLostError: việc đã được giao cho lượt khác.
+    """
+    if not owns_claim(connection, job):
+        raise ClaimLostError(f"tệp {job.file_id}: lần chạy {job.run_id} đã bị coi là bỏ dở và giao cho lượt khác")
+
+
 def set_stage(connection: TenantConnection, file_id: int, stage: IndexStage) -> None:
     """Ghi giai đoạn đang chạy — giao diện hỏi lại mỗi 5 giây để hiện tiến trình — và làm mới mốc nhận việc."""
     sql = """

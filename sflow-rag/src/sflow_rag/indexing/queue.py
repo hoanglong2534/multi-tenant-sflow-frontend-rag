@@ -81,6 +81,8 @@ class IndexJob:
     """Đường dẫn tương đối trong kho tệp."""
     attempt: int
     """Lần thử này, đếm từ 1."""
+    run_id: int = 0
+    """Khoá dòng lịch sử của lần chạy này — gán khi bắt đầu chạy; 0 khi chưa chạy."""
 
 
 def claim_next(connection: TenantConnection) -> IndexJob | None:

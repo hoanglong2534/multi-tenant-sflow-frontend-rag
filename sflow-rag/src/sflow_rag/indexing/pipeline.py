@@ -13,7 +13,7 @@ import logging
 import time
 from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
 
 from sflow_rag.clients.schemas import TenantPackage
@@ -110,11 +110,24 @@ class IndexingPipeline:
         """Phiên bản chỉ mục hiện hành — ghi vào mỗi tệp, mỗi đoạn."""
 
     def __call__(self, tenant_code: str, job: IndexJob) -> None:
-        """Xử lý trọn một việc; mọi kết quả (xong, thử lại, thất bại) đều ghi vào CSDL trước khi trả về."""
+        """Xử lý trọn một việc; mọi kết quả (xong, thử lại, thất bại) đều ghi vào CSDL trước khi trả về.
+
+        Lượt chạy quá lâu bị bộ quét bù coi là bỏ dở và giao cho lượt khác thì dừng ngay ở lần ghi kế tiếp, không ghi
+        gì — kết quả là của lượt mới.
+        """
         with self._open(tenant_code) as connection:
             progress = _Progress(run_id=store.start_run(connection, job))
+        job = replace(job, run_id=progress.run_id)
+        try:
+            self._run_job(tenant_code, job, progress)
+        except store.ClaimLostError as lost:
+            logger.warning("Dừng lượt đánh chỉ mục của doanh nghiệp %s: %s", tenant_code, lost)
+
+    def _run_job(self, tenant_code: str, job: IndexJob, progress: "_Progress") -> None:
         try:
             self._run_stages(tenant_code, job, progress)
+        except store.ClaimLostError:
+            raise
         except IndexingFailedError as failure:
             self._fail(tenant_code, job, progress, failure)
         except LlmTemporaryError as error:
@@ -150,6 +163,7 @@ class IndexingPipeline:
     def _enter(self, tenant_code: str, job: IndexJob, progress: _Progress, stage: IndexStage) -> None:
         progress.stage = stage
         with self._open(tenant_code) as connection:
+            store.hold_claim(connection, job)
             store.set_stage(connection, job.file_id, stage)
 
     def _extract(self, job: IndexJob) -> ExtractedDocument:
@@ -258,8 +272,12 @@ class IndexingPipeline:
             input_tokens=tokens,
         )
         with self._open(tenant_code) as connection:
-            record_usage(connection, log)
-            store.keep_claim(connection, job.file_id)
+            record_usage(connection, log)  # lượt gọi đã tốn dù lượt chạy còn giữ việc hay không
+            still_mine = store.owns_claim(connection, job)
+            if still_mine:
+                store.keep_claim(connection, job.file_id)
+        if not still_mine:
+            raise store.ClaimLostError(f"tệp {job.file_id}: lần chạy {job.run_id} đã bị giao cho lượt khác")
 
     def _index(
         self,
@@ -272,6 +290,7 @@ class IndexingPipeline:
         """Ghi đoạn của tệp mới. `reuse_from` là tệp đang phục vụ có nội dung giống hệt — khi có thì chép đoạn và véc-tơ
         của nó thay vì ghi mới. Trả số đoạn đã ghi."""
         with self._open(tenant_code) as connection:
+            store.hold_claim(connection, job)
             if reuse_from is not None:
                 return store.copy_chunks(connection, reuse_from, job.file_id)
             store.write_chunks(connection, job.file_id, chunks, vectors, self.index_version)
@@ -285,6 +304,7 @@ class IndexingPipeline:
         song song có thể đã kích hoạt trước. Vượt trần thì bỏ các đoạn vừa ghi và báo thất bại.
         """
         with self._open(tenant_code) as connection:
+            store.hold_claim(connection, job)
             store.lock_knowledge_quota(connection)
             failure = self._chunk_limit_failure(tenant_code, connection, job, chunk_count)
             if failure is None:
@@ -305,12 +325,14 @@ class IndexingPipeline:
 
     def _fail(self, tenant_code: str, job: IndexJob, progress: _Progress, failure: IndexingFailedError) -> None:
         with self._open(tenant_code) as connection:
+            store.hold_claim(connection, job)
             store.mark_failed(connection, job, failure.reason, progress.stage, failure.detail, failure.chunk_count)
             store.finish_run(connection, progress.run_id, "FAILED", progress.stage, failure.reason)
 
     def _retry_later(self, tenant_code: str, job: IndexJob, progress: _Progress, detail: str) -> None:
         """Lần thử chưa tới mức tối đa → hẹn thử lại; đã là lần cuối → thất bại vì hết số lần thử."""
         with self._open(tenant_code) as connection:
+            store.hold_claim(connection, job)
             if job.attempt < MAX_ATTEMPTS:
                 store.schedule_retry(connection, job, progress.stage, RETRY_DELAYS[job.attempt - 1], detail)
                 store.finish_run(connection, progress.run_id, "RETRY", progress.stage, SERVICE_BUSY)
@@ -330,5 +352,6 @@ class IndexingPipeline:
             delay,
         )
         with self._open(tenant_code) as connection:
+            store.hold_claim(connection, job)
             store.schedule_retry(connection, job, progress.stage, delay, str(error), refund_attempt=True)
             store.finish_run(connection, progress.run_id, "RETRY", progress.stage, SERVICE_BUSY)
