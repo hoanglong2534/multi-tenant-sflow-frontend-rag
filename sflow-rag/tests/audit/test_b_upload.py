@@ -1,6 +1,7 @@
 """Rà soát tải lên và quản lý tài liệu tri thức: định dạng, giới hạn tệp, tệp khó đọc, mã hoá, tên tệp, trần số đoạn,
 hạn mức dung lượng, sửa thông tin, bảng tài liệu, quyền, xoá. Mỗi ca viết theo hành vi mong đợi — đỏ là có bug."""
 
+import contextlib
 import io
 import threading
 import time
@@ -285,10 +286,10 @@ def test_b09_hai_lan_tai_len_dong_thoi_khong_cung_lach_qua_han_muc_dung_luong(
 
     def knowledge_bytes_then_wait(connection: Any) -> int:
         value: int = real_bytes(connection) + already_used
-        try:
-            both_read.wait()  # hai yêu cầu cùng đọc dung lượng đã dùng trước khi một trong hai kịp ghi
-        except threading.BrokenBarrierError:
-            pass  # mã có khoá: yêu cầu sau chờ yêu cầu trước ghi xong mới đọc được — rào không đủ hai bên là đúng
+        # Hai yêu cầu cùng đọc dung lượng đã dùng trước khi một trong hai kịp ghi. Mã có khoá thì yêu cầu sau chờ yêu
+        # cầu trước ghi xong mới đọc được — rào không đủ hai bên là đúng
+        with contextlib.suppress(threading.BrokenBarrierError):
+            both_read.wait()
         return value
 
     monkeypatch.setattr(repository, "knowledge_bytes", knowledge_bytes_then_wait)
