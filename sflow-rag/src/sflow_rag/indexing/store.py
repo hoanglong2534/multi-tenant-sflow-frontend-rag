@@ -104,6 +104,21 @@ def load_job_context(connection: TenantConnection, file_id: int) -> JobContext |
         return cursor.execute(sql, (file_id,)).fetchone()
 
 
+KNOWLEDGE_QUOTA_LOCK = 7_310_001
+"""Khoá tư vấn của kho tri thức trong CSDL doanh nghiệp. Mỗi doanh nghiệp một CSDL nên một số cố định là đủ."""
+
+
+def lock_knowledge_quota(connection: TenantConnection) -> None:
+    """Giữ khoá kho tri thức tới hết giao dịch: bước kiểm hạn mức (dung lượng, số đoạn) và bước ghi phải nằm dưới khoá
+    này, để hai yêu cầu hay hai bộ chạy nền — kể cả ở hai bản sao rag-service — không cùng lọt qua trần."""
+    connection.execute("SELECT pg_advisory_xact_lock(%s)", (KNOWLEDGE_QUOTA_LOCK,))
+
+
+def discard_chunks(connection: TenantConnection, file_id: int) -> None:
+    """Xoá các đoạn đã ghi của một tệp không được kích hoạt."""
+    connection.execute("DELETE FROM knowledge_chunks WHERE file_id = %s", (file_id,))
+
+
 def active_chunk_total(connection: TenantConnection, except_document_id: int | None = None) -> int:
     """Tổng số đoạn của các tài liệu đang dùng được, có thể trừ một tài liệu (tài liệu đang thay tệp — số đoạn cũ của
     nó sẽ được thay bằng số đoạn mới)."""

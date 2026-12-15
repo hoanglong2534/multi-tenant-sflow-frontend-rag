@@ -12,6 +12,7 @@ from sflow_rag.common.clock import now_utc
 from sflow_rag.common.errors import AppError, bad_request, not_found
 from sflow_rag.common.messages import Language, Message, localized
 from sflow_rag.context import AppContext
+from sflow_rag.indexing.store import lock_knowledge_quota
 from sflow_rag.ingestion.file_check import check_knowledge_file
 from sflow_rag.ingestion.model import FailureReason, ProcessingStatus
 from sflow_rag.knowledge import repository, views
@@ -93,6 +94,7 @@ def replace_file(
         document = _lock(connection, document_id)
         files = repository.find_files(connection, [document_id])
         _require_idle(document, files)
+        lock_knowledge_quota(connection)
         discarded = [file for file in files if file.id != document.active_file_id]
         freed_bytes = sum(file.file_size for file in discarded)
         used_bytes = repository.knowledge_bytes(connection) - freed_bytes + attachment_bytes

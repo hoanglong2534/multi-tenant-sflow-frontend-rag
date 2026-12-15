@@ -281,11 +281,14 @@ def test_b09_hai_lan_tai_len_dong_thoi_khong_cung_lach_qua_han_muc_dung_luong(
     attachments = load_seed().tenants[TENANT].ticket_attachment_bytes
     # Kho đã dùng gần đủ 1 GB: phần còn lại chứa vừa một tệp rưỡi
     already_used = GB - attachments - size - size // 2
-    both_read = threading.Barrier(2, timeout=30)
+    both_read = threading.Barrier(2, timeout=3)
 
     def knowledge_bytes_then_wait(connection: Any) -> int:
         value: int = real_bytes(connection) + already_used
-        both_read.wait()  # hai yêu cầu cùng đọc dung lượng đã dùng trước khi một trong hai kịp ghi
+        try:
+            both_read.wait()  # hai yêu cầu cùng đọc dung lượng đã dùng trước khi một trong hai kịp ghi
+        except threading.BrokenBarrierError:
+            pass  # mã có khoá: yêu cầu sau chờ yêu cầu trước ghi xong mới đọc được — rào không đủ hai bên là đúng
         return value
 
     monkeypatch.setattr(repository, "knowledge_bytes", knowledge_bytes_then_wait)

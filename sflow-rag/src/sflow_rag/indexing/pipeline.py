@@ -164,14 +164,23 @@ class IndexingPipeline:
 
     def _check_chunk_room(self, tenant_code: str, job: IndexJob, needed: int) -> None:
         """Tổng số đoạn của kho (trừ chính tài liệu này nếu đang thay tệp) cộng số đoạn mới không được vượt trần."""
+        with self._open(tenant_code) as connection:
+            failure = self._chunk_limit_failure(tenant_code, connection, job, needed)
+        if failure is not None:
+            raise failure
+
+    def _chunk_limit_failure(
+        self, tenant_code: str, connection: TenantConnection, job: IndexJob, needed: int
+    ) -> IndexingFailedError | None:
+        """Lỗi vượt trần khi thêm `needed` đoạn của tài liệu này; `None` khi còn chỗ hoặc gói không có trần."""
         limit = self._package_of(tenant_code).max_knowledge_chunks
         if limit is None:
-            return
-        with self._open(tenant_code) as connection:
-            used = store.active_chunk_total(connection, except_document_id=job.document_id)
-        if used + needed > limit:
-            detail = f"kho đã dùng {used}/{limit} đoạn, tệp cần {needed}"
-            raise IndexingFailedError(FailureReason.CHUNK_LIMIT, detail, chunk_count=needed)
+            return None
+        used = store.active_chunk_total(connection, except_document_id=job.document_id)
+        if used + needed <= limit:
+            return None
+        detail = f"kho đã dùng {used}/{limit} đoạn, tệp cần {needed}"
+        return IndexingFailedError(FailureReason.CHUNK_LIMIT, detail, chunk_count=needed)
 
     def _embed(self, tenant_code: str, job: IndexJob, doc_name: str, chunks: Sequence[Chunk]) -> list[list[float]]:
         """Nhúng theo lô bằng khoá doanh nghiệp đang dùng; mỗi lô một dòng nhật ký mức dùng."""
@@ -270,11 +279,22 @@ class IndexingPipeline:
 
     def _activate(self, tenant_code: str, job: IndexJob, progress: _Progress, chunk_count: int) -> None:
         """Một giao dịch: tệp mới thành tệp đang phục vụ, tệp cũ bị xoá, lần thử thành công. Sau khi xác nhận mới xoá
-        tệp gốc cũ trên đĩa và báo tổng số đoạn cho platform-service."""
+        tệp gốc cũ trên đĩa và báo tổng số đoạn cho platform-service.
+
+        Trần số đoạn được kiểm lại dưới khoá kho tri thức: lần kiểm ở bước chia đoạn không giữ khoá, nên việc khác chạy
+        song song có thể đã kích hoạt trước. Vượt trần thì bỏ các đoạn vừa ghi và báo thất bại.
+        """
         with self._open(tenant_code) as connection:
-            old_urls = store.activate(connection, job, chunk_count, self.index_version)
-            store.finish_run(connection, progress.run_id, "SUCCESS")
-            total = store.active_chunk_total(connection)
+            store.lock_knowledge_quota(connection)
+            failure = self._chunk_limit_failure(tenant_code, connection, job, chunk_count)
+            if failure is None:
+                old_urls = store.activate(connection, job, chunk_count, self.index_version)
+                store.finish_run(connection, progress.run_id, "SUCCESS")
+                total = store.active_chunk_total(connection)
+            else:
+                store.discard_chunks(connection, job.file_id)
+        if failure is not None:
+            raise failure
         for url in old_urls:
             self._files.delete(url)
         try:
