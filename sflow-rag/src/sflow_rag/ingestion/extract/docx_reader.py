@@ -26,10 +26,11 @@ STYLE_RANK_STEP = 2
 def read_docx(content: bytes) -> ExtractedDocument:
     """Bóc thân văn bản thành các khối theo thứ tự."""
     document = docx.Document(BytesIO(content))
+    style_names: dict[str | None, str] = {}
     blocks: list[Block] = []
     for item in document.iter_inner_content():
         if isinstance(item, Paragraph):
-            block = _paragraph_block(item)
+            block = _paragraph_block(item, style_names)
             if block is not None:
                 blocks.append(block)
         else:
@@ -37,10 +38,13 @@ def read_docx(content: bytes) -> ExtractedDocument:
     return ExtractedDocument(blocks=blocks)
 
 
-def _paragraph_block(paragraph: Paragraph) -> Block | None:
+def _paragraph_block(paragraph: Paragraph, style_names: dict[str | None, str]) -> Block | None:
     text = clean_line(paragraph.text)
-    style = paragraph.style.name if paragraph.style is not None else ""
-    if not text or style == TITLE_STYLE:
+    if not text:
+        # Đoạn trống thì không tra kiểu — tệp có hàng chục nghìn đoạn trống thì việc tra kiểu chiếm hết thời gian
+        return None
+    style = _style_name(paragraph, style_names)
+    if style == TITLE_STYLE:
         return None
     rank = heading_rank(text)
     if rank is None:
@@ -48,6 +52,15 @@ def _paragraph_block(paragraph: Paragraph) -> Block | None:
     if rank is None:
         return Block(BlockKind.TEXT, text)
     return Block(BlockKind.HEADING, text, heading_rank=rank)
+
+
+def _style_name(paragraph: Paragraph, style_names: dict[str | None, str]) -> str:
+    """Tên kiểu của đoạn, nhớ theo mã kiểu: python-docx tra bảng kiểu mỗi lần hỏi (gần 1 ms một đoạn)."""
+    style_id = paragraph._p.style  # mã kiểu đọc thẳng từ XML của đoạn, rẻ hơn nhiều so với tra bảng kiểu
+    if style_id not in style_names:
+        style = paragraph.style
+        style_names[style_id] = style.name if style is not None and style.name is not None else ""
+    return style_names[style_id]
 
 
 def _style_rank(style: str) -> int | None:
