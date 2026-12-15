@@ -20,6 +20,7 @@ from sflow_rag.llm.embedding import LlmTemporaryError
 from sflow_rag.llm.fake import FakeChatProvider, FakeEmbeddingProvider
 from sflow_rag.main import create_app
 from sflow_rag.security.audit import invalid_report_cache_key
+from sflow_rag.security.crypto import encrypt_text
 from sflow_rag.storage.file_store import FileStore
 from tests.conftest import BuiltFiles
 from tests.db_server import DbServer
@@ -141,6 +142,13 @@ def _chat_model(context: AppContext) -> FakeChatProvider:
     return context.chat_model
 
 
+def _store_revoked_key(context: AppContext) -> None:
+    """Cài sẵn một khoá riêng mà dịch vụ từ chối — như khoá lưu lúc còn dùng được rồi bị nhà cung cấp thu hồi. Đi
+    thẳng vào chỗ cất khoá vì lệnh lưu khoá không nhận khoá bị từ chối."""
+    context.org.put_llm_key("minhlong", encrypt_text(BAD_KEY, context.settings.aes_key))
+    context.models.forget("minhlong")
+
+
 def _embedder(context: AppContext) -> FakeEmbeddingProvider:
     assert isinstance(context.embedder, FakeEmbeddingProvider)
     return context.embedder
@@ -246,7 +254,7 @@ def test_khoa_rieng_bi_tu_choi_khong_lui_ve_khoa_nen_tang(
     """Khoá riêng bị dịch vụ từ chối → 503 "trợ lý không trả lời được", không trừ lượt, mô hình của nền tảng không được
     gọi, nhật ký "khoá bị từ chối" do hệ thống ghi (không người thao tác) — hỏi lần nữa không ghi thêm dòng nào."""
     assert library.documents
-    _call(client, "PUT", CONFIG, json={"apiKey": BAD_KEY})
+    _store_revoked_key(context)
     used_before = _used(client)
     platform_calls = (_chat_model(context).calls, _embedder(context).calls)
 
@@ -282,7 +290,7 @@ def test_thu_khoa(client: TestClient, context: AppContext, db_server: DbServer) 
         [{"key": "apiKey", "message": "Chưa có khoá riêng nào được lưu — nhập khoá để thử."}],
     )
 
-    _call(client, "PUT", CONFIG, json={"apiKey": BAD_KEY})
+    _store_revoked_key(context)
     response = client.post(
         f"{CONFIG}/test", json={}, headers={**bearer("minhlong", ADMIN), "X-Forwarded-For": "203.113.10.5, 10.0.0.1"}
     )
@@ -320,7 +328,7 @@ def test_danh_chi_muc_bang_khoa_rieng(
     )
     assert good_sources == [("TENANT_KEY",)]
 
-    _call(client, "PUT", CONFIG, json={"apiKey": BAD_KEY})
+    _store_revoked_key(context)
     bad_id = upload(client, built_files, document)
     context.indexing.drain("minhlong")
     status = _rows(db_server, "SELECT status, attempt_count FROM knowledge_files WHERE document_id = %s", (bad_id,))
