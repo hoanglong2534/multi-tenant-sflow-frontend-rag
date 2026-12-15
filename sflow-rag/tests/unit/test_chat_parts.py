@@ -199,9 +199,13 @@ def test_mo_hinh_gia_tra_cau_cua_doan_gan_nhat_kem_trich_dan() -> None:
     assert model.last_prompt == "p"
 
 
-def _gemini_chat(handler: object) -> GeminiChatProvider:
+def _gemini_chat(handler: object, slept: list[float] | None = None) -> GeminiChatProvider:
+    """Mô hình trả lời Gemini nối bộ trả lời giả; thời gian chờ trước khi thử lại ghi vào `slept`, không chờ thật."""
     transport = httpx.MockTransport(handler)  # type: ignore[arg-type]  # hàm trả lời của ca
-    return GeminiChatProvider("khoa-thu", "gemini-flash-lite-latest", http_client=httpx.Client(transport=transport))
+    waits = [] if slept is None else slept
+    return GeminiChatProvider(
+        "khoa-thu", "gemini-flash-lite-latest", http_client=httpx.Client(transport=transport), sleep=waits.append
+    )
 
 
 def test_gemini_tra_loi_mot_luot_kem_huong_dan_he_thong_va_tran_token() -> None:
@@ -239,6 +243,41 @@ def test_gemini_tra_loi_loi_dich_vu_thanh_loi_tam_thoi_hoac_vinh_vien(status: in
     body = {"error": {"code": status, "message": "lỗi thử", "status": "X"}}
     with pytest.raises(expected):
         _gemini_chat(lambda _request: httpx.Response(status, json=body)).answer("s", [], "p")
+
+
+def test_gemini_qua_tai_mot_lan_thi_tu_thu_lai_va_tra_loi_duoc() -> None:
+    """Gemini báo 503 "mô hình đang quá tải" ở lần gọi đầu: chờ 1 giây rồi thử lại, lần sau trả lời được — người hỏi
+    không nhận câu báo lỗi."""
+    overloaded = {"error": {"code": 503, "message": "high demand", "status": "UNAVAILABLE"}}
+    answered = {"candidates": [{"content": {"role": "model", "parts": [{"text": "Nghỉ 12 ngày [1]."}]}}]}
+    responses = [httpx.Response(503, json=overloaded), httpx.Response(200, json=answered)]
+    slept: list[float] = []
+    reply = _gemini_chat(lambda _request: responses.pop(0), slept).answer("s", [], "p")
+    assert reply.text == "Nghỉ 12 ngày [1]."
+    assert (responses, slept) == ([], [1.0])
+
+
+def test_gemini_qua_tai_ca_ba_lan_thi_bao_loi_tam_thoi_khong_thu_lai_loi_khac() -> None:
+    """503 cả ba lần → lỗi tạm thời sau hai lần thử lại (chờ 1 rồi 2 giây). Quá hạn mức (429) và khoá sai (400) báo
+    ngay, không thử lại."""
+    calls: list[int] = []
+
+    def always(status: int) -> object:
+        def respond(_request: httpx.Request) -> httpx.Response:
+            calls.append(status)
+            return httpx.Response(status, json={"error": {"code": status, "message": "x", "status": "X"}})
+
+        return respond
+
+    slept: list[float] = []
+    with pytest.raises(LlmTemporaryError):
+        _gemini_chat(always(503), slept).answer("s", [], "p")
+    assert (calls, slept) == ([503, 503, 503], [1.0, 2.0])
+    for status, expected in ((429, LlmTemporaryError), (400, LlmPermanentError)):
+        calls.clear()
+        with pytest.raises(expected):
+            _gemini_chat(always(status)).answer("s", [], "p")
+        assert calls == [status]
 
 
 def test_gemini_tra_loi_rong_hoac_het_gio_la_loi_tam_thoi() -> None:
