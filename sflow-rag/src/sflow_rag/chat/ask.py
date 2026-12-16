@@ -155,12 +155,7 @@ def ask(
         answer = _answer(turn)
     except (LlmTemporaryError, LlmPermanentError) as error:
         quota.release(context, tenant, reservation)
-        if isinstance(error, LlmPermanentError) and mode is KeySource.TENANT_KEY:
-            context.audit.key_rejected_in_use(tenant.tenant_code, REJECTED_WHILE_ANSWERING)
-        daily_limit = quota.service_daily_limit_error(context, mode, error)
-        if daily_limit is not None:
-            raise daily_limit from error
-        raise AppError(503, "MSG-57") from error
+        raise _service_error(context, tenant, mode, error) from error
     except Exception:
         quota.release(context, tenant, reservation)
         raise
@@ -170,6 +165,17 @@ def ask(
         # Phiên bị xoá (hoặc câu hỏi được gửi lại) trong lúc mô hình đang soạn: lượt gọi đã tốn nên không hoàn lượt
         raise not_found()
     return AskResult(question=to_message(asked), answer=to_message(answer))
+
+
+def _service_error(context: AppContext, tenant: TenantRuntime, mode: KeySource, error: Exception) -> AppError:
+    """Lỗi báo người hỏi khi dịch vụ mô hình lỗi: 429 khi khoá nền tảng hết hạn mức ngày, còn lại 503 "dịch vụ không
+    phản hồi". Khoá riêng bị dịch vụ từ chối thì ghi thêm nhật ký hoạt động cho người quản trị."""
+    if isinstance(error, LlmPermanentError) and mode is KeySource.TENANT_KEY:
+        context.audit.key_rejected_in_use(tenant.tenant_code, REJECTED_WHILE_ANSWERING)
+    daily_limit = quota.service_daily_limit_error(context, mode, error)
+    if daily_limit is not None:
+        return daily_limit
+    return AppError(503, "MSG-57")
 
 
 def _drop_unanswered(connection: TenantConnection, session_id: int, message_id: int | None) -> None:
@@ -304,9 +310,7 @@ def _retrieve(turn: _Turn, search_text: str) -> RetrievalResult:
     try:
         embedded = retriever.embed_question(search_text, embedder, turn.deadline)
     except (LlmTemporaryError, LlmPermanentError) as error:
-        _count_call(turn)
-        _log(turn, "QUERY_EMBEDDING", embedder.model_id, 0, 0, started, usage_result_of(error))
-        _save_usage(turn)
+        _log_failed_call(turn, "QUERY_EMBEDDING", embedder.model_id, started, error)
         raise
     _count_call(turn)
     _log(turn, "QUERY_EMBEDDING", embedder.model_id, embedded.tokens, 0, started, "SUCCESS")
@@ -323,9 +327,7 @@ def _call_model(turn: _Turn, chunks: list[AuthorizedChunk], functions: FunctionO
         history = build_history(turn.earlier.messages)
         reply = chat_model.answer(SYSTEM_INSTRUCTION, history, prompt, functions, deadline=turn.deadline)
     except (LlmTemporaryError, LlmPermanentError) as error:
-        _count_call(turn)
-        _log(turn, "CHAT_ANSWER", chat_model.model_id, 0, 0, started, usage_result_of(error))
-        _save_usage(turn)
+        _log_failed_call(turn, "CHAT_ANSWER", chat_model.model_id, started, error)
         raise
     _count_call(turn)
     _log(turn, "CHAT_ANSWER", chat_model.model_id, reply.input_tokens, reply.output_tokens, started, "SUCCESS")
@@ -349,8 +351,13 @@ def _save_reply(turn: _Turn, reply: NewMessage) -> MessageRecord | None:
         return repository.insert_message(connection, reply)
 
 
-def _save_usage(turn: _Turn) -> None:
-    """Ghi ngay nhật ký các lượt gọi đã có — dùng khi dịch vụ mô hình lỗi, trước khi báo lỗi cho người hỏi."""
+def _log_failed_call(
+    turn: _Turn, operation: str, model: str, started: float, error: LlmTemporaryError | LlmPermanentError
+) -> None:
+    """Lượt gọi dịch vụ mô hình bị lỗi: vẫn tính vào trần ngày, thêm vào nhật ký rồi ghi ngay mọi lượt gọi đã có —
+    trước khi lỗi đi tiếp thành câu báo cho người hỏi."""
+    _count_call(turn)
+    _log(turn, operation, model, 0, 0, started, usage_result_of(error))
     with turn.context.pools.connection(turn.tenant) as connection:
         _write_usage(connection, turn, _hold_question(connection, turn.question))
 
