@@ -93,13 +93,19 @@ class PacedChat:
         return self._inner.model_id
 
     def answer(
-        self, system: str, history: list[ChatTurn], prompt: str, functions: FunctionOptions | None = None
+        self,
+        system: str,
+        history: list[ChatTurn],
+        prompt: str,
+        functions: FunctionOptions | None = None,
+        *,
+        deadline: float | None = None,
     ) -> ChatReply:
         """Một lượt trả lời của mô hình bên trong, sau khi đủ chỗ trong ngân sách phút."""
 
         def call() -> ChatReply:
             self._budget.take(1)
-            return self._inner.answer(system, history, prompt, functions)
+            return self._inner.answer(system, history, prompt, functions, deadline=deadline)
 
         return _with_retries(call)
 
@@ -125,11 +131,11 @@ class PacedEmbedder:
 
         return _with_retries(call)
 
-    def embed_query(self, text: str) -> EmbeddingBatch:
+    def embed_query(self, text: str, *, deadline: float | None = None) -> EmbeddingBatch:
         """Nhúng một câu hỏi."""
 
         def call() -> EmbeddingBatch:
             self._budget.take(1)
-            return self._inner.embed_query(text)
+            return self._inner.embed_query(text, deadline=deadline)
 
         return _with_retries(call)

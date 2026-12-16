@@ -2,6 +2,7 @@
 truy xuất nối tiếp, trần ngày, mô hình trả lời giả và mô hình trả lời Gemini trên máy chủ giả."""
 
 import json
+import time
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -15,7 +16,7 @@ from sflow_rag.llm.chat import ChatRole, ChatTurn
 from sflow_rag.llm.daily_cap import DailyCallCap
 from sflow_rag.llm.embedding import LlmPermanentError, LlmTemporaryError
 from sflow_rag.llm.fake import NOT_FOUND_TEXT, FakeChatProvider
-from sflow_rag.llm.gemini import GeminiChatProvider
+from sflow_rag.llm.gemini import CHAT_TIMEOUT_MS, GeminiChatProvider
 from sflow_rag.retrieval.citation import check_citations
 from sflow_rag.vectorstore.authorized import AuthorizedChunk
 from sflow_rag.vectorstore.seal import SEAL
@@ -294,3 +295,57 @@ def test_gemini_tra_loi_rong_hoac_het_gio_la_loi_tam_thoi() -> None:
     with pytest.raises(LlmTemporaryError) as caught:
         _gemini_chat(hang).answer("s", [], "p")
     assert caught.value.timed_out
+
+
+DEADLINE_SECONDS = 5.0
+"""Mốc hạn dùng trong ca: còn chừng này giây, ngắn hơn hẳn thời gian chờ 20 giây của một lần gọi."""
+
+
+def test_gemini_tra_loi_chi_cho_toi_moc_han_cua_luot_hoi() -> None:
+    """Không có mốc hạn thì lần gọi chờ 20 giây như cấu hình; có mốc hạn còn 5 giây thì chỉ chờ phần còn lại và báo cả
+    cho Gemini qua header thời gian chờ."""
+    waits: list[object] = []
+    server_waits: list[str | None] = []
+    answered = {"candidates": [{"content": {"role": "model", "parts": [{"text": "Nghỉ 12 ngày [1]."}]}}]}
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        waits.append(request.extensions["timeout"]["read"])
+        server_waits.append(request.headers.get("x-server-timeout"))
+        return httpx.Response(200, json=answered)
+
+    model = _gemini_chat(answer)
+    model.answer("s", [], "p")
+    model.answer("s", [], "p", deadline=time.monotonic() + DEADLINE_SECONDS)
+    assert waits[0] == CHAT_TIMEOUT_MS / 1000
+    assert isinstance(waits[1], float)
+    assert DEADLINE_SECONDS - 1 < waits[1] <= DEADLINE_SECONDS
+    assert server_waits[1] in {"4", "5"}
+
+
+def test_gemini_qua_tai_khi_sap_het_han_thi_khong_thu_lai() -> None:
+    """Gemini báo 503 khi chỉ còn 2,5 giây tới mốc hạn: chờ 1 giây rồi thử lại thì không còn đủ 2 giây cho một lần gọi,
+    nên báo lỗi tạm thời ngay — không chờ, không gọi lại."""
+    calls: list[int] = []
+
+    def overloaded(_request: httpx.Request) -> httpx.Response:
+        calls.append(503)
+        return httpx.Response(503, json={"error": {"code": 503, "message": "high demand", "status": "UNAVAILABLE"}})
+
+    slept: list[float] = []
+    with pytest.raises(LlmTemporaryError):
+        _gemini_chat(overloaded, slept).answer("s", [], "p", deadline=time.monotonic() + 2.5)
+    assert (calls, slept) == ([503], [])
+
+
+def test_gemini_con_duoi_hai_giay_toi_moc_han_thi_khong_goi_va_bao_het_gio() -> None:
+    """Mốc hạn chỉ còn 1 giây: không gửi gì tới Gemini, báo lỗi tạm thời có đánh dấu hết giờ."""
+    calls: list[httpx.Request] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return httpx.Response(200, json={})
+
+    with pytest.raises(LlmTemporaryError) as caught:
+        _gemini_chat(answer).answer("s", [], "p", deadline=time.monotonic() + 1)
+    assert caught.value.timed_out
+    assert calls == []

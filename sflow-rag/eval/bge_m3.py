@@ -46,8 +46,8 @@ class BgeM3EmbeddingProvider:
         vectors = self._encode(texts)
         return EmbeddingBatch(vectors=vectors, input_tokens=sum(len(text) for text in texts) // CHARS_PER_TOKEN)
 
-    def embed_query(self, text: str) -> EmbeddingBatch:
-        """Nhúng một câu hỏi."""
+    def embed_query(self, text: str, *, deadline: float | None = None) -> EmbeddingBatch:
+        """Nhúng một câu hỏi; mô hình chạy tại máy nên bỏ qua `deadline`."""
         return self.embed_documents([text])
 
     def _encode(self, texts: list[str]) -> list[list[float]]:

@@ -3,6 +3,7 @@ trả lời giả: phiên của chính mình, hỏi có căn cứ kèm nguồn, 
 trong ngày, mô hình hoặc dịch vụ nhúng sập (hoàn lượt, giữ câu hỏi, gửi lại), hậu kiểm trích dẫn, lọc định dạng, tài
 liệu độc, khoá riêng, đánh giá, đổi tên, xoá, kiểm lại nguồn."""
 
+import time
 from collections.abc import Iterator
 from datetime import date, timedelta
 from typing import Any
@@ -12,6 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from dev.be_stub import app as stub_app
+from sflow_rag.chat.ask import ANSWER_TIME_LIMIT_SECONDS
 from sflow_rag.common.cache import MemoryCache
 from sflow_rag.context import AppContext
 from sflow_rag.llm.daily_cap import DailyCallCap
@@ -194,6 +196,23 @@ def test_hoi_co_can_cu_tra_loi_kem_nguon_va_tinh_mot_luot(
         ("CHAT_ANSWER", "PLATFORM_KEY", "SUCCESS", EMPLOYEE),
     ]
     assert _model(context).last_system.startswith("Bạn là trợ lý")
+
+
+def test_lan_nhung_va_lan_goi_mo_hinh_cua_mot_luot_hoi_cung_mot_moc_han_80_giay(
+    client: TestClient, context: AppContext, library: Library
+) -> None:
+    """Lần nhúng câu hỏi và lần gọi mô hình trả lời nhận cùng một mốc hạn, 80 giây tính từ lúc nhận câu hỏi: dịch vụ
+    mô hình chậm thì lượt hỏi trả câu trả lời hoặc báo lỗi trước khi giao diện dừng chờ, không treo theo từng lần
+    gọi."""
+    session_id = _new_session(client)
+    asked_at = time.monotonic()
+    status_code, body = _ask(client, session_id, LEAVE_QUESTION)
+    answered_at = time.monotonic()
+    assert status_code == 200, body
+    deadline = _model(context).last_deadline
+    assert deadline is not None
+    assert _embedder(context).last_deadline == deadline
+    assert asked_at + ANSWER_TIME_LIMIT_SECONDS <= deadline <= answered_at + ANSWER_TIME_LIMIT_SECONDS
 
 
 def test_cau_khong_lien_quan_van_hoi_mo_hinh_khong_kem_doan_nao_roi_tu_choi(

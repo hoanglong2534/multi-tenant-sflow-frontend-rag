@@ -12,6 +12,12 @@ import type { ChatApi } from './chatApi';
 const sessionPath = (id: number, rest = '') => apiPaths.tenant(`/ai/sessions/${id}${rest}`);
 /** Cách sắp tin nhắn: mới nhất trước, để trang đầu là các tin gần nhất. */
 const NEWEST_FIRST = ['createdAt,desc'];
+/**
+ * Chờ câu trả lời của trợ lý tối đa 90 giây (các lời gọi khác 30 giây). Khi dịch vụ mô hình chậm, máy chủ tự dừng lượt
+ * hỏi ở giây thứ 80 — trang luôn nhận được câu trả lời hoặc câu báo lỗi kèm nút Gửi lại, không báo lỗi hệ thống trong
+ * khi câu trả lời vẫn đang về. Người hỏi vẫn bấm Dừng chờ được bất cứ lúc nào.
+ */
+const ASK_TIMEOUT_MS = 90_000;
 
 /** Bộ điều hợp HTTP của cổng hỏi đáp. */
 export const chatHttpApi: ChatApi = {
@@ -27,6 +33,6 @@ export const chatHttpApi: ChatApi = {
   deleteSession: (id) => http.delete<void>('EP-11-16', sessionPath(id)),
   listMessages: (sessionId, page) =>
     http.getPage<ChatMessage>('EP-11-17', sessionPath(sessionId, '/messages'), { params: toPageParams({ ...page, sort: NEWEST_FIRST }) }),
-  ask: (sessionId, input) => http.post<AskResult>('EP-11-18', sessionPath(sessionId, '/messages'), input),
+  ask: (sessionId, input) => http.post<AskResult>('EP-11-18', sessionPath(sessionId, '/messages'), input, { timeout: ASK_TIMEOUT_MS }),
   rateMessage: (messageId, rating) => http.put<ChatMessage>('EP-11-19', apiPaths.tenant(`/ai/messages/${messageId}/rating`), { rating }),
 };

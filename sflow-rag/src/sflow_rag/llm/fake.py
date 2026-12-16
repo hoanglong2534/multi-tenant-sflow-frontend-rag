@@ -62,6 +62,8 @@ class FakeEmbeddingProvider:
         self.rejected = rejected
         self.calls = 0
         """Số lần đã gọi nhúng — kiểm thử dùng để biết có gọi dịch vụ hay không."""
+        self.last_deadline: float | None = None
+        """Mốc hạn của lần nhúng câu hỏi cuối."""
         self._planned_errors: list[Exception] = []
         self._lock = threading.Lock()
 
@@ -87,8 +89,10 @@ class FakeEmbeddingProvider:
         tokens = sum(len(text) for text in texts) // CHARS_PER_TOKEN
         return EmbeddingBatch(vectors=[fake_vector(text) for text in texts], input_tokens=tokens)
 
-    def embed_query(self, text: str) -> EmbeddingBatch:
-        """Véc-tơ của câu hỏi — cùng cách tính với đoạn tài liệu; lỗi đã cài thì ném lỗi đó."""
+    def embed_query(self, text: str, *, deadline: float | None = None) -> EmbeddingBatch:
+        """Véc-tơ của câu hỏi — cùng cách tính với đoạn tài liệu; lỗi đã cài thì ném lỗi đó. Bộ giả trả ngay nên chỉ
+        ghi lại `deadline`."""
+        self.last_deadline = deadline
         return self.embed_documents([text])
 
 
@@ -126,6 +130,8 @@ class FakeChatProvider:
         """Lời nhắc của lượt gọi cuối."""
         self.last_functions: FunctionOptions | None = None
         """Các hàm và vòng gọi hàm của lượt gọi cuối."""
+        self.last_deadline: float | None = None
+        """Mốc hạn của lượt gọi cuối."""
         self._planned: list[Exception | str | FunctionCall] = []
         self._lock = threading.Lock()
 
@@ -150,14 +156,21 @@ class FakeChatProvider:
             self._planned.extend(calls)
 
     def answer(
-        self, system: str, history: list[ChatTurn], prompt: str, functions: FunctionOptions | None = None
+        self,
+        system: str,
+        history: list[ChatTurn],
+        prompt: str,
+        functions: FunctionOptions | None = None,
+        *,
+        deadline: float | None = None,
     ) -> ChatReply:
         """Câu trả lời / yêu cầu gọi hàm / lỗi đã cài; không cài thì yêu cầu gọi hàm theo ý câu hỏi, tóm tắt kết quả
-        hàm, hoặc câu của đoạn gần câu hỏi nhất kèm dấu trích dẫn."""
+        hàm, hoặc câu của đoạn gần câu hỏi nhất kèm dấu trích dẫn. Bộ giả trả ngay nên chỉ ghi lại `deadline`."""
         with self._lock:
             self.calls += 1
             self.last_system, self.last_history, self.last_prompt = system, list(history), prompt
             self.last_functions = functions
+            self.last_deadline = deadline
             planned = self._planned.pop(0) if self._planned else None
         if isinstance(planned, Exception):
             raise planned

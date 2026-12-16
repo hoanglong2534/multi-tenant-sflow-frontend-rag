@@ -26,6 +26,10 @@ MASK_DOTS = "••••••••••••"
 TEST_TEXT = "Kiểm tra khoá dịch vụ mô hình ngôn ngữ"
 """Chữ ngắn nhúng thử khi kiểm khoá."""
 
+KEY_TEST_TIME_LIMIT_SECONDS = 25.0
+"""Một lần gửi thử khoá (kể cả thử lại khi dịch vụ quá tải) xong trong chừng này giây — kịp trước khi giao diện dừng
+chờ ở giây thứ 30."""
+
 API_KEY_FIELD = "apiKey"
 """Tên ô khoá trong lỗi từng ô."""
 
@@ -111,7 +115,7 @@ def test_key(
         return AiKeyTestResult(valid=False, latency_ms=None)
     started = time.monotonic()
     try:
-        embedder.embed_query(TEST_TEXT)
+        embedder.embed_query(TEST_TEXT, deadline=started + KEY_TEST_TIME_LIMIT_SECONDS)
     except LlmTemporaryError as error:
         _log_test(context, tenant, profile, embedder.model_id, started, usage_result_of(error))
         if error.rate_limited:
@@ -144,7 +148,7 @@ def _reject_refused_key(context: AppContext, tenant: TenantRuntime, profile: Acc
     embedder = context.models.build_unsaved(api_key).embedder
     started = time.monotonic()
     try:
-        embedder.embed_query(TEST_TEXT)
+        embedder.embed_query(TEST_TEXT, deadline=started + KEY_TEST_TIME_LIMIT_SECONDS)
     except LlmTemporaryError as error:
         _log_test(context, tenant, profile, embedder.model_id, started, usage_result_of(error))
         return

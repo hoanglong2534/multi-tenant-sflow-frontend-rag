@@ -61,6 +61,11 @@ MAX_FUNCTION_ROUNDS = 2
 MAX_CALLS_PER_ROUND = 2
 """Số hàm chạy tối đa trong một vòng — mô hình xin nhiều hơn thì phần thừa bị bỏ."""
 
+ANSWER_TIME_LIMIT_SECONDS = 80.0
+"""Một lượt hỏi gọi dịch vụ mô hình (nhúng, trả lời, các vòng gọi hàm, kể cả thử lại) trong tối đa chừng này giây tính
+từ lúc nhận câu hỏi; quá thì báo dịch vụ không phản hồi. Giao diện chờ lâu hơn một chút (90 giây) để luôn nhận được
+câu trả lời hoặc câu báo lỗi, và cả hai dưới trần 100 giây mà Cloudflare cắt yêu cầu."""
+
 REJECTED_WHILE_ANSWERING = "Dịch vụ mô hình ngôn ngữ từ chối khoá riêng khi trả lời câu hỏi của trợ lý"
 """Nội dung nhật ký hoạt động khi khoá riêng bị từ chối lúc trả lời."""
 
@@ -91,6 +96,8 @@ class _Turn:
     lookup: TicketLookup
     reservation: quota.Reservation | None
     """Lượt đã giữ chỗ khi dùng khoá nền tảng; `None` khi doanh nghiệp dùng khoá riêng."""
+    deadline: float
+    """Mốc `time.monotonic()` mọi lần gọi dịch vụ mô hình của lượt hỏi phải xong trước."""
     usage: list[UsageLog] = field(default_factory=list)
     """Nhật ký các lượt gọi dịch vụ mô hình chưa ghi — ghi cùng câu trả lời, hoặc ngay khi dịch vụ lỗi."""
 
@@ -120,6 +127,7 @@ def ask(
             đang soạn · 429 hết lượt tháng hoặc nền tảng hết lượt chung trong ngày · 503 dịch vụ mô hình không phản hồi
             (câu hỏi vẫn được lưu).
     """
+    deadline = time.monotonic() + ANSWER_TIME_LIMIT_SECONDS
     language = Language(call.language)
     question_text = body.question.strip()
     if not QUESTION_MIN_CHARS <= len(question_text) <= QUESTION_MAX_CHARS:
@@ -143,7 +151,7 @@ def ask(
     try:
         models = context.models.resolve(tenant.tenant_code)
         lookup = TicketLookup(context.ticket, call, profile, language)
-        turn = _Turn(context, tenant, profile, language, asked, earlier, models, lookup, reservation)
+        turn = _Turn(context, tenant, profile, language, asked, earlier, models, lookup, reservation, deadline)
         answer = _answer(turn)
     except (LlmTemporaryError, LlmPermanentError) as error:
         quota.release(context, tenant, reservation)
@@ -294,7 +302,7 @@ def _retrieve(turn: _Turn, search_text: str) -> RetrievalResult:
     embedder = turn.models.embedder
     started = time.monotonic()
     try:
-        embedded = retriever.embed_question(search_text, embedder)
+        embedded = retriever.embed_question(search_text, embedder, turn.deadline)
     except (LlmTemporaryError, LlmPermanentError) as error:
         _count_call(turn)
         _log(turn, "QUERY_EMBEDDING", embedder.model_id, 0, 0, started, usage_result_of(error))
@@ -312,7 +320,8 @@ def _call_model(turn: _Turn, chunks: list[AuthorizedChunk], functions: FunctionO
     prompt = build_prompt(turn.question.content, chunks)
     started = time.monotonic()
     try:
-        reply = chat_model.answer(SYSTEM_INSTRUCTION, build_history(turn.earlier.messages), prompt, functions)
+        history = build_history(turn.earlier.messages)
+        reply = chat_model.answer(SYSTEM_INSTRUCTION, history, prompt, functions, deadline=turn.deadline)
     except (LlmTemporaryError, LlmPermanentError) as error:
         _count_call(turn)
         _log(turn, "CHAT_ANSWER", chat_model.model_id, 0, 0, started, usage_result_of(error))

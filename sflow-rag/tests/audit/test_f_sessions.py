@@ -53,11 +53,17 @@ class _DeletingChat(FakeChatProvider):
         )
 
     def answer(
-        self, system: str, history: list[ChatTurn], prompt: str, functions: FunctionOptions | None = None
+        self,
+        system: str,
+        history: list[ChatTurn],
+        prompt: str,
+        functions: FunctionOptions | None = None,
+        *,
+        deadline: float | None = None,
     ) -> ChatReply:
         self.deleter.start()
         self.deleter.join(timeout=DELETE_HEAD_START_SECONDS)
-        return super().answer(system, history, prompt, functions)
+        return super().answer(system, history, prompt, functions, deadline=deadline)
 
 
 DELETE_HEAD_START_SECONDS = 1.0
