@@ -48,6 +48,18 @@ class RetrievalResult:
         return bool(self.chunks)
 
 
+@dataclass(frozen=True)
+class EmbeddedQuestion:
+    """Câu hỏi đã nhúng, chờ tìm đoạn trong CSDL."""
+
+    text: str
+    """Câu dùng để tìm — cũng dùng cho phần tìm theo từ khoá."""
+    vector: list[float]
+    """Véc-tơ của câu."""
+    tokens: int
+    """Số token của lượt nhúng — để ghi mức dùng."""
+
+
 class Retriever:
     """Bộ truy xuất dùng chung cả tiến trình; mọi thứ của một câu hỏi truyền qua tham số.
 
@@ -69,18 +81,32 @@ class Retriever:
         embedder: EmbeddingProvider | None = None,
     ) -> RetrievalResult:
         """Đoạn có căn cứ cho câu hỏi trên CSDL của doanh nghiệp người hỏi; `embedder` bỏ trống thì dùng khoá nền
-        tảng.
+        tảng. Giữ kết nối suốt lúc nhúng — chỗ phải chờ dịch vụ mô hình lâu (hỏi trợ lý) thì gọi riêng
+        `embed_question` rồi mới lấy kết nối cho `find`.
 
         Raises:
             LlmTemporaryError: dịch vụ nhúng tạm không phục vụ được.
             LlmPermanentError: dịch vụ nhúng từ chối yêu cầu.
         """
-        settings = self._settings
+        return self.find(connection, profile, self.embed_question(question, embedder))
+
+    def embed_question(self, question: str, embedder: EmbeddingProvider | None = None) -> EmbeddedQuestion:
+        """Nhúng câu hỏi — chỉ gọi dịch vụ mô hình, không cần CSDL; `embedder` bỏ trống thì dùng khoá nền tảng.
+
+        Raises:
+            LlmTemporaryError: dịch vụ nhúng tạm không phục vụ được.
+            LlmPermanentError: dịch vụ nhúng từ chối yêu cầu.
+        """
         embedded = (embedder or self._embedder).embed_query(question)
+        return EmbeddedQuestion(text=question, vector=embedded.vectors[0], tokens=embedded.input_tokens)
+
+    def find(self, connection: TenantConnection, profile: AccessProfile, question: EmbeddedQuestion) -> RetrievalResult:
+        """Đoạn có căn cứ cho câu hỏi đã nhúng, trong phạm vi đọc của người hỏi — chỉ đọc CSDL."""
+        settings = self._settings
         query = VectorQuery(
-            vector=embedded.vectors[0],
+            vector=question.vector,
             index_version=self.index_version,
-            text=question,
+            text=question.text,
             limit=settings.top_k,
             candidates=settings.candidates,
             hybrid=settings.hybrid,
@@ -92,7 +118,7 @@ class Retriever:
             chunks=found if is_grounded else [],
             best_similarity=best,
             threshold=settings.min_similarity,
-            query_tokens=embedded.input_tokens,
+            query_tokens=question.tokens,
         )
 
     def nearest_per_document(

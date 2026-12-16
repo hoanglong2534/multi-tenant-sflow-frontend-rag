@@ -8,25 +8,30 @@ Danh tính và quyền của người hỏi luôn lấy từ mã thông báo, kh
 cho người dùng gửi lại; khi đó lượt đã giữ chỗ được hoàn. Không có đoạn nào đạt ngưỡng có căn cứ thì mô hình vẫn được
 gọi (không kèm đoạn nào) để nó quyết có gọi hàm tra cứu đơn không.
 
+Lượt hỏi chỉ mượn kết nối CSDL lúc đọc, ghi rồi trả ngay: ghi câu hỏi, tìm đoạn, ghi câu trả lời kèm nhật ký lượt gọi.
+Lúc chờ dịch vụ mô hình hay hàm tra cứu đơn thì không giữ kết nối nào — bể kết nối mỗi doanh nghiệp nhỏ, giữ suốt lúc
+chờ thì vài người hỏi cùng lúc làm mọi thao tác khác của doanh nghiệp hết kết nối. Phiên bị xoá trong lúc mô hình đang
+soạn thì lượt hỏi báo không tìm thấy; lượt gọi đã tốn vẫn có trong nhật ký mức dùng.
+
 Doanh nghiệp có khoá riêng thì cả nhúng câu hỏi lẫn trả lời đều dùng khoá riêng; khoá riêng bị dịch vụ từ chối thì báo
 "dịch vụ không phản hồi" và ghi nhật ký hoạt động cho người quản trị — không lùi về khoá nền tảng.
 """
 
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from sflow_rag.chat import quota, repository
 from sflow_rag.chat.action_request import ACTION_REFUSALS, is_action_request
 from sflow_rag.chat.greeting import is_greeting
 from sflow_rag.chat.prompt import HISTORY_MESSAGES, SYSTEM_INSTRUCTION, build_history, build_prompt, retrieval_text
-from sflow_rag.chat.repository import MessageRecord, NewMessage, SessionRecord
+from sflow_rag.chat.repository import MessageRecord, NewMessage, SessionLock, SessionRecord
 from sflow_rag.chat.sanitizer import sanitize_answer
 from sflow_rag.chat.schemas import AnswerKind, AskInput, AskResult, SenderType
 from sflow_rag.chat.service import own_session
 from sflow_rag.chat.snapshot import build_sources, to_message
 from sflow_rag.clients.http import CallContext
 from sflow_rag.clients.schemas import AccessProfile, TenantRuntime
-from sflow_rag.common.errors import AppError
+from sflow_rag.common.errors import AppError, not_found
 from sflow_rag.common.messages import Language, render_message
 from sflow_rag.context import AppContext
 from sflow_rag.llm.chat import ChatReply, FunctionOptions, FunctionRound
@@ -60,21 +65,34 @@ REJECTED_WHILE_ANSWERING = "Dịch vụ mô hình ngôn ngữ từ chối khoá 
 """Nội dung nhật ký hoạt động khi khoá riêng bị từ chối lúc trả lời."""
 
 
+@dataclass(frozen=True)
+class _Earlier:
+    """Phần trước của phiên, đọc ngay lúc ghi câu hỏi — các bước sau không phải mượn kết nối để đọc lại."""
+
+    previous_question: str | None
+    """Câu hỏi liền trước — để hiểu câu nối tiếp kiểu "còn … thì sao"."""
+    messages: list[tuple[str, str]]
+    """Các tin gần nhất `(người gửi, nội dung)` đưa cho mô hình làm ngữ cảnh."""
+
+
 @dataclass
 class _Turn:
-    """Những gì một lượt hỏi cần mang theo qua các bước."""
+    """Những gì một lượt hỏi cần mang theo qua các bước. Không mang kết nối CSDL — bước nào cần thì mượn rồi trả."""
 
     context: AppContext
-    connection: TenantConnection
+    tenant: TenantRuntime
     profile: AccessProfile
     language: Language
-    session: SessionRecord
     question: MessageRecord
+    """Câu hỏi đã ghi."""
+    earlier: _Earlier
     models: ModelSet
     """Bộ nhúng, mô hình trả lời và nguồn khoá doanh nghiệp đang dùng."""
     lookup: TicketLookup
     reservation: quota.Reservation | None
     """Lượt đã giữ chỗ khi dùng khoá nền tảng; `None` khi doanh nghiệp dùng khoá riêng."""
+    usage: list[UsageLog] = field(default_factory=list)
+    """Nhật ký các lượt gọi dịch vụ mô hình chưa ghi — ghi cùng câu trả lời, hoặc ngay khi dịch vụ lỗi."""
 
 
 @dataclass
@@ -98,8 +116,9 @@ def ask(
     """Hỏi trợ lý trong một phiên của người gọi; trả câu hỏi đã ghi và câu trả lời.
 
     Raises:
-        AppError: 400 câu hỏi ngoài 3–2.000 ký tự · 404 phiên không phải của người gọi · 429 hết lượt tháng hoặc nền
-            tảng hết lượt chung trong ngày · 503 dịch vụ mô hình không phản hồi (câu hỏi vẫn được lưu).
+        AppError: 400 câu hỏi ngoài 3–2.000 ký tự · 404 phiên không phải của người gọi, hoặc bị xoá trong lúc mô hình
+            đang soạn · 429 hết lượt tháng hoặc nền tảng hết lượt chung trong ngày · 503 dịch vụ mô hình không phản hồi
+            (câu hỏi vẫn được lưu).
     """
     language = Language(call.language)
     question_text = body.question.strip()
@@ -116,28 +135,33 @@ def ask(
         reservation = quota.reserve(context, tenant, mode)
         try:
             asked = _save_question(connection, session, question_text)
+            earlier = _read_earlier(connection, asked)
             connection.commit()
-            # Giao dịch trả lời giữ lại khoá phiên ngay từ đầu: người dùng xoá phiên lúc mô hình đang soạn thì lệnh xoá
-            # chờ câu trả lời ghi xong — không khoá chéo với nhật ký lượt gọi gắn vào câu hỏi; phiên đã bị xoá → 404
-            own_session(connection, session.id, profile.user_id)
-            models = context.models.resolve(tenant.tenant_code)
-            lookup = TicketLookup(context.ticket, call, profile, language)
-            turn = _Turn(context, connection, profile, language, session, asked, models, lookup, reservation)
-            answer = _answer(turn)
-        except (LlmTemporaryError, LlmPermanentError) as error:
-            quota.release(context, tenant, reservation)
-            if isinstance(error, LlmPermanentError) and mode is KeySource.TENANT_KEY:
-                context.audit.key_rejected_in_use(tenant.tenant_code, REJECTED_WHILE_ANSWERING)
-            daily_limit = quota.service_daily_limit_error(context, mode, error)
-            if daily_limit is not None:
-                raise daily_limit from error
-            raise AppError(503, "MSG-57") from error
         except Exception:
             quota.release(context, tenant, reservation)
             raise
-        finally:
-            quota.return_unused_daily_calls(context, reservation)
-        return AskResult(question=to_message(asked), answer=to_message(answer))
+    try:
+        models = context.models.resolve(tenant.tenant_code)
+        lookup = TicketLookup(context.ticket, call, profile, language)
+        turn = _Turn(context, tenant, profile, language, asked, earlier, models, lookup, reservation)
+        answer = _answer(turn)
+    except (LlmTemporaryError, LlmPermanentError) as error:
+        quota.release(context, tenant, reservation)
+        if isinstance(error, LlmPermanentError) and mode is KeySource.TENANT_KEY:
+            context.audit.key_rejected_in_use(tenant.tenant_code, REJECTED_WHILE_ANSWERING)
+        daily_limit = quota.service_daily_limit_error(context, mode, error)
+        if daily_limit is not None:
+            raise daily_limit from error
+        raise AppError(503, "MSG-57") from error
+    except Exception:
+        quota.release(context, tenant, reservation)
+        raise
+    finally:
+        quota.return_unused_daily_calls(context, reservation)
+    if answer is None:
+        # Phiên bị xoá (hoặc câu hỏi được gửi lại) trong lúc mô hình đang soạn: lượt gọi đã tốn nên không hoàn lượt
+        raise not_found()
+    return AskResult(question=to_message(asked), answer=to_message(answer))
 
 
 def _drop_unanswered(connection: TenantConnection, session_id: int, message_id: int | None) -> None:
@@ -156,7 +180,7 @@ def _greet(connection: TenantConnection, session: SessionRecord, question: str, 
     """Câu chào, cảm ơn: trả câu cố định, không gọi mô hình, không tính lượt."""
     asked = _save_question(connection, session, question)
     content = render_message("MSG-124", language)
-    answer = _save_fixed_reply(connection, asked, content, AnswerKind.GREETING, "MSG-124")
+    answer = repository.insert_message(connection, _fixed_reply(asked, content, AnswerKind.GREETING, "MSG-124"))
     return AskResult(question=to_message(asked), answer=to_message(answer))
 
 
@@ -165,17 +189,15 @@ def _refuse_action(
 ) -> AskResult:
     """Câu nhờ làm thay: trả lời giải thích trợ lý chỉ tra cứu, không gọi mô hình, không tính lượt."""
     asked = _save_question(connection, session, question)
-    answer = _save_fixed_reply(connection, asked, ACTION_REFUSALS[language], AnswerKind.REFUSED)
+    answer = repository.insert_message(connection, _fixed_reply(asked, ACTION_REFUSALS[language], AnswerKind.REFUSED))
     return AskResult(question=to_message(asked), answer=to_message(answer))
 
 
-def _save_fixed_reply(
-    connection: TenantConnection, question: MessageRecord, content: str, kind: str, code: str | None = None
-) -> MessageRecord:
-    """Ghi một câu trả lời cố định của trợ lý (không gọi mô hình) ngay dưới câu hỏi.
+def _fixed_reply(question: MessageRecord, content: str, kind: str, code: str | None = None) -> NewMessage:
+    """Câu trả lời cố định của trợ lý (không qua mô hình) ngay dưới câu hỏi.
 
     `code` là mã câu báo khi nội dung là câu báo dựng sẵn — giao diện hiện lại đúng ngôn ngữ của người xem."""
-    reply = NewMessage(
+    return NewMessage(
         session_id=question.session_id,
         sender_type=SenderType.ASSISTANT,
         content=content,
@@ -183,7 +205,6 @@ def _save_fixed_reply(
         message_code=code,
         reply_to_message_id=question.id,
     )
-    return repository.insert_message(connection, reply)
 
 
 def _save_question(connection: TenantConnection, session: SessionRecord, question: str) -> MessageRecord:
@@ -195,6 +216,12 @@ def _save_question(connection: TenantConnection, session: SessionRecord, questio
     return asked
 
 
+def _read_earlier(connection: TenantConnection, question: MessageRecord) -> _Earlier:
+    previous = repository.previous_question(connection, question.session_id, question.id)
+    messages = repository.messages_before(connection, question.session_id, question.id, HISTORY_MESSAGES)
+    return _Earlier(previous, messages)
+
+
 def _title_from(question: str) -> str:
     one_line = " ".join(question.split())
     if len(one_line) <= TITLE_MAX_CHARS:
@@ -202,38 +229,36 @@ def _title_from(question: str) -> str:
     return one_line[: TITLE_MAX_CHARS - 1].rstrip() + "…"
 
 
-def _answer(turn: _Turn) -> MessageRecord:
-    """Truy xuất rồi trả lời; trả câu trả lời đã ghi. Mô hình luôn được gọi nên lượt đã giữ chỗ luôn bị tính."""
-    previous = repository.previous_question(turn.connection, turn.session.id, turn.question.id)
-    search_text = retrieval_text(turn.question.content, previous)
+def _answer(turn: _Turn) -> MessageRecord | None:
+    """Truy xuất rồi trả lời; trả câu trả lời đã ghi, `None` khi phiên hay câu hỏi bị xoá trong lúc mô hình đang soạn.
+    Mô hình luôn được gọi nên lượt đã giữ chỗ luôn bị tính."""
+    question = turn.question.content
+    search_text = retrieval_text(question, turn.earlier.previous_question)
     result = _retrieve(turn, search_text)
-    if not result.grounded and search_text != turn.question.content:
+    if not result.grounded and search_text != question:
         # Câu nối tiếp được ghép với câu trước để hiểu "còn … thì sao"; câu trước không liên quan (ví dụ "1 + 1 bằng
         # mấy") thì phần ghép làm loãng câu hỏi — tìm lại bằng chính câu hỏi này
-        result = _retrieve(turn, turn.question.content)
+        result = _retrieve(turn, question)
     chunks = result.chunks if result.grounded else []
     conversation = _converse(turn, chunks)
     aligned = align_citations(sanitize_answer(conversation.text), [chunk.content for chunk in chunks])
     checked = check_citations(aligned, len(chunks))
     function = next((outcome.function for outcome in conversation.outcomes if outcome.function is not None), None)
     if checked.text.strip() == "" or (function is None and not checked.has_citation):
-        return _save_refusal(turn)
+        return _save_reply(turn, _refusal(turn))
     cited = [chunks[number - 1] for number in checked.cited]
     answer_kind = AnswerKind.SOURCED if function is None else AnswerKind.TICKET_LOOKUP
-    answer = repository.insert_message(
-        turn.connection,
-        NewMessage(
-            session_id=turn.session.id,
-            sender_type=SenderType.ASSISTANT,
-            content=checked.text,
-            sources=[source.model_dump(mode="json") for source in build_sources(cited, checked.text)],
-            answer_kind=answer_kind,
-            reply_to_message_id=turn.question.id,
-            function_called=None if function is None else function.value,
-            ticket_refs=_ticket_refs(checked.text, conversation.outcomes),
-        ),
+    reply = NewMessage(
+        session_id=turn.question.session_id,
+        sender_type=SenderType.ASSISTANT,
+        content=checked.text,
+        sources=[source.model_dump(mode="json") for source in build_sources(cited, checked.text)],
+        answer_kind=answer_kind,
+        reply_to_message_id=turn.question.id,
+        function_called=None if function is None else function.value,
+        ticket_refs=_ticket_refs(checked.text, conversation.outcomes),
     )
-    return answer
+    return _save_reply(turn, reply)
 
 
 def _converse(turn: _Turn, chunks: list[AuthorizedChunk]) -> _Conversation:
@@ -263,43 +288,77 @@ def _ticket_refs(text: str, outcomes: list[ToolOutcome]) -> list[dict[str, objec
 
 
 def _retrieve(turn: _Turn, search_text: str) -> RetrievalResult:
-    """Truy xuất theo phạm vi đọc của người hỏi; ghi nhật ký lượt nhúng câu hỏi (kể cả khi lỗi)."""
+    """Truy xuất theo phạm vi đọc của người hỏi: nhúng câu khi chưa giữ kết nối, xong mới mượn kết nối để tìm đoạn;
+    ghi nhật ký lượt nhúng (kể cả khi lỗi)."""
+    retriever = turn.context.retriever
     embedder = turn.models.embedder
     started = time.monotonic()
     try:
-        result = turn.context.retriever.retrieve(turn.connection, turn.profile, search_text, embedder)
+        embedded = retriever.embed_question(search_text, embedder)
     except (LlmTemporaryError, LlmPermanentError) as error:
         _count_call(turn)
         _log(turn, "QUERY_EMBEDDING", embedder.model_id, 0, 0, started, usage_result_of(error))
-        turn.connection.commit()
+        _save_usage(turn)
         raise
     _count_call(turn)
-    _log(turn, "QUERY_EMBEDDING", embedder.model_id, result.query_tokens, 0, started, "SUCCESS")
-    return result
+    _log(turn, "QUERY_EMBEDDING", embedder.model_id, embedded.tokens, 0, started, "SUCCESS")
+    with turn.context.pools.connection(turn.tenant) as connection:
+        return retriever.find(connection, turn.profile, embedded)
 
 
 def _call_model(turn: _Turn, chunks: list[AuthorizedChunk], functions: FunctionOptions) -> ChatReply:
     """Một lượt mô hình trên các đoạn đã kiểm quyền, kèm bốn hàm tra cứu đơn; ghi nhật ký lượt gọi (kể cả khi lỗi)."""
     chat_model = turn.models.chat_model
-    messages = repository.messages_before(turn.connection, turn.session.id, turn.question.id, HISTORY_MESSAGES)
     prompt = build_prompt(turn.question.content, chunks)
     started = time.monotonic()
     try:
-        reply = chat_model.answer(SYSTEM_INSTRUCTION, build_history(messages), prompt, functions)
+        reply = chat_model.answer(SYSTEM_INSTRUCTION, build_history(turn.earlier.messages), prompt, functions)
     except (LlmTemporaryError, LlmPermanentError) as error:
         _count_call(turn)
         _log(turn, "CHAT_ANSWER", chat_model.model_id, 0, 0, started, usage_result_of(error))
-        turn.connection.commit()
+        _save_usage(turn)
         raise
     _count_call(turn)
     _log(turn, "CHAT_ANSWER", chat_model.model_id, reply.input_tokens, reply.output_tokens, started, "SUCCESS")
     return reply
 
 
-def _save_refusal(turn: _Turn) -> MessageRecord:
+def _refusal(turn: _Turn) -> NewMessage:
     """Lời từ chối thống nhất — một câu cho cả "không có tài liệu" lẫn "không được đọc tài liệu"."""
     content = render_message("MSG-123", turn.language)
-    return _save_fixed_reply(turn.connection, turn.question, content, AnswerKind.REFUSED, "MSG-123")
+    return _fixed_reply(turn.question, content, AnswerKind.REFUSED, "MSG-123")
+
+
+def _save_reply(turn: _Turn, reply: NewMessage) -> MessageRecord | None:
+    """Ghi câu trả lời cùng nhật ký các lượt gọi trong một giao dịch; `None` khi phiên hay câu hỏi đã bị xoá trong lúc
+    chờ mô hình — khi đó vẫn ghi nhật ký (không gắn câu hỏi), vì lượt gọi đã tốn."""
+    with turn.context.pools.connection(turn.tenant) as connection:
+        question_kept = _hold_question(connection, turn.question)
+        _write_usage(connection, turn, question_kept)
+        if not question_kept:
+            return None
+        return repository.insert_message(connection, reply)
+
+
+def _save_usage(turn: _Turn) -> None:
+    """Ghi ngay nhật ký các lượt gọi đã có — dùng khi dịch vụ mô hình lỗi, trước khi báo lỗi cho người hỏi."""
+    with turn.context.pools.connection(turn.tenant) as connection:
+        _write_usage(connection, turn, _hold_question(connection, turn.question))
+
+
+def _hold_question(connection: TenantConnection, question: MessageRecord) -> bool:
+    """Khoá phiên rồi khoá câu hỏi tới hết giao dịch — cùng thứ tự với lệnh xoá phiên nên hai bên không khoá chéo;
+    `False` khi phiên hay câu hỏi đã bị xoá (người dùng xoá phiên, hoặc gửi lại câu hỏi, lúc mô hình đang soạn)."""
+    if repository.lock_session(connection, question.session_id, SessionLock.SHARE) is None:
+        return False
+    return repository.lock_message(connection, question.id)
+
+
+def _write_usage(connection: TenantConnection, turn: _Turn, question_kept: bool) -> None:
+    """Ghi nhật ký các lượt gọi chưa ghi; câu hỏi đã bị xoá thì ghi không gắn câu hỏi — như khi xoá phiên về sau."""
+    for log in turn.usage:
+        record_usage(connection, log if question_kept else replace(log, chat_message_id=None))
+    turn.usage.clear()
 
 
 def _count_call(turn: _Turn) -> None:
@@ -311,8 +370,8 @@ def _count_call(turn: _Turn) -> None:
 def _log(
     turn: _Turn, operation: str, model: str, input_tokens: int, output_tokens: int, started: float, result: str
 ) -> None:
-    record_usage(
-        turn.connection,
+    """Thêm một lượt gọi vào nhật ký chờ ghi của lượt hỏi."""
+    turn.usage.append(
         UsageLog(
             operation=operation,
             model=model,
@@ -323,5 +382,5 @@ def _log(
             output_tokens=output_tokens,
             latency_ms=elapsed_ms(started),
             result=result,
-        ),
+        )
     )

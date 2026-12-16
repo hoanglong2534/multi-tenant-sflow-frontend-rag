@@ -68,7 +68,8 @@ def test_f03_xoa_phien_khi_cau_tra_loi_dang_soan_khong_loi_500_khong_mo_coi(
     kit: Kit, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Phiên bị xoá trong lúc mô hình đang soạn: lượt hỏi trả 200 (xoá chờ câu trả lời ghi xong) hoặc 404 như phiên
-    không còn — không bao giờ 500; xoá xong thì không còn tin nhắn mồ côi nào của phiên."""
+    không còn — không bao giờ 500; xoá xong thì không còn tin nhắn mồ côi nào của phiên, lượt gọi mô hình đã tốn vẫn có
+    trong nhật ký mức dùng."""
     session_id = _new_session(kit)
     chat = _DeletingChat(kit, session_id)
     monkeypatch.setattr(kit.context.models, "resolve", resolver_with(kit, chat))
@@ -78,6 +79,7 @@ def test_f03_xoa_phien_khi_cau_tra_loi_dang_soan_khong_loi_500_khong_mo_coi(
     assert status_code in (200, 404), body
     assert kit.rows("SELECT COUNT(*) FROM chat_messages WHERE session_id = %s", (session_id,))[0][0] == 0
     assert kit.rows("SELECT COUNT(*) FROM chat_sessions WHERE id = %s", (session_id,))[0][0] == 0
+    assert kit.rows("SELECT COUNT(*) FROM llm_usage_logs WHERE operation = 'CHAT_ANSWER'")[0][0] == 1
 
 
 def test_f01_tieu_de_tu_cau_hoi_dai_duoc_cat_gon_co_dau_ba_cham(kit: Kit) -> None:
