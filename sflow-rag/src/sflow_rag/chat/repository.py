@@ -277,6 +277,13 @@ def find_message(connection: TenantConnection, message_id: int) -> MessageRecord
         return cursor.execute(sql_text, (message_id,)).fetchone()
 
 
+def lock_message(connection: TenantConnection, message_id: int) -> bool:
+    """Giữ khoá chia sẻ trên một tin nhắn tới hết giao dịch, để tin không bị xoá trong lúc ghi câu trả lời hay nhật ký
+    gắn vào nó; `False` khi tin đã bị xoá. Khoá dòng phiên trước khi gọi hàm này — cùng thứ tự với lệnh xoá phiên."""
+    row = connection.execute("SELECT id FROM chat_messages WHERE id = %s FOR KEY SHARE", (message_id,)).fetchone()
+    return row is not None
+
+
 def has_answer(connection: TenantConnection, question_id: int) -> bool:
     """Câu hỏi đã có câu trả lời chưa."""
     sql_text = "SELECT COUNT(*) FROM chat_messages WHERE reply_to_message_id = %s"

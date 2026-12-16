@@ -1,13 +1,16 @@
 """Bóc chữ bảng tính bằng openpyxl: mỗi trang tính mở một mục mang tên trang tính, dòng có chữ đầu tiên là tiêu đề
 cột, mỗi dòng sau thành "Cột: giá trị; …" kèm số dòng như Excel hiện. Ô công thức lấy giá trị đã tính lưu trong tệp.
+Trang tính bị ẩn bỏ qua cả lúc đếm dòng khi tải lên lẫn lúc đọc: người mở tệp không thấy trang đó, nên trợ lý không được
+trả lời hay trích dẫn từ nó.
 """
 
+import posixpath
 import re
 from collections.abc import Iterator
 from datetime import date, datetime, time
 from io import BytesIO
 from typing import IO
-from xml.etree.ElementTree import Element, iterparse
+from xml.etree.ElementTree import Element, fromstring, iterparse
 from zipfile import ZipFile
 
 from openpyxl import load_workbook
@@ -39,6 +42,21 @@ SHEET_DATA_TAG = SPREADSHEET_NS + "sheetData"
 VALUE_TAGS = (SPREADSHEET_NS + "v", SPREADSHEET_NS + "t")
 """Thẻ chứa giá trị ô: giá trị số, công thức đã tính, chỉ số chuỗi dùng chung, hoặc chữ viết thẳng trong ô."""
 
+WORKBOOK_PART = "xl/workbook.xml"
+"""Tệp XML khai danh sách trang tính (tên, trạng thái ẩn hay hiện) của gói bảng tính."""
+
+WORKBOOK_RELS_PART = "xl/_rels/workbook.xml.rels"
+"""Tệp XML nối mỗi trang tính khai trong `WORKBOOK_PART` với tệp XML chứa dữ liệu của trang đó."""
+
+SHEET_TAG = SPREADSHEET_NS + "sheet"
+SHEET_RELATION_ID = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}id"
+"""Thuộc tính của thẻ trang tính trỏ tới dòng nối của nó."""
+
+RELATIONSHIP_TAG = "{http://schemas.openxmlformats.org/package/2006/relationships}Relationship"
+
+VISIBLE = "visible"
+"""Trạng thái trang tính đang hiện; `hidden` (bỏ ẩn được trong Excel) và `veryHidden` (chỉ bỏ ẩn bằng macro) là ẩn."""
+
 
 class SheetRowsExceededError(Exception):
     """Bảng tính có quá nhiều dòng kể cả dòng trống."""
@@ -49,7 +67,8 @@ def count_xlsx_data_rows(content: bytes) -> int:
 
     Quét thẳng XML thay vì mở bằng openpyxl: openpyxl dựng đối tượng cho từng ô kể cả ô trống, bảng kẻ khung sẵn hàng
     trăm nghìn dòng mất hàng chục giây. Dòng có ô mang giá trị là dòng dữ liệu; ô chuỗi dùng chung chỉ có chỉ số nên
-    chuỗi rỗng cũng được đếm — con số có thể lớn hơn số dòng có chữ một chút, chỉ chặn sớm hơn, không bỏ lọt.
+    chuỗi rỗng cũng được đếm — con số có thể lớn hơn số dòng có chữ một chút, chỉ chặn sớm hơn, không bỏ lọt. Trang tính
+    bị ẩn không đếm — khớp với phần được đọc.
 
     Raises:
         SheetRowsExceededError: tổng số dòng kể cả dòng trống vượt trần.
@@ -57,14 +76,36 @@ def count_xlsx_data_rows(content: bytes) -> int:
     data_rows = 0
     raw_rows = 0
     with ZipFile(BytesIO(content)) as package:
+        hidden = _hidden_sheet_parts(package)
         for name in package.namelist():
-            if not SHEET_PART.fullmatch(name):
+            if not SHEET_PART.fullmatch(name) or name in hidden:
                 continue
             with package.open(name) as sheet_xml:
                 sheet_raw, sheet_valued = _scan_sheet(sheet_xml, MAX_XLSX_RAW_ROWS - raw_rows)
             raw_rows += sheet_raw
             data_rows += max(sheet_valued - 1, 0)
     return data_rows
+
+
+def _hidden_sheet_parts(package: ZipFile) -> set[str]:
+    """Tên tệp XML trong gói của các trang tính bị ẩn. Gói thiếu phần khai trang tính thì coi như không trang nào ẩn —
+    chỉ đếm dư, không bỏ lọt."""
+    names = set(package.namelist())
+    if WORKBOOK_PART not in names or WORKBOOK_RELS_PART not in names:
+        return set()
+    # Hai tệp khai báo chỉ vài KB nên đọc trọn; cùng bộ phân tích an toàn như phần quét trang tính bên dưới
+    workbook = fromstring(package.read(WORKBOOK_PART))  # noqa: S314
+    relations = fromstring(package.read(WORKBOOK_RELS_PART))  # noqa: S314
+    targets = {relation.get("Id"): relation.get("Target", "") for relation in relations.iter(RELATIONSHIP_TAG)}
+    hidden_ids = [sheet.get(SHEET_RELATION_ID) for sheet in workbook.iter(SHEET_TAG) if sheet.get("state") != VISIBLE]
+    return {_part_name(targets[relation_id]) for relation_id in hidden_ids if relation_id in targets}
+
+
+def _part_name(target: str) -> str:
+    """Tên tệp trong gói từ đường dẫn của dòng nối: đường bắt đầu bằng "/" tính từ gốc gói, còn lại tính từ `xl/`."""
+    if target.startswith("/"):
+        return target.lstrip("/")
+    return posixpath.normpath(posixpath.join("xl", target))
 
 
 def _scan_sheet(sheet_xml: IO[bytes], row_budget: int) -> tuple[int, int]:
@@ -94,12 +135,14 @@ def _scan_sheet(sheet_xml: IO[bytes], row_budget: int) -> tuple[int, int]:
 
 
 def read_xlsx(content: bytes) -> ExtractedDocument:
-    """Bóc mọi trang tính thành khối; quá trần số dòng dữ liệu thì báo tệp quá lớn."""
+    """Bóc mọi trang tính đang hiện thành khối; quá trần số dòng dữ liệu thì báo tệp quá lớn."""
     workbook = load_workbook(BytesIO(content), read_only=True, data_only=True)
     try:
         blocks: list[Block] = []
         data_rows = 0
         for sheet in workbook.worksheets:
+            if sheet.sheet_state != VISIBLE:
+                continue
             sheet_blocks = _sheet_blocks(sheet)
             data_rows += sum(1 for block in sheet_blocks if block.kind is BlockKind.ROW)
             blocks.extend(sheet_blocks)

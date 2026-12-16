@@ -18,7 +18,7 @@ from sflow_rag.llm.daily_cap import DailyCallCap
 from sflow_rag.llm.embedding import LlmPermanentError, LlmTemporaryError
 from sflow_rag.llm.fake import FakeChatProvider, FakeEmbeddingProvider
 from sflow_rag.main import create_app
-from sflow_rag.retrieval.retriever import RetrievalResult
+from sflow_rag.retrieval.retriever import EmbeddedQuestion, RetrievalResult
 from sflow_rag.storage.file_store import FileStore
 from tests.conftest import BuiltFiles
 from tests.db_server import DbServer
@@ -466,17 +466,17 @@ def test_cau_noi_tiep_sau_cau_khong_lien_quan_van_tim_dung_tai_lieu(
     follow_up = "Vậy nghỉ phép năm thì sao?"
     session_id = _new_session(client)
     _ask(client, session_id, previous)
-    real_retrieve = context.retriever.retrieve
+    real_find = context.retriever.find
     searched: list[str] = []
 
-    def retrieve(connection: Any, profile: Any, question: str, embedder: Any = None) -> RetrievalResult:
-        searched.append(question)
-        result = real_retrieve(connection, profile, question, embedder)
-        if previous in question:  # câu ghép: giả như bị loãng, không đạt ngưỡng
+    def find(connection: Any, profile: Any, question: EmbeddedQuestion) -> RetrievalResult:
+        searched.append(question.text)
+        result = real_find(connection, profile, question)
+        if previous in question.text:  # câu ghép: giả như bị loãng, không đạt ngưỡng
             return RetrievalResult([], 0.1, result.threshold, result.query_tokens)
         return result
 
-    monkeypatch.setattr(context.retriever, "retrieve", retrieve)
+    monkeypatch.setattr(context.retriever, "find", find)
     status_code, body = _ask(client, session_id, follow_up)
     assert status_code == 200, body
     assert searched == [f"{previous} {follow_up}", follow_up]
