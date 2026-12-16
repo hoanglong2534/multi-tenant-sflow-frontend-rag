@@ -113,20 +113,16 @@ def test_key(
     if embedder is None:
         context.audit.key_rejected_on_test(tenant.tenant_code, profile.user_id, ip_address)
         return AiKeyTestResult(valid=False, latency_ms=None)
-    started = time.monotonic()
     try:
-        embedder.embed_query(TEST_TEXT, deadline=started + KEY_TEST_TIME_LIMIT_SECONDS)
+        latency_ms = _send_test(context, tenant, profile, embedder)
     except LlmTemporaryError as error:
-        _log_test(context, tenant, profile, embedder.model_id, started, usage_result_of(error))
         if error.rate_limited:
             return _quota_exhausted_result(error)
         raise AppError(503, "MSG-57") from error
     except LlmPermanentError:
-        _log_test(context, tenant, profile, embedder.model_id, started, "FAILED")
         if not typed:
             context.audit.key_rejected_on_test(tenant.tenant_code, profile.user_id, ip_address)
         return AiKeyTestResult(valid=False, latency_ms=None)
-    latency_ms = _log_test(context, tenant, profile, embedder.model_id, started, "SUCCESS")
     return AiKeyTestResult(valid=True, latency_ms=latency_ms)
 
 
@@ -146,16 +142,29 @@ def _reject_refused_key(context: AppContext, tenant: TenantRuntime, profile: Acc
         AppError: 400 khi dịch vụ từ chối khoá.
     """
     embedder = context.models.build_unsaved(api_key).embedder
+    try:
+        _send_test(context, tenant, profile, embedder)
+    except LlmTemporaryError:
+        return  # chưa biết khoá đúng hay sai — vẫn cho lưu
+    except LlmPermanentError as error:
+        raise bad_request([FieldProblem(API_KEY_FIELD, "key_refused")]) from error
+
+
+def _send_test(context: AppContext, tenant: TenantRuntime, profile: AccessProfile, embedder: EmbeddingProvider) -> int:
+    """Gửi một lượt nhúng ngắn bằng khoá và ghi nhật ký mức dùng của lượt thử, kể cả khi lỗi; trả thời gian chờ, mili
+    giây. Lỗi của dịch vụ để người gọi quyết báo gì.
+
+    Raises:
+        LlmTemporaryError: dịch vụ tạm không trả lời (hết giờ, quá tải, hết hạn mức).
+        LlmPermanentError: dịch vụ từ chối khoá.
+    """
     started = time.monotonic()
     try:
         embedder.embed_query(TEST_TEXT, deadline=started + KEY_TEST_TIME_LIMIT_SECONDS)
-    except LlmTemporaryError as error:
+    except (LlmTemporaryError, LlmPermanentError) as error:
         _log_test(context, tenant, profile, embedder.model_id, started, usage_result_of(error))
-        return
-    except LlmPermanentError as error:
-        _log_test(context, tenant, profile, embedder.model_id, started, "FAILED")
-        raise bad_request([FieldProblem(API_KEY_FIELD, "key_refused")]) from error
-    _log_test(context, tenant, profile, embedder.model_id, started, "SUCCESS")
+        raise
+    return _log_test(context, tenant, profile, embedder.model_id, started, "SUCCESS")
 
 
 def _saved_embedder(context: AppContext, tenant: TenantRuntime) -> EmbeddingProvider | None:
