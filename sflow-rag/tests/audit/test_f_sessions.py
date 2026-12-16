@@ -32,12 +32,14 @@ def _ask(kit: Kit, session_id: int, question: str) -> tuple[int, dict[str, Any]]
 def test_f05_tim_theo_tu_khoa_xet_ca_cau_tra_loi(kit: Kit) -> None:
     """Từ khoá chỉ có trong câu trả lời của trợ lý vẫn tìm ra phiên — tiêu chí lịch sử hỏi đáp: "phiên có câu hỏi hoặc
     câu trả lời chứa từ đó"."""
+    policy = "Điều 3. Hoàn tạm ứng\nNgười nhận tạm ứng hoàn tiền chậm nhất vào ngày quyết toán cuối tháng.\n"
+    status_code, body = kit.upload_bytes("tam-ung.txt", policy.encode("utf-8"), {"docName": "Quy chế tạm ứng"})
+    assert status_code == 202, body
+    kit.drain()
     session_id = _new_session(kit)
-    chat = kit.context.chat_model
-    assert isinstance(chat, FakeChatProvider)
-    chat.reply_next("Theo quy định, khoản tạm ứng phải hoàn trước ngày quyết toán.")
-    status_code, body = _ask(kit, session_id, "Hỏi về việc hoàn tiền")
-    assert status_code == 200, body
+    status_code, asked = _ask(kit, session_id, "Hoàn tạm ứng chậm nhất khi nào?")
+    assert status_code == 200, asked
+    assert "quyết toán" in asked["data"]["answer"]["content"]
     status_code, found = kit.call("GET", SESSIONS, params={"q": "quyet toan"})
     assert status_code == 200, found
     assert [row["id"] for row in found["data"]] == [session_id]

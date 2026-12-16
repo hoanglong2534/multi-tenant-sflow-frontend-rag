@@ -145,8 +145,8 @@ def list_sessions(
     to_date: date | None,
     page: PageRequest,
 ) -> tuple[list[SessionSummary], int]:
-    """Một trang phiên của người dùng, cập nhật gần nhất trước, lọc theo từ khoá (tiêu đề hoặc câu hỏi, không phân biệt
-    dấu) và ngày cập nhật theo giờ Việt Nam; kèm tổng số phiên khớp."""
+    """Một trang phiên của người dùng, cập nhật gần nhất trước, lọc theo từ khoá (tiêu đề, câu hỏi hoặc câu trả lời,
+    không phân biệt dấu) và ngày cập nhật theo giờ Việt Nam; kèm tổng số phiên khớp."""
     where = """
         WHERE s.user_id = %(user_id)s
           AND (%(from_date)s::date IS NULL OR (s.updated_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date >= %(from_date)s)
@@ -154,8 +154,7 @@ def list_sessions(
           AND (%(pattern)s::text IS NULL
                OR lower(unaccent(coalesce(s.title, ''))) LIKE %(pattern)s
                OR EXISTS (SELECT 1 FROM chat_messages m
-                          WHERE m.session_id = s.id AND m.sender_type = 'USER'
-                            AND lower(unaccent(m.content)) LIKE %(pattern)s))
+                          WHERE m.session_id = s.id AND lower(unaccent(m.content)) LIKE %(pattern)s))
     """
     params: dict[str, object] = {
         "user_id": user_id,
