@@ -10,7 +10,8 @@ import pytest
 
 from sflow_rag.clients.http import UpstreamResponseError
 from tests.audit.conftest import Kit
-from tests.support import TEST_INTERNAL_TOKEN, bearer
+from tests.conftest import TEST_INTERNAL_TOKEN
+from tests.support import bearer
 
 pytestmark = pytest.mark.audit
 
@@ -113,29 +114,30 @@ def test_a07_nguoi_chi_duoc_hoi_tro_ly_khong_vao_duoc_diem_cuoi_quan_ly_kho(kit:
 # ------------------------------------------------------------------------------------------------------- A09
 
 
-def test_a09_platform_service_loi_thi_dong_an_toan_khong_lo_chi_tiet(kit: Kit) -> None:
+def test_a09_platform_service_loi_thi_dong_an_toan_khong_lo_chi_tiet(kit: Kit, monkeypatch: pytest.MonkeyPatch) -> None:
     """platform-service trả 500 khi đọc thông số chạy của doanh nghiệp: rag-service báo lỗi rõ ràng (không 200, không
     coi như gói có trợ lý), phản hồi không chứa dấu vết ngăn xếp hay địa chỉ nội bộ."""
     registry = kit.context.registry
 
     def broken(*_args: object, **_kwargs: object) -> None:
-        raise UpstreamResponseError("platform-service", 500, "Traceback (most recent call last): db=10.0.0.5")
+        leaked = "Traceback (most recent call last): db=10.0.0.5"
+        raise UpstreamResponseError("platform-service", "GET", "/internal/tenants/minhlong/runtime", 500, leaked)
 
-    registry._platform_client.get_runtime = broken  # type: ignore[method-assign]
+    monkeypatch.setattr(registry._platform_client, "get_runtime", broken)
     response = kit.client.get("/api/t/ai/sessions", headers=bearer("minhlong", 1))
     assert response.status_code >= 500, response.text
     assert "Traceback" not in response.text
     assert "10.0.0.5" not in response.text
 
 
-def test_a09_org_service_tra_ho_so_sai_khuon_thi_dong_an_toan(kit: Kit) -> None:
+def test_a09_org_service_tra_ho_so_sai_khuon_thi_dong_an_toan(kit: Kit, monkeypatch: pytest.MonkeyPatch) -> None:
     """org-service trả hồ sơ quyền thiếu trường: không được coi là đọc được mọi tài liệu — chặn, không 200."""
     org = kit.context.profiles._org_client
 
     def malformed(*_args: object, **_kwargs: object) -> None:
         raise httpx.DecodingError("JSON hỏng")
 
-    org.get_access_profile = malformed  # type: ignore[method-assign]
+    monkeypatch.setattr(org, "get_access_profile", malformed)
     response = kit.client.get("/api/t/knowledge/documents/1/file", headers=bearer("minhlong", 6))
     assert response.status_code >= 500 or response.status_code in (401, 403), response.text
     assert "JSON hỏng" not in response.text
