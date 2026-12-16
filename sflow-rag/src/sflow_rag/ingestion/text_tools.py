@@ -61,9 +61,21 @@ def _control_ratio(text: str) -> float:
 def clean_line(line: str) -> str:
     """Bỏ ký tự điều khiển và ký tự riêng của phông (gạch đầu dòng của PDF hay bóc thành ký tự lạ), gộp khoảng trắng,
     đưa chữ tổ hợp (dấu gõ tách khỏi chữ, hay gặp ở tệp soạn trên macOS hoặc chép từ web) về dạng dựng sẵn — để chữ
-    người dùng gõ khi tìm và khi hỏi khớp được với chữ trong tài liệu."""
-    kept = [char for char in line if unicodedata.category(char) not in ("Cc", "Co", "Cf")]
+    người dùng gõ khi tìm và khi hỏi khớp được với chữ trong tài liệu.
+
+    Tab và xuống dòng (ô bảng nhiều đoạn, ngắt dòng trong đoạn văn, ô bảng tính Alt+Enter) thành dấu cách chứ không bị
+    bỏ — bỏ đi thì chữ hai bên dính liền, như "07 tuần" và "29/6" thành "07 tuần29/6"."""
+    kept = [_kept_char(char) for char in line]
     return normalize_spaces(unicodedata.normalize("NFC", "".join(kept)))
+
+
+def _kept_char(char: str) -> str:
+    """Ký tự giữ lại khi làm sạch: khoảng trắng nào cũng thành dấu cách, ký tự điều khiển khác thành chuỗi rỗng."""
+    if char.isspace():
+        return " "
+    if unicodedata.category(char) in ("Cc", "Co", "Cf"):
+        return ""
+    return char
 
 
 def normalize_spaces(text: str) -> str:
