@@ -218,6 +218,8 @@
     "notTested": "Not tested",
     "valid": "Valid · responded in {{ms}} ms",
     "invalid": "Invalid",
+    "quotaExhausted": "The key is valid but its provider quota is used up · questions will fail until the quota resets",
+    "quotaExhaustedUntil": "The key is valid but its provider quota is used up · try again after {{time}}",
     "invalidHint": "The service rejected this key. Check that it was copied in full, has not been revoked and still has quota with the provider.",
     "remove": "Remove own key",
     "removeTitle": "Remove the own key?",

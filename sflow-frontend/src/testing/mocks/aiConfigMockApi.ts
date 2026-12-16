@@ -1,7 +1,8 @@
 /**
  * Bộ điều hợp MOCK của khoá dịch vụ mô hình ngôn ngữ và trang Mức dùng trợ lý. Khoá riêng lưu trong vùng dữ liệu của chính
  * doanh nghiệp, chỉ trả bản che (4 ký tự đầu, 4 ký tự cuối); lưu, gỡ khoá ghi nhật ký hoạt động không kèm giá trị khoá.
- * Kiểm thử khoá: mock coi khoá đúng dạng khoá Google (`AIza` + 35 ký tự, hoặc dạng mới `AQ.` + 40–80 ký tự) là hợp lệ. Số token và lượt hỏi theo ngày
+ * Kiểm thử khoá: mock coi khoá đúng dạng khoá Google (`AIza` + 35 ký tự, hoặc dạng mới `AQ.` + 40–80 ký tự) là hợp lệ;
+ * khoá hợp lệ tận cùng bằng `HETLUOT` giả làm khoá đúng nhưng đã hết hạn mức của nhà cung cấp. Số token và lượt hỏi theo ngày
  * sinh tất định từ tổng lượt hỏi của tháng.
  */
 import type { AiConfigApi } from '@/features/assistant/api/aiConfigApi';
@@ -27,6 +28,10 @@ const MASK_VISIBLE = 4;
 const MASK_DOTS = '••••••••••••';
 /** Dạng khoá Google mà mock coi là hợp lệ khi kiểm thử: dạng cũ `AIza…` hoặc dạng `AQ.…` AI Studio cấp hiện nay. */
 const VALID_KEY_PATTERN = /^(AIza[0-9A-Za-z_-]{35}|AQ\.[0-9A-Za-z_-]{40,80})$/;
+/** Đuôi của khoá hợp lệ mà mock coi là đã hết hạn mức của nhà cung cấp. */
+const QUOTA_EXHAUSTED_SUFFIX = 'HETLUOT';
+/** Nhà cung cấp giả hẹn gọi lại sau chừng này khi khoá hết hạn mức, mili giây. */
+const QUOTA_RETRY_AFTER_MS = 3 * 60 * 60 * 1000;
 /** Thời gian phản hồi giả của dịch vụ khi kiểm thử khoá, mili giây. */
 const TEST_LATENCY_MIN_MS = 400;
 const TEST_LATENCY_SPREAD_MS = 500;
@@ -167,8 +172,11 @@ export const aiConfigMockApi: AiConfigApi = {
       recordAudit(db, { actorUserId: user.id, action: 'LLM_KEY_INVALID', detail: 'Khoá riêng đang lưu bị dịch vụ mô hình ngôn ngữ từ chối khi kiểm thử' });
       saveDb();
     }
+    if (valid && key.endsWith(QUOTA_EXHAUSTED_SUFFIX)) {
+      return { valid, latencyMs: null, quotaExhausted: true, retryAt: new Date(Date.now() + QUOTA_RETRY_AFTER_MS).toISOString() };
+    }
     const latencyMs = valid ? TEST_LATENCY_MIN_MS + Math.round(Math.random() * TEST_LATENCY_SPREAD_MS) : null;
-    return { valid, latencyMs };
+    return { valid, latencyMs, quotaExhausted: false, retryAt: null };
   },
 
   async getUsage(month) {

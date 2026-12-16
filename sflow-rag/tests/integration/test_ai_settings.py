@@ -4,7 +4,7 @@ tính lượt, khoá riêng bị từ chối không lùi về khoá nền tảng
 một tháng, tài liệu liên quan theo mẫu đơn và theo đơn trong phạm vi đọc."""
 
 from collections.abc import Iterator
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 import psycopg
@@ -282,6 +282,8 @@ def test_thu_khoa(client: TestClient, context: AppContext, db_server: DbServer) 
     assert _call(client, "POST", f"{CONFIG}/test", json={"apiKey": BAD_KEY})[1]["data"] == {
         "valid": False,
         "latencyMs": None,
+        "quotaExhausted": False,
+        "retryAt": None,
     }
     assert _audit() == []
     status_code, body = _call(client, "POST", f"{CONFIG}/test", json={})
@@ -294,7 +296,7 @@ def test_thu_khoa(client: TestClient, context: AppContext, db_server: DbServer) 
     response = client.post(
         f"{CONFIG}/test", json={}, headers={**bearer("minhlong", ADMIN), "X-Forwarded-For": "203.113.10.5, 10.0.0.1"}
     )
-    assert response.json()["data"] == {"valid": False, "latencyMs": None}
+    assert response.json()["data"] == {"valid": False, "latencyMs": None, "quotaExhausted": False, "retryAt": None}
     rejected = _audit()[-1]
     assert (rejected.action, rejected.actor_user_id, rejected.ip_address) == ("LLM_KEY_INVALID", ADMIN, "203.113.10.5")
     tests_after = _rows(db_server, "SELECT COUNT(*) FROM llm_usage_logs WHERE operation = 'KEY_TEST'")[0][0]
@@ -308,6 +310,29 @@ def test_thu_khoa_khi_dich_vu_tam_loi(client: TestClient, context: AppContext) -
     _embedder(context).fail_next(LlmTemporaryError("quá tải"))
     status_code, body = _call(client, "POST", f"{CONFIG}/test", json={"apiKey": GOOD_KEY})
     assert (status_code, body["error"]["code"]) == (503, "MSG-57")
+
+
+def test_thu_khoa_het_han_muc_bao_khoa_dung_kem_gio_goi_lai(
+    client: TestClient, context: AppContext, db_server: DbServer
+) -> None:
+    """Dịch vụ báo hết hạn mức khi thử khoá → khoá vẫn đúng: "hợp lệ nhưng hết hạn mức" kèm mốc dịch vụ hẹn (không hẹn
+    thì không có mốc), không phải 503 "dịch vụ không phản hồi"; nhật ký mức dùng ghi lượt thử là bị giới hạn."""
+    before = datetime.now(UTC)
+    wait = timedelta(hours=3)
+    _embedder(context).fail_next(LlmTemporaryError("429", rate_limited=True, daily_quota=True, retry_after=wait))
+    status_code, body = _call(client, "POST", f"{CONFIG}/test", json={"apiKey": GOOD_KEY})
+    assert status_code == 200, body
+    assert (body["data"]["valid"], body["data"]["latencyMs"], body["data"]["quotaExhausted"]) == (True, None, True)
+    retry_at = datetime.fromisoformat(body["data"]["retryAt"])
+    assert before + wait <= retry_at <= datetime.now(UTC) + wait
+
+    _embedder(context).fail_next(LlmTemporaryError("429", rate_limited=True))
+    data = _call(client, "POST", f"{CONFIG}/test", json={"apiKey": GOOD_KEY})[1]["data"]
+    assert (data["quotaExhausted"], data["retryAt"]) == (True, None)
+    results = _rows(
+        db_server, "SELECT result FROM llm_usage_logs WHERE operation = 'KEY_TEST' ORDER BY id DESC LIMIT 2"
+    )
+    assert results == [("RATE_LIMITED",), ("RATE_LIMITED",)]
 
 
 def test_danh_chi_muc_bang_khoa_rieng(

@@ -58,8 +58,10 @@ def remove_key(profile: ManagerDep, tenant: TenantDep, context: ContextDep, clie
     summary="Thử khoá bằng một yêu cầu ngắn",
     description=(
         'Thân `{"apiKey": "…"}` để thử khoá vừa nhập (không lưu), hoặc `{}` để thử khoá đang lưu. Trả `valid` và '
-        "`latencyMs` — không trả thông điệp lỗi của dịch vụ. Khoá đang lưu bị từ chối thì ghi nhật ký hoạt động. "
-        "Lỗi: 400 MSG-58 khoá sai dạng hoặc chưa lưu khoá nào · 503 MSG-57 dịch vụ tạm không trả lời."
+        "`latencyMs` — không trả thông điệp lỗi của dịch vụ. Khoá đúng nhưng hết hạn mức của nhà cung cấp thì "
+        "`valid: true`, `quotaExhausted: true` kèm `retryAt` khi dịch vụ hẹn giờ. Khoá đang lưu bị từ chối thì ghi "
+        "nhật ký hoạt động. Lỗi: 400 MSG-58 khoá sai dạng hoặc chưa lưu khoá nào · 503 MSG-57 dịch vụ tạm không trả "
+        "lời."
     ),
 )
 def test_key(

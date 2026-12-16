@@ -241,7 +241,7 @@ test('Xoá tài liệu: hỏi xác nhận nêu số đoạn sẽ gỡ, xoá xong
   await expect.poll(() => chunkUsed(page)).toBe(before - 18);
 });
 
-test('Khoá riêng của dịch vụ mô hình ngôn ngữ: lưu khoá chỉ hiện bản che, kiểm thử hợp lệ và không hợp lệ, gỡ khoá', async ({ page }) => {
+test('Khoá riêng của dịch vụ mô hình ngôn ngữ: lưu khoá chỉ hiện bản che, kiểm thử hợp lệ, không hợp lệ và khoá đúng nhưng hết hạn mức, gỡ khoá', async ({ page }) => {
   await loginHoangLong(page);
   await page.goto('/t/hoanglong/settings/llm-key');
   await page.getByRole('radio', { name: 'Dùng khoá riêng của doanh nghiệp' }).check();
@@ -263,6 +263,11 @@ test('Khoá riêng của dịch vụ mô hình ngôn ngữ: lưu khoá chỉ hi�
   await page.getByLabel('Thay bằng khoá mới').fill('AIza-khoa-sai-de-thu-nghiem-123');
   await page.getByRole('button', { name: 'Kiểm tra' }).click();
   await expect(page.getByTestId('key-test-result')).toContainText('Không hợp lệ');
+  // Khoá đúng mà hết hạn mức của nhà cung cấp: báo riêng kèm giờ gọi lại, không lẫn với "không hợp lệ" hay "không phản hồi"
+  await page.getByLabel('Thay bằng khoá mới').fill(`AIza${'B'.repeat(28)}HETLUOT`);
+  await page.getByRole('button', { name: 'Kiểm tra' }).click();
+  await expect(page.getByTestId('key-test-result')).toContainText('Khoá đúng nhưng đã hết hạn mức của nhà cung cấp · thử lại sau');
+  await expect(page.getByText('Dịch vụ không nhận khoá này.', { exact: false })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Gỡ khoá riêng' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Gỡ khoá riêng' }).click();

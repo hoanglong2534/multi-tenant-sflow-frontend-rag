@@ -218,6 +218,8 @@
     "notTested": "Chưa kiểm tra",
     "valid": "Hợp lệ · phản hồi sau {{ms}} ms",
     "invalid": "Không hợp lệ",
+    "quotaExhausted": "Khoá đúng nhưng đã hết hạn mức của nhà cung cấp · câu hỏi sẽ lỗi tới khi hạn mức mở lại",
+    "quotaExhaustedUntil": "Khoá đúng nhưng đã hết hạn mức của nhà cung cấp · thử lại sau {{time}}",
     "invalidHint": "Dịch vụ không nhận khoá này. Kiểm tra lại khoá đã sao chép đủ, chưa bị thu hồi và còn hạn mức ở phía nhà cung cấp.",
     "remove": "Gỡ khoá riêng",
     "removeTitle": "Gỡ khoá riêng?",

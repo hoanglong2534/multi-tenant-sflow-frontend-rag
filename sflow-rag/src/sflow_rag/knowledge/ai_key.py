@@ -8,10 +8,11 @@ khoá. Lưu hay gỡ thì xoá bản đệm để câu hỏi kế tiếp dùng n
 import time
 
 from sflow_rag.clients.schemas import AccessProfile, TenantRuntime
+from sflow_rag.common.clock import now_utc
 from sflow_rag.common.errors import AppError, FieldProblem, bad_request
 from sflow_rag.context import AppContext
 from sflow_rag.knowledge.ai_schemas import KEY_MAX_CHARS, KEY_MIN_CHARS, AiKeyConfig, AiKeyTestResult
-from sflow_rag.llm.embedding import EmbeddingProvider, LlmPermanentError, LlmTemporaryError
+from sflow_rag.llm.embedding import EmbeddingProvider, LlmPermanentError, LlmTemporaryError, usage_result_of
 from sflow_rag.llm.keys import KeySource
 from sflow_rag.security.crypto import encrypt_text
 from sflow_rag.tenancy.llm_usage_log import UsageLog, elapsed_ms, record_usage
@@ -91,6 +92,10 @@ def test_key(
     """Gửi một lượt nhúng ngắn bằng khoá vừa nhập (không lưu) hoặc khoá đang lưu; ghi nhật ký mức dùng lượt thử. Khoá
     đang lưu bị từ chối thì ghi nhật ký hoạt động để người quản trị thấy.
 
+    Dịch vụ báo hết hạn mức thì khoá vẫn đúng (dịch vụ đã nhận khoá rồi mới đếm lượt): trả "hợp lệ nhưng hết hạn mức"
+    kèm mốc dịch vụ hẹn, không gộp vào "dịch vụ không phản hồi" — người quản trị cần biết chờ hay đổi khoá, không phải
+    đi kiểm mạng.
+
     Raises:
         AppError: 400 khi không nhập khoá mà cũng chưa lưu khoá nào, hoặc khoá nhập sai dạng; 503 khi dịch vụ tạm
             không trả lời (không biết khoá đúng hay sai).
@@ -108,7 +113,9 @@ def test_key(
     try:
         embedder.embed_query(TEST_TEXT)
     except LlmTemporaryError as error:
-        _log_test(context, tenant, profile, embedder.model_id, started, "TIMEOUT" if error.timed_out else "FAILED")
+        _log_test(context, tenant, profile, embedder.model_id, started, usage_result_of(error))
+        if error.rate_limited:
+            return _quota_exhausted_result(error)
         raise AppError(503, "MSG-57") from error
     except LlmPermanentError:
         _log_test(context, tenant, profile, embedder.model_id, started, "FAILED")
@@ -117,6 +124,12 @@ def test_key(
         return AiKeyTestResult(valid=False, latency_ms=None)
     latency_ms = _log_test(context, tenant, profile, embedder.model_id, started, "SUCCESS")
     return AiKeyTestResult(valid=True, latency_ms=latency_ms)
+
+
+def _quota_exhausted_result(error: LlmTemporaryError) -> AiKeyTestResult:
+    """Kết quả thử của khoá đúng mà đã hết hạn mức: kèm mốc gọi lại khi dịch vụ có hẹn."""
+    retry_at = now_utc() + error.retry_after if error.retry_after is not None else None
+    return AiKeyTestResult(valid=True, latency_ms=None, quota_exhausted=True, retry_at=retry_at)
 
 
 def _reject_refused_key(context: AppContext, tenant: TenantRuntime, profile: AccessProfile, api_key: str) -> None:
@@ -133,7 +146,7 @@ def _reject_refused_key(context: AppContext, tenant: TenantRuntime, profile: Acc
     try:
         embedder.embed_query(TEST_TEXT)
     except LlmTemporaryError as error:
-        _log_test(context, tenant, profile, embedder.model_id, started, "TIMEOUT" if error.timed_out else "FAILED")
+        _log_test(context, tenant, profile, embedder.model_id, started, usage_result_of(error))
         return
     except LlmPermanentError as error:
         _log_test(context, tenant, profile, embedder.model_id, started, "FAILED")
