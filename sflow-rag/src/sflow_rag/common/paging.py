@@ -17,6 +17,10 @@ DEFAULT_PAGE_SIZE = 20
 MAX_PAGE_SIZE = 100
 """Số dòng mỗi trang tối đa người gọi được xin."""
 
+MAX_PAGE_INDEX = 1_000_000
+"""Số trang lớn nhất được xin (đếm từ 0) — số lớn hơn nữa làm phép tính số dòng bỏ qua tràn kiểu số nguyên của CSDL
+và thành lỗi 500; không danh sách nào dài tới mức đó."""
+
 
 class SortDirection(StrEnum):
     """Chiều sắp xếp."""
@@ -69,8 +73,8 @@ def parse_page_request(
 ) -> PageRequest:
     """Kiểm `page`, `size`, `sort` của một danh sách; sai ở đâu thì báo lỗi đúng ô đó."""
     problems: list[FieldProblem] = []
-    if page < 0:
-        problems.append(FieldProblem("page", "page"))
+    if page < 0 or page > MAX_PAGE_INDEX:
+        problems.append(FieldProblem("page", "page", {"max": MAX_PAGE_INDEX}))
     if size < 1 or size > MAX_PAGE_SIZE:
         problems.append(FieldProblem("size", "size", {"max": MAX_PAGE_SIZE}))
     orders: list[SortOrder] = []

@@ -187,7 +187,7 @@ MESSAGES: dict[str, Message] = {
 FIELD_MESSAGES: dict[str, Message] = {
     "required": Message("Bắt buộc nhập.", "This field is required."),
     "invalid": Message("Giá trị không hợp lệ.", "The value is not valid."),
-    "page": Message("Số trang phải từ 0 trở lên.", "Page must be 0 or greater."),
+    "page": Message("Số trang phải từ 0 đến {max}.", "Page must be between 0 and {max}."),
     "size": Message("Số dòng mỗi trang phải từ 1 đến {max}.", "Page size must be between 1 and {max}."),
     "sort": Message(
         "Không sắp xếp được theo {truong}. Chỉ nhận: {cho_phep}.",
