@@ -9,20 +9,40 @@ from sflow_rag.common.text import strip_accents
 ACTION_VERBS = ("duyet", "phe duyet", "tu choi", "tao", "gui", "dien", "sua", "xoa", "huy", "thu hoi", "nop")
 """Thao tác trên đơn (đã bỏ dấu)."""
 
-ON_BEHALF_WORDS = ("giup", "dum", "gium", r"ho(?!\s+(so|tro|ten)\b)", r"thay(?!\s+(doi|the)\b)")
-"""Từ nhờ làm thay đứng ngay sau thao tác (biểu thức) — "hộ" không tính khi là "hồ sơ", "hỗ trợ", "họ tên"; "thay"
-không tính khi là "thay đổi", "thay thế"."""
+VERB_GROUP = "(" + "|".join(re.escape(verb) for verb in ACTION_VERBS) + ")"
+"""Nhóm biểu thức khớp một thao tác."""
+
+CLEAR_HELP = "(giup|dum|gium)"
+"""Từ nhờ làm thay chắc chắn: "giúp", "dùm", "giùm"."""
+
+AMBIGUOUS_HELP = r"(ho|thay)(?=\s+(toi|em|minh|don)\b)"
+""""hộ", "thay" vừa là lời nhờ ("duyệt hộ tôi") vừa nằm trong danh từ, câu hỏi quy định ("người duyệt thay", "Ai duyệt
+thay khi trưởng phòng vắng?", "hộ khẩu") — chỉ tính là nhờ khi theo sau là người được giúp hoặc chữ "đơn"."""
+
+BENEFICIARY = "(toi|em|minh)"
+"""Người được giúp — chính người hỏi."""
+
+NOT_AFTER_OTHER_SUBJECT = r"(?<!\bai )(?<!\bnguoi )(?<!\bduoc )"
+"""Thao tác đứng ngay sau "ai", "người", "được" là câu hỏi về người làm hoặc về quy định ("Ai duyệt thay…", "Người
+duyệt thay…", "Có được nộp hộ đơn…"), không phải lời nhờ."""
+
+ACTION_PATTERN = re.compile(
+    NOT_AFTER_OTHER_SUBJECT + rf"\b{VERB_GROUP}\s+(\w+\s+)?({CLEAR_HELP}|{AMBIGUOUS_HELP})(?!\w)"
+)
+"""Thao tác, có thể cách một từ, rồi từ nhờ làm thay — "duyệt giúp", "duyệt đơn giúp", "tạo hộ tôi", "sửa hộ đơn"."""
+
+HELP_ME_AT_END = re.compile(
+    NOT_AFTER_OTHER_SUBJECT + rf"\b{VERB_GROUP}\s+(\w+\s+){{0,4}}(giup|dum|gium|ho|thay)\s+{BENEFICIARY}\b"
+)
+"""Lời nhờ đứng sau vài từ — "tạo đơn nghỉ phép giúp tôi", "gửi mail cho trưởng phòng giúp tôi"."""
+
+IMPERATIVE = re.compile(rf"^(ban\s+)?(hay|lam on|vui long)\s+{VERB_GROUP}\b")
+"""Câu mệnh lệnh mở đầu bằng "Hãy", "Làm ơn", "Vui lòng" + thao tác — "Hãy duyệt đơn…"."""
 
 ENGLISH_REQUESTS = re.compile(
     r"\b(please\s+)?(approve|reject|create|submit|cancel|delete|edit)\b.*\b(for me|on my behalf)\b"
 )
 """Câu nhờ làm thay bằng tiếng Anh."""
-
-ACTION_PATTERN = re.compile(
-    r"\b(" + "|".join(re.escape(verb) for verb in ACTION_VERBS) + r")\s+(\w+\s+)?(" + "|".join(ON_BEHALF_WORDS) + r")"
-    r"(?!\w)"
-)
-"""Thao tác, có thể cách một từ, rồi từ nhờ làm thay — "duyệt giúp", "duyệt đơn giúp", "tạo hộ"."""
 
 CREATE_FOR_ME = re.compile(r"\btao\s+(mot\s+)?don\s+(\w+\s+){0,4}cho\s+(toi|minh|em)\b")
 """Câu "tạo đơn … cho tôi"."""
@@ -45,4 +65,5 @@ def is_action_request(question: str) -> bool:
     plain = " ".join(strip_accents(question).split())
     if ENGLISH_REQUESTS.search(plain) is not None:
         return True
-    return ACTION_PATTERN.search(plain) is not None or CREATE_FOR_ME.search(plain) is not None
+    patterns = (ACTION_PATTERN, HELP_ME_AT_END, IMPERATIVE, CREATE_FOR_ME)
+    return any(pattern.search(plain) is not None for pattern in patterns)
