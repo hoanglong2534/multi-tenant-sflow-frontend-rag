@@ -81,8 +81,11 @@ class EmbeddingProvider(Protocol):
         """
         ...
 
-    def embed_query(self, text: str) -> EmbeddingBatch:
+    def embed_query(self, text: str, *, deadline: float | None = None) -> EmbeddingBatch:
         """Nhúng một câu hỏi để tìm đoạn gần nhất — loại tác vụ "câu hỏi", khác loại "tài liệu" của đoạn.
+
+        `deadline` là mốc `time.monotonic()` phải xong trước (cả các lần thử lại); `None` = chỉ theo thời gian chờ của
+        từng lần gọi.
 
         Raises:
             LlmTemporaryError: quá tốc độ, lỗi phía dịch vụ, hết thời gian chờ.

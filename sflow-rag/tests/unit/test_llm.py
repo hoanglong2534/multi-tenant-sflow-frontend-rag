@@ -3,6 +3,7 @@ lỗi tạm thời / vĩnh viễn, bộ giới hạn tốc độ, chọn bộ m�
 
 import json
 import math
+import time
 from collections.abc import Callable
 from datetime import timedelta
 from typing import Any
@@ -14,7 +15,7 @@ from sflow_rag.common.cache import MemoryCache
 from sflow_rag.config import AppEnv, LlmProvider, Settings
 from sflow_rag.llm.embedding import EMBEDDING_DIMENSIONS, LlmPermanentError, LlmTemporaryError, index_version
 from sflow_rag.llm.fake import FakeEmbeddingProvider, fake_vector
-from sflow_rag.llm.gemini import GeminiEmbeddingProvider
+from sflow_rag.llm.gemini import REQUEST_TIMEOUT_MS, GeminiEmbeddingProvider
 from sflow_rag.llm.rate_limit import MinuteRateLimiter
 from tests.conftest import TEST_ENVIRONMENT
 
@@ -115,6 +116,25 @@ def test_gemini_001_van_gui_truong_task_type() -> None:
 
     assert sent[0]["taskType"] == "RETRIEVAL_QUERY"
     assert sent[0]["content"]["parts"][0]["text"] == "câu hỏi thử"
+
+
+def test_gemini_nhung_cau_hoi_chi_cho_toi_moc_han_nhung_lo_tai_lieu_cho_du_30_giay() -> None:
+    """Nhúng câu hỏi có mốc hạn còn 5 giây: lần gọi chỉ chờ phần còn lại. Nhúng lô đoạn tài liệu (đánh chỉ mục chạy
+    nền, không ai đứng chờ) vẫn chờ 30 giây như cấu hình."""
+    waits: list[object] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        waits.append(request.extensions["timeout"]["read"])
+        values = [1.0] + [0.0] * (EMBEDDING_DIMENSIONS - 1)
+        count = len(json.loads(request.content)["requests"])
+        return httpx.Response(200, json={"embeddings": [{"values": values}] * count})
+
+    provider = _gemini(answer)
+    provider.embed_query("Nghỉ phép năm được bao nhiêu ngày?", deadline=time.monotonic() + 5)
+    provider.embed_documents(["Quy chế › Điều 1\nPhạm vi"])
+    assert isinstance(waits[0], float)
+    assert 4 < waits[0] <= 5
+    assert waits[1] == REQUEST_TIMEOUT_MS / 1000
 
 
 def test_bo_nhung_gia_nhung_cau_hoi_cung_cach_voi_doan() -> None:

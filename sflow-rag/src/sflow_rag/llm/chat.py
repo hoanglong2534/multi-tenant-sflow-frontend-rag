@@ -100,9 +100,16 @@ class ChatProvider(Protocol):
         ...
 
     def answer(
-        self, system: str, history: list[ChatTurn], prompt: str, functions: FunctionOptions | None = None
+        self,
+        system: str,
+        history: list[ChatTurn],
+        prompt: str,
+        functions: FunctionOptions | None = None,
+        *,
+        deadline: float | None = None,
     ) -> ChatReply:
-        """Một lượt trả lời; có `functions` thì mô hình được yêu cầu gọi hàm thay vì trả lời ngay.
+        """Một lượt trả lời; có `functions` thì mô hình được yêu cầu gọi hàm thay vì trả lời ngay. `deadline` là mốc
+        `time.monotonic()` phải xong trước (cả các lần thử lại); `None` = chỉ theo thời gian chờ của từng lần gọi.
 
         Raises:
             LlmTemporaryError: quá tốc độ, lỗi phía dịch vụ, hết thời gian chờ.

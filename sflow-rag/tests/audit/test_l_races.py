@@ -102,11 +102,17 @@ class _WaitingChat(FakeChatProvider):
         """Bật lên thì mọi câu hỏi đang chờ được trả lời."""
 
     def answer(
-        self, system: str, history: list[ChatTurn], prompt: str, functions: FunctionOptions | None = None
+        self,
+        system: str,
+        history: list[ChatTurn],
+        prompt: str,
+        functions: FunctionOptions | None = None,
+        *,
+        deadline: float | None = None,
     ) -> ChatReply:
         self.started.release()
         self.release.wait(timeout=WAIT_LIMIT_SECONDS)
-        return super().answer(system, history, prompt, functions)
+        return super().answer(system, history, prompt, functions, deadline=deadline)
 
 
 def test_l03_cau_hoi_dang_cho_mo_hinh_khong_giu_ket_noi_cua_doanh_nghiep(

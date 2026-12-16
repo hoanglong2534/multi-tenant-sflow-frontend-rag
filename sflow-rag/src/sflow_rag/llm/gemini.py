@@ -3,8 +3,9 @@
 Véc-tơ cắt còn 768 chiều rồi chuẩn hoá về độ dài 1 — bản cắt ngắn của Gemini không tự chuẩn hoá, mà so khoảng cách
 cô-sin cần véc-tơ cùng thang. Với `gemini-embedding-2`, loại tác vụ được ghi thành tiền tố trong nội dung; các mô
 hình cũ dùng trường `task_type`. Mô hình trả lời gọi một lượt `generate_content`, trần 800 token ra, chờ tối đa 20
-giây để kịp trần 30 giây của giao diện; khi được khai báo hàm thì mô hình có thể trả yêu cầu gọi hàm, máy chủ tự chạy
-rồi gửi kết quả ở lượt sau. Gemini báo lỗi phía máy chủ (quá tải, 500, 503) thì tự thử lại hai lần, cách 1 rồi 2 giây.
+giây; khi được khai báo hàm thì mô hình có thể trả yêu cầu gọi hàm, máy chủ tự chạy rồi gửi kết quả ở lượt sau. Gemini
+báo lỗi phía máy chủ (quá tải, 500, 503) thì tự thử lại hai lần, cách 1 rồi 2 giây. Người gọi đưa mốc hạn thì mỗi lần
+gọi chỉ chờ tới mốc đó, và không thử lại khi không còn đủ thời gian.
 """
 
 import logging
@@ -33,7 +34,8 @@ REQUEST_TIMEOUT_MS = 30_000
 """Chờ tối đa một lần gọi nhúng, mili giây."""
 
 CHAT_TIMEOUT_MS = 20_000
-"""Chờ tối đa một lượt trả lời, mili giây — cộng truy xuất vẫn dưới trần 30 giây phía giao diện."""
+"""Chờ tối đa một lần gọi trả lời, mili giây. Cả lượt hỏi (nhúng, có khi nhiều lần gọi mô hình) có trần riêng ở phần
+hỏi đáp."""
 
 CHAT_TEMPERATURE = 0.2
 """Độ ngẫu nhiên thấp: câu trả lời bám tài liệu, ít diễn đạt lại."""
@@ -57,6 +59,13 @@ QUERY_TASK = "RETRIEVAL_QUERY"
 SERVER_RETRY_DELAYS = (1.0, 2.0)
 """Số giây chờ trước mỗi lần thử lại khi Gemini báo lỗi phía máy chủ. Lỗi này (thường là "mô hình đang quá tải") hay
 hết sau vài giây và trả về nhanh, nên thử lại ngay trong lượt gọi thay vì báo lỗi cho người hỏi."""
+
+SERVER_TIMEOUT_HEADER = "X-Server-Timeout"
+"""Header báo Gemini số giây người gọi còn chờ — quá thì Gemini thôi xử lý."""
+
+MIN_ATTEMPT_SECONDS = 2.0
+"""Còn ít hơn chừng này giây tới mốc hạn thì không gọi (hay thử lại) nữa — lần gọi gần như chắc chắn hết giờ giữa
+chừng mà vẫn tốn một lượt của khoá."""
 
 logger = logging.getLogger(__name__)
 
@@ -84,13 +93,13 @@ class GeminiEmbeddingProvider:
 
     def embed_documents(self, texts: list[str]) -> EmbeddingBatch:
         """Nhúng một lô đoạn tài liệu trong một lần gọi."""
-        return self._embed(texts, DOCUMENT_TASK)
+        return self._embed(texts, DOCUMENT_TASK, None)
 
-    def embed_query(self, text: str) -> EmbeddingBatch:
-        """Nhúng một câu hỏi."""
-        return self._embed([text], QUERY_TASK)
+    def embed_query(self, text: str, *, deadline: float | None = None) -> EmbeddingBatch:
+        """Nhúng một câu hỏi; có `deadline` thì xong (hoặc báo hết giờ) trước mốc đó."""
+        return self._embed([text], QUERY_TASK, deadline)
 
-    def _embed(self, texts: list[str], task_type: str) -> EmbeddingBatch:
+    def _embed(self, texts: list[str], task_type: str, deadline: float | None) -> EmbeddingBatch:
         is_embedding_2 = self._model.removeprefix("models/") == "gemini-embedding-2"
         if is_embedding_2:
             inputs = [_embedding_2_input(text, task_type) for text in texts]
@@ -100,7 +109,12 @@ class GeminiEmbeddingProvider:
             config = types.EmbedContentConfig(task_type=task_type, output_dimensionality=EMBEDDING_DIMENSIONS)
         contents = [types.Content(parts=[types.Part(text=text)]) for text in inputs]
         response = _call_with_server_retry(
-            lambda: self._client.models.embed_content(model=self._model, contents=contents, config=config), self._sleep
+            lambda options: self._client.models.embed_content(
+                model=self._model, contents=contents, config=config.model_copy(update={"http_options": options})
+            ),
+            self._sleep,
+            deadline,
+            REQUEST_TIMEOUT_MS,
         )
         embeddings = response.embeddings or []
         if len(embeddings) != len(texts):
@@ -146,10 +160,17 @@ class GeminiChatProvider:
         return self._model
 
     def answer(
-        self, system: str, history: list[ChatTurn], prompt: str, functions: FunctionOptions | None = None
+        self,
+        system: str,
+        history: list[ChatTurn],
+        prompt: str,
+        functions: FunctionOptions | None = None,
+        *,
+        deadline: float | None = None,
     ) -> ChatReply:
         """Một lượt trả lời: lịch sử, lời nhắc của lượt này rồi các vòng gọi hàm đã xong; hướng dẫn hệ thống tách
-        riêng. Máy chủ tự chạy hàm — SDK không được tự gọi hàm nào."""
+        riêng. Máy chủ tự chạy hàm — SDK không được tự gọi hàm nào. Có `deadline` thì xong (hoặc báo hết giờ) trước
+        mốc đó."""
         contents = [types.Content(role=turn.role.value, parts=[types.Part(text=turn.text)]) for turn in history]
         contents.append(types.Content(role="user", parts=[types.Part(text=prompt)]))
         config = types.GenerateContentConfig(
@@ -167,8 +188,12 @@ class GeminiChatProvider:
             config.tool_config = types.ToolConfig(function_calling_config=types.FunctionCallingConfig(mode=mode))
             config.automatic_function_calling = types.AutomaticFunctionCallingConfig(disable=True)
         response = _call_with_server_retry(
-            lambda: self._client.models.generate_content(model=self._model, contents=contents, config=config),
+            lambda options: self._client.models.generate_content(
+                model=self._model, contents=contents, config=config.model_copy(update={"http_options": options})
+            ),
             self._sleep,
+            deadline,
+            CHAT_TIMEOUT_MS,
         )
         text, calls = _read_parts(response)
         if text.strip() == "" and not calls:
@@ -227,22 +252,33 @@ def _read_parts(response: types.GenerateContentResponse) -> tuple[str, tuple[Fun
     return "".join(texts), tuple(calls)
 
 
-def _call_with_server_retry[T](call: Callable[[], T], sleep: Callable[[float], None]) -> T:
+def _call_with_server_retry[T](
+    call: Callable[[types.HttpOptions | None], T],
+    sleep: Callable[[float], None],
+    deadline: float | None,
+    timeout_ms: int,
+) -> T:
     """Gọi Gemini; lỗi phía máy chủ thì chờ rồi thử lại theo `SERVER_RETRY_DELAYS`. Lỗi khác (quá hạn mức, khoá sai,
     hết thời gian chờ, mất mạng) không thử lại ở đây — đổi ngay thành lỗi tạm thời / vĩnh viễn.
 
+    `call` nhận tuỳ chọn HTTP của lần gọi đó: `None` = theo cấu hình của khoá; có `deadline` thì thời gian chờ là phần
+    còn lại tới mốc (không quá `timeout_ms`), và không thử lại khi chờ xong không còn đủ thời gian cho một lần gọi.
+
     Raises:
-        LlmTemporaryError: lỗi tạm thời, kể cả lỗi phía máy chủ còn lại sau lần thử cuối.
+        LlmTemporaryError: lỗi tạm thời, kể cả lỗi phía máy chủ còn lại sau lần thử cuối và hết thời gian của mốc hạn.
         LlmPermanentError: khoá sai, yêu cầu sai.
     """
     retries_done = 0
     while True:
+        options = _attempt_options(deadline, timeout_ms)
         try:
-            return call()
+            return call(options)
         except errors.ServerError as error:
             if retries_done >= len(SERVER_RETRY_DELAYS):
                 raise _translate(error) from error
             delay = SERVER_RETRY_DELAYS[retries_done]
+            if deadline is not None and deadline - time.monotonic() - delay < MIN_ATTEMPT_SECONDS:
+                raise _translate(error) from error
             retries_done += 1
             logger.warning(
                 "Gemini lỗi phía máy chủ (%s) — thử lại lần %d sau %.0f giây", error.code, retries_done, delay
@@ -250,6 +286,24 @@ def _call_with_server_retry[T](call: Callable[[], T], sleep: Callable[[float], N
             sleep(delay)
         except (errors.APIError, httpx.TransportError) as error:
             raise _translate(error) from error
+
+
+def _attempt_options(deadline: float | None, timeout_ms: int) -> types.HttpOptions | None:
+    """Tuỳ chọn HTTP của một lần gọi: không có mốc hạn thì để cấu hình của khoá; có thì chờ tối đa phần còn lại.
+
+    Raises:
+        LlmTemporaryError: (đánh dấu hết giờ) khi còn chưa tới `MIN_ATTEMPT_SECONDS` giây tới mốc.
+    """
+    if deadline is None:
+        return None
+    remaining_seconds = deadline - time.monotonic()
+    if remaining_seconds < MIN_ATTEMPT_SECONDS:
+        raise LlmTemporaryError(f"Còn {remaining_seconds:.1f} giây tới mốc hạn — không gọi Gemini nữa", timed_out=True)
+    wait_ms = min(timeout_ms, int(remaining_seconds * 1000))
+    # SDK chỉ ghi header này một lần, vào cấu hình chung của khoá ở lần gọi đầu, rồi giữ nguyên giá trị đó cho mọi lần
+    # sau — ghi lại theo thời gian chờ của lần gọi này để Gemini cũng thôi xử lý đúng lúc người gọi thôi chờ
+    headers = {SERVER_TIMEOUT_HEADER: str(math.ceil(wait_ms / 1000))}
+    return types.HttpOptions(timeout=wait_ms, headers=headers)
 
 
 def _translate(error: errors.APIError | httpx.TransportError) -> Exception:

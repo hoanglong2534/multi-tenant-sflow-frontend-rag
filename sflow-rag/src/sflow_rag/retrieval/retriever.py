@@ -90,14 +90,17 @@ class Retriever:
         """
         return self.find(connection, profile, self.embed_question(question, embedder))
 
-    def embed_question(self, question: str, embedder: EmbeddingProvider | None = None) -> EmbeddedQuestion:
-        """Nhúng câu hỏi — chỉ gọi dịch vụ mô hình, không cần CSDL; `embedder` bỏ trống thì dùng khoá nền tảng.
+    def embed_question(
+        self, question: str, embedder: EmbeddingProvider | None = None, deadline: float | None = None
+    ) -> EmbeddedQuestion:
+        """Nhúng câu hỏi — chỉ gọi dịch vụ mô hình, không cần CSDL; `embedder` bỏ trống thì dùng khoá nền tảng;
+        `deadline` là mốc `time.monotonic()` phải nhúng xong trước.
 
         Raises:
             LlmTemporaryError: dịch vụ nhúng tạm không phục vụ được.
             LlmPermanentError: dịch vụ nhúng từ chối yêu cầu.
         """
-        embedded = (embedder or self._embedder).embed_query(question)
+        embedded = (embedder or self._embedder).embed_query(question, deadline=deadline)
         return EmbeddedQuestion(text=question, vector=embedded.vectors[0], tokens=embedded.input_tokens)
 
     def find(self, connection: TenantConnection, profile: AccessProfile, question: EmbeddedQuestion) -> RetrievalResult:
