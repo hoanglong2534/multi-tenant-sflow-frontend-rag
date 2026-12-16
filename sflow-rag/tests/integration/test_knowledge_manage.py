@@ -255,7 +255,7 @@ def test_doi_pham_vi_co_hieu_luc_ngay_voi_tai_tep_goc(client: TestClient, librar
         "role": {"id": HR_ROLE, "name": "Nhân sự"},
     }
     assert client.get(f"{path}/file", headers=bearer(TENANT, HR_ROLE_HOLDER)).status_code == 200
-    assert client.get(f"{path}/file", headers=bearer(TENANT, HR_STAFF)).status_code == 403
+    assert client.get(f"{path}/file", headers=bearer(TENANT, HR_STAFF)).status_code == 404
 
     for scope, field in (
         ({"scopeType": "ROLE"}, "scopeRoleId"),
@@ -268,7 +268,8 @@ def test_doi_pham_vi_co_hieu_luc_ngay_voi_tai_tep_goc(client: TestClient, librar
 
 def test_tai_tep_goc_theo_pham_vi_doc(client: TestClient, library: dict[str, int], built_files: BuiltFiles) -> None:
     """Quản trị tải được đúng từng byte, tên gốc trong tiêu đề lưu tệp, chặn đoán kiểu nội dung; người Phòng Nhân sự
-    (thuộc Khối Văn phòng) tải được; người Phòng Kế hoạch (Khối Sản xuất) bị 403; thế hệ tệp đã đổi → 404."""
+    (thuộc Khối Văn phòng) tải được; người Phòng Kế hoạch (Khối Sản xuất) nhận 404 như tài liệu không có; thế hệ tệp
+    đã đổi → 404."""
     path = f"{DOCUMENTS}/{library['leave']}/file"
     response = client.get(path, headers=bearer(TENANT, ADMIN))
     assert response.status_code == 200
@@ -280,7 +281,7 @@ def test_tai_tep_goc_theo_pham_vi_doc(client: TestClient, library: dict[str, int
 
     assert client.get(path, headers=bearer(TENANT, HR_STAFF), params={"generation": 1}).status_code == 200
     denied = client.get(path, headers=bearer(TENANT, PLANNING_STAFF))
-    assert (denied.status_code, denied.json()["error"]["code"]) == (403, "MSG-30")
+    assert (denied.status_code, denied.json()["error"]["code"]) == (404, "MSG-32")
     stale = client.get(path, headers=bearer(TENANT, HR_STAFF), params={"generation": 2})
     assert (stale.status_code, stale.json()["error"]["code"]) == (404, "MSG-32")
 

@@ -30,10 +30,13 @@ LINE_HEIGHT = 14
         ("Bước 2. Sắp xếp và bảo quản", 4),
         ("5. Ký nhận", 5),
         ("3.1. Đề xuất", 6),
+        ("2. Khung thời gian:", 5),
+        ("1. Đối tượng :", 5),
     ],
 )
 def test_nhan_dung_tieu_de_va_cap(line: str, rank: int) -> None:
-    """Tiêu đề có từ khoá hoặc chỉ có số được nhận kèm cấp; số nhỏ là cấp cao."""
+    """Tiêu đề có từ khoá hoặc chỉ có số được nhận kèm cấp; số nhỏ là cấp cao. Nhãn mục có số, ngắn, kết thúc bằng
+    dấu hai chấm kiểu công văn cũng là tiêu đề."""
     assert heading_rank(line) == rank
 
 
@@ -45,6 +48,8 @@ def test_nhan_dung_tieu_de_va_cap(line: str, rank: int) -> None:
         "Người lao động được nghỉ theo Điều 4.",
         "1.240 tấn thành phẩm",
         "1. người lao động đi muộn",
+        "1. Người lao động nộp đơn kèm các giấy tờ sau:",
+        "2. Khung thời gian:;",
         "Chương trình du lịch hè",
         "Điều 1 " + "rất dài " * 20,
     ],

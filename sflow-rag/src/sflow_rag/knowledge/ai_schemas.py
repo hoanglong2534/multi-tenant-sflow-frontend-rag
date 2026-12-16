@@ -43,7 +43,16 @@ class AiKeyTestResult(CamelModel):
     """Kết quả gửi thử một yêu cầu tới dịch vụ bằng khoá — không bao giờ kèm thông điệp lỗi thô của dịch vụ."""
 
     valid: bool = Field(description="`true` khi dịch vụ nhận khoá")
-    latency_ms: int | None = Field(description="Thời gian phản hồi, mili giây; `null` khi khoá không hợp lệ")
+    latency_ms: int | None = Field(
+        description="Thời gian phản hồi, mili giây; `null` khi khoá không hợp lệ hoặc khoá đã hết hạn mức"
+    )
+    quota_exhausted: bool = Field(
+        default=False,
+        description="`true` khi khoá đúng nhưng đã hết hạn mức của nhà cung cấp — câu hỏi lỗi tới khi hạn mức mở lại",
+    )
+    retry_at: datetime | None = Field(
+        default=None, description="Mốc nhà cung cấp hẹn gọi lại khi khoá hết hạn mức; `null` khi không hẹn"
+    )
 
 
 class DailyCalls(CamelModel):

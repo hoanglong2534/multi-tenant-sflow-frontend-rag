@@ -237,7 +237,8 @@
     "MSG-134": "Your company has used {{phanTram}}% of {{tenChiSo}} in the <b>{{tenGoi}}</b> package ({{hienTai}}/{{hanMuc}}). At 100%, {{hauQua}}.",
     "MSG-135": "The source document can no longer be opened — it was deleted, replaced, or you no longer have permission to view it. The excerpt at answer time is still shown below.",
     "MSG-136": "Document <b>{{tenTaiLieu}}</b> is being processed. Please wait until it finishes and try again.",
-    "MSG-137": "A question must be between 3 and 2,000 characters. Yours has {{n}} characters."
+    "MSG-137": "A question must be between 3 and 2,000 characters. Yours has {{n}} characters.",
+    "MSG-138": "Document <b>{{tenTaiLieu}}</b> is waiting for the System to process it again automatically at {{gioThuLai}}. Please try again after that time, or delete the document if you no longer need it."
   },
   "screens": {
     "SCR-01": "Platform sign-in",

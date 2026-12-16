@@ -1,5 +1,5 @@
 /**
- * Kho mã thông báo — 116 mã `MSG-*` dùng chung toàn giao diện, kèm KIỂU HIỂN THỊ của từng mã:
+ * Kho mã thông báo — 117 mã `MSG-*` dùng chung toàn giao diện, kèm KIỂU HIỂN THỊ của từng mã:
  *   success  — dải xanh, tự ẩn sau 4 giây
  *   warning  — dải vàng, người dùng tự đóng
  *   error    — dải đỏ, người dùng tự đóng
@@ -131,6 +131,7 @@ export const MESSAGE_KINDS = {
   'MSG-135': 'warning',
   'MSG-136': 'warning',
   'MSG-137': 'inline',
+  'MSG-138': 'warning',
 } as const satisfies Record<string, MessageKind>;
 
 /** Một mã thông báo có trong kho. */

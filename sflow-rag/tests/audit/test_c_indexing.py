@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+from sflow_rag.common.clock import VIETNAM_TIME
 from sflow_rag.indexing import store as store_module
 from sflow_rag.indexing.queue import claim_next, requeue_interrupted
 from sflow_rag.ingestion.flagger import looks_like_instruction
@@ -128,16 +129,18 @@ def test_c03_bam_xu_ly_lai_hai_lan_chi_tao_mot_viec_va_dat_lai_so_lan_thu(kit: K
 def test_c03_xu_ly_lai_khi_dang_cho_thu_lai_bi_tu_choi_va_chi_tiet_neu_gio_thu_lai(
     kit: Kit, built_files: BuiltFiles
 ) -> None:
-    """Tài liệu lỗi tạm thời đang chờ tự thử lại: bấm xử lý lại bị từ chối như khi đang xử lý; chi tiết tài liệu nêu lần
-    thử và giờ tự thử lại kế tiếp để người quản trị biết phải chờ tới lúc nào."""
+    """Tài liệu lỗi tạm thời đang chờ tự thử lại: bấm xử lý lại bị từ chối với câu báo nêu đúng giờ tự thử lại (không
+    phải "đang được xử lý" — chờ vì hết hạn mức ngày có thể tới gần một ngày); chi tiết tài liệu nêu lần thử và giờ
+    đó."""
     document_id = kit.upload_path(built_files[(TENANT, "noi-quy-lao-dong")])
     kit.embedder.fail_next(LlmTemporaryError("503"))
     kit.drain()
     status_code, body = kit.call("POST", f"{DOCUMENTS}/{document_id}/reindex")
-    assert (status_code, body["error"]["code"]) == (409, "MSG-136"), body
+    assert (status_code, body["error"]["code"]) == (409, "MSG-138"), body
     progress = _detail(kit, document_id)["progress"]
     assert progress["attempt"] == 1
-    assert progress["nextRetryAt"] is not None
+    retry_at = datetime.fromisoformat(progress["nextRetryAt"]).astimezone(VIETNAM_TIME)
+    assert retry_at.strftime("%H:%M %d/%m/%Y") in body["error"]["message"], body
 
 
 # ------------------------------------------------------------------------------------------------------- C04

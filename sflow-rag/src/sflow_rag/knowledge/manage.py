@@ -5,12 +5,13 @@ trên đĩa chỉ bị xoá **sau** khi giao dịch xác nhận — giao dịch 
 """
 
 import logging
+from datetime import datetime
 
 from sflow_rag.clients.http import CallContext
 from sflow_rag.clients.schemas import AccessProfile, TenantRuntime
 from sflow_rag.common.clock import now_utc
 from sflow_rag.common.errors import AppError, bad_request, not_found
-from sflow_rag.common.messages import Language, Message, localized
+from sflow_rag.common.messages import Language, Message, local_time_message, localized
 from sflow_rag.context import AppContext
 from sflow_rag.indexing.store import lock_knowledge_quota
 from sflow_rag.ingestion.file_check import check_knowledge_file
@@ -174,13 +175,28 @@ def _lock(connection: TenantConnection, document_id: int) -> DocumentRecord:
 
 def _require_idle(document: DocumentRecord, files: list[FileRecord]) -> None:
     """Tài liệu có tệp đang chờ hoặc đang xử lý thì chưa thay tệp hay xử lý lại được — hai thao tác này tạo việc mới
-    chồng lên việc còn trong hàng đợi."""
-    if any(file.is_pending for file in files):
-        raise _busy(document)
+    chồng lên việc còn trong hàng đợi.
+
+    Mọi tệp còn dở đều chỉ đang chờ giờ tự thử lại thì báo kèm giờ đó: chờ vì dịch vụ hết hạn mức ngày có thể tới gần
+    một ngày, câu "đang được xử lý" làm người quản trị tưởng tài liệu bị kẹt.
+    """
+    pending = [file for file in files if file.is_pending]
+    if not pending:
+        return
+    now = now_utc()
+    retry_times = [file.next_attempt_at for file in pending if file.is_waiting_retry(now) and file.next_attempt_at]
+    if len(retry_times) == len(pending):
+        raise _waiting_retry(document, min(retry_times))
+    raise _busy(document)
 
 
 def _busy(document: DocumentRecord) -> AppError:
     return AppError(409, "MSG-136", {"ten_tai_lieu": document.doc_name})
+
+
+def _waiting_retry(document: DocumentRecord, retry_at: datetime) -> AppError:
+    """409 "đang chờ Hệ thống tự xử lý lại lúc …" kèm giờ tự thử lại sớm nhất."""
+    return AppError(409, "MSG-138", {"ten_tai_lieu": document.doc_name, "gio_thu_lai": local_time_message(retry_at)})
 
 
 def _status_conflict(document: DocumentRecord, language: Language) -> AppError:

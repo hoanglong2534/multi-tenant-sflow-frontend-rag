@@ -7,7 +7,10 @@ nhật ký, service khác). Câu viết bằng chữ thuần, không thẻ HTML;
 import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from enum import StrEnum
+
+from sflow_rag.common.clock import VIETNAM_TIME
 
 logger = logging.getLogger(__name__)
 
@@ -162,6 +165,12 @@ MESSAGES: dict[str, Message] = {
         "Tài liệu {ten_tai_lieu} đang được xử lý. Vui lòng chờ xử lý xong rồi thao tác lại.",
         "The document {ten_tai_lieu} is being processed. Please wait until processing finishes and try again.",
     ),
+    "MSG-138": Message(
+        "Tài liệu {ten_tai_lieu} đang chờ Hệ thống tự xử lý lại lúc {gio_thu_lai}. Vui lòng thao tác lại sau giờ đó, "
+        "hoặc xoá tài liệu nếu không cần nữa.",
+        "The document {ten_tai_lieu} is waiting for the System to process it again automatically at {gio_thu_lai}. "
+        "Please try again after that time, or delete the document if you no longer need it.",
+    ),
     "MSG-58": Message(
         "Dữ liệu gửi lên chưa hợp lệ ở {n} ô. Sửa các ô được đánh dấu rồi gửi lại.",
         "The submitted data is invalid in {n} fields. Fix the highlighted fields and submit again.",
@@ -178,7 +187,7 @@ MESSAGES: dict[str, Message] = {
 FIELD_MESSAGES: dict[str, Message] = {
     "required": Message("Bắt buộc nhập.", "This field is required."),
     "invalid": Message("Giá trị không hợp lệ.", "The value is not valid."),
-    "page": Message("Số trang phải từ 0 trở lên.", "Page must be 0 or greater."),
+    "page": Message("Số trang phải từ 0 đến {max}.", "Page must be between 0 and {max}."),
     "size": Message("Số dòng mỗi trang phải từ 1 đến {max}.", "Page size must be between 1 and {max}."),
     "sort": Message(
         "Không sắp xếp được theo {truong}. Chỉ nhận: {cho_phep}.",
@@ -247,6 +256,17 @@ def render(
     except KeyError:
         fallback = template if plain is None else plain
         return fallback.format_map(_KeepMissing(values))
+
+
+TIME_FORMATS = {Language.VI: "%H:%M %d/%m/%Y", Language.EN: "%H:%M %Y-%m-%d"}
+"""Cách ghi mốc thời gian theo ngôn ngữ, giờ Việt Nam: "14:05 16/12/2026" tiếng Việt, "14:05 2026-12-16" tiếng Anh."""
+
+
+def local_time_message(moment: datetime) -> Message:
+    """Mốc giờ đổi sang giờ Việt Nam, viết sẵn cả hai ngôn ngữ — dùng làm tham số câu báo, bộ xử lý lỗi chọn theo
+    ngôn ngữ của người gọi."""
+    local = moment.astimezone(VIETNAM_TIME)
+    return Message(local.strftime(TIME_FORMATS[Language.VI]), local.strftime(TIME_FORMATS[Language.EN]))
 
 
 def decimal_message(value: float, digits: int = 1) -> Message:

@@ -189,7 +189,8 @@ def update_scope(
     summary="Thay tệp — bản cũ vẫn phục vụ tới khi bản mới dùng được",
     description=(
         "Trả 202 kèm chi tiết tài liệu (bản mới ở `replacement`, hoặc thay thẳng khi chưa có bản dùng được). Lỗi: "
-        "400 MSG-84, MSG-120 · 404 MSG-32 · 409 MSG-136 đang có tệp chờ hoặc đang xử lý · 429 MSG-41 hết dung lượng."
+        "400 MSG-84, MSG-120 · 404 MSG-32 · 409 MSG-136 đang có tệp chờ hoặc đang xử lý, MSG-138 tệp đang chờ giờ tự "
+        "thử lại · 429 MSG-41 hết dung lượng."
     ),
 )
 def replace_file(
@@ -210,8 +211,8 @@ def replace_file(
     status_code=status.HTTP_202_ACCEPTED,
     summary="Xử lý lại tệp lỗi — đặt lại số lần thử",
     description=(
-        "Trả 202 kèm chi tiết tài liệu. Lỗi: 404 MSG-32 · 409 MSG-136 tệp đang chờ hoặc đang xử lý · 409 MSG-34 "
-        "không có tệp lỗi · 409 MSG-127 tệp lỗi là bản quét."
+        "Trả 202 kèm chi tiết tài liệu. Lỗi: 404 MSG-32 · 409 MSG-136 tệp đang chờ hoặc đang xử lý, MSG-138 tệp đang "
+        "chờ giờ tự thử lại · 409 MSG-34 không có tệp lỗi · 409 MSG-127 tệp lỗi là bản quét."
     ),
 )
 def reindex_document(
@@ -226,8 +227,8 @@ def reindex_document(
     summary="Tải tệp gốc — cả khi mở nguồn trích dẫn",
     description=(
         "Người quản lý kho tải mọi tài liệu; người chỉ được hỏi trợ lý chỉ tải tài liệu trong phạm vi đọc của mình. "
-        "`generation` (tuỳ chọn) là thế hệ tệp ghi trong nguồn trích dẫn. Lỗi: 403 MSG-30 ngoài phạm vi · 404 MSG-32 "
-        "không có, chưa dùng được hoặc thế hệ tệp đã đổi. Lỗi trả JSON."
+        "`generation` (tuỳ chọn) là thế hệ tệp ghi trong nguồn trích dẫn. Lỗi: 404 MSG-32 không có, ngoài phạm vi đọc "
+        "(giống hệt không có), chưa dùng được hoặc thế hệ tệp đã đổi. Lỗi trả JSON."
     ),
     response_class=FileResponse,
 )

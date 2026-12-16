@@ -31,9 +31,9 @@ SessionId = Annotated[int, Path(description="Khoá phiên hỏi đáp")]
     "/sessions",
     summary="Các phiên hỏi đáp của chính mình kèm hạn mức lượt hỏi",
     description=(
-        "Cập nhật gần nhất trước. `q` tìm trong tiêu đề và câu hỏi (không phân biệt dấu); `from`, `to` lọc theo ngày "
-        "cập nhật (`yyyy-MM-dd`, giờ Việt Nam). `meta.quota`: nguồn khoá, lượt đã dùng / hạn mức, ngày đặt lại, trần "
-        "ngày toàn nền tảng, số tài liệu đang xử lý / dùng được."
+        "Cập nhật gần nhất trước. `q` tìm trong tiêu đề, câu hỏi và câu trả lời (không phân biệt dấu); `from`, `to` "
+        "lọc theo ngày cập nhật (`yyyy-MM-dd`, giờ Việt Nam). `meta.quota`: nguồn khoá, lượt đã dùng / hạn mức, ngày "
+        "đặt lại, trần ngày toàn nền tảng, số tài liệu đang xử lý / dùng được."
     ),
 )
 def list_sessions(

@@ -18,8 +18,12 @@ export interface AiKeyConfig {
 export interface AiKeyTestResult {
   /** `true` khi dịch vụ nhận khoá. */
   valid: boolean;
-  /** Thời gian phản hồi, mili giây; `null` khi khoá không hợp lệ. */
+  /** Thời gian phản hồi, mili giây; `null` khi khoá không hợp lệ hoặc đã hết hạn mức. */
   latencyMs: number | null;
+  /** `true` khi khoá đúng nhưng đã hết hạn mức của nhà cung cấp — câu hỏi lỗi tới khi hạn mức mở lại. */
+  quotaExhausted: boolean;
+  /** Mốc nhà cung cấp hẹn gọi lại khi khoá hết hạn mức, chuỗi ISO 8601; `null` khi không hẹn. */
+  retryAt: string | null;
 }
 
 /** Số lượt hỏi trợ lý của một ngày. */

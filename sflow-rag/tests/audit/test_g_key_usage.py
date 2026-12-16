@@ -2,6 +2,7 @@
 từng trường hợp lỗi, số liệu trang mức dùng khớp CSDL sau chuỗi thao tác. Mỗi ca viết theo hành vi mong đợi."""
 
 import logging
+import os
 import shutil
 import subprocess
 from collections.abc import Iterator
@@ -160,18 +161,30 @@ def test_g04_thang_tuong_lai_hoac_sai_dang_bao_400(kit: Kit, month: str) -> None
 
 
 def _node_usage_warnings(used: int, limit: int) -> str:
-    """Chạy hàm chọn cảnh báo của giao diện bằng Node — đúng mã đang đóng gói."""
-    script = (
-        "const r = (u, l) => Math.round((u / l) * 100);"  # chép nguyên usagePercent của giao diện
-        f"const p = r({used}, {limit}); process.stdout.write(String(p >= 90));"
-    )
-    source = (FRONTEND / "src" / "utils" / "format" / "quota.ts").read_text(encoding="utf-8")
-    assert "Math.round((used / limit) * 100)" in source, "cách tính phần trăm của giao diện đã đổi — cập nhật ca này"
+    """Chạy hàm tính phần trăm thật của giao diện (dịch bằng esbuild có sẵn trong thư mục giao diện) rồi so với ngưỡng
+    cảnh báo 90 % như dải cảnh báo đang so."""
     node = shutil.which("node")
-    if node is None:
-        pytest.skip("máy không có Node")
+    esbuild = shutil.which("esbuild", path=str(FRONTEND / "node_modules" / ".bin"))
+    if node is None or esbuild is None:
+        pytest.skip("máy không có Node hoặc chưa cài gói của giao diện")
     # Đối số cố định do chính ca này dựng, không lấy từ ngoài
-    return subprocess.run([node, "-e", script], capture_output=True, text=True, check=True).stdout  # noqa: S603
+    bundled = subprocess.run(  # noqa: S603
+        [esbuild, "src/utils/format/quota.ts", "--bundle", "--format=cjs", "--platform=node", "--log-level=warning"],
+        cwd=FRONTEND,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    ).stdout
+    script = (
+        "const module = { exports: {} };"
+        "new Function('module', 'exports', 'require', process.env.QUOTA_JS)(module, module.exports, require);"
+        f"process.stdout.write(String(module.exports.usagePercent({used}, {limit}) >= 90));"
+    )
+    environment = {**os.environ, "QUOTA_JS": bundled}
+    return subprocess.run(  # noqa: S603
+        [node, "-e", script], capture_output=True, text=True, check=True, env=environment
+    ).stdout
 
 
 @pytest.mark.parametrize(("used", "warn"), [(450, "true"), (449, "false"), (448, "false"), (4499, "false")])

@@ -83,12 +83,14 @@ def test_loc_dinh_dang_bo_anh_html_lien_ket_ngoai_giu_trich_dan() -> None:
         ("Thanks", True),
         ("Hello", True),
         ("Chào bạn, nghỉ phép năm được bao nhiêu ngày?", False),
-        ("ok", False),
+        ("Oke nhé", True),
+        ("ok vậy tạm ứng tối đa bao nhiêu?", False),
         ("Bạn ơi", False),
     ],
 )
 def test_nhan_cau_chao_va_cam_on(question: str, expected: bool) -> None:
-    """Chỉ toàn từ chào hỏi và có ít nhất một từ chào / cảm ơn mới là câu chào; câu có nội dung hỏi thì không."""
+    """Chỉ toàn từ chào hỏi và có ít nhất một từ chào / cảm ơn / "oke" mới là câu chào — trả câu mẫu, không tốn lượt;
+    câu có nội dung hỏi thì không."""
     assert is_greeting(question) is expected
 
 

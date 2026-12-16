@@ -12,13 +12,17 @@ GREETING_WORDS = frozenset(
     {
         "xin", "chao", "hello", "hi", "alo", "ban", "tro", "ly", "ao", "oi", "a", "nhe", "cam", "on", "nhieu",
         "thank", "thanks", "you", "ok", "vang", "da", "rat", "tot", "minh", "em", "anh", "chi", "chuc", "buoi",
-        "sang", "chieu", "toi", "good", "morning", "afternoon", "evening", "hey",
+        "sang", "chieu", "toi", "good", "morning", "afternoon", "evening", "hey", "oke", "okay", "okie",
+        "tks", "thks", "lot", "much", "very",
     }
 )  # fmt: skip
 """Từ được phép có trong một câu chào (đã bỏ dấu, viết thường)."""
 
-GREETING_TRIGGERS = ("chao", "hello", "hi", "hey", "alo", "cam on", "thank", "thanks", "good morning")
-"""Phải có ít nhất một cụm này mới là câu chào hoặc cảm ơn."""
+GREETING_TRIGGERS = (
+    "chao", "hello", "hi", "hey", "alo", "cam on", "thank", "thanks", "tks", "thks", "good morning",
+    "ok", "oke", "okay", "okie",
+)  # fmt: skip
+"""Phải có ít nhất một cụm này mới là câu chào, cảm ơn hoặc lời đáp "ok" kết thúc lượt hỏi."""
 
 WORD = re.compile(r"[a-z0-9]+")
 """Một từ sau khi bỏ dấu."""

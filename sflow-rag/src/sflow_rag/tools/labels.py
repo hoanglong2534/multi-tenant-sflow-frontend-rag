@@ -4,7 +4,7 @@ hàm gửi mô hình đã là chữ người đọc được, để câu trả l
 from datetime import datetime
 
 from sflow_rag.common.clock import VIETNAM_TIME
-from sflow_rag.common.messages import Language
+from sflow_rag.common.messages import TIME_FORMATS, Language
 
 TICKET_STATUS_LABELS = {
     Language.VI: {
@@ -57,9 +57,6 @@ OVERDUE_LABELS = {
     Language.EN: {"OVERDUE": "Overdue", "NEAR": "Due soon"},
 }
 """Mức trễ hạn của bước đang xử lý."""
-
-TIME_FORMATS = {Language.VI: "%H:%M %d/%m/%Y", Language.EN: "%H:%M %Y-%m-%d"}
-"""Cách ghi mốc thời gian theo ngôn ngữ, giờ Việt Nam."""
 
 
 def label(labels: dict[Language, dict[str, str]], language: Language, code: str) -> str:

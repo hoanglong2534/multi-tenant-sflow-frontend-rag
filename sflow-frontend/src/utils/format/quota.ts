@@ -22,10 +22,12 @@ export function formatQuotaValue(key: QuotaKey, value: number | null, language: 
 }
 
 /**
- * Phần trăm đã dùng so với hạn mức, làm tròn số nguyên.
+ * Phần trăm đã dùng so với hạn mức, làm tròn xuống số nguyên.
  * @returns `null` khi không giới hạn hoặc hạn mức bằng 0.
  */
 export function usagePercent(used: number, limit: number | null): number | null {
   if (limit === null || limit === 0) return null;
-  return Math.round((used / limit) * 100);
+  // Làm tròn xuống: làm tròn thường thì 449/500 (89,8 %) hiện "90%" và bật cảnh báo từ 90 % khi chưa tới,
+  // 4.999/5.000 hiện "100%" khi chưa đầy
+  return Math.floor((used * 100) / limit);
 }

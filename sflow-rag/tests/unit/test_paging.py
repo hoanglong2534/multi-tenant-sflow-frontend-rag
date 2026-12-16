@@ -26,6 +26,7 @@ def test_khong_gui_sap_xep_thi_dung_mac_dinh_va_thieu_chieu_thi_tang_dan() -> No
     ("page", "size", "sort", "bad_field"),
     [
         (-1, 20, None, "page"),
+        (1_000_001, 20, None, "page"),
         (0, 0, None, "size"),
         (0, 101, None, "size"),
         (0, 20, ["password,asc"], "sort"),
@@ -33,7 +34,7 @@ def test_khong_gui_sap_xep_thi_dung_mac_dinh_va_thieu_chieu_thi_tang_dan() -> No
     ],
 )
 def test_tham_so_sai_bi_tu_choi_400_neu_dung_o(page: int, size: int, sort: list[str] | None, bad_field: str) -> None:
-    """Trang âm, cỡ trang ngoài 1–100, trường sắp xếp lạ hay chiều sai → 400 nêu đúng ô."""
+    """Trang âm hoặc quá một triệu, cỡ trang ngoài 1–100, trường sắp xếp lạ hay chiều sai → 400 nêu đúng ô."""
     with pytest.raises(AppError) as caught:
         parse_page_request(page, size, sort, ALLOWED, DEFAULT_SORT)
     assert caught.value.status_code == 400

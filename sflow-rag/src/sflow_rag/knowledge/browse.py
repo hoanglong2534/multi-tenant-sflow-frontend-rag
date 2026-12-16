@@ -11,7 +11,7 @@ from pathlib import Path
 
 from sflow_rag.clients.http import CallContext
 from sflow_rag.clients.schemas import AccessProfile, TenantRuntime
-from sflow_rag.common.errors import forbidden, not_found
+from sflow_rag.common.errors import not_found
 from sflow_rag.common.paging import PageMeta, PageRequest, page_meta
 from sflow_rag.context import AppContext
 from sflow_rag.ingestion.limits import storage_mb
@@ -115,14 +115,15 @@ def open_original(
     người chỉ được hỏi trợ lý chỉ tải tệp đang dùng của tài liệu trong phạm vi đọc của mình.
 
     Raises:
-        AppError: 404 khi tài liệu không có, chưa có tệp tải được, hoặc `generation` (thế hệ tệp ghi trong nguồn trích
-            dẫn) khác thế hệ đang phục vụ; 403 khi tài liệu nằm ngoài phạm vi đọc.
+        AppError: 404 khi tài liệu không có, nằm ngoài phạm vi đọc, chưa có tệp tải được, hoặc `generation` (thế hệ
+            tệp ghi trong nguồn trích dẫn) khác thế hệ đang phục vụ. Ngoài phạm vi trả đúng như không có — trả 403 thì
+            người dò khoá tuần tự biết tài liệu nào có thật.
     """
     scope = reader_scope(profile)
     with context.pools.connection(tenant) as connection:
         document = repository.get_document(connection, document_id)
         if not scope.can_read(document.scope_type, document.scope_dept_id, document.scope_role_id):
-            raise forbidden()
+            raise not_found()
         file = _downloadable_file(connection, document.id, document.active_file_id, scope.sees_all)
     if file is None or (generation is not None and generation != file.generation):
         raise not_found()

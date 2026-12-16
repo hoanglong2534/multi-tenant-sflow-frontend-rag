@@ -3,7 +3,7 @@
  * khoá riêng (không trừ hạn mức, dùng cho cả trả lời và đánh chỉ mục). Khoá đã lưu chỉ hiện dạng che; kiểm thử khoá bằng
  * một yêu cầu thử, gỡ khoá riêng để quay về khoá nền tảng.
  */
-import { CheckCircleFilled, CloseCircleFilled, MinusCircleOutlined } from '@ant-design/icons';
+import { CheckCircleFilled, CloseCircleFilled, ExclamationCircleFilled, MinusCircleOutlined } from '@ant-design/icons';
 import { Alert, Button, Flex, Form, Input, Radio, Skeleton, theme, Typography } from 'antd';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -38,7 +38,10 @@ interface KeyFormValues {
   apiKey: string;
 }
 
-/** Chỉ báo kết quả kiểm thử khoá: chưa kiểm · hợp lệ kèm thời gian phản hồi · không hợp lệ kèm gợi ý. */
+/**
+ * Chỉ báo kết quả kiểm thử khoá: chưa kiểm · hợp lệ kèm thời gian phản hồi · khoá đúng nhưng hết hạn mức của nhà cung
+ * cấp (kèm giờ gọi lại nếu có) · không hợp lệ.
+ */
 function TestResultView({ result }: { result: AiKeyTestResult | undefined }) {
   const { t } = useTranslation('i_assistant');
   const { token } = theme.useToken();
@@ -46,6 +49,14 @@ function TestResultView({ result }: { result: AiKeyTestResult | undefined }) {
     return (
       <Typography.Text type="secondary" data-testid="key-test-result">
         <MinusCircleOutlined aria-hidden /> {t('llmKey.notTested')}
+      </Typography.Text>
+    );
+  }
+  if (result.quotaExhausted) {
+    const text = result.retryAt ? t('llmKey.quotaExhaustedUntil', { time: formatDateTime(result.retryAt) }) : t('llmKey.quotaExhausted');
+    return (
+      <Typography.Text style={{ color: token.colorWarning }} data-testid="key-test-result">
+        <ExclamationCircleFilled aria-hidden /> {text}
       </Typography.Text>
     );
   }
