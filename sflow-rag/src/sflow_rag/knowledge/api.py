@@ -227,8 +227,8 @@ def reindex_document(
     summary="Tải tệp gốc — cả khi mở nguồn trích dẫn",
     description=(
         "Người quản lý kho tải mọi tài liệu; người chỉ được hỏi trợ lý chỉ tải tài liệu trong phạm vi đọc của mình. "
-        "`generation` (tuỳ chọn) là thế hệ tệp ghi trong nguồn trích dẫn. Lỗi: 403 MSG-30 ngoài phạm vi · 404 MSG-32 "
-        "không có, chưa dùng được hoặc thế hệ tệp đã đổi. Lỗi trả JSON."
+        "`generation` (tuỳ chọn) là thế hệ tệp ghi trong nguồn trích dẫn. Lỗi: 404 MSG-32 không có, ngoài phạm vi đọc "
+        "(giống hệt không có), chưa dùng được hoặc thế hệ tệp đã đổi. Lỗi trả JSON."
     ),
     response_class=FileResponse,
 )
