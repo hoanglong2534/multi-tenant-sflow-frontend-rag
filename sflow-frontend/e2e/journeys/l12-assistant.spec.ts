@@ -132,6 +132,20 @@ test('Hỏi về quy định: câu trả lời kèm dấu [1] và danh sách ngu
   await expect(modal).toContainText('Toàn doanh nghiệp');
 });
 
+test('Bấm đúp câu gợi ý ở phiên mới: chỉ một câu hỏi được gửi, phiên chỉ có một câu hỏi và một câu trả lời, lượt hỏi chỉ tăng một', async ({ page }) => {
+  await loginHoangLong(page);
+  await openChat(page);
+  await expect(page.getByTestId('chat-quota')).toHaveText('Lượt hỏi tháng này: 460/500');
+  await page.getByRole('button', { name: 'Nghỉ phép năm được bao nhiêu ngày?' }).dblclick();
+  await expect(lastAnswer(page)).toBeVisible({ timeout: ANSWER_TIMEOUT });
+  // Ô nhập mở lại khi mọi lần gửi đã xong — lúc đó mới đếm, để lần gửi thứ hai (nếu lọt) cũng đã về
+  await expect(page.getByTestId('chat-input')).toBeEnabled();
+  await expect(page).toHaveURL(/session=\d+/);
+  await expect(page.getByTestId('chat-question')).toHaveCount(1);
+  await expect(page.getByTestId('chat-answer')).toHaveCount(1);
+  await expect(page.getByTestId('chat-quota')).toHaveText('Lượt hỏi tháng này: 461/500');
+});
+
 test('Tài liệu chỉ dành cho vai trò Quản lý: nhân viên hỏi thì nhận lời từ chối chung, không lộ tài liệu; quản lý hỏi cùng câu thì có nguồn', async ({ page }) => {
   await loginHoangLong(page);
   await openChat(page);

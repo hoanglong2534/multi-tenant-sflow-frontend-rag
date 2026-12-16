@@ -60,8 +60,8 @@ interface PendingSend {
   token: number;
   /** Nội dung câu hỏi. */
   text: string;
-  /** Phiên của câu hỏi. */
-  sessionId: number;
+  /** Phiên của câu hỏi; `null` trong lúc đang tạo phiên mới cho câu hỏi đầu tiên. */
+  sessionId: number | null;
   /** Khoá tin nhắn lớn nhất trang đã biết lúc gửi — câu hỏi mới ghi có khoá lớn hơn. */
   afterMessageId: number;
 }
@@ -198,21 +198,36 @@ export function AssistantChatPage() {
     setSearchParams(id === null ? {} : { session: String(id) });
   };
 
+  /**
+   * Tạo phiên cho câu hỏi đầu tiên rồi mở phiên đó; trả `null` khi không tạo được — lỗi đã hiện qua bộ xử lý chung, chỉ
+   * cần mở khoá ô nhập.
+   */
+  const startSession = async (current: PendingSend): Promise<number | null> => {
+    try {
+      const created = await createSession.mutateAsync();
+      setSearchParams({ session: String(created.id) }, { replace: true });
+      if (sendCounter.current === current.token) setPending({ ...current, sessionId: created.id });
+      return created.id;
+    } catch {
+      // Lỗi tạo phiên đã được bộ xử lý chung báo cho người dùng — ở đây chỉ trả ô nhập về trạng thái gửi được
+      if (sendCounter.current === current.token) setPending(null);
+      return null;
+    }
+  };
+
   /** Gửi một câu hỏi; phiên mới thì tạo phiên trước. */
   const send = async (question: string, retryOf: ChatMessage | null = null) => {
     if (sendLocked) return;
     setFailure(null);
     setBlockedError(null);
     setSendError(null);
-    let targetSession = sessionId;
-    if (targetSession === null) {
-      const created = await createSession.mutateAsync();
-      targetSession = created.id;
-      setSearchParams({ session: String(targetSession) }, { replace: true });
-    }
+    // Khoá ô nhập ngay từ đầu, cả lúc còn đang tạo phiên mới: khoá sau khi tạo phiên xong thì bấm đúp câu gợi ý trong lúc
+    // chờ gửi hai lần cùng một câu hỏi vào cùng một phiên
     sendCounter.current += 1;
-    const current: PendingSend = { token: sendCounter.current, text: question, sessionId: targetSession, afterMessageId: maxKnownId };
+    const current: PendingSend = { token: sendCounter.current, text: question, sessionId, afterMessageId: maxKnownId };
     setPending(current);
+    const targetSession = sessionId ?? (await startSession(current));
+    if (targetSession === null) return;
     try {
       await ask.mutateAsync({ sessionId: targetSession, input: { question, retryOfMessageId: retryOf?.id } });
     } catch (error) {
