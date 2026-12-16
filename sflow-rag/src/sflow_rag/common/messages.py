@@ -7,7 +7,10 @@ nhật ký, service khác). Câu viết bằng chữ thuần, không thẻ HTML;
 import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from enum import StrEnum
+
+from sflow_rag.common.clock import VIETNAM_TIME
 
 logger = logging.getLogger(__name__)
 
@@ -162,6 +165,12 @@ MESSAGES: dict[str, Message] = {
         "Tài liệu {ten_tai_lieu} đang được xử lý. Vui lòng chờ xử lý xong rồi thao tác lại.",
         "The document {ten_tai_lieu} is being processed. Please wait until processing finishes and try again.",
     ),
+    "MSG-138": Message(
+        "Tài liệu {ten_tai_lieu} đang chờ Hệ thống tự xử lý lại lúc {gio_thu_lai}. Vui lòng thao tác lại sau giờ đó, "
+        "hoặc xoá tài liệu nếu không cần nữa.",
+        "The document {ten_tai_lieu} is waiting for the System to process it again automatically at {gio_thu_lai}. "
+        "Please try again after that time, or delete the document if you no longer need it.",
+    ),
     "MSG-58": Message(
         "Dữ liệu gửi lên chưa hợp lệ ở {n} ô. Sửa các ô được đánh dấu rồi gửi lại.",
         "The submitted data is invalid in {n} fields. Fix the highlighted fields and submit again.",
@@ -247,6 +256,12 @@ def render(
     except KeyError:
         fallback = template if plain is None else plain
         return fallback.format_map(_KeepMissing(values))
+
+
+def local_time_message(moment: datetime) -> Message:
+    """Mốc giờ theo giờ Việt Nam viết theo ngôn ngữ: "14:05 16/12/2026" ở tiếng Việt, "14:05 2026-12-16" ở tiếng Anh."""
+    local = moment.astimezone(VIETNAM_TIME)
+    return Message(local.strftime("%H:%M %d/%m/%Y"), local.strftime("%H:%M %Y-%m-%d"))
 
 
 def decimal_message(value: float, digits: int = 1) -> Message:

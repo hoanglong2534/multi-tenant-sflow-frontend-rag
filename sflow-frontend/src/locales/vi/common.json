@@ -237,7 +237,8 @@
     "MSG-134": "Doanh nghiệp đã dùng {{phanTram}}% {{tenChiSo}} của <b>{{tenGoi, goi}}</b> ({{hienTai}}/{{hanMuc}}). Khi đạt 100%, {{hauQua}}.",
     "MSG-135": "Tài liệu nguồn không còn mở được — tài liệu đã bị xoá, đã được thay bản khác, hoặc bạn không còn quyền xem. Đoạn trích tại thời điểm trả lời vẫn hiển thị bên dưới.",
     "MSG-136": "Tài liệu <b>{{tenTaiLieu}}</b> đang được xử lý. Vui lòng chờ xử lý xong rồi thao tác lại.",
-    "MSG-137": "Câu hỏi cần từ 3 đến 2.000 ký tự. Câu hỏi hiện có {{n}} ký tự."
+    "MSG-137": "Câu hỏi cần từ 3 đến 2.000 ký tự. Câu hỏi hiện có {{n}} ký tự.",
+    "MSG-138": "Tài liệu <b>{{tenTaiLieu}}</b> đang chờ Hệ thống tự xử lý lại lúc {{gioThuLai}}. Vui lòng thao tác lại sau giờ đó, hoặc xoá tài liệu nếu không cần nữa."
   },
   "screens": {
     "SCR-01": "Đăng nhập nền tảng",

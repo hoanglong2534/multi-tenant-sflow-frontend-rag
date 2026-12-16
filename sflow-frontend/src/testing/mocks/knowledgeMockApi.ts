@@ -29,6 +29,7 @@ import {
   type KnowledgeFileInspection,
 } from '@/lib/knowledge/fileRules';
 import { DOC_SCOPE_TYPES, DOC_STATUSES, type KnowledgeFileType } from '@/types/enums';
+import { formatDateTime } from '@/utils/format/dateTime';
 
 import { saveDb } from './db';
 import { chunksOfDocument } from './engine/knowledgeChunks';
@@ -249,13 +250,24 @@ function findDocument(endpoint: EndpointCode, db: TenantDb, id: number): MockKno
   return document;
 }
 
-/** Chặn bằng 409 khi tài liệu hoặc bản tệp đang thay còn đang xử lý. */
-function assertNotBusy(endpoint: EndpointCode, document: MockKnowledgeDocument): void {
+/**
+ * Chặn bằng 409 khi tài liệu hoặc bản tệp đang thay còn đang xử lý. Mọi phần còn dở chỉ đang chờ giờ tự thử lại thì báo
+ * kèm giờ đó, giống máy chủ.
+ */
+function assertNotBusy(endpoint: EndpointCode, db: TenantDb, document: MockKnowledgeDocument): void {
   const busyStatuses = ['UPLOADED', 'PROCESSING'];
-  const replacementBusy = document.replacement !== null && busyStatuses.includes(document.replacement.status);
-  if (busyStatuses.includes(document.status) || replacementBusy) {
-    fail(endpoint, 409, 'MSG-136', { params: { tenTaiLieu: document.docName } });
+  const now = Date.now();
+  const retryTimes: (string | null)[] = [];
+  if (busyStatuses.includes(document.status)) retryTimes.push(progressOf(db, document, false, now).nextRetryAt);
+  if (document.replacement !== null && busyStatuses.includes(document.replacement.status)) {
+    retryTimes.push(progressOf(db, document, true, now).nextRetryAt);
   }
+  if (retryTimes.length === 0) return;
+  const waitingTimes = retryTimes.filter((time): time is string => time !== null).sort();
+  if (waitingTimes.length === retryTimes.length) {
+    fail(endpoint, 409, 'MSG-138', { params: { tenTaiLieu: document.docName, gioThuLai: formatDateTime(waitingTimes[0]) } });
+  }
+  fail(endpoint, 409, 'MSG-136', { params: { tenTaiLieu: document.docName } });
 }
 
 /**
@@ -424,7 +436,7 @@ export const knowledgeMockApi: KnowledgeApi = {
     await delay();
     const { db } = session('EP-11-04');
     const document = findDocument('EP-11-04', db, id);
-    assertNotBusy('EP-11-04', document);
+    assertNotBusy('EP-11-04', db, document);
     const info = cleanInfo('EP-11-04', input);
     document.docName = info.docName;
     document.description = info.description;
@@ -437,7 +449,7 @@ export const knowledgeMockApi: KnowledgeApi = {
     await delay();
     const { db } = session('EP-11-05');
     const document = findDocument('EP-11-05', db, id);
-    assertNotBusy('EP-11-05', document);
+    assertNotBusy('EP-11-05', db, document);
     const scope = cleanScope('EP-11-05', db, input);
     document.scopeType = scope.scopeType;
     document.scopeDeptId = scope.scopeDeptId;
@@ -450,7 +462,7 @@ export const knowledgeMockApi: KnowledgeApi = {
   async replaceFile(id, file, onProgress) {
     await delay();
     const checked = session('EP-11-06');
-    assertNotBusy('EP-11-06', findDocument('EP-11-06', checked.db, id));
+    assertNotBusy('EP-11-06', checked.db, findDocument('EP-11-06', checked.db, id));
     const inspection = await inspectUpload('EP-11-06', file);
     assertStorageLeft('EP-11-06', checked.tenant, file.size);
     await simulateUploadProgress(onProgress);
@@ -492,7 +504,7 @@ export const knowledgeMockApi: KnowledgeApi = {
     await delay();
     const { db } = session('EP-11-07');
     const document = findDocument('EP-11-07', db, id);
-    assertNotBusy('EP-11-07', document);
+    assertNotBusy('EP-11-07', db, document);
     if (document.status !== 'FAILED') {
       fail('EP-11-07', 409, 'MSG-34', { params: { doiTuong: 'Tài liệu', ten: document.docName, trangThai: STATUS_LABELS[document.status] } });
     }
