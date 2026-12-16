@@ -113,7 +113,7 @@ def ask(
         if is_action_request(question_text):
             return _refuse_action(connection, session, question_text, language)
         mode = context.models.key_source(tenant.tenant_code)
-        reservation = quota.reserve(context, tenant, mode, language)
+        reservation = quota.reserve(context, tenant, mode)
         try:
             asked = _save_question(connection, session, question_text)
             connection.commit()
@@ -128,7 +128,7 @@ def ask(
             quota.release(context, tenant, reservation)
             if isinstance(error, LlmPermanentError) and mode is KeySource.TENANT_KEY:
                 context.audit.key_rejected_in_use(tenant.tenant_code, REJECTED_WHILE_ANSWERING)
-            daily_limit = quota.service_daily_limit_error(context, mode, error, language)
+            daily_limit = quota.service_daily_limit_error(context, mode, error)
             if daily_limit is not None:
                 raise daily_limit from error
             raise AppError(503, "MSG-57") from error

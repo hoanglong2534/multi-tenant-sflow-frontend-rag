@@ -12,7 +12,7 @@ from sflow_rag.chat.schemas import ChatQuota
 from sflow_rag.clients.schemas import TenantRuntime
 from sflow_rag.common.clock import first_day_of_next_month, today_in_vietnam
 from sflow_rag.common.errors import AppError
-from sflow_rag.common.messages import Language
+from sflow_rag.common.messages import local_time_message
 from sflow_rag.context import AppContext
 from sflow_rag.llm.daily_cap import CALLS_PER_QUESTION
 from sflow_rag.llm.keys import KeySource
@@ -36,7 +36,7 @@ class Reservation:
     """Số lượt gọi đã giữ chỗ trong trần ngày mà chưa dùng tới — mỗi lượt gọi mô hình trừ một, hết thì mới đếm thêm."""
 
 
-def reserve(context: AppContext, tenant: TenantRuntime, mode: KeySource, language: Language) -> Reservation | None:
+def reserve(context: AppContext, tenant: TenantRuntime, mode: KeySource) -> Reservation | None:
     """Giữ chỗ một lượt hỏi khi dùng khoá nền tảng; khoá riêng thì không giữ (`None`).
 
     Raises:
@@ -46,7 +46,7 @@ def reserve(context: AppContext, tenant: TenantRuntime, mode: KeySource, languag
     if mode is KeySource.TENANT_KEY:
         return None
     if not context.daily_cap.try_reserve(CALLS_PER_QUESTION):
-        raise daily_limit_error(context, language)
+        raise daily_limit_error(context)
     try:
         reservation = context.platform.reserve_ai_call(tenant.tenant_code)
     except Exception:
@@ -87,21 +87,18 @@ def release(context: AppContext, tenant: TenantRuntime, reservation: Reservation
     context.usage.forget(tenant.tenant_code)
 
 
-def daily_limit_error(context: AppContext, language: Language) -> AppError:
-    """429 "hết lượt dùng chung của hôm nay", kèm giờ mở lại theo giờ Việt Nam."""
+def daily_limit_error(context: AppContext) -> AppError:
+    """429 "hết lượt dùng chung của hôm nay", kèm giờ mở lại theo giờ Việt Nam (viết theo ngôn ngữ của người gọi)."""
     reset_at = context.daily_cap.reset_at()
-    reset_text = reset_at.strftime("%H:%M %d/%m/%Y") if language is Language.VI else reset_at.strftime("%H:%M %Y-%m-%d")
-    return AppError(TOO_MANY_REQUESTS, "MSG-122", {"gio_dat_lai": reset_text})
+    return AppError(TOO_MANY_REQUESTS, "MSG-122", {"gio_dat_lai": local_time_message(reset_at)})
 
 
-def service_daily_limit_error(
-    context: AppContext, mode: KeySource, error: Exception, language: Language
-) -> AppError | None:
+def service_daily_limit_error(context: AppContext, mode: KeySource, error: Exception) -> AppError | None:
     """Dịch vụ mô hình báo khoá nền tảng đã hết hạn mức ngày: chặn câu hỏi mới tới mốc dịch vụ hẹn và trả lỗi 429
     "hết lượt dùng chung của hôm nay" kèm mốc đó. Khoá riêng của doanh nghiệp hay lỗi khác thì `None`."""
     if mode is not KeySource.PLATFORM_KEY or not context.daily_cap.block_on_daily_quota(error):
         return None
-    return daily_limit_error(context, language)
+    return daily_limit_error(context)
 
 
 def build_quota(

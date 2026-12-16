@@ -258,10 +258,15 @@ def render(
         return fallback.format_map(_KeepMissing(values))
 
 
+TIME_FORMATS = {Language.VI: "%H:%M %d/%m/%Y", Language.EN: "%H:%M %Y-%m-%d"}
+"""Cách ghi mốc thời gian theo ngôn ngữ, giờ Việt Nam: "14:05 16/12/2026" tiếng Việt, "14:05 2026-12-16" tiếng Anh."""
+
+
 def local_time_message(moment: datetime) -> Message:
-    """Mốc giờ theo giờ Việt Nam viết theo ngôn ngữ: "14:05 16/12/2026" ở tiếng Việt, "14:05 2026-12-16" ở tiếng Anh."""
+    """Mốc giờ đổi sang giờ Việt Nam, viết sẵn cả hai ngôn ngữ — dùng làm tham số câu báo, bộ xử lý lỗi chọn theo
+    ngôn ngữ của người gọi."""
     local = moment.astimezone(VIETNAM_TIME)
-    return Message(local.strftime("%H:%M %d/%m/%Y"), local.strftime("%H:%M %Y-%m-%d"))
+    return Message(local.strftime(TIME_FORMATS[Language.VI]), local.strftime(TIME_FORMATS[Language.EN]))
 
 
 def decimal_message(value: float, digits: int = 1) -> Message:
