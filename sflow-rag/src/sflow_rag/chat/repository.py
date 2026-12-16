@@ -7,6 +7,7 @@ sau câu hỏi khi sắp theo thời gian.
 
 from dataclasses import dataclass
 from datetime import date, datetime
+from enum import StrEnum
 from typing import Any
 
 from psycopg.rows import class_row
@@ -105,9 +106,21 @@ def create_session(connection: TenantConnection, user_id: int) -> SessionRecord:
     return record
 
 
-def find_session(connection: TenantConnection, session_id: int) -> SessionRecord | None:
-    """Phiên theo khoá."""
-    sql_text = "SELECT id, user_id, title, created_at, updated_at FROM chat_sessions WHERE id = %s"
+class SessionLock(StrEnum):
+    """Khoá giữ trên dòng phiên tới hết giao dịch."""
+
+    SHARE = "FOR KEY SHARE"
+    """Đổi tên, đánh giá, hỏi: lệnh xoá phiên phải chờ thao tác này xong; các thao tác giữ khoá này không chặn nhau."""
+    DELETE = "FOR UPDATE"
+    """Xoá phiên: lấy ngay khoá ghi — lấy khoá chia sẻ rồi mới nâng lên thì hai lệnh xoá cùng lúc khoá chéo nhau."""
+
+
+def lock_session(connection: TenantConnection, session_id: int, lock: SessionLock) -> SessionRecord | None:
+    """Phiên theo khoá, giữ khoá dòng tới hết giao dịch; `None` khi phiên không có hoặc vừa bị xoá.
+
+    Thao tác ghi vào phiên luôn khoá dòng phiên trước rồi mới tới tin nhắn — cùng thứ tự với lệnh xoá phiên (xoá phiên
+    rồi xoá tin nhắn theo dây chuyền), nên hai bên không khoá chéo nhau."""
+    sql_text = f"SELECT id, user_id, title, created_at, updated_at FROM chat_sessions WHERE id = %s {lock.value}"  # noqa: S608
     with connection.cursor(row_factory=class_row(SessionRecord)) as cursor:
         return cursor.execute(sql_text, (session_id,)).fetchone()
 

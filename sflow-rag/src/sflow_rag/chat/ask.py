@@ -117,6 +117,9 @@ def ask(
         try:
             asked = _save_question(connection, session, question_text)
             connection.commit()
+            # Giao dịch trả lời giữ lại khoá phiên ngay từ đầu: người dùng xoá phiên lúc mô hình đang soạn thì lệnh xoá
+            # chờ câu trả lời ghi xong — không khoá chéo với nhật ký lượt gọi gắn vào câu hỏi; phiên đã bị xoá → 404
+            own_session(connection, session.id, profile.user_id)
             models = context.models.resolve(tenant.tenant_code)
             lookup = TicketLookup(context.ticket, call, profile, language)
             turn = _Turn(context, connection, profile, language, session, asked, models, lookup, reservation)

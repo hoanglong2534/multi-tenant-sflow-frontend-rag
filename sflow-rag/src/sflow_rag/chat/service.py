@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from sflow_rag.chat import quota, repository
-from sflow_rag.chat.repository import SessionRecord, SessionSummary
+from sflow_rag.chat.repository import SessionLock, SessionRecord, SessionSummary
 from sflow_rag.chat.schemas import (
     AnswerKind,
     ChatMessage,
@@ -40,13 +40,16 @@ class SessionPage:
     quota: ChatQuota
 
 
-def own_session(connection: TenantConnection, session_id: int, user_id: int) -> SessionRecord:
-    """Phiên của chính người gọi.
+def own_session(
+    connection: TenantConnection, session_id: int, user_id: int, lock: SessionLock = SessionLock.SHARE
+) -> SessionRecord:
+    """Phiên của chính người gọi, giữ khoá dòng phiên tới hết giao dịch — phiên không thể bị xoá giữa lúc kiểm và lúc
+    ghi (trước đây phiên bị xoá xen giữa thì đổi tên, đánh giá trả 500).
 
     Raises:
-        AppError: 404 khi phiên không có hoặc của người khác.
+        AppError: 404 khi phiên không có, của người khác hoặc vừa bị xoá.
     """
-    session = repository.find_session(connection, session_id)
+    session = repository.lock_session(connection, session_id, lock)
     if session is None or session.user_id != user_id:
         raise not_found()
     return session
@@ -89,7 +92,7 @@ def rename_session(
 def delete_session(context: AppContext, tenant: TenantRuntime, profile: AccessProfile, session_id: int) -> None:
     """Xoá phiên của người gọi cùng mọi tin nhắn."""
     with context.pools.connection(tenant) as connection:
-        own_session(connection, session_id, profile.user_id)
+        own_session(connection, session_id, profile.user_id, SessionLock.DELETE)
         repository.delete_session(connection, session_id)
 
 
