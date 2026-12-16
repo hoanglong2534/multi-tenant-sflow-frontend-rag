@@ -2,8 +2,8 @@
 mục tạm, bộ nhúng giả đếm số lần gọi; kèm hàm gọi điểm cuối, tải tệp lên, đọc CSDL bằng kết nối riêng."""
 
 import json
-from collections.abc import Iterator
-from dataclasses import dataclass
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -13,7 +13,8 @@ from fastapi.testclient import TestClient
 
 from dev.be_stub import app as stub_app
 from sflow_rag.context import AppContext
-from sflow_rag.llm.fake import FakeEmbeddingProvider
+from sflow_rag.llm.fake import FakeChatProvider, FakeEmbeddingProvider
+from sflow_rag.llm.keys import ModelSet
 from sflow_rag.main import create_app
 from sflow_rag.storage.file_store import FileStore
 from tests.db_server import DbServer, db_server
@@ -107,3 +108,14 @@ def kit(db_server: DbServer, tmp_path: Path) -> Iterator[Kit]:
     yield Kit(context=context, client=client, db=db_server, files_root=tmp_path, embedder=embedder)
     context.close()
     stub_app.KNOWLEDGE_CHUNK_COUNTS.clear()
+
+
+def resolver_with(kit: Kit, chat: FakeChatProvider) -> Callable[[str], ModelSet]:
+    """Bộ chọn mô hình trả mô hình giả cho trước, giữ nguyên bộ nhúng của doanh nghiệp — ca thay
+    `kit.context.models.resolve` bằng hàm này để dựng mô hình chậm hay mô hình làm việc khác lúc soạn câu trả lời."""
+    original = kit.context.models.resolve
+
+    def resolve(tenant_code: str) -> ModelSet:
+        return replace(original(tenant_code), chat_model=chat)
+
+    return resolve

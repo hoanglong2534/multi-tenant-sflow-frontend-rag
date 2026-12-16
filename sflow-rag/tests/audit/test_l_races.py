@@ -1,12 +1,19 @@
 """Rà soát đua dữ liệu: hai thao tác trên cùng một phiên hay một tài liệu chạy cùng lúc không trả 500 và để lại trạng
-thái cuối nhất quán. Mỗi ca viết theo hành vi mong đợi — đỏ là có bug."""
+thái cuối nhất quán; câu hỏi đang chờ mô hình không giữ kết nối CSDL của doanh nghiệp. Mỗi ca viết theo hành vi mong
+đợi — đỏ là có bug."""
 
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import pytest
 
-from tests.audit.conftest import DOCUMENTS, Kit
+from sflow_rag.config import get_settings
+from sflow_rag.llm.chat import ChatReply, ChatTurn, FunctionOptions
+from sflow_rag.llm.fake import FakeChatProvider
+from sflow_rag.tenancy.pools import ACQUIRE_TIMEOUT_SECONDS
+from tests.audit.conftest import DOCUMENTS, Kit, resolver_with
 
 pytestmark = pytest.mark.audit
 
@@ -78,3 +85,55 @@ def test_l02_doi_pham_vi_va_xoa_tai_lieu_cung_luc(kit: Kit) -> None:
         assert update in (200, 404)
         assert delete == 200
         assert kit.rows("SELECT COUNT(*) FROM knowledge_documents WHERE id = %s", (document_id,))[0][0] == 0
+
+
+WAIT_LIMIT_SECONDS = 30.0
+"""Chờ tối đa chừng này cho mỗi bước của ca — quá thì ca đỏ thay vì treo."""
+
+
+class _WaitingChat(FakeChatProvider):
+    """Mô hình giả chậm: báo đã bắt đầu soạn câu trả lời rồi chờ ca kiểm cho phép trả lời."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.started = threading.Semaphore(0)
+        """Mỗi câu hỏi đang được soạn cộng một."""
+        self.release = threading.Event()
+        """Bật lên thì mọi câu hỏi đang chờ được trả lời."""
+
+    def answer(
+        self, system: str, history: list[ChatTurn], prompt: str, functions: FunctionOptions | None = None
+    ) -> ChatReply:
+        self.started.release()
+        self.release.wait(timeout=WAIT_LIMIT_SECONDS)
+        return super().answer(system, history, prompt, functions)
+
+
+def test_l03_cau_hoi_dang_cho_mo_hinh_khong_giu_ket_noi_cua_doanh_nghiep(
+    kit: Kit, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Số câu hỏi đang chờ mô hình bằng đúng số kết nối CSDL của doanh nghiệp: người khác vẫn mở được danh sách phiên
+    ngay, không chờ hết hạn lấy kết nối rồi nhận "Không kết nối được tới dữ liệu doanh nghiệp"; các câu hỏi sau đó vẫn
+    được trả lời."""
+    waiting = get_settings().tenant_pool_max_size
+    session_ids = []
+    for _ in range(waiting):
+        _, created = kit.call("POST", SESSIONS)
+        session_ids.append(created["data"]["id"])
+    chat = _WaitingChat()
+    monkeypatch.setattr(kit.context.models, "resolve", resolver_with(kit, chat))
+    question = {"question": "Giờ làm việc thế nào?"}
+    with ThreadPoolExecutor(max_workers=waiting) as pool:
+        asks = [pool.submit(kit.call, "POST", f"{SESSIONS}/{sid}/messages", json=question) for sid in session_ids]
+        try:
+            all_started = all(chat.started.acquire(timeout=WAIT_LIMIT_SECONDS) for _ in range(waiting))
+            listed_at = time.monotonic()
+            list_status, listed = kit.call("GET", SESSIONS)
+            list_seconds = time.monotonic() - listed_at
+        finally:
+            chat.release.set()
+        ask_statuses = [future.result()[0] for future in asks]
+    assert all_started
+    assert list_status == 200, listed
+    assert list_seconds < ACQUIRE_TIMEOUT_SECONDS
+    assert ask_statuses == [200] * waiting
