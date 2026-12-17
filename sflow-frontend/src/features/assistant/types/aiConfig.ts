@@ -46,7 +46,7 @@ export interface AiUsage {
   keyMode: LlmKeyMode;
   /** Tên gói dịch vụ. */
   packageName: string;
-  /** Số lượt hỏi trong tháng. */
+  /** Số lượt hỏi đã tính vào hạn mức gói trong tháng — chỉ tăng khi hỏi bằng khoá nền tảng, câu hỏi bằng khoá riêng không đếm. */
   aiCallUsed: number;
   /** Hạn mức lượt hỏi của gói; `null` = không giới hạn. */
   aiCallLimit: number | null;
@@ -72,7 +72,7 @@ export interface AiUsage {
   tokenTotal: number;
   /** Số token trung bình mỗi lượt hỏi. */
   tokenAveragePerCall: number;
-  /** Số lượt hỏi theo từng ngày của tháng. */
+  /** Số câu hỏi theo từng ngày của tháng, gồm cả câu hỏi bằng khoá riêng. */
   daily: DailyCalls[];
   /** `true` khi cả nền tảng đã hết lượt dùng chung của hôm nay. */
   platformDailyLimitReached: boolean;

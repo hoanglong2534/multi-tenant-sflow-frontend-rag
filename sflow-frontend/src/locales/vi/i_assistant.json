@@ -239,6 +239,7 @@
     "calls": "Lượt hỏi trong tháng",
     "thisMonth": "Tháng này",
     "ownKeyCalls": "Dùng khoá riêng — không tính vào hạn mức gói",
+    "ownKeyCountedCalls": "{{calls}} lượt hỏi bằng khoá nền tảng đã tính vào hạn mức gói",
     "resetOn": "Đặt lại ngày {{date}}",
     "chunks": "Đoạn tri thức",
     "chunkRule": "Chặn tải lên khi đạt 100 % — áp cả khi dùng khoá riêng",

@@ -102,13 +102,16 @@ function buildUsage(db: TenantDb, tenant: MockTenant, month: string): AiUsage {
   const tokensPerCall = TOKENS_PER_CALL_MIN + random.int(0, TOKENS_PER_CALL_SPREAD);
   let chunkUsed = row?.knowledgeChunkCount ?? 0;
   if (isCurrent) chunkUsed = indexedChunkTotal(db);
+  const usesOwnKey = Boolean(db.settings.llmApiKey);
   return {
     month,
     months,
     hasData: row !== undefined,
-    keyMode: db.settings.llmApiKey ? 'TENANT_KEY' : 'PLATFORM_KEY',
+    keyMode: usesOwnKey ? 'TENANT_KEY' : 'PLATFORM_KEY',
     packageName: pkg.packageName,
-    aiCallUsed: calls,
+    // Như máy chủ thật: hỏi bằng khoá riêng thì bộ đếm hạn mức của gói không tăng — mock coi cả tháng đều dùng khoá riêng,
+    // còn số câu đã hỏi vẫn có ở biểu đồ theo ngày và số token
+    aiCallUsed: usesOwnKey ? 0 : calls,
     aiCallLimit: pkg.maxAiCallsPerMonth,
     resetDate: firstDayOfNextMonth(month),
     chunkUsed,

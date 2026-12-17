@@ -239,6 +239,7 @@
     "calls": "Questions this month",
     "thisMonth": "This month",
     "ownKeyCalls": "Using own key — not counted against the plan quota",
+    "ownKeyCountedCalls": "{{calls}} questions asked with the platform key were counted against the plan quota",
     "resetOn": "Resets on {{date}}",
     "chunks": "Knowledge chunks",
     "chunkRule": "Uploads are blocked at 100% — applies even with an own key",
