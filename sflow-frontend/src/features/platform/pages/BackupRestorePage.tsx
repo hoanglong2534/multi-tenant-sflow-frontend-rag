@@ -32,6 +32,7 @@ import { RestoreConfirmModal, type RestoreTarget } from '../components/RestoreCo
 import { TenantSelect } from '../components/TenantSelect';
 import type { BackupRow } from '../types/operations';
 import type { TenantListItem } from '../types/tenant';
+import { formatSchemaVersion } from '../utils/schemaVersion';
 
 /** Trạng thái doanh nghiệp đã khởi tạo xong — chỉ những doanh nghiệp này sao lưu, phục hồi được. */
 const PROVISIONED_STATUSES: TenantStatus[] = ['ACTIVE', 'SUSPENDED', 'EXPIRED', 'TERMINATED'];
@@ -88,7 +89,7 @@ function BackupSection({ initialTenantId }: { initialTenantId: number | undefine
       // Máy chủ có thể trả thiếu kích thước — không phải số thì hiện "—" thay vì "NaN B"
       render: (_value, row) => (typeof row.fileSizeBytes === 'number' ? formatBytes(row.fileSizeBytes, currentLanguage()) : '—'),
     },
-    { key: 'schema', title: t('backups.column.schema'), render: (_value, row) => (row.schemaVersion ? `V${row.schemaVersion}` : '—') },
+    { key: 'schema', title: t('backups.column.schema'), render: (_value, row) => formatSchemaVersion(row.schemaVersion) },
     {
       key: 'actions',
       title: t('backups.column.actions'),
@@ -243,7 +244,7 @@ function RestoreSection() {
               items={[
                 { key: 'code', label: t('backups.codeInFile'), children: <Typography.Text code>{inspection.tenantCodeInFile}</Typography.Text> },
                 { key: 'time', label: t('backups.backedUpAt'), children: formatDateTime(inspection.backedUpAt) },
-                { key: 'schema', label: t('backups.schemaInFile'), children: inspection.schemaVersion ? `V${inspection.schemaVersion}` : '—' },
+                { key: 'schema', label: t('backups.schemaInFile'), children: formatSchemaVersion(inspection.schemaVersion) },
               ]}
             />
           ) : null}

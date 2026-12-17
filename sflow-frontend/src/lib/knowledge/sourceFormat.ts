@@ -69,9 +69,13 @@ export function splitExcerpt(excerpt: string, highlight: string | null): Excerpt
   return parts.filter((part) => part.text.length > 0);
 }
 
-/** Dòng vị trí của đoạn: mục trong tài liệu và trang (nếu có), ví dụ "Chương I › Điều 3 · trang 1". */
-export function formatSourceLocation(t: TFunction, source: Pick<KnowledgeExcerpt, 'position' | 'page'>): string {
+/**
+ * Dòng vị trí của đoạn: mục trong tài liệu và trang (nếu có), ví dụ "Chương I › Điều 3 · trang 1".
+ * @returns `null` khi đoạn không có cả mục lẫn trang — tệp Word, tệp chữ không đặt tiêu đề (chỉ có bảng hay đoạn văn
+ *   thường) và không có số trang; nơi hiện chỉ ghi tên tài liệu, không ghi câu "không xác định" trông như báo lỗi.
+ */
+export function formatSourceLocation(t: TFunction, source: Pick<KnowledgeExcerpt, 'position' | 'page'>): string | null {
   const page = source.page !== null ? t('common:knowledgeSource.page', { n: source.page }) : null;
   const parts = [source.position, page].filter((part): part is string => Boolean(part));
-  return parts.length > 0 ? parts.join(' · ') : t('common:knowledgeSource.noPosition');
+  return parts.length > 0 ? parts.join(' · ') : null;
 }

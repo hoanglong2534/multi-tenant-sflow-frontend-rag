@@ -93,7 +93,18 @@ function BigNumber({ children }: { children: ReactNode }) {
   return <span style={{ fontSize: token.fontSizeHeading3, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{children}</span>;
 }
 
-/** Ô lượt hỏi trong tháng: thanh so với hạn mức, ngày đặt lại; dùng khoá riêng thì ghi không tính vào hạn mức. */
+/**
+ * Số câu hỏi đã hỏi trong tháng, cộng từ số liệu từng ngày — gồm cả câu hỏi bằng khoá riêng. Khác `aiCallUsed`: số đó
+ * là bộ đếm hạn mức của gói, chỉ tăng khi hỏi bằng khoá nền tảng.
+ */
+function questionsAsked(usage: AiUsage): number {
+  return usage.daily.reduce((sum, day) => sum + day.calls, 0);
+}
+
+/**
+ * Ô lượt hỏi trong tháng: thanh so với hạn mức, ngày đặt lại. Dùng khoá riêng thì số lớn là số câu đã hỏi thật trong
+ * tháng (khớp biểu đồ theo ngày), ghi không tính vào hạn mức, kèm số lượt đã tính vào gói khi có câu hỏi bằng khoá nền tảng.
+ */
 function CallsCard({ usage }: { usage: AiUsage }) {
   const { t } = useTranslation('i_assistant');
   const language = currentLanguage();
@@ -104,8 +115,13 @@ function CallsCard({ usage }: { usage: AiUsage }) {
     <MetricCard title={t('usage.calls')} level={level} testId="usage-calls">
       {usesOwnKey ? (
         <>
-          <BigNumber><CountUp value={usage.aiCallUsed} format={(current) => formatNumber(current, language)} /></BigNumber>
+          <BigNumber><CountUp value={questionsAsked(usage)} format={(current) => formatNumber(current, language)} /></BigNumber>
           <Typography.Text type="secondary">{t('usage.ownKeyCalls')}</Typography.Text>
+          {usage.aiCallUsed > 0 ? (
+            <Typography.Text type="secondary" data-testid="usage-counted-calls">
+              {t('usage.ownKeyCountedCalls', { calls: formatNumber(usage.aiCallUsed, language) })}
+            </Typography.Text>
+          ) : null}
         </>
       ) : (
         <UsageBar
@@ -140,7 +156,8 @@ function UsageView({ usage }: { usage: AiUsage }) {
   const storageLimitText = usage.storageLimitGb === null ? t('knowledge.unlimited') : `${formatNumber(usage.storageLimitGb, language)} GB`;
   const chartData: DailyBarPoint[] = usage.daily.map((day) => ({ label: day.date.slice(8, 10), title: formatDate(day.date), value: day.calls }));
   const peak = usage.daily.reduce<{ date: string; calls: number } | null>((best, day) => (best === null || day.calls > best.calls ? day : best), null);
-  const chartSummary = t('usage.chartSummary', { total: formatNumber(usage.aiCallUsed, language), peakDate: peak ? formatDate(peak.date) : '—', peak: formatNumber(peak?.calls ?? 0, language) });
+  // Tổng lấy từ chính các cột của biểu đồ — bộ đếm của gói không gồm câu hỏi bằng khoá riêng
+  const chartSummary = t('usage.chartSummary', { total: formatNumber(questionsAsked(usage), language), peakDate: peak ? formatDate(peak.date) : '—', peak: formatNumber(peak?.calls ?? 0, language) });
 
   return (
     <Flex vertical gap={token.marginMD}>

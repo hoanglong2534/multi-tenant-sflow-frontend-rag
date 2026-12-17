@@ -49,6 +49,7 @@ export function SourceModal({ source, snapshot, onClose }: SourceModalProps) {
   const phoneModalProps = usePhoneModalProps();
   const [openFailed, setOpenFailed] = useState(false);
   const availability = check.data;
+  const location = source ? formatSourceLocation(t, source) : null;
   const unavailable = openFailed || check.isError || availability?.available === false;
 
   const close = () => {
@@ -108,9 +109,11 @@ export function SourceModal({ source, snapshot, onClose }: SourceModalProps) {
       {source ? (
         <Flex vertical gap={token.marginSM} data-testid="source-modal">
           <Flex wrap gap={token.marginXS} align="center">
-            <Typography.Text type="secondary" data-testid="source-location">
-              {formatSourceLocation(t, source)}
-            </Typography.Text>
+            {location ? (
+              <Typography.Text type="secondary" data-testid="source-location">
+                {location}
+              </Typography.Text>
+            ) : null}
             {availability?.available ? <ScopeLabel availability={availability} /> : null}
           </Flex>
           {check.isLoading ? <Skeleton active paragraph={{ rows: 1 }} title={false} /> : null}

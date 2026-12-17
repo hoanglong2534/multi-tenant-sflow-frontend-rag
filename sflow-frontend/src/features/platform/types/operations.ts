@@ -109,14 +109,14 @@ export interface RestoreInspection {
   tenantCodeInFile: string;
   /** Thời điểm sao lưu ghi trong tệp, ISO 8601. */
   backedUpAt: string;
-  /** Phiên bản cấu trúc trong tệp. */
+  /** Phiên bản cấu trúc trong tệp, như `17` hoặc `V17` (máy chủ có chỗ trả kèm chữ V). */
   schemaVersion: string | null;
   /** `true` khi mã trong tệp khớp tenant đích. */
   matchesTarget: boolean;
-  /** Số liệu của dữ liệu trong tệp. */
-  fileSummary: DataSummary;
-  /** Số liệu của dữ liệu hiện tại — sẽ bị ghi đè. */
-  currentSummary: DataSummary;
+  /** Số liệu của dữ liệu trong tệp; máy chủ có thể chưa trả — khi đó bảng so sánh hiện "—". */
+  fileSummary?: DataSummary | null;
+  /** Số liệu của dữ liệu hiện tại — sẽ bị ghi đè; máy chủ có thể chưa trả — khi đó bảng so sánh hiện "—". */
+  currentSummary?: DataSummary | null;
 }
 
 /** Thân yêu cầu phục hồi. Trang Sao lưu và phục hồi chỉ phục hồi từ tệp tải lên. */
