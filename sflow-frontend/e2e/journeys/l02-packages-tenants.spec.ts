@@ -229,6 +229,39 @@ test('Hợp đồng: gia hạn 2 chu kỳ thêm một kỳ, kỳ cũ giữ nguy�
   await expect(page.getByText('Đã xác nhận đổi sang gói có hạn mức thấp hơn mức đang dùng.')).toBeVisible();
 });
 
+test('Hợp đồng: đã gia hạn trước một kỳ chưa tới rồi nâng gói giữa kỳ → kỳ mới chạy từ hôm nay tới hết kỳ đang chạy, giá là phần chênh lệch theo số ngày còn lại; kỳ gia hạn trước giữ nguyên gói đã mua', async ({ page }) => {
+  // Hôm nay 15/12/2026: kỳ đang chạy của Hoàng Long (Gói Chuyên nghiệp) 01/09/2026 – 31/08/2027 dài 365 ngày, còn 260 ngày.
+  // Nâng lên gói Doanh nghiệp: (10.000.000 − 3.500.000) × 260 ÷ 365 = 4.630.137 đồng.
+  await page.clock.setFixedTime(new Date('2026-12-15T09:00:00'));
+  await loginPlatform(page);
+  await page.goto('/admin/tenants/2/subscriptions');
+  await expect(tableRows(page)).toHaveCount(1);
+
+  await page.getByRole('button', { name: 'Tạo kỳ mới' }).click();
+  await expect(tableRows(page)).toHaveCount(2);
+  const renewed = rowOf(page, '01/09/2027');
+  await expect(renewed).toContainText('31/08/2028');
+
+  await page.getByText('Chuyển sang gói khác').click();
+  await page.getByLabel('Gói mới').click({ force: true });
+  await selectOption(page, 'Doanh nghiệp').click();
+  const newTermDates = page.locator('.ant-form-item-label').filter({ hasText: 'Từ ngày:' });
+  await expect(newTermDates).toContainText('Từ ngày: 15/12/2026');
+  await expect(newTermDates).toContainText('Đến ngày: 31/08/2027');
+  await expect(page.getByText('Nâng gói giữa kỳ: kỳ mới chạy từ hôm nay tới hết kỳ hiện tại')).toBeVisible();
+  await expect(page.getByLabel('Giá chốt')).toHaveValue('4.630.137');
+
+  await page.getByRole('button', { name: 'Tạo kỳ mới' }).click();
+  await expect(tableRows(page)).toHaveCount(3);
+  const upgrade = rowOf(page, 'Doanh nghiệp');
+  await expect(upgrade).toContainText('15/12/2026');
+  await expect(upgrade).toContainText('31/08/2027');
+  await expect(upgrade).toContainText('4.630.137');
+  await expect(rowOf(page, '01/09/2026')).toContainText('Đã huỷ');
+  await expect(renewed).toContainText('Gói Chuyên nghiệp');
+  await expect(renewed).toContainText('Chờ hiệu lực');
+});
+
 test('Danh sách doanh nghiệp: thứ tự mặc định đưa doanh nghiệp khởi tạo lỗi lên đầu; các tab theo nhóm trạng thái có số đếm, đổi tab giữ ô tìm; địa chỉ cũ lọc "Khởi tạo lỗi" mở tab Cần xử lý', async ({ page }) => {
   await loginPlatform(page);
   await page.goto('/admin/tenants');
