@@ -283,6 +283,7 @@
     "enterHint": "Enter to send, Shift+Enter for a new line.",
     "citationLabel": "Source {{n}}: {{name}}",
     "sourceLine": "[{{n}}] {{name}} › {{location}}",
+    "sourceLineNoLocation": "[{{n}}] {{name}}",
     "helpful": "Helpful",
     "notHelpful": "Not helpful",
     "noGroundHint": "Try asking more specifically, or use words from the document title.",

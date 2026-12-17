@@ -23,6 +23,17 @@ const SKELETON_ROWS = 3;
 /** Bề rộng cột tài liệu liên quan bên phải, điểm ảnh. */
 const SIDE_COLUMN_WIDTH = 300;
 
+/** Dòng vị trí nhỏ dưới tên tài liệu; đoạn không có mục lẫn trang (`null`) thì không hiện gì. */
+function LocationLine({ text }: { text: string | null }) {
+  const { token } = theme.useToken();
+  if (!text) return null;
+  return (
+    <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
+      {text}
+    </Typography.Text>
+  );
+}
+
 /** `true` khi trang nên dành chỗ cho khối tài liệu liên quan: gói bật trợ lý ảo và người xem có quyền hỏi. */
 function useRelatedDocumentsVisible(): boolean {
   const moduleEnabled = useModuleEnabled('ai');
@@ -87,9 +98,7 @@ function RelatedDocumentsPanel({ target, defaultExpanded }: { target: RelatedDoc
                 <FileTextOutlined style={{ marginTop: 4, color: token.colorPrimary }} />
                 <Flex vertical>
                   <Typography.Text strong>{document.docName}</Typography.Text>
-                  <Typography.Text type="secondary" style={{ fontSize: token.fontSizeSM }}>
-                    {formatSourceLocation(t, document)}
-                  </Typography.Text>
+                  <LocationLine text={formatSourceLocation(t, document)} />
                 </Flex>
               </Flex>
             </Button>

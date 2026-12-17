@@ -430,7 +430,6 @@
   },
   "knowledgeSource": {
     "page": "trang {{n}}",
-    "noPosition": "Không xác định được vị trí",
     "scope": {
       "ALL": "Toàn doanh nghiệp",
       "DEPARTMENT": "Đơn vị: {{name}} (gồm đơn vị con)",

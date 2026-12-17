@@ -430,7 +430,6 @@
   },
   "knowledgeSource": {
     "page": "page {{n}}",
-    "noPosition": "Position unknown",
     "scope": {
       "ALL": "Whole company",
       "DEPARTMENT": "Unit: {{name}} (incl. sub-units)",

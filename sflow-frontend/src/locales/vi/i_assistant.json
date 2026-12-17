@@ -283,6 +283,7 @@
     "enterHint": "Enter để gửi, Shift+Enter để xuống dòng.",
     "citationLabel": "Nguồn {{n}}: {{name}}",
     "sourceLine": "[{{n}}] {{name}} › {{location}}",
+    "sourceLineNoLocation": "[{{n}}] {{name}}",
     "helpful": "Hữu ích",
     "notHelpful": "Không hữu ích",
     "noGroundHint": "Thử hỏi cụ thể hơn hoặc dùng từ có trong tên tài liệu.",

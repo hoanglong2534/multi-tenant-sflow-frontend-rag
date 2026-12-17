@@ -6,6 +6,7 @@
  */
 import { DislikeOutlined, LikeOutlined, PaperClipOutlined, ToolOutlined } from '@ant-design/icons';
 import { Button, Flex, Tooltip, Typography, theme } from 'antd';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 
 import { MessageText } from '@/components/feedback/MessageText';
@@ -82,6 +83,13 @@ function QuestionBubble({ text, time }: { text: string; time: string | null }) {
   );
 }
 
+/** Chữ của một dòng nguồn: "[1] Tên tài liệu › vị trí"; đoạn không có mục lẫn trang thì chỉ "[1] Tên tài liệu". */
+function sourceLineText(t: TFunction, source: KnowledgeSource): string {
+  const location = formatSourceLocation(t, source);
+  if (!location) return t('chat.sourceLineNoLocation', { n: source.index, name: source.docName });
+  return t('chat.sourceLine', { n: source.index, name: source.docName, location });
+}
+
 /** Danh sách nguồn dưới câu trả lời: số thứ tự, tên tài liệu, vị trí — nhấp để mở popup nguồn. */
 function SourceList({ sources, onOpenSource }: { sources: KnowledgeSource[]; onOpenSource: (source: KnowledgeSource) => void }) {
   const { t } = useTranslation('i_assistant');
@@ -98,7 +106,7 @@ function SourceList({ sources, onOpenSource }: { sources: KnowledgeSource[]; onO
           onClick={() => onOpenSource(source)}
           style={{ padding: 0, height: 'auto', minHeight: isPhone ? layoutSize.touchTargetSize : undefined, justifyContent: 'flex-start', whiteSpace: 'normal', textAlign: 'left' }}
         >
-          {t('chat.sourceLine', { n: source.index, name: source.docName, location: formatSourceLocation(t, source) })}
+          {sourceLineText(t, source)}
         </Button>
       ))}
     </Flex>
