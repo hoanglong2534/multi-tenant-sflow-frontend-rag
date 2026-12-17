@@ -56,7 +56,7 @@ export function TenantInvoicesTab({ tenantId, invoices }: TenantInvoicesTabProps
 
   return (
     <Flex vertical gap={token.margin}>
-      <Flex justify="flex-end" gap={token.marginXS}>
+      <Flex justify="flex-end" align="center" gap={token.marginSM}>
         <TransitionLink to={`${pathOf('SCR-17')}?tenant=${tenantId}`}>{t('detail.allInvoices')}</TransitionLink>
         <Button onClick={() => setCreateOpen(true)}>{t('subscriptions.createInvoice')}</Button>
       </Flex>

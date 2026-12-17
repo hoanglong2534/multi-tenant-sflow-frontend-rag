@@ -3,7 +3,7 @@
  * hoặc chuyển sang gói khác). Mỗi lần gia hạn hay đổi gói tạo một kỳ MỚI, không ghi đè kỳ cũ. Đổi sang gói có hạn mức thấp
  * hơn mức đang dùng thì phải xác nhận qua popup cảnh báo.
  */
-import { Alert, Button, Col, Descriptions, Flex, Form, Input, Radio, Result, Row, Select, theme } from 'antd';
+import { Alert, Button, Col, Flex, Form, Input, Radio, Result, Row, Select, theme, Typography } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router';
@@ -25,7 +25,7 @@ import { parseId } from '@/utils/route/parseId';
 
 import { useActivePackages, useCreateSubscription, usePackage, usePackageFit, useSubscriptions, useTenant } from '../api/platformQueries';
 import { PackageOverLimitModal } from '../components/PackageOverLimitModal';
-import { computeTerms, latestPeriodOf } from '../components/subscriptionTerms';
+import { computeTerms } from '../components/subscriptionTerms';
 import { SubscriptionTable } from '../components/SubscriptionTable';
 import type { SubscriptionKind } from '../types/tenant';
 
@@ -101,10 +101,9 @@ export function SubscriptionPage() {
   const current = currentPackage.data;
   const otherPackages = (activePackages.data?.items ?? []).filter((item) => item.id !== current?.id);
   const target = kind === 'RENEW' ? current : otherPackages.find((item) => item.id === packageId);
-  const latest = latestPeriodOf(subscriptions.data ?? []);
   const terms = useMemo(
-    () => (current && target ? computeTerms(kind, current, target, latest, cycles) : null),
-    [current, target, kind, latest, cycles],
+    () => (current && target ? computeTerms(kind, current, target, subscriptions.data ?? [], cycles) : null),
+    [current, target, kind, subscriptions.data, cycles],
   );
 
   // Giá giữ ngoài antd Form và tính ra từ điều khoản: đặt giá vào Form bằng mã trong effect làm rc-field-form báo nhầm
@@ -210,15 +209,30 @@ export function SubscriptionPage() {
                     </Col>
                   )}
                   <Col xs={24} md={16}>
-                    <Descriptions
-                      size="small"
-                      column={2}
-                      items={[
-                        { key: 'start', label: t('subscriptions.column.start'), children: terms ? formatDate(terms.startDate) : '—' },
-                        { key: 'end', label: t('subscriptions.column.end'), children: terms ? formatDate(terms.endDate) : '—' },
-                      ]}
-                    />
-                    {terms?.isUpgrade ? <Alert type="info" showIcon message={t('subscriptions.upgradeHint')} /> : null}
+                    {/* Ngày kỳ mới đặt ở dòng nhãn, câu giải thích nâng gói ở dòng ô nhập — thẳng hàng với ô chọn gói bên trái */}
+                    <Form.Item
+                      label={
+                        <Flex gap={token.marginXL} wrap>
+                          <span>
+                            <Typography.Text type="secondary">{t('subscriptions.column.start')}: </Typography.Text>
+                            {terms ? formatDate(terms.startDate) : '—'}
+                          </span>
+                          <span>
+                            <Typography.Text type="secondary">{t('subscriptions.column.end')}: </Typography.Text>
+                            {terms ? formatDate(terms.endDate) : '—'}
+                          </span>
+                        </Flex>
+                      }
+                    >
+                      {terms?.isUpgrade ? (
+                        <Alert
+                          type="info"
+                          showIcon
+                          message={t('subscriptions.upgradeHint')}
+                          style={{ minHeight: token.controlHeight, paddingBlock: token.paddingXXS }}
+                        />
+                      ) : null}
+                    </Form.Item>
                   </Col>
                 </Row>
 

@@ -255,6 +255,14 @@ function latestPeriod(tenant: MockTenant): MockSubscription | undefined {
     .sort((a, b) => b.endDate.localeCompare(a.endDate))[0];
 }
 
+/** Kỳ đang chạy của tenant: kỳ chưa huỷ chứa ngày hôm nay. */
+function runningPeriod(tenant: MockTenant): MockSubscription | undefined {
+  const day = today();
+  return getDb().master.subscriptions.find(
+    (item) => item.tenantId === tenant.id && item.status !== 'CANCELLED' && item.startDate <= day && item.endDate >= day,
+  );
+}
+
 /** Ghi nhật ký nền tảng cho một thao tác trên tenant. */
 function audit(admin: MockSystemAdmin, action: PlatformAuditAction, tenant: MockTenant, detail: string | null = null): void {
   recordPlatformAudit(getDb().master, { actorAdminId: admin.id, tenantId: tenant.id, action, targetType: 'TENANT', targetId: tenant.code, detail });
@@ -566,6 +574,8 @@ export const tenantMockApi: TenantApi = {
     if (note && note.length > REASON_MAX) failField('EP-03-21', 'note');
 
     let row: Omit<MockSubscription, 'id' | 'createdAt'>;
+    // Kỳ bị thay bằng kỳ nâng gói — chỉ đánh dấu huỷ sau khi qua mọi bước kiểm, để lần gọi lỗi không đổi dữ liệu
+    let replaced: MockSubscription | undefined;
     if (input.kind === 'RENEW') {
       const cycles = input.cycles ?? 1;
       if (!Number.isInteger(cycles) || cycles < 1 || cycles > MAX_CYCLES) failField('EP-03-21', 'cycles');
@@ -585,14 +595,15 @@ export const tenantMockApi: TenantApi = {
       const exceeded = exceededQuotas(usageOf(tenant), newPkg);
       if (exceeded.length > 0 && input.acknowledgeOverLimit !== true) failField('EP-03-21', 'acknowledgeOverLimit');
 
-      const isUpgrade = newPkg.price > currentPkg.price;
-      if (isUpgrade && latest) {
-        // Nâng gói giữa kỳ — từ hôm nay tới hết kỳ hiện tại, tiền chênh lệch theo số ngày còn lại
-        const remainingDays = daysBetweenInclusive(today(), latest.endDate);
-        const periodDays = daysBetweenInclusive(latest.startDate, latest.endDate);
+      const running = runningPeriod(tenant);
+      if (newPkg.price > currentPkg.price && running) {
+        // Nâng gói giữa kỳ — từ hôm nay tới hết kỳ đang chạy, tiền chênh lệch theo số ngày còn lại.
+        // Kỳ đã gia hạn trước (chưa tới) giữ nguyên gói đã mua.
+        const remainingDays = daysBetweenInclusive(today(), running.endDate);
+        const periodDays = daysBetweenInclusive(running.startDate, running.endDate);
         const difference = Math.round(((newPkg.price - currentPkg.price) * remainingDays) / periodDays);
-        latest.status = 'CANCELLED';
-        row = { tenantId: tenant.id, packageId: newPkg.id, startDate: today(), endDate: latest.endDate, price: input.price ?? difference, status: 'PENDING', note };
+        replaced = running;
+        row = { tenantId: tenant.id, packageId: newPkg.id, startDate: today(), endDate: running.endDate, price: input.price ?? difference, status: 'PENDING', note };
       } else {
         // Hạ gói — áp dụng từ kỳ kế tiếp, không hoàn tiền
         row = {
@@ -609,7 +620,12 @@ export const tenantMockApi: TenantApi = {
 
     if (row.price < 0) failField('EP-03-21', 'price');
     const overlapping = master.subscriptions.find(
-      (item) => item.tenantId === tenant.id && item.status !== 'CANCELLED' && item.endDate >= row.startDate && item.startDate <= row.endDate,
+      (item) =>
+        item !== replaced &&
+        item.tenantId === tenant.id &&
+        item.status !== 'CANCELLED' &&
+        item.endDate >= row.startDate &&
+        item.startDate <= row.endDate,
     );
     if (overlapping) {
       fail('EP-03-21', 400, 'MSG-66', {
@@ -617,6 +633,7 @@ export const tenantMockApi: TenantApi = {
         fields: [{ key: 'startDate', message: '' }],
       });
     }
+    if (replaced) replaced.status = 'CANCELLED';
     master.seq.subscription += 1;
     const created: MockSubscription = { ...row, id: master.seq.subscription, createdAt: new Date().toISOString() };
     master.subscriptions.push(created);

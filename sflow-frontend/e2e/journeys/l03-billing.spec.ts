@@ -234,6 +234,28 @@ test('Danh sách hoá đơn: quá hạn lên đầu, lọc trạng thái, gửi 
   await expect(tableRows(page).first()).toContainText('HD-202609-0001');
 });
 
+test('Danh sách hoá đơn: bấm ngày đầu rồi ngày cuối trên lịch chọn khoảng → ô giữ đúng khoảng vừa chọn, bảng chỉ còn hoá đơn lập trong khoảng đó', async ({ page }) => {
+  await loginPlatform(page);
+  await page.goto('/admin/invoices?from=2026-09-01&to=2026-10-31');
+  await expect(rowOf(page, 'HD-202609-0002')).toBeVisible();
+
+  const inputs = page.locator('.ant-picker-range input');
+  await inputs.first().click();
+  const calendar = page.locator('.ant-picker-dropdown:not(.ant-picker-dropdown-hidden)');
+  await expect(calendar).toBeVisible();
+  const day = (iso: string) => calendar.locator(`td.ant-picker-cell-in-view[title="${iso}"]`);
+  await day('2026-10-01').click();
+  // Chọn xong ngày đầu, lịch phải giữ ngày đó và chờ chọn ngày cuối — không quay về khoảng cũ
+  await expect(inputs.first()).toHaveValue('01/10/2026');
+  await day('2026-10-31').click();
+
+  await expect(page).toHaveURL(/from=2026-10-01&to=2026-10-31/);
+  await expect(inputs.first()).toHaveValue('01/10/2026');
+  await expect(inputs.last()).toHaveValue('31/10/2026');
+  await expect(rowOf(page, 'HD-202610-0001')).toBeVisible();
+  await expect(rowOf(page, 'HD-202609-0002')).toHaveCount(0);
+});
+
 test('Hợp đồng và hoá đơn của doanh nghiệp: chỉ quản trị doanh nghiệp mở được, chỉ thấy hoá đơn của mình, tải được PDF; quản lý → báo không đủ quyền', async ({ page }) => {
   await loginTenantAdmin(page, TENANTS.bcphong.code);
   await page.goto('/t/bcphong/billing?tab=invoices');

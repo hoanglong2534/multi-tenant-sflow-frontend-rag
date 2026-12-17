@@ -39,6 +39,12 @@ import { isPaymentRetryable } from '../utils/invoiceRetry';
 const TENANT_COLUMN_WIDTH = 180;
 /** Khoảng ngày lập tối đa của bộ lọc, tháng. */
 const MAX_RANGE_MONTHS = 24;
+
+/** Chặn khoảng ngày quá 24 tháng ngay trên lịch: chọn xong ngày đầu (`info.from`) thì ngày cuối chỉ được trong 24 tháng. */
+function isDateDisabled(day: Dayjs, info: { from?: Dayjs }): boolean {
+  if (!info.from) return false;
+  return Math.abs(day.diff(info.from, 'month', true)) > MAX_RANGE_MONTHS;
+}
 const DATE_FORMAT = 'DD/MM/YYYY';
 /** Khai báo bộ lọc của màn — tên trên địa chỉ trang. */
 const FILTERS = { q: 'text', status: 'list', tenant: 'text', from: 'text', to: 'text', overdue: 'text' } as const;
@@ -88,14 +94,13 @@ export function InvoiceListPage() {
 
   const money = (value: number) => `${formatNumber(value, language)} ₫`;
   const summary = invoices.data?.summary;
-  const rangeValue: [Dayjs, Dayjs] | null = params.filters.from && params.filters.to ? [dayjs(params.filters.from), dayjs(params.filters.to)] : null;
-
-  /** Chặn khoảng ngày quá 24 tháng ngay trên lịch: chọn xong ngày đầu thì ngày cuối chỉ được trong 24 tháng. */
-  const [rangeStart, setRangeStart] = useState<Dayjs | null>(null);
-  const isDateDisabled = (day: Dayjs) => {
-    if (!rangeStart) return false;
-    return day.isAfter(rangeStart.add(MAX_RANGE_MONTHS, 'month')) || day.isBefore(rangeStart.subtract(MAX_RANGE_MONTHS, 'month'));
-  };
+  const { from: rangeFrom, to: rangeTo } = params.filters;
+  // Giữ nguyên mảng giá trị giữa các lần vẽ: lịch chọn khoảng thấy giá trị mới (dù cùng ngày) là đặt lại phần đang chọn dở,
+  // nên trang vẽ lại giữa hai cú bấm (dữ liệu bảng về, nút đổi trạng thái) sẽ làm mất ngày đầu vừa bấm
+  const rangeValue = useMemo<[Dayjs, Dayjs] | null>(
+    () => (rangeFrom && rangeTo ? [dayjs(rangeFrom), dayjs(rangeTo)] : null),
+    [rangeFrom, rangeTo],
+  );
 
   const resend = (row: InvoiceListItem) =>
     resendMail.mutate(row.id, { onSuccess: (result) => notify.show({ code: 'MSG-04', params: { diaChiThu: result.mailTo } }) });
@@ -310,8 +315,6 @@ export function InvoiceListPage() {
               allowClear={false}
               value={rangeValue}
               disabledDate={isDateDisabled}
-              onCalendarChange={(value) => setRangeStart(value?.[0] ?? null)}
-              onOpenChange={(open) => !open && setRangeStart(null)}
               onChange={(value) => {
                 const [start, end] = value ?? [];
                 if (start && end) params.setFilters({ from: start.format(API_DATE_FORMAT), to: end.format(API_DATE_FORMAT) });
