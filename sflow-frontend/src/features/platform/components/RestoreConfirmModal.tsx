@@ -45,13 +45,38 @@ interface RestoreConfirmModalProps {
 interface CompareRow {
   /** Khoá dòng. */
   key: keyof DataSummary;
-  /** Số liệu hiện tại. */
-  current: number;
-  /** Số liệu trong bản sao. */
-  backup: number;
+  /** Số liệu hiện tại; `null` khi máy chủ không trả. */
+  current: number | null;
+  /** Số liệu trong bản sao; `null` khi máy chủ không trả. */
+  backup: number | null;
 }
 
 const RICH = { b: <strong /> };
+/** Chữ hiện ở ô so sánh khi máy chủ không trả số liệu. */
+const MISSING_COUNT_TEXT = '—';
+/** Ba loại số liệu so sánh, theo thứ tự dòng trong bảng. */
+const COMPARE_KEYS = ['users', 'tickets', 'documents'] as const;
+
+/** Đọc một số liệu; máy chủ trả thiếu khối số liệu hoặc trả sai kiểu thì `null` thay vì làm vỡ popup. */
+function readCount(summary: DataSummary | null | undefined, key: keyof DataSummary): number | null {
+  const value = summary?.[key];
+  return typeof value === 'number' ? value : null;
+}
+
+/** Dựng các dòng bảng so sánh từ thông tin đọc được của tệp bản sao. */
+function toCompareRows(inspection: RestoreInspection | null): CompareRow[] {
+  if (!inspection) return [];
+  return COMPARE_KEYS.map((key) => ({
+    key,
+    current: readCount(inspection.currentSummary, key),
+    backup: readCount(inspection.fileSummary, key),
+  }));
+}
+
+/** Hiện một ô số liệu; không có số thì "—". */
+function renderCount(value: number | null) {
+  return value ?? MISSING_COUNT_TEXT;
+}
 
 /** Nội dung bên trong popup — dựng lại mỗi lần mở để hai bước, ô gõ mã, hộp tích về trạng thái đầu. */
 function RestoreConfirmBody({ target, inspection, loading, error, onConfirm, onCancel }: RestoreConfirmModalProps & { target: RestoreTarget }) {
@@ -63,13 +88,7 @@ function RestoreConfirmBody({ target, inspection, loading, error, onConfirm, onC
   const canRestore = typedCode === target.tenantCode && acknowledged;
   const appError = isAppError(error) && error.code && isMsgCode(error.code) ? error : null;
 
-  const compareRows: CompareRow[] = inspection
-    ? (['users', 'tickets', 'documents'] as const).map((key) => ({
-        key,
-        current: inspection.currentSummary[key],
-        backup: inspection.fileSummary[key],
-      }))
-    : [];
+  const compareRows = toCompareRows(inspection);
 
   const footer =
     step === 1 ? (
@@ -116,8 +135,8 @@ function RestoreConfirmBody({ target, inspection, loading, error, onConfirm, onC
             dataSource={compareRows}
             columns={[
               { key: 'metric', title: t('backups.compare.metric'), render: (_value, row) => t(`backups.compare.${row.key}`) },
-              { key: 'current', title: t('backups.compare.current'), dataIndex: 'current' },
-              { key: 'backup', title: t('backups.compare.backup'), dataIndex: 'backup' },
+              { key: 'current', title: t('backups.compare.current'), render: (_value, row) => renderCount(row.current) },
+              { key: 'backup', title: t('backups.compare.backup'), render: (_value, row) => renderCount(row.backup) },
             ]}
           />
         ) : (
