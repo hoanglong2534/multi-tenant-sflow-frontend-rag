@@ -17,14 +17,16 @@
     "PAYMENT_SUSPICIOUS": "Suspicious payment",
     "SECURITY_ALERT": "Security alert",
     "SCHEMA_UPGRADE_FAILED": "Schema upgrade failed",
-    "BACKUP_FAILED": "Backup failed"
+    "BACKUP_FAILED": "Backup failed",
+    "CONTACT_REQUEST_NEW": "Consultation request"
   },
   "alertTitle": {
     "TENANT_PROVISION_FAILED": "Provisioning the data store for {{doiTuong}} failed",
     "PAYMENT_SUSPICIOUS": "Payment for invoice {{doiTuong}} has a mismatched amount — needs review",
     "SECURITY_ALERT": "Security alert in tenant {{doiTuong}}",
     "SCHEMA_UPGRADE_FAILED": "Schema upgrade {{doiTuong}} failed for some tenants",
-    "BACKUP_FAILED": "Backup of the {{doiTuong}} data store failed"
+    "BACKUP_FAILED": "Backup of the {{doiTuong}} data store failed",
+    "CONTACT_REQUEST_NEW": "New consultation request: {{doiTuong}}"
   },
   "center": {
     "description": "Everything that involves you — the newest notifications are always on top.",

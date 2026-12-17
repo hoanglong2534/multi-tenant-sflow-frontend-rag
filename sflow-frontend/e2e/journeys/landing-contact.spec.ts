@@ -72,9 +72,13 @@ test('Gửi yêu cầu tư vấn: bỏ trống bị báo dưới ô; bấm "Ch�
   await expect(page.getByTestId('contact-sent')).toContainText('thu@thunghiem.vn');
 
   await loginPlatform(page);
-  // Đi qua menu thay vì gõ địa chỉ: Firefox huỷ lệnh mở trang mới khi trang chủ quản trị vừa đăng nhập còn đang chuyển màn
-  await page.getByRole('menuitem', { name: 'Doanh nghiệp' }).click();
-  await page.getByRole('menuitem', { name: 'Yêu cầu tư vấn' }).click();
+  await page.getByRole('button', { name: /^Thông báo/ }).click();
+  const alerts = page.getByRole('list', { name: 'Cảnh báo nền tảng' });
+  await alerts.getByRole('button', { name: /Đăng ký tư vấn mới: Công ty TNHH Thử Nghiệm/ }).click();
+  await expect(page).toHaveURL(/\/admin\/contact-requests\?requestId=\d+$/);
+  const request = page.getByRole('dialog', { name: /Yêu cầu tư vấn — Công ty TNHH Thử Nghiệm/ });
+  await expect(request).toContainText('thu@thunghiem.vn');
+  await page.keyboard.press('Escape');
   await expect(page).toHaveURL(/\/admin\/contact-requests$/);
   const first = page.locator('tbody tr').first();
   await expect(first).toContainText('Công ty TNHH Thử Nghiệm');

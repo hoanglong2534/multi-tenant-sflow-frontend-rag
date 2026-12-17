@@ -183,7 +183,7 @@ test('chuông quản trị nền tảng: cảnh báo tính từ nguồn thật �
   const bell = page.getByRole('button', { name: /^Thông báo/ });
   await bell.click();
   const panel = page.getByRole('list', { name: 'Cảnh báo nền tảng' });
-  await expect(panel.getByRole('listitem')).toHaveCount(3);
+  await expect(panel.getByRole('listitem')).toHaveCount(4);
   await page.keyboard.press('Escape');
 
   await page.goto('/admin/backups?tenantId=8');
@@ -192,7 +192,7 @@ test('chuông quản trị nền tảng: cảnh báo tính từ nguồn thật �
 
   await page.reload();
   await bell.click();
-  await expect(panel.getByRole('listitem')).toHaveCount(4);
+  await expect(panel.getByRole('listitem')).toHaveCount(5);
   await panel.getByRole('button', { name: /Sao lưu vùng dữ liệu matketnoi/ }).click();
   await expect(page).toHaveURL(/\/admin\/backups\?tenantId=8$/);
 });

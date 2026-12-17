@@ -1,6 +1,6 @@
 /**
- * Cảnh báo nền tảng của quản trị viên nền tảng (chuông và trang Trung tâm thông báo) — TÍNH TẠI CHỖ từ bốn nguồn thật của
- * Master: doanh nghiệp khởi tạo lỗi, giao dịch `SUSPICIOUS`, nhật ký `SECURITY_ALERT`, bản sao lưu lỗi.
+ * Cảnh báo nền tảng của quản trị viên nền tảng (chuông và trang Trung tâm thông báo) — TÍNH TẠI CHỖ từ dữ liệu của
+ * Master: doanh nghiệp khởi tạo lỗi, giao dịch `SUSPICIOUS`, nhật ký `SECURITY_ALERT`, bản sao lưu lỗi và yêu cầu tư vấn mới.
  * Master không có bảng thông báo nên cảnh báo không có trạng thái đã đọc.
  */
 import viNotify from '@/locales/vi/g_notify.json';
@@ -12,7 +12,12 @@ import type { MasterDb } from './model';
 const ALERT_TITLES = viNotify.alertTitle as Record<PlatformAlertType, string>;
 
 /** Dựng một cảnh báo; `subject` điền vào chỗ `{{doiTuong}}` của câu mẫu, `link` tính từ gốc cây admin. */
-function alertOf(type: PlatformAlertType, subject: string, occurredAt: string, link: string | null): PlatformAlert {
+function alertOf(
+  type: PlatformAlertType,
+  subject: string,
+  occurredAt: string,
+  link: string | null,
+): PlatformAlert {
   return { type, title: ALERT_TITLES[type].replace('{{doiTuong}}', subject), occurredAt, link };
 }
 
@@ -26,7 +31,9 @@ function provisionAlerts(master: MasterDb): PlatformAlert[] {
   return master.tenants
     .filter((tenant) => tenant.status === 'PROVISION_FAILED')
     .map((tenant) => {
-      const occurredAt = tenant.provision ? new Date(tenant.provision.startedAt).toISOString() : tenant.createdAt;
+      const occurredAt = tenant.provision
+        ? new Date(tenant.provision.startedAt).toISOString()
+        : tenant.createdAt;
       return alertOf('TENANT_PROVISION_FAILED', tenant.name, occurredAt, `/tenants/${tenant.id}`);
     });
 }
@@ -38,7 +45,12 @@ function suspiciousPaymentAlerts(master: MasterDb): PlatformAlert[] {
     .map((txn) => {
       const invoice = master.invoices.find((candidate) => candidate.id === txn.invoiceId);
       const occurredAt = txn.payDate ?? txn.createdAt;
-      return alertOf('PAYMENT_SUSPICIOUS', invoice?.invoiceNo ?? txn.txnRef, occurredAt, `/invoices/${txn.invoiceId}`);
+      return alertOf(
+        'PAYMENT_SUSPICIOUS',
+        invoice?.invoiceNo ?? txn.txnRef,
+        occurredAt,
+        `/invoices/${txn.invoiceId}`,
+      );
     });
 }
 
@@ -69,6 +81,18 @@ export function platformAlertsSince(master: MasterDb, since: string): PlatformAl
     ...suspiciousPaymentAlerts(master),
     ...securityAlerts(master),
     ...backupAlerts(master),
+    ...master.contactRequests
+      .filter((request) => request.status === 'NEW')
+      .map((request) =>
+        alertOf(
+          'CONTACT_REQUEST_NEW',
+          request.companyName,
+          request.createdAt,
+          `/contact-requests?requestId=${request.id}`,
+        ),
+      ),
   ];
-  return all.filter((alert) => alert.occurredAt >= since).sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
+  return all
+    .filter((alert) => alert.occurredAt >= since)
+    .sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
 }

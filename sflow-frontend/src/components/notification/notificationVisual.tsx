@@ -50,11 +50,12 @@ export const NOTIFICATION_VISUAL: Record<NotificationType, VisualStyle> = {
   TICKET_CANCELLED: { icon: <MinusCircleOutlined />, tone: 'error' },
 };
 
-/** Biểu tượng và sắc thái của 5 loại cảnh báo nền tảng. */
+/** Biểu tượng và sắc thái của cảnh báo nền tảng. */
 export const ALERT_VISUAL: Record<PlatformAlertType, VisualStyle> = {
   TENANT_PROVISION_FAILED: { icon: <DatabaseOutlined />, tone: 'error' },
   PAYMENT_SUSPICIOUS: { icon: <DollarOutlined />, tone: 'warning' },
   SECURITY_ALERT: { icon: <SafetyCertificateOutlined />, tone: 'error' },
   SCHEMA_UPGRADE_FAILED: { icon: <CloudSyncOutlined />, tone: 'error' },
   BACKUP_FAILED: { icon: <CloudServerOutlined />, tone: 'warning' },
+  CONTACT_REQUEST_NEW: { icon: <InboxOutlined />, tone: 'primary' },
 };

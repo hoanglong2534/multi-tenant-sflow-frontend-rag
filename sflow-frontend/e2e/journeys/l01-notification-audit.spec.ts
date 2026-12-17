@@ -214,7 +214,7 @@ test('quản trị viên nền tảng: chuông không có số (không có trạ
 
   await bell(page).click();
   const panel = page.getByRole('list', { name: 'Cảnh báo nền tảng' });
-  await expect(panel.getByRole('listitem')).toHaveCount(3);
+  await expect(panel.getByRole('listitem')).toHaveCount(4);
 
   // Bảng thả xuống còn đang hiện dần thì Firefox có lúc bỏ qua cú bấm — bấm lại tới khi chuyển trang
   await expect(async () => {
@@ -222,9 +222,9 @@ test('quản trị viên nền tảng: chuông không có số (không có trạ
     await expect(page).toHaveURL(/\/admin\/notifications$/, { timeout: 2_000 });
   }).toPass();
   const list = page.getByRole('list', { name: 'Cảnh báo nền tảng' });
-  await expect(list.getByRole('listitem')).toHaveCount(3);
+  await expect(list.getByRole('listitem')).toHaveCount(4);
   await page.getByText('30 ngày gần nhất').click();
-  await expect(list.getByRole('listitem')).toHaveCount(5);
+  await expect(list.getByRole('listitem')).toHaveCount(6);
 
   // Nhấp cảnh báo → mở màn đích của cây quản trị (trang Sao lưu, chọn sẵn đúng doanh nghiệp)
   await list.getByRole('button', { name: /Sao lưu vùng dữ liệu congphong/ }).click();

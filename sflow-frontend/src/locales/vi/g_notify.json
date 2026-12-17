@@ -17,14 +17,16 @@
     "PAYMENT_SUSPICIOUS": "Giao dịch đáng ngờ",
     "SECURITY_ALERT": "Cảnh báo an ninh",
     "SCHEMA_UPGRADE_FAILED": "Nâng cấp cấu trúc lỗi",
-    "BACKUP_FAILED": "Sao lưu lỗi"
+    "BACKUP_FAILED": "Sao lưu lỗi",
+    "CONTACT_REQUEST_NEW": "Đăng ký tư vấn"
   },
   "alertTitle": {
     "TENANT_PROVISION_FAILED": "Khởi tạo vùng dữ liệu cho {{doiTuong}} thất bại",
     "PAYMENT_SUSPICIOUS": "Giao dịch của hoá đơn {{doiTuong}} lệch số tiền — cần kiểm tra",
     "SECURITY_ALERT": "Cảnh báo an ninh ở tenant {{doiTuong}}",
     "SCHEMA_UPGRADE_FAILED": "Nâng cấp cấu trúc {{doiTuong}} lỗi ở một số tenant",
-    "BACKUP_FAILED": "Sao lưu vùng dữ liệu {{doiTuong}} thất bại"
+    "BACKUP_FAILED": "Sao lưu vùng dữ liệu {{doiTuong}} thất bại",
+    "CONTACT_REQUEST_NEW": "Đăng ký tư vấn mới: {{doiTuong}}"
   },
   "center": {
     "description": "Mọi việc liên quan tới bạn — thông báo mới nhất luôn ở trên.",

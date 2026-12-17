@@ -89,6 +89,7 @@ export const PLATFORM_ALERT_TYPES = [
   'SECURITY_ALERT',
   'SCHEMA_UPGRADE_FAILED',
   'BACKUP_FAILED',
+  'CONTACT_REQUEST_NEW',
 ] as const;
 /** Một loại cảnh báo nền tảng, lấy từ `PLATFORM_ALERT_TYPES`. */
 export type PlatformAlertType = (typeof PLATFORM_ALERT_TYPES)[number];

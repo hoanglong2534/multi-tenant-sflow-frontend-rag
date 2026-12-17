@@ -51,6 +51,7 @@ export function usePlatformAlerts(days: number, enabled = true) {
     queryKey: queryKeys.notification.platformAlerts(days),
     queryFn: () => notificationApi.listPlatformAlerts(days),
     enabled,
+    refetchInterval: UNREAD_POLL_MS,
     staleTime: 0,
     meta: { errorMode: 'inline' },
   });

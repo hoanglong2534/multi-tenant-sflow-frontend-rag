@@ -52,9 +52,10 @@ export function useContactRequest(id: number | null) {
 /** Đổi trạng thái, ghi chú của yêu cầu; báo "Đã lưu thay đổi" khi thành công. */
 export function useUpdateContactRequest() {
   return useAppMutation({
-    mutationFn: ({ id, input }: { id: number; input: ContactRequestUpdate }) => contactRequestApi.updateContactRequest(id, input),
+    mutationFn: ({ id, input }: { id: number; input: ContactRequestUpdate }) =>
+      contactRequestApi.updateContactRequest(id, input),
     successCode: 'MSG-01',
-    invalidate: [queryKeys.contactRequests.all],
+    invalidate: [queryKeys.contactRequests.all, queryKeys.notification.all],
     errorMode: 'inline',
   });
 }
@@ -64,7 +65,7 @@ export function useLinkContactRequestTenant() {
   return useAppMutation({
     mutationFn: ({ id, tenantId, note }: { id: number; tenantId: number; note: string | null }) =>
       contactRequestApi.updateContactRequest(id, { status: 'CONVERTED', note, tenantId }),
-    invalidate: [queryKeys.contactRequests.all],
+    invalidate: [queryKeys.contactRequests.all, queryKeys.notification.all],
     errorMode: 'silent',
   });
 }

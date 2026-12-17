@@ -5,8 +5,8 @@
  */
 import { Button, Flex, Select, theme, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 
 import { FilterBar, type FilterChip } from '@/components/data-table/FilterBar';
 import { SearchInput } from '@/components/data-table/SearchInput';
@@ -18,10 +18,14 @@ import { SectionCard } from '@/components/page/SectionCard';
 import { StatusTag } from '@/components/status/StatusTag';
 import { formatDateTime } from '@/utils/format/dateTime';
 
-import { useContactRequests } from '../api/contactRequestQueries';
+import { useContactRequest, useContactRequests } from '../api/contactRequestQueries';
 import { ContactRequestDrawer } from '../components/ContactRequestDrawer';
 import { CONTACT_REQUEST_STATUS_TONE } from '../components/contactRequestStatus';
-import { CONTACT_REQUEST_STATUSES, type ContactRequestRow, type ContactRequestStatus } from '../types/contactRequest';
+import {
+  CONTACT_REQUEST_STATUSES,
+  type ContactRequestRow,
+  type ContactRequestStatus,
+} from '../types/contactRequest';
 
 /** Khai báo bộ lọc của màn — tên trên địa chỉ trang. */
 const FILTERS = { q: 'text', status: 'text' } as const;
@@ -67,23 +71,36 @@ function useColumns(onOpen: (row: ContactRequestRow) => void): ColumnsType<Conta
     {
       key: 'package',
       title: t('contactRequests.package'),
-      render: (_value, row) => row.package?.name ?? <Typography.Text type="secondary">{t('contactRequests.noPackage')}</Typography.Text>,
+      render: (_value, row) =>
+        row.package?.name ?? (
+          <Typography.Text type="secondary">{t('contactRequests.noPackage')}</Typography.Text>
+        ),
     },
     {
       key: 'status',
       title: t('contactRequests.status'),
-      render: (_value, row) => <StatusTag tone={CONTACT_REQUEST_STATUS_TONE[row.status]}>{t(`contactRequests.statusValue.${row.status}`)}</StatusTag>,
+      render: (_value, row) => (
+        <StatusTag tone={CONTACT_REQUEST_STATUS_TONE[row.status]}>
+          {t(`contactRequests.statusValue.${row.status}`)}
+        </StatusTag>
+      ),
     },
     {
       key: 'createdAt',
       title: t('contactRequests.createdAt'),
-      render: (_value, row) => <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatDateTime(row.createdAt)}</span>,
+      render: (_value, row) => (
+        <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatDateTime(row.createdAt)}</span>
+      ),
     },
     {
       key: 'actions',
       title: t('contactRequests.actions'),
       render: (_value, row) => (
-        <Button size="small" onClick={() => onOpen(row)} aria-label={`${t('contactRequests.open')} ${row.companyName}`}>
+        <Button
+          size="small"
+          onClick={() => onOpen(row)}
+          aria-label={`${t('contactRequests.open')} ${row.companyName}`}
+        >
           {t('contactRequests.open')}
         </Button>
       ),
@@ -97,17 +114,38 @@ export function ContactRequestListPage() {
   const params = useTableParams(FILTERS);
   const status = isContactRequestStatus(params.filters.status) ? params.filters.status : undefined;
   const requests = useContactRequests({ page: params.page, size: params.size, q: params.filters.q, status });
-  const [openId, setOpenId] = useState<number | null>(null);
-  const columns = useColumns((row) => setOpenId(row.id));
-  // Lấy dòng từ trang đang hiện để ngăn kéo luôn thấy bản mới nhất sau khi lưu
-  const openRow = requests.data?.items.find((row) => row.id === openId) ?? null;
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestId = Number(searchParams.get('requestId'));
+  const openId = Number.isSafeInteger(requestId) && requestId > 0 ? requestId : null;
+  const detail = useContactRequest(openId);
+  const setOpenRequest = (id: number | null) => {
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        if (id === null) next.delete('requestId');
+        else next.set('requestId', String(id));
+        return next;
+      },
+      { replace: true },
+    );
+  };
+  const columns = useColumns((row) => setOpenRequest(row.id));
+  const openRow = detail.data ?? requests.data?.items.find((row) => row.id === openId) ?? null;
 
   const chips: FilterChip[] = [];
   if (params.filters.q) {
-    chips.push({ key: 'q', label: `"${params.filters.q}"`, onRemove: () => params.setFilters({ q: undefined }) });
+    chips.push({
+      key: 'q',
+      label: `"${params.filters.q}"`,
+      onRemove: () => params.setFilters({ q: undefined }),
+    });
   }
   if (status) {
-    chips.push({ key: 'status', label: t(`contactRequests.statusValue.${status}`), onRemove: () => params.setFilters({ status: undefined }) });
+    chips.push({
+      key: 'status',
+      label: t(`contactRequests.statusValue.${status}`),
+      onRemove: () => params.setFilters({ status: undefined }),
+    });
   }
 
   return (
@@ -127,7 +165,10 @@ export function ContactRequestListPage() {
             placeholder={t('contactRequests.status')}
             value={status}
             onChange={(value) => params.setFilters({ status: value })}
-            options={CONTACT_REQUEST_STATUSES.map((value) => ({ value, label: t(`contactRequests.statusValue.${value}`) }))}
+            options={CONTACT_REQUEST_STATUSES.map((value) => ({
+              value,
+              label: t(`contactRequests.statusValue.${value}`),
+            }))}
             style={{ minWidth: STATUS_FILTER_WIDTH }}
           />
         </FilterBar>
@@ -145,7 +186,7 @@ export function ContactRequestListPage() {
           onClearFilters={params.clearFilters}
         />
       </SectionCard>
-      <ContactRequestDrawer request={openRow} onClose={() => setOpenId(null)} />
+      <ContactRequestDrawer request={openRow} onClose={() => setOpenRequest(null)} />
     </PageContainer>
   );
 }
