@@ -1,5 +1,5 @@
 """Cấu hình chung của kiểm thử: biến môi trường giả, tham số chọn đích cho bộ kiểm hợp đồng, tệp tài liệu mẫu của trợ
-lý sinh một lần cho cả phiên.
+lý sinh một lần cho cả phiên, máy chủ CSDL dùng chung cho mọi thư mục kiểm thử.
 
 Biến môi trường đặt ngay khi pytest nạp tệp này — trước khi nạp mã của rag-service — để kiểm thử không phụ thuộc
 tệp `.env` trên máy. Hai khoá dưới là khoá của bộ số kiểm dùng chung với service Java.
@@ -30,6 +30,10 @@ TEST_ENVIRONMENT = {
 """Biến môi trường của kiểm thử — luôn dùng bộ mô hình giả, kể cả khi tệp `.env` trên máy đã có khoá Gemini."""
 
 os.environ.update(TEST_ENVIRONMENT)
+
+# Máy chủ CSDL khai một lần ở đây cho mọi thư mục. Mỗi conftest con tự nhập lại thì pytest coi là fixture khác nhau,
+# dựng nhiều máy chủ, và biến DEV_PG_* chỉ trỏ vào máy chủ dựng sau cùng — ca chạy xen giữa hai thư mục đọc nhầm CSDL.
+pytest_plugins = ["tests.db_server"]
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
