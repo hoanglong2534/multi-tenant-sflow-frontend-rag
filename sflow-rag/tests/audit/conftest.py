@@ -17,10 +17,8 @@ from sflow_rag.llm.fake import FakeChatProvider, FakeEmbeddingProvider
 from sflow_rag.llm.keys import ModelSet
 from sflow_rag.main import create_app
 from sflow_rag.storage.file_store import FileStore
-from tests.db_server import DbServer, db_server
+from tests.db_server import DbServer
 from tests.support import bearer, stub_context
-
-__all__ = ["db_server"]
 
 DOCUMENTS = "/api/t/knowledge/documents"
 TENANT = "minhlong"

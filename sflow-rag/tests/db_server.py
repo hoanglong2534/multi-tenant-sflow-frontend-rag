@@ -2,7 +2,8 @@
 cài `vector`, `unaccent` vào template1 → mỗi doanh nghiệp một tài khoản, một CSDL → `REVOKE CONNECT … FROM PUBLIC`.
 
 BE giả lập đọc địa chỉ CSDL từ biến `DEV_PG_*`, nên khi máy chủ này chạy, thông số chạy của doanh nghiệp trả về
-trỏ đúng vào nó. Docker không chạy thì bỏ qua ca kèm lý do.
+trỏ đúng vào nó. Docker không chạy thì bỏ qua ca kèm lý do. Tệp nạp làm plugin ở conftest gốc — mọi thư mục kiểm thử
+dùng chung một máy chủ.
 """
 
 import os
