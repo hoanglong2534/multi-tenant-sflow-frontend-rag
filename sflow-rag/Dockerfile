@@ -3,11 +3,11 @@
 #   2. runtime — chỉ chép môi trường ảo sang ảnh Python gọn, chạy bằng người dùng không phải root, cổng 8086.
 # Dựng: docker build -t sflow/rag-service:0.1.0 .
 
-# Phiên bản ghim cứng để lần dựng nào cũng ra cùng ảnh; nâng thì sửa cả hai dòng dưới.
-FROM ghcr.io/astral-sh/uv:0.11.3 AS uv
+# Dùng cùng bản vá Python cho tầng dựng và tầng chạy.
 FROM python:3.13.18-slim-trixie AS build
 
-COPY --from=uv /uv /usr/local/bin/uv
+# Cài phiên bản uv đã ghim từ PyPI trong tầng dựng.
+RUN python -m pip install --no-cache-dir --only-binary=:all: --no-deps uv==0.11.3
 
 # Biên dịch sẵn .pyc (ảnh chạy với hệ tệp chỉ đọc), chép tệp thay vì liên kết, không để uv tự tải Python khác
 ENV UV_COMPILE_BYTECODE=1 \
